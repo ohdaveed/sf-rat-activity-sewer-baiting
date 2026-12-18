@@ -61,15 +61,23 @@ const complaintTypeValue = {
   Rats: 'Animals and Pests / Rats', Mice: 'Animals and Pests / Mice', 'Other pest': 'Animals and Pests / Other',
 } as const;
 
+const duplicateIdMessage = (complaintId: string) => `Complaint ID ${complaintId} is already used by another complaint.`;
+
+/** Ids of every complaint holding this Complaint ID, ignoring case and spaces, oldest first. */
+const complaintsWithId = async (complaintId: string) => {
+  const { rows } = await zite.sql({
+    query: `SELECT id FROM "Complaints" WHERE UPPER(TRIM("complaintId")) = UPPER($1) ORDER BY created_at, id`,
+    params: [complaintId],
+  });
+  return rows.map(row => String(row.id));
+};
+
 export const createComplaint = signedInFn({ method: 'POST', description: 'Creates an HHP complaint report without complainant identity fields' })
   .validator(complaintInput)
   .handler(async ({ data }) => {
     // IDs are typed by staff, so check case-insensitively across every complaint, archived ones included.
-    const { rows } = await zite.sql({
-      query: `SELECT id FROM "Complaints" WHERE UPPER(TRIM("complaintId")) = UPPER($1) LIMIT 1`,
-      params: [data.complaintId],
-    });
-    if (rows.length) throw new ZiteError('CONFLICT', `Complaint ID ${data.complaintId} is already used by another complaint.`);
+    const holders = await complaintsWithId(data.complaintId);
+    if (holders.length) throw new ZiteError('CONFLICT', duplicateIdMessage(data.complaintId));
     const created = await zite.complaints.create({
       record: {
         complaintId: data.complaintId,
@@ -101,6 +109,13 @@ export const createComplaint = signedInFn({ method: 'POST', description: 'Create
         archived: false,
       },
     });
+    // Zite fields can't be made unique, so two saves of the same new ID can both pass the check above.
+    // The earliest complaint keeps the ID; a later one removes itself, so exactly one survives.
+    const owners = await complaintsWithId(data.complaintId);
+    if (owners.length > 1 && owners[0] !== created.id && owners.includes(created.id)) {
+      await zite.complaints.delete({ id: created.id });
+      throw new ZiteError('CONFLICT', duplicateIdMessage(data.complaintId));
+    }
     return clientComplaint(created);
   });
 
