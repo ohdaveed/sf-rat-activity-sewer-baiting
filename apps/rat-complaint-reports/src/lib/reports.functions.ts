@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { signedInFn, ZiteError } from 'zitejs/start';
 import { zite, type ComplaintsRecordType } from 'zitejs/db';
-import { sendInspectionToPestecRecord, toActivityView, toComplaintSummary, toNoteView, toRequestView } from './reports.server';
+import { ensureRequestNumber, sendInspectionToPestecRecord, toActivityView, toComplaintSummary, toNoteView, toRequestView } from './reports.server';
+import { loadPestecResponses } from './pestec-staff.server';
 
 const complaintFields = ['complaintId', '_311CaseNumber', 'locationId', 'dateReceived', 'locationType', 'address', 'crossStreet', 'unitNumber', 'blockLot', 'zipCode', 'latitude', 'longitude', 'complaintType', 'methodReceived', 'facilityName', 'facilityWebsite', 'facilityOwnership', 'facilityContactName', 'facilityContactPhone', 'facilityContactEmail', 'assignedProgram', 'assignedInspector', 'dateAssigned', 'complaintDetails', 'status', 'dateClosed', 'geocodeStatus', 'sourceDocuments', 'archived', 'createdAt', 'censusTract'] as const;
 const clientComplaint = (record: ComplaintsRecordType) => {
@@ -29,11 +30,12 @@ export const getComplaintDetails = signedInFn({ method: 'GET', description: 'Loa
       zite.sewerBaitingRequests.findAll({ filters: { complaint: data.id }, limit: 100, sort: [{ field: 'createdAt', direction: 'desc' }] }),
     ]);
     if (!complaint) throw new ZiteError('NOT_FOUND', 'No such complaint report');
+    const pestecVisits = await loadPestecResponses(requests.records.map(request => request.id));
     return {
       complaint: clientComplaint(complaint),
       notes: notes.records.map(toNoteView),
       activityAreas: areas.records.map(toActivityView),
-      requests: requests.records.map(toRequestView),
+      requests: requests.records.map(request => ({ ...toRequestView(request), pestecVisits: pestecVisits.filter(visit => visit.requestId === request.id) })),
     };
   });
 
@@ -202,6 +204,7 @@ export const createInspectionReport = signedInFn({ method: 'POST', description: 
       });
       const request = requestResult.records[0];
       if (!request) throw new ZiteError('CONFLICT', 'The inspection report could not be saved');
+      await ensureRequestNumber(request);
       await zite.complaints.update({ id: complaint.id, record: { status: data.noActivityObserved ? 'No Activity' : 'Inspected' } });
       const delivery = await sendInspectionToPestecRecord(request.id);
       return { requestId: request.id, activityAreaId: area.id, sent: delivery.sent, deliveryReason: delivery.reason };

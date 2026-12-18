@@ -1,0 +1,71 @@
+import { zite, type PestecTreatmentLocationsRecordType, type PestecTreatmentVisitsRecordType } from 'zitejs/db';
+import type { AttachmentRef } from './reports.types';
+
+const files = (list: Array<{ url: string; filename?: string; originalName?: string; mimeType?: string }> = []): AttachmentRef[] =>
+  list.map(file => ({ url: file.url, filename: file.filename || file.originalName || 'photo', mimeType: file.mimeType }));
+
+export function toPestecLocationView(row: PestecTreatmentLocationsRecordType) {
+  return {
+    id: row.id,
+    location: row.location ?? '',
+    structureType: row.structureType ?? '',
+    structureId: row.structureId ?? '',
+    latitude: row.latitude ?? null,
+    longitude: row.longitude ?? null,
+    treated: row.treated ?? '',
+    baitProduct: row.baitProduct ?? '',
+    baitPlaced: row.baitPlaced ?? null,
+    baitConsumed: row.baitConsumed ?? null,
+    baitUnit: row.baitUnit ?? '',
+    baitEaten: row.baitEaten ?? '',
+    evidence: row.evidenceOfActivity ?? [],
+    obstructed: Boolean(row.obstructed),
+    obstructionTypes: row.obstructionTypes ?? [],
+    obstructionNotes: row.obstructionNotes ?? '',
+    missingHardware: row.missingHardware ?? [],
+    hardwareReplaced: Boolean(row.hardwareReplaced),
+    standingWater: row.standingWater ?? '',
+    mosquitoesSeen: row.mosquitoesSeen ?? '',
+    mosquitoLevel: row.mosquitoLevel ?? '',
+    photos: files(row.photos ?? []),
+    notes: row.notes ?? '',
+    sortOrder: Number(row.sortOrder ?? 0),
+  };
+}
+
+export function toPestecVisitView(visit: PestecTreatmentVisitsRecordType, locations: PestecTreatmentLocationsRecordType[]) {
+  return {
+    id: visit.id,
+    requestId: [visit.baitingRequest ?? []].flat()[0] ?? '',
+    visitType: visit.visitType ?? '',
+    dateResponded: visit.dateResponded ?? '',
+    pestecTechnician: visit.pestecTechnician ?? '',
+    overallNotes: visit.overallNotes ?? '',
+    photos: files(visit.photos ?? []),
+    source: visit.source ?? '',
+    reviewStatus: visit.reviewStatus ?? 'New',
+    reviewedAt: visit.reviewedAt ? String(visit.reviewedAt) : '',
+    submittedAt: visit.submittedAt ? String(visit.submittedAt) : '',
+    mosquitoAlertSentAt: visit.mosquitoAlertSentAt ? String(visit.mosquitoAlertSentAt) : '',
+    locations: locations.map(toPestecLocationView).sort((a, b) => a.sortOrder - b.sortOrder),
+  };
+}
+
+/** Pestec visits and their location rows for the given baiting requests, newest visit first. */
+export async function loadPestecResponses(requestIds: string[]) {
+  if (!requestIds.length) return [];
+  const visitLists = await Promise.all(requestIds.map(id => zite.pestecTreatmentVisits.findAll({
+    filters: { baitingRequest: id }, sort: [{ field: 'dateResponded', direction: 'desc' }], limit: 100,
+  })));
+  const visits = visitLists.flatMap(list => list.records);
+  if (!visits.length) return [];
+  const locationLists = await Promise.all(visits.map(visit => zite.pestecTreatmentLocations.findAll({
+    filters: { visit: visit.id }, sort: [{ field: 'sortOrder', direction: 'asc' }], limit: 100,
+  })));
+  return visits
+    .map((visit, index) => toPestecVisitView(visit, locationLists[index]?.records ?? []))
+    .sort((a, b) => (b.dateResponded || b.submittedAt).localeCompare(a.dateResponded || a.submittedAt));
+}
+
+export const DPH_CONTACT_TYPES = ['Mosquito alerts', 'Pestec replies'] as const;
+export type DphContactType = (typeof DPH_CONTACT_TYPES)[number];

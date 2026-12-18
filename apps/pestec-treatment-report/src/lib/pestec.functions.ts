@@ -1,0 +1,42 @@
+import { z } from 'zod';
+import { publicFn } from 'zitejs/start';
+import { linkSchema } from './pestec-form';
+import { checkLink, listBaitProducts, listVisitsForRequest, recordLinkOpened, recordPestecVisit, requireLink, toPublicRequest } from './pestec.server';
+
+// There is no list or search here: every function takes one request id plus its signature,
+// and checks the signature before it reads anything.
+
+export const getPestecRequest = publicFn({ method: 'GET', description: 'Loads the one baiting request a signed Pestec link names' })
+  .validator(linkSchema)
+  .handler(async ({ data }) => {
+    const check = await checkLink(data);
+    if (!check.ok) return { status: check.reason === 'expired' ? 'expired' as const : 'invalid' as const };
+    const [baitProducts, visits] = await Promise.all([listBaitProducts(), listVisitsForRequest(check.request.id)]);
+    return { status: 'ok' as const, request: toPublicRequest(check.request), baitProducts, visits };
+  });
+
+export const submitPestecVisit = publicFn({ method: 'POST', description: 'Saves a Pestec treatment visit for the request a signed link names' })
+  .validator(z.object({
+    link: linkSchema,
+    submissionKey: z.string().uuid(),
+    // Hidden field people never see; bots fill it in.
+    website: z.string().max(500).optional().default(''),
+    submission: z.unknown(),
+  }))
+  .handler(async ({ data }) => {
+    const request = await requireLink(data.link);
+    if (data.website.trim()) {
+      console.warn('Pestec form honeypot filled; submission discarded.');
+      return { requestNumber: toPublicRequest(request).requestNumber, mosquitoAlert: false };
+    }
+    const result = await recordPestecVisit({ request, submission: data.submission, submissionKey: data.submissionKey, source: 'Link form' });
+    return { requestNumber: result.requestNumber, mosquitoAlert: result.mosquitoAlert };
+  });
+
+export const markPestecLinkOpened = publicFn({ method: 'POST', description: 'Records that Pestec opened a signed link, and their receipt when they tapped Confirm receipt' })
+  .validator(z.object({ link: linkSchema, acknowledge: z.boolean().default(false) }))
+  .handler(async ({ data }) => {
+    const check = await checkLink(data.link);
+    if (!check.ok) return { acknowledged: false };
+    return recordLinkOpened(check.request, data.acknowledge);
+  });

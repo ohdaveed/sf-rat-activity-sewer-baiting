@@ -1,0 +1,58 @@
+import type { ReactNode } from 'react';
+import { cn } from '@project/components/lib/utils';
+import { Label } from '@project/components/ui/label';
+
+/** A labelled question with its error under it. */
+export function Field({ label, htmlFor, hint, error, children, className }: { label: string; htmlFor?: string; hint?: string; error?: string; children: ReactNode; className?: string }) {
+  return (
+    <div className={cn('min-w-0 space-y-1.5', className)}>
+      <Label htmlFor={htmlFor} className="text-sm font-semibold">{label}</Label>
+      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      {children}
+      {error && <p role="alert" className="text-xs font-medium text-destructive">{error}</p>}
+    </div>
+  );
+}
+
+const chipClass = (selected: boolean) => cn(
+  'min-h-11 rounded-lg border px-3 py-2 text-left text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+  selected ? 'border-primary bg-primary text-primary-foreground shadow-sm' : 'border-input bg-background hover:bg-muted',
+);
+
+/** Pick one. Big tap targets for gloves and phones. */
+export function ChoiceChips<T extends string>({ options, value, onChange, name, columns = 2, labels }: { options: readonly T[]; value: T | null | undefined; onChange: (value: T) => void; name: string; columns?: 2 | 3; labels?: Partial<Record<T, string>> }) {
+  return (
+    <div role="radiogroup" aria-label={name} className={cn('grid gap-2', columns === 3 ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-1 min-[380px]:grid-cols-2')}>
+      {options.map(option => (
+        <button key={option} type="button" role="radio" aria-checked={value === option} className={chipClass(value === option)} onClick={() => onChange(option)}>
+          {labels?.[option] ?? option}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Pick any. */
+export function MultiChips<T extends string>({ options, value, onChange, name, exclusive }: { options: readonly T[]; value: T[]; onChange: (value: T[]) => void; name: string; exclusive?: T }) {
+  const toggle = (option: T) => {
+    if (value.includes(option)) { onChange(value.filter(item => item !== option)); return; }
+    // An exclusive answer such as "None" clears the others, and picking another clears it.
+    if (exclusive && option === exclusive) { onChange([option]); return; }
+    onChange([...value.filter(item => item !== exclusive), option]);
+  };
+  return (
+    <div role="group" aria-label={name} className="flex flex-wrap gap-2">
+      {options.map(option => (
+        <button key={option} type="button" aria-pressed={value.includes(option)} className={chipClass(value.includes(option))} onClick={() => toggle(option)}>
+          {option}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function YesNo({ value, onChange, name }: { value: boolean; onChange: (value: boolean) => void; name: string }) {
+  return <ChoiceChips name={name} options={['No', 'Yes'] as const} value={value ? 'Yes' : 'No'} onChange={choice => onChange(choice === 'Yes')} />;
+}
+
+export const nativeSelectClass = 'h-11 w-full rounded-md border border-input bg-background px-3 text-base sm:text-sm';

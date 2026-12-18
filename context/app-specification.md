@@ -14,7 +14,7 @@ An internal complaint and sewer baiting app for San Francisco Environmental Heal
 ====================================================================
 2. ACCESS, ROLES & PERMISSIONS
 ====================================================================
-- Internal app only: Only SF Environmental Health technicians can access the app by invitation to their @sfdph.org email (firstname.lastname@sfdph.org). Nobody can self-sign up. Public users and Pestec cannot sign in.
+- Internal app only: Only SF Environmental Health technicians can access the app by invitation to their @sfdph.org email (firstname.lastname@sfdph.org). Nobody can self-sign up. Public users and Pestec cannot sign in. Pestec reports treatment results through a separate no-login form app reached by a signed, per-request link (see 4.11); that app can see one request at a time and never sees complainant or complaint details.
 - Visibility: Every signed-in technician can view every non-archived complaint, activity area, note, and sewer baiting request.
 - Complaint edits: Technicians edit core fields, status, and assignment only on complaints assigned to them; Supervisors edit and reassign all complaints.
 - Complaint notes (cross-tech coverage): Any signed-in technician can add a dated note to any open complaint for field coverage/backup. Each note is stamped with Author and Note Date, and only the note's author (or a Supervisor) can edit it.
@@ -157,7 +157,8 @@ Plus a visible Pending Sync queue indicator/drawer when offline items are waitin
 - Referral email contents:
   - To: All active Pestec recipients from Settings.
   - Cc: All Always Copied recipients (pre-populated with nader.shatara@sfdph.org at launch) + the requesting technician.
-  - Reply-To: Requesting technician's @sfdph.org email.
+  - Reply-To: the "Pestec replies" address in Settings (nader.shatara@sfdph.org at launch). Zite allows one Reply-To, so the requesting technician is Cc'd instead.
+  - Request Number (SBR-year-sequence, for example SBR-2026-00123) in the subject and body, a "Confirm receipt" button (one tap records Acknowledged At) and a "Report treatment results" button that opens the Pestec Treatment Report form for this one request (see 4.11), and the treatment target: "Please treat this location within 14 days, by [date]." Both buttons use the same signed link and are left out until the ZITE_PESTEC_LINK_SECRET workspace secret is set. The GPS row links to Google Maps.
   - Subject: "Sewer baiting request — [Location], [ZIP]" (prefix with "[UPDATED] " on any resend after edits so Pestec knows it supersedes the earlier email).
   - Body (top to bottom): Requesting technician name, sfdph.org email, and work phone; GPS coordinates (latitude, longitude); Complaint ID & 311 #; Date observed; Observed rodent activity & Activity level; Tree wells & Catch basins counts; Food and garbage sources; Harborage sites; Additional information; Photos/maps inline previews with externally accessible (signed/public, no-login-required) download links so large files never bounce emails and Pestec can open them without a Zite account; "Open in Google Maps" button.
   - Privacy rule: NEVER include complainant name, phone, email, address, complaint details, complaint notes, or source documents in Pestec emails or copies.
@@ -166,6 +167,17 @@ Plus a visible Pending Sync queue indicator/drawer when offline items are waitin
   - Pestec recipients (Supervisors only): Add/remove recipient name + email.
   - Always copied (Supervisors only): Add/remove CC name + email (defaults to nader.shatara@sfdph.org).
   - Supervisors (Supervisors only): Add/remove supervisor name + email (cannot remove the last remaining supervisor).
+  - Pestec replies (Supervisors only): the one @sfdph.org address that gets Pestec's email replies and a copy of every Pestec treatment report (defaults to nader.shatara@sfdph.org).
+  - Mosquito alerts (Supervisors only): @sfdph.org addresses alerted when Pestec reports mosquito larvae or adults (nader.shatara@sfdph.org, decided 2026-12-18). Pestec rates mosquitoes only as Low, Moderate or High: no dip counts or species.
+  - Bait products (Supervisors only): products Pestec picks from on the treatment form; "Other" with free text always stays.
+
+4.11 Pestec Treatment Report (external, no-login form)
+- A separate Zite app ("Pestec Treatment Report", external access) in the same workspace. The internal app stays invite-only.
+- Link: <form app>/respond/<request id>?v=<link version>&exp=<expiry>&sig=<HMAC-SHA256 signature>, signed with the ZITE_PESTEC_LINK_SECRET workspace secret. Works for one request only, expires 120 days after the first send, and is revoked by bumping the request's Pestec Link Version ("Revoke link" on the request card). Resends keep the same link. Rotating the secret kills every link.
+- Form (phone-first): read-only header (Request Number, sewer location, map link, date observed, activity observed); visit fields (Visit type: Initial baiting, Pulse baiting, Inspection only, Other; Date baited (one date, stored as Date Responded: the day the sewer was baited, and DPH's response date); Pestec technician name; notes; photos); one card per manhole or catch basin (structure type, location, optional structure ID and GPS, baited or not, bait product, bait placed and consumed with unit, bait eaten band, signs of activity, obstruction and type, missing wire/PVC and whether replaced, mosquito check: standing water, mosquitoes seen, level, photos, notes). Up to 10 photos per visit. Draft kept on the phone until sent. Confirmation screen; expired-link screen. The header shows the 14-day due date until the first report. Opening the form from either email button records Email First Opened At (first time only, recorded by the page after it loads so mail-scanner previews do not count); the Confirm receipt button also records Acknowledged At and shows "Thanks, DPH knows you have [Request Number]". A submitted report also sets both if they are empty.
+- On submit: saves a Pestec Treatment Visit and its Pestec Treatment Locations (retry-safe via Submission Key), updates the request's Pestec Status and response dates, adds a "Pestec" note to the linked complaint, emails a summary to the Pestec replies address (requesting technician Cc'd), and, when larvae or adults are reported, emails a mosquito alert (location, level, map link, photos; never complaint details) to the Mosquito alerts list.
+- Internal app: each baiting request card shows its Request Number, Pestec Status, Pestec's visits newest first with one row per location, an Unreviewed/Reviewed badge with a Mark reviewed button, a Mosquitoes badge, Revoke link, and four dates: Sent, Opened, Acknowledged, Baited. Requests not acknowledged within 2 business days, and requests with no report 14 days after sending, are flagged.
+- Later phases: Pestec dashboard (response times against the 14-day target, bait eaten, sewer problems, mosquito reports), supervisor review list, map layers, CSV import of Pestec data, editing a sent visit through the link, Pestec sign-in by emailed code.
 
 ====================================================================
 5. DATABASE SCHEMA
@@ -212,7 +224,7 @@ Table 1: Complaints (35 fields)
 Table 2: Complaint Notes (7 fields)
 - Note Date (Date)
 - Note (Long text)
-- Note Type (Single select: Field Note, System)
+- Note Type (Single select: Field Note, System, Pestec)
 - Complaint (Link to Complaints)
 - Author (User)
 - Submission Key (Text)
@@ -261,6 +273,16 @@ Table 4: Sewer Baiting Requests (25 fields)
 - Submission Key (Text)
 - Created At (Created time)
 
+Sewer Baiting Requests: Pestec fields (added with 4.11)
+- Request Number (Text) [SBR-year-sequence, set on first save or send]
+- Pestec Status (Single select: Awaiting Pestec, Responded, Treated, Could not treat, Closed)
+- First Pestec Response At (Date and time)
+- Last Pestec Visit At (Date and time)
+- Pestec Link Version (Number, starts at 1)
+- Pestec Link Expires At (Date and time)
+- Email First Opened At (Date and time) [first time Pestec opens either email button]
+- Acknowledged At (Date and time) [Confirm receipt, or the first report]
+
 Table 5: Supervisors (2 fields)
 - Email (Email)
 - Name (Text)
@@ -268,11 +290,20 @@ Table 5: Supervisors (2 fields)
 Table 6: Email Recipients (3 fields)
 - Email (Email)
 - Name (Text)
-- Recipient Type (Single select: Pestec, Always Copied)
+- Recipient Type (Single select: Pestec, Always Copied, Mosquito alerts, Pestec replies)
 
 Table 7: Technician Profiles (2 fields)
 - Work Phone (Phone)
 - Technician (User)
+
+Table 8: Pestec Treatment Visits (one row per Pestec trip)
+- Visit Label (Text), Baiting Request (Link), Visit Type (Single select), Date Responded (Date) [the day the sewer was baited], Pestec Technician (Text), Overall Notes (Long text), Photos (Attachments), Source (Single select: Link form, CSV import, Staff entry, Webhook), Review Status (Single select: New, Reviewed, Needs follow-up), Reviewed By (User), Reviewed At (Date and time), Form Version (Number), Extra Data (Long text, JSON), Submission Key (Text), Submitted At, Last Edited At, Mosquito Alert Sent At, Summary Emailed At (Date and time)
+
+Table 9: Pestec Treatment Locations (one row per manhole or catch basin per visit)
+- Location (Text), Visit (Link), Baiting Request (Link), Structure Type, Structure ID, Latitude, Longitude, Treated (Baited, Not baited), Bait Product (Text), Bait Placed, Bait Consumed (Number), Bait Unit (Blocks, oz, lb), Bait Eaten (None eaten, 1-25%, 26-50%, 51-75%, 76-100%, All gone - station empty, Not eaten - bait spoiled, Bait missing - station damaged or removed, Could not check), Evidence of Activity (Multiple select), Obstructed (Checkbox), Obstruction Types (Multiple select), Obstruction Notes, Missing Hardware (Wire, PVC bait station, None), Hardware Replaced (Checkbox), Standing Water (Yes, No, Not checked), Mosquitoes Seen (None, Larvae, Adults, Larvae and adults), Mosquito Level (Low, Moderate, High), Photos, Notes, Sort Order, Row Key
+
+Table 10: Pestec Options
+- Label (Text), List (Single select: Bait product), Active (Checkbox), Sort Order (Number)
 
 ====================================================================
 6. OUT OF SCOPE (NOT INCLUDED)
@@ -281,7 +312,7 @@ Table 7: Technician Profiles (2 fields)
 - Reading handwritten notes accurately via external AI OCR
 - Automatic direct import from SF 311
 - Tracking NOVs, compliance deadlines, or generating NOV letters
-- A Pestec sign-in portal or tracking Pestec's baiting work after the referral email is sent
+- A Pestec sign-in portal (Pestec reports treatment results through the no-login signed-link form in 4.11 instead)
 - A public reporting form
 - Editing or creating Complaints while offline (offline mode covers viewing cached complaints, adding notes, adding/editing activity areas, and filing sewer baiting requests)
 - Re-inspection reminders

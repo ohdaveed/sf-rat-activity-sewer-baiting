@@ -1,0 +1,168 @@
+import { z } from 'zod';
+
+// One schema for the page and the server, so both apply the same rules.
+// To add a Pestec question: add the field in the database, then one entry here and one control in LocationCard.
+
+export const FORM_VERSION = 2;
+/** DPH asks Pestec to treat within this many days of the referral email. */
+export const RESPONSE_TARGET_DAYS = 14;
+export const MAX_LOCATIONS = 25;
+export const MAX_PHOTOS_PER_VISIT = 10;
+export const MAX_TEXT = 2000;
+
+export const VISIT_TYPES = ['Initial baiting', 'Pulse baiting', 'Inspection only', 'Other'] as const;
+export const STRUCTURE_TYPES = ['Sewer manhole', 'Catch basin', 'Other'] as const;
+export const TREATED = ['Baited', 'Not baited'] as const;
+export const BAIT_UNITS = ['Blocks', 'oz', 'lb'] as const;
+export const BAIT_EATEN = [
+  'None eaten', '1-25%', '26-50%', '51-75%', '76-100%', 'All gone - station empty',
+  'Not eaten - bait spoiled', 'Bait missing - station damaged or removed', 'Could not check',
+] as const;
+/** Bait Eaten answers that allow the amounts to be left blank. */
+export const AMOUNTS_OPTIONAL = new Set<string>(['Could not check', 'Bait missing - station damaged or removed', 'Not eaten - bait spoiled']);
+export const EVIDENCE = ['Bait eaten', 'Gnawing', 'Droppings', 'Rub marks', 'Live rodent', 'Dead rodent', 'Burrows', 'None seen', 'Other'] as const;
+export const OBSTRUCTION_TYPES = ['Parked vehicle', 'Paved or sealed over', 'Debris or trash', 'Lid stuck or rusted', 'Flooded or high water', 'Unsafe traffic', 'Other'] as const;
+export const MISSING_HARDWARE = ['Wire', 'PVC bait station', 'None'] as const;
+export const STANDING_WATER = ['Yes', 'No', 'Not checked'] as const;
+export const MOSQUITOES_SEEN = ['None', 'Larvae', 'Adults', 'Larvae and adults'] as const;
+export const MOSQUITO_LEVELS = ['Low', 'Moderate', 'High'] as const;
+export const MOSQUITO_LEVEL_HELP: Record<(typeof MOSQUITO_LEVELS)[number], string> = {
+  Low: 'A few larvae or one or two adults',
+  Moderate: 'Larvae easy to spot, or several adults',
+  High: 'Water surface thick with larvae, or a swarm',
+};
+
+export const SF_BOUNDS = { minLat: 37.70, maxLat: 37.84, minLng: -122.52, maxLng: -122.35 };
+export const OTHER_PRODUCT = 'Other';
+
+const text = (max = MAX_TEXT) => z.string().trim().max(max, { message: `Keep this under ${max} characters.` });
+const optionalText = (max = MAX_TEXT) => text(max).optional().default('');
+const amount = z.number({ message: 'Enter a number.' }).finite().min(0, { message: 'Use 0 or more.' }).max(100000).nullable();
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { message: 'Pick a date.' });
+export const photoSchema = z.object({ url: z.string().url(), filename: z.string().trim().min(1).max(200) });
+
+export const locationSchema = z.object({
+  structureType: z.enum(STRUCTURE_TYPES, { message: 'Pick a structure type.' }),
+  location: text(300).min(1, { message: 'Enter where this structure is.' }),
+  structureId: optionalText(100),
+  latitude: z.number().finite().nullable(),
+  longitude: z.number().finite().nullable(),
+  treated: z.enum(TREATED, { message: 'Say whether you baited it.' }),
+  baitProduct: optionalText(120),
+  baitProductOther: optionalText(120),
+  baitPlaced: amount,
+  baitConsumed: amount,
+  baitUnit: z.enum(BAIT_UNITS).nullable(),
+  baitEaten: z.enum(BAIT_EATEN).nullable(),
+  evidence: z.array(z.enum(EVIDENCE)).max(EVIDENCE.length),
+  obstructed: z.boolean(),
+  obstructionTypes: z.array(z.enum(OBSTRUCTION_TYPES)).max(OBSTRUCTION_TYPES.length),
+  obstructionNotes: optionalText(500),
+  missingHardware: z.array(z.enum(MISSING_HARDWARE)).max(MISSING_HARDWARE.length),
+  hardwareReplaced: z.boolean(),
+  standingWater: z.enum(STANDING_WATER).nullable(),
+  mosquitoesSeen: z.enum(MOSQUITOES_SEEN).nullable(),
+  mosquitoLevel: z.enum(MOSQUITO_LEVELS).nullable(),
+  photos: z.array(photoSchema).max(MAX_PHOTOS_PER_VISIT),
+  notes: optionalText(),
+}).superRefine((row, ctx) => {
+  const issue = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message });
+  if ((row.latitude === null) !== (row.longitude === null)) issue('latitude', 'Enter both latitude and longitude, or neither.');
+  if (row.latitude !== null && row.longitude !== null) {
+    const { minLat, maxLat, minLng, maxLng } = SF_BOUNDS;
+    if (row.latitude < minLat || row.latitude > maxLat || row.longitude < minLng || row.longitude > maxLng) {
+      issue('latitude', 'This pin is outside San Francisco.');
+    }
+  }
+  if (row.treated === 'Baited') {
+    if (!row.baitProduct) issue('baitProduct', 'Pick the bait product.');
+    if (row.baitProduct === OTHER_PRODUCT && !row.baitProductOther) issue('baitProductOther', 'Type the product name.');
+    if (!row.baitEaten) issue('baitEaten', 'Pick how much bait was eaten.');
+    const amountsOptional = row.baitEaten !== null && AMOUNTS_OPTIONAL.has(row.baitEaten);
+    if (!amountsOptional) {
+      if (row.baitPlaced === null) issue('baitPlaced', 'Enter the bait placed.');
+      if (row.baitConsumed === null) issue('baitConsumed', 'Enter the bait consumed.');
+      if (!row.baitUnit) issue('baitUnit', 'Pick a unit.');
+    }
+    if ((row.baitPlaced !== null || row.baitConsumed !== null) && !row.baitUnit) issue('baitUnit', 'Pick a unit.');
+    if (row.baitPlaced !== null && row.baitConsumed !== null && row.baitConsumed > row.baitPlaced) {
+      issue('baitConsumed', 'Consumed cannot be more than placed.');
+    }
+  }
+  if (!row.standingWater) issue('standingWater', 'Answer the standing water question.');
+  if (row.obstructed && row.obstructionTypes.length === 0) issue('obstructionTypes', 'Pick at least one obstruction.');
+  if (row.obstructed && row.obstructionTypes.includes('Other') && !row.obstructionNotes) issue('obstructionNotes', 'Describe the obstruction.');
+  if (row.missingHardware.includes('None') && row.missingHardware.length > 1) issue('missingHardware', '“None” cannot go with Wire or PVC.');
+  if (row.evidence.includes('None seen') && row.evidence.length > 1) issue('evidence', '“None seen” cannot go with other signs.');
+  if (row.mosquitoesSeen && row.mosquitoesSeen !== 'None' && !row.mosquitoLevel) issue('mosquitoLevel', 'Pick how many mosquitoes.');
+});
+
+export const visitSchema = z.object({
+  visitType: z.enum(VISIT_TYPES, { message: 'Pick the visit type.' }),
+  // One date: the day Pestec baited (or visited) the sewer. DPH counts it as the response date.
+  dateResponded: isoDate,
+  pestecTechnician: text(120).min(1, { message: 'Enter your name.' }),
+  overallNotes: optionalText(),
+  photos: z.array(photoSchema).max(MAX_PHOTOS_PER_VISIT),
+});
+
+export const submissionSchema = z.object({
+  visit: visitSchema,
+  locations: z.array(locationSchema).min(1, 'Add at least one manhole or catch basin.').max(MAX_LOCATIONS),
+}).superRefine((value, ctx) => {
+  const photoCount = value.visit.photos.length + value.locations.reduce((sum, row) => sum + row.photos.length, 0);
+  if (photoCount > MAX_PHOTOS_PER_VISIT) {
+    ctx.addIssue({ code: 'custom', path: ['visit', 'photos'], message: `Up to ${MAX_PHOTOS_PER_VISIT} photos per visit.` });
+  }
+});
+
+export const linkSchema = z.object({
+  requestId: z.string().min(1).max(64),
+  v: z.coerce.number().int().min(1).max(100000),
+  exp: z.coerce.number().int().min(0),
+  sig: z.string().regex(/^[0-9a-f]{64}$/),
+});
+
+export type LinkParams = z.infer<typeof linkSchema>;
+export type LocationInput = z.input<typeof locationSchema>;
+export type VisitInput = z.input<typeof visitSchema>;
+export type Submission = z.infer<typeof submissionSchema>;
+
+export const emptyLocation = (seed?: Partial<LocationInput>): LocationInput => ({
+  structureType: 'Sewer manhole',
+  location: '',
+  structureId: '',
+  latitude: null,
+  longitude: null,
+  treated: 'Baited',
+  baitProduct: '',
+  baitProductOther: '',
+  baitPlaced: null,
+  baitConsumed: null,
+  baitUnit: null,
+  baitEaten: null,
+  evidence: [],
+  obstructed: false,
+  obstructionTypes: [],
+  obstructionNotes: '',
+  missingHardware: [],
+  hardwareReplaced: false,
+  standingWater: null,
+  mosquitoesSeen: null,
+  mosquitoLevel: null,
+  photos: [],
+  notes: '',
+  ...seed,
+});
+
+export const mosquitoFound = (row: { mosquitoesSeen?: string | null }) => Boolean(row.mosquitoesSeen && row.mosquitoesSeen !== 'None');
+
+/** Today's date in San Francisco as YYYY-MM-DD. */
+export const sfToday = (now = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+export const sfDate = (iso: string) => sfToday(new Date(iso));
+/** Adds whole days to a YYYY-MM-DD date. */
+export const addDays = (day: string, days: number) => {
+  const date = new Date(`${day}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+};

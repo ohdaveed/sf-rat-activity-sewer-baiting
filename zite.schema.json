@@ -626,6 +626,11 @@
                   "value": "sRPJ",
                   "label": "System",
                   "color": "orange"
+                },
+                {
+                  "value": "sK4Z",
+                  "label": "Pestec",
+                  "color": "blue"
                 }
               ],
               "disableColors": false
@@ -1313,6 +1318,163 @@
             "type": "single_line_text",
             "template": {}
           }
+        },
+        {
+          "id": "fmW5f1GLYwB",
+          "sdkName": "pestecTreatmentVisits",
+          "definition": {
+            "name": "Pestec Treatment Visits",
+            "type": "linked_record",
+            "template": {
+              "tableId": "thfVHd3WLig",
+              "isInverse": true,
+              "allowMultiple": true,
+              "inverseFieldId": "f4RiV4FRz9C"
+            }
+          }
+        },
+        {
+          "id": "fh8N9gq2JS1",
+          "sdkName": "pestecTreatmentLocations",
+          "definition": {
+            "name": "Pestec Treatment Locations",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tprzcAVrb1S",
+              "isInverse": true,
+              "allowMultiple": true,
+              "inverseFieldId": "fhnnEjb3eo5"
+            }
+          }
+        },
+        {
+          "id": "faPfuzTiJAP",
+          "sdkName": "requestNumber",
+          "definition": {
+            "name": "Request Number",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "ff7pvyWZJCL",
+          "sdkName": "pestecStatus",
+          "definition": {
+            "name": "Pestec Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "hM2E",
+                  "label": "Awaiting Pestec",
+                  "color": "purple"
+                },
+                {
+                  "value": "6kJC",
+                  "label": "Responded",
+                  "color": "orange"
+                },
+                {
+                  "value": "1o9Q",
+                  "label": "Treated",
+                  "color": "blue"
+                },
+                {
+                  "value": "kTrq",
+                  "label": "Could not treat",
+                  "color": "gray"
+                },
+                {
+                  "value": "cjGj",
+                  "label": "Closed",
+                  "color": "red"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fo5DAZkvoFh",
+          "sdkName": "firstPestecResponseAt",
+          "definition": {
+            "name": "First Pestec Response At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "f4ABZsSvrdc",
+          "sdkName": "lastPestecVisitAt",
+          "definition": {
+            "name": "Last Pestec Visit At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fejyWfh3sCz",
+          "sdkName": "pestecLinkVersion",
+          "definition": {
+            "name": "Pestec Link Version",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "f9xyEQxVUFi",
+          "sdkName": "pestecLinkExpiresAt",
+          "definition": {
+            "name": "Pestec Link Expires At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "faL32vV336w",
+          "sdkName": "emailFirstOpenedAt",
+          "definition": {
+            "name": "Email First Opened At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fntgKBf6AYg",
+          "sdkName": "acknowledgedAt",
+          "definition": {
+            "name": "Acknowledged At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
         }
       ]
     },
@@ -1383,6 +1545,16 @@
                   "value": "aUd4",
                   "label": "Always copied",
                   "color": "orange"
+                },
+                {
+                  "value": "5WbZ",
+                  "label": "Mosquito alerts",
+                  "color": "blue"
+                },
+                {
+                  "value": "79df",
+                  "label": "Pestec replies",
+                  "color": "gray"
                 }
               ],
               "disableColors": false
@@ -1417,6 +1589,889 @@
               "allowMultiple": false,
               "deleteRowWhenUserDeleted": true
             }
+          }
+        }
+      ]
+    },
+    {
+      "id": "t2Kgkuxu5AG",
+      "sdkName": "pestecOptions",
+      "name": "Pestec Options",
+      "primaryFieldId": "ffV1btBdtWP",
+      "fields": [
+        {
+          "id": "ffV1btBdtWP",
+          "sdkName": "label",
+          "definition": {
+            "name": "Label",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fbisCZQpnVz",
+          "sdkName": "list",
+          "definition": {
+            "name": "List",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "bDYJ",
+                  "label": "Bait product",
+                  "color": "purple"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f9p5YTGVLah",
+          "sdkName": "active",
+          "definition": {
+            "name": "Active",
+            "type": "checkbox",
+            "template": {}
+          }
+        },
+        {
+          "id": "f6nXNdauYmH",
+          "sdkName": "sortOrder",
+          "definition": {
+            "name": "Sort Order",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "thfVHd3WLig",
+      "sdkName": "pestecTreatmentVisits",
+      "name": "Pestec Treatment Visits",
+      "primaryFieldId": "foxi5jmiffm",
+      "fields": [
+        {
+          "id": "foxi5jmiffm",
+          "sdkName": "visitLabel",
+          "definition": {
+            "name": "Visit Label",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f4RiV4FRz9C",
+          "sdkName": "baitingRequest",
+          "definition": {
+            "name": "Baiting Request",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tcz4hTU7fxx",
+              "isInverse": false,
+              "allowMultiple": false,
+              "inverseFieldId": "fmW5f1GLYwB"
+            }
+          }
+        },
+        {
+          "id": "fbp9gzGpv9j",
+          "sdkName": "visitType",
+          "definition": {
+            "name": "Visit Type",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "rrbc",
+                  "label": "Initial baiting",
+                  "color": "purple"
+                },
+                {
+                  "value": "3H94",
+                  "label": "Pulse baiting",
+                  "color": "orange"
+                },
+                {
+                  "value": "xoQd",
+                  "label": "Inspection only",
+                  "color": "blue"
+                },
+                {
+                  "value": "g8CY",
+                  "label": "Other",
+                  "color": "gray"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fc61x9RfEZk",
+          "sdkName": "dateResponded",
+          "definition": {
+            "name": "Date Responded",
+            "type": "date",
+            "template": {
+              "dateFormat": "local"
+            }
+          }
+        },
+        {
+          "id": "f4ZZSJV4tyR",
+          "sdkName": "pestecTechnician",
+          "definition": {
+            "name": "Pestec Technician",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fcDwfc4C975",
+          "sdkName": "overallNotes",
+          "definition": {
+            "name": "Overall Notes",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f2bTdRgHpZD",
+          "sdkName": "photos",
+          "definition": {
+            "name": "Photos",
+            "type": "attachments",
+            "template": {}
+          }
+        },
+        {
+          "id": "f6LG8Da6r2t",
+          "sdkName": "source",
+          "definition": {
+            "name": "Source",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "bghj",
+                  "label": "Link form",
+                  "color": "purple"
+                },
+                {
+                  "value": "jBm3",
+                  "label": "CSV import",
+                  "color": "orange"
+                },
+                {
+                  "value": "h6LD",
+                  "label": "Staff entry",
+                  "color": "blue"
+                },
+                {
+                  "value": "tRkB",
+                  "label": "Webhook",
+                  "color": "gray"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f5D3MZJbBvi",
+          "sdkName": "reviewStatus",
+          "definition": {
+            "name": "Review Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "eFLP",
+                  "label": "New",
+                  "color": "purple"
+                },
+                {
+                  "value": "toi9",
+                  "label": "Reviewed",
+                  "color": "orange"
+                },
+                {
+                  "value": "an1f",
+                  "label": "Needs follow-up",
+                  "color": "blue"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fvNEkVyv9JF",
+          "sdkName": "reviewedBy",
+          "definition": {
+            "name": "Reviewed By",
+            "type": "user",
+            "template": {
+              "internalOnly": false,
+              "allowMultiple": false,
+              "deleteRowWhenUserDeleted": false
+            }
+          }
+        },
+        {
+          "id": "fh894MYxPC5",
+          "sdkName": "reviewedAt",
+          "definition": {
+            "name": "Reviewed At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "f4gGP3vNeVE",
+          "sdkName": "formVersion",
+          "definition": {
+            "name": "Form Version",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "fbHa56d2T1H",
+          "sdkName": "extraData",
+          "definition": {
+            "name": "Extra Data",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fnpA6Aw411B",
+          "sdkName": "submissionKey",
+          "definition": {
+            "name": "Submission Key",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fgmQNVJ5H8n",
+          "sdkName": "submittedAt",
+          "definition": {
+            "name": "Submitted At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fqjpkUBPnm1",
+          "sdkName": "lastEditedAt",
+          "definition": {
+            "name": "Last Edited At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fiJXJebDRXU",
+          "sdkName": "mosquitoAlertSentAt",
+          "definition": {
+            "name": "Mosquito Alert Sent At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "foybYQLytnt",
+          "sdkName": "summaryEmailedAt",
+          "definition": {
+            "name": "Summary Emailed At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fkywgrqvZvv",
+          "sdkName": "pestecTreatmentLocations",
+          "definition": {
+            "name": "Pestec Treatment Locations",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tprzcAVrb1S",
+              "isInverse": true,
+              "allowMultiple": true,
+              "inverseFieldId": "f5FqX5ZwUxn"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tprzcAVrb1S",
+      "sdkName": "pestecTreatmentLocations",
+      "name": "Pestec Treatment Locations",
+      "primaryFieldId": "fuMFtvcsQqo",
+      "fields": [
+        {
+          "id": "fuMFtvcsQqo",
+          "sdkName": "location",
+          "definition": {
+            "name": "Location",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f5FqX5ZwUxn",
+          "sdkName": "visit",
+          "definition": {
+            "name": "Visit",
+            "type": "linked_record",
+            "template": {
+              "tableId": "thfVHd3WLig",
+              "isInverse": false,
+              "allowMultiple": false,
+              "inverseFieldId": "fkywgrqvZvv"
+            }
+          }
+        },
+        {
+          "id": "fhnnEjb3eo5",
+          "sdkName": "baitingRequest",
+          "definition": {
+            "name": "Baiting Request",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tcz4hTU7fxx",
+              "isInverse": false,
+              "allowMultiple": false,
+              "inverseFieldId": "fh8N9gq2JS1"
+            }
+          }
+        },
+        {
+          "id": "fbDmyRjty7B",
+          "sdkName": "structureType",
+          "definition": {
+            "name": "Structure Type",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "i3GK",
+                  "label": "Sewer manhole",
+                  "color": "purple"
+                },
+                {
+                  "value": "ikfa",
+                  "label": "Catch basin",
+                  "color": "orange"
+                },
+                {
+                  "value": "wEct",
+                  "label": "Other",
+                  "color": "blue"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fajg2GiDmq3",
+          "sdkName": "structureId",
+          "definition": {
+            "name": "Structure ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fdCy1K9dGH4",
+          "sdkName": "latitude",
+          "definition": {
+            "name": "Latitude",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 6
+            }
+          }
+        },
+        {
+          "id": "fmTgFrPZ9kU",
+          "sdkName": "longitude",
+          "definition": {
+            "name": "Longitude",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 6
+            }
+          }
+        },
+        {
+          "id": "f957m8rjQX7",
+          "sdkName": "treated",
+          "definition": {
+            "name": "Treated",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "iEuZ",
+                  "label": "Baited",
+                  "color": "purple"
+                },
+                {
+                  "value": "84D6",
+                  "label": "Not baited",
+                  "color": "orange"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fd5LvNQuvgt",
+          "sdkName": "baitProduct",
+          "definition": {
+            "name": "Bait Product",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fg6VHxiMWHP",
+          "sdkName": "baitPlaced",
+          "definition": {
+            "name": "Bait Placed",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 2
+            }
+          }
+        },
+        {
+          "id": "f4Xi7mM6w53",
+          "sdkName": "baitConsumed",
+          "definition": {
+            "name": "Bait Consumed",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 2
+            }
+          }
+        },
+        {
+          "id": "fhJzhL3Hc4v",
+          "sdkName": "baitUnit",
+          "definition": {
+            "name": "Bait Unit",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "8HGc",
+                  "label": "Blocks",
+                  "color": "purple"
+                },
+                {
+                  "value": "9kFZ",
+                  "label": "oz",
+                  "color": "orange"
+                },
+                {
+                  "value": "resr",
+                  "label": "lb",
+                  "color": "blue"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f8UNacUmtha",
+          "sdkName": "baitEaten",
+          "definition": {
+            "name": "Bait Eaten",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "oRcA",
+                  "label": "None eaten",
+                  "color": "purple"
+                },
+                {
+                  "value": "hKmY",
+                  "label": "1-25%",
+                  "color": "orange"
+                },
+                {
+                  "value": "djqp",
+                  "label": "26-50%",
+                  "color": "blue"
+                },
+                {
+                  "value": "xm8x",
+                  "label": "51-75%",
+                  "color": "gray"
+                },
+                {
+                  "value": "cdmd",
+                  "label": "76-100%",
+                  "color": "red"
+                },
+                {
+                  "value": "xhZ3",
+                  "label": "All gone - station empty",
+                  "color": "yellow"
+                },
+                {
+                  "value": "cJuq",
+                  "label": "Not eaten - bait spoiled",
+                  "color": "green"
+                },
+                {
+                  "value": "c287",
+                  "label": "Bait missing - station damaged or removed",
+                  "color": "pink"
+                },
+                {
+                  "value": "d5Re",
+                  "label": "Could not check",
+                  "color": "lime"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f96pZLWMbJR",
+          "sdkName": "evidenceOfActivity",
+          "definition": {
+            "name": "Evidence of Activity",
+            "type": "multiple_select",
+            "template": {
+              "options": [
+                {
+                  "value": "iCMB",
+                  "label": "Bait eaten",
+                  "color": "purple"
+                },
+                {
+                  "value": "xjq9",
+                  "label": "Gnawing",
+                  "color": "orange"
+                },
+                {
+                  "value": "a7u4",
+                  "label": "Droppings",
+                  "color": "blue"
+                },
+                {
+                  "value": "imoL",
+                  "label": "Rub marks",
+                  "color": "gray"
+                },
+                {
+                  "value": "iDP7",
+                  "label": "Live rodent",
+                  "color": "red"
+                },
+                {
+                  "value": "agF4",
+                  "label": "Dead rodent",
+                  "color": "yellow"
+                },
+                {
+                  "value": "iFGj",
+                  "label": "Burrows",
+                  "color": "green"
+                },
+                {
+                  "value": "5xHv",
+                  "label": "None seen",
+                  "color": "pink"
+                },
+                {
+                  "value": "r8hS",
+                  "label": "Other",
+                  "color": "lime"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fcNu5pYZNmk",
+          "sdkName": "obstructed",
+          "definition": {
+            "name": "Obstructed",
+            "type": "checkbox",
+            "template": {}
+          }
+        },
+        {
+          "id": "fc7GeD1dY4g",
+          "sdkName": "obstructionTypes",
+          "definition": {
+            "name": "Obstruction Types",
+            "type": "multiple_select",
+            "template": {
+              "options": [
+                {
+                  "value": "egeB",
+                  "label": "Parked vehicle",
+                  "color": "purple"
+                },
+                {
+                  "value": "iTJJ",
+                  "label": "Paved or sealed over",
+                  "color": "orange"
+                },
+                {
+                  "value": "76m5",
+                  "label": "Debris or trash",
+                  "color": "blue"
+                },
+                {
+                  "value": "6WEh",
+                  "label": "Lid stuck or rusted",
+                  "color": "gray"
+                },
+                {
+                  "value": "jYQT",
+                  "label": "Flooded or high water",
+                  "color": "red"
+                },
+                {
+                  "value": "2Pue",
+                  "label": "Unsafe traffic",
+                  "color": "yellow"
+                },
+                {
+                  "value": "riTr",
+                  "label": "Other",
+                  "color": "green"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f26wYmxvFma",
+          "sdkName": "obstructionNotes",
+          "definition": {
+            "name": "Obstruction Notes",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "finzckGqvQh",
+          "sdkName": "missingHardware",
+          "definition": {
+            "name": "Missing Hardware",
+            "type": "multiple_select",
+            "template": {
+              "options": [
+                {
+                  "value": "tvti",
+                  "label": "Wire",
+                  "color": "purple"
+                },
+                {
+                  "value": "i6MN",
+                  "label": "PVC bait station",
+                  "color": "orange"
+                },
+                {
+                  "value": "rEZT",
+                  "label": "None",
+                  "color": "blue"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fjc3xqbgMkT",
+          "sdkName": "hardwareReplaced",
+          "definition": {
+            "name": "Hardware Replaced",
+            "type": "checkbox",
+            "template": {}
+          }
+        },
+        {
+          "id": "fhs5afmt1qR",
+          "sdkName": "standingWater",
+          "definition": {
+            "name": "Standing Water",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "6pc9",
+                  "label": "Yes",
+                  "color": "purple"
+                },
+                {
+                  "value": "oT8h",
+                  "label": "No",
+                  "color": "orange"
+                },
+                {
+                  "value": "wrre",
+                  "label": "Not checked",
+                  "color": "blue"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fipnQigQKsa",
+          "sdkName": "mosquitoesSeen",
+          "definition": {
+            "name": "Mosquitoes Seen",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "6Jbj",
+                  "label": "None",
+                  "color": "purple"
+                },
+                {
+                  "value": "wFg5",
+                  "label": "Larvae",
+                  "color": "orange"
+                },
+                {
+                  "value": "7DWP",
+                  "label": "Adults",
+                  "color": "blue"
+                },
+                {
+                  "value": "q87J",
+                  "label": "Larvae and adults",
+                  "color": "gray"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "ft4PXK5pAFZ",
+          "sdkName": "mosquitoLevel",
+          "definition": {
+            "name": "Mosquito Level",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "pcFR",
+                  "label": "Low",
+                  "color": "purple"
+                },
+                {
+                  "value": "8AMU",
+                  "label": "Moderate",
+                  "color": "orange"
+                },
+                {
+                  "value": "ufuF",
+                  "label": "High",
+                  "color": "blue"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fv8LMLLodHA",
+          "sdkName": "photos",
+          "definition": {
+            "name": "Photos",
+            "type": "attachments",
+            "template": {}
+          }
+        },
+        {
+          "id": "fbGoN6pypRD",
+          "sdkName": "notes",
+          "definition": {
+            "name": "Notes",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fqaon8x5kio",
+          "sdkName": "sortOrder",
+          "definition": {
+            "name": "Sort Order",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "fnV61qAEFjh",
+          "sdkName": "rowKey",
+          "definition": {
+            "name": "Row Key",
+            "type": "single_line_text",
+            "template": {}
           }
         }
       ]
