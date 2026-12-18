@@ -68,6 +68,9 @@
 //   "ActivityAreasComplaints" — columns: "activityAreasId", "complaintsId" (joins "Activity Areas" and "Complaints")
 //   "ComplaintsSewerBaitingRequests" — columns: "complaintsId", "sewerBaitingRequestsId" (joins "Complaints" and "Sewer Baiting Requests")
 //   "ActivityAreasSewerBaitingRequests" — columns: "activityAreasId", "sewerBaitingRequestsId" (joins "Activity Areas" and "Sewer Baiting Requests")
+//   "PestecTreatmentVisitsSewerBaitingRequests" — columns: "pestecTreatmentVisitsId", "sewerBaitingRequestsId" (joins "Pestec Treatment Visits" and "Sewer Baiting Requests")
+//   "PestecTreatmentLocationsPestecTreatmentVisits" — columns: "pestecTreatmentLocationsId", "pestecTreatmentVisitsId" (joins "Pestec Treatment Locations" and "Pestec Treatment Visits")
+//   "PestecTreatmentLocationsSewerBaitingRequests" — columns: "pestecTreatmentLocationsId", "sewerBaitingRequestsId" (joins "Pestec Treatment Locations" and "Sewer Baiting Requests")
 import { createTableClient, createSqlClient, createAuthClient } from 'zitejs/runtime';
 
 /** An attachment as returned when reading a record. */
@@ -202,7 +205,7 @@ export type ComplaintNotesRecordType = {
   /** Links to complaints ("Complaints"). "Complaint" */
   complaint?: string | string[];
   author?: string | string[];
-  noteType?: "Field Note" | "System" | string;
+  noteType?: "Field Note" | "System" | "Pestec" | string;
   submissionKey?: string;
   /** Read-only. "Created At". Auto-set when record was created (ISO 8601) */
   createdAt?: string;
@@ -214,7 +217,7 @@ export type ComplaintNotesRecordInput = {
   note: string | null;
   complaint: string | string[] | null;
   author: string | string[] | null;
-  noteType: "Field Note" | "System" | string | null;
+  noteType: "Field Note" | "System" | "Pestec" | string | null;
   submissionKey: string | null;
 };
 
@@ -307,6 +310,20 @@ export type SewerBaitingRequestsRecordType = {
   createdAt?: string;
   pestsObserved?: ("Rats" | "Mice" | "Cockroaches" | "Other pest" | string)[];
   crossStreet?: string;
+  /** Links to pestecTreatmentVisits ("Pestec Treatment Visits"). "Pestec Treatment Visits" */
+  pestecTreatmentVisits?: string | string[];
+  /** Links to pestecTreatmentLocations ("Pestec Treatment Locations"). "Pestec Treatment Locations" */
+  pestecTreatmentLocations?: string | string[];
+  requestNumber?: string;
+  pestecStatus?: "Awaiting Pestec" | "Responded" | "Treated" | "Could not treat" | "Closed" | string;
+  /** "First Pestec Response At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  firstPestecResponseAt?: string;
+  /** "Last Pestec Visit At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  lastPestecVisitAt?: string;
+  /** "Pestec Link Version". 0 decimal places, format: local (e.g. 1,000,000.50) */
+  pestecLinkVersion?: number;
+  /** "Pestec Link Expires At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  pestecLinkExpiresAt?: string;
 };
 
 /** What you may write when creating or updating a record in the "Sewer Baiting Requests" table. */
@@ -337,6 +354,14 @@ export type SewerBaitingRequestsRecordInput = {
   submissionKey: string | null;
   pestsObserved: "Rats" | "Mice" | "Cockroaches" | "Other pest" | string | ("Rats" | "Mice" | "Cockroaches" | "Other pest" | string)[] | null;
   crossStreet: string | null;
+  pestecTreatmentVisits: string | string[] | null;
+  pestecTreatmentLocations: string | string[] | null;
+  requestNumber: string | null;
+  pestecStatus: "Awaiting Pestec" | "Responded" | "Treated" | "Could not treat" | "Closed" | string | null;
+  firstPestecResponseAt: string | Date | null;
+  lastPestecVisitAt: string | Date | null;
+  pestecLinkVersion: string | number | null;
+  pestecLinkExpiresAt: string | Date | null;
 };
 
 /** A record in the "Supervisors" table, as it is read back. */
@@ -359,14 +384,14 @@ export type EmailRecipientsRecordType = {
   /** Primary field. "Email" */
   email?: string;
   name?: string;
-  recipientType?: "Pestec" | "Always copied" | string;
+  recipientType?: "Pestec" | "Always copied" | "Mosquito alerts" | "Pestec replies" | string;
 };
 
 /** What you may write when creating or updating a record in the "Email Recipients" table. */
 export type EmailRecipientsRecordInput = {
   email: string | null;
   name: string | null;
-  recipientType: "Pestec" | "Always copied" | string | null;
+  recipientType: "Pestec" | "Always copied" | "Mosquito alerts" | "Pestec replies" | string | null;
 };
 
 /** A record in the "Technician Profiles" table, as it is read back. */
@@ -381,6 +406,154 @@ export type TechnicianProfilesRecordType = {
 export type TechnicianProfilesRecordInput = {
   workPhone: string | null;
   technician: string | string[] | null;
+};
+
+/** A record in the "Pestec Options" table, as it is read back. */
+export type PestecOptionsRecordType = {
+  id: string;
+  /** Primary field. "Label" */
+  label?: string;
+  list?: "Bait product" | string;
+  active?: boolean;
+  /** "Sort Order". 0 decimal places, format: local (e.g. 1,000,000.50) */
+  sortOrder?: number;
+};
+
+/** What you may write when creating or updating a record in the "Pestec Options" table. */
+export type PestecOptionsRecordInput = {
+  label: string | null;
+  list: "Bait product" | string | null;
+  active: string | boolean | null;
+  sortOrder: string | number | null;
+};
+
+/** A record in the "Pestec Treatment Visits" table, as it is read back. */
+export type PestecTreatmentVisitsRecordType = {
+  id: string;
+  /** Primary field. "Visit Label" */
+  visitLabel?: string;
+  /** Links to sewerBaitingRequests ("Sewer Baiting Requests"). Single record only. "Baiting Request" */
+  baitingRequest?: string | string[];
+  visitType?: "Initial baiting" | "Pulse baiting" | "Inspection only" | "Other" | string;
+  /** "Date Responded". Date-only field (YYYY-MM-DD string), null when unset, display as "local" format */
+  dateResponded?: string;
+  /** "Service Date". Date-only field (YYYY-MM-DD string), null when unset, display as "local" format */
+  serviceDate?: string;
+  pestecTechnician?: string;
+  overallNotes?: string;
+  photos?: ZiteAttachment[];
+  source?: "Link form" | "CSV import" | "Staff entry" | "Webhook" | string;
+  reviewStatus?: "New" | "Reviewed" | "Needs follow-up" | string;
+  reviewedBy?: string | string[];
+  /** "Reviewed At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  reviewedAt?: string;
+  /** "Form Version". 0 decimal places, format: local (e.g. 1,000,000.50) */
+  formVersion?: number;
+  extraData?: string;
+  submissionKey?: string;
+  /** "Submitted At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  submittedAt?: string;
+  /** "Last Edited At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  lastEditedAt?: string;
+  /** "Mosquito Alert Sent At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  mosquitoAlertSentAt?: string;
+  /** "Summary Emailed At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  summaryEmailedAt?: string;
+  /** Links to pestecTreatmentLocations ("Pestec Treatment Locations"). "Pestec Treatment Locations" */
+  pestecTreatmentLocations?: string | string[];
+};
+
+/** What you may write when creating or updating a record in the "Pestec Treatment Visits" table. */
+export type PestecTreatmentVisitsRecordInput = {
+  visitLabel: string | null;
+  baitingRequest: string | string[] | null;
+  visitType: "Initial baiting" | "Pulse baiting" | "Inspection only" | "Other" | string | null;
+  dateResponded: string | Date | null;
+  serviceDate: string | Date | null;
+  pestecTechnician: string | null;
+  overallNotes: string | null;
+  photos: ZiteAttachmentInput[] | ZiteAttachmentInput | null;
+  source: "Link form" | "CSV import" | "Staff entry" | "Webhook" | string | null;
+  reviewStatus: "New" | "Reviewed" | "Needs follow-up" | string | null;
+  reviewedBy: string | string[] | null;
+  reviewedAt: string | Date | null;
+  formVersion: string | number | null;
+  extraData: string | null;
+  submissionKey: string | null;
+  submittedAt: string | Date | null;
+  lastEditedAt: string | Date | null;
+  mosquitoAlertSentAt: string | Date | null;
+  summaryEmailedAt: string | Date | null;
+  pestecTreatmentLocations: string | string[] | null;
+};
+
+/** A record in the "Pestec Treatment Locations" table, as it is read back. */
+export type PestecTreatmentLocationsRecordType = {
+  id: string;
+  /** Primary field. "Location" */
+  location?: string;
+  /** Links to pestecTreatmentVisits ("Pestec Treatment Visits"). Single record only. "Visit" */
+  visit?: string | string[];
+  /** Links to sewerBaitingRequests ("Sewer Baiting Requests"). Single record only. "Baiting Request" */
+  baitingRequest?: string | string[];
+  structureType?: "Sewer manhole" | "Catch basin" | "Other" | string;
+  structureId?: string;
+  /** "Latitude". 6 decimal places, format: local (e.g. 1,000,000.50) */
+  latitude?: number;
+  /** "Longitude". 6 decimal places, format: local (e.g. 1,000,000.50) */
+  longitude?: number;
+  treated?: "Baited" | "Not baited" | string;
+  baitProduct?: string;
+  /** "Bait Placed". 2 decimal places, format: local (e.g. 1,000,000.50) */
+  baitPlaced?: number;
+  /** "Bait Consumed". 2 decimal places, format: local (e.g. 1,000,000.50) */
+  baitConsumed?: number;
+  baitUnit?: "Blocks" | "oz" | "lb" | string;
+  baitEaten?: "None eaten" | "1-25%" | "26-50%" | "51-75%" | "76-100%" | "All gone - station empty" | "Not eaten - bait spoiled" | "Bait missing - station damaged or removed" | "Could not check" | string;
+  evidenceOfActivity?: ("Bait eaten" | "Gnawing" | "Droppings" | "Rub marks" | "Live rodent" | "Dead rodent" | "Burrows" | "None seen" | "Other" | string)[];
+  obstructed?: boolean;
+  obstructionTypes?: ("Parked vehicle" | "Paved or sealed over" | "Debris or trash" | "Lid stuck or rusted" | "Flooded or high water" | "Unsafe traffic" | "Other" | string)[];
+  obstructionNotes?: string;
+  missingHardware?: ("Wire" | "PVC bait station" | "None" | string)[];
+  hardwareReplaced?: boolean;
+  standingWater?: "Yes" | "No" | "Not checked" | string;
+  mosquitoesSeen?: "None" | "Larvae" | "Adults" | "Larvae and adults" | string;
+  mosquitoLevel?: "Low" | "Moderate" | "High" | string;
+  photos?: ZiteAttachment[];
+  notes?: string;
+  /** "Sort Order". 0 decimal places, format: local (e.g. 1,000,000.50) */
+  sortOrder?: number;
+  rowKey?: string;
+};
+
+/** What you may write when creating or updating a record in the "Pestec Treatment Locations" table. */
+export type PestecTreatmentLocationsRecordInput = {
+  location: string | null;
+  visit: string | string[] | null;
+  baitingRequest: string | string[] | null;
+  structureType: "Sewer manhole" | "Catch basin" | "Other" | string | null;
+  structureId: string | null;
+  latitude: string | number | null;
+  longitude: string | number | null;
+  treated: "Baited" | "Not baited" | string | null;
+  baitProduct: string | null;
+  baitPlaced: string | number | null;
+  baitConsumed: string | number | null;
+  baitUnit: "Blocks" | "oz" | "lb" | string | null;
+  baitEaten: "None eaten" | "1-25%" | "26-50%" | "51-75%" | "76-100%" | "All gone - station empty" | "Not eaten - bait spoiled" | "Bait missing - station damaged or removed" | "Could not check" | string | null;
+  evidenceOfActivity: "Bait eaten" | "Gnawing" | "Droppings" | "Rub marks" | "Live rodent" | "Dead rodent" | "Burrows" | "None seen" | "Other" | string | ("Bait eaten" | "Gnawing" | "Droppings" | "Rub marks" | "Live rodent" | "Dead rodent" | "Burrows" | "None seen" | "Other" | string)[] | null;
+  obstructed: string | boolean | null;
+  obstructionTypes: "Parked vehicle" | "Paved or sealed over" | "Debris or trash" | "Lid stuck or rusted" | "Flooded or high water" | "Unsafe traffic" | "Other" | string | ("Parked vehicle" | "Paved or sealed over" | "Debris or trash" | "Lid stuck or rusted" | "Flooded or high water" | "Unsafe traffic" | "Other" | string)[] | null;
+  obstructionNotes: string | null;
+  missingHardware: "Wire" | "PVC bait station" | "None" | string | ("Wire" | "PVC bait station" | "None" | string)[] | null;
+  hardwareReplaced: string | boolean | null;
+  standingWater: "Yes" | "No" | "Not checked" | string | null;
+  mosquitoesSeen: "None" | "Larvae" | "Adults" | "Larvae and adults" | string | null;
+  mosquitoLevel: "Low" | "Moderate" | "High" | string | null;
+  photos: ZiteAttachmentInput[] | ZiteAttachmentInput | null;
+  notes: string | null;
+  sortOrder: string | number | null;
+  rowKey: string | null;
 };
 
 export interface ZiteAuthUser {
@@ -400,6 +573,9 @@ export const zite = {
   supervisors: createTableClient<SupervisorsRecordType, SupervisorsRecordInput>('Supervisors'), // "Supervisors"
   emailRecipients: createTableClient<EmailRecipientsRecordType, EmailRecipientsRecordInput>('EmailRecipients'), // "Email Recipients"
   technicianProfiles: createTableClient<TechnicianProfilesRecordType, TechnicianProfilesRecordInput>('TechnicianProfiles'), // "Technician Profiles"
+  pestecOptions: createTableClient<PestecOptionsRecordType, PestecOptionsRecordInput>('PestecOptions'), // "Pestec Options"
+  pestecTreatmentVisits: createTableClient<PestecTreatmentVisitsRecordType, PestecTreatmentVisitsRecordInput>('PestecTreatmentVisits'), // "Pestec Treatment Visits"
+  pestecTreatmentLocations: createTableClient<PestecTreatmentLocationsRecordType, PestecTreatmentLocationsRecordInput>('PestecTreatmentLocations'), // "Pestec Treatment Locations"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };
