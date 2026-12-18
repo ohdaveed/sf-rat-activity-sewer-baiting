@@ -1,17 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
-import { queryOptions, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { Button } from '@project/components/ui/button';
 import { Badge } from '@project/components/ui/badge';
 import { Input } from '@project/components/ui/input';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { toast } from 'sonner';
-import { Activity, ChevronDown, ClipboardList, FilePlus2, MapPin, Search, Settings2, ShieldCheck } from 'lucide-react';
+import { Activity, ChevronDown, ClipboardList, FilePlus2, Mail, Search, Settings2, ShieldCheck } from 'lucide-react';
 import { ComplaintIntake } from '../components/ComplaintIntake';
 import { ComplaintDetail } from '../components/ComplaintDetail';
 import { InspectionForm } from '../components/InspectionForm';
 import { SettingsPanel } from '../components/SettingsPanel';
-import { listComplaints } from '../lib/reports.functions';
+import { listComplaints, listPestecRecipients, listTechnicians } from '../lib/reports.functions';
+import { complaintStatusClass } from '../lib/status';
 import type { ComplaintSummary } from '../lib/reports.types';
 
 const reportsQuery = queryOptions({ queryKey: ['complaints', 'list', 0], queryFn: () => listComplaints({ data: { offset: 0 } }) });
@@ -40,6 +41,10 @@ function App() {
   const [statusFilter, setStatusFilter] = useState('Active');
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
   useEffect(() => { setReports(initial.records); setHasMore(initial.hasMore); }, [initial]);
+  const technicians = useQuery({ queryKey: ['staff', 'technicians'], queryFn: () => listTechnicians() });
+  const recipients = useQuery({ queryKey: ['pestec', 'recipients'], queryFn: () => listPestecRecipients() });
+  const inspectorNames = useMemo(() => new Map((technicians.data ?? []).map(member => [member.id, member.name || member.email])), [technicians.data]);
+  const deliveryOff = recipients.isSuccess && recipients.data.length === 0;
 
   const selectedComplaint = reports.find(report => report.id === selectedId);
   const visibleReports = useMemo(() => {
@@ -81,12 +86,12 @@ function App() {
           <nav className="flex flex-wrap items-center gap-1 rounded-xl bg-muted/70 p-1" aria-label="Main navigation">
             <NavButton active={view === 'reports' || view === 'detail' || view === 'inspection'} onClick={() => setView('reports')} icon={<ClipboardList className="h-4 w-4" />}>Reports</NavButton>
             <NavButton active={view === 'intake'} onClick={() => setView('intake')} icon={<FilePlus2 className="h-4 w-4" />}>New complaint</NavButton>
-            <NavButton active={view === 'settings'} onClick={() => setView('settings')} icon={<Settings2 className="h-4 w-4" />}>Delivery</NavButton>
+            <NavButton active={view === 'settings'} onClick={() => setView('settings')} icon={<Settings2 className="h-4 w-4" />}>Settings</NavButton>
           </nav>
         </div>
       </header>
       <main className="mx-auto max-w-[1440px] px-4 py-7 sm:px-8 sm:py-9">
-        {view === 'reports' && <ReportsPage reports={visibleReports} search={search} status={statusFilter} sort={sortOrder} hasMore={hasMore} loadingMore={loadingMore} setSearch={setSearch} setStatus={setStatusFilter} setSort={setSortOrder} onOpen={openDetails} onNew={() => setView('intake')} onLoadMore={loadMore} />}
+        {view === 'reports' && <ReportsPage reports={visibleReports} search={search} status={statusFilter} sort={sortOrder} hasMore={hasMore} loadingMore={loadingMore} inspectorNames={inspectorNames} deliveryOff={deliveryOff} onSettings={() => setView('settings')} setSearch={setSearch} setStatus={setStatusFilter} setSort={setSortOrder} onOpen={openDetails} onNew={() => setView('intake')} onLoadMore={loadMore} />}
         {view === 'intake' && <ComplaintIntake onBack={() => setView('reports')} onCreated={afterIntake} />}
         {view === 'detail' && selectedId && <ComplaintDetail id={selectedId} onBack={() => setView('reports')} onInspect={() => setView('inspection')} onArchived={() => setView('reports')} />}
         {view === 'inspection' && selectedComplaint && <InspectionForm complaint={selectedComplaint} onCancel={() => setView('detail')} onCreated={async () => { await queryClient.invalidateQueries({ queryKey: ['complaints'] }); await queryClient.invalidateQueries({ queryKey: ['complaints', 'detail', selectedId] }); setView('detail'); }} />}
@@ -101,8 +106,9 @@ function NavButton({ active, onClick, icon, children }: { active: boolean; onCli
   return <button onClick={onClick} className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition sm:text-sm ${active ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>{icon}<span>{children}</span></button>;
 }
 
-function ReportsPage({ reports, search, status, sort, hasMore, loadingMore, setSearch, setStatus, setSort, onOpen, onNew, onLoadMore }: {
+function ReportsPage({ reports, search, status, sort, hasMore, loadingMore, inspectorNames, deliveryOff, onSettings, setSearch, setStatus, setSort, onOpen, onNew, onLoadMore }: {
   reports: ComplaintSummary[]; search: string; status: string; sort: 'newest' | 'oldest'; hasMore: boolean; loadingMore: boolean;
+  inspectorNames: Map<string, string>; deliveryOff: boolean; onSettings: () => void;
   setSearch: (value: string) => void; setStatus: (value: string) => void; setSort: (value: 'newest' | 'oldest') => void;
   onOpen: (id: string) => void; onNew: () => void; onLoadMore: () => void;
 }) {
@@ -119,14 +125,24 @@ function ReportsPage({ reports, search, status, sort, hasMore, loadingMore, setS
       </section>
       <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-4"><div><h2 className="font-semibold">Complaint reports</h2><p className="mt-0.5 text-xs text-muted-foreground">{reports.length} shown in this loaded set</p></div><Badge variant="secondary">{status === 'Archived' ? 'Archived' : 'Active queue'}</Badge></div>
-        {reports.length === 0 ? <EmptyReports onNew={onNew} hasFilters={Boolean(search.trim()) || status !== 'Active'} onClear={() => { setSearch(''); setStatus('Active'); }} /> : <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead><tr className="bg-muted/40 text-xs text-muted-foreground"><th className="px-5 py-3 font-semibold">Complaint</th><th className="px-5 py-3 font-semibold">Location</th><th className="px-5 py-3 font-semibold">Received</th><th className="px-5 py-3 font-semibold">Type</th><th className="px-5 py-3 font-semibold">Status</th><th className="px-5 py-3 font-semibold">Inspector</th></tr></thead><tbody className="divide-y">{reports.map(report => <tr key={report.id} className="group cursor-pointer transition-colors hover:bg-muted/35" onClick={() => onOpen(report.id)}><td className="px-5 py-4"><button className="text-left" onClick={event => { event.stopPropagation(); onOpen(report.id); }}><span className="block font-mono text-xs font-semibold text-primary">{report.complaintId}</span><span className="mt-1 block text-xs text-muted-foreground">311 {report.caseNumber || '—'}</span></button></td><td className="px-5 py-4"><span className="block max-w-[260px] truncate font-medium">{report.address || 'Location pending'}</span><span className="mt-1 block text-xs text-muted-foreground">{[report.crossStreet, report.zipCode].filter(Boolean).join(' · ') || report.locationType}</span></td><td className="px-5 py-4 whitespace-nowrap">{report.dateReceived || '—'}</td><td className="px-5 py-4">{report.complaintType.split('/').at(-1)?.trim() || '—'}</td><td className="px-5 py-4"><Badge className={report.status === 'Closed' ? 'bg-muted text-muted-foreground' : report.status === 'Request Sent' ? 'bg-accent text-accent-foreground' : 'bg-primary/10 text-primary'}>{report.archived ? 'Archived' : report.status}</Badge></td><td className="px-5 py-4">{report.assignedInspector.length ? 'Assigned' : <span className="text-muted-foreground">Unassigned</span>}</td></tr>)}</tbody></table></div>}
+        {reports.length === 0 ? <EmptyReports onNew={onNew} hasFilters={Boolean(search.trim()) || status !== 'Active'} onClear={() => { setSearch(''); setStatus('Active'); }} /> : <div className="overflow-x-auto"><table className="hidden w-full min-w-[760px] text-left text-sm sm:table"><thead><tr className="bg-muted/40 text-xs text-muted-foreground"><th className="px-5 py-3 font-semibold">Complaint</th><th className="px-5 py-3 font-semibold">Location</th><th className="px-5 py-3 font-semibold">Received</th><th className="px-5 py-3 font-semibold">Type</th><th className="px-5 py-3 font-semibold">Status</th><th className="px-5 py-3 font-semibold">Inspector</th></tr></thead><tbody className="divide-y">{reports.map(report => <tr key={report.id} className="group cursor-pointer transition-colors hover:bg-muted/35" onClick={() => onOpen(report.id)}><td className="px-5 py-4"><button className="text-left" onClick={event => { event.stopPropagation(); onOpen(report.id); }}><span className="block font-mono text-xs font-semibold text-primary">{report.complaintId}</span><span className="mt-1 block text-xs text-muted-foreground">311 {report.caseNumber || '—'}</span></button></td><td className="px-5 py-4"><span className="block max-w-[260px] truncate font-medium">{report.address || 'Location pending'}</span><span className="mt-1 block text-xs text-muted-foreground">{[report.crossStreet, report.zipCode].filter(Boolean).join(' · ') || report.locationType}</span></td><td className="px-5 py-4 whitespace-nowrap">{report.dateReceived || '—'}</td><td className="px-5 py-4">{report.complaintType.split('/').at(-1)?.trim() || '—'}</td><td className="px-5 py-4"><StatusBadge report={report} /></td><td className="px-5 py-4"><InspectorName report={report} names={inspectorNames} /></td></tr>)}</tbody></table><ul className="divide-y sm:hidden">{reports.map(report => <li key={report.id}><button className="block w-full px-4 py-4 text-left transition-colors hover:bg-muted/35 active:bg-muted/50" onClick={() => onOpen(report.id)}><span className="flex items-center justify-between gap-3"><span className="font-mono text-xs font-semibold text-primary">{report.complaintId}</span><StatusBadge report={report} /></span><span className="mt-1.5 block font-medium leading-snug">{report.address || 'Location pending'}</span><span className="mt-1 flex flex-wrap gap-x-2 text-xs text-muted-foreground"><span>{report.dateReceived || 'No date'}</span><span aria-hidden>·</span><InspectorName report={report} names={inspectorNames} /></span></button></li>)}</ul></div>}
         {hasMore && <div className="border-t px-5 py-4 text-center"><Button variant="outline" onClick={onLoadMore} disabled={loadingMore}>{loadingMore ? 'Loading…' : 'Load more reports'}</Button></div>}
       </section>
-      <div className="flex items-start gap-3 rounded-xl border border-accent/80 bg-accent/35 p-4 text-sm text-accent-foreground"><MapPin className="mt-0.5 h-4 w-4 shrink-0" /><p>Location pins are saved with reports. Inspection entries support rodent and cockroach observations; Pestec delivery is enabled once the team recipient address is configured.</p></div>
+      {deliveryOff && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/80 bg-accent/35 p-4 text-sm text-accent-foreground"><p className="flex items-start gap-3"><Mail className="mt-0.5 h-4 w-4 shrink-0" />Inspection reports aren't being emailed to Pestec yet. Add a Pestec address in Settings to turn delivery on.</p><Button variant="outline" size="sm" onClick={onSettings}>Open Settings</Button></div>}
     </div>
   );
 }
 
 function EmptyReports({ onNew, onClear, hasFilters }: { onNew: () => void; onClear: () => void; hasFilters: boolean }) {
   return <div className="px-6 py-16 text-center"><span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-primary/10 text-primary"><ClipboardList className="h-7 w-7" /></span><h3 className="mt-4 text-lg font-semibold">{hasFilters ? 'No matching reports' : 'No active reports yet'}</h3><p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">{hasFilters ? 'Try changing the search or status filter.' : 'Enter an HHP complaint to start the queue. A technician can then add field observations and send activity to Pestec.'}</p>{hasFilters ? <Button className="mt-5" variant="outline" onClick={onClear}>Clear filters</Button> : <Button className="mt-5" onClick={onNew}><FilePlus2 className="mr-2 h-4 w-4" />Create first report</Button>}</div>;
+}
+
+function StatusBadge({ report }: { report: ComplaintSummary }) {
+  return <Badge className={`shrink-0 ${complaintStatusClass(report.status, report.archived)}`}>{report.archived ? 'Archived' : report.status}</Badge>;
+}
+
+function InspectorName({ report, names }: { report: ComplaintSummary; names: Map<string, string> }) {
+  const id = report.assignedInspector[0];
+  if (!id) return <span className="text-muted-foreground">Unassigned</span>;
+  return <span>{names.get(id) ?? 'Assigned'}</span>;
 }
