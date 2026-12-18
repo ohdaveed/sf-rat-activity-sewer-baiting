@@ -1,0 +1,14 @@
+{
+  "name": "@project/rat-complaint-reports",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "typecheck": "zitejs check"
+  },
+  "dependencies": {
+    "pdfjs-dist": "^4.10.38"
+  }
+}

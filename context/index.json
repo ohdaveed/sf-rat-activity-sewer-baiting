@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "path": "context/app-specification.md",
+      "title": "APP Specification",
+      "description": "SF rat activity survey app features: complaints, activity areas, baiting requests, roles, navigation, map syncing",
+      "source": "written"
+    }
+  ]
+}
