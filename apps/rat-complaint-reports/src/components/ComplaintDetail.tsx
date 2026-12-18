@@ -52,6 +52,20 @@ export function ComplaintDetail({ id, onBack, onInspect, onArchived }: { id: str
   if (details.isPending) return <div className="mx-auto max-w-5xl animate-pulse space-y-4"><div className="h-8 w-56 rounded bg-muted" /><div className="h-48 rounded-2xl bg-muted" /><div className="h-32 rounded-2xl bg-muted" /></div>;
   if (details.isError || !complaint) return <div className="mx-auto max-w-3xl rounded-2xl border bg-card p-8 text-center"><p className="font-semibold">Could not load this complaint.</p><Button className="mt-4" variant="outline" onClick={onBack}>Back to reports</Button></div>;
 
+  const recordFields: [string, string][] = ([
+    ['311 case number', complaint.caseNumber],
+    ['Complaint type', complaint.complaintType.split('/').at(-1)?.trim() ?? complaint.complaintType],
+    ['Location type', complaint.locationType],
+    ['Location ID', complaint.locationId],
+    ['Method received', complaint.methodReceived],
+    ['Unit / block-lot', [complaint.unitNumber, complaint.blockLot].filter(Boolean).join(' · ')],
+    ['Census tract', complaint.censusTract],
+    ['Facility', complaint.facilityName],
+    ['Permit owner', complaint.facilityOwnership],
+    ['Facility contact', [complaint.facilityContactName, complaint.facilityContactPhone, complaint.facilityContactEmail].filter(Boolean).join(' · ')],
+  ] as [string, string | null | undefined][]).filter((field): field is [string, string] => Boolean(field[1]));
+  const hasRecordFields = recordFields.length > 0 || Boolean(complaint.facilityWebsite);
+
   return (
     <div className="mx-auto max-w-5xl space-y-6 pb-12">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -63,19 +77,19 @@ export function ComplaintDetail({ id, onBack, onInspect, onArchived }: { id: str
           <div className="min-w-0"><p className="font-mono text-xs font-semibold tracking-wide text-primary">{complaint.complaintId}</p><h1 className="mt-1 break-words text-2xl font-bold tracking-tight">{complaint.address || 'Complaint report'}</h1><p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground"><span className="inline-flex items-center gap-1"><MapPin className="h-4 w-4" />{[complaint.crossStreet, complaint.zipCode].filter(Boolean).join(' · ') || 'San Francisco'}</span><span>{complaint.dateReceived}</span></p></div>
           <Badge className={complaintStatusClass(complaint.status)}>{complaint.status}</Badge>
         </div>
-        <div className="mt-6 grid gap-x-8 gap-y-5 border-t pt-5 sm:grid-cols-2 lg:grid-cols-3">
-          <Detail label="311 case number" value={complaint.caseNumber} /><Detail label="Complaint type" value={complaint.complaintType.split('/').at(-1)?.trim() ?? complaint.complaintType} /><Detail label="Location type" value={complaint.locationType} /><Detail label="Location ID" value={complaint.locationId} /><Detail label="Method received" value={complaint.methodReceived} /><Detail label="Unit / block-lot" value={[complaint.unitNumber, complaint.blockLot].filter(Boolean).join(' · ')} /><Detail label="Census tract" value={complaint.censusTract} /><Detail label="Facility" value={complaint.facilityName} /><Detail label="Permit owner" value={complaint.facilityOwnership} /><Detail label="Facility contact" value={[complaint.facilityContactName, complaint.facilityContactPhone, complaint.facilityContactEmail].filter(Boolean).join(' · ')} />
-          <div className="min-w-0"><p className="text-xs font-medium text-muted-foreground">Business website</p>{complaint.facilityWebsite ? <a href={complaint.facilityWebsite} target="_blank" rel="noreferrer" className="mt-1 block break-all text-sm font-medium text-primary underline-offset-4 hover:underline">{complaint.facilityWebsite}</a> : <p className="mt-1 text-sm font-medium">—</p>}</div>
+        <div className="mt-5 grid gap-4 border-t pt-5 sm:grid-cols-2">
+          <div className="space-y-2"><label className="text-sm font-semibold" htmlFor="status">Review status</label><select id="status" value={complaint.status} onChange={event => void save({ status: event.target.value as ReportStatus })} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">{['Open', 'Inspected', 'No Activity', 'Request Sent', 'Closed'].map(item => <option key={item}>{item}</option>)}</select></div>
+          <div className="space-y-2"><label className="text-sm font-semibold" htmlFor="inspector">Assigned inspector</label><select id="inspector" value={complaint.assignedInspector[0] ?? ''} onChange={event => void save({ assignedInspectorId: event.target.value || null })} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="">Unassigned</option>{(team.data ?? []).map((member: TeamMember) => <option key={member.id} value={member.id}>{member.name || member.email}</option>)}</select></div>
+          <div className="space-y-2"><label className="text-sm font-semibold">Date assigned</label><DatePicker value={toDate(complaint.dateAssigned)} onChange={date => void save({ dateAssigned: dateValue(date) || null })} /></div>
+          <div className="space-y-2"><label className="text-sm font-semibold">Date closed</label><DatePicker value={toDate(complaint.dateClosed)} onChange={date => void save({ dateClosed: dateValue(date) || null })} /></div>
+          <div className="text-xs text-muted-foreground sm:col-span-2">Program: {complaint.assignedProgram || 'Healthy Housing and Vector Control'}</div>
         </div>
-        <div className="mt-6 rounded-xl bg-muted/55 p-4"><p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Complaint details</p><p className="whitespace-pre-wrap text-sm leading-6">{complaint.complaintDetails || 'No details entered.'}</p></div>
-        {complaint.sourceDocuments.length > 0 && <div className="mt-4 flex flex-wrap gap-2">{complaint.sourceDocuments.map((file, index) => <a key={`${file.url}-${index}`} href={file.url} target="_blank" rel="noreferrer" className="inline-flex max-w-full items-center gap-2 rounded-lg border px-3 py-2 text-sm text-primary hover:bg-muted"><FileText className="h-4 w-4 shrink-0" /><span className="truncate">{file.filename || 'Source form'}</span><ExternalLink className="h-3.5 w-3.5 shrink-0" /></a>)}</div>}
       </section>
-      <section className="grid gap-4 rounded-2xl border bg-card p-5 shadow-sm sm:grid-cols-2 sm:p-6">
-        <div className="space-y-2"><label className="text-sm font-semibold" htmlFor="status">Review status</label><select id="status" value={complaint.status} onChange={event => void save({ status: event.target.value as ReportStatus })} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">{['Open', 'Inspected', 'No Activity', 'Request Sent', 'Closed'].map(item => <option key={item}>{item}</option>)}</select></div>
-        <div className="space-y-2"><label className="text-sm font-semibold" htmlFor="inspector">Assigned inspector</label><select id="inspector" value={complaint.assignedInspector[0] ?? ''} onChange={event => void save({ assignedInspectorId: event.target.value || null })} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="">Unassigned</option>{(team.data ?? []).map((member: TeamMember) => <option key={member.id} value={member.id}>{member.name || member.email}</option>)}</select></div>
-        <div className="space-y-2"><label className="text-sm font-semibold">Date assigned</label><DatePicker value={toDate(complaint.dateAssigned)} onChange={date => void save({ dateAssigned: dateValue(date) || null })} /></div>
-        <div className="space-y-2"><label className="text-sm font-semibold">Date closed</label><DatePicker value={toDate(complaint.dateClosed)} onChange={date => void save({ dateClosed: dateValue(date) || null })} /></div>
-        <div className="text-xs text-muted-foreground sm:col-span-2">Program: {complaint.assignedProgram || 'Healthy Housing and Vector Control'}</div>
+      <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
+        <div className="mb-4 flex items-center gap-2"><FileText className="h-4 w-4 text-primary" /><h2 className="font-semibold">Complaint record</h2></div>
+        {hasRecordFields && <div className="mb-6 grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">{recordFields.map(([label, value]) => <Detail key={label} label={label} value={value} />)}{complaint.facilityWebsite && <div className="min-w-0"><p className="text-xs font-medium text-muted-foreground">Business website</p><a href={complaint.facilityWebsite} target="_blank" rel="noreferrer" className="mt-1 block break-all text-sm font-medium text-primary underline-offset-4 hover:underline">{complaint.facilityWebsite}</a></div>}</div>}
+        <div className="rounded-xl bg-muted/55 p-4"><p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Complaint details</p><p className="whitespace-pre-wrap text-sm leading-6">{complaint.complaintDetails || 'No details entered.'}</p></div>
+        {complaint.sourceDocuments.length > 0 && <div className="mt-4 flex flex-wrap gap-2">{complaint.sourceDocuments.map((file, index) => <a key={`${file.url}-${index}`} href={file.url} target="_blank" rel="noreferrer" className="inline-flex max-w-full items-center gap-2 rounded-lg border px-3 py-2 text-sm text-primary hover:bg-muted"><FileText className="h-4 w-4 shrink-0" /><span className="truncate">{file.filename || 'Source form'}</span><ExternalLink className="h-3.5 w-3.5 shrink-0" /></a>)}</div>}
       </section>
       <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
         <div className="mb-4 flex items-center gap-2"><MessageSquare className="h-4 w-4 text-primary" /><h2 className="font-semibold">Inspector notes</h2></div>
