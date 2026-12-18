@@ -91,6 +91,23 @@ const escapeHtml = (value: unknown) => String(value ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
+// Pestec replies go to the HHP supervisor. Zite allows one reply-to address,
+// so the requesting technician is copied (Cc) instead. Hard-coded until the
+// app has a supervisor role that could own a Settings value for it.
+const PESTEC_REPLY_TO = 'nader.shatara@sfdph.org';
+
+async function findRequesterEmail(requestedBy: string | string[] | undefined) {
+  const userId = [requestedBy ?? []].flat()[0];
+  if (!userId) return undefined;
+  try {
+    const { records } = await zite.auth.findAllUsers({ appIds: ['4zm1c9duzo'], filters: { id: userId }, limit: 1 });
+    return records[0]?.email?.trim() || undefined;
+  } catch (error) {
+    console.error('Could not look up the requesting technician for the Pestec email Cc.', error);
+    return undefined;
+  }
+}
+
 export async function sendInspectionToPestecRecord(requestId: string) {
   const request = await zite.sewerBaitingRequests.findOne({ id: requestId });
   if (!request) return { sent: false, reason: 'missing_report' as const };
@@ -101,12 +118,15 @@ export async function sendInspectionToPestecRecord(requestId: string) {
     return { sent: false, reason: 'no_activity' as const };
   }
 
-  const [complaintLink, recipients] = await Promise.all([
+  const [complaintLink, recipients, requesterEmail] = await Promise.all([
     Promise.resolve([request.complaint ?? []].flat()[0] as string | undefined),
     zite.emailRecipients.findAll({ filters: { recipientType: 'Pestec' }, limit: 100 }),
+    findRequesterEmail(request.requestedBy),
   ]);
   const emails = recipients.records.map(item => item.email?.trim()).filter((email): email is string => Boolean(email));
   if (!emails.length) return { sent: false, reason: 'no_recipient' as const };
+  const toLower = new Set(emails.map(email => email.toLowerCase()));
+  const cc = requesterEmail && !toLower.has(requesterEmail.toLowerCase()) ? [requesterEmail] : undefined;
 
   const complaint = complaintLink ? await zite.complaints.findOne({ id: complaintLink }) : undefined;
   const pests = (request.pestsObserved ?? []).join(', ') || 'Not specified';
@@ -132,6 +152,8 @@ export async function sendInspectionToPestecRecord(requestId: string) {
   try {
     const result = await Email.send({
       to: emails,
+      cc,
+      replyTo: PESTEC_REPLY_TO,
       subject: `Pest activity inspection — ${complaint?.complaintId ?? request.complaintIdEntered ?? 'New report'}`,
       html: `<h1 style="margin:0 0 10px;font-size:22px;">Technician inspection report</h1><p style="margin:0 0 20px;">Rodent and pest activity observed during a field investigation.</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${tableRows}</table><p style="margin:18px 0 0;font-size:13px;">This report contains inspection activity only. Complainant identity and contact details are not included.</p>`,
       attachments,
