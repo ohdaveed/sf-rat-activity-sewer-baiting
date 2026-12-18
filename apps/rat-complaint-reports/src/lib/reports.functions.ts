@@ -45,7 +45,7 @@ export const listTechnicians = signedInFn({ method: 'GET', description: 'Lists s
 
 const attachmentSchema = z.array(z.object({ url: z.string().url(), filename: z.string().min(1) })).optional();
 const complaintInput = z.object({
-  complaintId: z.string().regex(/^HHVC-\d{8}-[A-F0-9]{6}$/), caseNumber: z.string().optional(), dateReceived: z.string().min(1),
+  complaintId: z.string().trim().min(1).max(40).regex(/^[A-Za-z0-9][A-Za-z0-9-]*$/), caseNumber: z.string().optional(), dateReceived: z.string().min(1),
   locationType: z.enum(['Residential', 'Business', 'Park', 'City Owned Property', 'Street / Sidewalk', 'Other']),
   complaintType: z.enum(['', 'Rats', 'Mice', 'Other pest']),
   methodReceived: z.enum(['311', 'Phone', 'Email', 'Walk-in', 'Referral']).optional(),
@@ -64,8 +64,14 @@ const complaintTypeValue = {
 export const createComplaint = signedInFn({ method: 'POST', description: 'Creates an HHP complaint report without complainant identity fields' })
   .validator(complaintInput)
   .handler(async ({ data }) => {
-    const result = await zite.complaints.bulkCreate({
-      records: [{
+    // IDs are typed by staff, so check case-insensitively across every complaint, archived ones included.
+    const { rows } = await zite.sql({
+      query: `SELECT id FROM "Complaints" WHERE UPPER(TRIM("complaintId")) = UPPER($1) LIMIT 1`,
+      params: [data.complaintId],
+    });
+    if (rows.length) throw new ZiteError('CONFLICT', `Complaint ID ${data.complaintId} is already used by another complaint.`);
+    const created = await zite.complaints.create({
+      record: {
         complaintId: data.complaintId,
         _311CaseNumber: data.caseNumber?.trim() || null,
         locationId: data.locationId?.trim() || null,
@@ -93,11 +99,8 @@ export const createComplaint = signedInFn({ method: 'POST', description: 'Create
         geocodeStatus: data.latitude !== undefined && data.longitude !== undefined ? 'Mapped' : 'Needs Pin',
         sourceDocuments: data.sourceDocuments ?? [],
         archived: false,
-      }],
-      matchOn: ['complaintId'],
+      },
     });
-    const created = result.records[0];
-    if (!created) throw new ZiteError('CONFLICT', 'The complaint could not be saved');
     return clientComplaint(created);
   });
 
