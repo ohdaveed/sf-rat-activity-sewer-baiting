@@ -30,7 +30,6 @@ type ParsedComplaint = {
 type ImportItem = { id: string; filename: string; values: IntakeValues; parseFailed: boolean; saved: boolean };
 const parsedFields = ['caseNumber', 'dateReceived', 'locationType', 'complaintType', 'methodReceived', 'address', 'crossStreet', 'unitNumber', 'zipCode', 'facilityName', 'complaintDetails'] as const satisfies readonly (keyof ParsedComplaint)[];
 const localDate = (date = new Date()) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-const complaintNumber = () => `HHVC-${localDate().replaceAll('-', '')}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
 const toDate = (value: string) => value ? new Date(`${value}T12:00:00`) : undefined;
 const safeWebsiteUrl = (value: string) => {
   try {
@@ -39,7 +38,7 @@ const safeWebsiteUrl = (value: string) => {
   } catch { return ''; }
 };
 const schema = z.object({
-  complaintId: z.string().min(5), caseNumber: z.string(), dateReceived: z.string().min(1, 'Choose the date the complaint was received.'),
+  complaintId: z.string().trim().min(1, 'Enter the Complaint ID.').max(40, 'Use 40 characters or fewer.').regex(/^[A-Za-z0-9][A-Za-z0-9-]*$/, 'Use letters, numbers and hyphens only, e.g. 420151 or 9-112569.'), caseNumber: z.string(), dateReceived: z.string().min(1, 'Choose the date the complaint was received.'),
   locationType: z.enum(['Residential', 'Business', 'Park', 'City Owned Property', 'Street / Sidewalk', 'Other'], { error: 'Choose a location type.' }),
   complaintType: z.enum(['', 'Rats', 'Mice', 'Other pest']),
   methodReceived: z.enum(['', '311', 'Phone', 'Email', 'Walk-in', 'Referral']), address: z.string().trim().min(1, 'Enter the location address.'),
@@ -49,7 +48,7 @@ const schema = z.object({
   complaintDetails: z.string().trim().min(1, 'Enter the complaint details.'), sourceDocuments: z.array(z.object({ url: z.string().url(), filename: z.string() })),
 });
 const initialValues = (): IntakeValues => ({
-  complaintId: complaintNumber(), caseNumber: '', dateReceived: localDate(), locationType: '', complaintType: 'Rats', methodReceived: '',
+  complaintId: '', caseNumber: '', dateReceived: localDate(), locationType: '', complaintType: 'Rats', methodReceived: '',
   address: '', locationId: '', crossStreet: '', unitNumber: '', blockLot: '', zipCode: '', censusTract: '', facilityName: '', facilityWebsite: '', facilityOwnership: '',
   facilityContactName: '', facilityContactPhone: '', facilityContactEmail: '', complaintDetails: '', sourceDocuments: [],
 });
@@ -193,7 +192,7 @@ export function ComplaintIntake({ onBack, onCreated }: { onBack: () => void; onC
     const checked = schema.safeParse(form);
     if (!checked.success) {
       const next: Record<string, string> = {};
-      checked.error.issues.forEach(issue => { if (issue.path[0]) next[String(issue.path[0])] = issue.message; });
+      checked.error.issues.forEach(issue => { const key = String(issue.path[0] ?? ''); if (key && !next[key]) next[key] = issue.message; });
       setErrors(next);
       toast.error('Check the highlighted fields before saving.');
       return;
@@ -222,7 +221,14 @@ export function ComplaintIntake({ onBack, onCreated }: { onBack: () => void; onC
       }
       toast.success(`Complaint ${created.complaintId} saved.`);
       onCreated(created);
-    } catch (error) { toast.error(error instanceof Error ? error.message : 'Could not save the complaint. Your answers are still here.'); }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Could not save the complaint. Your answers are still here.';
+      if (/^Complaint ID .* already used/.test(message)) {
+        setErrors(current => ({ ...current, complaintId: message }));
+        document.getElementById('complaintId')?.focus();
+      }
+      toast.error(message);
+    }
     finally { setSaving(false); }
   };
 
@@ -269,7 +275,7 @@ export function ComplaintIntake({ onBack, onCreated }: { onBack: () => void; onC
         <section className="space-y-4 rounded-xl border bg-background/70 p-4 sm:p-5">
           <h2 className="font-semibold">Complaint details</h2>
           <div className="grid gap-5 sm:grid-cols-2">
-            <div className="space-y-2"><Label htmlFor="complaintId">Complaint ID <span className="text-muted-foreground">(generated)</span></Label><Input id="complaintId" readOnly value={form.complaintId} className="font-mono text-sm" /></div>
+            <div className="space-y-2"><Label htmlFor="complaintId">Complaint ID</Label><Input id="complaintId" value={form.complaintId} onChange={event => set('complaintId', event.target.value)} placeholder="e.g. 420151 or 9-112569" autoComplete="off" spellCheck={false} aria-invalid={Boolean(errors.complaintId)} aria-describedby={errors.complaintId ? 'complaintId-error' : undefined} className="font-mono text-sm" />{errors.complaintId && <p id="complaintId-error" className="mt-1 text-xs text-destructive">{errors.complaintId}</p>}</div>
             {textField('caseNumber', '311 Case Number', 'Optional')}
             <div className="space-y-2"><Label>Date complaint received</Label><DatePicker value={toDate(form.dateReceived)} onChange={date => { manuallyEdited.current.add('dateReceived'); set('dateReceived', date ? localDate(date) : ''); }} />{fieldError('dateReceived')}</div>
             {selectField('locationType', 'Location type', ['Residential', 'Business', 'Park', 'City Owned Property', 'Street / Sidewalk', 'Other'])}
