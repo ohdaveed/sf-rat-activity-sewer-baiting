@@ -6,8 +6,9 @@ import { Button } from '@project/components/ui/button';
 import { DatePicker } from '@project/components/ui/date-picker';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
-import { addComplaintNote, archiveComplaint, getComplaintDetails, listTechnicians, sendInspectionToPestec, updateComplaint } from '../lib/reports.functions';
+import { addComplaintNote, archiveComplaint, listTechnicians, sendInspectionToPestec, updateComplaint } from '../lib/reports.functions';
 import { complaintStatusClass, requestStatusClass } from '../lib/status';
+import { complaintDetailQuery } from '../lib/queries';
 import type { ComplaintSummary, TeamMember } from '../lib/reports.types';
 import { ArrowLeft, Archive, CalendarDays, ClipboardList, ExternalLink, FileText, MapPin, MessageSquare, Send, UserRound } from 'lucide-react';
 import { toast } from 'sonner';
@@ -19,7 +20,7 @@ type ReportStatus = 'Open' | 'Inspected' | 'No Activity' | 'Request Sent' | 'Clo
 export function ComplaintDetail({ id, onBack, onInspect, onArchived }: { id: string; onBack: () => void; onInspect: () => void; onArchived: () => void }) {
   const queryClient = useQueryClient();
   const [note, setNote] = useState('');
-  const details = useQuery({ queryKey: ['complaints', 'detail', id], queryFn: () => getComplaintDetails({ data: { id } }) });
+  const details = useQuery(complaintDetailQuery(id));
   const team = useQuery({ queryKey: ['staff', 'technicians'], queryFn: () => listTechnicians() });
   const complaint = details.data?.complaint;
   const invalidate = () => Promise.all([queryClient.invalidateQueries({ queryKey: ['complaints'] })]);
