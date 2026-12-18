@@ -115,7 +115,7 @@ async function pestecReplyTo() {
 /** Gives a request its readable number (SBR-year-sequence) the first time it is needed. */
 export async function ensureRequestNumber(request: SewerBaitingRequestsRecordType) {
   if (request.requestNumber?.trim()) return request.requestNumber.trim();
-  const { rows } = await zite.sql({ query: `SELECT autonumber_id, created_at FROM "Sewer Baiting Requests" WHERE id = $1`, params: [request.id] });
+  const { rows } = await zite.sql({ query: `SELECT autonumber_id, created_at FROM "SewerBaitingRequests" WHERE id = $1`, params: [request.id] });
   const row = rows[0];
   if (!row) throw new Error('Baiting request not found when numbering it');
   const year = new Date(String(row.created_at ?? new Date().toISOString())).getUTCFullYear();
@@ -205,7 +205,7 @@ export async function sendInspectionToPestecRecord(requestId: string) {
       to: emails,
       cc,
       replyTo,
-      subject: `Pest activity inspection ${requestNumber} — ${complaint?.complaintId ?? request.complaintIdEntered ?? 'New report'}`,
+      subject: `Pest activity inspection ${requestNumber} — ${complaint?.complaintId || request.complaintIdEntered?.trim() || 'New report'}`,
       html: `<h1 style="margin:0 0 10px;font-size:22px;">Technician inspection report</h1><p style="margin:0 0 20px;">Rodent and pest activity observed during a field investigation.</p>${link ? reportButton(link.url, link.expiresAt) : ''}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${tableRows}</table><p style="margin:18px 0 0;font-size:13px;">This report contains inspection activity only. Complainant identity and contact details are not included.</p>`,
       attachments,
       idempotencyKey: `pestec-${request.id}-${request.resendCount ?? 0}`,

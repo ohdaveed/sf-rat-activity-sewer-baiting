@@ -33,19 +33,19 @@ export const MOSQUITO_LEVEL_HELP: Record<(typeof MOSQUITO_LEVELS)[number], strin
 export const SF_BOUNDS = { minLat: 37.70, maxLat: 37.84, minLng: -122.52, maxLng: -122.35 };
 export const OTHER_PRODUCT = 'Other';
 
-const text = (max = MAX_TEXT) => z.string().trim().max(max, { error: `Keep this under ${max} characters.` });
+const text = (max = MAX_TEXT) => z.string().trim().max(max, { message: `Keep this under ${max} characters.` });
 const optionalText = (max = MAX_TEXT) => text(max).optional().default('');
-const amount = z.number({ error: 'Enter a number.' }).finite().min(0, { error: 'Use 0 or more.' }).max(100000).nullable();
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: 'Pick a date.' });
+const amount = z.number({ message: 'Enter a number.' }).finite().min(0, { message: 'Use 0 or more.' }).max(100000).nullable();
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { message: 'Pick a date.' });
 export const photoSchema = z.object({ url: z.string().url(), filename: z.string().trim().min(1).max(200) });
 
 export const locationSchema = z.object({
-  structureType: z.enum(STRUCTURE_TYPES, { error: 'Pick a structure type.' }),
-  location: text(300).min(1, { error: 'Enter where this structure is.' }),
+  structureType: z.enum(STRUCTURE_TYPES, { message: 'Pick a structure type.' }),
+  location: text(300).min(1, { message: 'Enter where this structure is.' }),
   structureId: optionalText(100),
   latitude: z.number().finite().nullable(),
   longitude: z.number().finite().nullable(),
-  treated: z.enum(TREATED, { error: 'Say whether you baited it.' }),
+  treated: z.enum(TREATED, { message: 'Say whether you baited it.' }),
   baitProduct: optionalText(120),
   baitProductOther: optionalText(120),
   baitPlaced: amount,
@@ -96,10 +96,10 @@ export const locationSchema = z.object({
 });
 
 export const visitSchema = z.object({
-  visitType: z.enum(VISIT_TYPES, { error: 'Pick the visit type.' }),
+  visitType: z.enum(VISIT_TYPES, { message: 'Pick the visit type.' }),
   dateResponded: isoDate,
   serviceDate: isoDate,
-  pestecTechnician: text(120).min(1, { error: 'Enter your name.' }),
+  pestecTechnician: text(120).min(1, { message: 'Enter your name.' }),
   overallNotes: optionalText(),
   photos: z.array(photoSchema).max(MAX_PHOTOS_PER_VISIT),
 }).superRefine((visit, ctx) => {
@@ -110,7 +110,7 @@ export const visitSchema = z.object({
 
 export const submissionSchema = z.object({
   visit: visitSchema,
-  locations: z.array(locationSchema).min(1, { error: 'Add at least one manhole or catch basin.' }).max(MAX_LOCATIONS),
+  locations: z.array(locationSchema).min(1, 'Add at least one manhole or catch basin.').max(MAX_LOCATIONS),
 }).superRefine((value, ctx) => {
   const photoCount = value.visit.photos.length + value.locations.reduce((sum, row) => sum + row.photos.length, 0);
   if (photoCount > MAX_PHOTOS_PER_VISIT) {
