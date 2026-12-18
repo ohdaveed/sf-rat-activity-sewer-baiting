@@ -3,10 +3,12 @@
 External (no sign-in) app where Pestec reports what they did at a sewer baiting request. It shares the database with the internal app, Rat Complaint Reports.
 
 ## How Pestec gets here
-The Pestec referral email from Rat Complaint Reports carries a "Report treatment results" button. Its URL is `/respond/<request id>?v=&exp=&sig=`, signed with HMAC-SHA256 using the workspace secret `ZITE_PESTEC_LINK_SECRET`. Each link works for one request only, expires 120 days after the first send, and stops working when staff press "Revoke link" (which bumps the request's Pestec Link Version).
+The Pestec referral email from Rat Complaint Reports carries two buttons on the same signed link: "Confirm receipt" (adds `confirm=1`) and "Report treatment results". Its URL is `/respond/<request id>?v=&exp=&sig=`, signed with HMAC-SHA256 using the workspace secret `ZITE_PESTEC_LINK_SECRET`. Each link works for one request only, expires 120 days after the first send, and stops working when staff press "Revoke link" (which bumps the request's Pestec Link Version).
 
 ## Screens
 - `/respond/$requestId`: request header, visit details, one card per manhole or catch basin (bait, rodent signs, obstruction, missing wire/PVC, mosquito check, photos), confirmation screen. Drafts are kept on the phone until sent.
+- With `confirm=1`, the same page first shows "Thanks, DPH knows you have <Request Number>". After the page loads in a browser it calls `markPestecLinkOpened`, which records Email First Opened At (first time) and, with `confirm=1`, Acknowledged At. It is never called from the loader, so mail-scanner previews and prefetches do not count.
+- The visit has one date, "Date baited" (stored as Date Responded). The header shows the 14-day due date until the first report.
 - Expired or invalid link screen; `/` tells visitors to use the email button.
 
 ## What a submission does

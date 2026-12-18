@@ -1447,6 +1447,34 @@
               "displayTimeZone": false
             }
           }
+        },
+        {
+          "id": "faL32vV336w",
+          "sdkName": "emailFirstOpenedAt",
+          "definition": {
+            "name": "Email First Opened At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fntgKBf6AYg",
+          "sdkName": "acknowledgedAt",
+          "definition": {
+            "name": "Acknowledged At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
         }
       ]
     },
@@ -1688,17 +1716,6 @@
           "sdkName": "dateResponded",
           "definition": {
             "name": "Date Responded",
-            "type": "date",
-            "template": {
-              "dateFormat": "local"
-            }
-          }
-        },
-        {
-          "id": "fbhtZXwyw9y",
-          "sdkName": "serviceDate",
-          "definition": {
-            "name": "Service Date",
             "type": "date",
             "template": {
               "dateFormat": "local"

@@ -3,7 +3,9 @@ import { z } from 'zod';
 // One schema for the page and the server, so both apply the same rules.
 // To add a Pestec question: add the field in the database, then one entry here and one control in LocationCard.
 
-export const FORM_VERSION = 1;
+export const FORM_VERSION = 2;
+/** DPH asks Pestec to treat within this many days of the referral email. */
+export const RESPONSE_TARGET_DAYS = 14;
 export const MAX_LOCATIONS = 25;
 export const MAX_PHOTOS_PER_VISIT = 10;
 export const MAX_TEXT = 2000;
@@ -97,15 +99,11 @@ export const locationSchema = z.object({
 
 export const visitSchema = z.object({
   visitType: z.enum(VISIT_TYPES, { message: 'Pick the visit type.' }),
+  // One date: the day Pestec baited (or visited) the sewer. DPH counts it as the response date.
   dateResponded: isoDate,
-  serviceDate: isoDate,
   pestecTechnician: text(120).min(1, { message: 'Enter your name.' }),
   overallNotes: optionalText(),
   photos: z.array(photoSchema).max(MAX_PHOTOS_PER_VISIT),
-}).superRefine((visit, ctx) => {
-  if (visit.serviceDate < visit.dateResponded) {
-    ctx.addIssue({ code: 'custom', path: ['serviceDate'], message: 'Service date cannot be before the date you responded.' });
-  }
 });
 
 export const submissionSchema = z.object({
@@ -162,3 +160,9 @@ export const mosquitoFound = (row: { mosquitoesSeen?: string | null }) => Boolea
 /** Today's date in San Francisco as YYYY-MM-DD. */
 export const sfToday = (now = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 export const sfDate = (iso: string) => sfToday(new Date(iso));
+/** Adds whole days to a YYYY-MM-DD date. */
+export const addDays = (day: string, days: number) => {
+  const date = new Date(`${day}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+};

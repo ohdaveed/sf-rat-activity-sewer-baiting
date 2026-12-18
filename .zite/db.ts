@@ -324,6 +324,10 @@ export type SewerBaitingRequestsRecordType = {
   pestecLinkVersion?: number;
   /** "Pestec Link Expires At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
   pestecLinkExpiresAt?: string;
+  /** "Email First Opened At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  emailFirstOpenedAt?: string;
+  /** "Acknowledged At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  acknowledgedAt?: string;
 };
 
 /** What you may write when creating or updating a record in the "Sewer Baiting Requests" table. */
@@ -362,6 +366,8 @@ export type SewerBaitingRequestsRecordInput = {
   lastPestecVisitAt: string | Date | null;
   pestecLinkVersion: string | number | null;
   pestecLinkExpiresAt: string | Date | null;
+  emailFirstOpenedAt: string | Date | null;
+  acknowledgedAt: string | Date | null;
 };
 
 /** A record in the "Supervisors" table, as it is read back. */
@@ -437,8 +443,6 @@ export type PestecTreatmentVisitsRecordType = {
   visitType?: "Initial baiting" | "Pulse baiting" | "Inspection only" | "Other" | string;
   /** "Date Responded". Date-only field (YYYY-MM-DD string), null when unset, display as "local" format */
   dateResponded?: string;
-  /** "Service Date". Date-only field (YYYY-MM-DD string), null when unset, display as "local" format */
-  serviceDate?: string;
   pestecTechnician?: string;
   overallNotes?: string;
   photos?: ZiteAttachment[];
@@ -469,7 +473,6 @@ export type PestecTreatmentVisitsRecordInput = {
   baitingRequest: string | string[] | null;
   visitType: "Initial baiting" | "Pulse baiting" | "Inspection only" | "Other" | string | null;
   dateResponded: string | Date | null;
-  serviceDate: string | Date | null;
   pestecTechnician: string | null;
   overallNotes: string | null;
   photos: ZiteAttachmentInput[] | ZiteAttachmentInput | null;
