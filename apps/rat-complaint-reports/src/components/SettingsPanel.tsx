@@ -1,0 +1,38 @@
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { z } from 'zod';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@project/components/ui/alert-dialog';
+import { Button } from '@project/components/ui/button';
+import { Input } from '@project/components/ui/input';
+import { Label } from '@project/components/ui/label';
+import { addPestecRecipient, listPestecRecipients, removePestecRecipient } from '../lib/reports.functions';
+import { Mail, Plus, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
+import type { PestecRecipient } from '../lib/reports.types';
+
+const recipientSchema = z.object({ email: z.string().email('Enter a valid email address.').refine(value => value.toLowerCase().endsWith('@pestecipm.com'), 'Use an address at @pestecipm.com.') });
+export function SettingsPanel() {
+  const [email, setEmail] = useState('');
+  const [error, setError] = useState('');
+  const queryClient = useQueryClient();
+  const recipients = useQuery({ queryKey: ['pestec', 'recipients'], queryFn: () => listPestecRecipients() });
+  const add = useMutation({ mutationFn: () => addPestecRecipient({ data: { email } }), onSuccess: async () => { setEmail(''); setError(''); await queryClient.invalidateQueries({ queryKey: ['pestec', 'recipients'] }); toast.success('Pestec recipient saved.'); }, onError: err => toast.error(err instanceof Error ? err.message : 'Could not save the recipient.') });
+  const remove = useMutation({ mutationFn: (id: string) => removePestecRecipient({ data: { id } }), onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ['pestec', 'recipients'] }); toast.success('Recipient removed.'); }, onError: err => toast.error(err instanceof Error ? err.message : 'Could not remove the recipient.') });
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault();
+    const checked = recipientSchema.safeParse({ email });
+    if (!checked.success) { setError(checked.error.issues[0]?.message ?? 'Check the email address.'); return; }
+    setError(''); add.mutate();
+  };
+  return (
+    <div className="mx-auto max-w-4xl space-y-6 pb-12">
+      <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Delivery setup</p><h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">Pestec recipients</h1><p className="mt-2 max-w-2xl text-sm text-muted-foreground">Inspection reports are emailed to the addresses listed here. The Pestec mailbox is not ready yet; add its exact address when it is created.</p></div>
+      <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-7">
+        <div className="mb-5 flex items-start gap-3"><div className="grid h-10 w-10 place-items-center rounded-xl bg-primary/10 text-primary"><Mail className="h-5 w-5" /></div><div><h2 className="font-semibold">Pestec email recipients</h2><p className="mt-1 text-sm text-muted-foreground">Only addresses ending in @pestecipm.com are accepted.</p></div></div>
+        <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row sm:items-end"><div className="min-w-0 flex-1 space-y-2"><Label htmlFor="recipientEmail">Pestec email address</Label><Input id="recipientEmail" type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="team@pestecipm.com" autoComplete="email" aria-describedby={error ? 'recipient-error' : undefined} />{error && <p id="recipient-error" className="text-xs text-destructive">{error}</p>}</div><Button type="submit" disabled={add.isPending}><Plus className="mr-2 h-4 w-4" />{add.isPending ? 'Saving…' : 'Add recipient'}</Button></form>
+        <div className="mt-6 border-t pt-5"><h3 className="text-sm font-semibold">Configured addresses</h3>{recipients.isPending ? <div className="mt-3 h-14 animate-pulse rounded-lg bg-muted" /> : recipients.isError ? <p className="mt-3 text-sm text-destructive">Could not load recipients.</p> : (recipients.data?.length ?? 0) === 0 ? <p className="mt-3 rounded-lg bg-muted/50 px-4 py-5 text-sm text-muted-foreground">No Pestec addresses configured. Inspections will be saved as “Not sent” until you add one.</p> : <ul className="mt-3 divide-y">{recipients.data?.map((recipient: PestecRecipient) => <li key={recipient.id} className="flex items-center gap-3 py-3"><Mail className="h-4 w-4 shrink-0 text-muted-foreground" /><span className="min-w-0 flex-1 truncate text-sm">{recipient.email}</span><AlertDialog><AlertDialogTrigger asChild><Button variant="ghost" size="icon" aria-label={`Remove ${recipient.email}`}><Trash2 className="h-4 w-4" /></Button></AlertDialogTrigger><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Remove this recipient?</AlertDialogTitle><AlertDialogDescription>New inspection reports will no longer be sent to {recipient.email}.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Keep recipient</AlertDialogCancel><AlertDialogAction onClick={() => remove.mutate(recipient.id)}>Remove recipient</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog></li>)}</ul>}</div>
+      </section>
+      <div className="rounded-xl border border-accent-foreground/10 bg-accent/40 p-4 text-sm leading-6 text-accent-foreground"><strong>How delivery works:</strong> when a technician saves an inspection, the app emails the activity details and inspection attachments to configured Pestec recipients. It does not include complainant identity or contact details. Any report saved before an address is configured can be sent later from its complaint record.</div>
+    </div>
+  );
+}

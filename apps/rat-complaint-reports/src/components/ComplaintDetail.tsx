@@ -1,0 +1,95 @@
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@project/components/ui/alert-dialog';
+import { Badge } from '@project/components/ui/badge';
+import { Button } from '@project/components/ui/button';
+import { DatePicker } from '@project/components/ui/date-picker';
+import { Input } from '@project/components/ui/input';
+import { Textarea } from '@project/components/ui/textarea';
+import { addComplaintNote, archiveComplaint, getComplaintDetails, listTechnicians, sendInspectionToPestec, updateComplaint } from '../lib/reports.functions';
+import type { ComplaintSummary, TeamMember } from '../lib/reports.types';
+import { ArrowLeft, Archive, CalendarDays, ClipboardList, ExternalLink, FileText, MapPin, MessageSquare, Send, UserRound } from 'lucide-react';
+import { toast } from 'sonner';
+
+const toDate = (value: string) => value ? new Date(`${value}T12:00:00`) : undefined;
+const dateValue = (value?: Date) => value ? `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}` : '';
+type ReportStatus = 'Open' | 'Inspected' | 'No Activity' | 'Request Sent' | 'Closed';
+const statusClass = (status: string) => status === 'Closed' ? 'bg-muted text-muted-foreground' : status === 'No Activity' ? 'bg-secondary text-secondary-foreground' : status === 'Request Sent' ? 'bg-accent text-accent-foreground' : 'bg-primary/10 text-primary';
+
+export function ComplaintDetail({ id, onBack, onInspect, onArchived }: { id: string; onBack: () => void; onInspect: () => void; onArchived: () => void }) {
+  const queryClient = useQueryClient();
+  const [note, setNote] = useState('');
+  const details = useQuery({ queryKey: ['complaints', 'detail', id], queryFn: () => getComplaintDetails({ data: { id } }) });
+  const team = useQuery({ queryKey: ['staff', 'technicians'], queryFn: () => listTechnicians() });
+  const complaint = details.data?.complaint;
+  const invalidate = () => Promise.all([queryClient.invalidateQueries({ queryKey: ['complaints'] })]);
+  const save = async (data: { status?: ReportStatus; assignedInspectorId?: string | null; dateAssigned?: string | null; dateClosed?: string | null }) => {
+    if (!complaint) return;
+    try { await updateComplaint({ data: { id: complaint.id, ...data } }); await invalidate(); toast.success('Complaint updated.'); }
+    catch (error) { toast.error(error instanceof Error ? error.message : 'Could not update this complaint.'); }
+  };
+  const addNote = async () => {
+    if (!complaint || !note.trim()) return;
+    try { await addComplaintNote({ data: { complaintId: complaint.id, note } }); setNote(''); await queryClient.invalidateQueries({ queryKey: ['complaints', 'detail', id] }); toast.success('Field note added.'); }
+    catch (error) { toast.error(error instanceof Error ? error.message : 'Could not save the note.'); }
+  };
+  const resend = async (requestId: string) => {
+    try {
+      const result = await sendInspectionToPestec({ data: { requestId } });
+      if (result.sent) toast.success('Activity report emailed to Pestec.');
+      else if (result.reason === 'no_recipient') toast.warning('Add a Pestec email in Settings before sending.');
+      else toast.info('This report is already sent or could not be sent.');
+      await Promise.all([queryClient.invalidateQueries({ queryKey: ['complaints'] }), queryClient.invalidateQueries({ queryKey: ['complaints', 'detail', id] })]);
+    } catch (error) { toast.error(error instanceof Error ? error.message : 'Could not send the activity report.'); }
+  };
+  const archive = async () => {
+    if (!complaint) return;
+    try { await archiveComplaint({ data: { id: complaint.id } }); toast.success('Complaint archived.'); await invalidate(); onArchived(); }
+    catch (error) { toast.error(error instanceof Error ? error.message : 'Could not archive the complaint.'); }
+  };
+
+  if (details.isPending) return <div className="mx-auto max-w-5xl animate-pulse space-y-4"><div className="h-8 w-56 rounded bg-muted" /><div className="h-48 rounded-2xl bg-muted" /><div className="h-32 rounded-2xl bg-muted" /></div>;
+  if (details.isError || !complaint) return <div className="mx-auto max-w-3xl rounded-2xl border bg-card p-8 text-center"><p className="font-semibold">Could not load this complaint.</p><Button className="mt-4" variant="outline" onClick={onBack}>Back to reports</Button></div>;
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-6 pb-12">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Button variant="ghost" className="-ml-3" onClick={onBack}><ArrowLeft className="mr-2 h-4 w-4" />All complaints</Button>
+        <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={onInspect}><ClipboardList className="mr-2 h-4 w-4" />Record inspection</Button><AlertDialog><AlertDialogTrigger asChild><Button variant="ghost"><Archive className="mr-2 h-4 w-4" />Archive</Button></AlertDialogTrigger><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Archive this complaint?</AlertDialogTitle><AlertDialogDescription>The complaint and its inspection history stay in the database, but it will leave the active reports list.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Keep active</AlertDialogCancel><AlertDialogAction onClick={archive}>Archive complaint</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog></div>
+      </div>
+      <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-7">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0"><p className="font-mono text-xs font-semibold tracking-wide text-primary">{complaint.complaintId}</p><h1 className="mt-1 break-words text-2xl font-bold tracking-tight">{complaint.address || 'Complaint report'}</h1><p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground"><span className="inline-flex items-center gap-1"><MapPin className="h-4 w-4" />{[complaint.crossStreet, complaint.zipCode].filter(Boolean).join(' · ') || 'San Francisco'}</span><span>{complaint.dateReceived}</span></p></div>
+          <Badge className={statusClass(complaint.status)}>{complaint.status}</Badge>
+        </div>
+        <div className="mt-6 grid gap-x-8 gap-y-5 border-t pt-5 sm:grid-cols-2 lg:grid-cols-3">
+          <Detail label="311 case number" value={complaint.caseNumber} /><Detail label="Complaint type" value={complaint.complaintType.split('/').at(-1)?.trim() ?? complaint.complaintType} /><Detail label="Location type" value={complaint.locationType} /><Detail label="Location ID" value={complaint.locationId} /><Detail label="Method received" value={complaint.methodReceived} /><Detail label="Unit / block-lot" value={[complaint.unitNumber, complaint.blockLot].filter(Boolean).join(' · ')} /><Detail label="Census tract" value={complaint.censusTract} /><Detail label="Facility" value={complaint.facilityName} /><Detail label="Permit owner" value={complaint.facilityOwnership} /><Detail label="Facility contact" value={[complaint.facilityContactName, complaint.facilityContactPhone, complaint.facilityContactEmail].filter(Boolean).join(' · ')} />
+          <div className="min-w-0"><p className="text-xs font-medium text-muted-foreground">Business website</p>{complaint.facilityWebsite ? <a href={complaint.facilityWebsite} target="_blank" rel="noreferrer" className="mt-1 block break-all text-sm font-medium text-primary underline-offset-4 hover:underline">{complaint.facilityWebsite}</a> : <p className="mt-1 text-sm font-medium">—</p>}</div>
+        </div>
+        <div className="mt-6 rounded-xl bg-muted/55 p-4"><p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Complaint details</p><p className="whitespace-pre-wrap text-sm leading-6">{complaint.complaintDetails || 'No details entered.'}</p></div>
+        {complaint.sourceDocuments.length > 0 && <div className="mt-4 flex flex-wrap gap-2">{complaint.sourceDocuments.map((file, index) => <a key={`${file.url}-${index}`} href={file.url} target="_blank" rel="noreferrer" className="inline-flex max-w-full items-center gap-2 rounded-lg border px-3 py-2 text-sm text-primary hover:bg-muted"><FileText className="h-4 w-4 shrink-0" /><span className="truncate">{file.filename || 'Source form'}</span><ExternalLink className="h-3.5 w-3.5 shrink-0" /></a>)}</div>}
+      </section>
+      <section className="grid gap-4 rounded-2xl border bg-card p-5 shadow-sm sm:grid-cols-2 sm:p-6">
+        <div className="space-y-2"><label className="text-sm font-semibold" htmlFor="status">Review status</label><select id="status" value={complaint.status} onChange={event => void save({ status: event.target.value as ReportStatus })} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">{['Open', 'Inspected', 'No Activity', 'Request Sent', 'Closed'].map(item => <option key={item}>{item}</option>)}</select></div>
+        <div className="space-y-2"><label className="text-sm font-semibold" htmlFor="inspector">Assigned inspector</label><select id="inspector" value={complaint.assignedInspector[0] ?? ''} onChange={event => void save({ assignedInspectorId: event.target.value || null })} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="">Unassigned</option>{(team.data ?? []).map((member: TeamMember) => <option key={member.id} value={member.id}>{member.name || member.email}</option>)}</select></div>
+        <div className="space-y-2"><label className="text-sm font-semibold">Date assigned</label><DatePicker value={toDate(complaint.dateAssigned)} onChange={date => void save({ dateAssigned: dateValue(date) || null })} /></div>
+        <div className="space-y-2"><label className="text-sm font-semibold">Date closed</label><DatePicker value={toDate(complaint.dateClosed)} onChange={date => void save({ dateClosed: dateValue(date) || null })} /></div>
+        <div className="text-xs text-muted-foreground sm:col-span-2">Program: {complaint.assignedProgram || 'Healthy Housing and Vector Control'}</div>
+      </section>
+      <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
+        <div className="mb-4 flex items-center gap-2"><MessageSquare className="h-4 w-4 text-primary" /><h2 className="font-semibold">Inspector notes</h2></div>
+        <div className="flex flex-col gap-2 sm:flex-row"><Textarea value={note} onChange={event => setNote(event.target.value)} rows={2} placeholder="Add an internal field note. Do not enter complainant contact details." /><Button onClick={addNote} disabled={!note.trim()} className="sm:self-end"><MessageSquare className="mr-2 h-4 w-4" />Add note</Button></div>
+        <div className="mt-5 space-y-3">{details.data.notes.length ? details.data.notes.map(item => <article key={item.id} className="border-l-2 border-primary/25 pl-4"><p className="whitespace-pre-wrap text-sm leading-6">{item.note}</p><p className="mt-1 text-xs text-muted-foreground">{item.noteDate} · {item.noteType}</p></article>) : <p className="text-sm text-muted-foreground">No inspector notes yet.</p>}</div>
+      </section>
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Field work</p><h2 className="mt-1 text-xl font-bold">Technician activity</h2></div><Button onClick={onInspect}>Add inspection</Button></div>
+        {details.data.requests.length ? details.data.requests.map(request => <article key={request.id} className="rounded-2xl border bg-card p-5 shadow-sm"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-semibold">{request.locationOfSewer || complaint.address}</p><p className="mt-1 text-sm text-muted-foreground">Observed {request.dateActivityObserved} · {[...request.pestsObserved, ...request.observedRodentActivity].join(', ') || 'No activity recorded'}</p></div><Badge className={request.status === 'Sent to Pestec' ? 'bg-secondary text-secondary-foreground' : 'bg-accent text-accent-foreground'}>{!request.pestsObserved.length && !request.observedRodentActivity.length ? 'No activity observed' : request.status}</Badge></div><div className="mt-4 grid gap-3 text-sm sm:grid-cols-2"><Detail label="Activity level" value={request.activityLevel} /><Detail label="Tree wells / catch basins" value={`${request.treeWellsWithActivity ?? '—'} / ${request.catchBasinsWithActivity ?? '—'}`} /><Detail label="Food or garbage sources" value={request.foodAndGarbageSources} /><Detail label="Harborage" value={request.harborageSitesObserved} /></div>{(request.pestsObserved.length > 0 || request.observedRodentActivity.length > 0) && request.status !== 'Sent to Pestec' && <Button variant="outline" className="mt-4" onClick={() => void resend(request.id)}><Send className="mr-2 h-4 w-4" />Send to Pestec</Button>}{request.photosOrMaps.length > 0 && <div className="mt-4 flex flex-wrap gap-2">{request.photosOrMaps.map((file, index) => <a key={`${file.url}-${index}`} href={file.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm text-primary"><FileText className="h-4 w-4" />{file.filename || `Photo ${index + 1}`}</a>)}</div>}</article>) : <div className="rounded-2xl border border-dashed bg-card px-5 py-8 text-center"><p className="font-medium">No inspection activity yet</p><p className="mt-1 text-sm text-muted-foreground">A technician can record rodent or cockroach activity from this complaint.</p></div>}
+        {details.data.activityAreas.length > 0 && <p className="text-xs text-muted-foreground">{details.data.activityAreas.length} linked activity-area record{details.data.activityAreas.length === 1 ? '' : 's'} saved.</p>}
+      </section>
+    </div>
+  );
+}
+
+function Detail({ label, value }: { label: string; value: string | number | null | undefined }) {
+  return <div className="min-w-0"><p className="text-xs font-medium text-muted-foreground">{label}</p><p className="mt-1 break-words text-sm font-medium">{value || '—'}</p></div>;
+}

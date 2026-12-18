@@ -1,0 +1,13 @@
+{
+  "id": "4zm1c9duzo",
+  "accessMode": "internal",
+  "integrationSettings": {
+    "email": {}
+  },
+  "seoSettings": {
+    "title": "SF Rodent & Sewer Baiting Tracker",
+    "description": "Internal field app for SF Healthy Housing to track rodent complaints, map activity, and send sewer baiting referrals to Pestec.",
+    "thumbnailUrl": "",
+    "faviconUrl": ""
+  }
+}

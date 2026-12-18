@@ -1,0 +1,22 @@
+{
+  "runtime": "start",
+  "project": {
+    "name": "Rat Activity Survey",
+    "basePublicIdentifier": "3b48674614ad1a26"
+  },
+  "integrations": {
+    "googlemaps": {
+      "type": "googlemaps",
+      "connectionId": "svc_603419"
+    },
+    "email": {
+      "type": "email",
+      "connectionId": null,
+      "provider": "zite_email"
+    },
+    "gemini": {
+      "type": "gemini",
+      "connectionId": "svc_603454"
+    }
+  }
+}
