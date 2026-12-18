@@ -39,7 +39,6 @@ export function toPestecVisitView(visit: PestecTreatmentVisitsRecordType, locati
     requestId: [visit.baitingRequest ?? []].flat()[0] ?? '',
     visitType: visit.visitType ?? '',
     dateResponded: visit.dateResponded ?? '',
-    serviceDate: visit.serviceDate ?? '',
     pestecTechnician: visit.pestecTechnician ?? '',
     overallNotes: visit.overallNotes ?? '',
     photos: files(visit.photos ?? []),
@@ -56,7 +55,7 @@ export function toPestecVisitView(visit: PestecTreatmentVisitsRecordType, locati
 export async function loadPestecResponses(requestIds: string[]) {
   if (!requestIds.length) return [];
   const visitLists = await Promise.all(requestIds.map(id => zite.pestecTreatmentVisits.findAll({
-    filters: { baitingRequest: id }, sort: [{ field: 'serviceDate', direction: 'desc' }], limit: 100,
+    filters: { baitingRequest: id }, sort: [{ field: 'dateResponded', direction: 'desc' }], limit: 100,
   })));
   const visits = visitLists.flatMap(list => list.records);
   if (!visits.length) return [];
@@ -65,7 +64,7 @@ export async function loadPestecResponses(requestIds: string[]) {
   })));
   return visits
     .map((visit, index) => toPestecVisitView(visit, locationLists[index]?.records ?? []))
-    .sort((a, b) => (b.serviceDate || b.submittedAt).localeCompare(a.serviceDate || a.submittedAt));
+    .sort((a, b) => (b.dateResponded || b.submittedAt).localeCompare(a.dateResponded || a.submittedAt));
 }
 
 export const DPH_CONTACT_TYPES = ['Mosquito alerts', 'Pestec replies'] as const;

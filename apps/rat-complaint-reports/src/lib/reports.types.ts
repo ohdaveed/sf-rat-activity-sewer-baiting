@@ -49,7 +49,8 @@ export type RequestView = {
   zipCode: string; latitude: number | null; longitude: number | null; status: string;
   sentToPestecAt: string; needsResend: boolean; createdAt: string;
   requestNumber: string; pestecStatus: string; pestecLinkVersion: number; pestecLinkExpiresAt: string;
-  firstPestecResponseAt: string; lastPestecVisitAt: string; pestecVisits: PestecVisitView[];
+  firstPestecResponseAt: string; lastPestecVisitAt: string; emailFirstOpenedAt: string; acknowledgedAt: string;
+  pestecVisits: PestecVisitView[];
 };
 export type PestecLocationView = {
   id: string; location: string; structureType: string; structureId: string; latitude: number | null; longitude: number | null;
@@ -59,7 +60,7 @@ export type PestecLocationView = {
   notes: string; sortOrder: number;
 };
 export type PestecVisitView = {
-  id: string; requestId: string; visitType: string; dateResponded: string; serviceDate: string; pestecTechnician: string;
+  id: string; requestId: string; visitType: string; dateResponded: string; pestecTechnician: string;
   overallNotes: string; photos: AttachmentRef[]; source: string; reviewStatus: string; reviewedAt: string; submittedAt: string;
   mosquitoAlertSentAt: string; locations: PestecLocationView[];
 };

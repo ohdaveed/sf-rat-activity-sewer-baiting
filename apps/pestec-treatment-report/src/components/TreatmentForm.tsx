@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { AlertTriangle, CalendarDays, CheckCircle2, Loader2, MapPin, Plus, Send } from 'lucide-react';
+import { AlertTriangle, CalendarClock, CalendarDays, CheckCircle2, Loader2, MapPin, Plus, Send } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
-import { MAX_LOCATIONS, MAX_PHOTOS_PER_VISIT, VISIT_TYPES, sfToday, submissionSchema, type LinkParams } from '../lib/pestec-form';
+import { MAX_LOCATIONS, MAX_PHOTOS_PER_VISIT, RESPONSE_TARGET_DAYS, VISIT_TYPES, sfToday, submissionSchema, type LinkParams } from '../lib/pestec-form';
 import { errorMap, newFormLocation, newKey, toSubmission, type FormLocation, type FormState } from '../lib/form-state';
 import { submitPestecVisit } from '../lib/pestec.functions';
 import { ChoiceChips, Field } from './controls';
@@ -15,16 +15,16 @@ import { PhotoPicker } from './PhotoPicker';
 export type PublicRequest = {
   requestNumber: string; location: string; crossStreet: string; zipCode: string;
   latitude: number | null; longitude: number | null; dateObserved: string;
-  activityObserved: string[]; activityLevel: string; sentOn: string;
+  activityObserved: string[]; activityLevel: string; sentOn: string; dueBy: string; acknowledged: boolean;
 };
-type PriorVisit = { visitType: string; serviceDate: string; locations: number };
+type PriorVisit = { visitType: string; dateResponded: string; locations: number };
 
 const draftKey = (requestId: string, version: number) => `pestec-draft:${requestId}:${version}`;
 
 function initialState(request: PublicRequest): FormState {
   const today = sfToday();
   return {
-    visit: { visitType: null, dateResponded: today, serviceDate: today, pestecTechnician: '', overallNotes: '', photos: [] },
+    visit: { visitType: null, dateResponded: today, pestecTechnician: '', overallNotes: '', photos: [] },
     locations: [newFormLocation({
       location: [request.location, request.crossStreet].filter(Boolean).join(' & ') || '',
       latitude: request.latitude !== null ? String(request.latitude) : '',
@@ -102,7 +102,6 @@ export function TreatmentForm({ link, request, baitProducts, visits }: { link: L
     const map = checked.success ? {} : errorMap(checked.error.issues);
     if (!state.visit.visitType) map['visit.visitType'] = 'Pick the visit type.';
     if (state.visit.dateResponded > sfToday()) map['visit.dateResponded'] = 'This date is in the future.';
-    if (state.visit.serviceDate > sfToday()) map['visit.serviceDate'] = 'This date is in the future.';
     if (request.sentOn && state.visit.dateResponded < request.sentOn) map['visit.dateResponded'] = `DPH sent this request on ${request.sentOn}.`;
     setErrors(map);
     if (Object.keys(map).length) {
@@ -146,14 +145,9 @@ export function TreatmentForm({ link, request, baitProducts, visits }: { link: L
             <ChoiceChips name="Visit type" options={VISIT_TYPES} value={state.visit.visitType} onChange={visitType => setVisit({ visitType })} />
             {repeatInitial && <p className="flex items-start gap-1.5 text-xs text-accent-foreground"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />An initial baiting visit is already on file for this request. Pick Pulse baiting if this is a follow-up.</p>}
           </Field>
-          <div className="grid gap-4 min-[420px]:grid-cols-2">
-            <Field label="Date you responded" htmlFor="dateResponded" hint="The day you acknowledged DPH's request." error={errors['visit.dateResponded']}>
-              <Input id="dateResponded" type="date" className="h-11 text-base sm:text-sm" value={state.visit.dateResponded} min={request.sentOn || undefined} max={sfToday()} onChange={event => setVisit({ dateResponded: event.target.value })} />
-            </Field>
-            <Field label="Service date" htmlFor="serviceDate" hint="The day you were at the sewer." error={errors['visit.serviceDate']}>
-              <Input id="serviceDate" type="date" className="h-11 text-base sm:text-sm" value={state.visit.serviceDate} min={state.visit.dateResponded || undefined} max={sfToday()} onChange={event => setVisit({ serviceDate: event.target.value })} />
-            </Field>
-          </div>
+          <Field label="Date baited" htmlFor="dateResponded" hint="The day you were at the sewer. If you didn't bait, the day you checked it." error={errors['visit.dateResponded']}>
+            <Input id="dateResponded" type="date" className="h-11 text-base sm:max-w-xs sm:text-sm" value={state.visit.dateResponded} min={request.sentOn || undefined} max={sfToday()} onChange={event => setVisit({ dateResponded: event.target.value })} />
+          </Field>
           <Field label="Your name" htmlFor="pestecTechnician" error={errors['visit.pestecTechnician']}>
             <Input id="pestecTechnician" autoComplete="name" className="h-11 text-base sm:text-sm" value={state.visit.pestecTechnician} maxLength={120} onChange={event => setVisit({ pestecTechnician: event.target.value })} />
           </Field>
@@ -213,11 +207,14 @@ function RequestHeader({ request, visits }: { request: PublicRequest; visits: Pr
         <div><dt className="flex items-center gap-1 text-xs text-muted-foreground"><CalendarDays className="h-3.5 w-3.5" />Observed</dt><dd className="mt-0.5 font-medium">{request.dateObserved || '—'}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Sent to Pestec</dt><dd className="mt-0.5 font-medium">{request.sentOn || '—'}</dd></div>
       </dl>
+      {request.dueBy && visits.length === 0 && (
+        <p className="mt-4 flex items-start gap-2 rounded-lg bg-muted/60 px-3 py-2.5 text-sm"><CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span>DPH asks for treatment within {RESPONSE_TARGET_DAYS} days: <strong className="font-semibold">by {request.dueBy}</strong>.</span></p>
+      )}
       {mapUrl && <a href={mapUrl} target="_blank" rel="noreferrer" className="mt-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary underline-offset-4 hover:underline"><MapPin className="h-4 w-4" />Open DPH's pin in Google Maps</a>}
       {visits.length > 0 && (
         <div className="mt-4 border-t pt-3 text-sm">
           <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Already reported</p>
-          <ul className="mt-1.5 space-y-1">{visits.map((visit, index) => <li key={index}>{visit.serviceDate} · {visit.visitType} · {visit.locations} location{visit.locations === 1 ? '' : 's'}</li>)}</ul>
+          <ul className="mt-1.5 space-y-1">{visits.map((visit, index) => <li key={index}>{visit.dateResponded} · {visit.visitType} · {visit.locations} location{visit.locations === 1 ? '' : 's'}</li>)}</ul>
         </div>
       )}
     </section>

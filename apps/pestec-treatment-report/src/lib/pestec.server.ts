@@ -3,7 +3,7 @@ import { zite, type SewerBaitingRequestsRecordType } from 'zitejs/db';
 import { Email } from 'zitejs/email';
 import { verifyPestecSignature } from './pestec-link.server';
 import {
-  FORM_VERSION, OTHER_PRODUCT, mosquitoFound, sfDate, sfToday, submissionSchema,
+  FORM_VERSION, OTHER_PRODUCT, RESPONSE_TARGET_DAYS, addDays, mosquitoFound, sfDate, sfToday, submissionSchema,
   type LinkParams, type Submission,
 } from './pestec-form';
 
@@ -55,6 +55,7 @@ export const requestLabel = (request: SewerBaitingRequestsRecordType) => request
 
 /** The only request fields the public form ever sees: a subset of what the referral email already sends. */
 export function toPublicRequest(request: SewerBaitingRequestsRecordType) {
+  const sentOn = request.sentToPestecAt ? sfDate(String(request.sentToPestecAt)) : '';
   return {
     requestNumber: requestLabel(request),
     location: request.locationOfSewer ?? '',
@@ -65,7 +66,9 @@ export function toPublicRequest(request: SewerBaitingRequestsRecordType) {
     dateObserved: request.dateActivityObserved ?? '',
     activityObserved: [...(request.pestsObserved ?? []), ...(request.observedRodentActivity ?? [])],
     activityLevel: request.activityLevel ?? '',
-    sentOn: request.sentToPestecAt ? sfDate(String(request.sentToPestecAt)) : '',
+    sentOn,
+    dueBy: sentOn ? addDays(sentOn, RESPONSE_TARGET_DAYS) : '',
+    acknowledged: Boolean(request.acknowledgedAt),
   };
 }
 
@@ -82,12 +85,12 @@ export async function listBaitProducts() {
 export async function listVisitsForRequest(requestId: string) {
   const { records } = await zite.pestecTreatmentVisits.findAll({
     filters: { baitingRequest: requestId },
-    sort: [{ field: 'serviceDate', direction: 'desc' }],
+    sort: [{ field: 'dateResponded', direction: 'desc' }],
     limit: 50,
   });
   return records.map(visit => ({
     visitType: visit.visitType ?? '',
-    serviceDate: visit.serviceDate ?? '',
+    dateResponded: visit.dateResponded ?? '',
     locations: [visit.pestecTreatmentLocations ?? []].flat().length,
   }));
 }
@@ -151,8 +154,8 @@ export async function recordPestecVisit(input: {
   // Dates: not before the request went to Pestec, not after today in San Francisco.
   const today = sfToday();
   const sentOn = request.sentToPestecAt ? sfDate(String(request.sentToPestecAt)) : '';
-  if (visit.dateResponded > today || visit.serviceDate > today) throw new ZiteError('BAD_REQUEST', 'Dates cannot be in the future.');
-  if (sentOn && visit.dateResponded < sentOn) throw new ZiteError('BAD_REQUEST', `The date you responded cannot be before ${sentOn}, when DPH sent the request.`);
+  if (visit.dateResponded > today) throw new ZiteError('BAD_REQUEST', 'The date baited cannot be in the future.');
+  if (sentOn && visit.dateResponded < sentOn) throw new ZiteError('BAD_REQUEST', `The date baited cannot be before ${sentOn}, when DPH sent the request.`);
 
   const allPhotos = [...visit.photos, ...locations.flatMap(row => row.photos)];
   if (allPhotos.some(photo => !isOurUpload(photo.url))) throw new ZiteError('BAD_REQUEST', 'Photos must be uploaded through this form.');
@@ -168,11 +171,10 @@ export async function recordPestecVisit(input: {
   const number = requestLabel(request);
   const visitResult = await zite.pestecTreatmentVisits.bulkCreate({
     records: [{
-      visitLabel: `${number} · ${visit.visitType} · ${visit.serviceDate}`,
+      visitLabel: `${number} · ${visit.visitType} · ${visit.dateResponded}`,
       baitingRequest: [request.id],
       visitType: visit.visitType,
       dateResponded: visit.dateResponded,
-      serviceDate: visit.serviceDate,
       pestecTechnician: visit.pestecTechnician,
       overallNotes: visit.overallNotes || null,
       photos: visit.photos,
@@ -226,6 +228,9 @@ export async function recordPestecVisit(input: {
       pestecStatus: nextPestecStatus(request.pestecStatus, submission),
       firstPestecResponseAt: request.firstPestecResponseAt ?? now,
       lastPestecVisitAt: now,
+      // A report proves Pestec got the email, even if they never tapped Confirm receipt.
+      emailFirstOpenedAt: request.emailFirstOpenedAt ?? now,
+      acknowledgedAt: request.acknowledgedAt ?? now,
     },
   });
 
@@ -233,7 +238,7 @@ export async function recordPestecVisit(input: {
   if (complaintId) {
     const baited = locations.filter(row => row.treated === 'Baited').length;
     const noteText = [
-      `Pestec reported a ${visit.visitType.toLowerCase()} visit on ${visit.serviceDate} for ${number} (${request.locationOfSewer ?? 'sewer location'}).`,
+      `Pestec reported a ${visit.visitType.toLowerCase()} visit on ${visit.dateResponded} for ${number} (${request.locationOfSewer ?? 'sewer location'}).`,
       `${locations.length} location${locations.length === 1 ? '' : 's'} checked, ${baited} baited.`,
       locations.some(mosquitoFound) ? 'Mosquito activity reported.' : '',
       `Technician: ${visit.pestecTechnician}.`,
@@ -293,7 +298,7 @@ async function sendSummaryEmail(request: SewerBaitingRequestsRecordType, visitId
 <h1 style="margin:0 0 8px;font-size:20px;">Pestec treatment report</h1>
 <p style="margin:0 0 16px;">${escapeHtml(number)} · ${escapeHtml(request.locationOfSewer ?? '')}</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-${row('Visit type', visit.visitType)}${row('Date responded', visit.dateResponded)}${row('Service date', visit.serviceDate)}${row('Pestec technician', visit.pestecTechnician)}${visit.overallNotes ? row('Notes', visit.overallNotes) : ''}${photoCount ? row('Photos', `${photoCount} attached in the app`) : ''}
+${row('Visit type', visit.visitType)}${row('Date baited', visit.dateResponded)}${row('Pestec technician', visit.pestecTechnician)}${visit.overallNotes ? row('Notes', visit.overallNotes) : ''}${photoCount ? row('Photos', `${photoCount} attached in the app`) : ''}
 ${locationRows(submission)}
 </table>
 <p style="margin:16px 0 0;font-size:14px;">Open the baiting request in Rat Complaint Reports to see the full report. This visit is marked Unreviewed until DPH staff check it.</p>`,
@@ -319,9 +324,9 @@ async function sendMosquitoAlert(request: SewerBaitingRequestsRecordType, visitI
   const result = await Email.send({
     to,
     subject: `Mosquito activity reported — ${number}`,
-    html: `<div style="display:none;max-height:0;overflow:hidden;">Pestec saw mosquitoes at ${found.length} location(s) on ${escapeHtml(submission.visit.serviceDate)}.</div>
+    html: `<div style="display:none;max-height:0;overflow:hidden;">Pestec saw mosquitoes at ${found.length} location(s) on ${escapeHtml(submission.visit.dateResponded)}.</div>
 <h1 style="margin:0 0 8px;font-size:20px;">Mosquito activity reported by Pestec</h1>
-<p style="margin:0 0 16px;">${escapeHtml(number)} · service date ${escapeHtml(submission.visit.serviceDate)} · reported by ${escapeHtml(submission.visit.pestecTechnician)}</p>
+<p style="margin:0 0 16px;">${escapeHtml(number)} · visit date ${escapeHtml(submission.visit.dateResponded)} · reported by ${escapeHtml(submission.visit.pestecTechnician)}</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows}</table>`,
     attachments: attachments.length ? attachments : undefined,
     idempotencyKey: `pestec-mosquito-${visitId}`,
@@ -330,4 +335,18 @@ async function sendMosquitoAlert(request: SewerBaitingRequestsRecordType, visitI
   });
   if (!result.success) throw new Error(`Mosquito alert not accepted: ${(result.warnings ?? []).join('; ')}`);
   await zite.pestecTreatmentVisits.update({ id: visitId, record: { mosquitoAlertSentAt: new Date().toISOString() } });
+}
+
+/**
+ * Records that Pestec opened a link (first time only) and, from the Confirm receipt button,
+ * that they acknowledged the request. Called from the page after it loads, never from a
+ * loader, so link previews and hover prefetches don't count as opens.
+ */
+export async function recordLinkOpened(request: SewerBaitingRequestsRecordType, acknowledge: boolean) {
+  const now = new Date().toISOString();
+  const record: { emailFirstOpenedAt?: string; acknowledgedAt?: string } = {};
+  if (!request.emailFirstOpenedAt) record.emailFirstOpenedAt = now;
+  if (acknowledge && !request.acknowledgedAt) record.acknowledgedAt = now;
+  if (Object.keys(record).length) await zite.sewerBaitingRequests.update({ id: request.id, record });
+  return { acknowledged: Boolean(request.acknowledgedAt || record.acknowledgedAt) };
 }

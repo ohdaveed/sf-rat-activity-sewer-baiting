@@ -3,9 +3,10 @@ import { toast } from 'sonner';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@project/components/ui/alert-dialog';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
-import { Bug, Check, FileText, Link2Off, MapPin, Truck } from 'lucide-react';
+import { AlertTriangle, Bug, Check, FileText, Link2Off, MapPin, Truck } from 'lucide-react';
 import { markPestecVisitReviewed, revokePestecLink } from '../lib/pestec-staff.functions';
 import { formatDay } from '../lib/dates';
+import { PESTEC_ACK_BUSINESS_DAYS, PESTEC_RESPONSE_TARGET_DAYS, pestecTiming } from '../lib/pestec-timing';
 import type { PestecLocationView, PestecVisitView, RequestView } from '../lib/reports.types';
 
 const pill = 'shadow-none border-transparent';
@@ -31,6 +32,7 @@ export function PestecResponses({ request, complaintId }: { request: RequestView
   });
   const sent = request.status === 'Sent to Pestec' || Boolean(request.sentToPestecAt);
   if (!sent && !request.pestecVisits.length) return null;
+  const timing = pestecTiming(request);
 
   return (
     <div className="mt-5 border-t pt-4">
@@ -44,7 +46,7 @@ export function PestecResponses({ request, complaintId }: { request: RequestView
               <AlertDialogContent>
                 <AlertDialogHeader>
                   <AlertDialogTitle>Revoke Pestec’s link for {request.requestNumber || 'this request'}?</AlertDialogTitle>
-                  <AlertDialogDescription>The “Report treatment results” button in emails already sent stops working at once. Reports already received stay. Send to Pestec again to give them a new link.</AlertDialogDescription>
+                  <AlertDialogDescription>The Confirm receipt and Report treatment results buttons in emails already sent stop working at once. Reports already received stay. Send to Pestec again to give them a new link.</AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter><AlertDialogCancel>Keep link</AlertDialogCancel><AlertDialogAction onClick={() => revoke.mutate()}>Revoke link</AlertDialogAction></AlertDialogFooter>
               </AlertDialogContent>
@@ -54,9 +56,32 @@ export function PestecResponses({ request, complaintId }: { request: RequestView
       </div>
       {request.pestecLinkExpiresAt && !request.needsResend && <p className="mt-1 text-xs text-muted-foreground">Pestec’s link works until {formatDay(request.pestecLinkExpiresAt.slice(0, 10))}.</p>}
       {request.needsResend && <p className="mt-1 text-xs text-accent-foreground">Pestec doesn’t have a working link. Send to Pestec again.</p>}
+      {timing.sentDay && (
+        <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <DateTile label="Sent" day={timing.sentDay} />
+          <DateTile label="Opened" day={timing.openedDay} />
+          <DateTile label="Acknowledged" day={timing.acknowledgedDay} late={timing.acknowledgementLate} />
+          <DateTile label="Baited" day={timing.baitedDay} late={timing.overdue} pending={timing.dueBy ? `Due ${formatDay(timing.dueBy)}` : ''} />
+        </dl>
+      )}
+      {(timing.acknowledgementLate || timing.overdue) && (
+        <ul className="mt-2 space-y-1">
+          {timing.acknowledgementLate && <li className="flex items-start gap-1.5 text-xs font-medium text-destructive"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />Not acknowledged after {PESTEC_ACK_BUSINESS_DAYS} business days.</li>}
+          {timing.overdue && <li className="flex items-start gap-1.5 text-xs font-medium text-destructive"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />No treatment report after {PESTEC_RESPONSE_TARGET_DAYS} days (due {formatDay(timing.dueBy)}).</li>}
+        </ul>
+      )}
       {request.pestecVisits.length === 0
         ? <p className="mt-3 rounded-lg bg-muted/50 px-3 py-3 text-sm text-muted-foreground">No treatment report from Pestec yet.</p>
         : <div className="mt-3 space-y-3">{request.pestecVisits.map(visit => <VisitCard key={visit.id} visit={visit} onChanged={refresh} />)}</div>}
+    </div>
+  );
+}
+
+function DateTile({ label, day, late = false, pending = '' }: { label: string; day: string; late?: boolean; pending?: string }) {
+  return (
+    <div className={`min-w-0 rounded-lg border px-3 py-2 ${late ? 'border-destructive/40 bg-destructive/5' : 'bg-background'}`}>
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className={`mt-0.5 truncate text-sm font-medium ${day ? '' : late ? 'text-destructive' : 'text-muted-foreground'}`}>{day ? formatDay(day) : late ? 'Overdue' : pending || 'Not yet'}</dd>
     </div>
   );
 }
@@ -74,8 +99,8 @@ function VisitCard({ visit, onChanged }: { visit: PestecVisitView; onChanged: ()
     <article className="rounded-xl border bg-background p-3 sm:p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-sm font-semibold">{visit.visitType} · {formatDay(visit.serviceDate)}</p>
-          <p className="mt-0.5 text-xs text-muted-foreground">{visit.pestecTechnician || 'Pestec'} · responded {formatDay(visit.dateResponded)} · {visit.locations.length} location{visit.locations.length === 1 ? '' : 's'}, {baited} baited</p>
+          <p className="text-sm font-semibold">{visit.visitType} · {formatDay(visit.dateResponded)}</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">{visit.pestecTechnician || 'Pestec'} · {visit.locations.length} location{visit.locations.length === 1 ? '' : 's'}, {baited} baited</p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {hasMosquito && <Badge className={`${pill} bg-destructive/10 text-destructive`}><Bug className="mr-1 h-3 w-3" />Mosquitoes</Badge>}

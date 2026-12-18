@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { publicFn } from 'zitejs/start';
 import { linkSchema } from './pestec-form';
-import { checkLink, listBaitProducts, listVisitsForRequest, recordPestecVisit, requireLink, toPublicRequest } from './pestec.server';
+import { checkLink, listBaitProducts, listVisitsForRequest, recordLinkOpened, recordPestecVisit, requireLink, toPublicRequest } from './pestec.server';
 
 // There is no list or search here: every function takes one request id plus its signature,
 // and checks the signature before it reads anything.
@@ -31,4 +31,12 @@ export const submitPestecVisit = publicFn({ method: 'POST', description: 'Saves 
     }
     const result = await recordPestecVisit({ request, submission: data.submission, submissionKey: data.submissionKey, source: 'Link form' });
     return { requestNumber: result.requestNumber, mosquitoAlert: result.mosquitoAlert };
+  });
+
+export const markPestecLinkOpened = publicFn({ method: 'POST', description: 'Records that Pestec opened a signed link, and their receipt when they tapped Confirm receipt' })
+  .validator(z.object({ link: linkSchema, acknowledge: z.boolean().default(false) }))
+  .handler(async ({ data }) => {
+    const check = await checkLink(data.link);
+    if (!check.ok) return { acknowledged: false };
+    return recordLinkOpened(check.request, data.acknowledge);
   });

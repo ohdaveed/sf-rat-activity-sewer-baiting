@@ -40,7 +40,7 @@ export function toSubmission(state: FormState) {
   };
 }
 
-/** Field errors keyed like "visit.serviceDate" or "locations.0.baitUnit". */
+/** Field errors keyed like "visit.dateResponded" or "locations.0.baitUnit". */
 export function errorMap(issues: Array<{ path: PropertyKey[]; message: string }>) {
   const map: Record<string, string> = {};
   for (const issue of issues) {
