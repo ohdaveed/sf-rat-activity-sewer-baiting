@@ -1,0 +1,121 @@
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { Bug, Eye, EyeOff, Mail, Package, Plus, Reply, Trash2 } from 'lucide-react';
+import { Button } from '@project/components/ui/button';
+import { Input } from '@project/components/ui/input';
+import { Label } from '@project/components/ui/label';
+import { addBaitProduct, addDphContact, listBaitProducts, listDphContacts, removeDphContact, setBaitProductActive } from '../lib/pestec-staff.functions';
+import type { BaitProduct, DphContact } from '../lib/reports.types';
+
+const contactsKey = ['emailRecipients', 'dph'] as const;
+const productsKey = ['pestecOptions', 'bait'] as const;
+
+/** Where Pestec's treatment reports and mosquito alerts go, and the bait products on Pestec's form. */
+export function PestecSettings() {
+  const contacts = useQuery({ queryKey: contactsKey, queryFn: () => listDphContacts() });
+  const replies = (contacts.data ?? []).filter((item: DphContact) => item.type === 'Pestec replies');
+  const mosquito = (contacts.data ?? []).filter((item: DphContact) => item.type === 'Mosquito alerts');
+  return (
+    <>
+      <Section icon={<Reply className="h-5 w-5" />} title="Pestec replies and report copies" description="Replies to Pestec emails, and a copy of every treatment report Pestec sends, go to this one @sfdph.org address. The requesting technician is copied too.">
+        <ContactForm type="Pestec replies" buttonLabel="Replace address" placeholder="name@sfdph.org" />
+        <ContactList loading={contacts.isPending} items={replies} empty="No address set. Replies go to nader.shatara@sfdph.org until one is added." removable={false} />
+      </Section>
+      <Section icon={<Bug className="h-5 w-5" />} title="Mosquito alerts" description="When Pestec reports mosquito larvae or adults at a manhole, these @sfdph.org addresses get an alert with the location and photos. No complaint details are included.">
+        <ContactForm type="Mosquito alerts" buttonLabel="Add address" placeholder="name@sfdph.org" />
+        <ContactList loading={contacts.isPending} items={mosquito} empty="No address set. Alerts go to nader.shatara@sfdph.org until one is added." removable />
+      </Section>
+      <BaitProducts />
+    </>
+  );
+}
+
+function Section({ icon, title, description, children }: { icon: React.ReactNode; title: string; description: string; children: React.ReactNode }) {
+  return (
+    <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-7">
+      <div className="mb-5 flex items-start gap-3"><div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">{icon}</div><div className="min-w-0"><h2 className="font-semibold">{title}</h2><p className="mt-1 text-sm text-muted-foreground">{description}</p></div></div>
+      {children}
+    </section>
+  );
+}
+
+function ContactForm({ type, buttonLabel, placeholder }: { type: 'Pestec replies' | 'Mosquito alerts'; buttonLabel: string; placeholder: string }) {
+  const queryClient = useQueryClient();
+  const [email, setEmail] = useState('');
+  const [error, setError] = useState('');
+  const inputId = `contact-${type.replace(/\s+/g, '-').toLowerCase()}`;
+  const add = useMutation({
+    mutationFn: () => addDphContact({ data: { type, email } }),
+    onSuccess: async () => { setEmail(''); setError(''); await queryClient.invalidateQueries({ queryKey: contactsKey }); toast.success('Address saved.'); },
+    onError: err => toast.error(err.message),
+  });
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault();
+    const value = email.trim().toLowerCase();
+    if (!/^[^@\s]+@sfdph\.org$/.test(value)) { setError('Use an @sfdph.org address.'); return; }
+    setError(''); add.mutate();
+  };
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+      <div className="min-w-0 flex-1 space-y-2"><Label htmlFor={inputId}>Email address</Label><Input id={inputId} type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder={placeholder} autoComplete="email" />{error && <p className="text-xs text-destructive">{error}</p>}</div>
+      <Button type="submit" disabled={add.isPending}><Plus className="mr-2 h-4 w-4" />{add.isPending ? 'Saving…' : buttonLabel}</Button>
+    </form>
+  );
+}
+
+function ContactList({ items, loading, empty, removable }: { items: DphContact[]; loading: boolean; empty: string; removable: boolean }) {
+  const queryClient = useQueryClient();
+  const remove = useMutation({
+    mutationFn: (id: string) => removeDphContact({ data: { id } }),
+    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: contactsKey }); toast.success('Address removed.'); },
+    onError: err => toast.error(err.message),
+  });
+  if (loading) return <div className="mt-5 h-12 animate-pulse rounded-lg bg-muted" />;
+  if (!items.length) return <p className="mt-5 rounded-lg bg-muted/50 px-4 py-4 text-sm text-muted-foreground">{empty}</p>;
+  return (
+    <ul className="mt-5 divide-y border-t">
+      {items.map(item => (
+        <li key={item.id} className="flex items-center gap-3 py-3">
+          <Mail className="h-4 w-4 shrink-0 text-muted-foreground" />
+          <span className="min-w-0 flex-1 truncate text-sm">{item.email}</span>
+          {removable && <Button variant="ghost" size="icon" aria-label={`Remove ${item.email}`} disabled={remove.isPending} onClick={() => remove.mutate(item.id)}><Trash2 className="h-4 w-4" /></Button>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function BaitProducts() {
+  const queryClient = useQueryClient();
+  const [label, setLabel] = useState('');
+  const products = useQuery({ queryKey: productsKey, queryFn: () => listBaitProducts() });
+  const add = useMutation({
+    mutationFn: () => addBaitProduct({ data: { label } }),
+    onSuccess: async () => { setLabel(''); await queryClient.invalidateQueries({ queryKey: productsKey }); toast.success('Bait product added.'); },
+    onError: err => toast.error(err.message),
+  });
+  const toggle = useMutation({
+    mutationFn: (item: BaitProduct) => setBaitProductActive({ data: { id: item.id, active: !item.active } }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: productsKey }),
+    onError: err => toast.error(err.message),
+  });
+  return (
+    <Section icon={<Package className="h-5 w-5" />} title="Bait products" description="The products Pestec picks from on the treatment form. “Other” always stays, so Pestec can type a product that isn’t listed.">
+      <form onSubmit={event => { event.preventDefault(); if (label.trim()) add.mutate(); }} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+        <div className="min-w-0 flex-1 space-y-2"><Label htmlFor="baitProduct">Product name</Label><Input id="baitProduct" value={label} maxLength={120} onChange={event => setLabel(event.target.value)} placeholder="Product name as Pestec knows it" /></div>
+        <Button type="submit" disabled={add.isPending || !label.trim()}><Plus className="mr-2 h-4 w-4" />Add product</Button>
+      </form>
+      {products.isPending ? <div className="mt-5 h-12 animate-pulse rounded-lg bg-muted" /> : (
+        <ul className="mt-5 divide-y border-t">
+          {(products.data ?? []).map((item: BaitProduct) => (
+            <li key={item.id} className="flex items-center gap-3 py-3">
+              <span className={`min-w-0 flex-1 truncate text-sm ${item.active ? '' : 'text-muted-foreground line-through'}`}>{item.label}</span>
+              {item.label !== 'Other' && <Button variant="ghost" size="sm" disabled={toggle.isPending} onClick={() => toggle.mutate(item)}>{item.active ? <><EyeOff className="mr-1.5 h-4 w-4" />Hide</> : <><Eye className="mr-1.5 h-4 w-4" />Show</>}</Button>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
+  );
+}

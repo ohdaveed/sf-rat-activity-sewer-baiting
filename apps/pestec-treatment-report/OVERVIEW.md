@@ -1,0 +1,16 @@
+# Pestec Treatment Report
+
+External (no sign-in) app where Pestec reports what they did at a sewer baiting request. It shares the database with the internal app, Rat Complaint Reports.
+
+## How Pestec gets here
+The Pestec referral email from Rat Complaint Reports carries a "Report treatment results" button. Its URL is `/respond/<request id>?v=&exp=&sig=`, signed with HMAC-SHA256 using the workspace secret `ZITE_PESTEC_LINK_SECRET`. Each link works for one request only, expires 120 days after the first send, and stops working when staff press "Revoke link" (which bumps the request's Pestec Link Version).
+
+## Screens
+- `/respond/$requestId`: request header, visit details, one card per manhole or catch basin (bait, rodent signs, obstruction, missing wire/PVC, mosquito check, photos), confirmation screen. Drafts are kept on the phone until sent.
+- Expired or invalid link screen; `/` tells visitors to use the email button.
+
+## What a submission does
+`recordPestecVisit` in `src/lib/pestec.server.ts` is the one write path. It validates with the shared schema in `src/lib/pestec-form.ts`, saves a Pestec Treatment Visit and its Pestec Treatment Locations, updates the request's Pestec Status, adds a "Pestec" note to the complaint, emails a summary to the "Pestec replies" address (requesting technician Cc'd), and sends a mosquito alert to the "Mosquito alerts" list when larvae or adults are reported.
+
+## Privacy
+Server functions are `publicFn` and check the signature before reading anything. They return only the request number, sewer location, ZIP, GPS, date observed, activity observed and level. Complainant and complaint details are never read.

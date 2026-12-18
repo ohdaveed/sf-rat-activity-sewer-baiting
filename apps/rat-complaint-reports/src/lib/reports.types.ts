@@ -48,7 +48,23 @@ export type RequestView = {
   harborageSitesObserved: string; additionalInformation: string; photosOrMaps: AttachmentRef[];
   zipCode: string; latitude: number | null; longitude: number | null; status: string;
   sentToPestecAt: string; needsResend: boolean; createdAt: string;
+  requestNumber: string; pestecStatus: string; pestecLinkVersion: number; pestecLinkExpiresAt: string;
+  firstPestecResponseAt: string; lastPestecVisitAt: string; pestecVisits: PestecVisitView[];
 };
+export type PestecLocationView = {
+  id: string; location: string; structureType: string; structureId: string; latitude: number | null; longitude: number | null;
+  treated: string; baitProduct: string; baitPlaced: number | null; baitConsumed: number | null; baitUnit: string; baitEaten: string;
+  evidence: string[]; obstructed: boolean; obstructionTypes: string[]; obstructionNotes: string; missingHardware: string[];
+  hardwareReplaced: boolean; standingWater: string; mosquitoesSeen: string; mosquitoLevel: string; photos: AttachmentRef[];
+  notes: string; sortOrder: number;
+};
+export type PestecVisitView = {
+  id: string; requestId: string; visitType: string; dateResponded: string; serviceDate: string; pestecTechnician: string;
+  overallNotes: string; photos: AttachmentRef[]; source: string; reviewStatus: string; reviewedAt: string; submittedAt: string;
+  mosquitoAlertSentAt: string; locations: PestecLocationView[];
+};
+export type DphContact = { id: string; email: string; name: string; type: string };
+export type BaitProduct = { id: string; label: string; active: boolean };
 export type ComplaintDetails = {
   complaint: ComplaintSummary; notes: NoteView[]; activityAreas: ActivityView[]; requests: RequestView[];
 };

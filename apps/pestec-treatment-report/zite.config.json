@@ -1,0 +1,13 @@
+{
+  "id": "8egyt2wsfk",
+  "accessMode": "external",
+  "integrationSettings": {
+    "email": {}
+  },
+  "seoSettings": {
+    "title": "Pestec Treatment Report · SF DPH",
+    "description": "Report sewer baiting results for a San Francisco DPH baiting request.",
+    "thumbnailUrl": "",
+    "faviconUrl": ""
+  }
+}
