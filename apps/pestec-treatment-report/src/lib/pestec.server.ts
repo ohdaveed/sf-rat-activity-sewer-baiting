@@ -1,0 +1,333 @@
+import { ZiteError } from 'zitejs/start';
+import { zite, type SewerBaitingRequestsRecordType } from 'zitejs/db';
+import { Email } from 'zitejs/email';
+import { verifyPestecSignature } from './pestec-link.server';
+import {
+  FORM_VERSION, OTHER_PRODUCT, mosquitoFound, sfDate, sfToday, submissionSchema,
+  type LinkParams, type Submission,
+} from './pestec-form';
+
+// Everything Pestec can reach goes through this file. Public functions never read complainant
+// fields, complaint details, notes or source documents: only the fields in toPublicRequest.
+
+const INTERNAL_APP_ID = '4zm1c9duzo';
+/** Used only when Settings has no "Pestec replies" address. */
+const FALLBACK_DPH_CONTACT = 'nader.shatara@sfdph.org';
+const UPLOAD_HOSTS = ['https://uploads.zite.com/', 'https://eu-uploads.zite.com/'];
+
+export type LinkCheck =
+  | { ok: true; request: SewerBaitingRequestsRecordType }
+  | { ok: false; reason: 'invalid' | 'expired' | 'not_configured' };
+
+function linkSecret() {
+  const secret = process.env.ZITE_PESTEC_LINK_SECRET;
+  return secret && secret.length >= 32 ? secret : null;
+}
+
+/** Checks the signature before reading anything, then the expiry and the request's current link version. */
+export async function checkLink(link: LinkParams): Promise<LinkCheck> {
+  const secret = linkSecret();
+  if (!secret) {
+    console.error('ZITE_PESTEC_LINK_SECRET is missing or shorter than 32 characters; Pestec links cannot be checked.');
+    return { ok: false, reason: 'not_configured' };
+  }
+  if (!(await verifyPestecSignature(secret, link))) return { ok: false, reason: 'invalid' };
+  if (link.exp * 1000 < Date.now()) return { ok: false, reason: 'expired' };
+  const request = await zite.sewerBaitingRequests.findOne({ id: link.requestId });
+  if (!request) return { ok: false, reason: 'invalid' };
+  if (Number(request.pestecLinkVersion ?? 1) !== link.v) return { ok: false, reason: 'expired' };
+  return { ok: true, request };
+}
+
+export async function requireLink(link: LinkParams) {
+  const check = await checkLink(link);
+  if (!check.ok) {
+    throw new ZiteError({
+      code: check.reason === 'not_configured' ? 'BAD_REQUEST' : 'FORBIDDEN',
+      message: `Pestec link refused: ${check.reason}`,
+      userFacingMessage: 'This link has expired or is no longer valid. Reply to the referral email to ask DPH for a new one.',
+    });
+  }
+  return check.request;
+}
+
+export const requestLabel = (request: SewerBaitingRequestsRecordType) => request.requestNumber?.trim() || 'DPH baiting request';
+
+/** The only request fields the public form ever sees: a subset of what the referral email already sends. */
+export function toPublicRequest(request: SewerBaitingRequestsRecordType) {
+  return {
+    requestNumber: requestLabel(request),
+    location: request.locationOfSewer ?? '',
+    crossStreet: request.crossStreet ?? '',
+    zipCode: request.zipCode ?? '',
+    latitude: request.latitude ?? null,
+    longitude: request.longitude ?? null,
+    dateObserved: request.dateActivityObserved ?? '',
+    activityObserved: [...(request.pestsObserved ?? []), ...(request.observedRodentActivity ?? [])],
+    activityLevel: request.activityLevel ?? '',
+    sentOn: request.sentToPestecAt ? sfDate(String(request.sentToPestecAt)) : '',
+  };
+}
+
+export async function listBaitProducts() {
+  const { records } = await zite.pestecOptions.findAll({
+    filters: { list: 'Bait product', active: true },
+    sort: [{ field: 'sortOrder', direction: 'asc' }, { field: 'label', direction: 'asc' }],
+    limit: 200,
+  });
+  const labels = records.map(record => record.label?.trim()).filter((label): label is string => Boolean(label) && label !== OTHER_PRODUCT);
+  return [...new Set(labels), OTHER_PRODUCT];
+}
+
+export async function listVisitsForRequest(requestId: string) {
+  const { records } = await zite.pestecTreatmentVisits.findAll({
+    filters: { baitingRequest: requestId },
+    sort: [{ field: 'serviceDate', direction: 'desc' }],
+    limit: 50,
+  });
+  return records.map(visit => ({
+    visitType: visit.visitType ?? '',
+    serviceDate: visit.serviceDate ?? '',
+    locations: [visit.pestecTreatmentLocations ?? []].flat().length,
+  }));
+}
+
+const isOurUpload = (url: string) => UPLOAD_HOSTS.some(host => url.startsWith(host));
+
+async function recipientsOf(type: 'Pestec replies' | 'Mosquito alerts') {
+  const { records } = await zite.emailRecipients.findAll({ filters: { recipientType: type }, limit: 50 });
+  return [...new Set(records.map(record => record.email?.trim().toLowerCase()).filter((email): email is string => Boolean(email)))];
+}
+
+async function requesterEmail(request: SewerBaitingRequestsRecordType) {
+  const userId = [request.requestedBy ?? []].flat()[0];
+  if (!userId) return undefined;
+  try {
+    const { records } = await zite.auth.findAllUsers({ appIds: [INTERNAL_APP_ID], filters: { id: userId }, limit: 1 });
+    return records[0]?.email?.trim().toLowerCase() || undefined;
+  } catch (error) {
+    console.error('Could not look up the requesting technician for the Pestec summary Cc.', error);
+    return undefined;
+  }
+}
+
+const escapeHtml = (value: unknown) => String(value ?? '')
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+const mapLink = (lat: number | null, lng: number | null) =>
+  lat !== null && lng !== null ? `https://www.google.com/maps/search/?api=1&query=${lat},${lng}` : '';
+
+/** Pestec Status after this visit. Staff-set Closed is never changed, and a later inspection-only visit doesn't undo Treated. */
+function nextPestecStatus(current: string | null | undefined, submission: Submission) {
+  if (current === 'Closed') return 'Closed';
+  const baited = submission.locations.some(row => row.treated === 'Baited');
+  if (baited) return 'Treated';
+  if (submission.visit.visitType === 'Inspection only') return current === 'Treated' || current === 'Could not treat' ? current : 'Responded';
+  return current === 'Treated' ? 'Treated' : 'Could not treat';
+}
+
+export type RecordResult = { visitId: string; requestNumber: string; mosquitoAlert: boolean; duplicate: boolean };
+
+/**
+ * The one write path for Pestec treatment data. The link form calls it today; CSV import,
+ * staff entry and a webhook should call it too, so every channel follows the same rules.
+ */
+export async function recordPestecVisit(input: {
+  request: SewerBaitingRequestsRecordType;
+  submission: unknown;
+  submissionKey: string;
+  source: 'Link form' | 'CSV import' | 'Staff entry' | 'Webhook';
+}): Promise<RecordResult> {
+  const { request, submissionKey, source } = input;
+  const parsed = submissionSchema.safeParse(input.submission);
+  if (!parsed.success) {
+    const first = parsed.error.issues[0];
+    throw new ZiteError('BAD_REQUEST', first ? `${first.path.join('.')}: ${first.message}` : 'Check the form and try again.');
+  }
+  const submission = parsed.data;
+  const { visit, locations } = submission;
+
+  // Dates: not before the request went to Pestec, not after today in San Francisco.
+  const today = sfToday();
+  const sentOn = request.sentToPestecAt ? sfDate(String(request.sentToPestecAt)) : '';
+  if (visit.dateResponded > today || visit.serviceDate > today) throw new ZiteError('BAD_REQUEST', 'Dates cannot be in the future.');
+  if (sentOn && visit.dateResponded < sentOn) throw new ZiteError('BAD_REQUEST', `The date you responded cannot be before ${sentOn}, when DPH sent the request.`);
+
+  const allPhotos = [...visit.photos, ...locations.flatMap(row => row.photos)];
+  if (allPhotos.some(photo => !isOurUpload(photo.url))) throw new ZiteError('BAD_REQUEST', 'Photos must be uploaded through this form.');
+
+  const existing = await zite.pestecTreatmentVisits.findOne({ filters: { submissionKey } });
+  if (existing) {
+    const linked = [existing.baitingRequest ?? []].flat()[0];
+    if (linked !== request.id) throw new ZiteError('CONFLICT', 'This form was already submitted.');
+    return { visitId: existing.id, requestNumber: requestLabel(request), mosquitoAlert: Boolean(existing.mosquitoAlertSentAt), duplicate: true };
+  }
+
+  const now = new Date().toISOString();
+  const number = requestLabel(request);
+  const visitResult = await zite.pestecTreatmentVisits.bulkCreate({
+    records: [{
+      visitLabel: `${number} · ${visit.visitType} · ${visit.serviceDate}`,
+      baitingRequest: [request.id],
+      visitType: visit.visitType,
+      dateResponded: visit.dateResponded,
+      serviceDate: visit.serviceDate,
+      pestecTechnician: visit.pestecTechnician,
+      overallNotes: visit.overallNotes || null,
+      photos: visit.photos,
+      source,
+      reviewStatus: 'New',
+      formVersion: FORM_VERSION,
+      submissionKey,
+      submittedAt: now,
+      lastEditedAt: now,
+    }],
+    matchOn: ['submissionKey'],
+  });
+  const saved = visitResult.records[0];
+  if (!saved) throw new ZiteError('CONFLICT', 'The visit could not be saved. Try again.');
+
+  await zite.pestecTreatmentLocations.bulkCreate({
+    records: locations.map((row, index) => ({
+      location: row.location,
+      visit: [saved.id],
+      baitingRequest: [request.id],
+      structureType: row.structureType,
+      structureId: row.structureId || null,
+      latitude: row.latitude,
+      longitude: row.longitude,
+      treated: row.treated,
+      baitProduct: row.treated === 'Baited' ? (row.baitProduct === OTHER_PRODUCT ? `Other: ${row.baitProductOther}` : row.baitProduct) : null,
+      baitPlaced: row.treated === 'Baited' ? row.baitPlaced : null,
+      baitConsumed: row.treated === 'Baited' ? row.baitConsumed : null,
+      baitUnit: row.treated === 'Baited' ? row.baitUnit : null,
+      baitEaten: row.treated === 'Baited' ? row.baitEaten : null,
+      evidenceOfActivity: row.evidence,
+      obstructed: row.obstructed,
+      obstructionTypes: row.obstructed ? row.obstructionTypes : [],
+      obstructionNotes: row.obstructed ? row.obstructionNotes || null : null,
+      missingHardware: row.missingHardware,
+      hardwareReplaced: row.hardwareReplaced,
+      standingWater: row.standingWater,
+      mosquitoesSeen: row.mosquitoesSeen,
+      mosquitoLevel: mosquitoFound(row) ? row.mosquitoLevel : null,
+      photos: row.photos,
+      notes: row.notes || null,
+      sortOrder: index + 1,
+      rowKey: `${submissionKey}:${index}`,
+    })),
+    matchOn: ['rowKey'],
+  });
+
+  await zite.sewerBaitingRequests.update({
+    id: request.id,
+    record: {
+      pestecStatus: nextPestecStatus(request.pestecStatus, submission),
+      firstPestecResponseAt: request.firstPestecResponseAt ?? now,
+      lastPestecVisitAt: now,
+    },
+  });
+
+  const complaintId = [request.complaint ?? []].flat()[0];
+  if (complaintId) {
+    const baited = locations.filter(row => row.treated === 'Baited').length;
+    const noteText = [
+      `Pestec reported a ${visit.visitType.toLowerCase()} visit on ${visit.serviceDate} for ${number} (${request.locationOfSewer ?? 'sewer location'}).`,
+      `${locations.length} location${locations.length === 1 ? '' : 's'} checked, ${baited} baited.`,
+      locations.some(mosquitoFound) ? 'Mosquito activity reported.' : '',
+      `Technician: ${visit.pestecTechnician}.`,
+    ].filter(Boolean).join(' ');
+    await zite.complaintNotes.bulkCreate({
+      records: [{ noteDate: today, note: noteText, complaint: [complaintId], noteType: 'Pestec', submissionKey: `pestec-${submissionKey}` }],
+      matchOn: ['submissionKey'],
+    });
+  }
+
+  const mosquitoAlert = locations.some(mosquitoFound);
+  // Emails never block the save: the data is in, and DPH staff see it in the app either way.
+  await Promise.all([
+    sendSummaryEmail(request, saved.id, submission).catch(error => console.error('Pestec summary email failed.', error)),
+    mosquitoAlert ? sendMosquitoAlert(request, saved.id, submission).catch(error => console.error('Mosquito alert email failed.', error)) : Promise.resolve(),
+  ]);
+
+  return { visitId: saved.id, requestNumber: number, mosquitoAlert, duplicate: false };
+}
+
+const row = (label: string, value: string) =>
+  `<tr><td style="padding:8px 12px 8px 0;border-bottom:1px solid #e5e7eb;font-size:14px;vertical-align:top;">${escapeHtml(label)}</td><td style="padding:8px 0;border-bottom:1px solid #e5e7eb;font-size:14px;">${escapeHtml(value)}</td></tr>`;
+
+function locationRows(submission: Submission) {
+  return submission.locations.map((loc, index) => {
+    const bait = loc.treated === 'Baited'
+      ? [loc.baitProduct === OTHER_PRODUCT ? `Other: ${loc.baitProductOther}` : loc.baitProduct,
+        loc.baitPlaced !== null ? `placed ${loc.baitPlaced} ${loc.baitUnit ?? ''}` : '',
+        loc.baitConsumed !== null ? `consumed ${loc.baitConsumed} ${loc.baitUnit ?? ''}` : '',
+        loc.baitEaten ?? ''].filter(Boolean).join(', ')
+      : 'Not baited';
+    const details = [
+      `Bait: ${bait}`,
+      loc.evidence.length ? `Activity: ${loc.evidence.join(', ')}` : '',
+      loc.obstructed ? `Obstructed: ${loc.obstructionTypes.join(', ')}${loc.obstructionNotes ? ` (${loc.obstructionNotes})` : ''}` : '',
+      loc.missingHardware.length && !loc.missingHardware.includes('None') ? `Missing: ${loc.missingHardware.join(', ')}${loc.hardwareReplaced ? ' (replaced)' : ''}` : '',
+      `Standing water: ${loc.standingWater ?? 'Not answered'}`,
+      mosquitoFound(loc) ? `Mosquitoes: ${loc.mosquitoesSeen}, ${loc.mosquitoLevel}` : '',
+      loc.notes ? `Notes: ${loc.notes}` : '',
+    ].filter(Boolean).join(' · ');
+    return row(`${index + 1}. ${loc.structureType}: ${loc.location}${loc.structureId ? ` (${loc.structureId})` : ''}`, details);
+  }).join('');
+}
+
+async function sendSummaryEmail(request: SewerBaitingRequestsRecordType, visitId: string, submission: Submission) {
+  const [contacts, techEmail] = await Promise.all([recipientsOf('Pestec replies'), requesterEmail(request)]);
+  const to = contacts.length ? contacts : [FALLBACK_DPH_CONTACT];
+  const cc = techEmail && !to.includes(techEmail) ? [techEmail] : undefined;
+  const number = requestLabel(request);
+  const { visit } = submission;
+  const photoCount = visit.photos.length + submission.locations.reduce((sum, loc) => sum + loc.photos.length, 0);
+  const result = await Email.send({
+    to,
+    cc,
+    subject: `Pestec ${visit.visitType.toLowerCase()} report — ${number}`,
+    html: `<div style="display:none;max-height:0;overflow:hidden;">${escapeHtml(visit.pestecTechnician)} reported ${submission.locations.length} location(s) for ${escapeHtml(number)}.</div>
+<h1 style="margin:0 0 8px;font-size:20px;">Pestec treatment report</h1>
+<p style="margin:0 0 16px;">${escapeHtml(number)} · ${escapeHtml(request.locationOfSewer ?? '')}</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+${row('Visit type', visit.visitType)}${row('Date responded', visit.dateResponded)}${row('Service date', visit.serviceDate)}${row('Pestec technician', visit.pestecTechnician)}${visit.overallNotes ? row('Notes', visit.overallNotes) : ''}${photoCount ? row('Photos', `${photoCount} attached in the app`) : ''}
+${locationRows(submission)}
+</table>
+<p style="margin:16px 0 0;font-size:14px;">Open the baiting request in Rat Complaint Reports to see the full report. This visit is marked Unreviewed until DPH staff check it.</p>`,
+    idempotencyKey: `pestec-summary-${visitId}`,
+    lang: 'en',
+    layout: 'plain',
+  });
+  if (!result.success) throw new Error(`Summary email not accepted: ${(result.warnings ?? []).join('; ')}`);
+  await zite.pestecTreatmentVisits.update({ id: visitId, record: { summaryEmailedAt: new Date().toISOString() } });
+}
+
+async function sendMosquitoAlert(request: SewerBaitingRequestsRecordType, visitId: string, submission: Submission) {
+  const recipients = await recipientsOf('Mosquito alerts');
+  const to = recipients.length ? recipients : [FALLBACK_DPH_CONTACT];
+  const number = requestLabel(request);
+  const found = submission.locations.filter(mosquitoFound);
+  // Only the structure, the finding and a map link: never complaint or complainant details.
+  const rows = found.map(loc => {
+    const map = mapLink(loc.latitude, loc.longitude) || mapLink(request.latitude ?? null, request.longitude ?? null);
+    return `<tr><td style="padding:8px 0;border-bottom:1px solid #e5e7eb;font-size:14px;"><strong>${escapeHtml(loc.structureType)}: ${escapeHtml(loc.location)}</strong><br>${escapeHtml(loc.mosquitoesSeen)} · level ${escapeHtml(loc.mosquitoLevel)} · standing water ${escapeHtml(loc.standingWater)}${map ? `<br><a href="${escapeHtml(map)}">Open in Google Maps</a>` : ''}</td></tr>`;
+  }).join('');
+  const attachments = found.flatMap(loc => loc.photos).slice(0, 5).map(photo => ({ filename: photo.filename, url: photo.url }));
+  const result = await Email.send({
+    to,
+    subject: `Mosquito activity reported — ${number}`,
+    html: `<div style="display:none;max-height:0;overflow:hidden;">Pestec saw mosquitoes at ${found.length} location(s) on ${escapeHtml(submission.visit.serviceDate)}.</div>
+<h1 style="margin:0 0 8px;font-size:20px;">Mosquito activity reported by Pestec</h1>
+<p style="margin:0 0 16px;">${escapeHtml(number)} · service date ${escapeHtml(submission.visit.serviceDate)} · reported by ${escapeHtml(submission.visit.pestecTechnician)}</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows}</table>`,
+    attachments: attachments.length ? attachments : undefined,
+    idempotencyKey: `pestec-mosquito-${visitId}`,
+    lang: 'en',
+    layout: 'plain',
+  });
+  if (!result.success) throw new Error(`Mosquito alert not accepted: ${(result.warnings ?? []).join('; ')}`);
+  await zite.pestecTreatmentVisits.update({ id: visitId, record: { mosquitoAlertSentAt: new Date().toISOString() } });
+}

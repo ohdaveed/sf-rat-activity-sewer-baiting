@@ -1,0 +1,172 @@
+import { useState } from 'react';
+import { Bug, Crosshair, Droplets, Loader2, Trash2 } from 'lucide-react';
+import { Button } from '@project/components/ui/button';
+import { Input } from '@project/components/ui/input';
+import { Textarea } from '@project/components/ui/textarea';
+import {
+  AMOUNTS_OPTIONAL, BAIT_EATEN, BAIT_UNITS, EVIDENCE, MISSING_HARDWARE, MOSQUITOES_SEEN, MOSQUITO_LEVELS,
+  MOSQUITO_LEVEL_HELP, OBSTRUCTION_TYPES, OTHER_PRODUCT, STANDING_WATER, STRUCTURE_TYPES, TREATED,
+} from '../lib/pestec-form';
+import type { FormLocation } from '../lib/form-state';
+import { ChoiceChips, Field, MultiChips, YesNo, nativeSelectClass } from './controls';
+import { PhotoPicker } from './PhotoPicker';
+
+type Props = {
+  index: number;
+  value: FormLocation;
+  onChange: (patch: Partial<FormLocation>) => void;
+  onRemove?: () => void;
+  baitProducts: string[];
+  errors: Record<string, string>;
+  photosRemaining: number;
+};
+
+export function LocationCard({ index, value, onChange, onRemove, baitProducts, errors, photosRemaining }: Props) {
+  const err = (field: string) => errors[`locations.${index}.${field}`];
+  const id = (field: string) => `loc-${value.key}-${field}`;
+  const [locating, setLocating] = useState(false);
+  const baited = value.treated === 'Baited';
+  const amountsOptional = value.baitEaten !== null && AMOUNTS_OPTIONAL.has(value.baitEaten);
+  const mosquitoVisible = value.standingWater === 'Yes' || value.showMosquito;
+  const mosquitoesFound = Boolean(value.mosquitoesSeen && value.mosquitoesSeen !== 'None');
+
+  const useMyLocation = () => {
+    if (!('geolocation' in navigator)) return;
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      position => { onChange({ latitude: position.coords.latitude.toFixed(6), longitude: position.coords.longitude.toFixed(6) }); setLocating(false); },
+      () => setLocating(false),
+      { enableHighAccuracy: true, timeout: 15000 },
+    );
+  };
+
+  return (
+    <section className="rounded-2xl border bg-card p-4 shadow-sm sm:p-6" aria-labelledby={id('title')}>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h3 id={id('title')} className="text-base font-bold">Location {index + 1}</h3>
+        {onRemove && <Button type="button" variant="ghost" size="sm" className="h-10 text-muted-foreground" onClick={onRemove}><Trash2 className="mr-1.5 h-4 w-4" />Remove</Button>}
+      </div>
+
+      <div className="space-y-5">
+        <Field label="Structure" error={err('structureType')}>
+          <ChoiceChips name="Structure" columns={3} options={STRUCTURE_TYPES} value={value.structureType} onChange={structureType => onChange({ structureType })} />
+        </Field>
+        <Field label="Where is it?" htmlFor={id('location')} hint="Street address or intersection, for example 24th St & Folsom." error={err('location')}>
+          <Input id={id('location')} className="h-11 text-base sm:text-sm" value={value.location} maxLength={300} onChange={event => onChange({ location: event.target.value })} />
+        </Field>
+        <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
+          <Field label="Structure ID (optional)" htmlFor={id('structureId')} hint="SFPUC number on the lid, if you have it.">
+            <Input id={id('structureId')} className="h-11 text-base sm:text-sm" value={value.structureId ?? ''} maxLength={100} onChange={event => onChange({ structureId: event.target.value })} />
+          </Field>
+        </div>
+        <Field label="GPS (optional)" hint="Prefilled from DPH's pin. Tap the button while standing at the structure to use your phone's location." error={err('latitude')}>
+          <div className="grid grid-cols-2 gap-2">
+            <Input aria-label="Latitude" inputMode="decimal" className="h-11 text-base sm:text-sm" placeholder="Latitude" value={value.latitude} onChange={event => onChange({ latitude: event.target.value })} />
+            <Input aria-label="Longitude" inputMode="decimal" className="h-11 text-base sm:text-sm" placeholder="Longitude" value={value.longitude} onChange={event => onChange({ longitude: event.target.value })} />
+          </div>
+          <Button type="button" variant="outline" className="mt-2 h-11" onClick={useMyLocation} disabled={locating}>
+            {locating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Crosshair className="mr-2 h-4 w-4" />}Use my location
+          </Button>
+        </Field>
+
+        <div className="border-t pt-5">
+          <Field label="Did you bait it?" error={err('treated')}>
+            <ChoiceChips name="Treated" options={TREATED} value={value.treated} onChange={treated => onChange({ treated })} />
+          </Field>
+        </div>
+
+        {baited && (
+          <div className="space-y-5 rounded-xl bg-muted/40 p-3 sm:p-4">
+            <Field label="Bait product" htmlFor={id('baitProduct')} error={err('baitProduct')}>
+              <select id={id('baitProduct')} className={nativeSelectClass} value={value.baitProduct ?? ''} onChange={event => onChange({ baitProduct: event.target.value })}>
+                <option value="">Choose…</option>
+                {baitProducts.map(product => <option key={product} value={product}>{product === OTHER_PRODUCT ? 'Other (type it below)' : product}</option>)}
+              </select>
+            </Field>
+            {value.baitProduct === OTHER_PRODUCT && (
+              <Field label="Product name" htmlFor={id('baitProductOther')} error={err('baitProductOther')}>
+                <Input id={id('baitProductOther')} className="h-11 text-base sm:text-sm" value={value.baitProductOther ?? ''} maxLength={120} onChange={event => onChange({ baitProductOther: event.target.value })} />
+              </Field>
+            )}
+            <Field label="How much bait was eaten?" error={err('baitEaten')}>
+              <ChoiceChips name="Bait eaten" options={BAIT_EATEN} value={value.baitEaten} onChange={baitEaten => onChange({ baitEaten })} />
+            </Field>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <Field label={`Bait placed${amountsOptional ? ' (optional)' : ''}`} htmlFor={id('baitPlaced')} error={err('baitPlaced')}>
+                <Input id={id('baitPlaced')} inputMode="decimal" className="h-11 text-base sm:text-sm" value={value.baitPlaced} onChange={event => onChange({ baitPlaced: event.target.value })} />
+              </Field>
+              <Field label={`Bait consumed${amountsOptional ? ' (optional)' : ''}`} htmlFor={id('baitConsumed')} error={err('baitConsumed')}>
+                <Input id={id('baitConsumed')} inputMode="decimal" className="h-11 text-base sm:text-sm" value={value.baitConsumed} onChange={event => onChange({ baitConsumed: event.target.value })} />
+              </Field>
+              <Field label="Unit" className="col-span-2 sm:col-span-1" error={err('baitUnit')}>
+                <ChoiceChips name="Unit" columns={3} options={BAIT_UNITS} value={value.baitUnit} onChange={baitUnit => onChange({ baitUnit })} />
+              </Field>
+            </div>
+          </div>
+        )}
+
+        <Field label="Signs of rodent activity" error={err('evidence')}>
+          <MultiChips name="Signs of rodent activity" options={EVIDENCE} value={value.evidence ?? []} exclusive="None seen" onChange={evidence => onChange({ evidence })} />
+        </Field>
+
+        <div className="grid gap-5 border-t pt-5">
+          <Field label="Was it obstructed?">
+            <YesNo name="Obstructed" value={value.obstructed} onChange={obstructed => onChange({ obstructed })} />
+          </Field>
+          {value.obstructed && (
+            <>
+              <Field label="What blocked it?" error={err('obstructionTypes')}>
+                <MultiChips name="Obstruction types" options={OBSTRUCTION_TYPES} value={value.obstructionTypes ?? []} onChange={obstructionTypes => onChange({ obstructionTypes })} />
+              </Field>
+              <Field label={`Obstruction notes${value.obstructionTypes?.includes('Other') ? '' : ' (optional)'}`} htmlFor={id('obstructionNotes')} error={err('obstructionNotes')}>
+                <Input id={id('obstructionNotes')} className="h-11 text-base sm:text-sm" value={value.obstructionNotes ?? ''} maxLength={500} onChange={event => onChange({ obstructionNotes: event.target.value })} />
+              </Field>
+            </>
+          )}
+          <Field label="Missing hardware" error={err('missingHardware')}>
+            <MultiChips name="Missing hardware" options={MISSING_HARDWARE} value={value.missingHardware ?? []} exclusive="None" onChange={missingHardware => onChange({ missingHardware })} />
+          </Field>
+          {(value.missingHardware ?? []).some(item => item !== 'None') && (
+            <Field label="Replaced on this visit?">
+              <YesNo name="Hardware replaced" value={value.hardwareReplaced} onChange={hardwareReplaced => onChange({ hardwareReplaced })} />
+            </Field>
+          )}
+        </div>
+
+        <div className="grid gap-5 rounded-xl border border-dashed p-3 sm:p-4">
+          <p className="flex items-center gap-2 text-sm font-bold"><Droplets className="h-4 w-4 text-primary" />Mosquito check</p>
+          <Field label="Standing water?" error={err('standingWater')}>
+            <ChoiceChips name="Standing water" columns={3} options={STANDING_WATER} value={value.standingWater} onChange={standingWater => onChange({ standingWater })} />
+          </Field>
+          {!mosquitoVisible && (
+            <Button type="button" variant="link" className="h-auto justify-start p-0 text-sm" onClick={() => onChange({ showMosquito: true })}><Bug className="mr-1.5 h-4 w-4" />I saw adult mosquitoes</Button>
+          )}
+          {mosquitoVisible && (
+            <Field label="Mosquitoes seen?" error={err('mosquitoesSeen')}>
+              <ChoiceChips name="Mosquitoes seen" options={MOSQUITOES_SEEN} value={value.mosquitoesSeen} onChange={mosquitoesSeen => onChange({ mosquitoesSeen })} />
+            </Field>
+          )}
+          {mosquitoVisible && mosquitoesFound && (
+            <Field label="How many?" error={err('mosquitoLevel')}>
+              <div className="grid gap-2">
+                {MOSQUITO_LEVELS.map(level => (
+                  <button key={level} type="button" role="radio" aria-checked={value.mosquitoLevel === level} onClick={() => onChange({ mosquitoLevel: level })}
+                    className={`min-h-11 rounded-lg border px-3 py-2 text-left text-sm transition ${value.mosquitoLevel === level ? 'border-primary bg-primary text-primary-foreground' : 'border-input bg-background hover:bg-muted'}`}>
+                    <span className="font-semibold">{level}</span><span className="block text-xs opacity-80">{MOSQUITO_LEVEL_HELP[level]}</span>
+                  </button>
+                ))}
+              </div>
+            </Field>
+          )}
+        </div>
+
+        <Field label="Notes (optional)" htmlFor={id('notes')} hint="Do not include residents' names or contact details." error={err('notes')}>
+          <Textarea id={id('notes')} rows={2} className="text-base sm:text-sm" value={value.notes ?? ''} maxLength={2000} onChange={event => onChange({ notes: event.target.value })} />
+        </Field>
+        <Field label="Photos (optional)" hint="Keep people, faces and license plates out of frame." error={err('photos')}>
+          <PhotoPicker photos={value.photos ?? []} remaining={photosRemaining} onChange={photos => onChange({ photos })} />
+        </Field>
+      </div>
+    </section>
+  );
+}
