@@ -1,0 +1,91 @@
+import { z } from 'zod';
+import { signedInFn, ZiteError } from 'zitejs/start';
+import { zite } from 'zitejs/db';
+import { DPH_CONTACT_TYPES } from './pestec-staff.server';
+
+// Staff-side Pestec tools: revoke a link, mark a visit reviewed, and the Settings lists
+// for DPH contacts (mosquito alerts, Pestec replies) and bait products.
+// Like the existing Pestec recipients list, any signed-in staff member can use these
+// until the app has a supervisor role.
+
+export const revokePestecLink = signedInFn({ method: 'POST', description: 'Revokes the Pestec report link for one baiting request' })
+  .validator(z.object({ requestId: z.string().min(1) }))
+  .handler(async ({ data }) => {
+    const request = await zite.sewerBaitingRequests.findOne({ id: data.requestId });
+    if (!request) throw new ZiteError('NOT_FOUND', 'No such baiting request');
+    // A new version kills the old URL at once. The next send carries a new link with a fresh expiry.
+    await zite.sewerBaitingRequests.update({
+      id: request.id,
+      record: {
+        pestecLinkVersion: (Number(request.pestecLinkVersion ?? 1) || 1) + 1,
+        pestecLinkExpiresAt: null,
+        needsResend: request.status === 'Sent to Pestec' ? true : Boolean(request.needsResend),
+      },
+    });
+  });
+
+export const markPestecVisitReviewed = signedInFn({ method: 'POST', description: 'Marks a Pestec treatment visit as reviewed by DPH staff' })
+  .validator(z.object({ visitId: z.string().min(1), status: z.enum(['Reviewed', 'Needs follow-up', 'New']) }))
+  .handler(async ({ data, context }) => {
+    const visit = await zite.pestecTreatmentVisits.findOne({ id: data.visitId });
+    if (!visit) throw new ZiteError('NOT_FOUND', 'No such Pestec visit');
+    await zite.pestecTreatmentVisits.update({
+      id: visit.id,
+      record: data.status === 'New'
+        ? { reviewStatus: 'New', reviewedBy: null, reviewedAt: null }
+        : { reviewStatus: data.status, reviewedBy: [context.user.id], reviewedAt: new Date().toISOString() },
+    });
+  });
+
+const contactType = z.enum(DPH_CONTACT_TYPES);
+
+export const listDphContacts = signedInFn({ method: 'GET', description: 'Lists DPH addresses for mosquito alerts and Pestec replies' })
+  .handler(async () => {
+    const { records: all } = await zite.emailRecipients.findAll({ limit: 500, sort: [{ field: 'email', direction: 'asc' }] });
+    const records = all.filter(record => (DPH_CONTACT_TYPES as readonly string[]).includes(record.recipientType ?? ''));
+    return records.map(({ id, email, name, recipientType }) => ({ id, email: email ?? '', name: name ?? '', type: recipientType ?? '' }));
+  });
+
+export const addDphContact = signedInFn({ method: 'POST', description: 'Adds a DPH address for mosquito alerts or Pestec replies' })
+  .validator(z.object({ type: contactType, email: z.string().trim().email(), name: z.string().trim().max(120).optional() }))
+  .handler(async ({ data }) => {
+    const email = data.email.toLowerCase();
+    if (!email.endsWith('@sfdph.org')) throw new ZiteError('BAD_REQUEST', 'Use an @sfdph.org address.');
+    const { records } = await zite.emailRecipients.findAll({ filters: { recipientType: data.type }, limit: 100 });
+    if (records.some(record => record.email?.trim().toLowerCase() === email)) return;
+    // Zite allows one reply-to address, so "Pestec replies" holds exactly one: the new one replaces the old.
+    if (data.type === 'Pestec replies') await Promise.all(records.map(record => zite.emailRecipients.delete({ id: record.id })));
+    await zite.emailRecipients.create({ record: { email, name: data.name?.trim() || null, recipientType: data.type } });
+  });
+
+export const removeDphContact = signedInFn({ method: 'POST', description: 'Removes a DPH mosquito-alert address' })
+  .validator(z.object({ id: z.string().min(1) }))
+  .handler(async ({ data }) => {
+    const recipient = await zite.emailRecipients.findOne({ id: data.id });
+    if (!recipient || recipient.recipientType !== 'Mosquito alerts') throw new ZiteError('NOT_FOUND', 'No such mosquito alert address');
+    await zite.emailRecipients.delete({ id: data.id });
+  });
+
+export const listBaitProducts = signedInFn({ method: 'GET', description: 'Lists the bait products Pestec can pick on the treatment form' })
+  .handler(async () => {
+    const { records } = await zite.pestecOptions.findAll({ filters: { list: 'Bait product' }, sort: [{ field: 'sortOrder', direction: 'asc' }, { field: 'label', direction: 'asc' }], limit: 200 });
+    return records.map(record => ({ id: record.id, label: record.label ?? '', active: Boolean(record.active) }));
+  });
+
+export const addBaitProduct = signedInFn({ method: 'POST', description: 'Adds a bait product to the Pestec treatment form' })
+  .validator(z.object({ label: z.string().trim().min(1).max(120) }))
+  .handler(async ({ data }) => {
+    const { records } = await zite.pestecOptions.findAll({ filters: { list: 'Bait product' }, limit: 200 });
+    const existing = records.find(record => record.label?.trim().toLowerCase() === data.label.toLowerCase());
+    if (existing) { await zite.pestecOptions.update({ id: existing.id, record: { active: true } }); return; }
+    await zite.pestecOptions.create({ record: { label: data.label, list: 'Bait product', active: true, sortOrder: 100 } });
+  });
+
+export const setBaitProductActive = signedInFn({ method: 'POST', description: 'Shows or hides a bait product on the Pestec treatment form' })
+  .validator(z.object({ id: z.string().min(1), active: z.boolean() }))
+  .handler(async ({ data }) => {
+    const option = await zite.pestecOptions.findOne({ id: data.id });
+    if (!option || option.list !== 'Bait product') throw new ZiteError('NOT_FOUND', 'No such bait product');
+    if (option.label === 'Other' && !data.active) throw new ZiteError('BAD_REQUEST', '“Other” stays on the form so Pestec can type a product that isn’t listed.');
+    await zite.pestecOptions.update({ id: option.id, record: { active: data.active } });
+  });
