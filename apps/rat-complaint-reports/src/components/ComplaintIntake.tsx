@@ -30,6 +30,8 @@ type ParsedComplaint = {
 type ImportItem = { id: string; filename: string; values: IntakeValues; parseFailed: boolean; saved: boolean };
 const parsedFields = ['caseNumber', 'dateReceived', 'locationType', 'complaintType', 'methodReceived', 'address', 'crossStreet', 'unitNumber', 'zipCode', 'facilityName', 'complaintDetails'] as const satisfies readonly (keyof ParsedComplaint)[];
 const localDate = (date = new Date()) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+/** For complaints that arrive without an ID, such as walk-ins. The server still refuses one that's already used. */
+const generatedComplaintId = () => `HHVC-${localDate().replaceAll('-', '')}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
 const toDate = (value: string) => value ? new Date(`${value}T12:00:00`) : undefined;
 const safeWebsiteUrl = (value: string) => {
   try {
@@ -275,7 +277,7 @@ export function ComplaintIntake({ onBack, onCreated }: { onBack: () => void; onC
         <section className="space-y-4 rounded-xl border bg-background/70 p-4 sm:p-5">
           <h2 className="font-semibold">Complaint details</h2>
           <div className="grid gap-5 sm:grid-cols-2">
-            <div className="space-y-2"><Label htmlFor="complaintId">Complaint ID</Label><Input id="complaintId" value={form.complaintId} onChange={event => set('complaintId', event.target.value)} placeholder="e.g. 420151 or 9-112569" autoComplete="off" spellCheck={false} aria-invalid={Boolean(errors.complaintId)} aria-describedby={errors.complaintId ? 'complaintId-error' : undefined} className="font-mono text-sm" />{errors.complaintId && <p id="complaintId-error" className="mt-1 text-xs text-destructive">{errors.complaintId}</p>}</div>
+            <div className="space-y-2"><Label htmlFor="complaintId">Complaint ID</Label><div className="flex flex-col gap-2 lg:flex-row"><Input id="complaintId" value={form.complaintId} onChange={event => set('complaintId', event.target.value)} placeholder="e.g. 420151 or 9-112569" autoComplete="off" spellCheck={false} aria-invalid={Boolean(errors.complaintId)} aria-describedby={errors.complaintId ? 'complaintId-error' : undefined} className="min-w-0 flex-1 font-mono text-sm" /><Button type="button" variant="outline" className="shrink-0 self-start lg:self-auto" onClick={() => { set('complaintId', generatedComplaintId()); setErrors(({ complaintId: _cleared, ...rest }) => rest); }}>Generate ID</Button></div>{errors.complaintId && <p id="complaintId-error" className="mt-1 text-xs text-destructive">{errors.complaintId}</p>}</div>
             {textField('caseNumber', '311 Case Number', 'Optional')}
             <div className="space-y-2"><Label>Date complaint received</Label><DatePicker value={toDate(form.dateReceived)} onChange={date => { manuallyEdited.current.add('dateReceived'); set('dateReceived', date ? localDate(date) : ''); }} />{fieldError('dateReceived')}</div>
             {selectField('locationType', 'Location type', ['Residential', 'Business', 'Park', 'City Owned Property', 'Street / Sidewalk', 'Other'])}
