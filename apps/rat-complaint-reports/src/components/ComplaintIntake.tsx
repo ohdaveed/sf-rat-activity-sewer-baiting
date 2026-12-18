@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { z } from 'zod';
-import { ArrowLeft, CheckCircle2, ExternalLink, FileText, MapPinned, Paperclip, Upload } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, ExternalLink, MapPinned, Paperclip, Upload } from 'lucide-react';
 import { DatePicker } from '@project/components/ui/date-picker';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
@@ -230,8 +230,7 @@ export function ComplaintIntake({ onBack, onCreated }: { onBack: () => void; onC
     <div className="mx-auto w-full max-w-4xl pb-12">
       <Button variant="ghost" className="mb-5 -ml-3" onClick={onBack}><ArrowLeft className="mr-2 h-4 w-4" />Back to reports</Button>
       <div className="mb-7 flex items-start gap-4">
-        <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary"><FileText className="h-6 w-6" /></div>
-        <div><p className="mb-1 text-xs font-semibold uppercase tracking-[0.16em] text-primary">HHVC intake</p><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">New complaint report</h1><p className="mt-2 max-w-2xl text-sm text-muted-foreground">Enter the HHP complaint details for technician review. Complainant identity and contact information are intentionally not collected.</p></div>
+        <div><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">New complaint report</h1><p className="mt-2 max-w-2xl text-sm text-muted-foreground">Enter the HHP complaint details for technician review. Complainant identity and contact information are intentionally not collected.</p></div>
       </div>
       <form onSubmit={submit} className="space-y-7 rounded-2xl border bg-card p-5 shadow-sm sm:p-8">
         <section className="space-y-4 rounded-xl border bg-background/70 p-4 sm:p-5">

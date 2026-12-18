@@ -26,7 +26,7 @@ export function SettingsPanel() {
   };
   return (
     <div className="mx-auto max-w-4xl space-y-6 pb-12">
-      <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Settings</p><h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">Pestec recipients</h1><p className="mt-2 max-w-2xl text-sm text-muted-foreground">Inspection reports are emailed to the addresses listed here.</p></div>
+      <div><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Pestec recipients</h1><p className="mt-2 max-w-2xl text-sm text-muted-foreground">Inspection reports are emailed to the addresses listed here.</p></div>
       <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-7">
         <div className="mb-5 flex items-start gap-3"><div className="grid h-10 w-10 place-items-center rounded-xl bg-primary/10 text-primary"><Mail className="h-5 w-5" /></div><div><h2 className="font-semibold">Pestec email recipients</h2><p className="mt-1 text-sm text-muted-foreground">Only addresses ending in @pestecipm.com are accepted.</p></div></div>
         <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row sm:items-end"><div className="min-w-0 flex-1 space-y-2"><Label htmlFor="recipientEmail">Pestec email address</Label><Input id="recipientEmail" type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="team@pestecipm.com" autoComplete="email" aria-describedby={error ? 'recipient-error' : undefined} />{error && <p id="recipient-error" className="text-xs text-destructive">{error}</p>}</div><Button type="submit" disabled={add.isPending}><Plus className="mr-2 h-4 w-4" />{add.isPending ? 'Saving…' : 'Add recipient'}</Button></form>
