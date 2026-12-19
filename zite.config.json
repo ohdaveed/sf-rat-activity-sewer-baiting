@@ -21,6 +21,7 @@
   },
   "envVars": {
     "ZITE_MAILTRAP_API_KEY": {},
+    "ZITE_MAILTRAP_SANDBOX_ID": {},
     "ZITE_PESTEC_LINK_SECRET": {}
   }
 }

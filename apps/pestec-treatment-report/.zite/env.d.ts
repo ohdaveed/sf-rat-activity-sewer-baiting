@@ -10,6 +10,7 @@ declare namespace NodeJS {
     /** gemini access token (gemini) */
     ZITE_GEMINI_ACCESS_TOKEN: string;
     ZITE_MAILTRAP_API_KEY: string;
+    ZITE_MAILTRAP_SANDBOX_ID: string;
     ZITE_PESTEC_LINK_SECRET: string;
     [key: string]: string | undefined;
   }
