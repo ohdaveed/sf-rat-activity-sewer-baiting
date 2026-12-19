@@ -328,6 +328,8 @@ export type SewerBaitingRequestsRecordType = {
   emailFirstOpenedAt?: string;
   /** "Acknowledged At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
   acknowledgedAt?: string;
+  /** "Demo Sent At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  demoSentAt?: string;
 };
 
 /** What you may write when creating or updating a record in the "Sewer Baiting Requests" table. */
@@ -368,6 +370,7 @@ export type SewerBaitingRequestsRecordInput = {
   pestecLinkExpiresAt: string | Date | null;
   emailFirstOpenedAt: string | Date | null;
   acknowledgedAt: string | Date | null;
+  demoSentAt: string | Date | null;
 };
 
 /** A record in the "Supervisors" table, as it is read back. */

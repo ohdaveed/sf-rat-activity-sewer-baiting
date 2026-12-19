@@ -1,0 +1,114 @@
+import { Email } from 'zitejs/email';
+
+/**
+ * Every Pestec email goes through here. While the workspace Secrets ZITE_MAILTRAP_API_KEY and
+ * ZITE_MAILTRAP_SANDBOX_ID are both set, mail goes to the Mailtrap sandbox instead of Zite's sender:
+ * Mailtrap catches it and delivers nothing, and it still shows the real To, Cc and Reply-To.
+ * Delete either secret to turn test mode off. The same file lives in both apps; keep them in step.
+ */
+
+const APP_NAME = 'Rat Complaint Reports';
+const MAILTRAP_SEND_URL = 'https://sandbox.api.mailtrap.io/api/send/';
+/** Attachments past this total are listed in the test banner instead of attached. */
+const MAX_TEST_ATTACHMENT_BYTES = 4_000_000;
+
+type Attachment = { filename: string; url: string; contentType?: string };
+
+export type OutgoingEmail = {
+  to: string[];
+  cc?: string[];
+  replyTo?: string;
+  subject: string;
+  html: string;
+  attachments?: Attachment[];
+  idempotencyKey?: string;
+};
+
+export type OutgoingResult = { success: boolean; testInbox: boolean; warnings?: string[] };
+
+function mailtrapSettings() {
+  const token = process.env.ZITE_MAILTRAP_API_KEY?.trim();
+  const sandboxId = process.env.ZITE_MAILTRAP_SANDBOX_ID?.trim();
+  return token && sandboxId ? { token, sandboxId } : null;
+}
+
+/** True while Pestec email goes to the Mailtrap test inbox instead of real people. */
+export const isEmailTestMode = () => mailtrapSettings() !== null;
+
+export async function sendOutgoingEmail(email: OutgoingEmail): Promise<OutgoingResult> {
+  const mailtrap = mailtrapSettings();
+  if (mailtrap) return sendToMailtrap(email, mailtrap);
+  const result = await Email.send({
+    to: email.to,
+    cc: email.cc,
+    replyTo: email.replyTo,
+    subject: email.subject,
+    html: email.html,
+    attachments: email.attachments,
+    idempotencyKey: email.idempotencyKey,
+    lang: 'en',
+    layout: 'plain',
+  });
+  return { success: result.success, testInbox: false, warnings: result.warnings };
+}
+
+const escapeHtml = (value: string) => value
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+function toBase64(buffer: ArrayBuffer) {
+  const bytes = new Uint8Array(buffer);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+}
+
+async function loadAttachments(list: Attachment[]) {
+  const attached: Array<{ filename: string; content: string; type: string; disposition: 'attachment' }> = [];
+  const skipped: string[] = [];
+  let total = 0;
+  for (const file of list) {
+    try {
+      const response = await fetch(file.url);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const buffer = await response.arrayBuffer();
+      if (total + buffer.byteLength > MAX_TEST_ATTACHMENT_BYTES) { skipped.push(file.filename); continue; }
+      total += buffer.byteLength;
+      attached.push({
+        filename: file.filename,
+        content: toBase64(buffer),
+        type: file.contentType || response.headers.get('content-type') || 'application/octet-stream',
+        disposition: 'attachment',
+      });
+    } catch (error) {
+      console.warn(`Test email: could not attach ${file.filename}.`, error);
+      skipped.push(file.filename);
+    }
+  }
+  return { attached, skipped };
+}
+
+async function sendToMailtrap(email: OutgoingEmail, mailtrap: { token: string; sandboxId: string }): Promise<OutgoingResult> {
+  const { attached, skipped } = await loadAttachments(email.attachments ?? []);
+  const skippedNote = skipped.length ? ` Not attached in this test copy: ${escapeHtml(skipped.join(', '))}.` : '';
+  const banner = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="#fef3c7" style="padding:10px 12px;background-color:#fef3c7;color:#78350f;font-size:14px;line-height:20px;"><strong>Test email.</strong> Caught by the Mailtrap test inbox and not delivered to anyone.${skippedNote}</td></tr></table><div style="height:16px;line-height:16px;">&nbsp;</div>`;
+  const response = await fetch(`${MAILTRAP_SEND_URL}${encodeURIComponent(mailtrap.sandboxId)}`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${mailtrap.token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      from: { email: 'pestec-test@example.com', name: `${APP_NAME} (test)` },
+      to: email.to.map(address => ({ email: address })),
+      ...(email.cc?.length ? { cc: email.cc.map(address => ({ email: address })) } : {}),
+      ...(email.replyTo ? { reply_to: { email: email.replyTo } } : {}),
+      subject: `[Test] ${email.subject}`,
+      html: banner + email.html,
+      ...(attached.length ? { attachments: attached } : {}),
+      category: 'Pestec test',
+    }),
+  });
+  if (!response.ok) {
+    const detail = await response.text().catch(() => '');
+    console.error(`Mailtrap test send failed (HTTP ${response.status}). Check ZITE_MAILTRAP_API_KEY and ZITE_MAILTRAP_SANDBOX_ID.`, detail.slice(0, 500));
+    return { success: false, testInbox: true, warnings: [`Mailtrap returned HTTP ${response.status}`] };
+  }
+  return { success: true, testInbox: true, warnings: skipped.length ? [`Not attached: ${skipped.join(', ')}`] : undefined };
+}

@@ -33,6 +33,18 @@ export type ComplaintSummary = {
   sourceDocuments: AttachmentRef[];
   archived: boolean;
   createdAt: string;
+  /** Set by listComplaints only: the Pestec state of the complaint's baiting requests, or null when none were sent. */
+  pestec?: QueuePestecSummary | null;
+};
+
+/** Pestec state for one complaint in the queue, from its linked Sewer Baiting Requests. */
+export type QueuePestecState = 'Overdue' | 'Not acknowledged' | 'Awaiting Pestec' | 'Could not treat' | 'Responded' | 'Treated' | 'Closed' | 'Test send';
+export type QueuePestecSummary = {
+  state: QueuePestecState | null;
+  /** Pestec visits still marked New (not reviewed by staff). */
+  unreviewed: number;
+  /** Overdue, not acknowledged in time, or has unreviewed Pestec reports. */
+  needsAttention: boolean;
 };
 
 export type NoteView = { id: string; noteDate: string; note: string; noteType: string; createdAt: string };
@@ -47,7 +59,7 @@ export type RequestView = {
   catchBasinsWithActivity: number | null; activityLevel: string; foodAndGarbageSources: string;
   harborageSitesObserved: string; additionalInformation: string; photosOrMaps: AttachmentRef[];
   zipCode: string; latitude: number | null; longitude: number | null; status: string;
-  sentToPestecAt: string; needsResend: boolean; createdAt: string;
+  sentToPestecAt: string; demoSentAt: string; needsResend: boolean; createdAt: string;
   requestNumber: string; pestecStatus: string; pestecLinkVersion: number; pestecLinkExpiresAt: string;
   firstPestecResponseAt: string; lastPestecVisitAt: string; emailFirstOpenedAt: string; acknowledgedAt: string;
   pestecVisits: PestecVisitView[];

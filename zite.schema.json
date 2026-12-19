@@ -1475,6 +1475,20 @@
               "displayTimeZone": false
             }
           }
+        },
+        {
+          "id": "fgdiL8aMvm1",
+          "sdkName": "demoSentAt",
+          "definition": {
+            "name": "Demo Sent At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
         }
       ]
     },

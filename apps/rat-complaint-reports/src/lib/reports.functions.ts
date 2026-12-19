@@ -3,6 +3,7 @@ import { signedInFn, ZiteError } from 'zitejs/start';
 import { zite, type ComplaintsRecordType } from 'zitejs/db';
 import { ensureRequestNumber, sendInspectionToPestecRecord, toActivityView, toComplaintSummary, toNoteView, toRequestView } from './reports.server';
 import { loadPestecResponses } from './pestec-staff.server';
+import { loadQueuePestecSummaries } from './queue-pestec.server';
 import { isAllowedPestecRecipient, RECIPIENT_RULE } from './pestec-recipients';
 
 const complaintFields = ['complaintId', '_311CaseNumber', 'locationId', 'dateReceived', 'locationType', 'address', 'crossStreet', 'unitNumber', 'blockLot', 'zipCode', 'latitude', 'longitude', 'complaintType', 'methodReceived', 'facilityName', 'facilityWebsite', 'facilityOwnership', 'facilityContactName', 'facilityContactPhone', 'facilityContactEmail', 'assignedProgram', 'assignedInspector', 'dateAssigned', 'complaintDetails', 'status', 'dateClosed', 'geocodeStatus', 'sourceDocuments', 'archived', 'createdAt', 'censusTract'] as const;
@@ -12,13 +13,16 @@ const clientComplaint = (record: ComplaintsRecordType) => {
 };
 
 export const listComplaints = signedInFn({ method: 'GET', description: 'Lists complaint reports for the staff dashboard' })
-  .validator(z.object({ offset: z.number().int().min(0).default(0) }))
-  .handler(async ({ data }) => {
+  .validator(z.object({ offset: z.number().int().min(0).default(0), who: z.enum(['mine', 'all']).default('all') }))
+  .handler(async ({ data, context }) => {
+    // "Mine" is the complaints assigned to the signed-in staff member; assignedInspector holds user ids.
     const { records, hasMore } = await zite.complaints.findAll({
       fields: [...complaintFields], offset: data.offset, limit: 50,
+      ...(data.who === 'mine' ? { filters: { assignedInspector: context.user.id } } : {}),
       sort: [{ field: 'createdAt', direction: 'desc' }],
     });
-    return { records: records.map(clientComplaint), hasMore };
+    const pestec = await loadQueuePestecSummaries(records.map(record => record.id));
+    return { records: records.map(record => ({ ...clientComplaint(record), pestec: pestec.get(record.id) ?? null })), hasMore };
   });
 
 export const getComplaintDetails = signedInFn({ method: 'GET', description: 'Loads a complaint, its notes, and technician inspection activity' })
