@@ -3,6 +3,7 @@ import { zite, type ComplaintsRecordType, type ActivityAreasRecordType, type Sew
 import type { AttachmentRef, ComplaintSummary } from './reports.types';
 import { buildPestecLinkUrl, signPestecLink } from './pestec-link.server';
 import { PESTEC_RESPONSE_TARGET_DAYS } from './pestec-timing';
+import { isDemoInbox } from './pestec-recipients';
 
 const cleanAttachments = (files: Array<{ url: string; filename: string; originalName: string; mimeType: string }> = []): AttachmentRef[] => files.map(file => ({ url: file.url, filename: file.filename || file.originalName || 'attachment', mimeType: file.mimeType }));
 
@@ -176,7 +177,10 @@ export async function sendInspectionToPestecRecord(requestId: string) {
     ensureRequestNumber(request),
     pestecLinkFor(request),
   ]);
-  const emails = recipients.records.map(item => item.email?.trim()).filter((email): email is string => Boolean(email));
+  const saved = recipients.records.map(item => item.email?.trim()).filter((email): email is string => Boolean(email));
+  // While a demo inbox is saved, referrals go only there, so a demo never reaches Pestec.
+  const demoInboxes = saved.filter(isDemoInbox);
+  const emails = demoInboxes.length ? demoInboxes : saved;
   if (!emails.length) return { sent: false, reason: 'no_recipient' as const };
   const toLower = new Set(emails.map(email => email.toLowerCase()));
   const cc = requesterEmail && !toLower.has(requesterEmail.toLowerCase()) ? [requesterEmail] : undefined;
@@ -216,7 +220,7 @@ export async function sendInspectionToPestecRecord(requestId: string) {
       to: emails,
       cc,
       replyTo,
-      subject: `Pest activity inspection ${requestNumber} — ${complaint?.complaintId || request.complaintIdEntered?.trim() || 'New report'}`,
+      subject: `${demoInboxes.length ? '[Demo] ' : ''}Pest activity inspection ${requestNumber} — ${complaint?.complaintId || request.complaintIdEntered?.trim() || 'New report'}`,
       html: `<h1 style="margin:0 0 10px;font-size:22px;">Technician inspection report</h1><p style="margin:0 0 20px;">Rodent and pest activity observed during a field investigation.</p>${link ? pestecActions(link.url, link.expiresAt) : ''}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${tableRows}</table><p style="margin:18px 0 0;font-size:13px;">This report contains inspection activity only. Complainant identity and contact details are not included.</p>`,
       attachments,
       idempotencyKey: `pestec-${request.id}-${request.resendCount ?? 0}`,

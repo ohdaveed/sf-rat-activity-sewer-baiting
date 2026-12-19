@@ -18,5 +18,8 @@
       "type": "gemini",
       "connectionId": "svc_603454"
     }
+  },
+  "envVars": {
+    "ZITE_PESTEC_LINK_SECRET": {}
   }
 }

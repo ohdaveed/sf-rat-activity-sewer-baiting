@@ -3,6 +3,7 @@ import { signedInFn, ZiteError } from 'zitejs/start';
 import { zite, type ComplaintsRecordType } from 'zitejs/db';
 import { ensureRequestNumber, sendInspectionToPestecRecord, toActivityView, toComplaintSummary, toNoteView, toRequestView } from './reports.server';
 import { loadPestecResponses } from './pestec-staff.server';
+import { isAllowedPestecRecipient, RECIPIENT_RULE } from './pestec-recipients';
 
 const complaintFields = ['complaintId', '_311CaseNumber', 'locationId', 'dateReceived', 'locationType', 'address', 'crossStreet', 'unitNumber', 'blockLot', 'zipCode', 'latitude', 'longitude', 'complaintType', 'methodReceived', 'facilityName', 'facilityWebsite', 'facilityOwnership', 'facilityContactName', 'facilityContactPhone', 'facilityContactEmail', 'assignedProgram', 'assignedInspector', 'dateAssigned', 'complaintDetails', 'status', 'dateClosed', 'geocodeStatus', 'sourceDocuments', 'archived', 'createdAt', 'censusTract'] as const;
 const clientComplaint = (record: ComplaintsRecordType) => {
@@ -229,7 +230,7 @@ export const addPestecRecipient = signedInFn({ method: 'POST', description: 'Add
   .validator(z.object({ email: z.string().email(), name: z.string().trim().max(120).optional() }))
   .handler(async ({ data }) => {
     const email = data.email.trim().toLowerCase();
-    if (!email.endsWith('@pestecipm.com')) throw new ZiteError('BAD_REQUEST', 'Use an email address ending in @pestecipm.com');
+    if (!isAllowedPestecRecipient(email)) throw new ZiteError('BAD_REQUEST', RECIPIENT_RULE);
     await zite.emailRecipients.bulkCreate({ records: [{ email, name: data.name?.trim() || null, recipientType: 'Pestec' }], matchOn: ['email'] });
   });
 
