@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { signedInFn, ZiteError } from 'zitejs/start';
 import { zite } from 'zitejs/db';
 import { DPH_CONTACT_TYPES } from './pestec-staff.server';
+import { isEmailTestMode } from './outgoing-email.server';
 
 // Staff-side Pestec tools: revoke a link, mark a visit reviewed, and the Settings lists
 // for DPH contacts (mosquito alerts, Pestec replies) and bait products.
@@ -36,6 +37,9 @@ export const markPestecVisitReviewed = signedInFn({ method: 'POST', description:
         : { reviewStatus: data.status, reviewedBy: [context.user.id], reviewedAt: new Date().toISOString() },
     });
   });
+
+export const getEmailTestMode = signedInFn({ method: 'GET', description: 'Says whether Pestec emails go to the Mailtrap test inbox instead of real people' })
+  .handler(async () => ({ testMode: isEmailTestMode() }));
 
 const contactType = z.enum(DPH_CONTACT_TYPES);
 

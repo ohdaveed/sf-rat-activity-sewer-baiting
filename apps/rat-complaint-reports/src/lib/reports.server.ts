@@ -1,4 +1,4 @@
-import { Email } from 'zitejs/email';
+import { isEmailTestMode, sendOutgoingEmail } from './outgoing-email.server';
 import { zite, type ComplaintsRecordType, type ActivityAreasRecordType, type SewerBaitingRequestsRecordType, type ComplaintNotesRecordType } from 'zitejs/db';
 import type { AttachmentRef, ComplaintSummary } from './reports.types';
 import { buildPestecLinkUrl, signPestecLink } from './pestec-link.server';
@@ -102,9 +102,9 @@ const escapeHtml = (value: unknown) => String(value ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
-// Pestec replies go to the "Pestec replies" address in Settings (Nader Shatara at launch).
+// Pestec replies go to the "Pestec replies" address in Settings (David Arrizon at launch).
 // Zite allows one reply-to address, so the requesting technician is copied (Cc) instead.
-const PESTEC_REPLY_TO_FALLBACK = 'nader.shatara@sfdph.org';
+const PESTEC_REPLY_TO_FALLBACK = 'david.arrizon@sfdph.org';
 
 /** The external Pestec Treatment Report app (8egyt2wsfk). Change this if the app gets a custom domain. */
 export const PESTEC_FORM_URL = 'https://8egyt2wsfk.zite.so';
@@ -181,6 +181,10 @@ export async function sendInspectionToPestecRecord(requestId: string) {
   // While a demo inbox is saved, referrals go only there, so a demo never reaches Pestec.
   const demoInboxes = saved.filter(isDemoInbox);
   const emails = demoInboxes.length ? demoInboxes : saved;
+  // A test send (Mailtrap test mode, or a demo inbox) never counts as sent: the request stays
+  // "Not sent", no 14-day clock starts, and it can still be sent to Pestec for real later.
+  const testMode = isEmailTestMode();
+  const isTestSend = testMode || demoInboxes.length > 0;
   if (!emails.length) return { sent: false, reason: 'no_recipient' as const };
   const toLower = new Set(emails.map(email => email.toLowerCase()));
   const cc = requesterEmail && !toLower.has(requesterEmail.toLowerCase()) ? [requesterEmail] : undefined;
@@ -216,22 +220,26 @@ export async function sendInspectionToPestecRecord(requestId: string) {
   const attachments = (request.photosOrMaps ?? []).map(file => ({ filename: file.filename || file.originalName || 'inspection-photo', url: file.url, contentType: file.mimeType }));
 
   try {
-    const result = await Email.send({
+    const result = await sendOutgoingEmail({
       to: emails,
       cc,
       replyTo,
-      subject: `${demoInboxes.length ? '[Demo] ' : ''}Pest activity inspection ${requestNumber} — ${complaint?.complaintId || request.complaintIdEntered?.trim() || 'New report'}`,
+      subject: `${demoInboxes.length && !testMode ? '[Demo] ' : ''}Pest activity inspection ${requestNumber} — ${complaint?.complaintId || request.complaintIdEntered?.trim() || 'New report'}`,
       html: `<h1 style="margin:0 0 10px;font-size:22px;">Technician inspection report</h1><p style="margin:0 0 20px;">Rodent and pest activity observed during a field investigation.</p>${link ? pestecActions(link.url, link.expiresAt) : ''}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${tableRows}</table><p style="margin:18px 0 0;font-size:13px;">This report contains inspection activity only. Complainant identity and contact details are not included.</p>`,
       attachments,
-      idempotencyKey: `pestec-${request.id}-${request.resendCount ?? 0}`,
-      lang: 'en',
-      layout: 'plain',
+      // Test sends get their own key, so a later real send is never taken for a repeat of one.
+      idempotencyKey: isTestSend ? `pestec-test-${request.id}-${Date.now()}` : `pestec-${request.id}-${request.resendCount ?? 0}`,
     });
     if (!result.success) {
       console.error('Pestec activity email was not accepted by the sender.', result.warnings ?? []);
       return { sent: false, reason: 'send_failed' as const };
     }
     if (result.warnings?.length) console.warn('Pestec email warnings:', result.warnings);
+    if (isTestSend) {
+      // Keep the link details so the test email's form link works and a real send reuses it.
+      if (link) await zite.sewerBaitingRequests.update({ id: request.id, record: { pestecLinkVersion: link.version, pestecLinkExpiresAt: link.expiresAt } });
+      return { sent: false, reason: 'test_inbox' as const };
+    }
     await zite.sewerBaitingRequests.update({
       id: request.id,
       record: {
