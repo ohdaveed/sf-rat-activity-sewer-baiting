@@ -12,7 +12,7 @@ import {
 
 const INTERNAL_APP_ID = '4zm1c9duzo';
 /** Used only when Settings has no "Pestec replies" address. */
-const FALLBACK_DPH_CONTACT = 'nader.shatara@sfdph.org';
+const FALLBACK_DPH_CONTACT = 'david.arrizon@sfdph.org';
 const UPLOAD_HOSTS = ['https://uploads.zite.com/', 'https://eu-uploads.zite.com/'];
 
 export type LinkCheck =

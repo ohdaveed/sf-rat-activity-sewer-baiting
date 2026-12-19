@@ -102,9 +102,9 @@ const escapeHtml = (value: unknown) => String(value ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
-// Pestec replies go to the "Pestec replies" address in Settings (Nader Shatara at launch).
+// Pestec replies go to the "Pestec replies" address in Settings (David Arrizon at launch).
 // Zite allows one reply-to address, so the requesting technician is copied (Cc) instead.
-const PESTEC_REPLY_TO_FALLBACK = 'nader.shatara@sfdph.org';
+const PESTEC_REPLY_TO_FALLBACK = 'david.arrizon@sfdph.org';
 
 /** The external Pestec Treatment Report app (8egyt2wsfk). Change this if the app gets a custom domain. */
 export const PESTEC_FORM_URL = 'https://8egyt2wsfk.zite.so';
