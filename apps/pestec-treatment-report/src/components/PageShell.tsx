@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react';
-import { LinkIcon, ShieldCheck } from 'lucide-react';
+import { LinkIcon } from 'lucide-react';
+import sfSeal from '../assets/sf-seal-white.webp';
 
 export function PageShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <header className="border-b bg-card">
+      <header className="bg-brand text-brand-foreground">
         <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground"><ShieldCheck className="h-5 w-5" /></span>
-          <span className="min-w-0"><span className="block truncate text-sm font-bold">Pestec treatment report</span><span className="block truncate text-xs text-muted-foreground">San Francisco DPH · Healthy Housing & Vector Control</span></span>
+          <img src={sfSeal} alt="City and County of San Francisco seal" width={40} height={40} className="h-9 w-9 shrink-0" />
+          <span className="min-w-0"><span className="block truncate text-sm font-bold">Pestec treatment report</span><span className="block truncate text-xs text-brand-foreground/80">San Francisco DPH · Healthy Housing & Vector Control</span></span>
         </div>
       </header>
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-5 sm:py-8">{children}</main>
