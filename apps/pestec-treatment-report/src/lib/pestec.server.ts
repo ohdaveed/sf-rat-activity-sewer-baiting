@@ -1,6 +1,6 @@
 import { ZiteError } from 'zitejs/start';
 import { zite, type SewerBaitingRequestsRecordType } from 'zitejs/db';
-import { Email } from 'zitejs/email';
+import { sendOutgoingEmail } from './outgoing-email.server';
 import { verifyPestecSignature } from './pestec-link.server';
 import {
   FORM_VERSION, OTHER_PRODUCT, RESPONSE_TARGET_DAYS, addDays, mosquitoFound, sfDate, sfToday, submissionSchema,
@@ -290,7 +290,7 @@ async function sendSummaryEmail(request: SewerBaitingRequestsRecordType, visitId
   const number = requestLabel(request);
   const { visit } = submission;
   const photoCount = visit.photos.length + submission.locations.reduce((sum, loc) => sum + loc.photos.length, 0);
-  const result = await Email.send({
+  const result = await sendOutgoingEmail({
     to,
     cc,
     subject: `Pestec ${visit.visitType.toLowerCase()} report — ${number}`,
@@ -303,8 +303,6 @@ ${locationRows(submission)}
 </table>
 <p style="margin:16px 0 0;font-size:14px;">Open the baiting request in Rat Complaint Reports to see the full report. This visit is marked Unreviewed until DPH staff check it.</p>`,
     idempotencyKey: `pestec-summary-${visitId}`,
-    lang: 'en',
-    layout: 'plain',
   });
   if (!result.success) throw new Error(`Summary email not accepted: ${(result.warnings ?? []).join('; ')}`);
   await zite.pestecTreatmentVisits.update({ id: visitId, record: { summaryEmailedAt: new Date().toISOString() } });
@@ -321,7 +319,7 @@ async function sendMosquitoAlert(request: SewerBaitingRequestsRecordType, visitI
     return `<tr><td style="padding:8px 0;border-bottom:1px solid #e5e7eb;font-size:14px;"><strong>${escapeHtml(loc.structureType)}: ${escapeHtml(loc.location)}</strong><br>${escapeHtml(loc.mosquitoesSeen)} · level ${escapeHtml(loc.mosquitoLevel)} · standing water ${escapeHtml(loc.standingWater)}${map ? `<br><a href="${escapeHtml(map)}">Open in Google Maps</a>` : ''}</td></tr>`;
   }).join('');
   const attachments = found.flatMap(loc => loc.photos).slice(0, 5).map(photo => ({ filename: photo.filename, url: photo.url }));
-  const result = await Email.send({
+  const result = await sendOutgoingEmail({
     to,
     subject: `Mosquito activity reported — ${number}`,
     html: `<div style="display:none;max-height:0;overflow:hidden;">Pestec saw mosquitoes at ${found.length} location(s) on ${escapeHtml(submission.visit.dateResponded)}.</div>
@@ -330,8 +328,6 @@ async function sendMosquitoAlert(request: SewerBaitingRequestsRecordType, visitI
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows}</table>`,
     attachments: attachments.length ? attachments : undefined,
     idempotencyKey: `pestec-mosquito-${visitId}`,
-    lang: 'en',
-    layout: 'plain',
   });
   if (!result.success) throw new Error(`Mosquito alert not accepted: ${(result.warnings ?? []).join('; ')}`);
   await zite.pestecTreatmentVisits.update({ id: visitId, record: { mosquitoAlertSentAt: new Date().toISOString() } });

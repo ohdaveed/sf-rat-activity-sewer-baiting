@@ -80,6 +80,7 @@ export function InspectionForm({ complaint, onCancel, onCreated }: { complaint: 
         additionalInformation: values.additionalInformation, photosOrMaps: values.photosOrMaps,
       } });
       if (result.sent) toast.success('Inspection saved and emailed to Pestec.');
+      else if (result.deliveryReason === 'test_inbox') toast.info('Inspection saved. Test mode: emailed to the test inbox only. Nothing went to Pestec, and the request is still Not sent.');
       else if (result.deliveryReason === 'no_activity') toast.success('Inspection saved. No activity was observed, so nothing was sent to Pestec.');
       else if (result.deliveryReason === 'no_recipient') toast.warning('Inspection saved. Add the Pestec email address in Settings before sending.');
       else toast.warning('Inspection saved, but the Pestec email was not sent. You can retry from the report.');
