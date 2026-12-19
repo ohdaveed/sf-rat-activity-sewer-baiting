@@ -10,8 +10,10 @@ const tailwindConfig: Config = {
   ],
   theme: {
     extend: {
+      // Values and roles: DESIGN.md at the repo root.
       fontFamily: {
         sans: ['var(--font-sans)', ...defaultTheme.fontFamily.sans],
+        heading: ['var(--font-heading)', ...defaultTheme.fontFamily.serif],
         serif: ['var(--font-serif)', ...defaultTheme.fontFamily.serif],
         mono: ['var(--font-mono)', ...defaultTheme.fontFamily.mono],
       },
@@ -32,7 +34,23 @@ const tailwindConfig: Config = {
         destructive: {
           DEFAULT: 'hsl(var(--destructive))',
           foreground: 'hsl(var(--destructive-foreground))',
+          soft: 'hsl(var(--destructive-soft))',
         },
+        success: {
+          DEFAULT: 'hsl(var(--success))',
+          foreground: 'hsl(var(--success-foreground))',
+          soft: 'hsl(var(--success-soft))',
+        },
+        warning: {
+          DEFAULT: 'hsl(var(--warning))',
+          foreground: 'hsl(var(--warning-foreground))',
+        },
+        brand: {
+          DEFAULT: 'hsl(var(--brand))',
+          foreground: 'hsl(var(--brand-foreground))',
+          soft: 'hsl(var(--brand-soft))',
+        },
+        link: 'hsl(var(--link))',
         muted: {
           DEFAULT: 'hsl(var(--muted))',
           foreground: 'hsl(var(--muted-foreground))',
@@ -70,15 +88,30 @@ const tailwindConfig: Config = {
           5: 'hsl(var(--chart-5))',
         },
       },
+      // SF.gov is square-ish: 4px for controls and cards, 8px only for big containers.
+      // xl/2xl/3xl stay as aliases so existing classes follow the brand without edits.
       borderRadius: {
-        '3xl': 'calc(var(--radius) + 16px)',
-        '2xl': 'calc(var(--radius) + 8px)',
-        xl: 'calc(var(--radius) + 4px)',
+        '3xl': 'var(--radius-lg)',
+        '2xl': 'var(--radius-lg)',
+        xl: 'var(--radius)',
         lg: 'var(--radius)',
-        DEFAULT: 'calc(var(--radius) - 2px)',
-        md: 'calc(var(--radius) - 2px)',
-        sm: 'calc(var(--radius) - 4px)',
+        DEFAULT: 'var(--radius)',
+        md: 'var(--radius)',
+        sm: '2px',
       },
+      // Type scale: body is 16px; 14px is the smallest text for reading, 12px only for metadata.
+      fontSize: {
+        xs: ['12px', '16px'],
+        sm: ['14px', '20px'],
+        base: ['16px', '24px'],
+        lg: ['18px', '26px'],
+        xl: ['20px', '28px'],
+        '2xl': ['24px', '30px'],
+        '3xl': ['28px', '34px'],
+        '4xl': ['32px', '38px'],
+      },
+      minHeight: { tap: 'var(--tap-min)' },
+      minWidth: { tap: 'var(--tap-min)' },
       boxShadow: {
         '2xs': 'var(--shadow-2xs)',
         xs: 'var(--shadow-xs)',
