@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { z } from 'zod';
 import { ArrowLeft, Check, Paperclip, Upload, X } from 'lucide-react';
 import { DatePicker } from '@project/components/ui/date-picker';
@@ -10,6 +10,7 @@ import { Checkbox } from '@project/components/ui/checkbox';
 import { useUpload } from 'zitejs/upload';
 import { toast } from 'sonner';
 import { createInspectionReport } from '../lib/reports.functions';
+import { lookupCrossStreet } from '../lib/location.functions';
 import type { ComplaintSummary, AttachmentRef } from '../lib/reports.types';
 import { LocationPicker } from './LocationPicker';
 
@@ -45,6 +46,8 @@ export function InspectionForm({ complaint, onCancel, onCreated }: { complaint: 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const { upload, isUploading } = useUpload();
+  const crossLookup = useRef(0);
+  const crossStreetEdited = useRef(false);
   const set = <K extends keyof Values>(key: K, value: Values[K]) => setForm(current => ({ ...current, [key]: value }));
   const toggle = (key: 'pestsObserved' | 'signsObserved', value: string, checked: boolean) => {
     const current = form[key] as string[];
@@ -97,8 +100,15 @@ export function InspectionForm({ complaint, onCancel, onCreated }: { complaint: 
           <div className="space-y-2"><Label>Date activity observed</Label><DatePicker value={toDate(form.dateObserved)} onChange={date => set('dateObserved', date ? localDate(date) : '')} />{errorFor('dateObserved')}</div>
           <div className="space-y-2"><Label htmlFor="inspectionLocation">Activity location</Label><Input id="inspectionLocation" value={form.location} onChange={event => set('location', event.target.value)} />{errorFor('location')}</div>
         </div>
-        <LocationPicker value={{ latitude: form.latitude, longitude: form.longitude }} onChange={point => setForm(current => ({ ...current, latitude: point.latitude, longitude: point.longitude, location: point.address || current.location, zipCode: point.zipCode || current.zipCode }))} />
-        <div className="grid gap-4 sm:grid-cols-2"><div className="space-y-2"><Label htmlFor="inspectionCrossStreet">Cross street</Label><Input id="inspectionCrossStreet" value={form.crossStreet} onChange={event => set('crossStreet', event.target.value)} /></div><div className="space-y-2"><Label htmlFor="inspectionZip">ZIP code</Label><Input id="inspectionZip" value={form.zipCode} onChange={event => set('zipCode', event.target.value)} /></div></div>
+        <LocationPicker value={{ latitude: form.latitude, longitude: form.longitude }} onChange={point => {
+          setForm(current => ({ ...current, latitude: point.latitude, longitude: point.longitude, location: point.address || current.location, zipCode: point.zipCode || current.zipCode }));
+          const sequence = ++crossLookup.current;
+          if (crossStreetEdited.current) return;
+          void lookupCrossStreet({ data: { latitude: point.latitude, longitude: point.longitude, street: point.street || undefined } })
+            .then(result => { if (sequence === crossLookup.current && result.crossStreet && !crossStreetEdited.current) set('crossStreet', result.crossStreet); })
+            .catch(() => {});
+        }} />
+        <div className="grid gap-4 sm:grid-cols-2"><div className="space-y-2"><Label htmlFor="inspectionCrossStreet">Cross street</Label><Input id="inspectionCrossStreet" value={form.crossStreet} onChange={event => { crossStreetEdited.current = true; set('crossStreet', event.target.value); }} /></div><div className="space-y-2"><Label htmlFor="inspectionZip">ZIP code</Label><Input id="inspectionZip" value={form.zipCode} onChange={event => set('zipCode', event.target.value)} /></div></div>
         <div className="rounded-xl border p-4">
           <label className="flex cursor-pointer items-start gap-3"><Checkbox checked={form.noActivityObserved} onCheckedChange={checked => set('noActivityObserved', checked === true)} /><span><span className="block text-sm font-semibold">No rodent or cockroach activity observed</span><span className="mt-1 block text-xs text-muted-foreground">This records the investigation as complete with no activity found.</span></span></label>
         </div>
