@@ -9,5 +9,8 @@
     "description": "Internal field app for SF Healthy Housing to track rodent complaints, map activity, and send sewer baiting referrals to Pestec.",
     "thumbnailUrl": "",
     "faviconUrl": ""
+  },
+  "envVars": {
+    "ZITE_PESTEC_LINK_SECRET": {}
   }
 }

@@ -9,5 +9,8 @@
     "description": "Report sewer baiting results for a San Francisco DPH baiting request.",
     "thumbnailUrl": "",
     "faviconUrl": ""
+  },
+  "envVars": {
+    "ZITE_PESTEC_LINK_SECRET": {}
   }
 }
