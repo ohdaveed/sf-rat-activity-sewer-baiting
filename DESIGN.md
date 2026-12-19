@@ -1,0 +1,116 @@
+# Design system: SF.gov for field work
+
+Applies to both apps: **Rat Complaint Reports** (technicians, mostly on phones outdoors) and
+**Pestec Treatment Report** (Pestec staff on phones). The spec says "use the SF.gov brand kit", so
+the brand is SF.gov as it looks live today, tuned for field use: big tap targets, strong contrast,
+nothing decorative.
+
+Tokens live in `apps/*/src/index.css` (CSS variables) and `apps/*/tailwind.config.ts` (Tailwind names).
+Pages use the names below, never raw hex values or Tailwind palette colors like `amber-50`.
+
+## Sources
+
+| Source | What we took |
+|---|---|
+| [sf.gov](https://www.sf.gov/) live site, read 2026-12-19 | Primary `#2A60AF`, link `#1B519E`, header navy `#043578`, light-blue wash `#E9F1FE`, `#AFCCF7` highlight, Roboto Flex + Roboto Slab, 4px corners, flat surfaces, link rows with an arrow |
+| [SF Design System](https://design-system.sf.gov/) (npm `sfgov-design-system` 2.5.1, MIT) | Status and data colors (green 4, red 4, yellow 2, data palette), 7:1 contrast goal, underline links, semibold not bold, no italics |
+| [USWDS](https://designsystem.digital.gov/) and [CA.gov](https://www.ca.gov/) | Cross-check of the government pattern: one blue action color, 4–5px corners, visible focus rings, 16px+ body text |
+
+The live site and the published SF Design System package disagree (the package still has Rubik and
+action blue `#495ED4`). We follow the **live site**, because it is what residents and staff see now.
+
+## Color
+
+Light mode is the only mode in use. The `.dark` block in `index.css` keeps the brand if dark mode is
+ever switched on.
+
+| Token (Tailwind) | Value | Role |
+|---|---|---|
+| `background` | `#FCFCFC` | Page canvas |
+| `foreground` | `#0B0C0C` | Body text and headings (19:1) |
+| `card` / `popover` | `#FFFFFF` | Cards, sheets, menus, header and bottom nav |
+| `muted` | `#EEF1F5` | Quiet fills: inactive pills, stripes, skeletons |
+| `muted-foreground` | `#4A5261` | Secondary text and help (7.9:1 on white, 6.9:1 on muted) |
+| `border` | `#D3DAE4` | Dividers and card outlines (decorative) |
+| `input` | `#7A8494` | Form control borders (3.8:1, visible in sunlight) |
+| `primary` | `#2A60AF` | Primary buttons, selected states, active nav (white text 6.2:1) |
+| `secondary` | `#E9F1FE` on `#001D4E` text | Secondary buttons, info panels, selected rows |
+| `link` | `#1B519E` | Text links, always underlined |
+| `ring` | `#2A60AF` | Focus ring |
+| `accent` = `warning` | `#F9E3A3` on `#5C4200` text | Needs attention: overdue, awaiting Pestec, test mode (7.4:1) |
+| `success` / `success-soft` | `#1B674D` / `#E9F7EC` | Done, treated, reviewed |
+| `destructive` / `destructive-soft` | `#9B3921` / `#F5E9E5` | Errors, delete, archive |
+| `brand` / `brand-soft` | `#043578` / `#AFCCF7` | Header navy and the highlight used on it |
+| `chart-1`…`chart-5` | `#2A60AF` `#E0A81A` `#1B674D` `#C55236` `#7D61B3` | Map layers and charts. Always pair with a pin shape or label, never color alone |
+
+Rules: one action color (blue). Yellow only means "needs attention", never decoration. Status is
+always text plus color, not color alone. No gradients.
+
+## Typography
+
+- **Roboto Flex** (`font-sans`) for everything you read or tap. **Roboto Slab** (`font-heading`) for
+  `h1`–`h3` only, as on SF.gov. **Roboto Mono** (`font-mono`) for IDs and record numbers.
+- Weights: 400 body, 500 labels and buttons, 600 headings and emphasis. Avoid 700 and italics.
+
+| Class | Size / line | Use |
+|---|---|---|
+| `text-xs` | 12 / 16 | Metadata and timestamps only |
+| `text-sm` | 14 / 20 | Help text, table cells, pills |
+| `text-base` | 16 / 24 | Body and **every form input** (16px stops iPhone zoom) |
+| `text-lg` | 18 / 26 | Lead text |
+| `text-xl` | 20 / 28 | Card and section titles |
+| `text-2xl` | 24 / 30 | Page title on phones |
+| `text-3xl` | 28 / 34 | Page title on desktop |
+| `text-4xl` | 32 / 38 | Rare: empty-state or sign-in headline |
+
+Line length for reading text: 60–75 characters (`max-w-prose` or `max-w-2xl`).
+
+## Spacing and layout
+
+- 4px base (Tailwind default scale). Common steps: 8, 12, 16, 24, 32.
+- Phone: 16px page padding, 12–16px between cards, 16px inside cards.
+- Desktop: 32px page padding, 24px inside cards, content up to 1440px; forms and detail text up to 768px.
+- **Tap targets at least 44px** (`h-11`, or `min-h-tap` / `min-w-tap`), with 8px between neighbours.
+- One column on phones. Primary action in a sticky bar at the bottom of long forms.
+
+## Shape and depth
+
+- `--radius` 4px: buttons, inputs, cards, badges (`rounded`, `rounded-md`, `rounded-lg`, `rounded-xl`).
+- `--radius-lg` 8px: sheets, dialogs, the map frame (`rounded-2xl`, `rounded-3xl`).
+- `rounded-full` only for pills and avatars.
+- Flat surfaces, separated by a 1px `border`. Two shadows: hairline `shadow` for cards,
+  `shadow-md` (0 4px 12px) for menus, popovers and sticky bars.
+
+## Components
+
+- **Buttons**: primary (blue fill, white text), secondary (light-blue wash, navy text), quiet
+  (text only, underlined on hover), destructive (red fill). 44px tall on phones, 16px text,
+  weight 500. Hover darkens to `#1B519E`; focus shows a 2px `ring` with 2px offset; disabled is
+  50% opacity and not clickable. A button stays disabled while its own request runs.
+- **Links**: `link` color, underlined. SF.gov "link row" for lists of destinations: full-width row,
+  blue text, arrow at the right, 44px+ tall.
+- **Inputs**: white, 1px `input` border, 44px tall, 16px text, label above (`.field-label`), help
+  below (`.field-help`), error text in `destructive` under the field with what to do next.
+- **Cards**: white, 1px `border`, 4px corners, hairline shadow or none. No cards inside cards.
+- **Status pills** (`src/lib/status.ts` is the one place that maps status to color): needs action =
+  `accent`; in progress = `primary/10` with `primary` text; handed off to Pestec = `secondary`;
+  closed or archived = `muted`. `success` is for confirmations (saved, treated, reviewed),
+  `destructive` for errors.
+- **Banners**: soft background + matching text (`warning`, `success-soft`, `destructive-soft`,
+  `secondary`), icon at the left, one sentence on what to do.
+- **Header**: SF.gov navy (`brand`) bar with white text, app name and section. Phones keep the
+  bottom nav (white, active item in `primary`).
+- **Map**: layers use `chart-*` colors and distinct pin shapes, with a legend.
+
+## Icons and imagery
+
+- Icons: lucide-react only, 20px on phones and 16px on desktop, inherit text color. No emoji.
+- Photos: only real inspection and treatment photos, 4px corners, with a caption. No stock photos
+  or illustrations.
+
+## Not built yet (the tokens alone don't change these)
+
+1. Header is still a white bar; should be `brand` navy.
+2. shadcn `Button` and `Input` default to 36px (`h-9`); Settings and New complaint still use it.
+3. Emails still use the old teal `#1f5f4f` button border.
+4. Some page titles use `font-bold` (700); SF.gov uses 600.
