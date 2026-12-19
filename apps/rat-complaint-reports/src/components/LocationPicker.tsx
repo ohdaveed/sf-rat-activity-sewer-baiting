@@ -173,7 +173,7 @@ export function LocationPicker({ value, onChange }: Props) {
     <div className="space-y-2">
       <label className="relative block">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input ref={searchElement} className="pl-9" placeholder="Search a San Francisco address" aria-label="Search a map address" />
+        <Input ref={searchElement} className="h-11 pl-9 sm:h-9" placeholder="Search a San Francisco address" aria-label="Search a map address" />
       </label>
       <div className="relative h-64 overflow-hidden rounded-xl border bg-muted sm:h-72">
         <div ref={mapElement} className="h-full w-full" />

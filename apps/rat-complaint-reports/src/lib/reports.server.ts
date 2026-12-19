@@ -85,6 +85,7 @@ export function toRequestView(request: SewerBaitingRequestsRecordType) {
     longitude: request.longitude ?? null,
     status: request.status ?? 'Not sent',
     sentToPestecAt: request.sentToPestecAt ? String(request.sentToPestecAt) : '',
+    demoSentAt: request.demoSentAt ? String(request.demoSentAt) : '',
     needsResend: Boolean(request.needsResend),
     createdAt: request.createdAt ?? '',
     requestNumber: request.requestNumber ?? '',
@@ -236,8 +237,15 @@ export async function sendInspectionToPestecRecord(requestId: string) {
     }
     if (result.warnings?.length) console.warn('Pestec email warnings:', result.warnings);
     if (isTestSend) {
-      // Keep the link details so the test email's form link works and a real send reuses it.
-      if (link) await zite.sewerBaitingRequests.update({ id: request.id, record: { pestecLinkVersion: link.version, pestecLinkExpiresAt: link.expiresAt } });
+      // A test send is not a Pestec referral: no Sent status, no 14-day clock, no complaint status change.
+      // Record when it went so staff can see it, and keep the link details so the test email's form link works.
+      await zite.sewerBaitingRequests.update({
+        id: request.id,
+        record: {
+          demoSentAt: new Date().toISOString(),
+          ...(link ? { pestecLinkVersion: link.version, pestecLinkExpiresAt: link.expiresAt } : {}),
+        },
+      });
       return { sent: false, reason: 'test_inbox' as const };
     }
     await zite.sewerBaitingRequests.update({

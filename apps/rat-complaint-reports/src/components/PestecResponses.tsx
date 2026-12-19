@@ -3,10 +3,11 @@ import { toast } from 'sonner';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@project/components/ui/alert-dialog';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
-import { AlertTriangle, Bug, Check, FileText, Link2Off, MapPin, Truck } from 'lucide-react';
+import { AlertTriangle, Bug, Check, FileText, FlaskConical, Link2Off, MapPin, Truck } from 'lucide-react';
 import { markPestecVisitReviewed, revokePestecLink } from '../lib/pestec-staff.functions';
 import { formatDay } from '../lib/dates';
-import { PESTEC_ACK_BUSINESS_DAYS, PESTEC_RESPONSE_TARGET_DAYS, pestecTiming } from '../lib/pestec-timing';
+import { PESTEC_ACK_BUSINESS_DAYS, PESTEC_RESPONSE_TARGET_DAYS, pestecTiming, sfDayOf } from '../lib/pestec-timing';
+import { isDemoOnly, rowHasMosquitoes } from './complaint-attention';
 import type { PestecLocationView, PestecVisitView, RequestView } from '../lib/reports.types';
 
 const pill = 'shadow-none border-transparent';
@@ -19,7 +20,7 @@ const PESTEC_STATUS_CLASS: Record<string, string> = {
 };
 export const pestecStatusClass = (status: string) => PESTEC_STATUS_CLASS[status] ?? `${pill} bg-muted text-muted-foreground`;
 
-const mosquito = (row: PestecLocationView) => Boolean(row.mosquitoesSeen && row.mosquitoesSeen !== 'None');
+const mosquito = rowHasMosquitoes;
 
 /** Pestec's treatment reports for one baiting request, newest visit first, plus the link controls. */
 export function PestecResponses({ request, complaintId }: { request: RequestView; complaintId: string }) {
@@ -31,7 +32,9 @@ export function PestecResponses({ request, complaintId }: { request: RequestView
     onError: error => toast.error(error.message),
   });
   const sent = request.status === 'Sent to Pestec' || Boolean(request.sentToPestecAt);
-  if (!sent && !request.pestecVisits.length) return null;
+  // A test-only send went to a Mailtrap test inbox, never to Pestec: no tiles, no due clock.
+  const demoOnly = isDemoOnly(request);
+  if (!sent && !demoOnly && !request.pestecVisits.length) return null;
   const timing = pestecTiming(request);
 
   return (
@@ -42,7 +45,7 @@ export function PestecResponses({ request, complaintId }: { request: RequestView
           {request.pestecStatus && <Badge className={pestecStatusClass(request.pestecStatus)}>{request.pestecStatus}</Badge>}
           {sent && (
             <AlertDialog>
-              <AlertDialogTrigger asChild><Button variant="ghost" size="sm" className="h-9 text-muted-foreground"><Link2Off className="mr-1.5 h-4 w-4" />Revoke link</Button></AlertDialogTrigger>
+              <AlertDialogTrigger asChild><Button variant="ghost" size="sm" className="h-11 text-muted-foreground sm:h-9"><Link2Off className="mr-1.5 h-4 w-4" />Revoke link</Button></AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
                   <AlertDialogTitle>Revoke Pestec’s link for {request.requestNumber || 'this request'}?</AlertDialogTitle>
@@ -54,9 +57,10 @@ export function PestecResponses({ request, complaintId }: { request: RequestView
           )}
         </div>
       </div>
-      {request.pestecLinkExpiresAt && !request.needsResend && <p className="mt-1 text-xs text-muted-foreground">Pestec’s link works until {formatDay(request.pestecLinkExpiresAt.slice(0, 10))}.</p>}
+      {demoOnly && <p className="mt-3 flex items-start gap-2 rounded-lg bg-accent px-3 py-2.5 text-sm font-medium text-accent-foreground"><FlaskConical className="mt-0.5 h-4 w-4 shrink-0" />Sent to the test inbox on {formatDay(sfDayOf(request.demoSentAt))}. Not sent to Pestec.</p>}
+      {sent && request.pestecLinkExpiresAt && !request.needsResend && <p className="mt-1 text-xs text-muted-foreground">Pestec’s link works until {formatDay(request.pestecLinkExpiresAt.slice(0, 10))}.</p>}
       {request.needsResend && <p className="mt-1 text-xs text-accent-foreground">Pestec doesn’t have a working link. Send to Pestec again.</p>}
-      {timing.sentDay && (
+      {sent && timing.sentDay && (
         <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <DateTile label="Sent" day={timing.sentDay} />
           <DateTile label="Opened" day={timing.openedDay} />
@@ -64,14 +68,14 @@ export function PestecResponses({ request, complaintId }: { request: RequestView
           <DateTile label="Baited" day={timing.baitedDay} late={timing.overdue} pending={timing.dueBy ? `Due ${formatDay(timing.dueBy)}` : ''} />
         </dl>
       )}
-      {(timing.acknowledgementLate || timing.overdue) && (
+      {sent && (timing.acknowledgementLate || timing.overdue) && (
         <ul className="mt-2 space-y-1">
           {timing.acknowledgementLate && <li className="flex items-start gap-1.5 text-xs font-medium text-destructive"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />Not acknowledged after {PESTEC_ACK_BUSINESS_DAYS} business days.</li>}
           {timing.overdue && <li className="flex items-start gap-1.5 text-xs font-medium text-destructive"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />No treatment report after {PESTEC_RESPONSE_TARGET_DAYS} days (due {formatDay(timing.dueBy)}).</li>}
         </ul>
       )}
       {request.pestecVisits.length === 0
-        ? <p className="mt-3 rounded-lg bg-muted/50 px-3 py-3 text-sm text-muted-foreground">No treatment report from Pestec yet.</p>
+        ? !demoOnly && <p className="mt-3 rounded-lg bg-muted/50 px-3 py-3 text-sm text-muted-foreground">No treatment report from Pestec yet.</p>
         : <div className="mt-3 space-y-3">{request.pestecVisits.map(visit => <VisitCard key={visit.id} visit={visit} onChanged={refresh} />)}</div>}
     </div>
   );
@@ -113,7 +117,7 @@ function VisitCard({ visit, onChanged }: { visit: PestecVisitView; onChanged: ()
       {visit.overallNotes && <p className="mt-3 whitespace-pre-wrap text-sm"><span className="text-xs font-medium text-muted-foreground">Notes: </span>{visit.overallNotes}</p>}
       {visit.photos.length > 0 && <Photos photos={visit.photos} />}
       <div className="mt-3 flex justify-end">
-        <Button variant={reviewed ? 'ghost' : 'outline'} size="sm" className="h-9" disabled={review.isPending} onClick={() => review.mutate(reviewed ? 'New' : 'Reviewed')}>
+        <Button variant={reviewed ? 'ghost' : 'outline'} size="sm" className="h-11 w-full sm:h-9 sm:w-auto" disabled={review.isPending} onClick={() => review.mutate(reviewed ? 'New' : 'Reviewed')}>
           <Check className="mr-1.5 h-4 w-4" />{reviewed ? 'Mark unreviewed' : 'Mark reviewed'}
         </Button>
       </div>
@@ -140,7 +144,7 @@ function LocationRow({ row }: { row: PestecLocationView }) {
     <li className="p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="min-w-0 break-words text-sm font-medium">{row.structureType}: {row.location}{row.structureId && <span className="text-muted-foreground"> · {row.structureId}</span>}</p>
-        {mapUrl && <a href={mapUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-medium text-primary"><MapPin className="h-3.5 w-3.5" />Map</a>}
+        {mapUrl && <a href={mapUrl} target="_blank" rel="noreferrer" aria-label={`Map: ${row.location || row.structureType}`} className="-my-2 -mr-2 inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-2 text-xs font-medium text-primary hover:bg-muted sm:min-h-9"><MapPin className="h-3.5 w-3.5" />Map</a>}
       </div>
       <dl className="mt-2 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
         {facts.map(([label, value]) => <div key={label} className="contents"><dt className="text-xs font-medium text-muted-foreground sm:pt-0.5">{label}</dt><dd className="mb-1 break-words sm:mb-0">{value}</dd></div>)}
@@ -151,5 +155,5 @@ function LocationRow({ row }: { row: PestecLocationView }) {
 }
 
 function Photos({ photos }: { photos: Array<{ url: string; filename: string }> }) {
-  return <div className="mt-2 flex flex-wrap gap-2">{photos.map((file, index) => <a key={`${file.url}-${index}`} href={file.url} target="_blank" rel="noreferrer" className="inline-flex max-w-full items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs text-primary"><FileText className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{file.filename || `Photo ${index + 1}`}</span></a>)}</div>;
+  return <div className="mt-2 flex flex-wrap gap-2">{photos.map((file, index) => <a key={`${file.url}-${index}`} href={file.url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs text-primary hover:bg-muted sm:min-h-0"><FileText className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{file.filename || `Photo ${index + 1}`}</span></a>)}</div>;
 }
