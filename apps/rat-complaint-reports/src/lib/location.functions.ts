@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { signedInFn } from 'zitejs/start';
+import { findCrossStreet } from './cross-street.server';
 
 type CensusResponse = {
   result?: { geographies?: { 'Census Tracts'?: Array<{ NAME?: string }> } };
@@ -108,6 +109,17 @@ export const lookupBusinessEmail = signedInFn({
       return { email: '' };
     }
   });
+
+export const lookupCrossStreet = signedInFn({
+  method: 'GET',
+  description: 'Finds the nearest San Francisco cross street for a map pin from the city’s intersection list',
+})
+  .validator(z.object({
+    latitude: z.number().finite().min(-90).max(90),
+    longitude: z.number().finite().min(-180).max(180),
+    street: z.string().max(200).optional(),
+  }))
+  .handler(({ data }) => findCrossStreet(data.latitude, data.longitude, data.street));
 
 export const lookupLocationDetails = signedInFn({
   method: 'GET',

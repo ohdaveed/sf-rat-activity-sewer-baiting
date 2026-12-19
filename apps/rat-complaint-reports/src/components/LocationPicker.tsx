@@ -8,6 +8,7 @@ type Point = {
   latitude: number;
   longitude: number;
   address?: string;
+  street?: string;
   crossStreet?: string;
   zipCode?: string;
   facilityName: string;
@@ -35,7 +36,7 @@ function streetFields(components: AddressComponent[] = [], resultTypes: string[]
   const address = routes[0] ? `${!intersection && streetNumber ? `${streetNumber} ` : ''}${routes[0]}` : '';
   const crossStreet = intersection ? routes[1] ?? '' : '';
   const zipCode = components.find(component => component.types.includes('postal_code'))?.long_name ?? '';
-  return { address, crossStreet, zipCode };
+  return { address, street: routes[0] ?? '', crossStreet, zipCode };
 }
 
 function businessResult(results: GeocodeResult[]) {
@@ -105,7 +106,7 @@ export function LocationPicker({ value, onChange }: Props) {
       const commit = async (lat: number, lng: number) => {
         marker.current?.setPosition({ lat, lng });
         const sequence = ++selectionSequence;
-        let streets: { address: string; crossStreet: string; zipCode: string } = { address: '', crossStreet: '', zipCode: '' };
+        let streets: { address: string; street: string; crossStreet: string; zipCode: string } = { address: '', street: '', crossStreet: '', zipCode: '' };
         let locationType: LocationType = 'Residential';
         let facilityName = '';
         let facilityContactPhone = '';
@@ -113,7 +114,9 @@ export function LocationPicker({ value, onChange }: Props) {
         try {
           const response = await geocoder.geocode({ location: { lat, lng } });
           const results = response.results;
-          const streetResult = results.find(item => item.types?.includes('intersection')) ?? results[0];
+          const streetResult = results.find(item => item.types?.includes('intersection'))
+            ?? results.find(item => item.address_components?.some(component => component.types.includes('route')))
+            ?? results[0];
           const business = businessResult(results);
           streets = streetFields(streetResult?.address_components, streetResult?.types);
           locationType = locationTypeFor(results);
@@ -148,7 +151,7 @@ export function LocationPicker({ value, onChange }: Props) {
           instance.setZoom(17);
           marker.current?.setPosition(point);
           const streets = streetFields(place.address_components, place.types ?? []);
-          onChangeRef.current({ latitude: point.lat(), longitude: point.lng(), address: streets.address || place.formatted_address, crossStreet: streets.crossStreet, zipCode: streets.zipCode, facilityName: place.name ?? '', facilityContactPhone: place.formatted_phone_number ?? '', facilityWebsite: place.website ?? '', locationType: locationTypeForTypes(place.types ?? [], place.name ?? '') });
+          onChangeRef.current({ latitude: point.lat(), longitude: point.lng(), address: streets.address || place.formatted_address, street: streets.street, crossStreet: streets.crossStreet, zipCode: streets.zipCode, facilityName: place.name ?? '', facilityContactPhone: place.formatted_phone_number ?? '', facilityWebsite: place.website ?? '', locationType: locationTypeForTypes(place.types ?? [], place.name ?? '') });
         });
       }
       setLoading(false);
@@ -177,7 +180,7 @@ export function LocationPicker({ value, onChange }: Props) {
         {loading && <div className="absolute inset-0 grid place-items-center bg-background/75 text-sm text-muted-foreground">Loading map…</div>}
         {error && <div className="absolute inset-x-3 top-3 flex items-center gap-2 rounded-lg bg-background/95 px-3 py-2 text-xs text-muted-foreground"><MapPin className="h-4 w-4 shrink-0" />{error}</div>}
       </div>
-      <p className="text-xs text-muted-foreground">Search for an address, or tap the map to place the pin. Street and cross-street details are filled when available.</p>
+      <p className="text-xs text-muted-foreground">Search for an address, or tap the map to place the pin. The nearest cross street is filled in from the city’s street list.</p>
     </div>
   );
 }

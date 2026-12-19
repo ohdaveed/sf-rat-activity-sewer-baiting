@@ -9,7 +9,7 @@ import { Textarea } from '@project/components/ui/textarea';
 import { useUpload } from 'zitejs/upload';
 import { toast } from 'sonner';
 import { createComplaint } from '../lib/reports.functions';
-import { lookupBusinessEmail, lookupLocationDetails } from '../lib/location.functions';
+import { lookupBusinessEmail, lookupCrossStreet, lookupLocationDetails } from '../lib/location.functions';
 import { parseComplaintPdf } from '../lib/complaint-parser.functions';
 import { redactComplaintPdf } from '../lib/redactComplaintPdf';
 import type { ComplaintSummary, AttachmentRef } from '../lib/reports.types';
@@ -79,7 +79,7 @@ export function ComplaintIntake({ onBack, onCreated }: { onBack: () => void; onC
   const [locationLookup, setLocationLookup] = useState(false);
   const [locationMessage, setLocationMessage] = useState('');
   const set = <K extends keyof IntakeValues>(key: K, value: IntakeValues[K]) => setForm(current => ({ ...current, [key]: value }));
-  const applyLocation = async (point: { latitude: number; longitude: number; address?: string; crossStreet?: string; zipCode?: string; facilityName: string; facilityContactPhone: string; facilityWebsite: string; locationType: IntakeValues['locationType'] }) => {
+  const applyLocation = async (point: { latitude: number; longitude: number; address?: string; street?: string; crossStreet?: string; zipCode?: string; facilityName: string; facilityContactPhone: string; facilityWebsite: string; locationType: IntakeValues['locationType'] }) => {
     manuallyEdited.current.delete('locationType');
     manuallyEdited.current.delete('facilityName');
     setForm(current => ({
@@ -107,16 +107,23 @@ export function ComplaintIntake({ onBack, onCreated }: { onBack: () => void; onC
     } else setCheckingFacilityEmail(false);
     const sequence = ++lookupSequence.current;
     setLocationLookup(true);
-    setLocationMessage('Looking up census tract and parcel details…');
+    setLocationMessage('Looking up cross street, census tract and parcel details…');
     try {
-      const details = await lookupLocationDetails({ data: { latitude: point.latitude, longitude: point.longitude } });
+      const [details, cross] = await Promise.all([
+        lookupLocationDetails({ data: { latitude: point.latitude, longitude: point.longitude } }),
+        lookupCrossStreet({ data: { latitude: point.latitude, longitude: point.longitude, street: point.street || undefined } })
+          .catch(() => ({ crossStreet: '', found: false })),
+      ]);
       if (sequence !== lookupSequence.current) return;
       setForm(current => ({
         ...current,
+        ...(!manuallyEdited.current.has('crossStreet') && cross.crossStreet ? { crossStreet: cross.crossStreet } : {}),
         ...(!manuallyEdited.current.has('blockLot') && details.blockLot ? { blockLot: details.blockLot } : {}),
         ...(!manuallyEdited.current.has('censusTract') && details.censusTract ? { censusTract: details.censusTract } : {}),
       }));
-      setLocationMessage(details.blockLot && details.censusTract ? 'City parcel and census details filled. Please verify before saving.' : 'Some city details were not found; check or enter them manually.');
+      setLocationMessage(details.blockLot && details.censusTract && cross.crossStreet
+        ? 'Cross street, parcel and census details filled. Please verify before saving.'
+        : 'Some location details were not found; check or enter them manually.');
     } catch {
       if (sequence === lookupSequence.current) setLocationMessage('City lookup is unavailable right now; you can enter these details manually.');
     } finally {
