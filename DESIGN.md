@@ -98,8 +98,10 @@ Line length for reading text: 60–75 characters (`max-w-prose` or `max-w-2xl`).
   `destructive` for errors.
 - **Banners**: soft background + matching text (`warning`, `success-soft`, `destructive-soft`,
   `secondary`), icon at the left, one sentence on what to do.
-- **Header**: SF.gov navy (`brand`) bar with white text, app name and section. Phones keep the
-  bottom nav (white, active item in `primary`).
+- **Header**: SF.gov navy (`brand`) bar with the white City and County of San Francisco seal
+  (`src/assets/sf-seal-white.webp`, 96px render of sf.gov's 2026 seal, shown at 36–40px), app name
+  and section in white. Desktop nav: active item `brand-soft`. Phones keep the bottom nav (white,
+  active item in `primary`).
 - **Map**: layers use `chart-*` colors and distinct pin shapes, with a legend.
 
 ## Icons and imagery
@@ -110,7 +112,6 @@ Line length for reading text: 60–75 characters (`max-w-prose` or `max-w-2xl`).
 
 ## Not built yet (the tokens alone don't change these)
 
-1. Header is still a white bar; should be `brand` navy.
-2. shadcn `Button` and `Input` default to 36px (`h-9`); Settings and New complaint still use it.
-3. Emails still use the old teal `#1f5f4f` button border.
-4. Some page titles use `font-bold` (700); SF.gov uses 600.
+1. shadcn `Button` and `Input` default to 36px (`h-9`); Settings and New complaint still use it.
+2. Emails still use the old teal `#1f5f4f` button border.
+3. Some page titles use `font-bold` (700); SF.gov uses 600.

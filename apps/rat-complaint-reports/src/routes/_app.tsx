@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import { createFileRoute, Link, Outlet, redirect, useRouterState } from '@tanstack/react-router';
 import { loginHref } from 'zitejs/start';
-import { Activity, ClipboardList, FilePlus2, FlaskConical, Settings2, ShieldCheck } from 'lucide-react';
+import { Activity, ClipboardList, FilePlus2, FlaskConical, Settings2 } from 'lucide-react';
 import { useDemoMode } from '../components/queue-pestec';
+import sfSeal from '../assets/sf-seal-white.webp';
 
 // Shared shell for every screen: header, navigation and footer.
 export const Route = createFileRoute('/_app')({
@@ -36,11 +37,11 @@ function AppLayout() {
   const navHeight = showBottomNav ? '[--bottom-nav-h:calc(4rem_+_env(safe-area-inset-bottom))] sm:[--bottom-nav-h:0px]' : '[--bottom-nav-h:0px]';
   return (
     <div className={`flex min-h-screen flex-col bg-background ${navHeight}`}>
-      <header className="sticky top-0 z-20 border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85">
+      <header className="sticky top-0 z-20 bg-brand text-brand-foreground">
         <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-4 py-2.5 sm:flex-wrap sm:px-8 sm:py-3">
           <Link to="/" className="flex min-h-11 min-w-0 items-center gap-3 text-left">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground shadow-sm sm:h-10 sm:w-10"><ShieldCheck className="h-5 w-5" /></span>
-            <span className="min-w-0"><span className="block truncate text-sm font-bold tracking-tight sm:text-base">Rat Complaint Reports</span><span className="block truncate text-xs text-muted-foreground">Healthy Housing · Field Operations</span></span>
+            <img src={sfSeal} alt="City and County of San Francisco seal" width={40} height={40} className="h-9 w-9 shrink-0 sm:h-10 sm:w-10" />
+            <span className="min-w-0"><span className="block truncate text-sm font-bold tracking-tight sm:text-base">Rat Complaint Reports</span><span className="block truncate text-xs text-brand-foreground/80">Healthy Housing · Field Operations</span></span>
           </Link>
           <div className="flex shrink-0 items-center gap-3">
             {demoMode && (
@@ -48,7 +49,7 @@ function AppLayout() {
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-accent-foreground"><FlaskConical className="h-3.5 w-3.5" />Test mode</span>
               </Link>
             )}
-            <nav className="hidden items-center gap-1 rounded-xl bg-muted/70 p-1 sm:flex" aria-label="Main navigation">
+            <nav className="hidden items-center gap-1 rounded-xl bg-brand-foreground/10 p-1 sm:flex" aria-label="Main navigation">
               {NAV_ITEMS.map(item => <TopNavLink key={item.to} to={item.to} active={section === item.section} icon={item.icon}>{item.label}</TopNavLink>)}
             </nav>
           </div>
@@ -77,5 +78,5 @@ function AppLayout() {
 }
 
 function TopNavLink({ to, active, icon, children }: { to: NavTarget; active: boolean; icon: ReactNode; children: ReactNode }) {
-  return <Link to={to} aria-current={active ? 'page' : undefined} className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition ${active ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>{icon}<span>{children}</span></Link>;
+  return <Link to={to} aria-current={active ? 'page' : undefined} className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition ${active ? 'bg-brand-soft text-secondary-foreground' : 'text-brand-foreground/85 hover:bg-brand-foreground/10 hover:text-brand-foreground'}`}>{icon}<span>{children}</span></Link>;
 }
