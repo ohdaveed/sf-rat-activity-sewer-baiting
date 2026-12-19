@@ -11,6 +11,7 @@
     "faviconUrl": ""
   },
   "envVars": {
+    "ZITE_MAILTRAP_API_KEY": {},
     "ZITE_PESTEC_LINK_SECRET": {}
   }
 }
