@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-19
+- Rat Complaint Reports
+  - Dropping the map pin fills the nearest cross street from the city's intersection list (DataSF) on new complaints and inspections (#15).
+  - Email test mode: while the Mailtrap secrets are set, every Pestec email goes to a test inbox and reaches no one; Settings shows a banner and the header a "Test mode" pill. Test sends show "Test send" and leave the request Not sent with no 14-day clock (#14, #17).
+  - DPH fallback contact for Pestec replies and mosquito alerts is now david.arrizon@sfdph.org (#14).
+  - Phone layout for field work: bottom nav, Mine/All queue with Pestec badges and a "Needs attention" filter, Needs attention strip, Directions and a fixed Record inspection bar on the complaint page; inspection form with large chips, required activity level, sticky Save, Use my location and a draft kept on the phone (#17).
+  - Look: SF.gov colors and type for both apps (DESIGN.md), navy header with the City and County of San Francisco seal (#18, #19).
+- Pestec Treatment Report: same email test mode and DPH fallback (#14); SF.gov look and city seal header (#18, #19).
+
 ## 2026-12-18
 - Workspace source imported from Zite into this repo (#1).
 - Rat Complaint Reports

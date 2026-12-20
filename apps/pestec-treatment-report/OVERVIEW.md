@@ -12,7 +12,7 @@ The Pestec referral email from Rat Complaint Reports carries two buttons on the 
 - Expired or invalid link screen; `/` tells visitors to use the email button.
 
 ## What a submission does
-`recordPestecVisit` in `src/lib/pestec.server.ts` is the one write path. It validates with the shared schema in `src/lib/pestec-form.ts`, saves a Pestec Treatment Visit and its Pestec Treatment Locations, updates the request's Pestec Status, adds a "Pestec" note to the complaint, emails a summary to the "Pestec replies" address (requesting technician Cc'd), and sends a mosquito alert to the "Mosquito alerts" list when larvae or adults are reported.
+`recordPestecVisit` in `src/lib/pestec.server.ts` is the one write path. It validates with the shared schema in `src/lib/pestec-form.ts`, saves a Pestec Treatment Visit and its Pestec Treatment Locations, updates the request's Pestec Status, adds a "Pestec" note to the complaint, emails a summary to the "Pestec replies" address (requesting technician Cc'd), and sends a mosquito alert to the "Mosquito alerts" list when larvae or adults are reported. Either list falls back to david.arrizon@sfdph.org when empty. All email goes through `src/lib/outgoing-email.server.ts` (same file in both apps), which sends to the Mailtrap test inbox instead while email test mode is on.
 
 ## Privacy
 Server functions are `publicFn` and check the signature before reading anything. They return only the request number, sewer location, ZIP, GPS, date observed, activity observed and level. Complainant and complaint details are never read.

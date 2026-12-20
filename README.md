@@ -6,4 +6,4 @@ Source code for the Zite workspace "Rat Activity Survey", copied from the Zite e
 - `apps/pestec-treatment-report`: Pestec Treatment Report, the external no-sign-in form Pestec uses to confirm and report sewer baiting. See its OVERVIEW.md.
 - `apps/sf-rat-activity-survey`: older app source with no live Zite app.
 
-The build spec is `context/app-specification.md`. Day-by-day changes are in CHANGELOG.md.
+The build spec is `context/app-specification.md`. The look of both apps (SF.gov colors, type, tap targets, navy header with the city seal) is in DESIGN.md. Day-by-day changes are in CHANGELOG.md.
