@@ -1489,6 +1489,54 @@
               "displayTimeZone": false
             }
           }
+        },
+        {
+          "id": "fchG53J3jiw",
+          "sdkName": "healthCodeFindings",
+          "definition": {
+            "name": "Health Code Findings",
+            "type": "multiple_select",
+            "template": {
+              "options": [
+                {
+                  "value": "i5Bm",
+                  "label": "581(b)(7) Pest harborage or infestation",
+                  "color": "purple"
+                },
+                {
+                  "value": "jZNF",
+                  "label": "581(b)(8) Insect harborage or infestation",
+                  "color": "orange"
+                },
+                {
+                  "value": "rwcn",
+                  "label": "581(b)(1) Garbage, filth or food waste",
+                  "color": "blue"
+                },
+                {
+                  "value": "vWYU",
+                  "label": "581(b)(3) Litter or combustible trash",
+                  "color": "gray"
+                },
+                {
+                  "value": "iEuR",
+                  "label": "581(b)(2) Weeds or vegetation overgrowth",
+                  "color": "red"
+                },
+                {
+                  "value": "r7Y3",
+                  "label": "581(b)(4) Unsanitary building or structure",
+                  "color": "yellow"
+                },
+                {
+                  "value": "ghGJ",
+                  "label": "581(b)(5) Animal excrement or urine",
+                  "color": "green"
+                }
+              ],
+              "disableColors": false
+            }
+          }
         }
       ]
     },

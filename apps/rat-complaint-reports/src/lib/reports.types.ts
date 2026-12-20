@@ -57,7 +57,7 @@ export type RequestView = {
   id: string; locationOfSewer: string; dateActivityObserved: string; observedRodentActivity: string[];
   pestsObserved: string[]; otherActivity: string; treeWellsWithActivity: number | null;
   catchBasinsWithActivity: number | null; activityLevel: string; foodAndGarbageSources: string;
-  harborageSitesObserved: string; additionalInformation: string; photosOrMaps: AttachmentRef[];
+  harborageSitesObserved: string; additionalInformation: string; healthCodeFindings: string[]; photosOrMaps: AttachmentRef[];
   zipCode: string; latitude: number | null; longitude: number | null; status: string;
   sentToPestecAt: string; demoSentAt: string; needsResend: boolean; createdAt: string;
   requestNumber: string; pestecStatus: string; pestecLinkVersion: number; pestecLinkExpiresAt: string;

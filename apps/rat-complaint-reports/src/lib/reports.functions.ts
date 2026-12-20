@@ -5,6 +5,7 @@ import { ensureRequestNumber, sendInspectionToPestecRecord, toActivityView, toCo
 import { loadPestecResponses } from './pestec-staff.server';
 import { loadQueuePestecSummaries } from './queue-pestec.server';
 import { isAllowedPestecRecipient, RECIPIENT_RULE } from './pestec-recipients';
+import { healthCodeFindings } from './health-code';
 
 const complaintFields = ['complaintId', '_311CaseNumber', 'locationId', 'dateReceived', 'locationType', 'address', 'crossStreet', 'unitNumber', 'blockLot', 'zipCode', 'latitude', 'longitude', 'complaintType', 'methodReceived', 'facilityName', 'facilityWebsite', 'facilityOwnership', 'facilityContactName', 'facilityContactPhone', 'facilityContactEmail', 'assignedProgram', 'assignedInspector', 'dateAssigned', 'complaintDetails', 'status', 'dateClosed', 'geocodeStatus', 'sourceDocuments', 'archived', 'createdAt', 'censusTract'] as const;
 const clientComplaint = (record: ComplaintsRecordType) => {
@@ -168,6 +169,7 @@ const inspectionInput = z.object({
   treeWellsWithActivity: z.number().int().min(0).nullable().optional(), catchBasinsWithActivity: z.number().int().min(0).nullable().optional(),
   foodAndGarbageSources: z.string().optional(), harborageSitesObserved: z.string().optional(), additionalInformation: z.string().optional(),
   photosOrMaps: attachmentSchema,
+  healthCodeFindings: z.array(z.enum(healthCodeFindings)).optional(),
 });
 
 export const createInspectionReport = signedInFn({ method: 'POST', description: 'Records field activity and sends the technician report to Pestec when a recipient is configured' })
@@ -201,6 +203,7 @@ export const createInspectionReport = signedInFn({ method: 'POST', description: 
           foodAndGarbageSources: data.foodAndGarbageSources?.trim() || null,
           harborageSitesObserved: data.harborageSitesObserved?.trim() || null,
           additionalInformation: data.additionalInformation?.trim() || null, photosOrMaps: photos,
+          healthCodeFindings: data.healthCodeFindings ?? [],
           zipCode: data.zipCode?.trim() || complaint.zipCode || null, latitude: data.latitude ?? null, longitude: data.longitude ?? null,
           requestedBy: [context.user.id], status: 'Not sent', needsResend: false, resendCount: 0,
           lastEditedAt: new Date().toISOString(), submissionKey: data.submissionKey,

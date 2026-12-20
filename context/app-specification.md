@@ -9,6 +9,7 @@ An internal complaint and sewer baiting app for San Francisco Environmental Heal
 - Every Sewer Baiting Request is emailed to Pestec Pest Control for baiting (with copies to the Always Copied list and the requesting technician).
 - The team views all complaints, activity areas, and baiting requests on a map of San Francisco.
 - Branding: Use the SF.gov brand kit.
+- Legal basis: San Francisco Health Code Article 11 (Nuisances), https://codelibrary.amlegal.com/codes/san_francisco/latest/sf_health/0-0-0-1890. See 4.12 for the sections the app cites and how they appear in the complaint workflow.
 - Integrations: Google Maps (already connected) powers address autocomplete and all maps. Referral emails send through Zite's built-in email sender (no external email account needed).
 
 ====================================================================
@@ -161,7 +162,7 @@ Plus a visible Pending Sync queue indicator/drawer when offline items are waitin
   - Request Number (SBR-year-sequence, for example SBR-2026-00123) in the subject and body, a "Confirm receipt" button (one tap records Acknowledged At) and a "Report treatment results" button that opens the Pestec Treatment Report form for this one request (see 4.11), and the treatment target: "Please treat this location within 14 days, by [date]." Both buttons use the same signed link and are left out until the ZITE_PESTEC_LINK_SECRET workspace secret is set. The GPS row links to Google Maps.
   - Subject: "Sewer baiting request — [Location], [ZIP]" (prefix with "[UPDATED] " on any resend after edits so Pestec knows it supersedes the earlier email).
   - Body (top to bottom): Requesting technician name, sfdph.org email, and work phone; GPS coordinates (latitude, longitude); Complaint ID & 311 #; Date observed; Observed rodent activity & Activity level; Tree wells & Catch basins counts; Food and garbage sources; Harborage sites; Additional information; Photos/maps inline previews with externally accessible (signed/public, no-login-required) download links so large files never bounce emails and Pestec can open them without a Zite account; "Open in Google Maps" button.
-  - Privacy rule: NEVER include complainant name, phone, email, address, complaint details, complaint notes, or source documents in Pestec emails or copies.
+  - Privacy rule: NEVER include complainant name, phone, email, address, complaint details, complaint notes, source documents, or Health Code Findings (4.12) in Pestec emails or copies.
 - Settings screen:
   - My profile: Name, email (read-only), Work phone (editable by every technician).
   - Pestec recipients (Supervisors only): Add/remove recipient name + email.
@@ -178,6 +179,21 @@ Plus a visible Pending Sync queue indicator/drawer when offline items are waitin
 - On submit: saves a Pestec Treatment Visit and its Pestec Treatment Locations (retry-safe via Submission Key), updates the request's Pestec Status and response dates, adds a "Pestec" note to the linked complaint, emails a summary to the Pestec replies address (requesting technician Cc'd), and, when larvae or adults are reported, emails a mosquito alert (location, level, map link, photos; never complaint details) to the Mosquito alerts list.
 - Internal app: each baiting request card shows its Request Number, Pestec Status, Pestec's visits newest first with one row per location, an Unreviewed/Reviewed badge with a Mark reviewed button, a Mosquitoes badge, Revoke link, and four dates: Sent, Opened, Acknowledged, Baited. Requests not acknowledged within 2 business days, and requests with no report 14 days after sending, are flagged.
 - Later phases: Pestec dashboard (response times against the 14-day target, bait eaten, sewer problems, mosquito reports), supervisor review list, map layers, CSV import of Pestec data, editing a sent visit through the link, Pestec sign-in by emailed code.
+
+4.12 Health Code citations (SF Health Code Article 11, Nuisances)
+- Source: San Francisco Health Code, Article 11, https://codelibrary.amlegal.com/codes/san_francisco/latest/sf_health/0-0-0-1890 (text checked 2026-12-20; American Legal Publishing notes its posted code may not reflect the latest legislation).
+- Sections the app cites:
+  - Sec. 580 (Definitions): "Director" is the Director of Public Health or designee; "Responsible Party" includes the Owner, Manager, tenant, anyone with control over the property, or anyone who creates, allows, contributes to or fails to correct a nuisance condition.
+  - Sec. 581(a): no Person shall have any public nuisance on premises or real property they own, occupy or control.
+  - Sec. 581(b) conditions used in this app: (1) accumulation of filth, garbage, decayed or spoiled food, or waste not set out for collection under Sec. 283; (2) accumulation of hay, grass, straw, weeds or vegetation overgrowth; (3) accumulation of waste paper, litter or combustible trash not set out for collection under Sec. 283; (4) a building or structure, or part of one, found to be unsanitary; (5) matter that is, or is contaminated by, animal or human excrement, urine or other biological fluids; (7) any pest harborage or infestation, "including but not limited to" pigeons, skunks, raccoons, opossums and snakes; (8) any noxious insect harborage or infestation, including cockroaches, fleas, houseflies and mosquitoes. Rats and mice are not named in (b)(7); the app files them under (b)(7) because its list is open-ended.
+  - Sec. 596(a): when a written or oral complaint is made that a Sec. 581 nuisance exists, or the Director has reasonable cause to believe one exists, the Director shall inspect to verify it.
+  - Sec. 615: where Article 11 says "shall" or "must" for a City duty, the duty is discretionary. Sec. 616(c): inspections under Article 11 are at the City's discretion.
+- Complaint workflow:
+  - Complaint Detail shows a "Health Code basis" note in the complaint record: SF Health Code Article 11, Sec. 596(a), with links to Sec. 596, Sec. 581 and the full Article.
+  - Record inspection (the technician activity form) has an optional "Health Code findings" question: the seven Sec. 581(b) conditions above, each with its citation and a one-line summary. The form suggests findings from what the technician recorded (Rats, Mice, Burrows, Live Rodent, Rub Marks or Gnawing suggest (b)(7); Cockroaches suggest (b)(8); Droppings suggest (b)(5)) but never selects them: the technician decides. Findings can be recorded on a "no activity observed" inspection too (for example garbage without rodent signs). Drafts saved on the phone keep the findings.
+  - Findings save on the inspection's Sewer Baiting Request (Health Code Findings) and show on its card in Complaint Detail with the Sec. 581(b) citation.
+  - Findings are internal: they are not sent to Pestec.
+- Reference only (not built; NOV tracking stays out of scope, see 6): Sec. 596(b) has the Director serve a Notice of Violation on the Responsible Parties within 15 days of determining a nuisance exists; Sec. 596(e)(1) has the Notice set the abatement period, not over 30 days unless the Director extends it; Sec. 596.5 allows administrative citations as an alternative; Sec. 609.1(c) says the Vector Control and Healthy Housing Inspection Program Fee (Sec. 609, apartment houses and hotels) covers initial complaint-based inspections and the first reinspection, with reinspection fees from the second reinspection on.
 
 ====================================================================
 5. DATABASE SCHEMA
@@ -260,6 +276,7 @@ Table 4: Sewer Baiting Requests (25 fields)
 - Food and Garbage Sources (Long text)
 - Harborage Sites Observed (Long text)
 - Additional Information (Long text)
+- Health Code Findings (Multiple select: 581(b)(7) Pest harborage or infestation, 581(b)(8) Insect harborage or infestation, 581(b)(1) Garbage, filth or food waste, 581(b)(3) Litter or combustible trash, 581(b)(2) Weeds or vegetation overgrowth, 581(b)(4) Unsanitary building or structure, 581(b)(5) Animal excrement or urine) [added with 4.12; internal, never sent to Pestec]
 - Photos or Maps (Attachments)
 - ZIP Code (Text)
 - Latitude (Number)
@@ -311,7 +328,7 @@ Table 10: Pestec Options
 - Importing past responses from the legacy Microsoft Forms survey
 - Reading handwritten notes accurately via external AI OCR
 - Automatic direct import from SF 311
-- Tracking NOVs, compliance deadlines, or generating NOV letters
+- Tracking NOVs, compliance deadlines, or generating NOV letters (the Article 11 rules for these are cited for reference in 4.12)
 - A Pestec sign-in portal (Pestec reports treatment results through the no-login signed-link form in 4.11 instead)
 - A public reporting form
 - Editing or creating Complaints while offline (offline mode covers viewing cached complaints, adding notes, adding/editing activity areas, and filing sewer baiting requests)

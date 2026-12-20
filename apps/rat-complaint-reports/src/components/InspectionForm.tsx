@@ -12,6 +12,8 @@ import { lookupCrossStreet } from '../lib/location.functions';
 import type { ComplaintSummary } from '../lib/reports.types';
 import { LocationPicker } from './LocationPicker';
 import { ChoiceChips, Field, MultiChips, ToggleRow, fieldInputClass, fieldTextareaClass } from './field-controls';
+import { HealthCodeFindingsPicker } from './health-code';
+import { ARTICLE_11_URL, healthCodeFindings, suggestedFindings } from '../lib/health-code';
 
 const pests = ['Rats', 'Mice', 'Cockroaches', 'Other pest'] as const;
 const signs = ['Droppings', 'Rub Marks', 'Gnawing', 'Damaged Toters', 'Live Rodent', 'Burrows', 'Other'] as const;
@@ -27,6 +29,7 @@ const schema = z.object({
   foodAndGarbageSources: z.string(),
   harborageSitesObserved: z.string(), additionalInformation: z.string(), zipCode: z.string(), crossStreet: z.string(),
   latitude: z.number().optional(), longitude: z.number().optional(), photosOrMaps: z.array(z.object({ url: z.string().url(), filename: z.string() })),
+  healthCodeFindings: z.array(z.enum(healthCodeFindings)),
 }).superRefine((value, ctx) => {
   if (value.noActivityObserved) return;
   if (!value.pestsObserved.length && !value.signsObserved.length) {
@@ -40,7 +43,7 @@ const initial = (complaint: ComplaintSummary): Values => ({
   dateObserved: localDate(), location: complaint.address, noActivityObserved: false, pestsObserved: [], signsObserved: [], activityLevel: '',
   otherActivity: '', treeWellsWithActivity: '', catchBasinsWithActivity: '', foodAndGarbageSources: '', harborageSitesObserved: '',
   additionalInformation: '', zipCode: complaint.zipCode, crossStreet: complaint.crossStreet, latitude: complaint.latitude ?? undefined,
-  longitude: complaint.longitude ?? undefined, photosOrMaps: [],
+  longitude: complaint.longitude ?? undefined, photosOrMaps: [], healthCodeFindings: [],
 });
 
 const draftKey = (complaintId: string) => `inspection-draft:${complaintId}`;
@@ -55,6 +58,7 @@ function readDraft(raw: unknown, base: Values): Values | null {
   if (typeof draft.noActivityObserved === 'boolean') next.noActivityObserved = draft.noActivityObserved;
   if (Array.isArray(draft.pestsObserved)) next.pestsObserved = pests.filter(item => (draft.pestsObserved as unknown[]).includes(item));
   if (Array.isArray(draft.signsObserved)) next.signsObserved = signs.filter(item => (draft.signsObserved as unknown[]).includes(item));
+  if (Array.isArray(draft.healthCodeFindings)) next.healthCodeFindings = healthCodeFindings.filter(item => (draft.healthCodeFindings as unknown[]).includes(item));
   if (draft.activityLevel === '' || activityLevels.includes(draft.activityLevel as typeof activityLevels[number])) next.activityLevel = draft.activityLevel as Values['activityLevel'];
   if (typeof draft.latitude === 'number' && typeof draft.longitude === 'number' && Number.isFinite(draft.latitude) && Number.isFinite(draft.longitude)) {
     next.latitude = draft.latitude; next.longitude = draft.longitude;
@@ -152,7 +156,7 @@ export function InspectionForm({ complaint, onCancel, onCreated }: { complaint: 
         otherActivity: values.otherActivity, treeWellsWithActivity: values.treeWellsWithActivity === '' ? null : Number(values.treeWellsWithActivity),
         catchBasinsWithActivity: values.catchBasinsWithActivity === '' ? null : Number(values.catchBasinsWithActivity),
         foodAndGarbageSources: values.foodAndGarbageSources, harborageSitesObserved: values.harborageSitesObserved,
-        additionalInformation: values.additionalInformation, photosOrMaps: values.photosOrMaps,
+        additionalInformation: values.additionalInformation, photosOrMaps: values.photosOrMaps, healthCodeFindings: values.healthCodeFindings,
       } });
       saved.current = true;
       try { window.localStorage.removeItem(key); } catch { /* ignore */ }
@@ -219,6 +223,10 @@ export function InspectionForm({ complaint, onCancel, onCreated }: { complaint: 
           </div>
           <Field label="Other activity" htmlFor="otherActivity"><Textarea id="otherActivity" rows={3} className={fieldTextareaClass} value={form.otherActivity} onChange={event => set('otherActivity', event.target.value)} /></Field>
         </>}
+        <Field label="Health Code findings" hint="Nuisances under SF Health Code Article 11, Sec. 581(b) that you saw on site. Suggestions follow what you recorded above; you decide. Optional.">
+          <HealthCodeFindingsPicker value={form.healthCodeFindings} suggested={form.noActivityObserved ? [] : suggestedFindings(form.pestsObserved, form.signsObserved)} onChange={value => set('healthCodeFindings', value)} />
+          <a href={ARTICLE_11_URL} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center text-xs font-medium text-primary underline-offset-4 hover:underline sm:min-h-0 sm:pt-1">Read Article 11 (Nuisances)</a>
+        </Field>
         <Field label="Additional inspection information" htmlFor="additionalInformation"><Textarea id="additionalInformation" rows={3} className={fieldTextareaClass} placeholder="Record observed conditions only. Do not include complainant identity or contact details." value={form.additionalInformation} onChange={event => set('additionalInformation', event.target.value)} /></Field>
         <section className="space-y-3 rounded-xl border border-dashed p-4">
           <div><p className="text-sm font-semibold">Inspection photos or maps</p><p className="field-help">Attach field evidence only; avoid personal information.</p></div>

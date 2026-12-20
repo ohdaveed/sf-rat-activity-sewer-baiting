@@ -12,6 +12,7 @@ import { formatDay } from '../lib/dates';
 import { PestecResponses } from './PestecResponses';
 import { NeedsAttention, isDemoOnly, requestAnchor } from './complaint-attention';
 import { CollapsibleSection } from './complaint-section';
+import { HealthCodeBasis, HealthCodeFindingsList } from './health-code';
 import type { ComplaintSummary, RequestView, TeamMember } from '../lib/reports.types';
 import { ArrowLeft, Archive, ClipboardList, ExternalLink, FileText, MapPin, MessageSquare, Navigation, Send, UserRound } from 'lucide-react';
 import { toast } from 'sonner';
@@ -172,6 +173,7 @@ export function ComplaintDetail({ id, onBack, onInspect, onArchived }: { id: str
               </div>
             )}
             <div className="rounded-xl bg-muted/55 p-4"><p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Complaint details</p><p className="whitespace-pre-wrap text-sm leading-6">{complaint.complaintDetails || 'No details entered.'}</p></div>
+            <HealthCodeBasis />
             {complaint.sourceDocuments.length > 0 && <div className="mt-4 flex flex-wrap gap-2">{complaint.sourceDocuments.map((file, index) => <a key={`${file.url}-${index}`} href={file.url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg border px-3 py-2 text-sm text-primary hover:bg-muted sm:min-h-0"><FileText className="h-4 w-4 shrink-0" /><span className="truncate">{file.filename || 'Source form'}</span><ExternalLink className="h-3.5 w-3.5 shrink-0" /></a>)}</div>}
           </CollapsibleSection>
         </aside>
@@ -206,6 +208,7 @@ function RequestCard({ request, fallbackAddress, complaintId, onSend }: { reques
         <Detail label="Food or garbage sources" value={request.foodAndGarbageSources} className="col-span-2 sm:col-span-1" />
         <Detail label="Harborage" value={request.harborageSitesObserved} className="col-span-2 sm:col-span-1" />
       </div>
+      <HealthCodeFindingsList findings={request.healthCodeFindings} />
       {canSend && <Button variant="outline" className={`mt-4 w-full sm:w-auto ${touch}`} onClick={onSend}><Send className="mr-2 h-4 w-4" />{request.status === 'Sent to Pestec' ? 'Send to Pestec again' : 'Send to Pestec'}</Button>}
       {request.photosOrMaps.length > 0 && <div className="mt-4 flex flex-wrap gap-2">{request.photosOrMaps.map((file, index) => <a key={`${file.url}-${index}`} href={file.url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg border px-3 py-2 text-sm text-primary hover:bg-muted sm:min-h-0"><FileText className="h-4 w-4 shrink-0" /><span className="truncate">{file.filename || `Photo ${index + 1}`}</span></a>)}</div>}
       <PestecResponses request={request} complaintId={complaintId} />

@@ -330,6 +330,7 @@ export type SewerBaitingRequestsRecordType = {
   acknowledgedAt?: string;
   /** "Demo Sent At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
   demoSentAt?: string;
+  healthCodeFindings?: ("581(b)(7) Pest harborage or infestation" | "581(b)(8) Insect harborage or infestation" | "581(b)(1) Garbage, filth or food waste" | "581(b)(3) Litter or combustible trash" | "581(b)(2) Weeds or vegetation overgrowth" | "581(b)(4) Unsanitary building or structure" | "581(b)(5) Animal excrement or urine" | string)[];
 };
 
 /** What you may write when creating or updating a record in the "Sewer Baiting Requests" table. */
@@ -371,6 +372,7 @@ export type SewerBaitingRequestsRecordInput = {
   emailFirstOpenedAt: string | Date | null;
   acknowledgedAt: string | Date | null;
   demoSentAt: string | Date | null;
+  healthCodeFindings: "581(b)(7) Pest harborage or infestation" | "581(b)(8) Insect harborage or infestation" | "581(b)(1) Garbage, filth or food waste" | "581(b)(3) Litter or combustible trash" | "581(b)(2) Weeds or vegetation overgrowth" | "581(b)(4) Unsanitary building or structure" | "581(b)(5) Animal excrement or urine" | string | ("581(b)(7) Pest harborage or infestation" | "581(b)(8) Insect harborage or infestation" | "581(b)(1) Garbage, filth or food waste" | "581(b)(3) Litter or combustible trash" | "581(b)(2) Weeds or vegetation overgrowth" | "581(b)(4) Unsanitary building or structure" | "581(b)(5) Animal excrement or urine" | string)[] | null;
 };
 
 /** A record in the "Supervisors" table, as it is read back. */

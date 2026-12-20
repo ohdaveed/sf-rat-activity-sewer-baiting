@@ -79,6 +79,7 @@ export function toRequestView(request: SewerBaitingRequestsRecordType) {
     foodAndGarbageSources: request.foodAndGarbageSources ?? '',
     harborageSitesObserved: request.harborageSitesObserved ?? '',
     additionalInformation: request.additionalInformation ?? '',
+    healthCodeFindings: request.healthCodeFindings ?? [],
     photosOrMaps: cleanAttachments(request.photosOrMaps ?? []),
     zipCode: request.zipCode ?? '',
     latitude: request.latitude ?? null,
