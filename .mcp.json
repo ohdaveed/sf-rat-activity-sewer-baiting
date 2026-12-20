@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "chrome-devtools-headless": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "chrome-devtools-mcp@1.17.0",
+        "--headless",
+        "--isolated",
+        "--chrome-arg=--no-sandbox",
+        "--no-usage-statistics",
+        "--no-performance-crux"
+      ]
+    }
+  }
+}
