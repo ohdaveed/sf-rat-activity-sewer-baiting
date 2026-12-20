@@ -1,0 +1,253 @@
+import { zite } from 'zitejs/db';
+import { addDays, PESTEC_RESPONSE_TARGET_DAYS, pestecTiming, sfDayOf } from './pestec-timing';
+import { HEAVY_TAKE, MOSQUITO_SEEN, UNRATED } from './pestec-dashboard.types';
+import type { AwaitingRow, DashboardRange, FindingRow, PeriodTotals, PestecDashboard, ProductRow, ReviewRow } from './pestec-dashboard.types';
+
+// Read-only queries behind the Pestec dashboard. Never reads complainant fields.
+// Periods are San Francisco calendar days; a report belongs to the day Pestec responded (Date Responded).
+
+const ROW_LIMIT = 500;
+const text = (value: unknown) => (value === null || value === undefined ? '' : value instanceof Date ? value.toISOString() : String(value));
+const num = (value: unknown) => Number(value ?? 0) || 0;
+const list = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
+const sqlList = (values: readonly string[]) => values.map(value => `'${value.replace(/'/g, "''")}'`).join(', ');
+
+const MISSING_HARDWARE_SQL = `(COALESCE(loc."missingHardware" @> '["Wire"]'::jsonb, false) OR COALESCE(loc."missingHardware" @> '["PVC bait station"]'::jsonb, false))`;
+const MOSQUITO_SQL = `loc."mosquitoesSeen" IN (${sqlList(MOSQUITO_SEEN)})`;
+const OBSTRUCTED_SQL = `COALESCE(loc.obstructed, false)`;
+
+// Each location row with its visit, and the visit's baiting request and complaint (any one, if several).
+const LOCATION_JOINS = `
+  FROM "PestecTreatmentLocations" loc
+  JOIN "PestecTreatmentLocationsPestecTreatmentVisits" lv ON lv."pestecTreatmentLocationsId" = loc.id
+  JOIN "PestecTreatmentVisits" v ON v.id = lv."pestecTreatmentVisitsId"
+`;
+
+const days = (fromDay: string, toDay: string) => Math.round((Date.parse(`${toDay}T12:00:00Z`) - Date.parse(`${fromDay}T12:00:00Z`)) / 86_400_000);
+const mondayOf = (day: string) => {
+  const date = new Date(`${day}T12:00:00Z`);
+  return addDays(day, -((date.getUTCDay() + 6) % 7));
+};
+function median(values: number[]) {
+  if (!values.length) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[middle] : Math.round(((sorted[middle - 1] + sorted[middle]) / 2) * 10) / 10;
+}
+
+export async function loadPestecDashboard(rangeDays: DashboardRange, now = new Date()): Promise<PestecDashboard> {
+  const to = sfDayOf(now);
+  const from = addDays(to, -(rangeDays - 1));
+  const prevTo = addDays(from, -1);
+  const prevFrom = addDays(prevTo, -(rangeDays - 1));
+  const toExclusive = addDays(to, 1);
+
+  const [requests, totals, baitWeeks, products, findings, review, anyVisit] = await Promise.all([
+    // Every baiting request that went to Pestec, with its first report day.
+    zite.sql({
+      query: `
+        SELECT r.id::text AS "requestId", r."requestNumber" AS "requestNumber", r."pestecStatus" AS "pestecStatus",
+          r."sentToPestecAt" AS "sentToPestecAt", r."acknowledgedAt" AS "acknowledgedAt", r."emailFirstOpenedAt" AS "emailFirstOpenedAt",
+          to_char(MIN(v."dateResponded"), 'YYYY-MM-DD') AS "firstVisitDay", COUNT(DISTINCT v.id) AS "visitCount",
+          MIN(c.id::text) AS "complaintRecordId", MIN(c."complaintId") AS "complaintId",
+          COALESCE(r."zipCode", MIN(c."zipCode")) AS "zipCode", r."locationOfSewer" AS "locationOfSewer"
+        FROM "SewerBaitingRequests" r
+        LEFT JOIN "PestecTreatmentVisitsSewerBaitingRequests" vl ON vl."sewerBaitingRequestsId" = r.id
+        LEFT JOIN "PestecTreatmentVisits" v ON v.id = vl."pestecTreatmentVisitsId"
+        LEFT JOIN "ComplaintsSewerBaitingRequests" cl ON cl."sewerBaitingRequestsId" = r.id
+        LEFT JOIN "Complaints" c ON c.id = cl."complaintsId"
+        WHERE r."sentToPestecAt" IS NOT NULL
+        GROUP BY r.id
+        ORDER BY r."sentToPestecAt" DESC
+        LIMIT 2000
+      `,
+    }),
+    // Location totals for this period and the one before it.
+    zite.sql({
+      query: `
+        SELECT CASE WHEN v."dateResponded" >= $2::date THEN 'current' ELSE 'previous' END AS period,
+          COUNT(DISTINCT v.id) AS visits, COUNT(*) AS locations,
+          COUNT(*) FILTER (WHERE loc."baitEaten" IS NOT NULL AND loc."baitEaten" NOT IN (${sqlList(UNRATED)})) AS rated,
+          COUNT(*) FILTER (WHERE loc."baitEaten" IN (${sqlList(HEAVY_TAKE)})) AS heavy,
+          COUNT(*) FILTER (WHERE ${OBSTRUCTED_SQL}) AS obstructed,
+          COUNT(*) FILTER (WHERE ${MISSING_HARDWARE_SQL}) AS "missingHardware",
+          COUNT(*) FILTER (WHERE ${OBSTRUCTED_SQL} OR ${MISSING_HARDWARE_SQL}) AS "sewerProblems",
+          COUNT(*) FILTER (WHERE ${MOSQUITO_SQL}) AS mosquito
+        ${LOCATION_JOINS}
+        WHERE v."dateResponded" >= $1::date AND v."dateResponded" < $3::date
+        GROUP BY 1
+      `,
+      params: [prevFrom, from, toExclusive],
+    }),
+    // Bait eaten answers by week, this period.
+    zite.sql({
+      query: `
+        SELECT to_char(date_trunc('week', v."dateResponded"), 'YYYY-MM-DD') AS week, loc."baitEaten" AS "baitEaten", COUNT(*) AS n
+        ${LOCATION_JOINS}
+        WHERE v."dateResponded" >= $1::date AND v."dateResponded" < $2::date AND loc."baitEaten" IS NOT NULL
+        GROUP BY 1, 2
+        ORDER BY 1
+      `,
+      params: [from, toExclusive],
+    }),
+    // Bait used this period, by product and unit (amounts in different units are never added together).
+    zite.sql({
+      query: `
+        SELECT COALESCE(NULLIF(trim(loc."baitProduct"), ''), 'Not recorded') AS product, COALESCE(loc."baitUnit", '') AS unit,
+          COUNT(*) AS locations, COALESCE(SUM(loc."baitPlaced"), 0) AS placed, COALESCE(SUM(loc."baitConsumed"), 0) AS consumed
+        ${LOCATION_JOINS}
+        WHERE v."dateResponded" >= $1::date AND v."dateResponded" < $2::date AND loc.treated = 'Baited'
+        GROUP BY 1, 2
+        ORDER BY 3 DESC
+      `,
+      params: [from, toExclusive],
+    }),
+    // Locations with a sewer problem or mosquitoes, this period, newest first.
+    zite.sql({
+      query: `
+        SELECT loc.id::text AS "locationId", to_char(v."dateResponded", 'YYYY-MM-DD') AS "dateResponded",
+          loc."structureType" AS "structureType", loc."structureId" AS "structureId", loc.location AS location,
+          ${OBSTRUCTED_SQL} AS obstructed, loc."obstructionTypes" AS "obstructionTypes", loc."obstructionNotes" AS "obstructionNotes",
+          loc."missingHardware" AS "missingHardware", COALESCE(loc."hardwareReplaced", false) AS "hardwareReplaced",
+          loc."mosquitoesSeen" AS "mosquitoesSeen", loc."mosquitoLevel" AS "mosquitoLevel", loc."standingWater" AS "standingWater",
+          MIN(r."requestNumber") AS "requestNumber", MIN(c.id::text) AS "complaintRecordId", MIN(c."complaintId") AS "complaintId"
+        ${LOCATION_JOINS}
+        LEFT JOIN "PestecTreatmentVisitsSewerBaitingRequests" vl ON vl."pestecTreatmentVisitsId" = v.id
+        LEFT JOIN "SewerBaitingRequests" r ON r.id = vl."sewerBaitingRequestsId"
+        LEFT JOIN "ComplaintsSewerBaitingRequests" cl ON cl."sewerBaitingRequestsId" = r.id
+        LEFT JOIN "Complaints" c ON c.id = cl."complaintsId"
+        WHERE v."dateResponded" >= $1::date AND v."dateResponded" < $2::date
+          AND (${OBSTRUCTED_SQL} OR ${MISSING_HARDWARE_SQL} OR ${MOSQUITO_SQL})
+        GROUP BY loc.id, v.id
+        ORDER BY v."dateResponded" DESC
+        LIMIT ${ROW_LIMIT + 1}
+      `,
+      params: [from, toExclusive],
+    }),
+    // Reports staff haven't reviewed yet, or flagged for follow-up, any date.
+    zite.sql({
+      query: `
+        SELECT v.id::text AS "visitId", to_char(v."dateResponded", 'YYYY-MM-DD') AS "dateResponded", v."visitType" AS "visitType",
+          v."pestecTechnician" AS technician, COALESCE(v."reviewStatus", 'New') AS "reviewStatus", v."submittedAt" AS "submittedAt",
+          MAX(counts.locations) AS locations, MAX(counts.obstructed) AS obstructed,
+          MAX(counts."missingHardware") AS "missingHardware", MAX(counts.mosquito) AS mosquito,
+          MIN(r."requestNumber") AS "requestNumber", MIN(c.id::text) AS "complaintRecordId", MIN(c."complaintId") AS "complaintId"
+        FROM "PestecTreatmentVisits" v
+        LEFT JOIN LATERAL (
+          SELECT COUNT(*) AS locations,
+            COUNT(*) FILTER (WHERE ${OBSTRUCTED_SQL}) AS obstructed,
+            COUNT(*) FILTER (WHERE ${MISSING_HARDWARE_SQL}) AS "missingHardware",
+            COUNT(*) FILTER (WHERE ${MOSQUITO_SQL}) AS mosquito
+          FROM "PestecTreatmentLocations" loc
+          JOIN "PestecTreatmentLocationsPestecTreatmentVisits" lv ON lv."pestecTreatmentLocationsId" = loc.id
+          WHERE lv."pestecTreatmentVisitsId" = v.id
+        ) counts ON true
+        LEFT JOIN "PestecTreatmentVisitsSewerBaitingRequests" vl ON vl."pestecTreatmentVisitsId" = v.id
+        LEFT JOIN "SewerBaitingRequests" r ON r.id = vl."sewerBaitingRequestsId"
+        LEFT JOIN "ComplaintsSewerBaitingRequests" cl ON cl."sewerBaitingRequestsId" = r.id
+        LEFT JOIN "Complaints" c ON c.id = cl."complaintsId"
+        WHERE v."reviewStatus" IS NULL OR v."reviewStatus" IN ('New', 'Needs follow-up')
+        GROUP BY v.id
+        ORDER BY v."submittedAt" DESC NULLS LAST, v."dateResponded" DESC NULLS LAST
+        LIMIT ${ROW_LIMIT + 1}
+      `,
+    }),
+    zite.sql({ query: `SELECT EXISTS (SELECT 1 FROM "PestecTreatmentVisits") AS "any"` }),
+  ]);
+
+  // Response time and the awaiting list come from the requests.
+  const awaiting: AwaitingRow[] = [];
+  const currentDays: number[] = [];
+  const previousDays: number[] = [];
+  const weekDays = new Map<string, number[]>();
+  let withinTarget = 0;
+  for (const raw of requests.rows) {
+    const sentAt = text(raw.sentToPestecAt);
+    const firstVisitDay = text(raw.firstVisitDay);
+    const sentDay = sfDayOf(sentAt);
+    if (firstVisitDay) {
+      const responseDays = Math.max(0, days(sentDay, firstVisitDay));
+      if (sentDay >= from && sentDay <= to) {
+        currentDays.push(responseDays);
+        if (responseDays <= PESTEC_RESPONSE_TARGET_DAYS) withinTarget += 1;
+        const week = mondayOf(sentDay);
+        weekDays.set(week, [...(weekDays.get(week) ?? []), responseDays]);
+      } else if (sentDay >= prevFrom && sentDay <= prevTo) {
+        previousDays.push(responseDays);
+      }
+      continue;
+    }
+    if (text(raw.pestecStatus) === 'Closed') continue;
+    const timing = pestecTiming({
+      sentToPestecAt: sentAt, emailFirstOpenedAt: text(raw.emailFirstOpenedAt), acknowledgedAt: text(raw.acknowledgedAt), pestecVisits: [],
+    }, now);
+    awaiting.push({
+      requestId: text(raw.requestId), requestNumber: text(raw.requestNumber),
+      complaintRecordId: text(raw.complaintRecordId), complaintId: text(raw.complaintId),
+      zipCode: text(raw.zipCode), locationOfSewer: text(raw.locationOfSewer),
+      sentDay, dueBy: timing.dueBy, daysWaiting: Math.max(0, days(sentDay, to)),
+      acknowledged: Boolean(raw.acknowledgedAt), overdue: timing.overdue, acknowledgementLate: timing.acknowledgementLate,
+    });
+  }
+  awaiting.sort((a, b) => b.daysWaiting - a.daysWaiting);
+
+  const emptyTotals = (): PeriodTotals => ({ visits: 0, locations: 0, rated: 0, heavy: 0, obstructed: 0, missingHardware: 0, sewerProblems: 0, mosquito: 0 });
+  const periods = { current: emptyTotals(), previous: emptyTotals() };
+  for (const raw of totals.rows) {
+    const target = text(raw.period) === 'current' ? periods.current : periods.previous;
+    Object.assign(target, {
+      visits: num(raw.visits), locations: num(raw.locations), rated: num(raw.rated), heavy: num(raw.heavy),
+      obstructed: num(raw.obstructed), missingHardware: num(raw.missingHardware), sewerProblems: num(raw.sewerProblems), mosquito: num(raw.mosquito),
+    });
+  }
+
+  const weeks = new Map<string, { week: string; total: number; counts: Record<string, number> }>();
+  for (const raw of baitWeeks.rows) {
+    const week = text(raw.week);
+    const entry = weeks.get(week) ?? { week, total: 0, counts: {} };
+    entry.counts[text(raw.baitEaten)] = num(raw.n);
+    entry.total += num(raw.n);
+    weeks.set(week, entry);
+  }
+
+  const findingRows: FindingRow[] = findings.rows.slice(0, ROW_LIMIT).map(raw => ({
+    locationId: text(raw.locationId), requestNumber: text(raw.requestNumber),
+    complaintRecordId: text(raw.complaintRecordId), complaintId: text(raw.complaintId), dateResponded: text(raw.dateResponded),
+    structure: [text(raw.structureType), text(raw.structureId)].filter(Boolean).join(' ') || text(raw.location),
+    obstructed: Boolean(raw.obstructed), obstructionTypes: list(raw.obstructionTypes), obstructionNotes: text(raw.obstructionNotes),
+    missingHardware: list(raw.missingHardware).filter(item => item !== 'None'), hardwareReplaced: Boolean(raw.hardwareReplaced),
+    mosquitoesSeen: text(raw.mosquitoesSeen), mosquitoLevel: text(raw.mosquitoLevel), standingWater: text(raw.standingWater),
+  }));
+
+  const reviewRows: ReviewRow[] = review.rows.slice(0, ROW_LIMIT).map(raw => ({
+    visitId: text(raw.visitId), requestNumber: text(raw.requestNumber),
+    complaintRecordId: text(raw.complaintRecordId), complaintId: text(raw.complaintId),
+    dateResponded: text(raw.dateResponded), visitType: text(raw.visitType), technician: text(raw.technician),
+    reviewStatus: text(raw.reviewStatus), submittedDay: raw.submittedAt ? sfDayOf(text(raw.submittedAt)) : '',
+    locations: num(raw.locations), obstructed: num(raw.obstructed), missingHardware: num(raw.missingHardware), mosquito: num(raw.mosquito),
+  }));
+
+  const productRows: ProductRow[] = products.rows.map(raw => ({
+    product: text(raw.product), unit: text(raw.unit), locations: num(raw.locations), placed: num(raw.placed), consumed: num(raw.consumed),
+  }));
+
+  return {
+    range: { days: rangeDays, from, to, prevFrom, prevTo },
+    hasAnyData: requests.rows.length > 0 || Boolean(anyVisit.rows[0]?.any),
+    current: periods.current,
+    previous: periods.previous,
+    response: {
+      responded: currentDays.length,
+      withinTarget,
+      medianDays: median(currentDays),
+      previousMedianDays: median(previousDays),
+      weeks: [...weekDays.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([week, values]) => ({ week, medianDays: median(values) ?? 0, requests: values.length })),
+    },
+    baitWeeks: [...weeks.values()],
+    awaiting,
+    review: reviewRows,
+    findings: findingRows,
+    products: productRows,
+    truncated: requests.truncated || findings.rows.length > ROW_LIMIT || review.rows.length > ROW_LIMIT,
+  };
+}

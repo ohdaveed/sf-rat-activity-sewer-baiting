@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppPestecRouteImport } from './routes/_app/pestec'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppComplaintsNewRouteImport } from './routes/_app/complaints/new'
 import { Route as AppComplaintsIdIndexRouteImport } from './routes/_app/complaints/$id/index'
@@ -23,6 +24,11 @@ const AppRoute = AppRouteImport.update({
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPestecRoute = AppPestecRouteImport.update({
+  id: '/pestec',
+  path: '/pestec',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
@@ -48,12 +54,14 @@ const AppComplaintsIdInspectRoute = AppComplaintsIdInspectRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
+  '/pestec': typeof AppPestecRoute
   '/settings': typeof AppSettingsRoute
   '/complaints/new': typeof AppComplaintsNewRoute
   '/complaints/$id/inspect': typeof AppComplaintsIdInspectRoute
   '/complaints/$id/': typeof AppComplaintsIdIndexRoute
 }
 export interface FileRoutesByTo {
+  '/pestec': typeof AppPestecRoute
   '/settings': typeof AppSettingsRoute
   '/': typeof AppIndexRoute
   '/complaints/new': typeof AppComplaintsNewRoute
@@ -63,6 +71,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
+  '/_app/pestec': typeof AppPestecRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_app/': typeof AppIndexRoute
   '/_app/complaints/new': typeof AppComplaintsNewRoute
@@ -73,12 +82,14 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/pestec'
     | '/settings'
     | '/complaints/new'
     | '/complaints/$id/inspect'
     | '/complaints/$id/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/pestec'
     | '/settings'
     | '/'
     | '/complaints/new'
@@ -87,6 +98,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_app'
+    | '/_app/pestec'
     | '/_app/settings'
     | '/_app/'
     | '/_app/complaints/new'
@@ -112,6 +124,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/pestec': {
+      id: '/_app/pestec'
+      path: '/pestec'
+      fullPath: '/pestec'
+      preLoaderRoute: typeof AppPestecRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/settings': {
@@ -146,6 +165,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppPestecRoute: typeof AppPestecRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppIndexRoute: typeof AppIndexRoute
   AppComplaintsNewRoute: typeof AppComplaintsNewRoute
@@ -154,6 +174,7 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppPestecRoute: AppPestecRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppIndexRoute: AppIndexRoute,
   AppComplaintsNewRoute: AppComplaintsNewRoute,
