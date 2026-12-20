@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { createFileRoute, Link, Outlet, redirect, useRouterState } from '@tanstack/react-router';
 import { loginHref } from 'zitejs/start';
-import { Activity, ClipboardList, FilePlus2, FlaskConical, Settings2 } from 'lucide-react';
+import { Activity, BarChart3, ClipboardList, FilePlus2, FlaskConical, Settings2 } from 'lucide-react';
 import { useDemoMode } from '../components/queue-pestec';
 import sfSeal from '../assets/sf-seal-white.webp';
 
@@ -16,11 +16,12 @@ export const Route = createFileRoute('/_app')({
   component: AppLayout,
 });
 
-type NavTarget = '/' | '/complaints/new' | '/settings';
-type Section = 'complaints' | 'new' | 'settings';
+type NavTarget = '/' | '/complaints/new' | '/pestec' | '/settings';
+type Section = 'complaints' | 'new' | 'pestec' | 'settings';
 const NAV_ITEMS: Array<{ to: NavTarget; section: Section; label: string; icon: ReactNode }> = [
   { to: '/', section: 'complaints', label: 'Complaints', icon: <ClipboardList className="h-5 w-5 sm:h-4 sm:w-4" /> },
   { to: '/complaints/new', section: 'new', label: 'New complaint', icon: <FilePlus2 className="h-5 w-5 sm:h-4 sm:w-4" /> },
+  { to: '/pestec', section: 'pestec', label: 'Pestec', icon: <BarChart3 className="h-5 w-5 sm:h-4 sm:w-4" /> },
   { to: '/settings', section: 'settings', label: 'Settings', icon: <Settings2 className="h-5 w-5 sm:h-4 sm:w-4" /> },
 ];
 
@@ -29,7 +30,7 @@ const hidesBottomNav = (pathname: string) => pathname === '/complaints/new' || /
 
 function AppLayout() {
   const pathname = useRouterState({ select: state => state.location.pathname });
-  const section: Section = pathname === '/complaints/new' ? 'new' : pathname.startsWith('/settings') ? 'settings' : 'complaints';
+  const section: Section = pathname === '/complaints/new' ? 'new' : pathname.startsWith('/settings') ? 'settings' : pathname.startsWith('/pestec') ? 'pestec' : 'complaints';
   const showBottomNav = !hidesBottomNav(pathname);
   const { demoMode } = useDemoMode();
   // Contract for other pages: --bottom-nav-h is the height the phone bottom nav covers (0px at sm+ and when hidden).
@@ -61,7 +62,7 @@ function AppLayout() {
       <footer className="hidden border-t bg-card/70 sm:block"><div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-muted-foreground sm:px-8"><span>Internal HHVC workspace · Complainant identity fields are excluded</span><span className="inline-flex items-center gap-1.5"><Activity className="h-3.5 w-3.5" />Field activity is linked to its complaint</span></div></footer>
       {showBottomNav && (
         <nav className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur supports-[backdrop-filter]:bg-card/90 sm:hidden" aria-label="Main navigation">
-          <ul className="grid h-16 grid-cols-3">
+          <ul className="grid h-16 grid-cols-4">
             {NAV_ITEMS.map(item => (
               <li key={item.to} className="flex">
                 <Link to={item.to} aria-current={section === item.section ? 'page' : undefined} className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors active:bg-muted/60 ${section === item.section ? 'text-primary' : 'text-muted-foreground'}`}>
