@@ -54,7 +54,7 @@ export function SupervisorSettings({ canEdit }: { canEdit: boolean }) {
                 {items.map(item => (
                   <li key={item.id} className="flex items-center gap-3 py-3">
                     <UserRound className="h-4 w-4 shrink-0 text-muted-foreground" />
-                    <span className="min-w-0 flex-1 truncate text-sm">{item.name ? `${item.name} · ` : ''}{item.email}</span>
+                    <span className="min-w-0 flex-1 text-sm"><span className="block">{item.name || item.email}</span>{item.name && <span className="block break-all text-xs text-muted-foreground">{item.email}</span>}</span>
                     {canEdit && (lastOne
                       ? <span className="shrink-0 text-xs text-muted-foreground">Last supervisor</span>
                       : (
