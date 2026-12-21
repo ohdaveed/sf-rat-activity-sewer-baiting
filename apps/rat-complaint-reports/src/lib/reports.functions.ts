@@ -5,6 +5,9 @@ import { ensureRequestNumber, sendInspectionToPestecRecord, toActivityView, toCo
 import { loadPestecResponses } from './pestec-staff.server';
 import { loadQueuePestecSummaries } from './queue-pestec.server';
 import { isAllowedPestecRecipient, RECIPIENT_RULE } from './pestec-recipients';
+import { complaintAccess, isSupervisor, loadVisibleComplaint, requireSupervisor, requireTeamMember } from './access.server';
+import { findQueuePage, PAGE_SIZE, QUEUE_STATUS_OPTIONS } from './complaint-list.server';
+import { sfToday, statusAfterInspection, statusChange } from './complaint-status.server';
 
 const complaintFields = ['complaintId', '_311CaseNumber', 'locationId', 'dateReceived', 'locationType', 'address', 'crossStreet', 'unitNumber', 'blockLot', 'zipCode', 'latitude', 'longitude', 'complaintType', 'methodReceived', 'facilityName', 'facilityWebsite', 'facilityOwnership', 'facilityContactName', 'facilityContactPhone', 'facilityContactEmail', 'assignedProgram', 'assignedInspector', 'dateAssigned', 'complaintDetails', 'status', 'dateClosed', 'geocodeStatus', 'sourceDocuments', 'archived', 'createdAt', 'censusTract'] as const;
 const clientComplaint = (record: ComplaintsRecordType) => {
@@ -12,31 +15,50 @@ const clientComplaint = (record: ComplaintsRecordType) => {
   return { ...summary, sourceDocuments: (record.sourceDocuments ?? []).map(file => ({ url: file.url, filename: file.filename || file.originalName || 'attachment' })) };
 };
 
-export const listComplaints = signedInFn({ method: 'GET', description: 'Lists complaint reports for the staff dashboard' })
-  .validator(z.object({ offset: z.number().int().min(0).default(0), who: z.enum(['mine', 'all']).default('all') }))
+export const getMyAccess = signedInFn({ method: 'GET', description: 'Says whether the signed-in staff member is a supervisor' })
+  .handler(async ({ context }) => ({ isSupervisor: await isSupervisor(context.user.email) }));
+
+export const listComplaints = signedInFn({ method: 'GET', description: 'Searches, filters and pages the complaint queue' })
+  .validator(z.object({
+    page: z.number().int().min(0).max(10_000).default(0),
+    who: z.enum(['mine', 'all']).default('mine'),
+    q: z.string().max(100).default(''),
+    status: z.enum(QUEUE_STATUS_OPTIONS).default('Active'),
+    sort: z.enum(['newest', 'oldest']).default('newest'),
+  }))
   .handler(async ({ data, context }) => {
-    // "Mine" is the complaints assigned to the signed-in staff member; assignedInspector holds user ids.
-    const { records, hasMore } = await zite.complaints.findAll({
-      fields: [...complaintFields], offset: data.offset, limit: 50,
-      ...(data.who === 'mine' ? { filters: { assignedInspector: context.user.id } } : {}),
-      sort: [{ field: 'createdAt', direction: 'desc' }],
+    // Only supervisors see archived complaints (spec section 2).
+    if (data.status === 'Archived') await requireSupervisor(context.user, 'see archived complaints');
+    const { ids, total } = await findQueuePage({ ...data, userId: context.user.id });
+    if (!ids.length) return { records: [], total, page: data.page, pageSize: PAGE_SIZE };
+    const [found, pestec] = await Promise.all([
+      zite.complaints.findAll({ filters: { id: { in: ids } }, fields: [...complaintFields], limit: PAGE_SIZE }),
+      loadQueuePestecSummaries(ids),
+    ]);
+    const byId = new Map(found.records.map(record => [record.id, record]));
+    const records = ids.flatMap(id => {
+      const record = byId.get(id);
+      return record ? [{ ...clientComplaint(record), pestec: pestec.get(id) ?? null }] : [];
     });
-    const pestec = await loadQueuePestecSummaries(records.map(record => record.id));
-    return { records: records.map(record => ({ ...clientComplaint(record), pestec: pestec.get(record.id) ?? null })), hasMore };
+    return { records, total, page: data.page, pageSize: PAGE_SIZE };
   });
 
 export const getComplaintDetails = signedInFn({ method: 'GET', description: 'Loads a complaint, its notes, and technician inspection activity' })
   .validator(z.object({ id: z.string().min(1) }))
-  .handler(async ({ data }) => {
-    const [complaint, notes, areas, requests] = await Promise.all([
+  .handler(async ({ data, context }) => {
+    const [found, notes, areas, requests] = await Promise.all([
       zite.complaints.findOne({ id: data.id, fields: [...complaintFields] }),
       zite.complaintNotes.findAll({ filters: { complaint: data.id }, limit: 100, sort: [{ field: 'createdAt', direction: 'desc' }] }),
       zite.activityAreas.findAll({ filters: { complaint: data.id }, limit: 100, sort: [{ field: 'createdAt', direction: 'desc' }] }),
       zite.sewerBaitingRequests.findAll({ filters: { complaint: data.id }, limit: 100, sort: [{ field: 'createdAt', direction: 'desc' }] }),
     ]);
-    if (!complaint) throw new ZiteError('NOT_FOUND', 'No such complaint report');
-    const pestecVisits = await loadPestecResponses(requests.records.map(request => request.id));
+    const complaint = await loadVisibleComplaint(context.user, found);
+    const [pestecVisits, access] = await Promise.all([
+      loadPestecResponses(requests.records.map(request => request.id)),
+      complaintAccess(context.user, complaint),
+    ]);
     return {
+      access,
       complaint: clientComplaint(complaint),
       notes: notes.records.map(toNoteView),
       activityAreas: areas.records.map(toActivityView),
@@ -62,6 +84,8 @@ const complaintInput = z.object({
   facilityName: z.string().optional(), facilityWebsite: z.string().url().or(z.literal('')).optional(), facilityOwnership: z.string().optional(), facilityContactName: z.string().optional(),
   facilityContactPhone: z.string().optional(), facilityContactEmail: z.string().email().or(z.literal('')).optional(),
   complaintDetails: z.string().min(1), sourceDocuments: attachmentSchema,
+  // Required by the spec; the form defaults it to the person creating the complaint.
+  assignedInspectorId: z.string().min(1).optional(),
 });
 
 const complaintTypeValue = {
@@ -81,10 +105,12 @@ const complaintsWithId = async (complaintId: string) => {
 
 export const createComplaint = signedInFn({ method: 'POST', description: 'Creates an HHP complaint report without complainant identity fields' })
   .validator(complaintInput)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     // IDs are typed by staff, so check case-insensitively across every complaint, archived ones included.
     const holders = await complaintsWithId(data.complaintId);
     if (holders.length) throw new ZiteError('CONFLICT', duplicateIdMessage(data.complaintId));
+    const inspectorId = data.assignedInspectorId ?? context.user.id;
+    if (inspectorId !== context.user.id) await requireTeamMember(inspectorId);
     const created = await zite.complaints.create({
       record: {
         complaintId: data.complaintId,
@@ -109,6 +135,8 @@ export const createComplaint = signedInFn({ method: 'POST', description: 'Create
         facilityContactPhone: data.facilityContactPhone?.trim() || null,
         facilityContactEmail: data.facilityContactEmail?.trim() || null,
         assignedProgram: 'Healthy Housing and Vector Control',
+        assignedInspector: [inspectorId],
+        dateAssigned: sfToday(),
         complaintDetails: data.complaintDetails.trim(),
         status: 'Open',
         geocodeStatus: data.latitude !== undefined && data.longitude !== undefined ? 'Mapped' : 'Needs Pin',
@@ -127,36 +155,62 @@ export const createComplaint = signedInFn({ method: 'POST', description: 'Create
   });
 
 const statusSchema = z.enum(['Open', 'Inspected', 'No Activity', 'Request Sent', 'Closed']);
+const dayString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 export const updateComplaint = signedInFn({ method: 'POST', description: 'Updates complaint assignment and review status' })
-  .validator(z.object({ id: z.string(), status: statusSchema.optional(), assignedInspectorId: z.string().nullable().optional(), dateAssigned: z.string().nullable().optional(), dateClosed: z.string().nullable().optional() }))
-  .handler(async ({ data }) => {
-    const existing = await zite.complaints.findOne({ id: data.id });
-    if (!existing) throw new ZiteError('NOT_FOUND', 'No such complaint report');
+  .validator(z.object({ id: z.string(), status: statusSchema.optional(), assignedInspectorId: z.string().min(1).optional(), dateAssigned: dayString.nullable().optional(), dateClosed: dayString.nullable().optional() }))
+  .handler(async ({ data, context }) => {
+    const existing = await loadVisibleComplaint(context.user, await zite.complaints.findOne({ id: data.id }));
+    const { canEdit } = await complaintAccess(context.user, existing);
+    if (!canEdit) {
+      throw new ZiteError('FORBIDDEN', existing.archived
+        ? 'Restore this complaint before changing it.'
+        : 'Only the assigned inspector or a supervisor can change this complaint.');
+    }
     const record: Record<string, unknown> = {};
-    if (data.status !== undefined) record.status = data.status;
-    if (data.assignedInspectorId !== undefined) record.assignedInspector = data.assignedInspectorId ? [data.assignedInspectorId] : null;
+    if (data.status !== undefined && data.status !== existing.status) Object.assign(record, statusChange(data.status, existing.dateClosed));
+    if (data.assignedInspectorId !== undefined) {
+      await requireTeamMember(data.assignedInspectorId);
+      record.assignedInspector = [data.assignedInspectorId];
+      if (data.dateAssigned === undefined && !isSameInspector(existing.assignedInspector, data.assignedInspectorId)) record.dateAssigned = sfToday();
+    }
     if (data.dateAssigned !== undefined) record.dateAssigned = data.dateAssigned || null;
-    if (data.dateClosed !== undefined) record.dateClosed = data.dateClosed || null;
+    if (data.dateClosed !== undefined) {
+      if ((record.status ?? existing.status) !== 'Closed') throw new ZiteError('BAD_REQUEST', 'Set the status to Closed before entering a date closed.');
+      record.dateClosed = data.dateClosed || sfToday();
+    }
+    if (!Object.keys(record).length) return clientComplaint(existing as ComplaintsRecordType);
     await zite.complaints.update({ id: data.id, record });
     const updated = await zite.complaints.findOne({ id: data.id, fields: [...complaintFields] });
     if (!updated) throw new ZiteError('NOT_FOUND', 'No such complaint report');
     return clientComplaint(updated);
   });
 
-export const archiveComplaint = signedInFn({ method: 'POST', description: 'Archives a complaint while preserving its inspection history' })
+const isSameInspector = (current: string | string[] | null | undefined, next: string) => [current ?? []].flat().includes(next);
+
+export const archiveComplaint = signedInFn({ method: 'POST', description: 'Archives a complaint while preserving its inspection history (supervisors only)' })
   .validator(z.object({ id: z.string() }))
   .handler(async ({ data, context }) => {
+    await requireSupervisor(context.user, 'archive complaints');
     const existing = await zite.complaints.findOne({ id: data.id });
     if (!existing) throw new ZiteError('NOT_FOUND', 'No such complaint report');
     await zite.complaints.update({ id: data.id, record: { archived: true, archivedAt: new Date().toISOString(), archivedBy: [context.user.id] } });
   });
 
+export const restoreComplaint = signedInFn({ method: 'POST', description: 'Restores an archived complaint to the active queue (supervisors only)' })
+  .validator(z.object({ id: z.string() }))
+  .handler(async ({ data, context }) => {
+    await requireSupervisor(context.user, 'restore complaints');
+    const existing = await zite.complaints.findOne({ id: data.id });
+    if (!existing) throw new ZiteError('NOT_FOUND', 'No such complaint report');
+    await zite.complaints.update({ id: data.id, record: { archived: false, archivedAt: null, archivedBy: null } });
+  });
+
 export const addComplaintNote = signedInFn({ method: 'POST', description: 'Adds an internal field note to a complaint report' })
   .validator(z.object({ complaintId: z.string(), note: z.string().trim().min(1).max(5000) }))
   .handler(async ({ data, context }) => {
-    const complaint = await zite.complaints.findOne({ id: data.complaintId });
-    if (!complaint) throw new ZiteError('NOT_FOUND', 'No such complaint report');
-    await zite.complaintNotes.create({ record: { noteDate: new Date().toISOString().slice(0, 10), note: data.note, complaint: [complaint.id], author: [context.user.id], noteType: 'Field Note' } });
+    const complaint = await loadVisibleComplaint(context.user, await zite.complaints.findOne({ id: data.complaintId }));
+    if (complaint.archived) throw new ZiteError('BAD_REQUEST', 'Restore this complaint before adding notes.');
+    await zite.complaintNotes.create({ record: { noteDate: sfToday(), note: data.note, complaint: [complaint.id], author: [context.user.id], noteType: 'Field Note' } });
   });
 
 const inspectionInput = z.object({
@@ -173,8 +227,8 @@ const inspectionInput = z.object({
 export const createInspectionReport = signedInFn({ method: 'POST', description: 'Records field activity and sends the technician report to Pestec when a recipient is configured' })
   .validator(inspectionInput)
   .handler(async ({ data, context }) => {
-    const complaint = await zite.complaints.findOne({ id: data.complaintId });
-    if (!complaint) throw new ZiteError('NOT_FOUND', 'No such complaint report');
+    const complaint = await loadVisibleComplaint(context.user, await zite.complaints.findOne({ id: data.complaintId }));
+    if (complaint.archived) throw new ZiteError('BAD_REQUEST', 'Restore this complaint before recording an inspection.');
     const photos = data.photosOrMaps ?? [];
     const areaResult = await zite.activityAreas.bulkCreate({
       records: [{
@@ -210,7 +264,9 @@ export const createInspectionReport = signedInFn({ method: 'POST', description: 
       const request = requestResult.records[0];
       if (!request) throw new ZiteError('CONFLICT', 'The inspection report could not be saved');
       await ensureRequestNumber(request);
-      await zite.complaints.update({ id: complaint.id, record: { status: data.noActivityObserved ? 'No Activity' : 'Inspected' } });
+      // A Closed complaint stays Closed; anything else moves to Inspected or No Activity.
+      const nextStatus = statusAfterInspection(complaint.status, data.noActivityObserved);
+      if (nextStatus !== complaint.status) await zite.complaints.update({ id: complaint.id, record: { status: nextStatus } });
       const delivery = await sendInspectionToPestecRecord(request.id);
       return { requestId: request.id, activityAreaId: area.id, sent: delivery.sent, deliveryReason: delivery.reason };
     } catch (error) {
@@ -232,7 +288,8 @@ export const listPestecRecipients = signedInFn({ method: 'GET', description: 'Li
 
 export const addPestecRecipient = signedInFn({ method: 'POST', description: 'Adds a Pestec inspection-report recipient' })
   .validator(z.object({ email: z.string().email(), name: z.string().trim().max(120).optional() }))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await requireSupervisor(context.user, 'change Pestec recipients');
     const email = data.email.trim().toLowerCase();
     if (!isAllowedPestecRecipient(email)) throw new ZiteError('BAD_REQUEST', RECIPIENT_RULE);
     await zite.emailRecipients.bulkCreate({ records: [{ email, name: data.name?.trim() || null, recipientType: 'Pestec' }], matchOn: ['email'] });
@@ -240,7 +297,8 @@ export const addPestecRecipient = signedInFn({ method: 'POST', description: 'Add
 
 export const removePestecRecipient = signedInFn({ method: 'POST', description: 'Removes a Pestec inspection-report recipient' })
   .validator(z.object({ id: z.string() }))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await requireSupervisor(context.user, 'change Pestec recipients');
     const recipient = await zite.emailRecipients.findOne({ id: data.id });
     if (!recipient || recipient.recipientType !== 'Pestec') throw new ZiteError('NOT_FOUND', 'No such Pestec recipient');
     await zite.emailRecipients.delete({ id: data.id });

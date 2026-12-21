@@ -5,7 +5,7 @@ import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { DatePicker } from '@project/components/ui/date-picker';
 import { Textarea } from '@project/components/ui/textarea';
-import { addComplaintNote, archiveComplaint, listTechnicians, sendInspectionToPestec, updateComplaint } from '../lib/reports.functions';
+import { addComplaintNote, archiveComplaint, listTechnicians, restoreComplaint, sendInspectionToPestec, updateComplaint } from '../lib/reports.functions';
 import { complaintStatusClass, requestStatusClass } from '../lib/status';
 import { complaintDetailQuery } from '../lib/queries';
 import { formatDay } from '../lib/dates';
@@ -13,7 +13,7 @@ import { PestecResponses } from './PestecResponses';
 import { NeedsAttention, isDemoOnly, requestAnchor } from './complaint-attention';
 import { CollapsibleSection } from './complaint-section';
 import type { ComplaintSummary, RequestView, TeamMember } from '../lib/reports.types';
-import { ArrowLeft, Archive, ClipboardList, ExternalLink, FileText, MapPin, MessageSquare, Navigation, Send, UserRound } from 'lucide-react';
+import { ArrowLeft, Archive, ArchiveRestore, ClipboardList, ExternalLink, FileText, Lock, MapPin, MessageSquare, Navigation, Send, UserRound } from 'lucide-react';
 import { toast } from 'sonner';
 
 const toDate = (value: string) => value ? new Date(`${value}T12:00:00`) : undefined;
@@ -41,9 +41,12 @@ export function ComplaintDetail({ id, onBack, onInspect, onArchived }: { id: str
   const team = useQuery({ queryKey: ['staff', 'technicians'], queryFn: () => listTechnicians() });
   const complaint = details.data?.complaint;
   const invalidate = () => Promise.all([queryClient.invalidateQueries({ queryKey: ['complaints'] })]);
-  const save = async (data: { status?: ReportStatus; assignedInspectorId?: string | null; dateAssigned?: string | null; dateClosed?: string | null }) => {
+  const save = async (data: { status?: ReportStatus; assignedInspectorId?: string; dateAssigned?: string | null; dateClosed?: string | null }) => {
     if (!complaint) return;
-    try { await updateComplaint({ data: { id: complaint.id, ...data } }); await invalidate(); toast.success('Complaint updated.'); }
+    try {
+      await updateComplaint({ data: { id: complaint.id, ...data } }); await invalidate();
+      toast.success(data.status === 'Closed' ? 'Complaint closed. Date closed set to today; change it below if needed.' : 'Complaint updated.');
+    }
     catch (error) { toast.error(error instanceof Error ? error.message : 'Could not update this complaint.'); }
   };
   const addNote = async () => {
@@ -65,6 +68,11 @@ export function ComplaintDetail({ id, onBack, onInspect, onArchived }: { id: str
     if (!complaint) return;
     try { await archiveComplaint({ data: { id: complaint.id } }); toast.success('Complaint archived.'); await invalidate(); onArchived(); }
     catch (error) { toast.error(error instanceof Error ? error.message : 'Could not archive the complaint.'); }
+  };
+  const restore = async () => {
+    if (!complaint) return;
+    try { await restoreComplaint({ data: { id: complaint.id } }); toast.success('Complaint restored to the active queue.'); await invalidate(); }
+    catch (error) { toast.error(error instanceof Error ? error.message : 'Could not restore the complaint.'); }
   };
 
   if (details.isPending) return (
@@ -93,25 +101,36 @@ export function ComplaintDetail({ id, onBack, onInspect, onArchived }: { id: str
   const inspector = (team.data ?? []).find((member: TeamMember) => member.id === complaint.assignedInspector[0]);
   const assignmentSummary = [complaint.status, complaint.assignedInspector[0] ? (inspector?.name || inspector?.email || 'Assigned') : 'Unassigned'].join(' · ');
   const recordSummary = [complaint.complaintType.split('/').at(-1)?.trim(), complaint.caseNumber && `311 #${complaint.caseNumber}`].filter(Boolean).join(' · ');
-  const { requests, notes } = details.data;
+  const { requests, notes, access } = details.data;
+  const archived = complaint.archived;
 
   return (
     <div className="mx-auto max-w-6xl space-y-4 pb-28 sm:space-y-6 sm:pb-12">
       <div className="flex items-center justify-between gap-3">
         <Button variant="ghost" className={`-ml-3 ${touch}`} onClick={onBack}><ArrowLeft className="mr-2 h-4 w-4" />All complaints</Button>
-        <AlertDialog>
-          <AlertDialogTrigger asChild><Button variant="ghost" className={`-mr-3 text-muted-foreground ${touch}`}><Archive className="mr-2 h-4 w-4" />Archive</Button></AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader><AlertDialogTitle>Archive this complaint?</AlertDialogTitle><AlertDialogDescription>The complaint and its inspection history stay in the database, but it will leave the active reports list.</AlertDialogDescription></AlertDialogHeader>
-            <AlertDialogFooter><AlertDialogCancel className={touch}>Keep active</AlertDialogCancel><AlertDialogAction className={touch} onClick={archive}>Archive complaint</AlertDialogAction></AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        {/* Only supervisors archive or restore (spec section 2); the server checks too. */}
+        {access.isSupervisor && !archived && (
+          <AlertDialog>
+            <AlertDialogTrigger asChild><Button variant="ghost" className={`-mr-3 text-muted-foreground ${touch}`}><Archive className="mr-2 h-4 w-4" />Archive</Button></AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader><AlertDialogTitle>Archive this complaint?</AlertDialogTitle><AlertDialogDescription>It leaves the queue for technicians, along with its notes and activity areas. Its baiting requests stay as they are. Supervisors can find it under the Archived filter and restore it.</AlertDialogDescription></AlertDialogHeader>
+              <AlertDialogFooter><AlertDialogCancel className={touch}>Keep active</AlertDialogCancel><AlertDialogAction className={touch} onClick={archive}>Archive complaint</AlertDialogAction></AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        )}
       </div>
+
+      {archived && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-muted/60 p-4 text-sm">
+          <p className="flex items-start gap-2.5 font-medium"><Archive className="mt-0.5 h-4 w-4 shrink-0" />This complaint is archived. Technicians can't see it. Restore it to make changes.</p>
+          {access.isSupervisor && <Button variant="outline" className={`bg-card ${touch}`} onClick={() => void restore()}><ArchiveRestore className="mr-2 h-4 w-4" />Restore</Button>}
+        </div>
+      )}
 
       <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-7">
         <div className="flex items-start justify-between gap-3">
           <p className="font-mono text-xs font-semibold tracking-wide text-primary">{complaint.complaintId}</p>
-          <Badge className={complaintStatusClass(complaint.status)}>{complaint.status}</Badge>
+          <Badge className={complaintStatusClass(complaint.status, archived)}>{archived ? 'Archived' : complaint.status}</Badge>
         </div>
         <h1 className="mt-1 break-words text-2xl font-bold tracking-tight">{complaint.address || 'Complaint report'}</h1>
         <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
@@ -123,7 +142,7 @@ export function ComplaintDetail({ id, onBack, onInspect, onArchived }: { id: str
             ? <Button asChild variant="outline" className="h-12 sm:h-9"><a href={directions} target="_blank" rel="noreferrer"><Navigation className="mr-2 h-4 w-4" />Directions</a></Button>
             : <Button variant="outline" className="h-12 sm:h-9" disabled><Navigation className="mr-2 h-4 w-4" />No address</Button>}
           {/* On phones the fixed bottom bar carries Record inspection, so the header keeps one full-width button. */}
-          <Button className="hidden h-9 sm:inline-flex" onClick={onInspect}><ClipboardList className="mr-2 h-4 w-4" />Record inspection</Button>
+          <Button className="hidden h-9 sm:inline-flex" onClick={onInspect} disabled={archived}><ClipboardList className="mr-2 h-4 w-4" />Record inspection</Button>
         </div>
       </section>
 
@@ -137,7 +156,7 @@ export function ComplaintDetail({ id, onBack, onInspect, onArchived }: { id: str
               <div className="rounded-2xl border border-dashed bg-card px-5 py-8 text-center">
                 <p className="font-medium">No inspection activity yet</p>
                 <p className="mt-1 text-sm text-muted-foreground">A technician can record rodent or cockroach activity from this complaint.</p>
-                <Button variant="outline" className={`mt-4 ${touch}`} onClick={onInspect}><ClipboardList className="mr-2 h-4 w-4" />Record inspection</Button>
+                <Button variant="outline" className={`mt-4 ${touch}`} onClick={onInspect} disabled={archived}><ClipboardList className="mr-2 h-4 w-4" />Record inspection</Button>
               </div>
             )}
             {details.data.activityAreas.length > 0 && <p className="text-xs text-muted-foreground">{details.data.activityAreas.length} linked activity-area record{details.data.activityAreas.length === 1 ? '' : 's'} saved.</p>}
@@ -146,8 +165,8 @@ export function ComplaintDetail({ id, onBack, onInspect, onArchived }: { id: str
           <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
             <div className="mb-4 flex items-center gap-2"><MessageSquare className="h-4 w-4 text-primary" /><h2 className="font-semibold">Inspector notes</h2></div>
             <div className="flex flex-col gap-2 sm:flex-row">
-              <Textarea value={note} onChange={event => setNote(event.target.value)} rows={2} className="text-base sm:text-sm" placeholder="Add an internal field note. Do not enter complainant contact details." />
-              <Button onClick={addNote} disabled={!note.trim()} className={`sm:self-end ${touch}`}><MessageSquare className="mr-2 h-4 w-4" />Add note</Button>
+              <Textarea value={note} onChange={event => setNote(event.target.value)} rows={2} disabled={archived} className="text-base sm:text-sm" placeholder="Add an internal field note. Do not enter complainant contact details." />
+              <Button onClick={addNote} disabled={archived || !note.trim()} className={`sm:self-end ${touch}`}><MessageSquare className="mr-2 h-4 w-4" />Add note</Button>
             </div>
             <div className="mt-5 space-y-3">{notes.length ? notes.map(item => <article key={item.id} className="border-l-2 border-primary/25 pl-4"><p className="whitespace-pre-wrap text-sm leading-6">{item.note}</p><p className="mt-1 text-xs text-muted-foreground">{formatDay(item.noteDate)} · {item.noteType}</p></article>) : <p className="text-sm text-muted-foreground">No inspector notes yet.</p>}</div>
           </section>
@@ -155,11 +174,12 @@ export function ComplaintDetail({ id, onBack, onInspect, onArchived }: { id: str
 
         <aside className="min-w-0 space-y-4 sm:space-y-6">
           <CollapsibleSection title="Assignment" icon={<UserRound />} summary={assignmentSummary}>
+            {!access.canEdit && !archived && <p className="mb-4 flex items-start gap-2 rounded-lg bg-muted/60 p-3 text-sm text-muted-foreground"><Lock className="mt-0.5 h-4 w-4 shrink-0" />Only the assigned inspector or a supervisor can change these.</p>}
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
-              <div className="space-y-1.5"><label className="text-sm font-semibold" htmlFor="status">Review status</label><select id="status" value={complaint.status} onChange={event => void save({ status: event.target.value as ReportStatus })} className={selectClass}>{['Open', 'Inspected', 'No Activity', 'Request Sent', 'Closed'].map(item => <option key={item}>{item}</option>)}</select></div>
-              <div className="space-y-1.5"><label className="text-sm font-semibold" htmlFor="inspector">Assigned inspector</label><select id="inspector" value={complaint.assignedInspector[0] ?? ''} onChange={event => void save({ assignedInspectorId: event.target.value || null })} className={selectClass}><option value="">Unassigned</option>{(team.data ?? []).map((member: TeamMember) => <option key={member.id} value={member.id}>{member.name || member.email}</option>)}</select></div>
-              <div className="space-y-1.5"><label className="text-sm font-semibold">Date assigned</label><DatePicker className="h-11 sm:h-10" value={toDate(complaint.dateAssigned)} onChange={date => void save({ dateAssigned: dateValue(date) || null })} /></div>
-              <div className="space-y-1.5"><label className="text-sm font-semibold">Date closed</label><DatePicker className="h-11 sm:h-10" value={toDate(complaint.dateClosed)} onChange={date => void save({ dateClosed: dateValue(date) || null })} /></div>
+              <div className="space-y-1.5"><label className="text-sm font-semibold" htmlFor="status">Review status</label><select id="status" value={complaint.status} disabled={!access.canEdit} onChange={event => void save({ status: event.target.value as ReportStatus })} className={`${selectClass} disabled:cursor-not-allowed disabled:opacity-60`}>{['Open', 'Inspected', 'No Activity', 'Request Sent', 'Closed'].map(item => <option key={item}>{item}</option>)}</select></div>
+              <div className="space-y-1.5"><label className="text-sm font-semibold" htmlFor="inspector">Assigned inspector</label><select id="inspector" value={complaint.assignedInspector[0] ?? ''} disabled={!access.canEdit} onChange={event => { if (event.target.value) void save({ assignedInspectorId: event.target.value }); }} className={`${selectClass} disabled:cursor-not-allowed disabled:opacity-60`}>{!complaint.assignedInspector[0] && <option value="">Unassigned</option>}{(team.data ?? []).map((member: TeamMember) => <option key={member.id} value={member.id}>{member.name || member.email}</option>)}</select></div>
+              <div className="space-y-1.5"><label className="text-sm font-semibold">Date assigned</label><DatePicker className="h-11 sm:h-10" disabled={!access.canEdit} value={toDate(complaint.dateAssigned)} onChange={date => void save({ dateAssigned: dateValue(date) || null })} /></div>
+              {complaint.status === 'Closed' && <div className="space-y-1.5"><label className="text-sm font-semibold">Date closed</label><DatePicker className="h-11 sm:h-10" disabled={!access.canEdit} value={toDate(complaint.dateClosed)} onChange={date => void save({ dateClosed: dateValue(date) || null })} /></div>}
               <p className="text-xs text-muted-foreground sm:col-span-2 lg:col-span-1">Program: {complaint.assignedProgram || 'Healthy Housing and Vector Control'}</p>
             </div>
           </CollapsibleSection>
@@ -179,7 +199,7 @@ export function ComplaintDetail({ id, onBack, onInspect, onArchived }: { id: str
 
       {/* Phones: keep the main action in reach. Sits above the layout's bottom nav when there is one. */}
       <div className="fixed inset-x-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-card/95 px-4 pt-3 backdrop-blur supports-[backdrop-filter]:bg-card/85 sm:hidden" style={{ paddingBottom: 'calc(0.75rem + max(0px, env(safe-area-inset-bottom) - var(--bottom-nav-h, 0px)))' }}>
-        <Button className="h-12 w-full" onClick={onInspect}><ClipboardList className="mr-2 h-4 w-4" />Record inspection</Button>
+        <Button className="h-12 w-full" onClick={onInspect} disabled={archived}><ClipboardList className="mr-2 h-4 w-4" />Record inspection</Button>
       </div>
     </div>
   );

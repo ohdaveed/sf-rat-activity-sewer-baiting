@@ -160,16 +160,18 @@ export async function recordPestecVisit(input: {
   const allPhotos = [...visit.photos, ...locations.flatMap(row => row.photos)];
   if (allPhotos.some(photo => !isOurUpload(photo.url))) throw new ZiteError('BAD_REQUEST', 'Photos must be uploaded through this form.');
 
+  // A retry (same Submission Key) re-runs every step below instead of stopping at the saved visit:
+  // if the first try saved the visit but failed later, the location rows, request dates, complaint
+  // note and emails still get written. Each step is safe to repeat (upserts on Row Key and
+  // Submission Key, and emails are skipped once their sent time is stamped).
   const existing = await zite.pestecTreatmentVisits.findOne({ filters: { submissionKey } });
-  if (existing) {
-    const linked = [existing.baitingRequest ?? []].flat()[0];
-    if (linked !== request.id) throw new ZiteError('CONFLICT', 'This form was already submitted.');
-    return { visitId: existing.id, requestNumber: requestLabel(request), mosquitoAlert: Boolean(existing.mosquitoAlertSentAt), duplicate: true };
+  if (existing && [existing.baitingRequest ?? []].flat()[0] !== request.id) {
+    throw new ZiteError('CONFLICT', 'This form was already submitted.');
   }
 
   const now = new Date().toISOString();
   const number = requestLabel(request);
-  const visitResult = await zite.pestecTreatmentVisits.bulkCreate({
+  const visitResult = existing ? { records: [existing] } : await zite.pestecTreatmentVisits.bulkCreate({
     records: [{
       visitLabel: `${number} · ${visit.visitType} · ${visit.dateResponded}`,
       baitingRequest: [request.id],
@@ -227,7 +229,7 @@ export async function recordPestecVisit(input: {
     record: {
       pestecStatus: nextPestecStatus(request.pestecStatus, submission),
       firstPestecResponseAt: request.firstPestecResponseAt ?? now,
-      lastPestecVisitAt: now,
+      lastPestecVisitAt: existing ? (request.lastPestecVisitAt ?? now) : now,
       // A report proves Pestec got the email, even if they never tapped Confirm receipt.
       emailFirstOpenedAt: request.emailFirstOpenedAt ?? now,
       acknowledgedAt: request.acknowledgedAt ?? now,
@@ -252,11 +254,11 @@ export async function recordPestecVisit(input: {
   const mosquitoAlert = locations.some(mosquitoFound);
   // Emails never block the save: the data is in, and DPH staff see it in the app either way.
   await Promise.all([
-    sendSummaryEmail(request, saved.id, submission).catch(error => console.error('Pestec summary email failed.', error)),
-    mosquitoAlert ? sendMosquitoAlert(request, saved.id, submission).catch(error => console.error('Mosquito alert email failed.', error)) : Promise.resolve(),
+    saved.summaryEmailedAt ? Promise.resolve() : sendSummaryEmail(request, saved.id, submission).catch(error => console.error('Pestec summary email failed.', error)),
+    mosquitoAlert && !saved.mosquitoAlertSentAt ? sendMosquitoAlert(request, saved.id, submission).catch(error => console.error('Mosquito alert email failed.', error)) : Promise.resolve(),
   ]);
 
-  return { visitId: saved.id, requestNumber: number, mosquitoAlert, duplicate: false };
+  return { visitId: saved.id, requestNumber: number, mosquitoAlert, duplicate: Boolean(existing) };
 }
 
 const row = (label: string, value: string) =>
