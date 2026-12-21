@@ -2,8 +2,9 @@ import { isEmailTestMode, sendOutgoingEmail } from './outgoing-email.server';
 import { zite, type ComplaintsRecordType, type ActivityAreasRecordType, type SewerBaitingRequestsRecordType, type ComplaintNotesRecordType } from 'zitejs/db';
 import type { AttachmentRef, ComplaintSummary } from './reports.types';
 import { buildPestecLinkUrl, signPestecLink } from './pestec-link.server';
-import { PESTEC_RESPONSE_TARGET_DAYS } from './pestec-timing';
+import { PESTEC_RESPONSE_TARGET_DAYS, sfDayOf } from './pestec-timing';
 import { isDemoInbox } from './pestec-recipients';
+import { statusAfterPestecSend } from './complaint-status.server';
 
 const cleanAttachments = (files: Array<{ url: string; filename: string; originalName: string; mimeType: string }> = []): AttachmentRef[] => files.map(file => ({ url: file.url, filename: file.filename || file.originalName || 'attachment', mimeType: file.mimeType }));
 
@@ -123,7 +124,8 @@ export async function ensureRequestNumber(request: SewerBaitingRequestsRecordTyp
   const { rows } = await zite.sql({ query: `SELECT autonumber_id, created_at FROM "SewerBaitingRequests" WHERE id = $1`, params: [request.id] });
   const row = rows[0];
   if (!row) throw new Error('Baiting request not found when numbering it');
-  const year = new Date(String(row.created_at ?? new Date().toISOString())).getUTCFullYear();
+  // The year in San Francisco, so a request made on the evening of Dec 31 keeps that year.
+  const year = sfDayOf(String(row.created_at ?? new Date().toISOString())).slice(0, 4);
   const number = `SBR-${year}-${String(row.autonumber_id).padStart(5, '0')}`;
   await zite.sewerBaitingRequests.update({ id: request.id, record: { requestNumber: number } });
   return number;
@@ -256,7 +258,10 @@ export async function sendInspectionToPestecRecord(requestId: string) {
         ...(link ? { pestecLinkVersion: link.version, pestecLinkExpiresAt: link.expiresAt } : {}),
       },
     });
-    if (complaintLink) await zite.complaints.update({ id: complaintLink, record: { status: 'Request Sent' } });
+    // Request Sent, unless the complaint is already Closed (spec 4.5).
+    if (complaint && complaint.status !== statusAfterPestecSend(complaint.status)) {
+      await zite.complaints.update({ id: complaint.id, record: { status: statusAfterPestecSend(complaint.status) } });
+    }
     return { sent: true, reason: 'sent' as const };
   } catch (error) {
     console.error('Failed to send a Pestec inspection email.', error);

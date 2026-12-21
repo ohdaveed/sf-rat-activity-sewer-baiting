@@ -3,11 +3,11 @@ import { signedInFn, ZiteError } from 'zitejs/start';
 import { zite } from 'zitejs/db';
 import { DPH_CONTACT_TYPES } from './pestec-staff.server';
 import { isEmailTestMode } from './outgoing-email.server';
+import { requireSupervisor } from './access.server';
 
 // Staff-side Pestec tools: revoke a link, mark a visit reviewed, and the Settings lists
 // for DPH contacts (mosquito alerts, Pestec replies) and bait products.
-// Like the existing Pestec recipients list, any signed-in staff member can use these
-// until the app has a supervisor role.
+// Revoke and review are open to every technician; the Settings lists are supervisors only (spec 2, 4.10).
 
 export const revokePestecLink = signedInFn({ method: 'POST', description: 'Revokes the Pestec report link for one baiting request' })
   .validator(z.object({ requestId: z.string().min(1) }))
@@ -52,7 +52,8 @@ export const listDphContacts = signedInFn({ method: 'GET', description: 'Lists D
 
 export const addDphContact = signedInFn({ method: 'POST', description: 'Adds a DPH address for mosquito alerts or Pestec replies' })
   .validator(z.object({ type: contactType, email: z.string().trim().email(), name: z.string().trim().max(120).optional() }))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await requireSupervisor(context.user, 'change DPH contacts');
     const email = data.email.toLowerCase();
     if (!email.endsWith('@sfdph.org')) throw new ZiteError('BAD_REQUEST', 'Use an @sfdph.org address.');
     const { records } = await zite.emailRecipients.findAll({ filters: { recipientType: data.type }, limit: 100 });
@@ -64,7 +65,8 @@ export const addDphContact = signedInFn({ method: 'POST', description: 'Adds a D
 
 export const removeDphContact = signedInFn({ method: 'POST', description: 'Removes a DPH mosquito-alert address' })
   .validator(z.object({ id: z.string().min(1) }))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await requireSupervisor(context.user, 'change DPH contacts');
     const recipient = await zite.emailRecipients.findOne({ id: data.id });
     if (!recipient || recipient.recipientType !== 'Mosquito alerts') throw new ZiteError('NOT_FOUND', 'No such mosquito alert address');
     await zite.emailRecipients.delete({ id: data.id });
@@ -78,7 +80,8 @@ export const listBaitProducts = signedInFn({ method: 'GET', description: 'Lists 
 
 export const addBaitProduct = signedInFn({ method: 'POST', description: 'Adds a bait product to the Pestec treatment form' })
   .validator(z.object({ label: z.string().trim().min(1).max(120) }))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await requireSupervisor(context.user, 'change bait products');
     const { records } = await zite.pestecOptions.findAll({ filters: { list: 'Bait product' }, limit: 200 });
     const existing = records.find(record => record.label?.trim().toLowerCase() === data.label.toLowerCase());
     if (existing) { await zite.pestecOptions.update({ id: existing.id, record: { active: true } }); return; }
@@ -87,9 +90,40 @@ export const addBaitProduct = signedInFn({ method: 'POST', description: 'Adds a 
 
 export const setBaitProductActive = signedInFn({ method: 'POST', description: 'Shows or hides a bait product on the Pestec treatment form' })
   .validator(z.object({ id: z.string().min(1), active: z.boolean() }))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await requireSupervisor(context.user, 'change bait products');
     const option = await zite.pestecOptions.findOne({ id: data.id });
     if (!option || option.list !== 'Bait product') throw new ZiteError('NOT_FOUND', 'No such bait product');
     if (option.label === 'Other' && !data.active) throw new ZiteError('BAD_REQUEST', '“Other” stays on the form so Pestec can type a product that isn’t listed.');
     await zite.pestecOptions.update({ id: option.id, record: { active: data.active } });
+  });
+
+// Supervisors list (spec 4.10): anyone can see who the supervisors are; only supervisors change it,
+// and the last one can't be removed. The first supervisor is added in the database by a workspace editor.
+
+export const listSupervisors = signedInFn({ method: 'GET', description: 'Lists the supervisors who can archive complaints and change Settings' })
+  .handler(async () => {
+    const { records } = await zite.supervisors.findAll({ sort: [{ field: 'email', direction: 'asc' }], limit: 200 });
+    return records.map(record => ({ id: record.id, email: record.email ?? '', name: record.name ?? '' }));
+  });
+
+export const addSupervisor = signedInFn({ method: 'POST', description: 'Adds a supervisor (supervisors only)' })
+  .validator(z.object({ email: z.string().trim().email(), name: z.string().trim().max(120).optional() }))
+  .handler(async ({ data, context }) => {
+    await requireSupervisor(context.user, 'add supervisors');
+    const email = data.email.toLowerCase();
+    if (!email.endsWith('@sfdph.org')) throw new ZiteError('BAD_REQUEST', 'Use an @sfdph.org address.');
+    const { records } = await zite.supervisors.findAll({ limit: 200 });
+    if (records.some(record => record.email?.trim().toLowerCase() === email)) return;
+    await zite.supervisors.create({ record: { email, name: data.name?.trim() || null } });
+  });
+
+export const removeSupervisor = signedInFn({ method: 'POST', description: 'Removes a supervisor, never the last one (supervisors only)' })
+  .validator(z.object({ id: z.string().min(1) }))
+  .handler(async ({ data, context }) => {
+    await requireSupervisor(context.user, 'remove supervisors');
+    const { records } = await zite.supervisors.findAll({ limit: 200 });
+    if (!records.some(record => record.id === data.id)) throw new ZiteError('NOT_FOUND', 'No such supervisor');
+    if (records.length <= 1) throw new ZiteError('BAD_REQUEST', 'Add another supervisor before removing the last one.');
+    await zite.supervisors.delete({ id: data.id });
   });

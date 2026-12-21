@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useRouteContext } from '@tanstack/react-router';
 import { z } from 'zod';
 import { ArrowLeft, CheckCircle2, ExternalLink, MapPinned, Paperclip, Upload } from 'lucide-react';
 import { DatePicker } from '@project/components/ui/date-picker';
@@ -8,7 +10,7 @@ import { Label } from '@project/components/ui/label';
 import { Textarea } from '@project/components/ui/textarea';
 import { useUpload } from 'zitejs/upload';
 import { toast } from 'sonner';
-import { createComplaint } from '../lib/reports.functions';
+import { createComplaint, listTechnicians } from '../lib/reports.functions';
 import { lookupBusinessEmail, lookupCrossStreet, lookupLocationDetails } from '../lib/location.functions';
 import { parseComplaintPdf } from '../lib/complaint-parser.functions';
 import { redactComplaintPdf } from '../lib/redactComplaintPdf';
@@ -21,6 +23,8 @@ type IntakeValues = {
   zipCode: string; censusTract: string; latitude?: number; longitude?: number; facilityName: string; facilityWebsite: string; facilityOwnership: string;
   facilityContactName: string; facilityContactPhone: string; facilityContactEmail: string; complaintDetails: string;
   sourceDocuments: AttachmentRef[];
+  /** Empty means the person creating the complaint (spec 4.2: required, defaults to the creator). */
+  assignedInspectorId: string;
 };
 type ParsedComplaint = {
   caseNumber: string | null; dateReceived: string | null; locationType: string | null; complaintType: string | null;
@@ -48,11 +52,12 @@ const schema = z.object({
   latitude: z.number().optional(), longitude: z.number().optional(), facilityName: z.string(), facilityWebsite: z.string().url('Enter a valid website URL.').or(z.literal('')), facilityOwnership: z.string(),
   facilityContactName: z.string(), facilityContactPhone: z.string(), facilityContactEmail: z.string().email('Enter a valid email address.').or(z.literal('')),
   complaintDetails: z.string().trim().min(1, 'Enter the complaint details.'), sourceDocuments: z.array(z.object({ url: z.string().url(), filename: z.string() })),
+  assignedInspectorId: z.string(),
 });
 const initialValues = (): IntakeValues => ({
   complaintId: '', caseNumber: '', dateReceived: localDate(), locationType: '', complaintType: 'Rats', methodReceived: '',
   address: '', locationId: '', crossStreet: '', unitNumber: '', blockLot: '', zipCode: '', censusTract: '', facilityName: '', facilityWebsite: '', facilityOwnership: '',
-  facilityContactName: '', facilityContactPhone: '', facilityContactEmail: '', complaintDetails: '', sourceDocuments: [],
+  facilityContactName: '', facilityContactPhone: '', facilityContactEmail: '', complaintDetails: '', sourceDocuments: [], assignedInspectorId: '',
 });
 
 export function ComplaintIntake({ onBack, onCreated }: { onBack: () => void; onCreated: (complaint: ComplaintSummary) => void }) {
@@ -65,6 +70,8 @@ export function ComplaintIntake({ onBack, onCreated }: { onBack: () => void; onC
   const [saving, setSaving] = useState(false);
   const [parsingPdf, setParsingPdf] = useState(false);
   const { upload, isUploading } = useUpload();
+  const { user } = useRouteContext({ from: '/_app' });
+  const team = useQuery({ queryKey: ['staff', 'technicians'], queryFn: () => listTechnicians() });
   const manuallyEdited = useRef(new Set<string>());
   const setForm = (nextOrUpdater: React.SetStateAction<IntakeValues>) => {
     const next = typeof nextOrUpdater === 'function' ? nextOrUpdater(formRef.current) : nextOrUpdater;
@@ -209,7 +216,8 @@ export function ComplaintIntake({ onBack, onCreated }: { onBack: () => void; onC
     setErrors({});
     setSaving(true);
     try {
-      const created = await createComplaint({ data: { ...checked.data, methodReceived: checked.data.methodReceived || undefined } });
+      const { assignedInspectorId, ...values } = checked.data;
+      const created = await createComplaint({ data: { ...values, methodReceived: values.methodReceived || undefined, assignedInspectorId: assignedInspectorId || undefined } });
       const currentImportId = activeImportIdRef.current;
       if (currentImportId) {
         const updatedImports = pendingImports.map(item => item.id === currentImportId ? { ...item, saved: true } : item);
@@ -290,6 +298,13 @@ export function ComplaintIntake({ onBack, onCreated }: { onBack: () => void; onC
             {selectField('locationType', 'Location type', ['Residential', 'Business', 'Park', 'City Owned Property', 'Street / Sidewalk', 'Other'])}
             {selectField('complaintType', 'Complaint type', ['Rats', 'Mice', 'Other pest'])}
             {selectField('methodReceived', 'Method received (optional)', ['311', 'Phone', 'Email', 'Walk-in', 'Referral'])}
+            <div className="space-y-2">
+              <Label htmlFor="assignedInspectorId">Assigned inspector</Label>
+              <select id="assignedInspectorId" value={form.assignedInspectorId} onChange={event => set('assignedInspectorId', event.target.value)} className="h-11 w-full rounded-md border border-input bg-background px-3 text-base sm:h-10 sm:text-sm">
+                <option value="">Me ({user.name || user.email})</option>
+                {(team.data ?? []).filter(member => member.id !== user.id).map(member => <option key={member.id} value={member.id}>{member.name || member.email}</option>)}
+              </select>
+            </div>
           </div>
         </section>
         <section className="space-y-2"><Label htmlFor="complaintDetails">Complaint narrative</Label><Textarea id="complaintDetails" rows={5} placeholder="Record the complaint description without complainant identity or contact details." value={form.complaintDetails} onChange={event => { manuallyEdited.current.add('complaintDetails'); set('complaintDetails', event.target.value); }} />{fieldError('complaintDetails')}</section>

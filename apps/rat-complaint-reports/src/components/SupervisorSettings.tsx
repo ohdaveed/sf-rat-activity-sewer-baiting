@@ -1,0 +1,75 @@
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { Plus, ShieldCheck, Trash2, UserRound } from 'lucide-react';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@project/components/ui/alert-dialog';
+import { Button } from '@project/components/ui/button';
+import { Input } from '@project/components/ui/input';
+import { Label } from '@project/components/ui/label';
+import { addSupervisor, listSupervisors, removeSupervisor } from '../lib/pestec-staff.functions';
+
+const supervisorsKey = ['supervisors', 'list'] as const;
+
+/** Supervisors list (spec 4.10). Everyone sees it; only supervisors change it; the last one stays. */
+export function SupervisorSettings({ canEdit }: { canEdit: boolean }) {
+  const queryClient = useQueryClient();
+  const [email, setEmail] = useState('');
+  const [error, setError] = useState('');
+  const supervisors = useQuery({ queryKey: supervisorsKey, queryFn: () => listSupervisors() });
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ['supervisors'] });
+  const add = useMutation({
+    mutationFn: () => addSupervisor({ data: { email } }),
+    onSuccess: async () => { setEmail(''); setError(''); await refresh(); toast.success('Supervisor added.'); },
+    onError: err => toast.error(err.message),
+  });
+  const remove = useMutation({
+    mutationFn: (id: string) => removeSupervisor({ data: { id } }),
+    onSuccess: async () => { await refresh(); toast.success('Supervisor removed.'); },
+    onError: err => toast.error(err.message),
+  });
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!/^[^@\s]+@sfdph\.org$/i.test(email.trim())) { setError('Use an @sfdph.org address.'); return; }
+    setError(''); add.mutate();
+  };
+  const items = supervisors.data ?? [];
+  const lastOne = items.length <= 1;
+  return (
+    <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-7">
+      <div className="mb-5 flex items-start gap-3">
+        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><ShieldCheck className="h-5 w-5" /></div>
+        <div className="min-w-0"><h2 className="font-semibold">Supervisors</h2><p className="mt-1 text-sm text-muted-foreground">Supervisors archive and restore complaints, reassign any complaint, and change the lists on this page.</p></div>
+      </div>
+      {canEdit && (
+        <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+          <div className="min-w-0 flex-1 space-y-2"><Label htmlFor="supervisorEmail">Email address</Label><Input id="supervisorEmail" type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="firstname.lastname@sfdph.org" autoComplete="off" aria-invalid={Boolean(error)} aria-describedby={error ? 'supervisor-error' : undefined} className="h-11 sm:h-10" />{error && <p id="supervisor-error" className="text-xs text-destructive">{error}</p>}</div>
+          <Button type="submit" className="h-11 sm:h-10" disabled={add.isPending}><Plus className="mr-2 h-4 w-4" />{add.isPending ? 'Saving…' : 'Add supervisor'}</Button>
+        </form>
+      )}
+      {supervisors.isPending ? <div className="mt-5 h-12 animate-pulse rounded-lg bg-muted" />
+        : supervisors.isError ? <p className="mt-5 text-sm text-destructive">Could not load supervisors.</p>
+          : !items.length ? <p className="mt-5 rounded-lg bg-muted/50 px-4 py-4 text-sm text-muted-foreground">No supervisors yet. A workspace editor adds the first one in the Supervisors table of the database.</p>
+            : (
+              <ul className="mt-5 divide-y border-t">
+                {items.map(item => (
+                  <li key={item.id} className="flex items-center gap-3 py-3">
+                    <UserRound className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    <span className="min-w-0 flex-1 text-sm"><span className="block">{item.name || item.email}</span>{item.name && <span className="block break-all text-xs text-muted-foreground">{item.email}</span>}</span>
+                    {canEdit && (lastOne
+                      ? <span className="shrink-0 text-xs text-muted-foreground">Last supervisor</span>
+                      : (
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild><Button variant="ghost" size="icon" className="h-11 w-11 shrink-0 sm:h-9 sm:w-9" aria-label={`Remove ${item.email}`} disabled={remove.isPending}><Trash2 className="h-4 w-4" /></Button></AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader><AlertDialogTitle>Remove this supervisor?</AlertDialogTitle><AlertDialogDescription>{item.email} keeps their technician access but can no longer archive complaints or change Settings.</AlertDialogDescription></AlertDialogHeader>
+                            <AlertDialogFooter><AlertDialogCancel>Keep supervisor</AlertDialogCancel><AlertDialogAction onClick={() => remove.mutate(item.id)}>Remove supervisor</AlertDialogAction></AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      ))}
+                  </li>
+                ))}
+              </ul>
+            )}
+    </section>
+  );
+}
