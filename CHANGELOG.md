@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-20
+- Rat Complaint Reports: new Pestec dashboard at `/pestec` ("Pestec" in the nav). For a chosen period it shows how many requests are waiting on Pestec, how fast Pestec responds against the 14-day target, how much bait is being eaten, sewer problems and mosquito findings, with weekly charts and work lists for follow-up (#20).
+- Repo tooling only, no app change: added the modern-web-guidance Claude skill and the chrome-devtools MCP server for Claude sessions (#22).
+
 ## 2026-12-19
 - Rat Complaint Reports
   - Dropping the map pin fills the nearest cross street from the city's intersection list (DataSF) on new complaints and inspections (#15).
