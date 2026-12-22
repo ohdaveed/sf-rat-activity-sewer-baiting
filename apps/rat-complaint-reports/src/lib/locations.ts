@@ -1,0 +1,145 @@
+import { haversineFeet } from './baiting-logic';
+
+// One location is one property or one street spot. These rules decide which location something belongs to.
+
+/** Existing locations this close to a pin are offered before a new one is made. */
+export const NEARBY_FEET = 500;
+
+export const LOCATION_KINDS = ['Property', 'Street spot'] as const;
+export type LocationKind = (typeof LOCATION_KINDS)[number];
+
+/** Where Pestec should treat. "None" means the pin has nothing to treat; '' means nobody has said yet. */
+export const TREATMENT_POINTS = ['Burrow', 'Catch basin', 'Sewer manhole', 'None'] as const;
+export type TreatmentPoint = (typeof TREATMENT_POINTS)[number];
+
+export type LocationSummary = {
+  id: string;
+  /** The number staff see: the one printed on the complaint PDF, or an L- number this app made. */
+  locationId: string;
+  kind: LocationKind;
+  address: string;
+  crossStreet: string;
+  zipCode: string;
+  blockLot: string;
+  latitude: number | null;
+  longitude: number | null;
+};
+
+type Point = { latitude: number | null; longitude: number | null };
+
+export const isTreatmentPoint = (value: unknown): value is TreatmentPoint => TREATMENT_POINTS.includes(value as TreatmentPoint);
+export const needsTreatment = (point: string) => isTreatmentPoint(point) && point !== 'None';
+
+export const cleanLocationId = (value: string | null | undefined) => (value ?? '').trim().toUpperCase();
+/** The letter keeps these apart from the all-number IDs on older PDFs. */
+export const appLocationId = (sequence: number) => `L-${1000 + sequence}`;
+export const isAppLocationId = (value: string) => /^L-\d+$/.test(cleanLocationId(value));
+
+const SUFFIXES: Record<string, string> = {
+  STREET: 'ST', AVENUE: 'AVE', AV: 'AVE', BOULEVARD: 'BLVD', DRIVE: 'DR', COURT: 'CT', PLACE: 'PL', ROAD: 'RD', LANE: 'LN',
+  TERRACE: 'TER', HIGHWAY: 'HWY', ALLEY: 'ALY', CIRCLE: 'CIR', PLAZA: 'PLZ', NORTH: 'N', SOUTH: 'S', EAST: 'E', WEST: 'W',
+};
+
+/** An address without its unit, city, punctuation or suffix spelling, for comparing two of them. */
+export function addressKey(address: string): string {
+  const street = address.toUpperCase()
+    .split(',')[0]!
+    .replace(/(?:\b(?:APT|APARTMENT|UNIT|STE|SUITE)\b\.?|#)\s*[\w-]+.*$/, '')
+    .replace(/[^A-Z0-9 ]+/g, ' ');
+  return street.split(/\s+/).filter(Boolean).map(word => SUFFIXES[word] ?? word.replace(/^0+(?=\d)/, '')).join(' ');
+}
+
+export const sameAddress = (a: string, b: string) => Boolean(addressKey(a)) && addressKey(a) === addressKey(b);
+const blockLotKey = (value: string) => value.toUpperCase().replace(/[^A-Z0-9]+/g, '').replace(/^0+/, '');
+const sameBlockLot = (a: string, b: string) => Boolean(blockLotKey(a)) && blockLotKey(a) === blockLotKey(b);
+
+export function feetBetween(a: Point, b: Point): number | null {
+  if (a.latitude === null || a.longitude === null || b.latitude === null || b.longitude === null) return null;
+  return haversineFeet(a.latitude, a.longitude, b.latitude, b.longitude);
+}
+
+export type NearbyLocation<T extends LocationSummary = LocationSummary> = T & { feet: number };
+
+/** Locations within 500 feet of a point, nearest first. */
+export function nearbyLocations<T extends LocationSummary>(point: Point, locations: readonly T[]): NearbyLocation<T>[] {
+  return locations
+    .flatMap(location => {
+      const feet = feetBetween(point, location);
+      return feet !== null && feet <= NEARBY_FEET ? [{ ...location, feet }] : [];
+    })
+    .sort((a, b) => a.feet - b.feet || a.locationId.localeCompare(b.locationId));
+}
+
+export type ComplaintPlace = { locationId: string; address: string; blockLot: string };
+export type ComplaintMatch =
+  | { type: 'link'; id: string }
+  | { type: 'ask'; reason: 'different_address' | 'block_lot' | 'address'; ids: string[] }
+  | { type: 'none' };
+
+/**
+ * Which location a complaint belongs to. Only the same Location ID at the same address links by itself.
+ * Anything less certain is a suggestion for staff to confirm.
+ */
+export function matchComplaint(complaint: ComplaintPlace, locations: readonly LocationSummary[]): ComplaintMatch {
+  const number = cleanLocationId(complaint.locationId);
+  const byNumber = number ? locations.find(location => cleanLocationId(location.locationId) === number) : undefined;
+  if (byNumber) {
+    return sameAddress(byNumber.address, complaint.address)
+      ? { type: 'link', id: byNumber.id }
+      : { type: 'ask', reason: 'different_address', ids: [byNumber.id] };
+  }
+  const properties = locations.filter(location => location.kind === 'Property');
+  const byBlockLot = properties.filter(location => sameBlockLot(location.blockLot, complaint.blockLot));
+  if (byBlockLot.length) return { type: 'ask', reason: 'block_lot', ids: byBlockLot.map(location => location.id) };
+  const byAddress = properties.filter(location => sameAddress(location.address, complaint.address));
+  if (byAddress.length) return { type: 'ask', reason: 'address', ids: byAddress.map(location => location.id) };
+  return { type: 'none' };
+}
+
+/** A new location for this pin is a street spot unless it has a street number and isn't a drain or manhole. */
+export function kindForPin(pin: { location: string; locationType: string; treatmentPoint: string }): LocationKind {
+  if (pin.treatmentPoint === 'Catch basin' || pin.treatmentPoint === 'Sewer manhole') return 'Street spot';
+  if (pin.locationType === 'Street / Sidewalk') return 'Street spot';
+  return /^\s*\d+[A-Z]?\s+\S/i.test(pin.location) || ['Business', 'Park', 'City Owned Property'].includes(pin.locationType) ? 'Property' : 'Street spot';
+}
+
+/** The nearby location a pin most likely means, or null when staff should choose. */
+export function likelyLocation(pin: Point & { location: string }, nearby: readonly NearbyLocation[], preferredId = ''): string | null {
+  return nearby.find(location => location.id === preferredId)?.id
+    ?? nearby.find(location => location.kind === 'Property' && sameAddress(location.address, pin.location))?.id
+    ?? null;
+}
+
+/** Choosing the Burrows sign fills in the treatment point, unless the technician already chose one. */
+export function pointAfterSigns(signs: readonly string[], current: string, previousSigns: readonly string[]): string {
+  if (!current && signs.includes('Burrows')) return 'Burrow';
+  if (current === 'Burrow' && previousSigns.includes('Burrows') && !signs.includes('Burrows')) return '';
+  return current;
+}
+
+/** One inspection is one group of pins sent together, at one location, on one day. */
+export const inspectionKey = (groupKey: string, locationRecordId: string, day: string) => `${groupKey}:${locationRecordId}:${day}`;
+
+/** Rows by inspection date, newest date first. Rows keep their time order inside a date. */
+export function groupByDate<T extends { date: string; time?: string }>(rows: readonly T[]): Array<{ date: string; rows: T[] }> {
+  const dates = new Map<string, T[]>();
+  for (const row of rows) dates.set(row.date, [...(dates.get(row.date) ?? []), row]);
+  return [...dates.entries()].map(([date, items]) => ({ date, rows: items })).sort((a, b) => b.date.localeCompare(a.date));
+}
+
+/** Pestec has the request and hasn't treated the location, said they couldn't, or had it closed. */
+export const isRequestOpen = (request: { sentToPestecAt: string; pestecStatus: string }) =>
+  Boolean(request.sentToPestecAt) && !['Treated', 'Could not treat', 'Closed'].includes(request.pestecStatus);
+
+export const MAX_BATCH_LOCATIONS = 10;
+export const MAX_BATCH_PHOTOS = 10;
+
+/** Why a location can't go in a batch yet, or ''. */
+export function batchProblem(location: Point & { address: string }, newSpots: readonly { treatmentPoint: string }[], hasUnsentRequest: boolean): string {
+  if (hasUnsentRequest) return 'A request for this location is saved but not sent. Send or delete that one first.';
+  if (!newSpots.length) return 'There is no new activity at this location.';
+  if (!newSpots.some(spot => needsTreatment(spot.treatmentPoint))) return 'Mark at least one burrow, catch basin or manhole for Pestec to treat.';
+  if (location.latitude === null || location.longitude === null) return 'This location has no pin. Add one on its page first.';
+  if (!location.address.trim()) return 'This location has no address. Add one on its page first.';
+  return '';
+}

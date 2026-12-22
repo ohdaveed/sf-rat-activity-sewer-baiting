@@ -55,7 +55,7 @@ export const PESTEC_IMPORT_FIELD_LABELS: Record<PestecImportFieldKey, string> = 
 export const PESTEC_VISIT_TYPES = ['Initial baiting', 'Pulse baiting', 'Inspection only', 'Other'] as const;
 export type PestecVisitType = (typeof PESTEC_VISIT_TYPES)[number];
 
-export const PESTEC_STRUCTURE_TYPES = ['Sewer manhole', 'Catch basin', 'Other'] as const;
+export const PESTEC_STRUCTURE_TYPES = ['Burrow', 'Catch basin', 'Sewer manhole', 'Other'] as const;
 export type PestecStructureType = (typeof PESTEC_STRUCTURE_TYPES)[number];
 
 export const PESTEC_TREATED_VALUES = ['Baited', 'Not baited'] as const;
@@ -431,6 +431,7 @@ export function normalizeStructureType(raw: string): PestecStructureType | null 
   const cleaned = cleanCellText(raw);
   if (!cleaned) return 'Sewer manhole';
   const low = cleaned.toLowerCase();
+  if (low.includes('burrow')) return 'Burrow';
   if (low.includes('manhole') || low === 'mh' || low === 'sewer') return 'Sewer manhole';
   if (low.includes('catch') || low.includes('basin') || low === 'cb') return 'Catch basin';
   if (low === 'other') return 'Other';

@@ -1,0 +1,80 @@
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { Button } from '@project/components/ui/button';
+import type { ReviewSpot } from '../lib/activity-groups';
+import { kindForPin, nearbyLocations, type LocationSummary } from '../lib/locations';
+import { assignActivityLocation, listLocationChoices } from '../lib/locations.functions';
+import { generateSubmissionKey } from '../lib/offline-queue';
+
+export type LocationOption = { value: string; title: string; detail: string };
+
+const feet = (value: number) => (value < 20 ? 'right here' : `${Math.round(value / 10) * 10} ft away`);
+export const nearbyOption = (location: LocationSummary & { feet: number }): LocationOption => ({
+  value: `id:${location.id}`,
+  title: location.address || 'No address',
+  detail: [location.locationId, location.kind, feet(location.feet)].filter(Boolean).join(' · '),
+});
+
+export const locationChoicesQuery = { queryKey: ['locations', 'choices'], queryFn: () => listLocationChoices(), staleTime: 60_000 };
+
+/** Pick which location something belongs to. */
+export function LocationRadios({ name, legend, options, value, onChange }: { name: string; legend: string; options: LocationOption[]; value: string; onChange: (value: string) => void }) {
+  return (
+    <fieldset className="min-w-0">
+      <legend className="mb-1.5 text-sm font-semibold">{legend}</legend>
+      <div className="divide-y rounded-lg border bg-background">
+        {options.map(option => (
+          <label key={option.value} className="flex min-h-12 cursor-pointer items-center gap-3 px-3 py-2 text-sm focus-within:ring-2 focus-within:ring-ring">
+            <input type="radio" name={name} value={option.value} checked={value === option.value} onChange={() => onChange(option.value)} className="h-5 w-5 shrink-0 accent-primary" />
+            <span className="min-w-0">
+              <span className="block break-words font-medium">{option.title}</span>
+              {option.detail && <span className="block text-xs text-muted-foreground">{option.detail}</span>}
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/** Files logged activity under a location, or moves it to another one. */
+export function AssignLocation({ spot, onDone }: { spot: ReviewSpot; onDone?: () => void }) {
+  const queryClient = useQueryClient();
+  const choices = useQuery(locationChoicesQuery);
+  const [value, setValue] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [newKey] = useState(generateSubmissionKey);
+  const nearby = nearbyLocations(spot, choices.data ?? []).filter(location => location.id !== spot.locationRecordId);
+  const kind = kindForPin({ location: spot.location, locationType: '', treatmentPoint: spot.treatmentPoint });
+  const options = [
+    ...nearby.slice(0, 8).map(nearbyOption),
+    { value: 'new', title: `New location: ${spot.location}`, detail: kind },
+  ];
+  const save = async () => {
+    setSaving(true);
+    try {
+      await assignActivityLocation({ data: {
+        activityIds: [spot.id],
+        ...(value === 'new'
+          ? { newLocation: { key: newKey, kind, address: spot.location, crossStreet: spot.crossStreet || undefined, zipCode: spot.zipCode || undefined, latitude: spot.latitude, longitude: spot.longitude } }
+          : { locationRecordId: value.slice(3) }),
+      } });
+      await Promise.all(['review', 'locations', 'activityMap', 'complaints'].map(name => queryClient.invalidateQueries({ queryKey: [name] })));
+      toast.success('Location saved.');
+      onDone?.();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not save the location.');
+    } finally {
+      setSaving(false);
+    }
+  };
+  if (choices.isError) return <p className="text-sm">Could not load the locations. <button type="button" className="min-h-11 text-link underline" onClick={() => void choices.refetch()}>Try again</button></p>;
+  if (choices.isPending) return <div className="h-24 animate-pulse rounded-lg bg-muted" aria-label="Loading locations" />;
+  return (
+    <div className="space-y-3">
+      <LocationRadios name={`assign-${spot.id}`} legend="Which location is this?" options={options} value={value} onChange={setValue} />
+      <Button type="button" className="h-11" disabled={!value || saving} onClick={() => void save()}>{saving ? 'Saving…' : 'Save location'}</Button>
+    </div>
+  );
+}

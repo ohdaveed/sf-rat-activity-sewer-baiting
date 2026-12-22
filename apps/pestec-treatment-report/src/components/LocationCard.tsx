@@ -4,7 +4,7 @@ import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
 import {
-  AMOUNTS_OPTIONAL, BAIT_EATEN, BAIT_UNITS, EVIDENCE, MISSING_HARDWARE, MOSQUITOES_SEEN, MOSQUITO_LEVELS,
+  AMOUNTS_OPTIONAL, BAIT_EATEN, isBurrow, BAIT_UNITS, EVIDENCE, MISSING_HARDWARE, MOSQUITOES_SEEN, MOSQUITO_LEVELS,
   MOSQUITO_LEVEL_HELP, OBSTRUCTION_TYPES, OTHER_PRODUCT, STANDING_WATER, STRUCTURE_TYPES, TREATED,
 } from '../lib/pestec-form';
 import type { FormLocation } from '../lib/form-state';
@@ -26,7 +26,8 @@ export function LocationCard({ index, value, onChange, onRemove, baitProducts, e
   const id = (field: string) => `loc-${value.key}-${field}`;
   const [locating, setLocating] = useState(false);
   const baited = value.treated === 'Baited';
-  const amountsOptional = value.baitEaten !== null && AMOUNTS_OPTIONAL.has(value.baitEaten);
+  const burrow = isBurrow(value.structureType);
+  const amountsOptional = burrow || value.baitEaten !== null && AMOUNTS_OPTIONAL.has(value.baitEaten);
   const mosquitoVisible = value.standingWater === 'Yes' || value.showMosquito;
   const mosquitoesFound = Boolean(value.mosquitoesSeen && value.mosquitoesSeen !== 'None');
 
@@ -43,23 +44,25 @@ export function LocationCard({ index, value, onChange, onRemove, baitProducts, e
   return (
     <section className="rounded-2xl border bg-card p-4 shadow-sm sm:p-6" aria-labelledby={id('title')}>
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h3 id={id('title')} className="text-base font-bold">Location {index + 1}</h3>
+        <h3 id={id('title')} className="text-base font-bold">{index + 1}. {value.structureType === 'Other' ? 'Other structure' : value.structureType}</h3>
         {onRemove && <Button type="button" variant="ghost" size="sm" className="h-10 text-muted-foreground" onClick={onRemove}><Trash2 className="mr-1.5 h-4 w-4" />Remove</Button>}
       </div>
 
       <div className="space-y-5">
-        <Field label="Structure" error={err('structureType')}>
-          <ChoiceChips name="Structure" columns={3} options={STRUCTURE_TYPES} value={value.structureType} onChange={structureType => onChange({ structureType })} />
+        <Field label="What did you treat or check?" error={err('structureType')}>
+          <ChoiceChips name="Structure" columns={2} options={STRUCTURE_TYPES} value={value.structureType} onChange={structureType => onChange(isBurrow(structureType)
+            ? { structureType, structureId: '', missingHardware: [], hardwareReplaced: false, standingWater: null, mosquitoesSeen: null, mosquitoLevel: null, showMosquito: false }
+            : { structureType })} />
         </Field>
         <Field label="Where is it?" htmlFor={id('location')} hint="Street address or intersection, for example 24th St & Folsom." error={err('location')}>
           <Input id={id('location')} className="h-11 text-base sm:text-sm" value={value.location} maxLength={300} onChange={event => onChange({ location: event.target.value })} />
         </Field>
-        <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
+        {!burrow && <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
           <Field label="Structure ID (optional)" htmlFor={id('structureId')} hint="SFPUC number on the lid, if you have it.">
             <Input id={id('structureId')} className="h-11 text-base sm:text-sm" value={value.structureId ?? ''} maxLength={100} onChange={event => onChange({ structureId: event.target.value })} />
           </Field>
-        </div>
-        <Field label="GPS (optional)" hint="Prefilled from DPH's pin. Tap the button while standing at the structure to use your phone's location." error={err('latitude')}>
+        </div>}
+        <Field label="GPS (optional)" hint="Prefilled from DPH's pin. Tap the button while standing there to use your phone's location." error={err('latitude')}>
           <div className="grid grid-cols-2 gap-2">
             <Input aria-label="Latitude" inputMode="decimal" className="h-11 text-base sm:text-sm" placeholder="Latitude" value={value.latitude} onChange={event => onChange({ latitude: event.target.value })} />
             <Input aria-label="Longitude" inputMode="decimal" className="h-11 text-base sm:text-sm" placeholder="Longitude" value={value.longitude} onChange={event => onChange({ longitude: event.target.value })} />
@@ -88,7 +91,7 @@ export function LocationCard({ index, value, onChange, onRemove, baitProducts, e
                 <Input id={id('baitProductOther')} className="h-11 text-base sm:text-sm" value={value.baitProductOther ?? ''} maxLength={120} onChange={event => onChange({ baitProductOther: event.target.value })} />
               </Field>
             )}
-            <Field label="How much bait was eaten?" error={err('baitEaten')}>
+            <Field label={burrow ? 'How much bait was eaten? (optional)' : 'How much bait was eaten?'} error={err('baitEaten')}>
               <ChoiceChips name="Bait eaten" options={BAIT_EATEN} value={value.baitEaten} onChange={baitEaten => onChange({ baitEaten })} />
             </Field>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -123,9 +126,9 @@ export function LocationCard({ index, value, onChange, onRemove, baitProducts, e
               </Field>
             </>
           )}
-          <Field label="Missing hardware" error={err('missingHardware')}>
+          {!burrow && <Field label="Missing hardware" error={err('missingHardware')}>
             <MultiChips name="Missing hardware" options={MISSING_HARDWARE} value={value.missingHardware ?? []} exclusive="None" onChange={missingHardware => onChange({ missingHardware })} />
-          </Field>
+          </Field>}
           {(value.missingHardware ?? []).some(item => item !== 'None') && (
             <Field label="Replaced on this visit?">
               <YesNo name="Hardware replaced" value={value.hardwareReplaced} onChange={hardwareReplaced => onChange({ hardwareReplaced })} />
@@ -133,7 +136,7 @@ export function LocationCard({ index, value, onChange, onRemove, baitProducts, e
           )}
         </div>
 
-        <div className="grid gap-5 rounded-xl border border-dashed p-3 sm:p-4">
+        {!burrow && <div className="grid gap-5 rounded-xl border border-dashed p-3 sm:p-4">
           <p className="flex items-center gap-2 text-sm font-bold"><Droplets className="h-4 w-4 text-primary" />Mosquito check</p>
           <Field label="Standing water?" error={err('standingWater')}>
             <ChoiceChips name="Standing water" columns={3} options={STANDING_WATER} value={value.standingWater} onChange={standingWater => onChange({ standingWater })} />
@@ -158,7 +161,7 @@ export function LocationCard({ index, value, onChange, onRemove, baitProducts, e
               </div>
             </Field>
           )}
-        </div>
+        </div>}
 
         <Field label="Notes (optional)" htmlFor={id('notes')} hint="Do not include residents' names or contact details." error={err('notes')}>
           <Textarea id={id('notes')} rows={2} className="text-base sm:text-sm" value={value.notes ?? ''} maxLength={2000} onChange={event => onChange({ notes: event.target.value })} />

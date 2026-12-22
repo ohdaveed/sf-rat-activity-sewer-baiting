@@ -524,6 +524,8 @@ function ReportsPage({
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:gap-3">
           <WhoToggle who={inspectorId ? 'all' : who} setWho={setWho} />
+          {/* The phone nav has no room for Locations. */}
+          <Button asChild variant="outline" className="h-11 sm:hidden"><Link to="/locations">Locations</Link></Button>
           <Button variant="outline" onClick={onImportCsv} className="h-11">
             <Upload className="mr-2 h-4 w-4" aria-hidden="true" />
             Import CSV

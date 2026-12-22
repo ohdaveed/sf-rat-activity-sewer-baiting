@@ -1,10 +1,6 @@
-import { encodeCatchBasinNotes, haversineFeet, normalizePestsWithCatchBasin, parseCatchBasinNotes } from './baiting-logic';
+import { encodeCatchBasinNotes, normalizePestsWithCatchBasin, parseCatchBasinNotes } from './baiting-logic';
 import type { BaitingPest } from './baiting.types';
 import { highestSignLevel, pickSignLevels, SIGN_LEVELS, type SignLevel, type SignLevelMap } from './sign-levels';
-
-/** Activity this close together counts as the same location. */
-export const SAME_LOCATION_FEET = 500;
-export const SAME_LOCATION_METERS = SAME_LOCATION_FEET * 0.3048;
 
 /** sent: went to Pestec. in_request: on a request that hasn't been sent. unsent: on no request. */
 export type ActivityState = 'unsent' | 'in_request' | 'sent';
@@ -39,18 +35,13 @@ export type ReviewSpot = {
   state: ActivityState;
   requestId: string;
   requestNumber: string;
+  /** '' until the activity is filed under a location. */
+  inspectionId: string;
+  locationRecordId: string;
+  /** Where Pestec should treat: '' means nobody has said yet. */
+  treatmentPoint: string;
+  noActivity: boolean;
 };
-
-export type ReviewGroup = {
-  key: string;
-  loggedAt: string;
-  technicianName: string;
-  complaintNumbers: string[];
-  spots: ReviewSpot[];
-  level: SignLevel | null;
-};
-
-type Pinned = { id: string; latitude: number | null; longitude: number | null };
 
 export function activityState(input: { sentRequests: number; openRequestId: string }): ActivityState {
   if (input.sentRequests > 0) return 'sent';
@@ -68,56 +59,6 @@ export function isRodentActivity(input: { noActivityObserved: boolean; groupKey:
 
 export function highestLevel(levels: readonly string[]): SignLevel | null {
   return [...SIGN_LEVELS].reverse().find(level => levels.includes(level)) ?? null;
-}
-
-/** Pins sent together become one group, newest group first. Older records without a group stand alone. */
-export function groupSpots(spots: readonly ReviewSpot[]): ReviewGroup[] {
-  const groups = new Map<string, ReviewSpot[]>();
-  for (const spot of spots) {
-    const key = spot.groupKey || spot.id;
-    groups.set(key, [...(groups.get(key) ?? []), spot]);
-  }
-  return [...groups.entries()]
-    .map(([key, items]) => ({
-      key,
-      loggedAt: items.reduce((latest, item) => (item.loggedAt > latest ? item.loggedAt : latest), ''),
-      technicianName: items[0]?.technicianName ?? '',
-      complaintNumbers: [...new Set(items.flatMap(item => item.complaintNumbers))],
-      spots: items,
-      level: highestLevel(items.map(item => item.activityLevel)),
-    }))
-    .sort((a, b) => b.loggedAt.localeCompare(a.loggedAt) || a.key.localeCompare(b.key));
-}
-
-export function withinSameLocation(a: Pinned, b: Pinned): boolean {
-  if (a.id === b.id) return true;
-  if (a.latitude === null || a.longitude === null || b.latitude === null || b.longitude === null) return false;
-  return haversineFeet(a.latitude, a.longitude, b.latitude, b.longitude) <= SAME_LOCATION_FEET;
-}
-
-export type LocationSplit = { anchorId: string; spotIds: string[]; nearbyIds: string[] };
-
-/**
- * Splits the ticked pins into one request per location. Each request is a 500-foot circle around one pin:
- * the pin with the most ticked pins near it goes first. Unticked pins inside a circle are offered as nearby.
- */
-export function splitByLocation(selectedIds: readonly string[], available: readonly Pinned[], anchorId?: string): LocationSplit[] {
-  const chosen = new Set(selectedIds);
-  let remaining = available.filter(spot => chosen.has(spot.id));
-  let others = available.filter(spot => !chosen.has(spot.id));
-  const splits: LocationSplit[] = [];
-  while (remaining.length) {
-    const forced = splits.length ? undefined : remaining.find(spot => spot.id === anchorId);
-    const near = (anchor: Pinned) => remaining.filter(spot => withinSameLocation(anchor, spot));
-    const anchor = forced ?? remaining.reduce((best, spot) => (near(spot).length > near(best).length ? spot : best));
-    const spots = near(anchor);
-    const nearby = others.filter(spot => withinSameLocation(anchor, spot));
-    splits.push({ anchorId: anchor.id, spotIds: spots.map(spot => spot.id), nearbyIds: nearby.map(spot => spot.id) });
-    const used = new Set([...spots, ...nearby].map(spot => spot.id));
-    remaining = remaining.filter(spot => !used.has(spot.id));
-    others = others.filter(spot => !used.has(spot.id));
-  }
-  return splits;
 }
 
 const joinText = (values: readonly string[]) => [...new Set(values.map(value => value.trim()).filter(Boolean))].join('\n');

@@ -1,34 +1,36 @@
 import { z } from 'zod';
 import { signedInFn } from 'zitejs/start';
 import { requireSupervisor } from './access.server';
-import { createRequestFromActivity, loadReviewSpots } from './activity-review.server';
+import { loadReviewBoard, sendBatch } from './activity-review.server';
+import { MAX_BATCH_LOCATIONS } from './locations';
 import { submissionKeySchema } from './offline-sync.server';
 import { SIGN_LEVELS } from './sign-levels';
 
-export const listActivityToReview = signedInFn({ method: 'GET', description: 'Lists rodent activity that has not been sent to Pestec (supervisors only)' })
+export const listActivityToReview = signedInFn({ method: 'GET', description: 'Lists locations with rodent activity that has not been sent to Pestec (supervisors only)' })
   .handler(async ({ context }) => {
     await requireSupervisor(context.user, 'review activity');
-    return loadReviewSpots();
+    return loadReviewBoard();
   });
 
-export const sendRequestFromActivity = signedInFn({ method: 'POST', description: 'Creates a baiting request from logged activity and emails Pestec (supervisors only)' })
+const count = z.number().int().min(0).max(999).nullable().optional();
+
+export const sendRequestBatch = signedInFn({ method: 'POST', description: 'Creates one baiting request per location and emails them to Pestec together (supervisors only)' })
   .validator(z.object({
     submissionKey: submissionKeySchema,
-    activityIds: z.array(z.string().min(1)).min(1, 'Include at least one logged activity.').max(100),
-    locationOfSewer: z.string().trim().min(1, 'Enter the sewer location.').max(500),
-    crossStreet: z.string().max(300).optional(),
-    zipCode: z.string().max(20).optional(),
-    latitude: z.number().finite(),
-    longitude: z.number().finite(),
-    activityLevel: z.enum(SIGN_LEVELS).nullable().optional(),
-    foodAndGarbageSources: z.string().max(5000).optional(),
-    harborageSitesObserved: z.string().max(5000).optional(),
-    additionalInformation: z.string().max(5000).optional(),
-    treeWellsWithActivity: z.number().int().min(0).max(999).nullable().optional(),
-    catchBasinsWithActivity: z.number().int().min(0).max(999).nullable().optional(),
-    photoUrls: z.array(z.string().url()).max(3, 'Choose up to 3 photos.'),
+    items: z.array(z.object({
+      locationRecordId: z.string().min(1),
+      includedIds: z.array(z.string().min(1)).max(1000),
+      confirmOpen: z.boolean(),
+      activityLevel: z.enum(SIGN_LEVELS).nullable().optional(),
+      foodAndGarbageSources: z.string().max(5000).optional(),
+      harborageSitesObserved: z.string().max(5000).optional(),
+      additionalInformation: z.string().max(5000).optional(),
+      treeWellsWithActivity: count,
+      catchBasinsWithActivity: count,
+      photoUrls: z.array(z.string().url()).max(3, 'Choose up to 3 photos per location.'),
+    })).min(1, 'Choose at least one location.').max(MAX_BATCH_LOCATIONS, `Send up to ${MAX_BATCH_LOCATIONS} locations at a time.`),
   }))
   .handler(async ({ data, context }) => {
     await requireSupervisor(context.user, 'send baiting requests');
-    return createRequestFromActivity(data, context.user);
+    return sendBatch(data, context.user);
   });

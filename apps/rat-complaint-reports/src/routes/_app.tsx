@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { createFileRoute, Link, Outlet, redirect, useRouterState } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { loginHref } from 'zitejs/start';
-import { Activity, BarChart3, ClipboardList, FilePlus2, FlaskConical, ListChecks, Map as MapIcon, PlusCircle, Send, Settings2 } from 'lucide-react';
+import { Activity, BarChart3, ClipboardList, FilePlus2, FlaskConical, ListChecks, Map as MapIcon, MapPin, PlusCircle, Send, Settings2 } from 'lucide-react';
 import { useDemoMode } from '../components/queue-pestec';
 import { OfflineStatusBanner, OfflineSyncProvider, PendingSyncHeaderButton } from '../components/PendingSyncDrawer';
 import { getMyAccess } from '../lib/reports.functions';
@@ -19,14 +19,15 @@ export const Route = createFileRoute('/_app')({
   component: AppLayout,
 });
 
-type NavTarget = '/' | '/map' | '/complaints/new' | '/baiting-requests' | '/log' | '/review' | '/pestec' | '/settings';
-type Section = 'complaints' | 'map' | 'new' | 'baiting' | 'log' | 'review' | 'pestec' | 'settings';
+type NavTarget = '/' | '/map' | '/complaints/new' | '/baiting-requests' | '/log' | '/review' | '/locations' | '/pestec' | '/settings';
+type Section = 'complaints' | 'map' | 'new' | 'baiting' | 'log' | 'review' | 'locations' | 'pestec' | 'settings';
 
 const DESKTOP_NAV_ITEMS: Array<{ to: NavTarget; section: Section; label: string; icon: ReactNode }> = [
   { to: '/', section: 'complaints', label: 'Complaints', icon: <ClipboardList className="h-4 w-4" aria-hidden="true" /> },
   { to: '/map', section: 'map', label: 'Map', icon: <MapIcon className="h-4 w-4" aria-hidden="true" /> },
   { to: '/log', section: 'log', label: 'Log activity', icon: <PlusCircle className="h-4 w-4" aria-hidden="true" /> },
   { to: '/review', section: 'review', label: 'Review', icon: <ListChecks className="h-4 w-4" aria-hidden="true" /> },
+  { to: '/locations', section: 'locations', label: 'Locations', icon: <MapPin className="h-4 w-4" aria-hidden="true" /> },
   { to: '/complaints/new', section: 'new', label: 'New complaint', icon: <FilePlus2 className="h-4 w-4" aria-hidden="true" /> },
   { to: '/baiting-requests', section: 'baiting', label: 'Requests', icon: <Send className="h-4 w-4" aria-hidden="true" /> },
   { to: '/pestec', section: 'pestec', label: 'Sewer Baiting Queue', icon: <BarChart3 className="h-4 w-4" aria-hidden="true" /> },
@@ -58,6 +59,8 @@ function AppLayout() {
           ? 'log'
           : pathname === '/review'
             ? 'review'
+          : pathname.startsWith('/locations')
+            ? 'locations'
           : pathname.startsWith('/baiting-requests')
             ? 'baiting'
             : pathname.startsWith('/settings')

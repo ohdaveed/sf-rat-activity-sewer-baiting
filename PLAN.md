@@ -53,3 +53,29 @@ Approved 2026-12-22. Supervisors only. Do not merge or publish without asking.
 - [x] Page with map, area size, counts and history list; links from the map
 - [x] Typecheck, tests and browser check with a stand-in map
 - [x] Pull request (#43)
+
+## Locations, inspections and batches (branch `feat/locations`, on top of #43)
+
+Design agreed and database changes approved by the user on 2026-12-22. Do not merge, publish or email anyone without asking.
+
+Design:
+- Location: one property (apartment building = one location) or one street spot. One Location ID per place: the PDF's ID when there is one, otherwise the app makes `L-1001`, `L-1002`... The letter keeps it clear of PDF numbers. Created only on save. Existing locations within 500 ft are offered first, nearest first.
+- Street spots link to nearby addresses (within 500 ft, ticked by staff). Their complaints show as related, not as the spot's own.
+- Complaints link by Location ID; if blank, suggest by block/lot, then address, and staff confirm. Same ID with a different address: ask, don't link.
+- Inspection: one per location per visit (date, time, technician, optional number from the separate inspections database). Each pin has signs with severity, GPS, notes, photos and a treatment point: burrow, catch basin, manhole or none. No complaint needed.
+- Batch: supervisor ticks locations with unsent activity, sends one email, `BATCH-2026-0001`. Each location keeps its own SBR number and report link, and needs at least one point to treat. Activity grouped by inspection date. Pestec never sees complaint or complainant details, staff notes or technician names. Can be re-sent with new activity; warn if the last request is still open.
+- Pestec reports once per Location ID, one line per burrow, catch basin or manhole.
+- Technicians create locations, correct addresses, link addresses. Supervisors merge, archive and send.
+- "Review activity" becomes a list of locations with unsent activity, replacing the 500 ft grouping.
+
+Tasks:
+- [x] Database: Locations, Inspections, Request Batches, plus links and fields; nothing removed
+- [x] Rules with tests: IDs, matching, grouping by inspection date, who can do what
+- [x] Server: locations, inspections, linking complaints, merge, archive
+- [x] Logging: choose or create a location, treatment point per pin, inspection saved on send
+- [x] Locations list and location page
+- [x] Review and send a batch; email
+- [x] Pestec form: report per Location ID, burrow as a type
+- [x] Link the two live complaints (`123951` and `L-1002`)
+- [x] Typecheck, tests, browser check, docs
+- [x] Pull request (base `feat/area-history`; not merged, not copied to Zite, not published)

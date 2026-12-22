@@ -101,12 +101,17 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
           MIN(c."complaintId") AS "complaintId",
           COUNT(DISTINCT r.id) FILTER (WHERE r."sentToPestecAt" IS NOT NULL) AS "sentRequests",
           MIN(r.id::text) AS "requestId",
-          MIN(r."requestNumber") AS "requestNumber"
+          MIN(r."requestNumber") AS "requestNumber",
+          MIN(l.id::text) AS "locationRecordId",
+          MIN(l."locationId") AS "locationId"
         FROM "ActivityAreas" a
         LEFT JOIN "ActivityAreasComplaints" ac ON ac."activityAreasId" = a.id
         LEFT JOIN "Complaints" c ON c.id = ac."complaintsId"
         LEFT JOIN "ActivityAreasSewerBaitingRequests" ar ON ar."activityAreasId" = a.id
         LEFT JOIN "SewerBaitingRequests" r ON r.id = ar."sewerBaitingRequestsId"
+        LEFT JOIN "ActivityAreasInspections" ai ON ai."activityAreasId" = a.id
+        LEFT JOIN "InspectionsLocations" il ON il."inspectionsId" = ai."inspectionsId"
+        LEFT JOIN "Locations" l ON l.id = il."locationsId"
         WHERE ${inBox('a.latitude', 'a.longitude')}
         GROUP BY a.id
         HAVING NOT COALESCE(BOOL_OR(COALESCE(c."archived", false)), false)
@@ -238,6 +243,8 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
       state: activityState({ sentRequests: Number(raw.sentRequests ?? 0), openRequestId: text(raw.requestId) }),
       requestId: text(raw.requestId),
       requestNumber: text(raw.requestNumber),
+      locationRecordId: text(raw.locationRecordId),
+      locationId: text(raw.locationId),
       noActivityObserved: !isRodentActivity({
         noActivityObserved: Boolean(raw.noActivityObserved),
         groupKey: text(raw.groupKey),

@@ -79,15 +79,34 @@ const SF_TIME = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angele
 /** What was logged at each pin on the request. Staff notes, photos, technician names and complaints stay out. */
 export async function listRequestSpots(request: SewerBaitingRequestsRecordType) {
   const areas = await Promise.all([request.activityArea ?? []].flat().map(id => zite.activityAreas.findOne({ id })));
+  // Activity already sent on an earlier request is listed as history.
+  const others = [...new Set(areas.flatMap(area => [area?.sewerBaitingRequests ?? []].flat()))].filter(id => id !== request.id);
+  const sent = others.length
+    ? (await zite.sewerBaitingRequests.findAll({ filters: { id: { in: others } }, fields: ['sentToPestecAt'], limit: 500 })).records
+    : [];
+  const madeAt = Date.parse(String(request.createdAt ?? '')) || Date.now();
+  const earlier = new Set(sent.filter(record => record.sentToPestecAt && Date.parse(String(record.sentToPestecAt)) < madeAt).map(record => record.id));
   return areas.flatMap(area => (area ? [{
     date: area.dateObserved ? String(area.dateObserved).slice(0, 10) : '',
     time: area.loggedAt ? SF_TIME.format(new Date(area.loggedAt)) : '',
     activity: [...(area.pestsObserved ?? []), ...signLabels(area.signsObserved ?? [], area.signLevels)].join(', ') || 'Rodent activity',
     severity: area.activityLevel ?? '',
+    treat: area.treatmentPoint ?? '',
+    sentBefore: [area.sewerBaitingRequests ?? []].flat().some(id => earlier.has(id)),
     latitude: area.latitude ?? null,
     longitude: area.longitude ?? null,
     address: [area.location, area.crossStreet ? `near ${area.crossStreet}` : '', area.zipCode].filter(Boolean).join(', '),
-  }] : []));
+  }] : [])).sort((a, b) => b.date.localeCompare(a.date));
+}
+
+/** The Location ID and the addresses linked to a street spot. Pestec gets no other location details. */
+export async function loadRequestLocation(request: SewerBaitingRequestsRecordType) {
+  const id = [request.locationRecord ?? []].flat()[0];
+  const location = id ? await zite.locations.findOne({ id }) : undefined;
+  if (!location) return { locationId: '', nearbyAddresses: [] };
+  const linked = await Promise.all([location.nearbyLocations ?? []].flat().map(nearby => zite.locations.findOne({ id: nearby, fields: ['address'] })));
+  const addresses = [...linked.map(item => item?.address?.trim() ?? ''), ...(location.otherNearbyAddresses ?? '').split('\n').map(line => line.trim())];
+  return { locationId: location.locationId ?? '', nearbyAddresses: [...new Set(addresses.filter(Boolean))] };
 }
 
 export async function listBaitProducts() {

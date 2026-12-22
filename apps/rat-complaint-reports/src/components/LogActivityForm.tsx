@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ChevronDown, Crosshair, Loader2, Paperclip, Send, Trash2, WifiOff, X } from 'lucide-react';
 import { useUpload } from 'zitejs/upload';
 import { toast } from 'sonner';
@@ -22,14 +22,17 @@ import { DRAFT_PESTS, DRAFT_SIGNS, newPin, pinPayload, pinProblem, pinTitle, rea
 import { captureDeviceGps } from '../lib/device-gps';
 import { lookupCrossStreet } from '../lib/location.functions';
 import { activityLevelBadgeClass } from '../lib/map-pins';
+import { pointAfterSigns, TREATMENT_POINTS, type TreatmentPoint } from '../lib/locations';
+import { newPlace, placePayload, placePins, type PinPlace } from '../lib/pin-place';
 import { createQueuedPhotoFile, generateSubmissionKey, isOfflineOrNetworkError, type OfflineActivityAreaPayload, type QueuedPhotoFile } from '../lib/offline-queue';
 import { addActivityArea } from '../lib/reports.functions';
 import type { ComplaintSummary } from '../lib/reports.types';
 import { highestSignLevel, signLabels } from '../lib/sign-levels';
+import { locationChoicesQuery, LocationRadios, nearbyOption } from './LocationChoice';
 import { LocationPicker, type PickedPoint } from './LocationPicker';
 import { useOfflineSync } from './PendingSyncDrawer';
 import { SignLevelList } from './SignLevelList';
-import { Field, MultiChips, ToggleRow, fieldInputClass, fieldTextareaClass } from './field-controls';
+import { ChoiceChips, Field, MultiChips, ToggleRow, fieldInputClass, fieldTextareaClass } from './field-controls';
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const MAX_PHOTOS = 10;
@@ -58,6 +61,9 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
   const noActivityKey = useRef(generateSubmissionKey());
   const key = draftKey(complaint?.id);
   const { pins } = draft;
+  const choices = useQuery(locationChoicesQuery);
+  const placed = placePins(pins, choices.data, complaint?.locationRecordId, draft.places);
+  const problemWith = (pin: DraftPin) => pinProblem(pin) || (placed.get(pin.id)?.choice ? '' : 'Choose a location for this pin.');
 
   // Pins stay on this phone until they're sent, so a closed tab doesn't lose the session.
   useEffect(() => {
@@ -162,23 +168,31 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
     }
   };
 
-  const refresh = () => Promise.all(['complaints', 'activityMap', 'review'].map(name => queryClient.invalidateQueries({ queryKey: [name] })));
+  const refresh = () => Promise.all(['complaints', 'activityMap', 'review', 'locations'].map(name => queryClient.invalidateQueries({ queryKey: [name] })));
 
   const send = async () => {
-    const problem = pins.find(pin => pinProblem(pin));
+    const problem = pins.find(pin => problemWith(pin));
     if (problem) {
       setShowProblems(true);
       setOpenPin(problem.id);
-      toast.error(`Pin ${pins.indexOf(problem) + 1}: ${pinProblem(problem)}`);
+      toast.error(`Pin ${pins.indexOf(problem) + 1}: ${problemWith(problem)}`);
       requestAnimationFrame(() => listRef.current?.querySelector(`[data-pin="${problem.id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
       return;
     }
     setSending(true);
+    // Settle every pin's location now. Pins leave the draft as they save, and the rest may share a new location with them.
+    const locations = new Map(pins.map(pin => [pin.id, placePayload(placed.get(pin.id)?.choice ?? '', pins, draft.places)]));
+    const made = [...locations.values()].flatMap(({ newLocation }) => (newLocation ? [[newLocation.key, newLocation] as const] : []));
+    setDraft(current => ({
+      ...current,
+      pins: current.pins.map(pin => ({ ...pin, place: placed.get(pin.id)?.choice ?? pin.place })),
+      places: { ...current.places, ...Object.fromEntries(made) },
+    }));
     let queued = 0;
     let saved = 0;
     try {
       for (const pin of pins) {
-        const waited = await saveOrQueue(pin.id, pinPayload(pin, draft.groupKey, complaint?.id), files[pin.id] ?? []);
+        const waited = await saveOrQueue(pin.id, pinPayload(pin, draft.groupKey, complaint?.id, locations.get(pin.id)), files[pin.id] ?? []);
         if (waited) queued += 1;
         else saved += 1;
         // Saved pins leave the draft right away, so a failure later on never sends them twice.
@@ -264,7 +278,10 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
                   pin={pin}
                   number={index + 1}
                   open={openPin === pin.id}
-                  problem={showProblems ? pinProblem(pin) : ''}
+                  problem={showProblems ? problemWith(pin) : ''}
+                  place={placed.get(pin.id)}
+                  pins={pins}
+                  places={draft.places}
                   waitingPhotos={files[pin.id] ?? []}
                   onToggle={() => setOpenPin(openPin === pin.id ? '' : pin.id)}
                   onChange={next => change(pin.id, next)}
@@ -311,11 +328,14 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
   );
 }
 
-function PinCard({ pin, number, open, problem, waitingPhotos, onToggle, onChange, onRemove, onPhotos, onRemoveWaitingPhoto }: {
+function PinCard({ pin, number, open, problem, place, pins, places, waitingPhotos, onToggle, onChange, onRemove, onPhotos, onRemoveWaitingPhoto }: {
   pin: DraftPin;
   number: number;
   open: boolean;
   problem: string;
+  place: PinPlace | undefined;
+  pins: DraftPin[];
+  places: ActivityDraft['places'];
   waitingPhotos: QueuedPhotoFile[];
   onToggle: () => void;
   onChange: (next: Partial<DraftPin>) => void;
@@ -347,8 +367,12 @@ function PinCard({ pin, number, open, problem, waitingPhotos, onToggle, onChange
       {open && (
         <div id={id('pin')} className="space-y-4 border-t p-4">
           <Field label="Signs seen (optional)">
-            <SignLevelList options={DRAFT_SIGNS} signs={pin.signs} levels={pin.signLevels} onChange={(signs, signLevels) => onChange({ signs, signLevels })} showMissing={Boolean(problem)} />
+            <SignLevelList options={DRAFT_SIGNS} signs={pin.signs} levels={pin.signLevels} onChange={(signs, signLevels) => onChange({ signs, signLevels, treatmentPoint: pointAfterSigns(signs, pin.treatmentPoint, pin.signs) as TreatmentPoint | '' })} showMissing={Boolean(problem)} />
           </Field>
+          <Field label="What should Pestec treat here?">
+            <ChoiceChips name="What should Pestec treat here?" options={TREATMENT_POINTS} labels={{ None: 'Nothing' }} value={pin.treatmentPoint || null} onChange={treatmentPoint => onChange({ treatmentPoint })} />
+          </Field>
+          {place && <LocationRadios name={id('place')} legend="Location" options={locationOptions(pin, place, pins, places)} value={place.choice} onChange={next => onChange({ place: next })} />}
           <Field label="Photos (optional)" htmlFor={id('photos')}>
             <label className="flex min-h-11 w-fit cursor-pointer items-center gap-2 rounded-md border bg-background px-4 text-sm font-medium focus-within:ring-2 focus-within:ring-ring hover:bg-muted">
               <Paperclip className="h-4 w-4" aria-hidden="true" />Add photos
@@ -385,6 +409,20 @@ function PinCard({ pin, number, open, problem, waitingPhotos, onToggle, onChange
       )}
     </>
   );
+}
+
+/** Existing locations nearby first, nearest first, then new ones, then leaving it to a supervisor. */
+function locationOptions(pin: DraftPin, { nearby, shared, choice }: PinPlace, pins: readonly DraftPin[], places: ActivityDraft['places']) {
+  const own = newPlace(pin.id, pins, places);
+  const near = nearby.slice(0, 6);
+  const picked = nearby.find(location => choice === `id:${location.id}`);
+  if (picked && !near.includes(picked)) near.push(picked);
+  return [
+    ...near.map(nearbyOption),
+    ...shared.map(place => ({ value: `new:${place.key}`, title: place.address, detail: `New ${place.kind.toLowerCase()}, same as another pin` })),
+    ...(own ? [{ value: `new:${pin.id}`, title: `New location: ${own.address}`, detail: own.kind }] : []),
+    { value: 'later', title: 'Decide later', detail: 'A supervisor picks the location.' },
+  ];
 }
 
 function PhotoRow({ name, onRemove }: { name: string; onRemove: () => void }) {

@@ -555,21 +555,17 @@
           }
         },
         {
-          "id": "fatisqAU3tp",
-          "sdkName": "signLevels",
+          "id": "fmwyHeVp3Zm",
+          "sdkName": "locationRecord",
           "definition": {
-            "name": "Sign Levels",
-            "type": "long_text",
-            "template": {}
-          }
-        },
-        {
-          "id": "fhSahpjaNgt",
-          "sdkName": "signLevels",
-          "definition": {
-            "name": "Sign Levels",
-            "type": "long_text",
-            "template": {}
+            "name": "Location Record",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tgtqnkzvzmB",
+              "isInverse": false,
+              "allowMultiple": false,
+              "inverseFieldId": "fcxmun6hGxR"
+            }
           }
         }
       ]
@@ -945,6 +941,15 @@
           }
         },
         {
+          "id": "fatisqAU3tp",
+          "sdkName": "signLevels",
+          "definition": {
+            "name": "Sign Levels",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
           "id": "f4hmtAShx6F",
           "sdkName": "groupKey",
           "definition": {
@@ -1058,6 +1063,53 @@
             "name": "No Activity Observed",
             "type": "checkbox",
             "template": {}
+          }
+        },
+        {
+          "id": "fd92kTqsH5U",
+          "sdkName": "treatmentPoint",
+          "definition": {
+            "name": "Treatment Point",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "9VKo",
+                  "label": "Burrow",
+                  "color": "green"
+                },
+                {
+                  "value": "b7qn",
+                  "label": "Catch basin",
+                  "color": "orange"
+                },
+                {
+                  "value": "hqCn",
+                  "label": "Sewer manhole",
+                  "color": "purple"
+                },
+                {
+                  "value": "3ZVU",
+                  "label": "None",
+                  "color": "gray"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f1wzyDcLe1B",
+          "sdkName": "inspection",
+          "definition": {
+            "name": "Inspection",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tqfRGTbpYn1",
+              "isInverse": false,
+              "allowMultiple": false,
+              "inverseFieldId": "fozSgvqVGdj"
+            }
           }
         }
       ]
@@ -1623,6 +1675,43 @@
               "displayTimeZone": false
             }
           }
+        },
+        {
+          "id": "fhSahpjaNgt",
+          "sdkName": "signLevels",
+          "definition": {
+            "name": "Sign Levels",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f8Q5fCMfURW",
+          "sdkName": "locationRecord",
+          "definition": {
+            "name": "Location Record",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tgtqnkzvzmB",
+              "isInverse": false,
+              "allowMultiple": false,
+              "inverseFieldId": "fjK3NPLCYaB"
+            }
+          }
+        },
+        {
+          "id": "fcrziYrppZY",
+          "sdkName": "requestBatch",
+          "definition": {
+            "name": "Request Batch",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tc6fw4re7P2",
+              "isInverse": false,
+              "allowMultiple": false,
+              "inverseFieldId": "fw5mJrHSwbE"
+            }
+          }
         }
       ]
     },
@@ -2152,6 +2241,11 @@
                   "value": "wEct",
                   "label": "Other",
                   "color": "blue"
+                },
+                {
+                  "value": "5AK5",
+                  "label": "Burrow",
+                  "color": "green"
                 }
               ],
               "disableColors": false
@@ -2620,6 +2714,377 @@
             "name": "Row Key",
             "type": "single_line_text",
             "template": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "tgtqnkzvzmB",
+      "sdkName": "locations",
+      "name": "Locations",
+      "primaryFieldId": "f6ni9aAHUkm",
+      "fields": [
+        {
+          "id": "f6ni9aAHUkm",
+          "sdkName": "locationId",
+          "definition": {
+            "name": "Location ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fpPc4tt7gkF",
+          "sdkName": "kind",
+          "definition": {
+            "name": "Kind",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "np58",
+                  "label": "Property",
+                  "color": "blue"
+                },
+                {
+                  "value": "vFgc",
+                  "label": "Street spot",
+                  "color": "orange"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f24V5QFLCQn",
+          "sdkName": "address",
+          "definition": {
+            "name": "Address",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fwhKVBYvR54",
+          "sdkName": "crossStreet",
+          "definition": {
+            "name": "Cross Street",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fqKeWkstpt9",
+          "sdkName": "zipCode",
+          "definition": {
+            "name": "Zip Code",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fm1fTxBnzdy",
+          "sdkName": "blockLot",
+          "definition": {
+            "name": "Block Lot",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fj1m8w4Bh6m",
+          "sdkName": "latitude",
+          "definition": {
+            "name": "Latitude",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 6
+            }
+          }
+        },
+        {
+          "id": "fnykD8ZQ5cZ",
+          "sdkName": "longitude",
+          "definition": {
+            "name": "Longitude",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 6
+            }
+          }
+        },
+        {
+          "id": "fh9RvV3Pnya",
+          "sdkName": "otherNearbyAddresses",
+          "definition": {
+            "name": "Other Nearby Addresses",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fuFzXwUbSdq",
+          "sdkName": "archived",
+          "definition": {
+            "name": "Archived",
+            "type": "checkbox",
+            "template": {}
+          }
+        },
+        {
+          "id": "fdhr92hBanr",
+          "sdkName": "mergedIntoId",
+          "definition": {
+            "name": "Merged Into ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fdwe4kkue7t",
+          "sdkName": "addedBy",
+          "definition": {
+            "name": "Added By",
+            "type": "user",
+            "template": {
+              "internalOnly": false,
+              "allowMultiple": false,
+              "deleteRowWhenUserDeleted": false
+            }
+          }
+        },
+        {
+          "id": "fdQHJ5caJsp",
+          "sdkName": "submissionKey",
+          "definition": {
+            "name": "Submission Key",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f3TCsitMSMF",
+          "sdkName": "inspections",
+          "definition": {
+            "name": "Inspections",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tqfRGTbpYn1",
+              "isInverse": true,
+              "allowMultiple": false,
+              "inverseFieldId": "f712mNsCrL9"
+            }
+          }
+        },
+        {
+          "id": "fcxmun6hGxR",
+          "sdkName": "complaints",
+          "definition": {
+            "name": "Complaints",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tvqzgJzjNe9",
+              "isInverse": true,
+              "allowMultiple": false,
+              "inverseFieldId": "fmwyHeVp3Zm"
+            }
+          }
+        },
+        {
+          "id": "fjK3NPLCYaB",
+          "sdkName": "sewerBaitingRequests",
+          "definition": {
+            "name": "Sewer Baiting Requests",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tcz4hTU7fxx",
+              "isInverse": true,
+              "allowMultiple": false,
+              "inverseFieldId": "f8Q5fCMfURW"
+            }
+          }
+        },
+        {
+          "id": "fv75N9JptyB",
+          "sdkName": "nearbyLocations",
+          "definition": {
+            "name": "Nearby Locations",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tgtqnkzvzmB",
+              "allowMultiple": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tc6fw4re7P2",
+      "sdkName": "requestBatches",
+      "name": "Request Batches",
+      "primaryFieldId": "fjfSTGTVLxo",
+      "fields": [
+        {
+          "id": "fjfSTGTVLxo",
+          "sdkName": "batchNumber",
+          "definition": {
+            "name": "Batch Number",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fuw4Vnr2MtC",
+          "sdkName": "sentBy",
+          "definition": {
+            "name": "Sent By",
+            "type": "user",
+            "template": {
+              "internalOnly": false,
+              "allowMultiple": false,
+              "deleteRowWhenUserDeleted": false
+            }
+          }
+        },
+        {
+          "id": "f9rNJ2Ei2TD",
+          "sdkName": "sentAt",
+          "definition": {
+            "name": "Sent At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fd5VnseoUjq",
+          "sdkName": "submissionKey",
+          "definition": {
+            "name": "Submission Key",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fw5mJrHSwbE",
+          "sdkName": "sewerBaitingRequests",
+          "definition": {
+            "name": "Sewer Baiting Requests",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tcz4hTU7fxx",
+              "isInverse": true,
+              "allowMultiple": false,
+              "inverseFieldId": "fcrziYrppZY"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tqfRGTbpYn1",
+      "sdkName": "inspections",
+      "name": "Inspections",
+      "primaryFieldId": "ftqJBRShRHJ",
+      "fields": [
+        {
+          "id": "ftqJBRShRHJ",
+          "sdkName": "inspectionLabel",
+          "definition": {
+            "name": "Inspection Label",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f712mNsCrL9",
+          "sdkName": "locationRecord",
+          "definition": {
+            "name": "Location Record",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tgtqnkzvzmB",
+              "isInverse": false,
+              "allowMultiple": false,
+              "inverseFieldId": "f3TCsitMSMF"
+            }
+          }
+        },
+        {
+          "id": "fdTzkp6w7hf",
+          "sdkName": "inspectedAt",
+          "definition": {
+            "name": "Inspected At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "f2EWN7C7P7m",
+          "sdkName": "dateObserved",
+          "definition": {
+            "name": "Date Observed",
+            "type": "date",
+            "template": {
+              "dateFormat": "local"
+            }
+          }
+        },
+        {
+          "id": "fbbUz6gucMu",
+          "sdkName": "technician",
+          "definition": {
+            "name": "Technician",
+            "type": "user",
+            "template": {
+              "internalOnly": false,
+              "allowMultiple": false,
+              "deleteRowWhenUserDeleted": false
+            }
+          }
+        },
+        {
+          "id": "ffMBV7p95vz",
+          "sdkName": "externalInspectionNumber",
+          "definition": {
+            "name": "External Inspection Number",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fkP9AGRtes3",
+          "sdkName": "submissionKey",
+          "definition": {
+            "name": "Submission Key",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fozSgvqVGdj",
+          "sdkName": "activityAreas",
+          "definition": {
+            "name": "Activity Areas",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tetqqdUw4zc",
+              "isInverse": true,
+              "allowMultiple": false,
+              "inverseFieldId": "f1wzyDcLe1B"
+            }
           }
         }
       ]

@@ -11,7 +11,9 @@ export const MAX_PHOTOS_PER_VISIT = 10;
 export const MAX_TEXT = 2000;
 
 export const VISIT_TYPES = ['Initial baiting', 'Pulse baiting', 'Inspection only', 'Other'] as const;
-export const STRUCTURE_TYPES = ['Sewer manhole', 'Catch basin', 'Other'] as const;
+export const STRUCTURE_TYPES = ['Burrow', 'Catch basin', 'Sewer manhole', 'Other'] as const;
+/** A burrow has no lid, hardware or standing water, so those questions are skipped. */
+export const isBurrow = (structureType: string) => structureType === 'Burrow';
 export const TREATED = ['Baited', 'Not baited'] as const;
 export const BAIT_UNITS = ['Blocks', 'oz', 'lb'] as const;
 export const BAIT_EATEN = [
@@ -77,8 +79,8 @@ export const locationSchema = z.object({
   if (row.treated === 'Baited') {
     if (!row.baitProduct) issue('baitProduct', 'Pick the bait product.');
     if (row.baitProduct === OTHER_PRODUCT && !row.baitProductOther) issue('baitProductOther', 'Type the product name.');
-    if (!row.baitEaten) issue('baitEaten', 'Pick how much bait was eaten.');
-    const amountsOptional = row.baitEaten !== null && AMOUNTS_OPTIONAL.has(row.baitEaten);
+    if (!row.baitEaten && !isBurrow(row.structureType)) issue('baitEaten', 'Pick how much bait was eaten.');
+    const amountsOptional = isBurrow(row.structureType) || row.baitEaten !== null && AMOUNTS_OPTIONAL.has(row.baitEaten);
     if (!amountsOptional) {
       if (row.baitPlaced === null) issue('baitPlaced', 'Enter the bait placed.');
       if (row.baitConsumed === null) issue('baitConsumed', 'Enter the bait consumed.');
@@ -89,7 +91,7 @@ export const locationSchema = z.object({
       issue('baitConsumed', 'Consumed cannot be more than placed.');
     }
   }
-  if (!row.standingWater) issue('standingWater', 'Answer the standing water question.');
+  if (!row.standingWater && !isBurrow(row.structureType)) issue('standingWater', 'Answer the standing water question.');
   if (row.obstructed && row.obstructionTypes.length === 0) issue('obstructionTypes', 'Pick at least one obstruction.');
   if (row.obstructed && row.obstructionTypes.includes('Other') && !row.obstructionNotes) issue('obstructionNotes', 'Describe the obstruction.');
   if (row.missingHardware.includes('None') && row.missingHardware.length > 1) issue('missingHardware', '“None” cannot go with Wire or PVC.');
@@ -108,7 +110,7 @@ export const visitSchema = z.object({
 
 export const submissionSchema = z.object({
   visit: visitSchema,
-  locations: z.array(locationSchema).min(1, 'Add at least one manhole or catch basin.').max(MAX_LOCATIONS),
+  locations: z.array(locationSchema).min(1, 'Add at least one burrow, catch basin or manhole.').max(MAX_LOCATIONS),
 }).superRefine((value, ctx) => {
   const photoCount = value.visit.photos.length + value.locations.reduce((sum, row) => sum + row.photos.length, 0);
   if (photoCount > MAX_PHOTOS_PER_VISIT) {
@@ -166,3 +168,28 @@ export const addDays = (day: string, days: number) => {
   date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
 };
+
+/** One card per place DPH asked to have treated. Activity from earlier requests is history, so it gets no card. */
+export function structuresToTreat(spots: ReadonlyArray<{ treat: string; sentBefore: boolean; address: string; latitude: number | null; longitude: number | null }>) {
+  return spots
+    .filter(spot => !spot.sentBefore)
+    .flatMap(spot => {
+      const structureType = STRUCTURE_TYPES.find(type => type === spot.treat);
+      return structureType ? [{ structureType, location: spot.address.slice(0, 300), latitude: spot.latitude, longitude: spot.longitude }] : [];
+    })
+    .slice(0, MAX_LOCATIONS);
+}
+
+export type StructureToTreat = ReturnType<typeof structuresToTreat>[number];
+export const structureKey = (item: StructureToTreat) => [item.structureType, item.location, item.latitude, item.longitude].join('|');
+
+/** What DPH asked for since this phone's draft was saved. Repeats count, so a second burrow at one address isn't missed. */
+export function structuresAddedSince(seen: readonly string[], structures: readonly StructureToTreat[]) {
+  const left = [...seen];
+  return structures.filter(item => {
+    const at = left.indexOf(structureKey(item));
+    if (at < 0) return true;
+    left.splice(at, 1);
+    return false;
+  });
+}

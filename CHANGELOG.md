@@ -1,6 +1,12 @@
 # Changelog
 
 ## 2026-12-22
+- Locations (both apps)
+  - Every property or street spot is a location with one Location ID: the one on the PDF, or a new one like L-1002. Its page lists all its complaints, inspections, activity and baiting requests. Street spots can be linked to nearby addresses.
+  - Logging activity asks which location the pin belongs to (nearest first, within 500 feet) and what Pestec should treat there: burrow, catch basin, sewer manhole or nothing. Each visit to a location is saved as one inspection.
+  - Review lists locations with new activity. Tick several and send them as one batch (BATCH-2026-0001): one email, with a request number and report link for each location, and activity grouped by inspection date. This replaces grouping by 500 feet.
+  - Pestec no longer receives the complaint ID or 311 number.
+  - The Pestec form starts with one card for each burrow, catch basin or manhole to treat. Sewer questions are skipped for burrows.
 - Rat Complaint Reports
   - "Log activity" replaces Record inspection, Add area and New baiting request. Drop a pin or use your location; everything else is optional. Pins from one session go to the supervisor together, and it works with no signal.
   - Only supervisors create and send baiting requests, from the new Review page, a map pin or a complaint ("Add to queue"). Activity within 500 feet goes on one request.

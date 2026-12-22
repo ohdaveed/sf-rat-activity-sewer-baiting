@@ -1,3 +1,5 @@
+import type { TreatmentPoint } from './locations';
+import type { NewPlace } from './pin-place';
 export type OfflineEntryKind = 'complaint_note' | 'activity_area' | 'baiting_request';
 export type OfflineQueueStatus = 'queued' | 'syncing' | 'failed';
 
@@ -50,6 +52,10 @@ export type OfflineActivityAreaPayload = {
   activityLevel?: ActivityLevelOption | null;
   details?: string;
   photos: UploadedPhotoRef[];
+  treatmentPoint?: TreatmentPoint;
+  /** An existing location, or one to make when this syncs. Neither means a supervisor files it. */
+  locationRecordId?: string;
+  newLocation?: NewPlace;
 };
 
 export type OfflineBaitingRequestPayload = {

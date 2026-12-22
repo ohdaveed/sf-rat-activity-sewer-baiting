@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { activityState, groupSpots, isRodentActivity, mergeSpots, splitByLocation, type ReviewSpot } from './activity-groups';
+import { activityState, isRodentActivity, mergeSpots, type ReviewSpot } from './activity-groups';
 import { MOSQUITO_LARVAE_CATCH_BASIN_TAG } from './baiting-logic';
 
 const FOOT = 1 / 364_567; // degrees of latitude per foot, close enough at this scale
@@ -8,7 +8,7 @@ const spot = (id: string, feetNorth: number, extra: Partial<ReviewSpot> = {}): R
   id, groupKey: 'g1', loggedAt: '2026-12-22T18:00:00.000Z', dateObserved: '2026-12-22', location: `${id} St`, crossStreet: '', zipCode: '94110',
   latitude: 37.76 + feetNorth * FOOT, longitude: -122.42, signs: [], signLevels: {}, activityLevel: '', pests: [], otherActivity: '',
   foodAndGarbageSources: '', harborageSitesObserved: '', treeWellsWithActivity: null, catchBasinsWithActivity: null, details: '', photos: [],
-  technicianName: 'Tech', complaintIds: [], complaintNumbers: [], state: 'unsent', requestId: '', requestNumber: '', ...extra,
+  technicianName: 'Tech', complaintIds: [], complaintNumbers: [], state: 'unsent', requestId: '', requestNumber: '', inspectionId: '', locationRecordId: '', treatmentPoint: '', noActivity: false, ...extra,
 });
 
 describe('activityState', () => {
@@ -27,46 +27,6 @@ describe('isRodentActivity', () => {
   it('needs a sign or pest on records saved before groups existed', () => {
     assert.equal(isRodentActivity({ noActivityObserved: false, groupKey: '', signs: [], pests: [] }), false);
     assert.equal(isRodentActivity({ noActivityObserved: false, groupKey: '', signs: ['Burrows'], pests: [] }), true);
-  });
-});
-
-describe('groupSpots', () => {
-  it('groups pins sent together, newest first, with the highest level', () => {
-    const groups = groupSpots([
-      spot('a', 0, { groupKey: 'old', loggedAt: '2026-12-20T18:00:00.000Z', activityLevel: 'Low' }),
-      spot('b', 0, { groupKey: 'new', loggedAt: '2026-12-21T18:00:00.000Z', activityLevel: 'Low' }),
-      spot('c', 0, { groupKey: 'new', loggedAt: '2026-12-21T18:00:00.000Z', activityLevel: 'High' }),
-    ]);
-    assert.deepEqual(groups.map(group => [group.key, group.spots.length, group.level]), [['new', 2, 'High'], ['old', 1, 'Low']]);
-  });
-  it('keeps older records without a group separate', () => {
-    assert.equal(groupSpots([spot('a', 0, { groupKey: '' }), spot('b', 0, { groupKey: '' })]).length, 2);
-  });
-});
-
-describe('splitByLocation', () => {
-  it('combines within 500 feet and separates beyond it', () => {
-    const splits = splitByLocation(['a', 'b', 'c'], [spot('a', 0), spot('b', 490), spot('c', 5000)]);
-    assert.deepEqual(splits.map(split => [...split.spotIds].sort()), [['a', 'b'], ['c']]);
-    assert.equal(splitByLocation(['a', 'b'], [spot('a', 0), spot('b', 515)]).length, 2);
-  });
-  it('offers unticked activity nearby, once', () => {
-    const splits = splitByLocation(['a', 'c'], [spot('a', 0), spot('b', 400), spot('c', 800), spot('d', 9000)]);
-    assert.deepEqual(splits.flatMap(split => split.nearbyIds), ['b']);
-    assert.equal(splits.length, 2);
-  });
-  it('puts every ticked pin in exactly one request, along a long street', () => {
-    const line = Array.from({ length: 12 }, (_, index) => spot(`s${index}`, index * 300));
-    const ids = splitByLocation(line.map(item => item.id), line).flatMap(split => split.spotIds);
-    assert.deepEqual([...ids].sort(), line.map(item => item.id).sort());
-  });
-  it('centers on the tapped pin when one is given', () => {
-    const [first] = splitByLocation(['a'], [spot('a', 0), spot('b', 400), spot('c', 800)], 'a');
-    assert.deepEqual(first, { anchorId: 'a', spotIds: ['a'], nearbyIds: ['b'] });
-  });
-  it('never merges pins without coordinates', () => {
-    const lost = { latitude: null, longitude: null };
-    assert.equal(splitByLocation(['a', 'b'], [spot('a', 0, lost), spot('b', 0, lost)]).length, 2);
   });
 });
 
