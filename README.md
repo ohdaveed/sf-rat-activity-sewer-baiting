@@ -16,9 +16,9 @@ Both apps share one database. `apps/sf-rat-activity-survey` is older source code
 ## How it works
 
 1. **Log the complaint.** Staff enter a complaint by hand or upload the EH Complaint Form PDF. The PDF is redacted on the phone or computer first, so the complainant's name, phone, email and address are blacked out before anything is saved. The app then reads the rest of the form and fills in the fields for review.
-2. **Inspect.** A technician visits, drops a map pin (the app fills the nearest cross street), picks the signs of rodent activity and the activity level, and saves. A draft stays on the phone until it is saved. New complaints also get the parcel (block/lot) and census tract from the pin.
-3. **Refer to Pestec.** Saving an inspection creates a Sewer Baiting Request with a request number like `SBR-2026-00012` and emails Pestec. The email has a 14-day treat-by date, a Google Maps link, and two buttons: **Confirm receipt** and **Report treatment results**.
-4. **Pestec reports back.** The button opens the Pestec Treatment Report form for that one request. Pestec fills in one card per manhole or catch basin: bait placed and eaten, rodent signs, blockages, missing hardware, mosquito check and photos.
+2. **Log activity.** A technician drops a map pin (the app fills the nearest cross street), adds the signs and their levels, and picks the location the pin belongs to. Each location has one Location ID that ties together its complaints, inspections, activity and requests. A draft stays on the phone until it is sent. New complaints also get the parcel (block/lot) and census tract from the pin.
+3. **Refer to Pestec.** A supervisor picks one or more locations and sends them as one batch. Each location gets its own Sewer Baiting Request with a number like `SBR-2026-00012`. For each location, the email has a 14-day treat-by date, a Google Maps link, and two buttons: **Confirm receipt** and **Report treatment results**.
+4. **Pestec reports back.** The button opens the Pestec Treatment Report form for that one request. Pestec fills in one card per burrow, catch basin or manhole: bait placed and eaten, rodent signs, blockages, missing hardware, mosquito check and photos.
 5. **Staff follow up.** The report shows on the complaint page, adds a note to the complaint, and emails the "Pestec replies" address. Mosquito findings email the "Mosquito alerts" list. The complaint flags a request that has no receipt after 2 business days or no report after 14 days.
 
 ## Features

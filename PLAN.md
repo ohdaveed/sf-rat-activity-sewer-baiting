@@ -73,9 +73,9 @@ Tasks:
 - [x] Rules with tests: IDs, matching, grouping by inspection date, who can do what
 - [x] Server: locations, inspections, linking complaints, merge, archive
 - [x] Logging: choose or create a location, treatment point per pin, inspection saved on send
-- [ ] Locations list and location page
-- [ ] Review and send a batch; email
-- [ ] Pestec form: report per Location ID, burrow as a type
-- [ ] Link the two live complaints
-- [ ] Typecheck, tests, browser check, docs
+- [x] Locations list and location page
+- [x] Review and send a batch; email
+- [x] Pestec form: report per Location ID, burrow as a type
+- [x] Link the two live complaints (`123951` and `L-1002`)
+- [x] Typecheck, tests, browser check, docs
 - [ ] Pull request
