@@ -35,6 +35,7 @@ import {
   DropdownMenuTrigger,
 } from '@project/components/ui/dropdown-menu';
 import { Skeleton } from '@project/components/ui/skeleton';
+import { isDeletableRequest } from '../lib/baiting-logic';
 import { deleteBaitingRequest } from '../lib/baiting.functions';
 import { signLabels } from '../lib/sign-levels';
 import { sendInspectionToPestec } from '../lib/reports.functions';
@@ -44,7 +45,7 @@ import type { BaitingRequestDetail } from '../lib/baiting.types';
 import type { RequestView } from '../lib/reports.types';
 import { ActivityTable } from './ActivityTable';
 import { BaitingRequestForm } from './BaitingRequestForm';
-import { hasPestecResponseCard, PestecResponses } from './PestecResponses';
+import { PestecResponses } from './PestecResponses';
 
 function levelBadgeClass(level: string): string {
   switch (level) {
@@ -202,12 +203,6 @@ export function BaitingRequestDetailView({
     );
   }
 
-  const requestView = toPestecRequestView(detail);
-  // Once a request is sent, the menu sits by Close request, which is usually what's wanted instead.
-  const hasResponseCard = hasPestecResponseCard(requestView);
-  const deleteMenu = detail.canManage && (
-    <DeleteRequestMenu requestNumber={detail.requestNumber} pending={deleteMutation.isPending} onDelete={() => deleteMutation.mutate()} />
-  );
   const hasPin = detail.latitude !== null && detail.longitude !== null;
   const mapUrl = hasPin
     ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${detail.latitude},${detail.longitude}`)}`
@@ -230,7 +225,10 @@ export function BaitingRequestDetailView({
               <Pencil className="mr-1.5 h-4 w-4" aria-hidden="true" />
               Edit
             </Button>
-            {!hasResponseCard && deleteMenu}
+            {/* Sent requests are closed from the Pestec response card, not deleted. */}
+            {isDeletableRequest(detail) && (
+              <DeleteRequestMenu requestNumber={detail.requestNumber} pending={deleteMutation.isPending} onDelete={() => deleteMutation.mutate()} />
+            )}
           </div>
         )}
       </div>
@@ -458,10 +456,9 @@ export function BaitingRequestDetailView({
               </Button>
             )}
             <PestecResponses
-              request={requestView}
+              request={toPestecRequestView(detail)}
               complaintId={detail.complaintRecordId}
               canClose={detail.canSend}
-              menu={deleteMenu}
               onChanged={refresh}
             />
           </section>

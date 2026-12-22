@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@project/components/ui/alert-dialog';
@@ -27,26 +27,17 @@ export const pestecStatusClass = (status: string) => PESTEC_STATUS_CLASS[status]
 
 const mosquito = rowHasMosquitoes;
 
-const wasSent = (request: RequestView) => request.status === 'Sent to Pestec' || Boolean(request.sentToPestecAt);
-
-/** False until a request has been sent, even as a test: there is no response to show yet. */
-export const hasPestecResponseCard = (request: RequestView) =>
-  wasSent(request) || isDemoOnly(request) || request.pestecVisits.length > 0;
-
 /** Pestec's treatment reports for one baiting request, newest visit first, plus the link controls. */
 export function PestecResponses({
   request,
   complaintId,
   canClose = false,
-  menu,
   onChanged,
 }: {
   request: RequestView;
   complaintId: string;
   /** Supervisors close requests Pestec hasn't finished. The server checks again. */
   canClose?: boolean;
-  /** A ⋯ menu to show after the Close request button. */
-  menu?: ReactNode;
   onChanged?: () => Promise<unknown>;
 }) {
   const queryClient = useQueryClient();
@@ -57,11 +48,11 @@ export function PestecResponses({
     onSuccess: async () => { await refresh(); toast.success('Link revoked. Send to Pestec again to give them a new one.'); },
     onError: error => toast.error(error.message),
   });
-  const sent = wasSent(request);
+  const sent = request.status === 'Sent to Pestec' || Boolean(request.sentToPestecAt);
   const closable = canClose && isRequestOpen(request);
   // A test-only send went to a Mailtrap test inbox, never to Pestec: no tiles, no due clock.
   const demoOnly = isDemoOnly(request);
-  if (!hasPestecResponseCard(request)) return null;
+  if (!sent && !demoOnly && !request.pestecVisits.length) return null;
   const timing = pestecTiming(request);
   // Each visit folds to one line. Only the newest one nobody has reviewed starts open.
   const openVisitId = newestUnreviewed(request.pestecVisits)?.id;
@@ -73,7 +64,6 @@ export function PestecResponses({
         <div className="flex flex-wrap items-center gap-2">
           {request.pestecStatus && <Badge className={pestecStatusClass(request.pestecStatus)}>{pestecStatusLabel(request.pestecStatus, someBaited(request.pestecVisits))}</Badge>}
           {closable && <CloseRequestButton request={request} onClosed={refresh} />}
-          {menu}
           {sent && (
             <AlertDialog>
               <AlertDialogTrigger asChild><Button variant="ghost" size="sm" className="h-11 text-muted-foreground sm:h-9"><Link2Off className="mr-1.5 h-4 w-4" />Revoke link</Button></AlertDialogTrigger>

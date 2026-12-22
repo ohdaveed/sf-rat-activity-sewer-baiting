@@ -24,6 +24,10 @@ const ACTIVITY_LEVEL_RANK: Record<string, number> = {
   Low: 1,
 };
 
+/** Once Pestec has a request, the record stays: a supervisor closes it with a reason. Test sends never reached Pestec. */
+export const isDeletableRequest = (request: { sentToPestecAt?: string | null; status?: string | null }) =>
+  !request.sentToPestecAt && request.status !== 'Sent to Pestec';
+
 export type CatchBasinFlags = {
   cockroachesInCatchBasin: boolean;
   mosquitoLarvaeInCatchBasin: boolean;

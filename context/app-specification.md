@@ -19,7 +19,7 @@ An internal complaint and sewer baiting app for San Francisco Environmental Heal
 - Complaint edits: Technicians edit core fields, status, and assignment only on complaints assigned to them; Supervisors edit and reassign all complaints.
 - Complaint notes (cross-tech coverage): Any signed-in technician can add a dated note to any open complaint for field coverage/backup. Each note is stamped with Author and Note Date, and only the note's author (or a Supervisor) can edit it.
 - Rodent activity: Any technician can log activity, with or without a complaint. The assigned technician and supervisors can edit it until it is on a baiting request; after that, log new activity.
-- Baiting requests: Only Supervisors create, send and resend baiting requests, always from logged activity. Supervisors can edit or delete any request; other staff only ones they filed earlier.
+- Baiting requests: Only Supervisors create, send and resend baiting requests, always from logged activity. Supervisors can edit or delete any request; other staff only ones they filed earlier. A request Pestec already has can't be deleted: a supervisor closes it with a reason.
 - Archiving / Soft-delete (Supervisors only): Remove the rule allowing any technician to delete any complaint. Only Supervisors can archive (soft-delete) a complaint with a confirmation dialog. Archived complaints are hidden from default lists and the map, while supervisors can view or restore them if needed. Archiving a complaint hides its notes and activity areas; linked baiting requests remain intact.
 - Supervisors & Settings: Supervisors are listed by email in the Supervisors table (first supervisor added in Database by a workspace editor; email matching is case-insensitive). Only supervisors can edit Pestec Recipients, Always Copied, and Supervisors lists. Prevent removing the last remaining supervisor in Settings. Every technician can edit their own Work Phone under Settings -> My profile.
 
@@ -157,7 +157,7 @@ Plus a visible Pending Sync queue indicator/drawer when offline items are waitin
 4.9 Baiting Requests Table & Detail Screen
 - Table view: Search by location, ZIP, or complaint ID; All / Mine toggle; same filters as Map; sort any column including Activity Level; 25 rows per page; Export CSV (filtered rows only).
 - Columns: Sewer location, Complaint, Activity observed, Level, Requested by, Observed date, Status (Sent to Pestec / Not sent).
-- Detail screen: Shows all recorded survey answers, linked complaint (and linked activity area if applicable), photo gallery, map pin on the sewer, Edit button, Delete request button (with confirmation; creator or Supervisor only), and Pestec email status card (timestamp, recipient, "Resend to Pestec" button).
+- Detail screen: Shows all recorded survey answers, linked complaint (and linked activity area if applicable), photo gallery, map pin on the sewer, Edit button, Delete request in a ⋯ menu (with confirmation; creator or Supervisor only; not once Pestec has the request), and Pestec email status card (timestamp, recipient, "Resend to Pestec" button).
 - Post-send edit tracking: If a sent request is edited, mark Needs Resend = true, update Last Edited At, and show an "Edited since last sent" banner prompting the user to resend updated details to Pestec.
 
 4.10 Pestec Referral Email & Settings Screen

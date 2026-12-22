@@ -15,6 +15,7 @@ import {
   encodeCatchBasinNotes,
   filterAndSortBaitingRows,
   findDuplicateBaitingMatches,
+  isDeletableRequest,
   normalizePestsWithCatchBasin,
   parseCatchBasinNotes,
   type DuplicateCandidate,
@@ -539,6 +540,9 @@ export async function deleteBaitingRequestRecord(id: string, user: AuthUser) {
   const ownerId = firstId(existing.requestedBy);
   if (!supervisor && ownerId !== user.id) {
     throw new ZiteError('FORBIDDEN', 'Only the technician who filed this request or a supervisor can delete it.');
+  }
+  if (!isDeletableRequest(existing)) {
+    throw new ZiteError('BAD_REQUEST', 'Pestec already has this request, so it can’t be deleted. A supervisor can close it instead.');
   }
   await zite.sewerBaitingRequests.delete({ id });
   return { deleted: true };

@@ -28,7 +28,7 @@
   - Sewer Baiting Queue is now "Pestec results", or "Pestec" in the phone menu.
   - Phones: the Requests filters fold behind one button. On the Complaint queue, Locations and the CSV buttons are under **More**, and Test mode shows once, in the header.
   - Typing in a new complaint starts with the Complaint ID, date and type. Required fields are marked, business details are folded, and a missed field gets the cursor.
-  - Deleting a baiting request is in a ⋯ menu, next to **Close request** once it has been sent.
+  - Baiting requests Pestec already has can't be deleted. A supervisor closes them with **Close request**. Requests that were never sent, and test sends, can still be deleted from the ⋯ menu.
   - Settings: sample addresses no longer look like saved ones, and the test mode note is shorter.
   - Pestec results: "Answered within 14 days" replaces the median and counts late requests with no answer. Lists come before the charts, every request number opens its request, wire or PVC that Pestec replaced no longer counts as a problem, and charts can be shown as tables.
   - Phones: "New complaint" and, for supervisors, "Review" are on the Complaint queue. Filters fold behind one button, and checkboxes are larger.
