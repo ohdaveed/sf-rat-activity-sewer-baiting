@@ -4,7 +4,7 @@
 
 **Goal:** A supervisor can send Pestec one baiting request for one source or a small area, backed by activity from nearby locations, and technicians' reports carry everything Pestec needs.
 
-**Architecture:** Supporting activity gets its own link on Sewer Baiting Requests. The existing Activity Area link can't be reused: it is what marks activity as sent and takes it out of Review. A source nobody has logged is stored as a Source Type on the request, not as a made-up activity record. Whether activity is covered is worked out when it is read, so a failed request puts it back in Review by itself. Pure rules go in one new tested file, and the server and screens call them.
+**Architecture:** Supporting activity gets its own Request Support table (request, activity, covered). It can't be a link between activity and requests: Zite keeps every link between the same two tables in one join table, and that table is what marks activity as sent and takes it out of Review. A source nobody has logged is stored as a Source Type on the request, not as a made-up activity record. Whether activity is covered is worked out when it is read, so a failed request puts it back in Review by itself. Pure rules go in one new tested file, and the server and screens call them.
 
 **Tech Stack:** TypeScript, React, TanStack Router and Query, Zod, Zite database, Google Maps, `bun test`.
 
@@ -111,21 +111,21 @@ assert.equal(recentlyBaited([bait('2026-11-01'), bait('2026-12-10', { treated: '
 
 | Table | Field | Type |
 |---|---|---|
-| Sewer Baiting Requests | `supportingActivity` | link to Activity Areas, several, inverse "Supports Requests" |
-| Sewer Baiting Requests | `coveredActivity` | link to Activity Areas, several, inverse "Covered By Requests" |
+| Request Support (new) | `supportKey` | text, `<request id>:<activity id>`, so a retry never adds a row twice |
+| Request Support | `request`, `activity` | one link each |
+| Request Support | `covered` | checkbox |
 | Sewer Baiting Requests | `sourceType` | single select: Catch basin, Sewer manhole, Burrow, Area |
 | Sewer Baiting Requests | `areaFeet` | whole number, set only for Area |
 | Sewer Baiting Requests | `exactSpot` | text |
 | Activity Areas | `exactSpot` | text |
 | Activity Areas | `photoSkipped` | checkbox |
-| Activity Areas | `treatmentPoint` | existing select, plus the option `Not sure` |
 
 `sourceType` is empty when the source is logged activity.
 
-- [ ] **Step 1: Ask David for a yes** to make these changes in the live database. Stop here without it.
-- [ ] **Step 2: Record the row count of the `ActivityAreasSewerBaitingRequests` join table.** Raw SQL in `activity-spots.server.ts` and `activity-map.server.ts` depends on that name.
-- [ ] **Step 3: Add the two links first, then check the join table's name and count.** If either changed, remove the new links, stop and tell David. Otherwise add the rest and export the schema.
-- [ ] **Step 4: Run the type check** (pass) and **commit** `feat(db): fields for source and area requests`
+- [x] **Step 1: Yes from David,** given twice: for the first design, then for the Request Support table after the first link had to be removed.
+- [x] **Step 2: Add the table first** and check that `Activity Areas__Sewer Baiting Requests` is still a separate link table. It is.
+- [x] **Step 3: Add the other fields** and copy the live field definitions into `zite.schema.json`.
+- [x] **Step 4: Run the type check** (pass) and **commit** `feat(db): request support table and fields for source requests`
 
 ### Task 3: Complete technician reports
 
@@ -134,7 +134,7 @@ assert.equal(recentlyBaited([bait('2026-11-01'), bait('2026-12-10', { treated: '
 - Modify: `components/LogActivityForm.tsx`, `components/ActivityAreaDialog.tsx`, `components/ActivityTable.tsx`, `components/ActivityReview.tsx`
 - Test: `lib/activity-draft.test.ts`, `lib/locations.test.ts`
 
-**Interfaces — produces:** `TREATMENT_POINTS` gains `'Not sure'`; `DraftPin`, the offline payload and `ReviewSpot` gain `exactSpot: string` and `photoSkipped: boolean`; `pinProblem(pin: DraftPin, waitingPhotos?: number): string`.
+**Interfaces — produces:** `DraftPin.treatmentPoint` can also be `'Not sure'`, which `pinPayload` sends as nothing: blank already means nobody has said, and Review already asks the supervisor. No new database choice. `DraftPin`, the offline payload and `ReviewSpot` gain `exactSpot: string` and `photoSkipped: boolean`; `pinProblem(pin: DraftPin, waitingPhotos?: number): string`.
 
 - [ ] **Step 1: Write the failing tests.** Replace "needs nothing but the pin" and keep its payload checks.
 ```ts
@@ -148,8 +148,7 @@ assert.equal(pinProblem({ ...basin, signs: [], signLevels: {}, pests: ['Rats'] }
 assert.equal(pinProblem({ ...basin, exactSpot: ' ' }), 'Say where exactly, such as "NW corner".');
 assert.equal(pinProblem({ ...basin, photoSkipped: false }), 'Add a photo, or tick "Couldn\'t take a photo".');
 assert.equal(pinProblem({ ...basin, photoSkipped: false }, 1), ''); // photo waiting on the phone
-// locations.test.ts
-assert.equal(needsTreatment('Not sure'), false);
+assert.equal(pinPayload({ ...pin(), treatmentPoint: 'Not sure' }, 'group-0001').treatmentPoint, undefined);
 ```
 - [ ] **Step 2: Run them (FAIL), implement, run again (PASS).** Keep the existing level and whole-number checks. A draft saved before this change opens with both new fields empty.
 - [ ] **Step 3: Update the form.** Under the treatment choice add "Where exactly?" (200 characters, hint "Pestec sees this. Example: NW corner, in front of the bus stop.") and, under Photos, a "Couldn't take a photo" box that shows only while there is no photo. "Not sure" stays in Review for a supervisor to settle.
@@ -182,7 +181,7 @@ export function mainPoint(location: SourcePoint | null, newSpots: ReadonlyArray<
 
 - [ ] **Step 1: Write the failing tests.** `supportProblem`: all within 1,320 feet returns `''`; a missing id or a `noActivity` record returns `'Some of the supporting activity was moved or removed. Go back and check it again.'`; one farther away returns `'Some of the supporting activity is too far from the source.'`; more than 100 ids returns `'Choose up to 100 supporting activities.'` `mainPoint`: exactly one treatable spot with a pin returns that pin; none or several return the location's point.
 - [ ] **Step 2: Run them (FAIL), implement, run again (PASS).**
-- [ ] **Step 3: Extend `saveRequest`.** `RequestPlan` gains `supporting: ReviewSpot[]` and `placed: { type: SourceType; exactSpot: string; areaFeet: number | null } | null`, plus `place: { latitude: number; longitude: number; address: string; crossStreet: string; zipCode: string }`, which supplies the request's coordinates and address. `locationRecord` still links the location. `sendBatch` passes the location's own address with `mainPoint(...)` as the coordinates, which fixes the map link for Review requests too. When `newSpots` is empty, take only signs, sign levels, activity level and date from `mergeSpots(supporting)`. Complaints, photos, pests and catch basin notes always come from `newSpots`, so nothing about supporting locations reaches Pestec. Export `saveRequest`, `requestsAt`, `reviewLocation` and `takenEarlier`.
+- [ ] **Step 3: Extend `saveRequest`.** `RequestPlan` gains `supporting: ReviewSpot[]` and `placed: { type: SourceType; exactSpot: string; areaFeet: number | null } | null`, plus `place: { latitude: number; longitude: number; address: string; crossStreet: string; zipCode: string }`, which supplies the request's coordinates and address. `locationRecord` still links the location. After saving the request, add one `requestSupport` row per supporting activity with `bulkCreate` matched on `supportKey`; if that fails, delete the request. Deleting a request also deletes its rows. `sendBatch` passes the location's own address with `mainPoint(...)` as the coordinates, which fixes the map link for Review requests too. When `newSpots` is empty, take only signs, sign levels, activity level and date from `mergeSpots(supporting)`. Complaints, photos, pests and catch basin notes always come from `newSpots`, so nothing about supporting locations reaches Pestec. Export `saveRequest`, `requestsAt`, `reviewLocation` and `takenEarlier`.
 - [ ] **Step 4: Implement `sendSourceRequest`** in this order:
   1. If a request already has this `submissionKey`, skip to step 7.
   2. Load the source. Logged: `loadReviewSpots({ ids: [activityId] })`; it must be unsent, need treatment, and have a pin and a location, or throw `CONFLICT` asking the supervisor to refresh or choose its location in Review. Placed: use the point sent.
@@ -263,8 +262,8 @@ export async function setCovered(input: { requestId: string; activityIds: string
   - `canCoverTogether` leaves out `Burrow`.
   - `waitsForReview` is false for covered activity and true again when its request fails.
 - [ ] **Step 2: Run them (FAIL), implement, run again (PASS).** Coverage is worked out when it is read, so failed or deleted requests put activity back in Review with no extra step.
-- [ ] **Step 3: Load the links through the Zite client,** `findAll` with `fields`, not raw SQL, because the new join tables' names are Zite's choice. Read every page.
-- [ ] **Step 4: `setCovered`** accepts only activity already in that request's `supportingActivity`, on a request that was sent (`sentToPestecAt`, or `demoSentAt` during the demo).
+- [ ] **Step 3: Load `requestSupport` rows with raw SQL** through their own join tables (`RequestSupportSewerBaitingRequests`, `ActivityAreasRequestSupport`; check the names `zitejs sync` prints). Read every page. Ignore rows whose request or activity is gone.
+- [ ] **Step 4: `setCovered`** updates `covered` on that request's `requestSupport` rows only, on a request that was sent (`sentToPestecAt`, or `demoSentAt` during the demo).
 - [ ] **Step 5: Map:** selecting a request outlines its supporting pins. Activity details show "Supports SBR-…" and "Covered by SBR-…" with links.
 - [ ] **Step 6: Request page:** source type or area, `supportSummary`, the supporting list, and **Mark as covered** for the ticked ones, with tree well burrows listed separately and never ticked together. When Pestec reports the source as treated, show "7 activities still in Review. Mark them as covered?" Covered activity has **Put back in Review**.
 - [ ] **Step 7: Review:** show "Supports SBR-…" on waiting activity. Add **Add nearby activity** to each location in the batch draft, using the picker centered on that location, and `recentlyBaited` as a warning.
