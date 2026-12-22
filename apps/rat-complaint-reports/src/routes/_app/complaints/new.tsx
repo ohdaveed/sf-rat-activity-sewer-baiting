@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { ComplaintIntake } from '../../../components/ComplaintIntake';
 
 export const Route = createFileRoute('/_app/complaints/new')({
@@ -16,6 +17,12 @@ function NewComplaintPage() {
       onCreated={async complaint => {
         await queryClient.invalidateQueries({ queryKey: ['complaints'] });
         await navigate({ to: '/complaints/$id', params: { id: complaint.id } });
+      }}
+      onComplaintsCreated={async count => {
+        await queryClient.invalidateQueries({ queryKey: ['complaints'] });
+        if (count > 0) {
+          toast.success(`${count} complaint${count === 1 ? '' : 's'} imported and available in your queue.`);
+        }
       }}
     />
   );

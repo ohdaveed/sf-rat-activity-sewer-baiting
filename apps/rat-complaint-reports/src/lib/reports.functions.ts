@@ -95,17 +95,36 @@ export const listTechnicians = signedInFn({ method: 'GET', description: 'Lists s
   });
 
 const attachmentSchema = z.array(z.object({ url: z.string().url(), filename: z.string().min(1) })).optional();
+const initialNoteSchema = z.object({
+  noteDate: z.string().max(20),
+  note: z.string().trim().min(1).max(20_000),
+});
 const complaintInput = z.object({
-  complaintId: z.string().trim().min(1).max(40).regex(/^[A-Za-z0-9][A-Za-z0-9-]*$/), caseNumber: z.string().optional(), dateReceived: z.string().min(1),
-  locationType: z.enum(['Residential', 'Business', 'Park', 'City Owned Property', 'Street / Sidewalk', 'Other']),
-  complaintType: z.enum(['', 'Rats', 'Mice', 'Other pest']),
+  complaintId: z.string().trim().min(1).max(40).regex(/^[A-Za-z0-9][A-Za-z0-9-]*$/),
+  caseNumber: z.string().optional(),
+  dateReceived: z.string().optional(),
+  dateClosed: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).or(z.literal('')).optional(),
+  locationType: z.enum(['', 'Residential', 'Business', 'Park', 'City Owned Property', 'Street / Sidewalk', 'Other']).optional(),
+  complaintType: z.enum(['', 'Rats', 'Mice', 'Other pest']).optional(),
   methodReceived: z.enum(['311', 'Phone', 'Email', 'Walk-in', 'Referral']).optional(),
-  address: z.string().min(1), locationId: z.string().optional(), crossStreet: z.string().optional(),
-  unitNumber: z.string().optional(), blockLot: z.string().optional(), zipCode: z.string().optional(), censusTract: z.string().optional(),
-  latitude: z.number().finite().optional(), longitude: z.number().finite().optional(),
-  facilityName: z.string().optional(), facilityWebsite: z.string().url().or(z.literal('')).optional(), facilityOwnership: z.string().optional(), facilityContactName: z.string().optional(),
-  facilityContactPhone: z.string().optional(), facilityContactEmail: z.string().email().or(z.literal('')).optional(),
-  complaintDetails: z.string().min(1), sourceDocuments: attachmentSchema,
+  address: z.string().trim().min(1),
+  locationId: z.string().optional(),
+  crossStreet: z.string().optional(),
+  unitNumber: z.string().optional(),
+  blockLot: z.string().optional(),
+  zipCode: z.string().optional(),
+  censusTract: z.string().optional(),
+  latitude: z.number().finite().optional(),
+  longitude: z.number().finite().optional(),
+  facilityName: z.string().optional(),
+  facilityWebsite: z.string().url().or(z.literal('')).optional(),
+  facilityOwnership: z.string().optional(),
+  facilityContactName: z.string().optional(),
+  facilityContactPhone: z.string().optional(),
+  facilityContactEmail: z.string().email().or(z.literal('')).optional(),
+  complaintDetails: z.string().trim().min(1),
+  sourceDocuments: attachmentSchema,
+  initialNotes: z.array(initialNoteSchema).max(200).optional(),
   // Required by the spec; the form defaults it to the person creating the complaint.
   assignedInspectorId: z.string().min(1).optional(),
 });
@@ -125,6 +144,40 @@ const complaintsWithId = async (complaintId: string) => {
   return rows.map(row => String(row.id));
 };
 
+/** Links any unlinked Sewer Baiting Requests matching this Complaint ID (spec 4.2). */
+async function linkOrphanedBaitingRequests(complaintIdNumber: string, complaintRecordId: string, currentStatus: string): Promise<boolean> {
+  const trimmed = complaintIdNumber.trim();
+  if (!trimmed) return false;
+  try {
+    const { rows } = await zite.sql({
+      query: `SELECT r.id::text AS id
+        FROM "SewerBaitingRequests" r
+        LEFT JOIN "ComplaintsSewerBaitingRequests" l ON l."sewerBaitingRequestsId" = r.id
+        WHERE l."complaintsId" IS NULL
+          AND UPPER(TRIM(COALESCE(r."complaintIdEntered", ''))) = UPPER($1)
+        LIMIT 100`,
+      params: [trimmed],
+    });
+    if (!rows.length) return false;
+    let linked = 0;
+    for (const row of rows) {
+      try {
+        await zite.sewerBaitingRequests.update({ id: String(row.id), record: { complaint: [complaintRecordId] } });
+        linked += 1;
+      } catch (error) {
+        console.warn('Could not link orphaned baiting request during complaint creation.', row.id, error);
+      }
+    }
+    if (linked > 0 && currentStatus !== 'Closed' && currentStatus !== 'Request Sent') {
+      await zite.complaints.update({ id: complaintRecordId, record: { status: 'Request Sent' } });
+      return true;
+    }
+  } catch (error) {
+    console.warn('Could not check orphaned baiting requests during complaint creation.', complaintRecordId, error);
+  }
+  return false;
+}
+
 export const createComplaint = signedInFn({ method: 'POST', description: 'Creates an HHP complaint report without complainant identity fields' })
   .validator(complaintInput)
   .handler(async ({ data, context }) => {
@@ -133,13 +186,17 @@ export const createComplaint = signedInFn({ method: 'POST', description: 'Create
     if (holders.length) throw new ZiteError('CONFLICT', duplicateIdMessage(data.complaintId));
     const inspectorId = data.assignedInspectorId ?? context.user.id;
     if (inspectorId !== context.user.id) await requireTeamMember(inspectorId);
+    const dateClosed = data.dateClosed?.trim() || null;
+    const initialStatus = dateClosed ? 'Closed' : 'Open';
+    const dateReceived = data.dateReceived?.trim() || null;
     const created = await zite.complaints.create({
       record: {
         complaintId: data.complaintId,
         _311CaseNumber: data.caseNumber?.trim() || null,
         locationId: data.locationId?.trim() || null,
-        dateReceived: data.dateReceived,
-        locationType: data.locationType,
+        dateReceived,
+        dateClosed,
+        locationType: data.locationType || null,
         address: data.address.trim(),
         crossStreet: data.crossStreet?.trim() || null,
         unitNumber: data.unitNumber?.trim() || null,
@@ -160,7 +217,7 @@ export const createComplaint = signedInFn({ method: 'POST', description: 'Create
         assignedInspector: [inspectorId],
         dateAssigned: sfToday(),
         complaintDetails: data.complaintDetails.trim(),
-        status: 'Open',
+        status: initialStatus,
         geocodeStatus: data.latitude !== undefined && data.longitude !== undefined ? 'Mapped' : 'Needs Pin',
         sourceDocuments: data.sourceDocuments ?? [],
         archived: false,
@@ -172,6 +229,25 @@ export const createComplaint = signedInFn({ method: 'POST', description: 'Create
     if (owners.length > 1 && owners[0] !== created.id && owners.includes(created.id)) {
       await zite.complaints.delete({ id: created.id });
       throw new ZiteError('CONFLICT', duplicateIdMessage(data.complaintId));
+    }
+    if (data.initialNotes?.length) {
+      for (const note of data.initialNotes) {
+        const body = note.note.trim();
+        if (!body) continue;
+        try {
+          await zite.complaintNotes.create({
+            record: {
+              complaint: [created.id],
+              noteDate: note.noteDate?.trim() || dateReceived || sfToday(),
+              note: body,
+              author: [context.user.id],
+              noteType: 'Field Note',
+            },
+          });
+        } catch (error) {
+          console.warn('Could not save initial complaint note.', created.id, error);
+        }
+      }
     }
     await linkOrphanedBaitingRequests(data.complaintId, created.id, created.status ?? 'Open').catch(err =>
       console.warn('Could not auto-link orphaned baiting requests.', err),
