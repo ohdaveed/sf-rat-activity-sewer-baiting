@@ -1,5 +1,7 @@
 // Shapes for the Pestec dashboard, shared by the server loader and the page.
 
+import type { ResponsePeriod, ResponseWeek } from './pestec-response';
+
 export const DASHBOARD_RANGES = [30, 90, 180, 365] as const;
 export type DashboardRange = (typeof DASHBOARD_RANGES)[number];
 
@@ -21,8 +23,9 @@ export type PeriodTotals = {
   rated: number;
   heavy: number;
   obstructed: number;
+  /** Missing wire or PVC that Pestec didn't replace. */
   missingHardware: number;
-  /** Locations obstructed or missing wire or PVC (each location counted once). */
+  /** Locations obstructed or still missing wire or PVC (each location counted once). */
   sewerProblems: number;
   mosquito: number;
 };
@@ -35,13 +38,13 @@ export type AwaitingRow = {
 };
 
 export type ReviewRow = {
-  visitId: string; requestNumber: string; complaintRecordId: string; complaintId: string;
+  visitId: string; requestId: string; requestNumber: string; complaintRecordId: string; complaintId: string;
   dateResponded: string; visitType: string; technician: string; reviewStatus: string; submittedDay: string;
   locations: number; obstructed: number; missingHardware: number; mosquito: number;
 };
 
 export type FindingRow = {
-  locationId: string; requestNumber: string; complaintRecordId: string; complaintId: string;
+  locationId: string; requestId: string; requestNumber: string; complaintRecordId: string; complaintId: string;
   dateResponded: string; structure: string;
   obstructed: boolean; obstructionTypes: string[]; obstructionNotes: string;
   missingHardware: string[]; hardwareReplaced: boolean;
@@ -57,13 +60,10 @@ export type PestecDashboard = {
   current: PeriodTotals;
   previous: PeriodTotals;
   response: {
-    /** Requests sent in the period that Pestec has reported on. */
-    responded: number;
-    withinTarget: number;
-    medianDays: number | null;
-    previousMedianDays: number | null;
-    /** Median days to respond, by the week the request was sent (Monday, YYYY-MM-DD). */
-    weeks: Array<{ week: string; medianDays: number; requests: number }>;
+    current: ResponsePeriod;
+    previous: ResponsePeriod;
+    /** By the week the request was sent (Monday, YYYY-MM-DD). */
+    weeks: ResponseWeek[];
   };
   baitWeeks: Array<{ week: string; total: number; counts: Record<string, number> }>;
   awaiting: AwaitingRow[];

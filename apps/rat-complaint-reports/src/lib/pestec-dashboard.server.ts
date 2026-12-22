@@ -1,5 +1,6 @@
 import { zite } from 'zitejs/db';
-import { addDays, PESTEC_RESPONSE_TARGET_DAYS, pestecTiming, sfDayOf } from './pestec-timing';
+import { daysBetween, responsePeriod, responseWeeks, type SentRequest } from './pestec-response';
+import { addDays, pestecTiming, sfDayOf } from './pestec-timing';
 import { HEAVY_TAKE, MOSQUITO_SEEN, UNRATED } from './pestec-dashboard.types';
 import type { AwaitingRow, DashboardRange, FindingRow, PeriodTotals, PestecDashboard, ProductRow, ReviewRow } from './pestec-dashboard.types';
 
@@ -12,7 +13,8 @@ const num = (value: unknown) => Number(value ?? 0) || 0;
 const list = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
 const sqlList = (values: readonly string[]) => values.map(value => `'${value.replace(/'/g, "''")}'`).join(', ');
 
-const MISSING_HARDWARE_SQL = `(COALESCE(loc."missingHardware" @> '["Wire"]'::jsonb, false) OR COALESCE(loc."missingHardware" @> '["PVC bait station"]'::jsonb, false))`;
+/** Missing wire or PVC that Pestec didn't replace on that visit. */
+const MISSING_HARDWARE_SQL = `(NOT COALESCE(loc."hardwareReplaced", false) AND (COALESCE(loc."missingHardware" @> '["Wire"]'::jsonb, false) OR COALESCE(loc."missingHardware" @> '["PVC bait station"]'::jsonb, false)))`;
 const MOSQUITO_SQL = `loc."mosquitoesSeen" IN (${sqlList(MOSQUITO_SEEN)})`;
 const OBSTRUCTED_SQL = `COALESCE(loc.obstructed, false)`;
 
@@ -22,18 +24,6 @@ const LOCATION_JOINS = `
   JOIN "PestecTreatmentLocationsPestecTreatmentVisits" lv ON lv."pestecTreatmentLocationsId" = loc.id
   JOIN "PestecTreatmentVisits" v ON v.id = lv."pestecTreatmentVisitsId"
 `;
-
-const days = (fromDay: string, toDay: string) => Math.round((Date.parse(`${toDay}T12:00:00Z`) - Date.parse(`${fromDay}T12:00:00Z`)) / 86_400_000);
-const mondayOf = (day: string) => {
-  const date = new Date(`${day}T12:00:00Z`);
-  return addDays(day, -((date.getUTCDay() + 6) % 7));
-};
-function median(values: number[]) {
-  if (!values.length) return null;
-  const sorted = [...values].sort((a, b) => a - b);
-  const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[middle] : Math.round(((sorted[middle - 1] + sorted[middle]) / 2) * 10) / 10;
-}
 
 export async function loadPestecDashboard(rangeDays: DashboardRange, now = new Date()): Promise<PestecDashboard> {
   const to = sfDayOf(now);
@@ -110,7 +100,7 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
           ${OBSTRUCTED_SQL} AS obstructed, loc."obstructionTypes" AS "obstructionTypes", loc."obstructionNotes" AS "obstructionNotes",
           loc."missingHardware" AS "missingHardware", COALESCE(loc."hardwareReplaced", false) AS "hardwareReplaced",
           loc."mosquitoesSeen" AS "mosquitoesSeen", loc."mosquitoLevel" AS "mosquitoLevel", loc."standingWater" AS "standingWater",
-          MIN(r."requestNumber") AS "requestNumber", MIN(c.id::text) AS "complaintRecordId", MIN(c."complaintId") AS "complaintId"
+          (array_agg(r.id::text ORDER BY r."requestNumber", r.id))[1] AS "requestId", MIN(r."requestNumber") AS "requestNumber", MIN(c.id::text) AS "complaintRecordId", MIN(c."complaintId") AS "complaintId"
         ${LOCATION_JOINS}
         LEFT JOIN "PestecTreatmentVisitsSewerBaitingRequests" vl ON vl."pestecTreatmentVisitsId" = v.id
         LEFT JOIN "SewerBaitingRequests" r ON r.id = vl."sewerBaitingRequestsId"
@@ -131,7 +121,7 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
           v."pestecTechnician" AS technician, COALESCE(v."reviewStatus", 'New') AS "reviewStatus", v."submittedAt" AS "submittedAt",
           MAX(counts.locations) AS locations, MAX(counts.obstructed) AS obstructed,
           MAX(counts."missingHardware") AS "missingHardware", MAX(counts.mosquito) AS mosquito,
-          MIN(r."requestNumber") AS "requestNumber", MIN(c.id::text) AS "complaintRecordId", MIN(c."complaintId") AS "complaintId"
+          (array_agg(r.id::text ORDER BY r."requestNumber", r.id))[1] AS "requestId", MIN(r."requestNumber") AS "requestNumber", MIN(c.id::text) AS "complaintRecordId", MIN(c."complaintId") AS "complaintId"
         FROM "PestecTreatmentVisits" v
         LEFT JOIN LATERAL (
           SELECT COUNT(*) AS locations,
@@ -157,27 +147,15 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
 
   // Response time and the awaiting list come from the requests.
   const awaiting: AwaitingRow[] = [];
-  const currentDays: number[] = [];
-  const previousDays: number[] = [];
-  const weekDays = new Map<string, number[]>();
-  let withinTarget = 0;
+  const sent: SentRequest[] = [];
   for (const raw of requests.rows) {
     const sentAt = text(raw.sentToPestecAt);
     const firstVisitDay = text(raw.firstVisitDay);
     const sentDay = sfDayOf(sentAt);
-    if (firstVisitDay) {
-      const responseDays = Math.max(0, days(sentDay, firstVisitDay));
-      if (sentDay >= from && sentDay <= to) {
-        currentDays.push(responseDays);
-        if (responseDays <= PESTEC_RESPONSE_TARGET_DAYS) withinTarget += 1;
-        const week = mondayOf(sentDay);
-        weekDays.set(week, [...(weekDays.get(week) ?? []), responseDays]);
-      } else if (sentDay >= prevFrom && sentDay <= prevTo) {
-        previousDays.push(responseDays);
-      }
-      continue;
-    }
-    if (text(raw.pestecStatus) === 'Closed') continue;
+    // Requests closed without a report aren't waiting for anything, so they count nowhere.
+    if (!firstVisitDay && text(raw.pestecStatus) === 'Closed') continue;
+    sent.push({ sentDay, firstVisitDay });
+    if (firstVisitDay) continue;
     const timing = pestecTiming({
       sentToPestecAt: sentAt, emailFirstOpenedAt: text(raw.emailFirstOpenedAt), acknowledgedAt: text(raw.acknowledgedAt), pestecVisits: [],
     }, now);
@@ -185,7 +163,7 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
       requestId: text(raw.requestId), requestNumber: text(raw.requestNumber),
       complaintRecordId: text(raw.complaintRecordId), complaintId: text(raw.complaintId),
       zipCode: text(raw.zipCode), locationOfSewer: text(raw.locationOfSewer),
-      sentDay, dueBy: timing.dueBy, daysWaiting: Math.max(0, days(sentDay, to)),
+      sentDay, dueBy: timing.dueBy, daysWaiting: Math.max(0, daysBetween(sentDay, to)),
       acknowledged: Boolean(raw.acknowledgedAt), overdue: timing.overdue, acknowledgementLate: timing.acknowledgementLate,
     });
   }
@@ -211,7 +189,7 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
   }
 
   const findingRows: FindingRow[] = findings.rows.slice(0, ROW_LIMIT).map(raw => ({
-    locationId: text(raw.locationId), requestNumber: text(raw.requestNumber),
+    locationId: text(raw.locationId), requestId: text(raw.requestId), requestNumber: text(raw.requestNumber),
     complaintRecordId: text(raw.complaintRecordId), complaintId: text(raw.complaintId), dateResponded: text(raw.dateResponded),
     structure: [text(raw.structureType), text(raw.structureId)].filter(Boolean).join(' ') || text(raw.location),
     obstructed: Boolean(raw.obstructed), obstructionTypes: list(raw.obstructionTypes), obstructionNotes: text(raw.obstructionNotes),
@@ -220,7 +198,7 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
   }));
 
   const reviewRows: ReviewRow[] = review.rows.slice(0, ROW_LIMIT).map(raw => ({
-    visitId: text(raw.visitId), requestNumber: text(raw.requestNumber),
+    visitId: text(raw.visitId), requestId: text(raw.requestId), requestNumber: text(raw.requestNumber),
     complaintRecordId: text(raw.complaintRecordId), complaintId: text(raw.complaintId),
     dateResponded: text(raw.dateResponded), visitType: text(raw.visitType), technician: text(raw.technician),
     reviewStatus: text(raw.reviewStatus), submittedDay: raw.submittedAt ? sfDayOf(text(raw.submittedAt)) : '',
@@ -237,11 +215,9 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
     current: periods.current,
     previous: periods.previous,
     response: {
-      responded: currentDays.length,
-      withinTarget,
-      medianDays: median(currentDays),
-      previousMedianDays: median(previousDays),
-      weeks: [...weekDays.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([week, values]) => ({ week, medianDays: median(values) ?? 0, requests: values.length })),
+      current: responsePeriod(sent, from, to, to),
+      previous: responsePeriod(sent, prevFrom, prevTo, to),
+      weeks: responseWeeks(sent, from, to),
     },
     baitWeeks: [...weeks.values()],
     awaiting,
