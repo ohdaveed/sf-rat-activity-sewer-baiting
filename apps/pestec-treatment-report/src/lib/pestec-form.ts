@@ -179,3 +179,17 @@ export function structuresToTreat(spots: ReadonlyArray<{ treat: string; sentBefo
     })
     .slice(0, MAX_LOCATIONS);
 }
+
+export type StructureToTreat = ReturnType<typeof structuresToTreat>[number];
+export const structureKey = (item: StructureToTreat) => [item.structureType, item.location, item.latitude, item.longitude].join('|');
+
+/** What DPH asked for since this phone's draft was saved. Repeats count, so a second burrow at one address isn't missed. */
+export function structuresAddedSince(seen: readonly string[], structures: readonly StructureToTreat[]) {
+  const left = [...seen];
+  return structures.filter(item => {
+    const at = left.indexOf(structureKey(item));
+    if (at < 0) return true;
+    left.splice(at, 1);
+    return false;
+  });
+}

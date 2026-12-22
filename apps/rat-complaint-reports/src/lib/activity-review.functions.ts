@@ -19,7 +19,7 @@ export const sendRequestBatch = signedInFn({ method: 'POST', description: 'Creat
     submissionKey: submissionKeySchema,
     items: z.array(z.object({
       locationRecordId: z.string().min(1),
-      excludedIds: z.array(z.string().min(1)).max(1000),
+      includedIds: z.array(z.string().min(1)).max(1000),
       confirmOpen: z.boolean(),
       activityLevel: z.enum(SIGN_LEVELS).nullable().optional(),
       foodAndGarbageSources: z.string().max(5000).optional(),

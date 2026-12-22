@@ -311,7 +311,7 @@ function activityTables(spots: Array<ReturnType<typeof toPestecSpot> & { treat: 
  * Emails Pestec one message covering one or more saved requests. The requests in a batch go out together or not
  * at all, and each keeps its own number and report link.
  */
-export async function sendRequestsToPestec(requestIds: readonly string[], batch?: { id: string; number: string }): Promise<RequestOutcome> {
+export async function sendRequestsToPestec(requestIds: readonly string[], senderId: string, batch?: { id: string; number: string }): Promise<RequestOutcome> {
   const found = await Promise.all(requestIds.map(id => zite.sewerBaitingRequests.findOne({ id })));
   if (!found.length || found.some(request => !request)) return nothingSent('missing_report');
   const unsent = found.filter((request): request is SewerBaitingRequestsRecordType => Boolean(request) && !(request!.status === 'Sent to Pestec' && !request!.needsResend));
@@ -324,7 +324,8 @@ export async function sendRequestsToPestec(requestIds: readonly string[], batch?
   const [recipients, alwaysCopiedRes, requester, replyTo] = await Promise.all([
     zite.emailRecipients.findAll({ filters: { recipientType: 'Pestec' }, limit: 100 }),
     zite.emailRecipients.findAll({ filters: { recipientType: 'Always copied' }, limit: 100 }),
-    findRequesterInfo(first.request.requestedBy),
+    // The contact Pestec sees is the supervisor who sends it, never a technician who filed it.
+    findRequesterInfo(senderId),
     pestecReplyTo(),
   ]);
   const saved = recipients.records.map(item => item.email?.trim()).filter((email): email is string => Boolean(email));
@@ -388,7 +389,18 @@ export async function sendRequestsToPestec(requestIds: readonly string[], batch?
   return isTestSend ? nothingSent('test_inbox') : { sent: true, reason: 'sent' };
 }
 
-export const sendInspectionToPestecRecord = (requestId: string) => sendRequestsToPestec([requestId]);
+/**
+ * Sends one saved request. A batch whose email failed goes out again as the same batch: if the first email did
+ * arrive after all, the shared key keeps Pestec from getting it twice.
+ */
+export async function sendInspectionToPestecRecord(requestId: string, senderId: string) {
+  const request = await zite.sewerBaitingRequests.findOne({ id: requestId });
+  const batchId = [request?.requestBatch ?? []].flat()[0];
+  const batch = batchId && !request?.sentToPestecAt ? await zite.requestBatches.findOne({ id: batchId }) : undefined;
+  if (!batch?.batchNumber) return sendRequestsToPestec([requestId], senderId);
+  const { records } = await zite.sewerBaitingRequests.findAll({ filters: { requestBatch: batch.id }, fields: ['sentToPestecAt'], limit: 100 });
+  return sendRequestsToPestec(records.filter(item => !item.sentToPestecAt).map(item => item.id), senderId, { id: batch.id, number: batch.batchNumber });
+}
 
 async function recordSend({ request, requestNumber, link, complaints, isUpdate }: PreparedRequest, isTestSend: boolean) {
   const linkFields = link ? { pestecLinkVersion: link.version, pestecLinkExpiresAt: link.expiresAt } : {};

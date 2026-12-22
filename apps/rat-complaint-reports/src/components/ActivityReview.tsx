@@ -106,7 +106,7 @@ export function ActivityReview({ areaId }: { areaId?: string }) {
     );
   }
 
-  if (batch) return <BatchDraft items={batch} onItems={setBatch} onBack={() => { setBatch(null); setSelected([]); }} />;
+  if (batch) return <BatchDraft items={batch} onItems={update => setBatch(current => current && update(current))} onBack={() => { setBatch(null); setSelected([]); }} />;
 
   const { locations, saved } = review.data;
   // The pin the supervisor came for goes first.
@@ -221,7 +221,7 @@ function LocationCard({ item, checked, onToggle }: { item: ReviewLocation; check
 
 type BatchResult = Awaited<ReturnType<typeof sendRequestBatch>>;
 
-function BatchDraft({ items, onItems, onBack }: { items: ReviewLocation[]; onItems: (items: ReviewLocation[]) => void; onBack: () => void }) {
+function BatchDraft({ items, onItems, onBack }: { items: ReviewLocation[]; onItems: (update: (items: ReviewLocation[]) => ReviewLocation[]) => void; onBack: () => void }) {
   const queryClient = useQueryClient();
   const recipients = useQuery({ queryKey: ['pestec', 'recipients'], queryFn: () => listPestecRecipients() });
   // One key for as long as this batch is open, so sending again after a lost connection never sends it twice.
@@ -252,7 +252,7 @@ function BatchDraft({ items, onItems, onBack }: { items: ReviewLocation[]; onIte
           const details = requestDetails(item, edit, maxPhotos);
           return {
             locationRecordId: item.location.id,
-            excludedIds: edit.excludedIds,
+            includedIds: item.newSpots.filter(spot => !edit.excludedIds.includes(spot.id)).map(spot => spot.id),
             confirmOpen: edit.confirmOpen,
             activityLevel: details.merged.activityLevel ?? edit.level ?? null,
             foodAndGarbageSources: details.food || undefined,
@@ -301,7 +301,7 @@ function BatchDraft({ items, onItems, onBack }: { items: ReviewLocation[]; onIte
                   position={items.length > 1 ? `Location ${index + 1} of ${items.length}` : ''}
                   problem={showProblems ? editProblem(item, editsFor(item.location.id), maxPhotos) : ''}
                   onEdit={next => setEdits(current => ({ ...current, [item.location.id]: { ...(current[item.location.id] ?? noEdits), ...next } }))}
-                  onPoint={(spotId, treatmentPoint) => onItems(items.map(other => (other === item ? { ...other, newSpots: other.newSpots.map(spot => (spot.id === spotId ? { ...spot, treatmentPoint } : spot)) } : other)))}
+                  onPoint={(spotId, treatmentPoint) => onItems(current => current.map(other => (other.location.id === item.location.id ? { ...other, newSpots: other.newSpots.map(spot => (spot.id === spotId ? { ...spot, treatmentPoint } : spot)) } : other)))}
                 />
               </li>
             ))}
@@ -314,7 +314,9 @@ function BatchDraft({ items, onItems, onBack }: { items: ReviewLocation[]; onIte
           {error && <p role="alert" className="mb-2 text-sm font-medium text-destructive">{error}</p>}
           {result
             // The queue lists only requests Pestec has, so an unsent one is found under Requests.
-            ? <Button asChild className="h-12 w-full text-base">{result.sent ? <Link to="/pestec">Open Sewer Baiting Queue</Link> : <Link to="/baiting-requests">Open requests</Link>}</Button>
+            ? result.deliveryReason === 'send_failed'
+              ? <Button className="h-12 w-full text-base" onClick={() => void send()} disabled={sending}>{sending ? 'Sending…' : 'Try sending again'}</Button>
+              : <Button asChild className="h-12 w-full text-base">{result.sent ? <Link to="/pestec">Open Sewer Baiting Queue</Link> : <Link to="/baiting-requests">Open requests</Link>}</Button>
             : (
               <Button className="h-12 w-full text-base" onClick={() => void send()} disabled={sending}>
                 {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="mr-2 h-4 w-4" aria-hidden="true" />}
@@ -337,7 +339,7 @@ function BatchSent({ result }: { result: BatchResult }) {
     <div className="rounded-lg border bg-card" role="status">
       <p className="flex items-start gap-3 p-4 text-sm font-medium">
         {result.sent ? <CheckCircle2 className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" /> : <AlertTriangle className="h-5 w-5 shrink-0 text-warning-foreground" aria-hidden="true" />}
-        {result.sent ? 'Sent to Pestec.' : NOT_SENT_REASON[result.deliveryReason] ?? 'Saved, but the email did not go out. Open each request to send it again.'}
+        {result.sent ? 'Sent to Pestec.' : NOT_SENT_REASON[result.deliveryReason] ?? 'Saved, but the email may not have gone out. Try again here, or open one of the requests: the whole batch is sent together.'}
       </p>
       <ul className="divide-y border-t">
         {result.requests.map(request => (

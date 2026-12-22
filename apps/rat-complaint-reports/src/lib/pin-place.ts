@@ -19,11 +19,11 @@ const placeFromPin = (pin: DraftPin): NewPlace => ({
   latitude: pin.latitude, longitude: pin.longitude,
 });
 
-/** The new location behind a key: from the pin it started with, or as it was when sending began. */
+/** The new location behind a key: from the pin it started with, which may have moved, or as saved once that pin was sent. */
 export function newPlace(key: string, pins: readonly DraftPin[], places: Readonly<Record<string, NewPlace>> = {}): NewPlace | null {
-  if (Object.hasOwn(places, key)) return places[key]!;
   const pin = pins.find(item => item.id === key);
-  return pin ? placeFromPin(pin) : null;
+  if (pin) return placeFromPin(pin);
+  return Object.hasOwn(places, key) ? places[key]! : null;
 }
 
 export type PinPlace = { choice: PlaceChoice; nearby: NearbyLocation[]; shared: NewPlace[] };
@@ -39,7 +39,7 @@ export function placePins(
   places: Readonly<Record<string, NewPlace>> = {},
 ): Map<string, PinPlace> {
   const result = new Map<string, PinPlace>();
-  const made: NewPlace[] = Object.values(places);
+  const made: NewPlace[] = Object.values(places).filter(place => !pins.some(pin => pin.id === place.key));
   for (const pin of pins) {
     const nearby = locations ? nearbyLocations(pin, locations) : [];
     const shared = made.filter(place => place.key !== pin.id && (feetBetween(pin, place) ?? Infinity) <= NEARBY_FEET);

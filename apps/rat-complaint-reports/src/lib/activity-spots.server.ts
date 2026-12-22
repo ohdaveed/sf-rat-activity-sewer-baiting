@@ -20,7 +20,7 @@ const parsed = (value: unknown): unknown => {
 const list = (value: unknown): unknown[] => { const items = parsed(value); return Array.isArray(items) ? items.filter(Boolean) : []; };
 const strings = (value: unknown) => list(value).map(String);
 
-const REVIEW_LIMIT = 1000;
+const PAGE_SIZE = 1000;
 
 /** Activity by id or by location, whatever its state. "None found" records are left out unless asked for. */
 export type SpotFilter = { ids: readonly string[] } | { locationIds: readonly string[]; includeNone?: boolean };
@@ -32,8 +32,7 @@ export async function loadReviewSpots(filter?: SpotFilter): Promise<ReviewSpot[]
   const includeNone = Boolean(filter && 'includeNone' in filter && filter.includeNone);
   const column = filter && 'ids' in filter ? 'a.id' : 'il."locationsId"';
   const only = filter ? `WHERE ${column}::text IN (${values.map((_, index) => `$${index + 1}`).join(', ')})` : '';
-  const [{ rows }, users] = await Promise.all([
-    zite.sql({
+  const readPage = (offset: number) => zite.sql({
       query: `
         SELECT a.id::text AS id,
           a."groupKey" AS "groupKey",
@@ -77,11 +76,22 @@ export async function loadReviewSpots(filter?: SpotFilter): Promise<ReviewSpot[]
         GROUP BY a.id
         HAVING NOT COALESCE(BOOL_OR(COALESCE(c."archived", false)), false)
           ${filter ? '' : 'AND COUNT(r.id) FILTER (WHERE r."sentToPestecAt" IS NOT NULL) = 0 AND NOT COALESCE(a."noActivityObserved", false)'}
-        ORDER BY a.created_at DESC
-        LIMIT ${REVIEW_LIMIT}
+        ORDER BY a.created_at DESC, a.id
+        LIMIT ${PAGE_SIZE} OFFSET ${offset}
       `,
       params: [...values],
-    }),
+    });
+  // Read every page: a pin missing here would never reach Pestec.
+  const readAll = async () => {
+    const all: Array<Record<string, unknown>> = [];
+    for (;;) {
+      const { rows } = await readPage(all.length);
+      all.push(...(rows as Array<Record<string, unknown>>));
+      if (rows.length < PAGE_SIZE) return all;
+    }
+  };
+  const [rows, users] = await Promise.all([
+    readAll(),
     zite.auth.findAllUsers({ appIds: [APP_ID], limit: 200 }),
   ]);
   const names = new Map(users.records.map(user => [user.id, user.name?.trim() || user.email]));

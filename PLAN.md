@@ -78,4 +78,4 @@ Tasks:
 - [x] Pestec form: report per Location ID, burrow as a type
 - [x] Link the two live complaints (`123951` and `L-1002`)
 - [x] Typecheck, tests, browser check, docs
-- [ ] Pull request
+- [x] Pull request (base `feat/area-history`; not merged, not copied to Zite, not published)

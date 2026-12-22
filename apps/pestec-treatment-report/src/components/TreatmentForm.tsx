@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { AlertTriangle, CalendarClock, CalendarDays, CheckCircle2, Loader2, MapPin, Plus, Send } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
-import { emptyLocation, MAX_LOCATIONS, MAX_PHOTOS_PER_VISIT, RESPONSE_TARGET_DAYS, VISIT_TYPES, sfToday, structuresToTreat, submissionSchema, type LinkParams } from '../lib/pestec-form';
+import { emptyLocation, MAX_LOCATIONS, MAX_PHOTOS_PER_VISIT, RESPONSE_TARGET_DAYS, VISIT_TYPES, sfToday, structureKey, structuresAddedSince, structuresToTreat, submissionSchema, type LinkParams, type StructureToTreat } from '../lib/pestec-form';
 import { errorMap, newFormLocation, newKey, toSubmission, type FormLocation, type FormState } from '../lib/form-state';
 import { submitPestecVisit } from '../lib/pestec.functions';
 import { ChoiceChips, Field } from './controls';
@@ -23,15 +23,18 @@ type PriorVisit = { visitType: string; dateResponded: string; locations: number 
 
 const draftKey = (requestId: string, version: number) => `pestec-draft:${requestId}:${version}`;
 
+const cardFor = (item: StructureToTreat) => newFormLocation({
+  ...item,
+  latitude: item.latitude === null ? '' : String(item.latitude),
+  longitude: item.longitude === null ? '' : String(item.longitude),
+});
+
 function initialState(request: PublicRequest): FormState {
   const today = sfToday();
   const structures = structuresToTreat(request.spots);
-  const coordinate = (value: number | null) => (value === null ? '' : String(value));
   return {
     visit: { visitType: null, dateResponded: today, pestecTechnician: '', overallNotes: '', photos: [] },
-    locations: structures.length ? structures.map(item => newFormLocation({
-      ...item, latitude: coordinate(item.latitude), longitude: coordinate(item.longitude),
-    })) : [newFormLocation({
+    locations: structures.length ? structures.map(cardFor) : [newFormLocation({
       location: [request.location, request.crossStreet].filter(Boolean).join(' & ') || '',
       latitude: request.latitude !== null ? String(request.latitude) : '',
       longitude: request.longitude !== null ? String(request.longitude) : '',
@@ -41,6 +44,7 @@ function initialState(request: PublicRequest): FormState {
 
 export function TreatmentForm({ link, request, baitProducts, visits, allVisits }: { link: LinkParams; request: PublicRequest; baitProducts: string[]; visits: PriorVisit[]; allVisits?: any[] }) {
   const [state, setState] = useState<FormState>(() => initialState(request));
+  const untouched = useRef(state);
   const [submissionKey, setSubmissionKey] = useState(newKey);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [honeypot, setHoneypot] = useState('');
@@ -54,20 +58,23 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits }
     try {
       const saved = window.localStorage.getItem(key);
       if (saved) {
-        const draft = JSON.parse(saved) as { state: FormState; submissionKey: string };
+        const draft = JSON.parse(saved) as { state: FormState; submissionKey: string; seen?: string[] };
         if (draft.state?.visit && Array.isArray(draft.state.locations) && draft.state.locations.length) {
-          setState(draft.state);
+          // DPH may have added places to treat since this draft was saved.
+          const added = structuresAddedSince(draft.seen ?? [], structuresToTreat(request.spots)).map(cardFor);
+          setState({ ...draft.state, locations: [...draft.state.locations, ...added].slice(0, MAX_LOCATIONS) });
           if (draft.submissionKey) setSubmissionKey(draft.submissionKey);
-          toast.info('Restored your unsent answers on this phone.');
+          toast.info(added.length ? 'Restored your unsent answers and added the new places DPH asked for.' : 'Restored your unsent answers on this phone.');
         }
       }
     } catch { /* a broken draft is ignored */ }
     setRestored(true);
   }, [key]);
   useEffect(() => {
-    if (!restored || done) return;
-    try { window.localStorage.setItem(key, JSON.stringify({ state, submissionKey })); } catch { /* storage full or blocked */ }
-  }, [state, submissionKey, restored, done, key]);
+    // An unanswered form isn't a draft. Keeping it would hide places DPH adds later.
+    if (!restored || done || state === untouched.current) return;
+    try { window.localStorage.setItem(key, JSON.stringify({ state, submissionKey, seen: structuresToTreat(request.spots).map(structureKey) })); } catch { /* storage full or blocked */ }
+  }, [state, submissionKey, restored, done, key, request.spots]);
 
   const photoCount = state.visit.photos.length + state.locations.reduce((sum, row) => sum + (row.photos?.length ?? 0), 0);
   const photosRemaining = MAX_PHOTOS_PER_VISIT - photoCount;
@@ -120,7 +127,8 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits }
   };
 
   const startAnother = () => {
-    setState(initialState(request));
+    untouched.current = initialState(request);
+    setState(untouched.current);
     setSubmissionKey(newKey());
     setUpdateVisitId(undefined);
     setErrors({});

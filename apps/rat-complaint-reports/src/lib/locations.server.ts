@@ -395,7 +395,10 @@ export async function updateLocationRecord(input: LocationEdit) {
 
 /** Moves everything from one location to another. The old ID keeps working and leads to the new location. */
 export async function mergeLocations(fromId: string, intoId: string) {
-  const [from, into] = await Promise.all([requireLocation(fromId), requireLocation(intoId)]);
+  const [from, into] = await Promise.all([zite.locations.findOne({ id: fromId }), requireLocation(intoId)]);
+  if (!from) throw new ZiteError('NOT_FOUND', 'That location no longer exists. Refresh the page and try again.');
+  // Following the earlier merge would move the wrong location, and a merge can't be undone.
+  if (from.mergedIntoId) throw new ZiteError('CONFLICT', 'This location was already merged into another one. Refresh the page.');
   if (from.id === into.id) throw new ZiteError('BAD_REQUEST', 'Choose a different location to merge into.');
   if (into.archived) throw new ZiteError('BAD_REQUEST', 'Restore the other location before merging into it.');
   const move = async (find: () => Promise<{ records: Array<{ id: string }> }>, update: (id: string) => Promise<unknown>) => {
@@ -419,8 +422,13 @@ export async function mergeLocations(fromId: string, intoId: string) {
     const next = [...new Set([spot.nearbyLocations ?? []].flat().map(id => (id === from.id ? into.id : id)))].filter(id => id !== spot.id);
     await zite.locations.update({ id: spot.id, record: { nearbyLocations: next } });
   }
+  if (into.kind === 'Street spot') {
+    const nearby = [into.nearbyLocations ?? [], from.nearbyLocations ?? []].flat(2).filter(id => id !== from.id && id !== into.id);
+    const lines = [into.otherNearbyAddresses, from.otherNearbyAddresses].flatMap(value => (value ?? '').split('\n')).map(line => line.trim()).filter(Boolean);
+    await zite.locations.update({ id: into.id, record: { nearbyLocations: [...new Set(nearby)], otherNearbyAddresses: [...new Set(lines)].join('\n') || null } });
+  }
   // Last, so a merge that stops halfway can be run again.
-  await zite.locations.update({ id: from.id, record: { archived: true, mergedIntoId: into.id } });
+  await zite.locations.update({ id: from.id, record: { archived: true, mergedIntoId: into.id, nearbyLocations: [] } });
   return toLocationSummary(into);
 }
 

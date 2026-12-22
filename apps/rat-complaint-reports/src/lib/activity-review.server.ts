@@ -71,8 +71,8 @@ export async function loadReviewBoard(): Promise<ReviewBoard> {
 
 export type BatchItemInput = {
   locationRecordId: string;
-  /** New pins the supervisor left out. They stay in review. */
-  excludedIds: string[];
+  /** The new pins the supervisor checked. Any others, such as ones logged since, stay in review. */
+  includedIds: string[];
   /** The supervisor saw that Pestec still has an open request here and wants another. */
   confirmOpen: boolean;
   activityLevel?: SignLevel | null;
@@ -103,6 +103,55 @@ async function activeComplaintIds(locationId: string) {
   return records.filter(complaint => !complaint.archived && complaint.status !== 'Closed').map(complaint => complaint.id);
 }
 
+type RequestPlan = { submissionKey: string; item: BatchItemInput; location: LocationSummary; newSpots: ReviewSpot[]; sentSpots: ReviewSpot[]; complaintIds: string[] };
+
+async function saveRequest({ submissionKey, item, location, newSpots, sentSpots, complaintIds }: RequestPlan, batchId: string, userId: string) {
+  const merged = mergeSpots(newSpots);
+  const { records } = await zite.sewerBaitingRequests.bulkCreate({
+    records: [{
+      locationRecord: [location.id],
+      requestBatch: [batchId],
+      locationOfSewer: location.address,
+      crossStreet: location.crossStreet || null,
+      zipCode: location.zipCode || null,
+      latitude: location.latitude,
+      longitude: location.longitude,
+      dateActivityObserved: merged.dateObserved || sfToday(),
+      complaint: [...new Set([...merged.complaintIds, ...complaintIds])],
+      complaintIdEntered: merged.complaintNumbers[0] ?? null,
+      activityArea: [...newSpots, ...sentSpots].map(spot => spot.id),
+      observedRodentActivity: merged.signs,
+      signLevels: Object.keys(merged.signLevels).length ? JSON.stringify(merged.signLevels) : null,
+      activityLevel: merged.activityLevel ?? item.activityLevel ?? null,
+      pestsObserved: merged.pests,
+      otherActivity: merged.otherActivity || null,
+      treeWellsWithActivity: item.treeWellsWithActivity ?? null,
+      catchBasinsWithActivity: item.catchBasinsWithActivity ?? null,
+      foodAndGarbageSources: item.foodAndGarbageSources?.trim() || null,
+      harborageSitesObserved: item.harborageSitesObserved?.trim() || null,
+      additionalInformation: item.additionalInformation?.trim() || null,
+      photosOrMaps: merged.photos.filter(photo => item.photoUrls.includes(photo.url)).slice(0, 3),
+      requestedBy: [userId],
+      status: 'Not sent',
+      needsResend: false,
+      resendCount: 0,
+      lastEditedAt: new Date().toISOString(),
+      submissionKey,
+    }],
+    matchOn: ['submissionKey'],
+  });
+  if (!records[0]) throw new ZiteError('CONFLICT', 'Could not save the baiting request. Try again.');
+  return { request: records[0], locationId: location.id, spotIds: newSpots.map(spot => spot.id) };
+}
+
+/** Whether an earlier request at this location already holds any of the same new activity. */
+async function takenEarlier({ request, locationId, spotIds }: { request: SewerBaitingRequestsRecordType; locationId: string; spotIds: string[] }) {
+  const all = await requestsAt([locationId]);
+  const order = (item: SewerBaitingRequestsRecordType) => `${new Date(String(item.createdAt ?? 0)).toISOString()} ${item.id}`;
+  const mine = all.find(item => item.id === request.id) ?? request;
+  return all.some(item => item.id !== request.id && order(item) < order(mine) && [item.activityArea ?? []].flat().some(id => spotIds.includes(id)));
+}
+
 /**
  * Saves one request per location and emails them to Pestec together. Activity, signs and levels are read from
  * the database here, never from the browser. Repeating a batch key sends nothing twice. Callers must check that
@@ -121,8 +170,11 @@ export async function sendBatch(input: { submissionKey: string; items: BatchItem
     if (!record) throw new ZiteError('NOT_FOUND', 'One of these locations no longer exists. Refresh the page and try again.');
     const [spots, requests, complaintIds] = await Promise.all([loadReviewSpots({ locationIds: [record.id] }), requestsAt([record.id]), activeComplaintIds(record.id)]);
     const review = reviewLocation(record, spots, requests);
-    const newSpots = review.newSpots.filter(spot => !item.excludedIds.includes(spot.id));
+    const newSpots = review.newSpots.filter(spot => item.includedIds.includes(spot.id));
     const name = review.location.address || review.location.locationId;
+    if (newSpots.length !== new Set(item.includedIds).size) {
+      throw new ZiteError('CONFLICT', `${name}: some of this activity was sent, moved or removed since you opened it. Go back and check it again.`);
+    }
     const problem = batchProblem(review.location, newSpots, Boolean(review.unsentRequest));
     if (problem) throw new ZiteError('BAD_REQUEST', `${name}: ${problem}`);
     if (review.openRequest && !item.confirmOpen) {
@@ -131,52 +183,28 @@ export async function sendBatch(input: { submissionKey: string; items: BatchItem
     return { submissionKey, item, location: review.location, newSpots, sentSpots: review.sentSpots, complaintIds };
   }));
 
-  const batch = await ensureBatch(input.submissionKey, user.id);
-  const saved: SewerBaitingRequestsRecordType[] = [];
-  for (const plan of plans) {
-    if (plan.existing) { saved.push(plan.existing); continue; }
-    const { item, location, newSpots, sentSpots, complaintIds } = plan;
-    const merged = mergeSpots(newSpots);
-    const { records } = await zite.sewerBaitingRequests.bulkCreate({
-      records: [{
-        locationRecord: [location.id],
-        requestBatch: [batch.id],
-        locationOfSewer: location.address,
-        crossStreet: location.crossStreet || null,
-        zipCode: location.zipCode || null,
-        latitude: location.latitude,
-        longitude: location.longitude,
-        dateActivityObserved: merged.dateObserved || sfToday(),
-        complaint: [...new Set([...merged.complaintIds, ...complaintIds])],
-        complaintIdEntered: merged.complaintNumbers[0] ?? null,
-        activityArea: [...newSpots, ...sentSpots].map(spot => spot.id),
-        observedRodentActivity: merged.signs,
-        signLevels: Object.keys(merged.signLevels).length ? JSON.stringify(merged.signLevels) : null,
-        activityLevel: merged.activityLevel ?? item.activityLevel ?? null,
-        pestsObserved: merged.pests,
-        otherActivity: merged.otherActivity || null,
-        treeWellsWithActivity: item.treeWellsWithActivity ?? null,
-        catchBasinsWithActivity: item.catchBasinsWithActivity ?? null,
-        foodAndGarbageSources: item.foodAndGarbageSources?.trim() || null,
-        harborageSitesObserved: item.harborageSitesObserved?.trim() || null,
-        additionalInformation: item.additionalInformation?.trim() || null,
-        photosOrMaps: merged.photos.filter(photo => item.photoUrls.includes(photo.url)).slice(0, 3),
-        requestedBy: [user.id],
-        status: 'Not sent',
-        needsResend: false,
-        resendCount: 0,
-        lastEditedAt: new Date().toISOString(),
-        submissionKey: plan.submissionKey,
-      }],
-      matchOn: ['submissionKey'],
-    });
-    if (!records[0]) throw new ZiteError('CONFLICT', 'Could not save the baiting request. Try again.');
-    saved.push(records[0]);
-  }
+  // Two of the chosen locations can be one by now, if they were merged after the page was opened.
+  const places = plans.map(plan => (plan.existing ? [plan.existing.locationRecord ?? []].flat()[0] : plan.location.id));
+  if (new Set(places).size !== places.length) throw new ZiteError('CONFLICT', 'Two of these locations were merged. Go back and choose again.');
 
+  const batch = await ensureBatch(input.submissionKey, user.id);
+  const created: Array<{ request: SewerBaitingRequestsRecordType; locationId: string; spotIds: string[] }> = [];
+  try {
+    for (const plan of plans) if (!plan.existing) created.push(await saveRequest(plan, batch.id, user.id));
+    // Another supervisor may have sent the same activity in the meantime. The earliest request keeps it.
+    for (const mine of created) {
+      if (await takenEarlier(mine)) throw new ZiteError('CONFLICT', 'Another supervisor just made a request for this activity. Go back and check it again.');
+    }
+  } catch (error) {
+    // Nothing was emailed. Leave no half-made batch, so trying again uses what's on the screen then.
+    await Promise.all(created.map(({ request }) => zite.sewerBaitingRequests.delete({ id: request.id })
+      .catch(failure => console.error(`Request ${request.id} was left over from a batch that failed.`, failure))));
+    throw error;
+  }
+  const saved = plans.map(plan => plan.existing ?? created.find(({ locationId }) => locationId === plan.location.id)!.request);
   const requests: Array<{ id: string; requestNumber: string; address: string }> = [];
   for (const request of saved) requests.push({ id: request.id, requestNumber: await ensureRequestNumber(request), address: request.locationOfSewer ?? '' });
-  const delivery = await sendRequestsToPestec(saved.map(request => request.id), batch);
+  const delivery = await sendRequestsToPestec(saved.map(request => request.id), user.id, batch);
   // A retry after the connection dropped finds everything already sent. That is a success.
   const sent = delivery.sent || delivery.reason === 'already_sent';
   if (delivery.sent) {

@@ -453,7 +453,7 @@ export const sendInspectionToPestec = signedInFn({ method: 'POST', description: 
   .validator(z.object({ requestId: z.string() }))
   .handler(async ({ data, context }) => {
     await requireSupervisor(context.user, 'send baiting requests to Pestec');
-    return sendInspectionToPestecRecord(data.requestId);
+    return sendInspectionToPestecRecord(data.requestId, context.user.id);
   });
 
 export const listPestecRecipients = signedInFn({ method: 'GET', description: 'Lists configured Pestec email recipients' })

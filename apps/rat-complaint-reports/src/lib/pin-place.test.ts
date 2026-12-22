@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { newPin, pinPayload, readActivityDraft, type DraftPin } from './activity-draft';
 import type { LocationSummary } from './locations';
-import { placePayload, placePins } from './pin-place';
+import { newPlace, placePayload, placePins } from './pin-place';
 
 const pin = (id: string, over: Partial<DraftPin> = {}): DraftPin => ({ ...newPin(id, { latitude: 37.79, longitude: -122.39 }, new Date('2026-12-22T18:00:00Z')), location: '100 Main St', ...over });
 const known: LocationSummary = { id: 'loc1', locationId: '123951', kind: 'Property', address: '100 Main Street', crossStreet: '', zipCode: '', blockLot: '', latitude: 37.7901, longitude: -122.39 };
@@ -62,5 +62,12 @@ describe('saving the location with a pin', () => {
     assert.equal(back?.pins[0]?.place, 'new:pin-one-1');
     assert.equal(back?.places?.['pin-zero-0']?.address, '100 Main St');
     assert.equal(readActivityDraft(JSON.stringify({ groupKey: 'group-key', pins: [one], places: { bad: { address: 4 } } }))?.places, undefined);
+  });
+  it('makes the new location where a corrected pin is now, not where a failed send left it', () => {
+    const before = pin('pin-one-1');
+    const places = { 'pin-one-1': newPlace('pin-one-1', [before])! };
+    const moved = { ...before, latitude: 37.8, location: '9 Pier Rd' };
+    assert.equal(placePayload('new:pin-one-1', [moved], places).newLocation?.address, '9 Pier Rd');
+    assert.equal(placePayload('new:pin-one-1', [], places).newLocation?.address, places['pin-one-1'].address);
   });
 });
