@@ -64,13 +64,19 @@
 //   - In the Zite editor, the "zite:sql" skill is the full SQL reference (formulas, lookups, etc.)
 //
 // Link tables for zite.sql() JOINs (use these exact names):
+//   "ComplaintsLocations" — columns: "complaintsId", "locationsId" (joins "Complaints" and "Locations")
 //   "ComplaintNotesComplaints" — columns: "complaintNotesId", "complaintsId" (joins "Complaint Notes" and "Complaints")
 //   "ActivityAreasComplaints" — columns: "activityAreasId", "complaintsId" (joins "Activity Areas" and "Complaints")
+//   "ActivityAreasInspections" — columns: "activityAreasId", "inspectionsId" (joins "Activity Areas" and "Inspections")
 //   "ComplaintsSewerBaitingRequests" — columns: "complaintsId", "sewerBaitingRequestsId" (joins "Complaints" and "Sewer Baiting Requests")
 //   "ActivityAreasSewerBaitingRequests" — columns: "activityAreasId", "sewerBaitingRequestsId" (joins "Activity Areas" and "Sewer Baiting Requests")
+//   "LocationsSewerBaitingRequests" — columns: "locationsId", "sewerBaitingRequestsId" (joins "Locations" and "Sewer Baiting Requests")
+//   "RequestBatchesSewerBaitingRequests" — columns: "requestBatchesId", "sewerBaitingRequestsId" (joins "Request Batches" and "Sewer Baiting Requests")
 //   "PestecTreatmentVisitsSewerBaitingRequests" — columns: "pestecTreatmentVisitsId", "sewerBaitingRequestsId" (joins "Pestec Treatment Visits" and "Sewer Baiting Requests")
 //   "PestecTreatmentLocationsPestecTreatmentVisits" — columns: "pestecTreatmentLocationsId", "pestecTreatmentVisitsId" (joins "Pestec Treatment Locations" and "Pestec Treatment Visits")
 //   "PestecTreatmentLocationsSewerBaitingRequests" — columns: "pestecTreatmentLocationsId", "sewerBaitingRequestsId" (joins "Pestec Treatment Locations" and "Sewer Baiting Requests")
+//   "LocationsLocations" — columns: "sourceLocationsId", "targetLocationsId" (joins "Locations" and "Locations")
+//   "InspectionsLocations" — columns: "inspectionsId", "locationsId" (joins "Inspections" and "Locations")
 import { createTableClient, createSqlClient, createAuthClient } from 'zitejs/runtime';
 
 /** An attachment as returned when reading a record. */
@@ -150,6 +156,10 @@ export type ComplaintsRecordType = {
   sewerBaitingRequests?: string | string[];
   censusTract?: string;
   facilityWebsite?: string;
+  /** Links to locations ("Locations"). Single record only. "Location Record" */
+  locationRecord?: string | string[];
+  signLevels?: string;
+  signLevels2?: string;
 };
 
 /** What you may write when creating or updating a record in the "Complaints" table. */
@@ -194,6 +204,9 @@ export type ComplaintsRecordInput = {
   sewerBaitingRequests: string | string[] | null;
   censusTract: string | null;
   facilityWebsite: string | null;
+  locationRecord: string | string[] | null;
+  signLevels: string | null;
+  signLevels2: string | null;
 };
 
 /** A record in the "Complaint Notes" table, as it is read back. */
@@ -247,16 +260,21 @@ export type ActivityAreasRecordType = {
   sewerBaitingRequests?: string | string[];
   /** "Date Observed". Date-only field (YYYY-MM-DD string), null when unset, display as "us" format (e.g. 1/15/2024) */
   dateObserved?: string;
-  signLevels?: string;
   groupKey?: string;
+  /** "Logged At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
   loggedAt?: string;
   pestsObserved?: ("Rats" | "Mice" | "Cockroaches" | "Other pest" | string)[];
   otherActivity?: string;
   foodAndGarbageSources?: string;
   harborageSitesObserved?: string;
+  /** "Tree Wells With Activity". 0 decimal places, format: local (e.g. 1,000,000.50) */
   treeWellsWithActivity?: number;
+  /** "Catch Basins With Activity". 0 decimal places, format: local (e.g. 1,000,000.50) */
   catchBasinsWithActivity?: number;
   noActivityObserved?: boolean;
+  treatmentPoint?: "Burrow" | "Catch basin" | "Sewer manhole" | "None" | string;
+  /** Links to inspections ("Inspections"). Single record only. "Inspection" */
+  inspection?: string | string[];
 };
 
 /** What you may write when creating or updating a record in the "Activity Areas" table. */
@@ -276,7 +294,6 @@ export type ActivityAreasRecordInput = {
   submissionKey: string | null;
   sewerBaitingRequests: string | string[] | null;
   dateObserved: string | Date | null;
-  signLevels: string | null;
   groupKey: string | null;
   loggedAt: string | Date | null;
   pestsObserved: "Rats" | "Mice" | "Cockroaches" | "Other pest" | string | ("Rats" | "Mice" | "Cockroaches" | "Other pest" | string)[] | null;
@@ -285,7 +302,9 @@ export type ActivityAreasRecordInput = {
   harborageSitesObserved: string | null;
   treeWellsWithActivity: string | number | null;
   catchBasinsWithActivity: string | number | null;
-  noActivityObserved: boolean | null;
+  noActivityObserved: string | boolean | null;
+  treatmentPoint: "Burrow" | "Catch basin" | "Sewer manhole" | "None" | string | null;
+  inspection: string | string[] | null;
 };
 
 /** A record in the "Sewer Baiting Requests" table, as it is read back. */
@@ -350,7 +369,10 @@ export type SewerBaitingRequestsRecordType = {
   acknowledgedAt?: string;
   /** "Demo Sent At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
   demoSentAt?: string;
-  signLevels?: string;
+  /** Links to locations ("Locations"). Single record only. "Location Record" */
+  locationRecord?: string | string[];
+  /** Links to requestBatches ("Request Batches"). Single record only. "Request Batch" */
+  requestBatch?: string | string[];
 };
 
 /** What you may write when creating or updating a record in the "Sewer Baiting Requests" table. */
@@ -392,7 +414,8 @@ export type SewerBaitingRequestsRecordInput = {
   emailFirstOpenedAt: string | Date | null;
   acknowledgedAt: string | Date | null;
   demoSentAt: string | Date | null;
-  signLevels: string | null;
+  locationRecord: string | string[] | null;
+  requestBatch: string | string[] | null;
 };
 
 /** A record in the "Supervisors" table, as it is read back. */
@@ -524,7 +547,7 @@ export type PestecTreatmentLocationsRecordType = {
   visit?: string | string[];
   /** Links to sewerBaitingRequests ("Sewer Baiting Requests"). Single record only. "Baiting Request" */
   baitingRequest?: string | string[];
-  structureType?: "Sewer manhole" | "Catch basin" | "Other" | string;
+  structureType?: "Sewer manhole" | "Catch basin" | "Other" | "Burrow" | string;
   structureId?: string;
   /** "Latitude". 6 decimal places, format: local (e.g. 1,000,000.50) */
   latitude?: number;
@@ -559,7 +582,7 @@ export type PestecTreatmentLocationsRecordInput = {
   location: string | null;
   visit: string | string[] | null;
   baitingRequest: string | string[] | null;
-  structureType: "Sewer manhole" | "Catch basin" | "Other" | string | null;
+  structureType: "Sewer manhole" | "Catch basin" | "Other" | "Burrow" | string | null;
   structureId: string | null;
   latitude: string | number | null;
   longitude: string | number | null;
@@ -584,6 +607,108 @@ export type PestecTreatmentLocationsRecordInput = {
   rowKey: string | null;
 };
 
+/** A record in the "Locations" table, as it is read back. */
+export type LocationsRecordType = {
+  id: string;
+  /** Primary field. "Location ID" */
+  locationId?: string;
+  kind?: "Property" | "Street spot" | string;
+  address?: string;
+  crossStreet?: string;
+  zipCode?: string;
+  blockLot?: string;
+  /** "Latitude". 6 decimal places, format: local (e.g. 1,000,000.50) */
+  latitude?: number;
+  /** "Longitude". 6 decimal places, format: local (e.g. 1,000,000.50) */
+  longitude?: number;
+  otherNearbyAddresses?: string;
+  archived?: boolean;
+  mergedIntoId?: string;
+  addedBy?: string | string[];
+  submissionKey?: string;
+  /** Links to inspections ("Inspections"). Single record only. "Inspections" */
+  inspections?: string | string[];
+  /** Links to complaints ("Complaints"). Single record only. "Complaints" */
+  complaints?: string | string[];
+  /** Links to sewerBaitingRequests ("Sewer Baiting Requests"). Single record only. "Sewer Baiting Requests" */
+  sewerBaitingRequests?: string | string[];
+  /** Links to locations ("Locations"). "Nearby Locations" */
+  nearbyLocations?: string | string[];
+};
+
+/** What you may write when creating or updating a record in the "Locations" table. */
+export type LocationsRecordInput = {
+  locationId: string | null;
+  kind: "Property" | "Street spot" | string | null;
+  address: string | null;
+  crossStreet: string | null;
+  zipCode: string | null;
+  blockLot: string | null;
+  latitude: string | number | null;
+  longitude: string | number | null;
+  otherNearbyAddresses: string | null;
+  archived: string | boolean | null;
+  mergedIntoId: string | null;
+  addedBy: string | string[] | null;
+  submissionKey: string | null;
+  inspections: string | string[] | null;
+  complaints: string | string[] | null;
+  sewerBaitingRequests: string | string[] | null;
+  nearbyLocations: string | string[] | null;
+};
+
+/** A record in the "Request Batches" table, as it is read back. */
+export type RequestBatchesRecordType = {
+  id: string;
+  /** Primary field. "Batch Number" */
+  batchNumber?: string;
+  sentBy?: string | string[];
+  /** "Sent At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  sentAt?: string;
+  submissionKey?: string;
+  /** Links to sewerBaitingRequests ("Sewer Baiting Requests"). Single record only. "Sewer Baiting Requests" */
+  sewerBaitingRequests?: string | string[];
+};
+
+/** What you may write when creating or updating a record in the "Request Batches" table. */
+export type RequestBatchesRecordInput = {
+  batchNumber: string | null;
+  sentBy: string | string[] | null;
+  sentAt: string | Date | null;
+  submissionKey: string | null;
+  sewerBaitingRequests: string | string[] | null;
+};
+
+/** A record in the "Inspections" table, as it is read back. */
+export type InspectionsRecordType = {
+  id: string;
+  /** Primary field. "Inspection Label" */
+  inspectionLabel?: string;
+  /** Links to locations ("Locations"). Single record only. "Location Record" */
+  locationRecord?: string | string[];
+  /** "Inspected At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  inspectedAt?: string;
+  /** "Date Observed". Date-only field (YYYY-MM-DD string), null when unset, display as "local" format */
+  dateObserved?: string;
+  technician?: string | string[];
+  externalInspectionNumber?: string;
+  submissionKey?: string;
+  /** Links to activityAreas ("Activity Areas"). Single record only. "Activity Areas" */
+  activityAreas?: string | string[];
+};
+
+/** What you may write when creating or updating a record in the "Inspections" table. */
+export type InspectionsRecordInput = {
+  inspectionLabel: string | null;
+  locationRecord: string | string[] | null;
+  inspectedAt: string | Date | null;
+  dateObserved: string | Date | null;
+  technician: string | string[] | null;
+  externalInspectionNumber: string | null;
+  submissionKey: string | null;
+  activityAreas: string | string[] | null;
+};
+
 export interface ZiteAuthUser {
   id: string;
   name: string;
@@ -604,6 +729,9 @@ export const zite = {
   pestecOptions: createTableClient<PestecOptionsRecordType, PestecOptionsRecordInput>('PestecOptions'), // "Pestec Options"
   pestecTreatmentVisits: createTableClient<PestecTreatmentVisitsRecordType, PestecTreatmentVisitsRecordInput>('PestecTreatmentVisits'), // "Pestec Treatment Visits"
   pestecTreatmentLocations: createTableClient<PestecTreatmentLocationsRecordType, PestecTreatmentLocationsRecordInput>('PestecTreatmentLocations'), // "Pestec Treatment Locations"
+  locations: createTableClient<LocationsRecordType, LocationsRecordInput>('Locations'), // "Locations"
+  requestBatches: createTableClient<RequestBatchesRecordType, RequestBatchesRecordInput>('RequestBatches'), // "Request Batches"
+  inspections: createTableClient<InspectionsRecordType, InspectionsRecordInput>('Inspections'), // "Inspections"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };
