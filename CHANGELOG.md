@@ -5,6 +5,7 @@
   - "Log activity" replaces Record inspection, Add area and New baiting request. Drop a pin or use your location; everything else is optional. Pins from one session go to the supervisor together, and it works with no signal.
   - Only supervisors create and send baiting requests, from the new Review page, a map pin or a complaint ("Add to queue"). Activity within 500 feet goes on one request.
   - The map keeps activity that still needs a request, however old, and fades activity already sent. Tapping a pin shows the 500-foot circle.
+  - Area history (supervisors, from the map): pick an address or tap the map to see recent and older activity, complaints, requests and treatments within 500 feet, a quarter mile or half a mile.
   - The Pestec page is now "Sewer Baiting Queue". The "Inspected" status is shown as "Activity logged".
   - The duplicate request warning now covers 500 feet instead of 150.
 - Pestec Treatment Report: the request header shows a table of the logged activity: date, time, activity, severity, GPS and address. The baiting request page and the email show the same table.

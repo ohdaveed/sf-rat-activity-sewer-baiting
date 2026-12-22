@@ -44,3 +44,12 @@ Added 2026-12-22 at the user's request: the Pestec page (`/pestec`) is named "Se
 Also added 2026-12-22: the request page, request detail, Pestec email and Pestec form show the logged activity as a table (date, time, activity, severity, GPS, address). Staff also see the technician's name and notes.
 
 - [x] Activity table on the request, email and Pestec form
+
+## Area history (branch `feat/area-history`, on top of #42)
+
+Approved 2026-12-22. Supervisors only. Do not merge or publish without asking.
+
+- [x] Server: everything inside the circle, not just the newest 2,000 records
+- [x] Page with map, area size, counts and history list; links from the map
+- [x] Typecheck, tests and browser check with a stand-in map
+- [ ] Pull request
