@@ -7,6 +7,7 @@ import { signLevelFields } from './sign-levels.server';
 import { isEmailTestMode, sendOutgoingEmail } from './outgoing-email.server';
 import { loadPestecResponses } from './pestec-staff.server';
 import { ensureRequestNumber, loadRequestAreas, loadRequestLocation, toPestecSpot } from './reports.server';
+import { deleteRequestWithSupport } from './request-support.server';
 import { sfDayOf, addDays } from './pestec-timing';
 import {
   BAITING_PAGE_SIZE,
@@ -544,7 +545,7 @@ export async function deleteBaitingRequestRecord(id: string, user: AuthUser) {
   if (!isDeletableRequest(existing)) {
     throw new ZiteError('BAD_REQUEST', 'Pestec already has this request, so it can’t be deleted. A supervisor can close it instead.');
   }
-  await zite.sewerBaitingRequests.delete({ id });
+  await deleteRequestWithSupport(id);
   return { deleted: true };
 }
 

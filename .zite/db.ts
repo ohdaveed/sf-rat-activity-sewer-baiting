@@ -77,6 +77,8 @@
 //   "PestecTreatmentLocationsSewerBaitingRequests" — columns: "pestecTreatmentLocationsId", "sewerBaitingRequestsId" (joins "Pestec Treatment Locations" and "Sewer Baiting Requests")
 //   "LocationsLocations" — columns: "sourceLocationsId", "targetLocationsId" (joins "Locations" and "Locations")
 //   "InspectionsLocations" — columns: "inspectionsId", "locationsId" (joins "Inspections" and "Locations")
+//   "RequestSupportSewerBaitingRequests" — columns: "requestSupportId", "sewerBaitingRequestsId" (joins "Request Support" and "Sewer Baiting Requests")
+//   "ActivityAreasRequestSupport" — columns: "activityAreasId", "requestSupportId" (joins "Activity Areas" and "Request Support")
 import { createTableClient, createSqlClient, createAuthClient } from 'zitejs/runtime';
 
 /** An attachment as returned when reading a record. */
@@ -272,6 +274,10 @@ export type ActivityAreasRecordType = {
   treatmentPoint?: "Burrow" | "Catch basin" | "Sewer manhole" | "None" | string;
   /** Links to inspections ("Inspections"). Single record only. "Inspection" */
   inspection?: string | string[];
+  /** Links to requestSupport ("Request Support"). Single record only. "Request Support" */
+  requestSupport?: string | string[];
+  exactSpot?: string;
+  photoSkipped?: boolean;
 };
 
 /** What you may write when creating or updating a record in the "Activity Areas" table. */
@@ -303,6 +309,9 @@ export type ActivityAreasRecordInput = {
   noActivityObserved: string | boolean | null;
   treatmentPoint: "Burrow" | "Catch basin" | "Sewer manhole" | "None" | string | null;
   inspection: string | string[] | null;
+  requestSupport: string | string[] | null;
+  exactSpot: string | null;
+  photoSkipped: string | boolean | null;
 };
 
 /** A record in the "Sewer Baiting Requests" table, as it is read back. */
@@ -373,6 +382,12 @@ export type SewerBaitingRequestsRecordType = {
   /** Links to requestBatches ("Request Batches"). Single record only. "Request Batch" */
   requestBatch?: string | string[];
   closeReason?: string;
+  /** Links to requestSupport ("Request Support"). Single record only. "Request Support" */
+  requestSupport?: string | string[];
+  sourceType?: "Catch basin" | "Sewer manhole" | "Burrow" | "Area" | string;
+  /** "Area Feet". 0 decimal places, format: local (e.g. 1,000,000.50) */
+  areaFeet?: number;
+  exactSpot?: string;
 };
 
 /** What you may write when creating or updating a record in the "Sewer Baiting Requests" table. */
@@ -418,6 +433,10 @@ export type SewerBaitingRequestsRecordInput = {
   locationRecord: string | string[] | null;
   requestBatch: string | string[] | null;
   closeReason: string | null;
+  requestSupport: string | string[] | null;
+  sourceType: "Catch basin" | "Sewer manhole" | "Burrow" | "Area" | string | null;
+  areaFeet: string | number | null;
+  exactSpot: string | null;
 };
 
 /** A record in the "Supervisors" table, as it is read back. */
@@ -711,6 +730,26 @@ export type InspectionsRecordInput = {
   activityAreas: string | string[] | null;
 };
 
+/** A record in the "Request Support" table, as it is read back. */
+export type RequestSupportRecordType = {
+  id: string;
+  /** Primary field. "Support Key" */
+  supportKey?: string;
+  /** Links to sewerBaitingRequests ("Sewer Baiting Requests"). Single record only. "Request" */
+  request?: string | string[];
+  /** Links to activityAreas ("Activity Areas"). Single record only. "Activity" */
+  activity?: string | string[];
+  covered?: boolean;
+};
+
+/** What you may write when creating or updating a record in the "Request Support" table. */
+export type RequestSupportRecordInput = {
+  supportKey: string | null;
+  request: string | string[] | null;
+  activity: string | string[] | null;
+  covered: string | boolean | null;
+};
+
 export interface ZiteAuthUser {
   id: string;
   name: string;
@@ -734,6 +773,7 @@ export const zite = {
   locations: createTableClient<LocationsRecordType, LocationsRecordInput>('Locations'), // "Locations"
   requestBatches: createTableClient<RequestBatchesRecordType, RequestBatchesRecordInput>('RequestBatches'), // "Request Batches"
   inspections: createTableClient<InspectionsRecordType, InspectionsRecordInput>('Inspections'), // "Inspections"
+  requestSupport: createTableClient<RequestSupportRecordType, RequestSupportRecordInput>('RequestSupport'), // "Request Support"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };

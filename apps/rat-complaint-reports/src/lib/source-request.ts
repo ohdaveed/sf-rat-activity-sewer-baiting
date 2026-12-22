@@ -1,7 +1,7 @@
 import { highestLevel } from './activity-groups';
 import type { MapActivityAreaItem, MapPestecLocationItem, MapRange } from './activity-map.types';
 import { addDays } from './pestec-timing';
-import { addressKey, feetBetween, type LocationSummary } from './locations';
+import { addressKey, feetBetween, needsTreatment, type LocationSummary } from './locations';
 import { cutoffDayForRange } from './map-filters';
 
 // A baiting request made from the map: one source or a small area to treat, backed by activity nearby.
@@ -88,4 +88,24 @@ export function sourceProblem({ source, supportingIds }: { source: { activityId:
   if (source.type === 'Area' && !source.crossStreet.trim()) return 'Enter the nearest intersection.';
   if (source.type !== 'Area' && !source.exactSpot.trim()) return 'Say where exactly, such as "NW corner".';
   return supportingIds.length ? '' : 'Tick at least one activity that supports this request.';
+}
+
+type MaybePoint = { latitude: number | null; longitude: number | null };
+
+/** Checks the chosen evidence against what is saved now. `found` comes from the database, never the browser. */
+export function supportProblem(requestedIds: readonly string[], found: ReadonlyArray<MaybePoint & { id: string; noActivity: boolean }>, source: SourcePoint): string {
+  if (requestedIds.length > MAX_SUPPORTING) return `Choose up to ${MAX_SUPPORTING} supporting activities.`;
+  const byId = new Map(found.map(item => [item.id, item]));
+  const items = requestedIds.map(id => byId.get(id));
+  if (items.some(item => !item || item.noActivity)) return 'Some of the supporting activity was moved or removed. Go back and check it again.';
+  const tooFar = items.some(item => { const feet = feetBetween(source, item!); return feet === null || feet > MAX_SUPPORT_FEET; });
+  return tooFar ? 'Some of the supporting activity is too far from the source.' : '';
+}
+
+/** Where the map link should point: the one place to treat, or the location when there are several or none. */
+export function mainPoint(location: SourcePoint | null, newSpots: ReadonlyArray<MaybePoint & { treatmentPoint: string }>): SourcePoint | null {
+  const treat = newSpots.filter(spot => needsTreatment(spot.treatmentPoint));
+  const [only] = treat;
+  if (treat.length !== 1 || !only || only.latitude === null || only.longitude === null) return location;
+  return { latitude: only.latitude, longitude: only.longitude };
 }

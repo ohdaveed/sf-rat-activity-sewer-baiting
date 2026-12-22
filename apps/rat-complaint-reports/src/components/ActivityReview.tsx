@@ -160,7 +160,7 @@ export function ActivityReview({ areaId }: { areaId?: string }) {
               <li key={request.id}>
                 <Link to="/baiting-requests/$id" params={{ id: request.id }} className="flex min-h-12 items-center justify-between gap-3 px-4 py-2 text-sm hover:bg-muted/60">
                   <span className="min-w-0 truncate"><span className="font-medium text-link underline underline-offset-2">{request.requestNumber || 'Baiting request'}</span> · {request.address}</span>
-                  <span className="shrink-0 text-xs text-muted-foreground">{plural(request.pins, 'pin')}</span>
+                  <span className="shrink-0 text-xs text-muted-foreground">{request.pins ? plural(request.pins, 'pin') : 'Source placed on the map'}</span>
                 </Link>
               </li>
             ))}

@@ -179,10 +179,10 @@ export function mainPoint(location: SourcePoint | null, newSpots: ReadonlyArray<
 // BatchItemInput gains: supportingIds?: string[]
 ```
 
-- [ ] **Step 1: Write the failing tests.** `supportProblem`: all within 1,320 feet returns `''`; a missing id or a `noActivity` record returns `'Some of the supporting activity was moved or removed. Go back and check it again.'`; one farther away returns `'Some of the supporting activity is too far from the source.'`; more than 100 ids returns `'Choose up to 100 supporting activities.'` `mainPoint`: exactly one treatable spot with a pin returns that pin; none or several return the location's point.
-- [ ] **Step 2: Run them (FAIL), implement, run again (PASS).**
-- [ ] **Step 3: Extend `saveRequest`.** `RequestPlan` gains `supporting: ReviewSpot[]` and `placed: { type: SourceType; exactSpot: string; areaFeet: number | null } | null`, plus `place: { latitude: number; longitude: number; address: string; crossStreet: string; zipCode: string }`, which supplies the request's coordinates and address. `locationRecord` still links the location. After saving the request, add one `requestSupport` row per supporting activity with `bulkCreate` matched on `supportKey`; if that fails, delete the request. Deleting a request also deletes its rows. `sendBatch` passes the location's own address with `mainPoint(...)` as the coordinates, which fixes the map link for Review requests too. When `newSpots` is empty, take only signs, sign levels, activity level and date from `mergeSpots(supporting)`. Complaints, photos, pests and catch basin notes always come from `newSpots`, so nothing about supporting locations reaches Pestec. Export `saveRequest`, `requestsAt`, `reviewLocation` and `takenEarlier`.
-- [ ] **Step 4: Implement `sendSourceRequest`** in this order:
+- [x] **Step 1: Write the failing tests.** `supportProblem`: all within 1,320 feet returns `''`; a missing id or a `noActivity` record returns `'Some of the supporting activity was moved or removed. Go back and check it again.'`; one farther away returns `'Some of the supporting activity is too far from the source.'`; more than 100 ids returns `'Choose up to 100 supporting activities.'` `mainPoint`: exactly one treatable spot with a pin returns that pin; none or several return the location's point.
+- [x] **Step 2: Run them (FAIL), implement, run again (PASS).**
+- [x] **Step 3: Extend `saveRequest`.** `RequestPlan` gains `supporting: ReviewSpot[]` and `placed: { type: SourceType; exactSpot: string; areaFeet: number | null } | null`, plus `place: { latitude: number; longitude: number; address: string; crossStreet: string; zipCode: string }`, which supplies the request's coordinates and address. `locationRecord` still links the location. After saving the request, add one `requestSupport` row per supporting activity with `bulkCreate` matched on `supportKey`; if that fails, delete the request. Deleting a request also deletes its rows. `sendBatch` passes the location's own address with `mainPoint(...)` as the coordinates, which fixes the map link for Review requests too. When `newSpots` is empty, take only signs, sign levels, activity level and date from `mergeSpots(supporting)`. Complaints, photos, pests and catch basin notes always come from `newSpots`, so nothing about supporting locations reaches Pestec. Export `saveRequest`, `requestsAt`, `reviewLocation` and `takenEarlier`.
+- [x] **Step 4: Implement `sendSourceRequest`** in this order:
   1. If a request already has this `submissionKey`, skip to step 7.
   2. Load the source. Logged: `loadReviewSpots({ ids: [activityId] })`; it must be unsent, need treatment, and have a pin and a location, or throw `CONFLICT` asking the supervisor to refresh or choose its location in Review. Placed: use the point sent.
   3. Load the supporting spots with `loadReviewSpots({ ids })`. Run `sourceProblem`, then `supportProblem` measured from the source's own point.
@@ -190,14 +190,14 @@ export function mainPoint(location: SourcePoint | null, newSpots: ReadonlyArray<
   5. If there is a location, block when it has an unsent request. If it has an open one and `confirmOpen` is false, throw the same message `sendBatch` uses.
   6. Only now create a missing location, with `createLocation`, kind `Street spot` and key `source:${submissionKey}`. Save with `place` set to the source's own point and address, `newSpots` holding only the logged source (or empty), and `sentSpots: []`, so Pestec gets one source and no older activity. Other activity at that location stays in Review. For a logged source, run `takenEarlier` and delete the new request if it returns true.
   7. Number it and call `sendRequestsToPestec([id], user.id)`. Treat `already_sent` as sent.
-- [ ] **Step 5: List unsent placed-source requests in Review.** `loadReviewBoard` builds `saved` from activity on a request, and these have none. Also add requests that have a `sourceType` and no `sentToPestecAt`, with `pins: 0`, and have the row read "Source placed on the map" when `pins` is 0.
-- [ ] **Step 6: Add `supportingIds` (max 100, optional) to the batch validator and `sendBatch`,** with the same `supportProblem` check measured from the request's point.
+- [x] **Step 5: List unsent placed-source requests in Review.** `loadReviewBoard` builds `saved` from activity on a request, and these have none. Also add requests that have a `sourceType` and no `sentToPestecAt`, with `pins: 0`, and have the row read "Source placed on the map" when `pins` is 0.
+- [x] **Step 6: Add `supportingIds` (max 100, optional) to the batch validator and `sendBatch`,** with the same `supportProblem` check measured from the request's point.
 - [ ] **Step 7: Run the tests and type check. Then ask David for a yes to copy this branch to Zite for a preview and to create and delete test records.** Say whether the preview uses the live database. That yes covers the preview checks in Tasks 4 to 7 only.
 - [ ] **Step 8: Test in the preview** in test-email mode. Expected results:
   - Same key sent twice: one request, one email, supporting activity still in Review, test send listed under "Requests not sent yet".
   - Catch basin filed under a location with a different pin: the request has the catch basin's coordinates.
   - Deleted supporting activity: the "moved or removed" message and no new request.
-- [ ] **Step 9: Commit** `feat(requests): send Pestec one request for a source or area`
+- [x] **Step 9: Commit** `feat(requests): send Pestec one request for a source or area`
 
 ### Task 5: What Pestec sees
 

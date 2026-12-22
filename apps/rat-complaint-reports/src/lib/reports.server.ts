@@ -255,7 +255,7 @@ export async function loadRequestedPoints(request: SewerBaitingRequestsRecordTyp
 async function prepareRequest(request: SewerBaitingRequestsRecordType) {
   // A pin logged without signs still counts as activity. Records without a group predate that rule.
   const activity = (await loadRequestAreas(request)).filter(area => !area.noActivityObserved);
-  if (!(request.pestsObserved?.length || request.observedRodentActivity?.length || activity.some(area => area.groupKey))) return null;
+  if (!(request.pestsObserved?.length || request.observedRodentActivity?.length || request.sourceType || activity.some(area => area.groupKey))) return null;
   const [complaintRecords, requestNumber, link, location, earlier] = await Promise.all([
     Promise.all([...new Set([request.complaint ?? []].flat())].map(id => zite.complaints.findOne({ id }))),
     ensureRequestNumber(request),

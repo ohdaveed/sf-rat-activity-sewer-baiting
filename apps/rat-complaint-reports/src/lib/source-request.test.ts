@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { MapActivityAreaItem, MapPestecLocationItem } from './activity-map.types';
 import type { LocationSummary } from './locations';
-import { recentlyBaited, sourceProblem, streetSpotAt, suggestedSources, supportingCandidates, supportSummary } from './source-request';
+import { mainPoint, recentlyBaited, sourceProblem, streetSpotAt, suggestedSources, supportingCandidates, supportProblem, supportSummary } from './source-request';
 
 const center = { latitude: 37.79, longitude: -122.39 };
 // 0.0005 degrees of latitude is about 182 feet.
@@ -93,5 +93,39 @@ describe('recentlyBaited', () => {
     const treatments = [bait('2026-11-01'), bait('2026-12-10', { treated: 'Not baited' }), bait('2026-12-11', { latitude: 37.7905 })];
     assert.equal(recentlyBaited(treatments, center, 25, '2026-12-22'), '');
     assert.equal(recentlyBaited(treatments, center, 250, '2026-12-22'), '2026-12-11');
+  });
+});
+
+describe('supportProblem', () => {
+  const found = (id: string, over: object = {}) => ({ id, ...center, noActivity: false, ...over });
+  const moved = 'Some of the supporting activity was moved or removed. Go back and check it again.';
+  it('accepts activity within a quarter mile', () => {
+    assert.equal(supportProblem([], [], center), '');
+    assert.equal(supportProblem(['a', 'b'], [found('a'), found('b', { latitude: 37.7935 })], center), '');
+  });
+  it('refuses activity that is gone, empty or too far away', () => {
+    assert.equal(supportProblem(['a', 'b'], [found('a')], center), moved);
+    assert.equal(supportProblem(['a'], [found('a', { noActivity: true })], center), moved);
+    assert.equal(supportProblem(['a'], [found('a', { latitude: 37.795 })], center), 'Some of the supporting activity is too far from the source.');
+    assert.equal(supportProblem(['a'], [found('a', { latitude: null })], center), 'Some of the supporting activity is too far from the source.');
+  });
+  it('takes up to 100', () => {
+    const ids = Array.from({ length: 101 }, (_, index) => `a${index}`);
+    assert.equal(supportProblem(ids, ids.map(id => found(id)), center), 'Choose up to 100 supporting activities.');
+    assert.equal(supportProblem(ids.slice(1), ids.map(id => found(id)), center), '');
+  });
+});
+
+describe('mainPoint', () => {
+  const home = { latitude: 37.7, longitude: -122.4 };
+  const spot = (treatmentPoint: string, latitude: number | null = 37.79) => ({ treatmentPoint, latitude, longitude: latitude === null ? null : -122.39 });
+  it('is the pin of the only place to treat', () => {
+    assert.deepEqual(mainPoint(home, [spot('Catch basin'), spot('None', 37.8)]), center);
+  });
+  it('is the location when there are several, none, or no pin', () => {
+    assert.equal(mainPoint(home, [spot('Catch basin'), spot('Burrow')]), home);
+    assert.equal(mainPoint(home, [spot('None')]), home);
+    assert.equal(mainPoint(home, [spot('Catch basin', null)]), home);
+    assert.equal(mainPoint(null, []), null);
   });
 });
