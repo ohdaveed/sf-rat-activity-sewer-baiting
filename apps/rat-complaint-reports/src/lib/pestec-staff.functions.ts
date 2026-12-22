@@ -4,10 +4,11 @@ import { zite } from 'zitejs/db';
 import { DPH_CONTACT_TYPES } from './pestec-staff.server';
 import { isEmailTestMode } from './outgoing-email.server';
 import { requireSupervisor } from './access.server';
+import { isRequestOpen } from './locations';
 
 // Staff-side Pestec tools: revoke a link, mark a visit reviewed, and the Settings lists
 // for DPH contacts (mosquito alerts, Pestec replies) and bait products.
-// Revoke and review are open to every technician; the Settings lists are supervisors only (spec 2, 4.10).
+// Revoke and review are open to every technician; closing a request and the Settings lists are supervisors only (spec 2, 4.10).
 
 export const revokePestecLink = signedInFn({ method: 'POST', description: 'Revokes the Pestec report link for one baiting request' })
   .validator(z.object({ requestId: z.string().min(1) }))
@@ -23,6 +24,19 @@ export const revokePestecLink = signedInFn({ method: 'POST', description: 'Revok
         needsResend: request.status === 'Sent to Pestec' ? true : Boolean(request.needsResend),
       },
     });
+  });
+
+// "Could not treat" and part-done requests stay open until a supervisor closes them with a reason.
+// Closed is final: later Pestec reports don't reopen it (pestec-status.ts).
+export const closeBaitingRequest = signedInFn({ method: 'POST', description: 'Closes an unfinished baiting request with a reason (supervisors only)' })
+  .validator(z.object({ requestId: z.string().min(1), reason: z.string().trim().min(1, { error: 'Say why you are closing it.' }).max(1000) }))
+  .handler(async ({ data, context }) => {
+    await requireSupervisor(context.user, 'close baiting requests');
+    const request = await zite.sewerBaitingRequests.findOne({ id: data.requestId });
+    if (!request) throw new ZiteError('NOT_FOUND', 'No such baiting request');
+    const open = isRequestOpen({ sentToPestecAt: request.sentToPestecAt ? String(request.sentToPestecAt) : '', pestecStatus: request.pestecStatus ?? '' });
+    if (!open) throw new ZiteError('CONFLICT', request.pestecStatus === 'Closed' ? 'This request is already closed.' : 'Only a request Pestec hasn’t finished can be closed.');
+    await zite.sewerBaitingRequests.update({ id: request.id, record: { pestecStatus: 'Closed', closeReason: data.reason } });
   });
 
 export const markPestecVisitReviewed = signedInFn({ method: 'POST', description: 'Marks a Pestec treatment visit as reviewed by DPH staff' })

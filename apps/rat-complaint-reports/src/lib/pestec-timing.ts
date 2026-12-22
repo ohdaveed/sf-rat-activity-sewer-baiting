@@ -38,13 +38,15 @@ export type PestecTiming = {
 };
 
 export function pestecTiming(
-  request: { sentToPestecAt: string; emailFirstOpenedAt: string; acknowledgedAt: string; pestecVisits: Array<{ dateResponded: string }> },
+  request: { sentToPestecAt: string; emailFirstOpenedAt: string; acknowledgedAt: string; pestecStatus?: string; pestecVisits: Array<{ dateResponded: string }> },
   now = new Date(),
 ): PestecTiming {
   const sentDay = request.sentToPestecAt ? sfDayOf(request.sentToPestecAt) : '';
   const today = sfDayOf(now);
   const baitedDays = request.pestecVisits.map(visit => visit.dateResponded).filter(Boolean).sort();
   const baitedDay = baitedDays[0] ?? '';
+  // Nobody is waiting on a closed request, so it's never late.
+  const waiting = !baitedDay && request.pestecStatus !== 'Closed';
   const dueBy = sentDay ? addDays(sentDay, PESTEC_RESPONSE_TARGET_DAYS) : '';
   return {
     sentDay,
@@ -52,7 +54,7 @@ export function pestecTiming(
     acknowledgedDay: request.acknowledgedAt ? sfDayOf(request.acknowledgedAt) : '',
     baitedDay,
     dueBy,
-    acknowledgementLate: Boolean(sentDay && !request.acknowledgedAt && !baitedDay && businessDaysBetween(sentDay, today) > PESTEC_ACK_BUSINESS_DAYS),
-    overdue: Boolean(dueBy && !baitedDay && today > dueBy),
+    acknowledgementLate: Boolean(sentDay && !request.acknowledgedAt && waiting && businessDaysBetween(sentDay, today) > PESTEC_ACK_BUSINESS_DAYS),
+    overdue: Boolean(dueBy && waiting && today > dueBy),
   };
 }

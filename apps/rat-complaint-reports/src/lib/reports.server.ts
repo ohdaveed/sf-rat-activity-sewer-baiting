@@ -132,6 +132,7 @@ export function toRequestView(request: SewerBaitingRequestsRecordType) {
     lastPestecVisitAt: request.lastPestecVisitAt ? String(request.lastPestecVisitAt) : '',
     emailFirstOpenedAt: request.emailFirstOpenedAt ? String(request.emailFirstOpenedAt) : '',
     acknowledgedAt: request.acknowledgedAt ? String(request.acknowledgedAt) : '',
+    closeReason: request.closeReason ?? '',
   };
 }
 

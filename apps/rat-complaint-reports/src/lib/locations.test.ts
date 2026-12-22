@@ -95,6 +95,9 @@ describe('batches', () => {
     assert.equal(isRequestOpen({ sentToPestecAt: '2026-12-01', pestecStatus: 'Awaiting Pestec' }), true);
     assert.equal(isRequestOpen({ sentToPestecAt: '2026-12-01', pestecStatus: 'Treated' }), false);
     assert.equal(isRequestOpen({ sentToPestecAt: '2026-12-01', pestecStatus: 'Could not treat' }), true);
+    // Supervisors can close only what is still open, and a closed request stays done.
+    assert.equal(isRequestOpen({ sentToPestecAt: '2026-12-01', pestecStatus: 'Responded' }), true);
+    assert.equal(isRequestOpen({ sentToPestecAt: '2026-12-01', pestecStatus: 'Closed' }), false);
     assert.equal(isRequestOpen({ sentToPestecAt: '', pestecStatus: '' }), false);
   });
 });

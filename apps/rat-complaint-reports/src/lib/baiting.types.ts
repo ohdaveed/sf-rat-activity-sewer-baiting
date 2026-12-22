@@ -120,6 +120,8 @@ export type BaitingRequestDetail = {
   lastPestecVisitAt: string;
   emailFirstOpenedAt: string;
   acknowledgedAt: string;
+  /** Why a supervisor closed the request, when pestecStatus is Closed. */
+  closeReason: string;
   createdAt: string;
   pestecVisits: PestecVisitView[];
   canManage: boolean;
