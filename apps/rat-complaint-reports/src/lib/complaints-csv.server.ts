@@ -2,12 +2,7 @@ import { zite } from 'zitejs/db';
 import { ZiteError } from 'zitejs/start';
 import { complaintAccess, isSupervisor, requireSupervisor } from './access.server';
 import { findAllQueueIds, type QueueQuery } from './complaint-list.server';
-import { findCrossStreet } from './cross-street.server';
-import {
-  buildComplaintsExportCsv,
-  detectIntersection,
-  extractSfZip,
-} from './complaints-csv';
+import { buildComplaintsExportCsv } from './complaints-csv';
 import type {
   ComplaintExportRow,
   CsvImportContext,
@@ -17,6 +12,7 @@ import type {
   NormalizedComplaintImportRow,
   StaffMemberOption,
 } from './complaints-csv.types';
+import { isInSf, resolveSfLocation, type SfLocation } from './sf-location.server';
 
 const APP_ID = '4zm1c9duzo';
 
@@ -255,7 +251,8 @@ export async function importComplaintsBatchServer(
         crossStreet: row.crossStreet,
         zipCode: row.zipCode,
         isIntersection: row.isIntersection,
-        needsGeocode: !hasCoords,
+        // Rows that arrive with a pin still need their cross street and block/lot looked up.
+        needsGeocode: !hasCoords || !row.crossStreet.trim() || (!row.isIntersection && !row.blockLot.trim()),
       });
     } catch (error) {
       result.failed.push({
@@ -269,151 +266,19 @@ export async function importComplaintsBatchServer(
   return result;
 }
 
-const STREET_ABBR: Record<string, string> = {
-  STREET: 'ST', AVENUE: 'AVE', BOULEVARD: 'BLVD', DRIVE: 'DR', ROAD: 'RD',
-  PLACE: 'PL', COURT: 'CT', LANE: 'LN', TERRACE: 'TER', ALLEY: 'ALY',
-  HIGHWAY: 'HWY', CIRCLE: 'CIR', PLAZA: 'PLZ', PARKWAY: 'PKWY',
-};
+const LOCATION_FIELDS = ['assignedInspector', 'archived', 'address', 'zipCode', 'crossStreet', 'blockLot', 'latitude', 'longitude'] as const;
 
-function normalizeSfStreetToken(street: string): string {
-  return street
-    .toUpperCase()
-    .replace(/[.,']/g, '')
-    .split(/\s+/)
-    .filter(Boolean)
-    .map(tok => STREET_ABBR[tok] ?? tok.replace(/^0+(?=\d)/, ''))
-    .join(' ');
-}
+type SavedLocation = { zipCode?: string | null; crossStreet?: string | null; blockLot?: string | null };
 
-function escapeSoql(value: string): string {
-  return value.replace(/'/g, "''");
-}
-
-type EasRow = {
-  address?: string;
-  zip_code?: string;
-  parcel_number?: string;
-  latitude?: string;
-  longitude?: string;
-};
-
-type IntersectionLookupRow = {
-  street_name_1?: string;
-  street_name_2?: string;
-  latitude?: string;
-  longitude?: string;
-};
-
-/** Free DataSF lookup for SF street addresses (EAS ramy-di5m) and intersections (jfxm-zeee). */
-async function geocodeViaDataSf(item: GeocodeBatchItem): Promise<{
-  latitude: number;
-  longitude: number;
-  zipCode?: string;
-  blockLot?: string;
-  crossStreet?: string;
-} | null> {
-  const detected = detectIntersection(item.address, item.crossStreet);
-
-  if (item.isIntersection || detected.isIntersection) {
-    const s1 = normalizeSfStreetToken(detected.street1);
-    const s2 = normalizeSfStreetToken(detected.street2);
-    if (!s1 || !s2) return null;
-    const base1 = s1.split(' ')[0] ?? s1;
-    const base2 = s2.split(' ')[0] ?? s2;
-
-    const url = new URL('https://data.sfgov.org/resource/jfxm-zeee.json');
-    url.search = new URLSearchParams({
-      $select: 'street_name_1,street_name_2,latitude,longitude',
-      $where: `(upper(street_name_1) like '%${escapeSoql(base1)}%' AND upper(street_name_2) like '%${escapeSoql(base2)}%') OR (upper(street_name_1) like '%${escapeSoql(base2)}%' AND upper(street_name_2) like '%${escapeSoql(base1)}%')`,
-      $limit: '10',
-    }).toString();
-
-    try {
-      const response = await fetch(url, { signal: AbortSignal.timeout(4500) });
-      if (!response.ok) return null;
-      const rows = (await response.json()) as IntersectionLookupRow[];
-      const exact = rows.find(r => {
-        const n1 = normalizeSfStreetToken(r.street_name_1 ?? '');
-        const n2 = normalizeSfStreetToken(r.street_name_2 ?? '');
-        return (n1 === s1 && n2 === s2) || (n1 === s2 && n2 === s1);
-      }) ?? rows[0];
-      const lat = Number(exact?.latitude);
-      const lng = Number(exact?.longitude);
-      if (Number.isFinite(lat) && Number.isFinite(lng) && lat > 37.6 && lat < 37.9 && lng < -122.3 && lng > -122.6) {
-        return { latitude: lat, longitude: lng, crossStreet: detected.street2 };
-      }
-    } catch {
-      return null;
-    }
-    return null;
-  }
-
-  // Street address lookup via DataSF Enterprise Addressing System (EAS).
-  const stripped = item.address
-    .replace(/,?\s*san\s+francisco\b.*$/i, '')
-    .replace(/\s+ca\s*\d{5}(?:-\d{4}|\d{4})?$/i, '')
-    .trim();
-  const numAndStreet = /^(\d+[A-Za-z]?)\s+(.+)$/.exec(stripped);
-  if (!numAndStreet) return null;
-
-  const streetNum = numAndStreet[1] ?? '';
-  const streetPart = normalizeSfStreetToken(numAndStreet[2] ?? '');
-  const streetQuery = `${streetNum} ${streetPart}`.trim();
-  const zipHint = extractSfZip('', item.address);
-
-  const url = new URL('https://data.sfgov.org/resource/ramy-di5m.json');
-  const whereParts = [`upper(address) = '${escapeSoql(streetQuery)}'`];
-  if (zipHint) whereParts.push(`zip_code = '${escapeSoql(zipHint)}'`);
-  url.search = new URLSearchParams({
-    $select: 'address,zip_code,parcel_number,latitude,longitude',
-    $where: whereParts.join(' AND '),
-    $limit: '5',
-  }).toString();
-
-  const tryFetchEas = async (targetUrl: URL): Promise<EasRow | null> => {
-    try {
-      const response = await fetch(targetUrl, { signal: AbortSignal.timeout(4500) });
-      if (!response.ok) return null;
-      const rows = (await response.json()) as EasRow[];
-      return rows[0] ?? null;
-    } catch {
-      return null;
-    }
-  };
-
-  let hit = await tryFetchEas(url);
-  if (!hit) {
-    // Retry with LIKE prefix on street number + first street word (handles "15 Ave" -> "15TH AVE").
-    const firstWord = streetPart.split(' ')[0] ?? '';
-    const numOnly = streetNum.replace(/[A-Za-z]+$/, '');
-    const fuzzyUrl = new URL('https://data.sfgov.org/resource/ramy-di5m.json');
-    fuzzyUrl.search = new URLSearchParams({
-      $select: 'address,zip_code,parcel_number,latitude,longitude',
-      $where: `upper(address) like '${escapeSoql(numOnly)} ${escapeSoql(firstWord)}%'`,
-      $limit: '5',
-    }).toString();
-    hit = await tryFetchEas(fuzzyUrl);
-  }
-
-  if (!hit) return null;
-  const lat = Number(hit.latitude);
-  const lng = Number(hit.longitude);
-  if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat <= 37.6 || lat >= 37.9 || lng >= -122.3 || lng <= -122.6) {
-    return null;
-  }
-
-  let crossStreet = item.crossStreet || '';
-  if (!crossStreet) {
-    const cross = await findCrossStreet(lat, lng, numAndStreet[2]).catch(() => null);
-    if (cross?.found) crossStreet = cross.crossStreet;
-  }
-
+/** The pin plus whichever location details the complaint does not have yet. */
+function locationPatch(existing: SavedLocation, found: SfLocation) {
   return {
-    latitude: lat,
-    longitude: lng,
-    zipCode: hit.zip_code?.trim() || undefined,
-    blockLot: hit.parcel_number?.trim() || undefined,
-    crossStreet: crossStreet || undefined,
+    latitude: found.latitude,
+    longitude: found.longitude,
+    geocodeStatus: 'Mapped' as const,
+    ...(!existing.zipCode && found.zipCode ? { zipCode: found.zipCode } : {}),
+    ...(!existing.crossStreet && found.crossStreet ? { crossStreet: found.crossStreet } : {}),
+    ...(!existing.blockLot && found.blockLot ? { blockLot: found.blockLot } : {}),
   };
 }
 
@@ -426,27 +291,26 @@ export async function geocodeComplaintsBatchServer(
 
   await Promise.all(items.map(async item => {
     try {
-      const existing = await zite.complaints.findOne({ id: item.id, fields: ['assignedInspector', 'archived', 'zipCode', 'crossStreet', 'blockLot'] });
+      const existing = await zite.complaints.findOne({ id: item.id, fields: [...LOCATION_FIELDS] });
       if (!existing) return;
       const { canEdit } = await complaintAccess(user, existing);
       if (!canEdit) return;
 
-      const geocoded = await geocodeViaDataSf(item);
-      if (!geocoded) {
+      const found = await resolveSfLocation({
+        address: item.address,
+        crossStreet: existing.crossStreet || item.crossStreet,
+        isIntersection: item.isIntersection,
+        zipCode: existing.zipCode,
+        blockLot: existing.blockLot,
+        latitude: existing.latitude,
+        longitude: existing.longitude,
+      });
+      if (!found) {
         needsPin.push(item);
         return;
       }
 
-      const patch: Record<string, unknown> = {
-        latitude: geocoded.latitude,
-        longitude: geocoded.longitude,
-        geocodeStatus: 'Mapped',
-      };
-      if (!existing.zipCode && geocoded.zipCode) patch.zipCode = geocoded.zipCode;
-      if (!existing.crossStreet && geocoded.crossStreet) patch.crossStreet = geocoded.crossStreet;
-      if (!existing.blockLot && geocoded.blockLot) patch.blockLot = geocoded.blockLot;
-
-      await zite.complaints.update({ id: item.id, record: patch });
+      await zite.complaints.update({ id: item.id, record: locationPatch(existing, found) });
       mappedIds.push(item.id);
     } catch {
       needsPin.push(item);
@@ -458,28 +322,33 @@ export async function geocodeComplaintsBatchServer(
 
 export async function saveGeocodedBatchServer(
   user: { id: string; email: string },
-  updates: Array<{ id: string; latitude: number; longitude: number; zipCode?: string; crossStreet?: string }>,
+  updates: Array<{ id: string; latitude: number; longitude: number; zipCode?: string }>,
 ): Promise<{ updatedIds: string[] }> {
   const updatedIds: string[] = [];
-  for (const item of updates) {
-    if (item.latitude < 37.6 || item.latitude > 37.9 || item.longitude < -122.6 || item.longitude > -122.3) {
-      continue;
-    }
-    const existing = await zite.complaints.findOne({ id: item.id, fields: ['assignedInspector', 'archived', 'zipCode', 'crossStreet'] });
-    if (!existing) continue;
+  await Promise.all(updates.map(async item => {
+    if (!isInSf(item.latitude, item.longitude)) return;
+    const existing = await zite.complaints.findOne({ id: item.id, fields: [...LOCATION_FIELDS] });
+    if (!existing) return;
     const { canEdit } = await complaintAccess(user, existing);
-    if (!canEdit) continue;
+    if (!canEdit) return;
 
-    const patch: Record<string, unknown> = {
-      latitude: item.latitude,
-      longitude: item.longitude,
-      geocodeStatus: 'Mapped',
+    // A pin that is already saved is never moved.
+    const pin = {
+      latitude: existing.latitude ?? item.latitude,
+      longitude: existing.longitude ?? item.longitude,
     };
-    if (!existing.zipCode && item.zipCode?.trim()) patch.zipCode = item.zipCode.trim();
-    if (!existing.crossStreet && item.crossStreet?.trim()) patch.crossStreet = item.crossStreet.trim();
-    await zite.complaints.update({ id: item.id, record: patch });
+    const details = await resolveSfLocation({
+      ...pin,
+      address: existing.address ?? '',
+      crossStreet: existing.crossStreet,
+      blockLot: existing.blockLot,
+    }).catch(() => null);
+    await zite.complaints.update({
+      id: item.id,
+      record: locationPatch(existing, { ...details, ...pin, zipCode: item.zipCode?.trim() }),
+    });
     updatedIds.push(item.id);
-  }
+  }));
   return { updatedIds };
 }
 

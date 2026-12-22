@@ -1,56 +1,11 @@
 import { z } from 'zod';
 import { signedInFn } from 'zitejs/start';
 import { findCrossStreet } from './cross-street.server';
+import { findBlockLot, readJson } from './parcel.server';
 
 type CensusResponse = {
   result?: { geographies?: { 'Census Tracts'?: Array<{ NAME?: string }> } };
 };
-type ParcelFeature = {
-  attributes?: { mapblklot?: string; block_num?: string; lot_num?: string };
-  geometry?: { rings?: number[][][] };
-};
-type ParcelResponse = { features?: ParcelFeature[] };
-
-function containsPoint(rings: number[][][], x: number, y: number) {
-  let inside = false;
-  for (const ring of rings) {
-    let ringInside = false;
-    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-      const [xi, yi] = ring[i] ?? [];
-      const [xj, yj] = ring[j] ?? [];
-      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) ringInside = !ringInside;
-    }
-    if (ringInside) inside = !inside;
-  }
-  return inside;
-}
-
-function distanceToParcel(rings: number[][][], x: number, y: number) {
-  let minimum = Number.POSITIVE_INFINITY;
-  for (const ring of rings) {
-    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-      const [ax, ay] = ring[j] ?? [];
-      const [bx, by] = ring[i] ?? [];
-      const dx = bx - ax;
-      const dy = by - ay;
-      const lengthSquared = dx * dx + dy * dy;
-      const projection = lengthSquared ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / lengthSquared)) : 0;
-      const offsetX = x - (ax + projection * dx);
-      const offsetY = y - (ay + projection * dy);
-      minimum = Math.min(minimum, offsetX * offsetX + offsetY * offsetY);
-    }
-  }
-  return minimum;
-}
-
-async function readJson<T>(url: URL): Promise<T | null> {
-  try {
-    const response = await fetch(url);
-    return response.ok ? await response.json() as T : null;
-  } catch {
-    return null;
-  }
-}
 
 const publicEmailPattern = /[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?(?:\.[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?)+/gi;
 
@@ -133,32 +88,12 @@ export const lookupLocationDetails = signedInFn({
       x: String(longitude), y: String(latitude), benchmark: 'Public_AR_Current', vintage: 'Current_Current', format: 'json',
     }).toString();
 
-    // A small city GIS envelope is used because this parcel service does not return
-    // features for point-only queries. The matching parcel is then chosen by polygon containment.
-    const parcelUrl = new URL('https://sfplanninggis.org/arcgiswa/rest/services/PlanningData/MapServer/23/query');
-    parcelUrl.search = new URLSearchParams({
-      geometry: JSON.stringify({ xmin: longitude - 0.0001, ymin: latitude - 0.0001, xmax: longitude + 0.0001, ymax: latitude + 0.0001, spatialReference: { wkid: 4326 } }),
-      geometryType: 'esriGeometryEnvelope', inSR: '4326', outSR: '4326', spatialRel: 'esriSpatialRelIntersects',
-      outFields: 'mapblklot,block_num,lot_num', returnGeometry: 'true', f: 'json',
-    }).toString();
-
-    const [census, parcelData] = await Promise.all([
+    const [census, blockLot] = await Promise.all([
       readJson<CensusResponse>(censusUrl),
-      readJson<ParcelResponse>(parcelUrl),
+      findBlockLot(latitude, longitude),
     ]);
     const tractName = census?.result?.geographies?.['Census Tracts']?.[0]?.NAME ?? '';
     const tract = tractName.match(/Census Tract\s+(.+)$/i)?.[1]?.trim() ?? '';
-    const features = parcelData?.features ?? [];
-    const parcel = features.find(feature => feature.geometry?.rings && containsPoint(feature.geometry.rings, longitude, latitude))
-      ?? features.reduce<ParcelFeature | undefined>((closest, feature) => {
-        if (!feature.geometry?.rings) return closest;
-        if (!closest?.geometry?.rings) return feature;
-        return distanceToParcel(feature.geometry.rings, longitude, latitude) < distanceToParcel(closest.geometry.rings, longitude, latitude) ? feature : closest;
-      }, undefined);
-    const attributes = parcel?.attributes;
-    const blockLot = attributes?.block_num && attributes.lot_num
-      ? `${attributes.block_num}/${attributes.lot_num}`
-      : attributes?.mapblklot ?? '';
 
     return { censusTract: tract, blockLot };
   });

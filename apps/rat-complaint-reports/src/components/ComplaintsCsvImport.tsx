@@ -43,6 +43,8 @@ import {
 
 const IMPORT_BATCH_SIZE = 40;
 const GEOCODE_BATCH_SIZE = 15;
+// Each saved pin also looks up its cross street and block/lot, so keep these requests small.
+const GOOGLE_SAVE_BATCH_SIZE = 10;
 
 function todaySfIso(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date());
@@ -273,7 +275,9 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
           const first = response.results[0];
           const lat = first?.geometry.location.lat();
           const lng = first?.geometry.location.lng();
-          if (typeof lat === 'number' && typeof lng === 'number' && lat > 37.6 && lat < 37.9 && lng < -122.3 && lng > -122.6) {
+          // An approximate match is the middle of an area, which would give the wrong block/lot.
+          const isPrecise = String(first?.geometry.location_type) !== 'APPROXIMATE';
+          if (isPrecise && typeof lat === 'number' && typeof lng === 'number' && lat > 37.6 && lat < 37.9 && lng < -122.3 && lng > -122.6) {
             const zipComp = first?.address_components.find(c => c.types.includes('postal_code'));
             pendingSaves.push({ id: item.id, latitude: lat, longitude: lng, zipCode: zipComp?.short_name });
           } else {
@@ -287,8 +291,8 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
       }
 
       let newlyMapped = 0;
-      for (let i = 0; i < pendingSaves.length; i += 25) {
-        const chunk = pendingSaves.slice(i, i + 25);
+      for (let i = 0; i < pendingSaves.length; i += GOOGLE_SAVE_BATCH_SIZE) {
+        const chunk = pendingSaves.slice(i, i + GOOGLE_SAVE_BATCH_SIZE);
         const saved = await saveGeocodedBatch({ data: { updates: chunk } });
         newlyMapped += saved.updatedIds.length;
       }

@@ -25,6 +25,7 @@ import {
   type InspectionSubmissionOutcome,
 } from './offline-sync.server';
 import { linkOrphanedBaitingRequests } from './baiting.server';
+import { resolveSfLocation } from './sf-location.server';
 
 const complaintFields = ['complaintId', '_311CaseNumber', 'locationId', 'dateReceived', 'locationType', 'address', 'crossStreet', 'unitNumber', 'blockLot', 'zipCode', 'latitude', 'longitude', 'complaintType', 'methodReceived', 'facilityName', 'facilityWebsite', 'facilityOwnership', 'facilityContactName', 'facilityContactPhone', 'facilityContactEmail', 'assignedProgram', 'assignedInspector', 'dateAssigned', 'complaintDetails', 'status', 'dateClosed', 'geocodeStatus', 'sourceDocuments', 'archived', 'createdAt', 'censusTract'] as const;
 const clientComplaint = (record: ComplaintsRecordType) => {
@@ -155,6 +156,17 @@ export const createComplaint = signedInFn({ method: 'POST', description: 'Create
     const dateClosed = data.dateClosed?.trim() || null;
     const initialStatus = dateClosed ? 'Closed' : 'Open';
     const dateReceived = data.dateReceived?.trim() || null;
+    // PDF intake and typed addresses arrive without a pin, so fill in what the map picker would have.
+    const location = await resolveSfLocation({
+      address: data.address,
+      crossStreet: data.crossStreet,
+      zipCode: data.zipCode,
+      blockLot: data.blockLot,
+      latitude: data.latitude,
+      longitude: data.longitude,
+    }).catch(() => null);
+    const latitude = data.latitude ?? location?.latitude ?? null;
+    const longitude = data.longitude ?? location?.longitude ?? null;
     const created = await zite.complaints.create({
       record: {
         complaintId: data.complaintId,
@@ -164,13 +176,13 @@ export const createComplaint = signedInFn({ method: 'POST', description: 'Create
         dateClosed,
         locationType: data.locationType || null,
         address: data.address.trim(),
-        crossStreet: data.crossStreet?.trim() || null,
+        crossStreet: data.crossStreet?.trim() || location?.crossStreet || null,
         unitNumber: data.unitNumber?.trim() || null,
-        blockLot: data.blockLot?.trim() || null,
+        blockLot: data.blockLot?.trim() || location?.blockLot || null,
         censusTract: data.censusTract?.trim() || null,
-        zipCode: data.zipCode?.trim() || null,
-        latitude: data.latitude ?? null,
-        longitude: data.longitude ?? null,
+        zipCode: data.zipCode?.trim() || location?.zipCode || null,
+        latitude,
+        longitude,
         complaintType: data.complaintType ? complaintTypeValue[data.complaintType] : null,
         methodReceived: data.methodReceived ?? null,
         facilityName: data.facilityName?.trim() || null,
@@ -184,7 +196,7 @@ export const createComplaint = signedInFn({ method: 'POST', description: 'Create
         dateAssigned: sfToday(),
         complaintDetails: data.complaintDetails.trim(),
         status: initialStatus,
-        geocodeStatus: data.latitude !== undefined && data.longitude !== undefined ? 'Mapped' : 'Needs Pin',
+        geocodeStatus: latitude !== null && longitude !== null ? 'Mapped' : 'Needs Pin',
         sourceDocuments: data.sourceDocuments ?? [],
         archived: false,
       },
