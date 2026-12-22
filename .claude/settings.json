@@ -8,6 +8,7 @@
     }
   },
   "enabledPlugins": {
+    "superpowers@claude-plugins-official": true,
     "chrome-devtools-mcp@chrome-devtools-plugins": true
   },
   "enabledMcpjsonServers": [
