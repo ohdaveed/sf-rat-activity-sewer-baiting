@@ -134,6 +134,12 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
           r."requestedBy" AS "requestedBy",
           r.status AS status,
           r."pestecStatus" AS "pestecStatus",
+          EXISTS (
+          SELECT 1 FROM "PestecTreatmentVisitsSewerBaitingRequests" bv
+          JOIN "PestecTreatmentLocationsPestecTreatmentVisits" bl ON bl."pestecTreatmentVisitsId" = bv."pestecTreatmentVisitsId"
+          JOIN "PestecTreatmentLocations" b ON b.id = bl."pestecTreatmentLocationsId"
+          WHERE bv."sewerBaitingRequestsId" = r.id AND b.treated = 'Baited'
+        ) AS "baited",
           to_char(r."dateActivityObserved", 'YYYY-MM-DD') AS "dateActivityObserved",
           r."sentToPestecAt" AS "sentToPestecAt",
           r."demoSentAt" AS "demoSentAt",
@@ -277,6 +283,7 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
       dateDay: dayOf(raw.dateActivityObserved, raw.createdAt),
       status: text(raw.status) || 'Not sent',
       pestecStatus: text(raw.pestecStatus),
+      baited: Boolean(raw.baited),
       sentToPestecAt,
       isTestSendOnly: Boolean(demoSentAt && !sentToPestecAt),
     };

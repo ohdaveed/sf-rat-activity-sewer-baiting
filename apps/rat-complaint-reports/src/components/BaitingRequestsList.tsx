@@ -252,7 +252,7 @@ export function BaitingRequestsListView({
             label="Pestec status"
             value={filters.pestecStatus}
             onChange={pestecStatus => onFiltersChange({ ...filters, pestecStatus: pestecStatus as BaitingPestecStatusFilter, page: 0 })}
-            options={BAITING_PESTEC_STATUS_FILTERS.map(s => ({ value: s, label: pestecStatusLabel(s) }))}
+            options={BAITING_PESTEC_STATUS_FILTERS.map(s => ({ value: s, label: s === 'Responded' ? 'Partly treated or not finished' : s }))}
           />
           <FilterSelect
             id="br-sign"

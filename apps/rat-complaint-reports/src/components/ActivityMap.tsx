@@ -908,7 +908,7 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
             <MetaRow label="Request #" value={record.requestNumber || '-'} mono />
             <MetaRow label="Observed" value={formatDay(record.dateDay) || '-'} />
             <MetaRow label="Requested by" value={record.technicianName || '-'} />
-            <MetaRow label="Pestec status" value={pestecStatusLabel(record.pestecStatus) || '-'} />
+            <MetaRow label="Pestec status" value={pestecStatusLabel(record.pestecStatus, record.baited) || '-'} />
           </>
         )}
         {record.kind === 'pestec' && (

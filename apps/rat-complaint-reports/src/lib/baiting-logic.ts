@@ -1,4 +1,5 @@
 import { addDays } from './pestec-timing';
+import { pestecStatusLabel } from './status';
 import type {
   BaitingListFilters,
   BaitingPest,
@@ -352,7 +353,7 @@ export function baitingRequestsToCsv(rows: readonly BaitingRequestListRow[]): st
       row.catchBasinsWithActivity ?? '',
       row.requestedByName,
       row.status,
-      row.pestecStatus,
+      pestecStatusLabel(row.pestecStatus, row.baited),
       row.needsResend ? 'Yes' : 'No',
       row.sentToPestecAt,
       row.latitude ?? '',

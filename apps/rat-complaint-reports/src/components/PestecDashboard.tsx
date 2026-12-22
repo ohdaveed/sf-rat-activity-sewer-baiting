@@ -74,7 +74,7 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
         <div className="min-w-0">
           <p className="flex items-center gap-2 text-sm font-semibold text-primary"><BarChart3 className="h-4 w-4" />Pestec work and results</p>
           <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">Sewer Baiting Queue</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Results from {formatDay(data.range.from)} to {formatDay(data.range.to)}. Awaiting Pestec and To review always show everything outstanding.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Results from {formatDay(data.range.from)} to {formatDay(data.range.to)}. Awaiting Pestec, Not finished and To review always show everything outstanding.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:justify-end">
           {data.isSupervisor && <PestecCsvImportDialog />}
