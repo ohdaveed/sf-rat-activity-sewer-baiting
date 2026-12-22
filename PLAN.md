@@ -225,18 +225,18 @@ export function mainPoint(location: SourcePoint | null, newSpots: ReadonlyArray<
 - Consumes: Tasks 1 and 4, `LocationPicker`, `getActivityMapData`, `NoteTimeline`.
 - Produces: `SupportingActivityPicker({ areas, center, today, sourceId, value, onChange }: { areas: MapActivityAreaItem[]; center: SourcePoint; today: string; sourceId?: string; value: string[]; onChange: (ids: string[]) => void })`. `StaffNotes({ complaintIds }: { complaintIds: string[] })`. `listNotesForComplaints` (GET, supervisors only, up to 20 complaints). Route `/map/request` with search `{ area?: string; lat?: number; lng?: number }`.
 
-- [ ] **Step 1: Build the picker.** Distance and date selects, then a checkbox row per activity: address, signs, level, date, feet away, and "Already sent" where true. Changing distance or dates keeps what is ticked and shows ticked rows even when they fall outside the filter. Empty text: "No other activity within {feet} feet."
-- [ ] **Step 2: Build the screen as one page:** What to treat, Supporting activity, Check and send.
+- [x] **Step 1: Build the picker.** Distance and date selects, then a checkbox row per activity: address, signs, level, date, feet away, and "Already sent" where true. Changing distance or dates keeps what is ticked and shows ticked rows even when they fall outside the filter. Empty text: "No other activity within {feet} feet."
+- [x] **Step 2: Build the screen as one page:** What to treat, Supporting activity, Check and send.
   - Suggested sources are radio options. "Somewhere else" opens `LocationPicker` with the type, address and "Where exactly?" fields.
   - "Area around this pin" asks for the nearest intersection and a distance (starts at 150).
   - Show nearby complaints for context, marked as not usable as evidence.
   - Show `sourceProblem` beside Send, `recentlyBaited` as a warning that doesn't block, and the open-request tick box after the server reports a conflict.
   - Include "Message to Pestec".
   - Keep one `crypto.randomUUID()` key while the page is open. Afterward, link to the request and refresh the same queries `BatchDraft` does. If map data was truncated, say that older activity may be missing.
-- [ ] **Step 3: Add `StaffNotes`** here and in Review's batch draft, for complaints linked to the source only. Heading: "Staff only, not sent to Pestec". No copy button.
-- [ ] **Step 4: Add "Request sewer baiting here"** for supervisors to the map sheet, both for one activity (passing `area`, `lat`, `lng`) and for a stack of pins at one spot (passing `lat`, `lng`). A wider cluster still zooms in when tapped, so also add the button beside **Area history**, passing the map's center. Keep "Check and send". Non-supervisors opening the route see the message Review shows them.
-- [ ] **Step 5: Run the type check, then check at 390px and 1280px** with a clean console: a logged source, a placed pin, an area, no nearby activity, a recently baited source, and an open request at the source.
-- [ ] **Step 6: Commit** `feat(map): request sewer baiting for a source or area`
+- [x] **Step 3: Add `StaffNotes`** here and in Review's batch draft, for complaints linked to the source only. Heading: "Staff only, not sent to Pestec". No copy button.
+- [x] **Step 4: Add "Request sewer baiting here"** for supervisors to the map sheet, both for one activity (passing `area`, `lat`, `lng`) and for a stack of pins at one spot (passing `lat`, `lng`). A wider cluster still zooms in when tapped, so also add the button beside **Area history**, passing the map's center. Keep "Check and send". Non-supervisors opening the route see the message Review shows them.
+- [x] **Step 5: Run the type check, then check at 390px and 1280px** with a clean console: a logged source, a placed pin, an area, no nearby activity, a recently baited source, and an open request at the source.
+- [x] **Step 6: Commit** `feat(map): request sewer baiting for a source or area`
 
 ### Task 7: Show the connection and clear covered activity
 

@@ -21,6 +21,7 @@ import { SIGN_LEVELS, signLabels, type SignLevel } from '../lib/sign-levels';
 import { ActivityTable, TreatmentPointSelect } from './ActivityTable';
 import { AssignLocation } from './LocationChoice';
 import { ChoiceChips, Field, fieldInputClass, fieldTextareaClass, nativeSelectClass } from './field-controls';
+import { StaffNotes } from './StaffNotes';
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 const spotSigns = (spot: ReviewSpot) => [...spot.pests, ...signLabels(spot.signs, spot.signLevels)].join(', ') || 'No sign recorded';
@@ -329,7 +330,7 @@ function BatchDraft({ items, onItems, onBack }: { items: ReviewLocation[]; onIte
   );
 }
 
-const NOT_SENT_REASON: Record<string, string> = {
+export const NOT_SENT_REASON: Record<string, string> = {
   no_recipient: 'Saved, not sent: no Pestec email is saved in Settings.',
   test_inbox: 'Sent to the test inbox only. Nothing went to Pestec.',
 };
@@ -436,6 +437,8 @@ function LocationEditor({ item, edits, maxPhotos, position, problem, onEdit, onP
 
       {merged.photos.length > 0 && <PhotoChoice photos={merged.photos} chosen={details.photoUrls} max={maxPhotos} onChange={photoUrls => onEdit({ photoUrls })} />}
 
+      <StaffNotes complaintIds={details.spots.flatMap(spot => spot.complaintIds)} />
+
       <details className="group rounded-lg border">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
           Message and details for Pestec (optional)
@@ -459,7 +462,7 @@ function LocationEditor({ item, edits, maxPhotos, position, problem, onEdit, onP
   );
 }
 
-function PhotoChoice({ photos, chosen, max, onChange }: { photos: MergedActivity['photos']; chosen: string[]; max: number; onChange: (urls: string[]) => void }) {
+export function PhotoChoice({ photos, chosen, max, onChange }: { photos: MergedActivity['photos']; chosen: string[]; max: number; onChange: (urls: string[]) => void }) {
   return (
     <fieldset>
       <legend className="mb-1.5 text-sm font-semibold">Photos for Pestec ({chosen.length} of {max})</legend>

@@ -1,9 +1,32 @@
 import { z } from 'zod';
 import { signedInFn } from 'zitejs/start';
-import { requireSupervisor } from './access.server';
+import { zite } from 'zitejs/db';
+import { loadVisibleComplaint, requireSupervisor } from './access.server';
+import { loadReviewSpots } from './activity-spots.server';
 import { submissionKeySchema } from './offline-sync.server';
+import { toNoteView } from './reports.server';
 import { AREA_FEET, MAX_SUPPORTING, SOURCE_TYPES } from './source-request';
 import { sendSourceRequest } from './source-request.server';
+
+/** The parts of a logged source the map doesn't carry. */
+export const getSourceActivity = signedInFn({ method: 'GET', description: 'Photos, spot and linked complaints for one activity a supervisor wants treated (supervisors only)' })
+  .validator(z.object({ id: z.string().min(1) }))
+  .handler(async ({ data, context }) => {
+    await requireSupervisor(context.user, 'send baiting requests');
+    const [spot] = await loadReviewSpots({ ids: [data.id] });
+    return spot ? { photos: spot.photos, exactSpot: spot.exactSpot, complaintIds: spot.complaintIds } : null;
+  });
+
+export const listNotesForComplaints = signedInFn({ method: 'GET', description: 'Staff notes on up to 20 complaints (supervisors only). These never go to Pestec.' })
+  .validator(z.object({ complaintIds: z.array(z.string().min(1)).min(1).max(20) }))
+  .handler(async ({ data, context }) => {
+    await requireSupervisor(context.user, 'read staff notes here');
+    return Promise.all([...new Set(data.complaintIds)].map(async id => {
+      const complaint = await loadVisibleComplaint(context.user, await zite.complaints.findOne({ id }));
+      const { records } = await zite.complaintNotes.findAll({ filters: { complaint: complaint.id }, limit: 100, sort: [{ field: 'createdAt', direction: 'desc' }] });
+      return { id: complaint.id, complaintId: complaint.complaintId ?? '', notes: records.map(toNoteView) };
+    }));
+  });
 
 const placedSource = z.object({
   type: z.enum(SOURCE_TYPES),

@@ -20,6 +20,10 @@ export const SAME_SPOT_FEET = 25;
 export const AREA_FEET = [100, 150, 250, 500] as const;
 export const DEFAULT_AREA_REQUEST_FEET = 150;
 export const RECENT_BAIT_DAYS = 30;
+/** Bait this close to a source is taken to be at that source, allowing for phone GPS. */
+export const RECENT_BAIT_FEET = 50;
+/** Complaints this close are shown for context. */
+export const CONTEXT_FEET = 300;
 
 export type SourcePoint = { latitude: number; longitude: number };
 export type Nearby = MapActivityAreaItem & { feet: number };

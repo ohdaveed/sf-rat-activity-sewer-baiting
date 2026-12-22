@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Loader } from '@googlemaps/js-api-loader';
 import { useMinWidth } from './complaint-section';
@@ -15,6 +15,7 @@ import {
   MapPin,
   RotateCcw,
   X,
+  Target,
 } from 'lucide-react';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
@@ -131,6 +132,12 @@ export function ActivityMapView({
   // Phones put the map first and the number tiles under it. Matches Tailwind's `sm`.
   const wide = useMinWidth(640);
   const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
+
+  const navigate = useNavigate();
+  const requestAtCenter = () => {
+    const center = mapRef.current?.getCenter();
+    void navigate({ to: '/map/request', search: center ? { lat: center.lat(), lng: center.lng() } : {} });
+  };
 
   const apiKey = import.meta.env.VITE_GOOGLEMAPS_API_KEY;
 
@@ -376,9 +383,12 @@ export function ActivityMapView({
         </div>
         <div className="flex flex-col gap-2 sm:items-end">
           {access.data?.isSupervisor && (
-            <Button asChild variant="outline" className="h-11 bg-card sm:h-10">
-              <Link to="/map/history"><History className="mr-2 h-4 w-4" aria-hidden="true" />Area history</Link>
-            </Button>
+            <div className="flex flex-wrap gap-2 sm:justify-end">
+              <Button type="button" className="h-11 sm:h-10" onClick={requestAtCenter}><Target className="mr-2 h-4 w-4" aria-hidden="true" />Request sewer baiting here</Button>
+              <Button asChild variant="outline" className="h-11 bg-card sm:h-10">
+                <Link to="/map/history"><History className="mr-2 h-4 w-4" aria-hidden="true" />Area history</Link>
+              </Button>
+            </div>
           )}
           <RangePicker value={filters.range} onChange={range => onFiltersChange({ ...filters, range })} />
         </div>
@@ -717,6 +727,7 @@ function SelectionSheet({
   areas: ActivityMapPayload['areas'];
 }) {
   const { stack, focusedId } = selected;
+  const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
   const headingRef = useRef<HTMLHeadingElement>(null);
   const focused = focusedId
     ? stack.items.find(item => `${item.kind}:${item.id}` === focusedId) ?? null
@@ -821,6 +832,11 @@ function SelectionSheet({
 
       {!focused && (
         <div className="border-t bg-muted/40 px-4 py-2.5">
+          {access.data?.isSupervisor && (
+            <Button asChild variant="outline" className="mb-1 h-11 w-full bg-card">
+              <Link to="/map/request" search={{ lat: stack.latitude, lng: stack.longitude }}><Target className="mr-2 h-4 w-4" aria-hidden="true" />Request sewer baiting here</Link>
+            </Button>
+          )}
           <a
             href={googleMapsUrl(stack.latitude, stack.longitude)}
             target="_blank"
@@ -846,6 +862,7 @@ function areaStateLabel(area: MapArea): string {
 
 function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: number; lng: number; areas: ActivityMapPayload['areas'] }) {
   const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
+  const canBeSource = record.kind === 'areas' && !record.noActivityObserved;
   const needsRequest = record.kind === 'areas' && record.state === 'unsent' && !record.noActivityObserved;
   const alsoHere = needsRequest
     ? areas.filter(area => area.id !== record.id && area.state === 'unsent' && !area.noActivityObserved && record.locationRecordId !== '' && area.locationRecordId === record.locationRecordId).length
@@ -890,6 +907,11 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
       {needsRequest && access.data?.isSupervisor && (
         <Button asChild className="h-11 w-full">
           <Link to="/review" search={{ area: record.id }}>Check and send<ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" /></Link>
+        </Button>
+      )}
+      {canBeSource && access.data?.isSupervisor && (
+        <Button asChild variant="outline" className="h-11 w-full">
+          <Link to="/map/request" search={{ area: record.id, lat, lng }}><Target className="mr-2 h-4 w-4" aria-hidden="true" />Request sewer baiting here</Link>
         </Button>
       )}
       {needsRequest && alsoHere > 0 && (
