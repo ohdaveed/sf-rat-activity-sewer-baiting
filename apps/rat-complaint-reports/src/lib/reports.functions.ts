@@ -17,6 +17,14 @@ import {
   QUEUE_SORT_DIRS,
   QUEUE_SORT_FIELDS,
 } from './queue-triage';
+import {
+  existingInspectionOutcome,
+  findExistingRecordIdBySubmissionKey,
+  runIdempotentSubmission,
+  submissionKeySchema,
+  type InspectionSubmissionOutcome,
+} from './offline-sync.server';
+import { linkOrphanedBaitingRequests } from './baiting.server';
 
 const complaintFields = ['complaintId', '_311CaseNumber', 'locationId', 'dateReceived', 'locationType', 'address', 'crossStreet', 'unitNumber', 'blockLot', 'zipCode', 'latitude', 'longitude', 'complaintType', 'methodReceived', 'facilityName', 'facilityWebsite', 'facilityOwnership', 'facilityContactName', 'facilityContactPhone', 'facilityContactEmail', 'assignedProgram', 'assignedInspector', 'dateAssigned', 'complaintDetails', 'status', 'dateClosed', 'geocodeStatus', 'sourceDocuments', 'archived', 'createdAt', 'censusTract'] as const;
 const clientComplaint = (record: ComplaintsRecordType) => {
@@ -165,6 +173,9 @@ export const createComplaint = signedInFn({ method: 'POST', description: 'Create
       await zite.complaints.delete({ id: created.id });
       throw new ZiteError('CONFLICT', duplicateIdMessage(data.complaintId));
     }
+    await linkOrphanedBaitingRequests(data.complaintId, created.id, created.status ?? 'Open').catch(err =>
+      console.warn('Could not auto-link orphaned baiting requests.', err),
+    );
     return clientComplaint(created);
   });
 
@@ -252,49 +263,171 @@ export const restoreComplaint = signedInFn({ method: 'POST', description: 'Resto
   });
 
 export const addComplaintNote = signedInFn({ method: 'POST', description: 'Adds an internal field note to a complaint report' })
-  .validator(z.object({ complaintId: z.string(), note: z.string().trim().min(1).max(5000) }))
+  .validator(z.object({
+    complaintId: z.string(),
+    note: z.string().trim().min(1).max(5000),
+    noteDate: dayString.optional(),
+    submissionKey: submissionKeySchema.optional(),
+  }))
   .handler(async ({ data, context }) => {
     const complaint = await loadVisibleComplaint(context.user, await zite.complaints.findOne({ id: data.complaintId }));
     if (complaint.archived) throw new ZiteError('BAD_REQUEST', 'Restore this complaint before adding notes.');
-    await zite.complaintNotes.create({ record: { noteDate: sfToday(), note: data.note, complaint: [complaint.id], author: [context.user.id], noteType: 'Field Note' } });
+    const submissionKey = data.submissionKey?.trim() || undefined;
+    const { result, deduplicated } = await runIdempotentSubmission({
+      submissionKey,
+      findExisting: async key => {
+        const existingId = await findExistingRecordIdBySubmissionKey('ComplaintNotes', key);
+        if (!existingId) return null;
+        const existing = await zite.complaintNotes.findOne({ id: existingId });
+        return existing ? toNoteView(existing) : null;
+      },
+      createNew: async () => {
+        const created = await zite.complaintNotes.create({
+          record: {
+            noteDate: data.noteDate ?? sfToday(),
+            note: data.note,
+            complaint: [complaint.id],
+            author: [context.user.id],
+            noteType: 'Field Note',
+            ...(submissionKey ? { submissionKey } : {}),
+          },
+        });
+        return toNoteView(created);
+      },
+    });
+    return { note: result, deduplicated };
+  });
+
+const areaSignsEnum = z.enum(['Droppings', 'Rub Marks', 'Gnawing', 'Damaged Toters', 'Live Rodent', 'Burrows', 'Other']);
+const activityAreaLocationTypeEnum = z.enum(['Residential', 'Business', 'Park', 'Street / Sidewalk', 'Other']);
+const activityAreaInput = z.object({
+  complaintId: z.string(),
+  submissionKey: submissionKeySchema.optional(),
+  location: z.string().trim().min(1).max(500),
+  crossStreet: z.string().trim().max(500).optional(),
+  zipCode: z.string().trim().max(20).optional(),
+  locationType: activityAreaLocationTypeEnum.nullable().optional(),
+  latitude: z.number().finite().optional(),
+  longitude: z.number().finite().optional(),
+  dateObserved: dayString.optional(),
+  signsObserved: z.array(areaSignsEnum),
+  activityLevel: z.enum(['Low', 'Moderate', 'High']).nullable().optional(),
+  details: z.string().trim().max(5000).optional(),
+  photos: attachmentSchema,
+});
+
+export const addActivityArea = signedInFn({ method: 'POST', description: 'Records a rodent activity area linked to a complaint with offline retry idempotency' })
+  .validator(activityAreaInput)
+  .handler(async ({ data, context }) => {
+    const complaint = await loadVisibleComplaint(context.user, await zite.complaints.findOne({ id: data.complaintId }));
+    if (complaint.archived) throw new ZiteError('BAD_REQUEST', 'Restore this complaint before adding an activity area.');
+    const submissionKey = data.submissionKey?.trim() || undefined;
+    const complaintLocationType = complaint.locationType && activityAreaLocationTypeEnum.safeParse(complaint.locationType).success
+      ? (complaint.locationType as z.infer<typeof activityAreaLocationTypeEnum>)
+      : null;
+
+    const { result, deduplicated } = await runIdempotentSubmission({
+      submissionKey,
+      findExisting: async key => {
+        const existingId = await findExistingRecordIdBySubmissionKey('ActivityAreas', key);
+        if (!existingId) return null;
+        const existing = await zite.activityAreas.findOne({ id: existingId });
+        return existing ? toActivityView(existing) : null;
+      },
+      createNew: async () => {
+        const record = {
+          location: data.location.trim(),
+          crossStreet: data.crossStreet?.trim() || null,
+          complaint: [complaint.id],
+          locationType: data.locationType ?? complaintLocationType,
+          latitude: data.latitude ?? null,
+          longitude: data.longitude ?? null,
+          zipCode: data.zipCode?.trim() || complaint.zipCode || null,
+          dateObserved: data.dateObserved ?? sfToday(),
+          details: data.details?.trim() || null,
+          signsObserved: data.signsObserved,
+          activityLevel: data.activityLevel ?? null,
+          photos: data.photos ?? [],
+          addedBy: [context.user.id],
+          ...(submissionKey ? { submissionKey } : {}),
+        };
+        if (submissionKey) {
+          const areaResult = await zite.activityAreas.bulkCreate({ records: [record], matchOn: ['submissionKey'] });
+          const created = areaResult.records[0];
+          if (!created) throw new ZiteError('CONFLICT', 'The activity area could not be saved');
+          return toActivityView(created);
+        }
+        const created = await zite.activityAreas.create({ record });
+        return toActivityView(created);
+      },
+    });
+    return { activityArea: result, deduplicated };
   });
 
 const inspectionInput = z.object({
-  complaintId: z.string(), submissionKey: z.string().uuid(), dateObserved: z.string().min(1), location: z.string().min(1),
+  complaintId: z.string(), submissionKey: submissionKeySchema.optional(), existingActivityAreaId: z.string().min(1).optional(), dateObserved: z.string().min(1), location: z.string().min(1),
   crossStreet: z.string().optional(), zipCode: z.string().optional(), latitude: z.number().finite().optional(), longitude: z.number().finite().optional(),
   noActivityObserved: z.boolean(), pestsObserved: z.array(z.enum(['Rats', 'Mice', 'Cockroaches', 'Other pest'])),
-  signsObserved: z.array(z.enum(['Droppings', 'Rub Marks', 'Gnawing', 'Damaged Toters', 'Live Rodent', 'Burrows', 'Other'])),
+  signsObserved: z.array(areaSignsEnum),
   otherActivity: z.string().optional(), activityLevel: z.enum(['Low', 'Moderate', 'High']).nullable().optional(),
   treeWellsWithActivity: z.number().int().min(0).nullable().optional(), catchBasinsWithActivity: z.number().int().min(0).nullable().optional(),
   foodAndGarbageSources: z.string().optional(), harborageSitesObserved: z.string().optional(), additionalInformation: z.string().optional(),
   photosOrMaps: attachmentSchema,
+  sendToPestec: z.boolean().default(true),
 });
 
 export const createInspectionReport = signedInFn({ method: 'POST', description: 'Records field activity and sends the technician report to Pestec when a recipient is configured' })
   .validator(inspectionInput)
-  .handler(async ({ data, context }) => {
+  .handler(async ({ data, context }): Promise<InspectionSubmissionOutcome> => {
     const complaint = await loadVisibleComplaint(context.user, await zite.complaints.findOne({ id: data.complaintId }));
     if (complaint.archived) throw new ZiteError('BAD_REQUEST', 'Restore this complaint before recording an inspection.');
+    const submissionKey = data.submissionKey?.trim() || crypto.randomUUID();
+
+    // Check for an already-synced request first so offline retries never create duplicates or re-email Pestec.
+    const existingRequestId = await findExistingRecordIdBySubmissionKey('SewerBaitingRequests', submissionKey);
+    if (existingRequestId) {
+      const existingRequest = await zite.sewerBaitingRequests.findOne({ id: existingRequestId });
+      if (existingRequest) {
+        const existingAreaId = await findExistingRecordIdBySubmissionKey('ActivityAreas', submissionKey);
+        return existingInspectionOutcome(existingRequest, existingAreaId ?? '');
+      }
+    }
+
     const photos = data.photosOrMaps ?? [];
-    const areaResult = await zite.activityAreas.bulkCreate({
-      records: [{
-        location: data.location.trim(), crossStreet: data.crossStreet?.trim() || null, complaint: [complaint.id],
-        locationType: complaint.locationType ?? null, latitude: data.latitude ?? null, longitude: data.longitude ?? null,
-        zipCode: data.zipCode?.trim() || complaint.zipCode || null,
-        details: [data.otherActivity, data.additionalInformation].filter(Boolean).join('\n\n') || null,
-        signsObserved: data.signsObserved, activityLevel: data.noActivityObserved ? null : data.activityLevel ?? null,
-        photos, addedBy: [context.user.id], submissionKey: data.submissionKey,
-      }],
-      matchOn: ['submissionKey'],
-    });
-    const area = areaResult.records[0];
-    if (!area) throw new ZiteError('CONFLICT', 'The inspection location could not be saved');
+    let areaId = '';
+    if (data.existingActivityAreaId) {
+      const existingArea = await zite.activityAreas.findOne({ id: data.existingActivityAreaId });
+      const linked = [existingArea?.complaint ?? []].flat();
+      if (existingArea && linked.includes(complaint.id)) {
+        areaId = existingArea.id;
+      }
+    }
+    if (!areaId) {
+      const existingAreaId = await findExistingRecordIdBySubmissionKey('ActivityAreas', submissionKey);
+      areaId = existingAreaId ?? '';
+    }
+    if (!areaId) {
+      const areaResult = await zite.activityAreas.bulkCreate({
+        records: [{
+          location: data.location.trim(), crossStreet: data.crossStreet?.trim() || null, complaint: [complaint.id],
+          locationType: complaint.locationType ?? null, latitude: data.latitude ?? null, longitude: data.longitude ?? null,
+          zipCode: data.zipCode?.trim() || complaint.zipCode || null,
+          details: [data.otherActivity, data.additionalInformation].filter(Boolean).join('\n\n') || null,
+          signsObserved: data.signsObserved, activityLevel: data.noActivityObserved ? null : data.activityLevel ?? null,
+          photos, addedBy: [context.user.id], submissionKey,
+        }],
+        matchOn: ['submissionKey'],
+      });
+      const area = areaResult.records[0];
+      if (!area) throw new ZiteError('CONFLICT', 'The inspection location could not be saved');
+      areaId = area.id;
+    }
 
     try {
       const requestResult = await zite.sewerBaitingRequests.bulkCreate({
         records: [{
           locationOfSewer: data.location.trim(), dateActivityObserved: data.dateObserved, complaint: [complaint.id],
-          complaintIdEntered: complaint.complaintId ?? '', activityArea: [area.id], observedRodentActivity: data.signsObserved,
+          complaintIdEntered: complaint.complaintId ?? '', activityArea: [areaId], observedRodentActivity: data.signsObserved,
           pestsObserved: data.pestsObserved, otherActivity: data.otherActivity?.trim() || null,
           treeWellsWithActivity: data.treeWellsWithActivity ?? null, catchBasinsWithActivity: data.catchBasinsWithActivity ?? null,
           activityLevel: data.noActivityObserved ? null : data.activityLevel ?? null,
@@ -303,7 +436,7 @@ export const createInspectionReport = signedInFn({ method: 'POST', description: 
           additionalInformation: data.additionalInformation?.trim() || null, photosOrMaps: photos,
           zipCode: data.zipCode?.trim() || complaint.zipCode || null, latitude: data.latitude ?? null, longitude: data.longitude ?? null,
           requestedBy: [context.user.id], status: 'Not sent', needsResend: false, resendCount: 0,
-          lastEditedAt: new Date().toISOString(), submissionKey: data.submissionKey,
+          lastEditedAt: new Date().toISOString(), submissionKey,
         }],
         matchOn: ['submissionKey'],
       });
@@ -313,12 +446,15 @@ export const createInspectionReport = signedInFn({ method: 'POST', description: 
       // A Closed complaint stays Closed; anything else moves to Inspected or No Activity.
       const nextStatus = statusAfterInspection(complaint.status, data.noActivityObserved);
       if (nextStatus !== complaint.status) await zite.complaints.update({ id: complaint.id, record: { status: nextStatus } });
+      if (!data.sendToPestec) {
+        return { requestId: request.id, activityAreaId: areaId, sent: false, deliveryReason: 'skipped', deduplicated: false };
+      }
       const delivery = await sendInspectionToPestecRecord(request.id);
-      return { requestId: request.id, activityAreaId: area.id, sent: delivery.sent, deliveryReason: delivery.reason };
+      return { requestId: request.id, activityAreaId: areaId, sent: delivery.sent, deliveryReason: delivery.reason, deduplicated: false };
     } catch (error) {
       console.error('The technician activity was saved, but completing the Pestec handoff failed.', error);
       if (error instanceof ZiteError) throw error;
-      return { requestId: '', activityAreaId: area.id, sent: false, deliveryReason: 'send_failed' as const };
+      return { requestId: '', activityAreaId: areaId, sent: false, deliveryReason: 'send_failed', deduplicated: false };
     }
   });
 

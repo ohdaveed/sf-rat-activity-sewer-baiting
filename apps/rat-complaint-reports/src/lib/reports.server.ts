@@ -4,7 +4,8 @@ import type { AttachmentRef, ComplaintSummary } from './reports.types';
 import { buildPestecLinkUrl, signPestecLink } from './pestec-link.server';
 import { PESTEC_RESPONSE_TARGET_DAYS, sfDayOf } from './pestec-timing';
 import { isDemoInbox } from './pestec-recipients';
-import { statusAfterPestecSend } from './complaint-status.server';
+import { statusAfterPestecSend, sfToday } from './complaint-status.server';
+import { parseCatchBasinNotes } from './baiting-logic';
 
 const cleanAttachments = (files: Array<{ url: string; filename: string; originalName: string; mimeType: string }> = []): AttachmentRef[] => files.map(file => ({ url: file.url, filename: file.filename || file.originalName || 'attachment', mimeType: file.mimeType }));
 
@@ -150,15 +151,23 @@ async function pestecLinkFor(request: SewerBaitingRequestsRecordType) {
   return { url: buildPestecLinkUrl(PESTEC_FORM_URL, { requestId: request.id, v: version, exp, sig }), version, expiresAt: new Date(exp * 1000).toISOString() };
 }
 
-async function findRequesterEmail(requestedBy: string | string[] | undefined) {
+async function findRequesterInfo(requestedBy: string | string[] | undefined) {
   const userId = [requestedBy ?? []].flat()[0];
-  if (!userId) return undefined;
+  if (!userId) return { name: '', email: undefined as string | undefined, workPhone: '' };
   try {
-    const { records } = await zite.auth.findAllUsers({ appIds: ['4zm1c9duzo'], filters: { id: userId }, limit: 1 });
-    return records[0]?.email?.trim() || undefined;
+    const [usersRes, profilesRes] = await Promise.all([
+      zite.auth.findAllUsers({ appIds: ['4zm1c9duzo'], filters: { id: userId }, limit: 1 }),
+      zite.technicianProfiles.findAll({ filters: { technician: userId }, limit: 1 }),
+    ]);
+    const user = usersRes.records[0];
+    return {
+      name: user?.name?.trim() || '',
+      email: user?.email?.trim() || undefined,
+      workPhone: profilesRes.records[0]?.workPhone?.trim() || '',
+    };
   } catch (error) {
-    console.error('Could not look up the requesting technician for the Pestec email Cc.', error);
-    return undefined;
+    console.error('Could not look up the requesting technician for the Pestec email.', error);
+    return { name: '', email: undefined as string | undefined, workPhone: '' };
   }
 }
 
@@ -172,10 +181,11 @@ export async function sendInspectionToPestecRecord(requestId: string) {
     return { sent: false, reason: 'no_activity' as const };
   }
 
-  const [complaintLink, recipients, requesterEmail, replyTo, requestNumber, link] = await Promise.all([
+  const [complaintLink, recipients, alwaysCopiedRes, requester, replyTo, requestNumber, link] = await Promise.all([
     Promise.resolve([request.complaint ?? []].flat()[0] as string | undefined),
     zite.emailRecipients.findAll({ filters: { recipientType: 'Pestec' }, limit: 100 }),
-    findRequesterEmail(request.requestedBy),
+    zite.emailRecipients.findAll({ filters: { recipientType: 'Always copied' }, limit: 100 }),
+    findRequesterInfo(request.requestedBy),
     pestecReplyTo(),
     ensureRequestNumber(request),
     pestecLinkFor(request),
@@ -190,28 +200,50 @@ export async function sendInspectionToPestecRecord(requestId: string) {
   const isTestSend = testMode || demoInboxes.length > 0;
   if (!emails.length) return { sent: false, reason: 'no_recipient' as const };
   const toLower = new Set(emails.map(email => email.toLowerCase()));
-  const cc = requesterEmail && !toLower.has(requesterEmail.toLowerCase()) ? [requesterEmail] : undefined;
+  const ccSet = new Map<string, string>();
+  for (const row of alwaysCopiedRes.records) {
+    const addr = row.email?.trim();
+    if (addr && !toLower.has(addr.toLowerCase())) ccSet.set(addr.toLowerCase(), addr);
+  }
+  if (requester.email && !toLower.has(requester.email.toLowerCase())) {
+    ccSet.set(requester.email.toLowerCase(), requester.email);
+  }
+  const cc = ccSet.size ? [...ccSet.values()] : undefined;
 
   const complaint = complaintLink ? await zite.complaints.findOne({ id: complaintLink }) : undefined;
   const pests = (request.pestsObserved ?? []).join(', ') || 'Not specified';
   const signs = (request.observedRodentActivity ?? []).join(', ') || 'None recorded';
+  const catchBasin = parseCatchBasinNotes(request.otherActivity);
+  const catchBasinSummary = [
+    catchBasin.cockroachesInCatchBasin ? 'Cockroaches in catch basin' : '',
+    catchBasin.mosquitoLarvaeInCatchBasin ? 'Mosquito larvae in catch basin' : '',
+  ]
+    .filter(Boolean)
+    .join(', ');
+  const requesterLine = [requester.name, requester.email, requester.workPhone].filter(Boolean).join(' · ');
   const lat = request.latitude ?? null;
   const lng = request.longitude ?? null;
   const hasPin = lat !== null && lng !== null;
+  const locationLine = [request.locationOfSewer, request.crossStreet ? `Cross street: ${request.crossStreet}` : '', request.zipCode]
+    .filter(Boolean)
+    .join(' · ');
   const allRows: Array<[string, string | number]> = [
     ['Request number', requestNumber],
+    ['Requested by', requesterLine],
     ['Complaint ID', complaint?.complaintId ?? request.complaintIdEntered ?? ''],
-    ['Location', request.locationOfSewer ?? ''],
+    ['311 Case #', complaint?._311CaseNumber ?? ''],
+    ['Location', locationLine || (request.locationOfSewer ?? '')],
     ['GPS', hasPin ? `${lat}, ${lng}` : ''],
     ['Date observed', request.dateActivityObserved ?? ''],
     ['Pests observed', pests],
     ['Signs observed', signs],
+    ['Catch basin observations', catchBasinSummary],
     ['Activity level', request.activityLevel ?? ''],
     ['Tree wells with activity', request.treeWellsWithActivity ?? ''],
     ['Catch basins with activity', request.catchBasinsWithActivity ?? ''],
     ['Food or garbage sources', request.foodAndGarbageSources ?? ''],
     ['Harborage sites', request.harborageSitesObserved ?? ''],
-    ['Other activity', request.otherActivity ?? ''],
+    ['Other activity', catchBasin.otherActivityNote],
     ['Additional inspection information', request.additionalInformation ?? ''],
   ];
   const rows = allRows.filter(([, value]) => String(value).trim().length > 0);
@@ -221,14 +253,20 @@ export async function sendInspectionToPestecRecord(requestId: string) {
     : escapeHtml(value);
   const tableRows = rows.map(([label, value]) => `<tr><td style="padding:9px 12px 9px 0;border-bottom:1px solid #e5e7eb;font-size:14px;vertical-align:top;">${escapeHtml(label)}</td><td style="padding:9px 0;border-bottom:1px solid #e5e7eb;font-size:14px;">${cell(label, value)}</td></tr>`).join('');
   const attachments = (request.photosOrMaps ?? []).map(file => ({ filename: file.filename || file.originalName || 'inspection-photo', url: file.url, contentType: file.mimeType }));
+  const isUpdateResend = Boolean(request.needsResend && request.sentToPestecAt);
+  const subjectPrefix = `${demoInboxes.length && !testMode ? '[Demo] ' : ''}${isUpdateResend ? '[UPDATED] ' : ''}`;
+  const subjectLocation = [request.locationOfSewer, request.zipCode].filter(Boolean).join(', ')
+    || complaint?.complaintId
+    || request.complaintIdEntered?.trim()
+    || 'New report';
 
   try {
     const result = await sendOutgoingEmail({
       to: emails,
       cc,
       replyTo,
-      subject: `${demoInboxes.length && !testMode ? '[Demo] ' : ''}Pest activity inspection ${requestNumber} — ${complaint?.complaintId || request.complaintIdEntered?.trim() || 'New report'}`,
-      html: `<h1 style="margin:0 0 10px;font-size:22px;">Technician inspection report</h1><p style="margin:0 0 20px;">Rodent and pest activity observed during a field investigation.</p>${link ? pestecActions(link.url, link.expiresAt) : ''}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${tableRows}</table><p style="margin:18px 0 0;font-size:13px;">This report contains inspection activity only. Complainant identity and contact details are not included.</p>`,
+      subject: `${subjectPrefix}Sewer baiting request ${requestNumber}: ${subjectLocation}`,
+      html: `<h1 style="margin:0 0 10px;font-size:22px;">${isUpdateResend ? 'Updated sewer baiting request' : 'Sewer baiting request'}</h1><p style="margin:0 0 20px;">Rodent and pest activity observed during a field investigation.</p>${link ? pestecActions(link.url, link.expiresAt) : ''}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${tableRows}</table><p style="margin:18px 0 0;font-size:13px;">This report contains field activity only. Complainant identity and contact details are not included.</p>`,
       attachments,
       // Test sends get their own key, so a later real send is never taken for a repeat of one.
       idempotencyKey: isTestSend ? `pestec-test-${request.id}-${Date.now()}` : `pestec-${request.id}-${request.resendCount ?? 0}`,
@@ -259,8 +297,22 @@ export async function sendInspectionToPestecRecord(requestId: string) {
       },
     });
     // Request Sent, unless the complaint is already Closed (spec 4.5).
-    if (complaint && complaint.status !== statusAfterPestecSend(complaint.status)) {
-      await zite.complaints.update({ id: complaint.id, record: { status: statusAfterPestecSend(complaint.status) } });
+    if (complaint) {
+      if (complaint.status !== statusAfterPestecSend(complaint.status)) {
+        await zite.complaints.update({ id: complaint.id, record: { status: statusAfterPestecSend(complaint.status) } });
+      }
+      const authorId = [request.requestedBy ?? []].flat()[0];
+      await zite.complaintNotes.create({
+        record: {
+          noteDate: sfToday(),
+          note: isUpdateResend
+            ? `Updated sewer baiting request ${requestNumber} resent to Pestec (${request.locationOfSewer || 'location recorded'}).`
+            : `Sewer baiting request ${requestNumber} emailed to Pestec (${request.locationOfSewer || 'location recorded'}).`,
+          complaint: [complaint.id],
+          author: authorId ? [authorId] : null,
+          noteType: 'System',
+        },
+      }).catch(err => console.warn('Could not append System note after Pestec send.', err));
     }
     return { sent: true, reason: 'sent' as const };
   } catch (error) {

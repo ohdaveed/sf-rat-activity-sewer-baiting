@@ -1,0 +1,232 @@
+import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
+import { buildPrintableCaseFileSections, type PrintableComplaintPayload } from './case-file-logic';
+
+const PAGE_WIDTH = 612; // US Letter 8.5in
+const PAGE_HEIGHT = 792; // US Letter 11in
+const MARGIN = 44;
+const CONTENT_WIDTH = PAGE_WIDTH - MARGIN * 2;
+const NAVY = rgb(4 / 255, 53 / 255, 120 / 255); // #043578 SF.gov brand navy
+const INK = rgb(22 / 255, 29 / 255, 42 / 255);
+const MUTED = rgb(90 / 255, 102 / 255, 120 / 255);
+const RULE = rgb(214 / 255, 222 / 255, 232 / 255);
+
+/** Strip characters outside WinAnsi so Helvetica never throws during PDF drawing. */
+function pdfSafe(text: string): string {
+  return text
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n')
+    .replace(/[\u2013\u2014]/g, '-')
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/\u2022|\u00B7/g, '-')
+    .replace(/[^\x0A\x20-\x7E\xA0-\xFF]/g, ' ');
+}
+
+function wrapLines(text: string, font: PDFFont, size: number, maxWidth: number): string[] {
+  const safe = pdfSafe(text);
+  const out: string[] = [];
+  for (const rawPara of safe.split('\n')) {
+    const words = rawPara.split(/\s+/).filter(Boolean);
+    if (!words.length) {
+      out.push('');
+      continue;
+    }
+    let line = '';
+    for (const word of words) {
+      const candidate = line ? `${line} ${word}` : word;
+      if (font.widthOfTextAtSize(candidate, size) <= maxWidth) {
+        line = candidate;
+      } else {
+        if (line) out.push(line);
+        // Break overly long unspaced tokens safely.
+        if (font.widthOfTextAtSize(word, size) > maxWidth) {
+          let chunk = '';
+          for (const ch of word) {
+            if (font.widthOfTextAtSize(chunk + ch, size) > maxWidth && chunk) {
+              out.push(chunk);
+              chunk = ch;
+            } else {
+              chunk += ch;
+            }
+          }
+          line = chunk;
+        } else {
+          line = word;
+        }
+      }
+    }
+    if (line) out.push(line);
+  }
+  return out;
+}
+
+/**
+ * Generates a multi-page SF DPH EH Complaint Form PDF client-side using pdf-lib.
+ * Strictly omits all complainant PII.
+ */
+export async function generateComplaintFormPdf(payload: PrintableComplaintPayload): Promise<Uint8Array> {
+  const sections = buildPrintableCaseFileSections(payload);
+  const doc = await PDFDocument.create();
+  doc.setTitle(pdfSafe(sections.title));
+  doc.setSubject('San Francisco Department of Public Health - Healthy Housing and Vector Control');
+  doc.setCreator('Rat Complaint Reports');
+
+  const regular = await doc.embedFont(StandardFonts.Helvetica);
+  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+
+  let page: PDFPage = doc.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
+  let y = PAGE_HEIGHT - MARGIN;
+
+  const ensureSpace = (needed: number) => {
+    if (y - needed < MARGIN + 20) {
+      page = doc.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
+      y = PAGE_HEIGHT - MARGIN;
+    }
+  };
+
+  // Top SF DPH banner bar.
+  page.drawRectangle({
+    x: 0,
+    y: PAGE_HEIGHT - 68,
+    width: PAGE_WIDTH,
+    height: 68,
+    color: NAVY,
+  });
+  page.drawText(pdfSafe(sections.title), {
+    x: MARGIN,
+    y: PAGE_HEIGHT - 34,
+    size: 14,
+    font: bold,
+    color: rgb(1, 1, 1),
+  });
+  page.drawText(pdfSafe(sections.subtitle), {
+    x: MARGIN,
+    y: PAGE_HEIGHT - 52,
+    size: 9,
+    font: regular,
+    color: rgb(0.86, 0.91, 0.98),
+  });
+  y = PAGE_HEIGHT - 88;
+
+  const drawSectionHeading = (title: string) => {
+    ensureSpace(32);
+    y -= 6;
+    page.drawText(pdfSafe(title), { x: MARGIN, y, size: 11, font: bold, color: NAVY });
+    y -= 5;
+    page.drawLine({ start: { x: MARGIN, y }, end: { x: PAGE_WIDTH - MARGIN, y }, thickness: 0.75, color: RULE });
+    y -= 13;
+  };
+
+  const drawKeyValueGrid = (rows: Array<[string, string]>) => {
+    const colWidth = (CONTENT_WIDTH - 16) / 2;
+    for (let i = 0; i < rows.length; i += 2) {
+      const left = rows[i];
+      const right = rows[i + 1];
+      const leftLines = left ? wrapLines(left[1], regular, 9.5, colWidth) : [];
+      const rightLines = right ? wrapLines(right[1], regular, 9.5, colWidth) : [];
+      const maxLines = Math.max(1, leftLines.length, rightLines.length);
+      const blockHeight = 12 + maxLines * 12 + 6;
+      ensureSpace(blockHeight);
+
+      if (left) {
+        page.drawText(pdfSafe(left[0]), { x: MARGIN, y, size: 8, font: bold, color: MUTED });
+        leftLines.forEach((line, idx) => {
+          page.drawText(line, { x: MARGIN, y: y - 12 - idx * 12, size: 9.5, font: regular, color: INK });
+        });
+      }
+      if (right) {
+        const rx = MARGIN + colWidth + 16;
+        page.drawText(pdfSafe(right[0]), { x: rx, y, size: 8, font: bold, color: MUTED });
+        rightLines.forEach((line, idx) => {
+          page.drawText(line, { x: rx, y: y - 12 - idx * 12, size: 9.5, font: regular, color: INK });
+        });
+      }
+      y -= blockHeight;
+    }
+  };
+
+  const drawParagraph = (text: string, fontSize = 9.5, indent = 0) => {
+    const lines = wrapLines(text, regular, fontSize, CONTENT_WIDTH - indent);
+    for (const line of lines) {
+      ensureSpace(14);
+      if (line) {
+        page.drawText(line, { x: MARGIN + indent, y, size: fontSize, font: regular, color: INK });
+      }
+      y -= 13;
+    }
+  };
+
+  drawSectionHeading('1. Complaint Summary');
+  drawKeyValueGrid(sections.metadata);
+
+  drawSectionHeading('2. Location & Property');
+  drawKeyValueGrid(sections.location);
+
+  drawSectionHeading('3. Facility Information');
+  drawKeyValueGrid(sections.facility);
+
+  drawSectionHeading('4. Complaint Details');
+  drawParagraph(sections.details);
+  y -= 6;
+
+  drawSectionHeading(`5. Activity Areas (${sections.areas.length})`);
+  if (!sections.areas.length) {
+    drawParagraph('No activity areas recorded.');
+  } else {
+    for (const area of sections.areas) {
+      ensureSpace(28);
+      page.drawText(pdfSafe(area.heading), { x: MARGIN, y, size: 9.5, font: bold, color: INK });
+      y -= 13;
+      if (area.meta) {
+        const metaLines = wrapLines(area.meta, regular, 8.5, CONTENT_WIDTH - 8);
+        for (const line of metaLines) {
+          ensureSpace(12);
+          page.drawText(line, { x: MARGIN + 8, y, size: 8.5, font: regular, color: MUTED });
+          y -= 12;
+        }
+      }
+      if (area.details) drawParagraph(area.details, 9, 8);
+      y -= 4;
+    }
+  }
+
+  drawSectionHeading(`6. Linked Sewer Baiting Requests (${sections.requests.length})`);
+  if (!sections.requests.length) {
+    drawParagraph('No sewer baiting requests linked.');
+  } else {
+    for (const req of sections.requests) {
+      ensureSpace(26);
+      page.drawText(pdfSafe(req.heading), { x: MARGIN, y, size: 9.5, font: bold, color: INK });
+      y -= 13;
+      if (req.meta) {
+        page.drawText(pdfSafe(req.meta), { x: MARGIN + 8, y, size: 8.5, font: regular, color: MUTED });
+        y -= 14;
+      }
+    }
+  }
+
+  drawSectionHeading(`7. Inspector Notes (${sections.notes.length})`);
+  if (!sections.notes.length) {
+    drawParagraph('No inspector notes recorded.');
+  } else {
+    for (const note of sections.notes) {
+      ensureSpace(28);
+      page.drawText(pdfSafe(note.header), { x: MARGIN, y, size: 9, font: bold, color: NAVY });
+      y -= 13;
+      drawParagraph(note.body, 9, 8);
+      y -= 4;
+    }
+  }
+
+  // Stamp page numbers on every page.
+  const pages = doc.getPages();
+  const printedDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date());
+  pages.forEach((p, idx) => {
+    p.drawText(
+      pdfSafe(`SF DPH Healthy Housing & Vector Control | Generated ${printedDate} | Page ${idx + 1} of ${pages.length}`),
+      { x: MARGIN, y: 20, size: 8, font: regular, color: MUTED },
+    );
+  });
+
+  return doc.save();
+}

@@ -1,0 +1,528 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link } from '@tanstack/react-router';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Loader } from '@googlemaps/js-api-loader';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  Bug,
+  Droplets,
+  ExternalLink,
+  MapPin,
+  Paperclip,
+  Pencil,
+  Send,
+  Trash2,
+} from 'lucide-react';
+import { toast } from 'sonner';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@project/components/ui/alert-dialog';
+import { Badge } from '@project/components/ui/badge';
+import { Button } from '@project/components/ui/button';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { deleteBaitingRequest } from '../lib/baiting.functions';
+import { sendInspectionToPestec } from '../lib/reports.functions';
+import { formatDay } from '../lib/dates';
+import { requestStatusClass } from '../lib/status';
+import type { BaitingRequestDetail } from '../lib/baiting.types';
+import type { RequestView } from '../lib/reports.types';
+import { BaitingRequestForm } from './BaitingRequestForm';
+import { PestecResponses } from './PestecResponses';
+
+function levelBadgeClass(level: string): string {
+  switch (level) {
+    case 'High':
+      return 'border-transparent bg-destructive-soft text-destructive shadow-none';
+    case 'Moderate':
+      return 'border-transparent bg-accent text-accent-foreground shadow-none';
+    case 'Low':
+      return 'border-transparent bg-success-soft text-success shadow-none';
+    default:
+      return 'border-transparent bg-muted text-muted-foreground shadow-none';
+  }
+}
+
+const isImageAttachment = (filename: string, mimeType?: string) =>
+  Boolean(mimeType?.startsWith('image/')) || /\.(png|jpe?g|gif|webp|heic)$/i.test(filename);
+
+function toPestecRequestView(detail: BaitingRequestDetail): RequestView {
+  return {
+    id: detail.id,
+    locationOfSewer: detail.locationOfSewer,
+    dateActivityObserved: detail.dateActivityObserved,
+    observedRodentActivity: detail.observedRodentActivity,
+    pestsObserved: detail.pestsObserved,
+    otherActivity: detail.otherActivity,
+    treeWellsWithActivity: detail.treeWellsWithActivity,
+    catchBasinsWithActivity: detail.catchBasinsWithActivity,
+    activityLevel: detail.activityLevel,
+    foodAndGarbageSources: detail.foodAndGarbageSources,
+    harborageSitesObserved: detail.harborageSitesObserved,
+    additionalInformation: detail.additionalInformation,
+    photosOrMaps: detail.photosOrMaps,
+    zipCode: detail.zipCode,
+    latitude: detail.latitude,
+    longitude: detail.longitude,
+    status: detail.status,
+    sentToPestecAt: detail.sentToPestecAt,
+    demoSentAt: detail.demoSentAt,
+    needsResend: detail.needsResend,
+    createdAt: detail.createdAt,
+    requestNumber: detail.requestNumber,
+    pestecStatus: detail.pestecStatus,
+    pestecLinkVersion: detail.pestecLinkVersion,
+    pestecLinkExpiresAt: detail.pestecLinkExpiresAt,
+    firstPestecResponseAt: detail.firstPestecResponseAt,
+    lastPestecVisitAt: detail.lastPestecVisitAt,
+    emailFirstOpenedAt: detail.emailFirstOpenedAt,
+    acknowledgedAt: detail.acknowledgedAt,
+    pestecVisits: detail.pestecVisits,
+  };
+}
+
+export function BaitingRequestDetailView({
+  detail,
+  onDeleted,
+}: {
+  detail: BaitingRequestDetail;
+  onDeleted: () => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const queryClient = useQueryClient();
+
+  const refresh = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['baiting', 'detail', detail.id] }),
+      queryClient.invalidateQueries({ queryKey: ['baiting', 'list'] }),
+      detail.complaintRecordId
+        ? queryClient.invalidateQueries({ queryKey: ['complaints', 'detail', detail.complaintRecordId] })
+        : Promise.resolve(),
+    ]);
+  };
+
+  const sendMutation = useMutation({
+    mutationFn: () => sendInspectionToPestec({ data: { requestId: detail.id } }),
+    onSuccess: async result => {
+      await refresh();
+      if (result.sent) {
+        toast.success(
+          detail.needsResend
+            ? `Updated request ${detail.requestNumber} resent to Pestec with [UPDATED] subject.`
+            : `Request ${detail.requestNumber} emailed to Pestec.`,
+        );
+      } else if (result.reason === 'test_inbox') {
+        toast.info('Sent to the Mailtrap test inbox only. Nothing went to Pestec.');
+      } else if (result.reason === 'no_recipient') {
+        toast.warning('Add a Pestec recipient in Settings before sending.');
+      } else if (result.reason === 'already_sent') {
+        toast.info('This request has already been sent to Pestec.');
+      } else {
+        toast.warning('The Pestec email did not go through. Try again in a moment.');
+      }
+    },
+    onError: error => toast.error(error instanceof Error ? error.message : 'Could not email Pestec.'),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: () => deleteBaitingRequest({ data: { id: detail.id } }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['baiting'] });
+      toast.success('Baiting request deleted.');
+      onDeleted();
+    },
+    onError: error => toast.error(error instanceof Error ? error.message : 'Could not delete the request.'),
+  });
+
+  if (editing) {
+    return (
+      <BaitingRequestForm
+        existing={detail}
+        onCancel={() => setEditing(false)}
+        onSaved={async () => {
+          await refresh();
+          setEditing(false);
+        }}
+      />
+    );
+  }
+
+  const hasPin = detail.latitude !== null && detail.longitude !== null;
+  const mapUrl = hasPin
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${detail.latitude},${detail.longitude}`)}`
+    : '';
+  const showSendAction = detail.status !== 'Sent to Pestec' || detail.needsResend;
+
+  return (
+    <div className="mx-auto w-full max-w-4xl space-y-5 pb-12">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Link
+          to="/baiting-requests"
+          className="inline-flex h-11 items-center gap-2 text-sm font-medium text-link underline underline-offset-2"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          Back to baiting requests
+        </Link>
+        {detail.canManage && (
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" variant="outline" className="h-11 cursor-pointer sm:h-9" onClick={() => setEditing(true)}>
+              <Pencil className="mr-1.5 h-4 w-4" aria-hidden="true" />
+              Edit
+            </Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-11 cursor-pointer border-destructive/40 text-destructive hover:bg-destructive-soft sm:h-9"
+                  disabled={deleteMutation.isPending}
+                >
+                  <Trash2 className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                  Delete
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Delete {detail.requestNumber || 'this baiting request'}?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This permanently deletes the sewer baiting request from the workspace. Linked complaints stay intact.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Keep request</AlertDialogCancel>
+                  <AlertDialogAction onClick={() => deleteMutation.mutate()}>Delete request</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
+        )}
+      </div>
+
+      <header className="space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {detail.requestNumber && (
+            <span className="font-mono text-sm font-semibold text-primary">{detail.requestNumber}</span>
+          )}
+          <Badge className={requestStatusClass(detail.status, true)}>
+            {detail.demoSentAt && !detail.sentToPestecAt ? 'Test send' : detail.status}
+          </Badge>
+          {detail.activityLevel && (
+            <Badge className={levelBadgeClass(detail.activityLevel)}>{detail.activityLevel} activity</Badge>
+          )}
+          {detail.cockroachesInCatchBasin && (
+            <Badge className="border-transparent bg-muted text-foreground shadow-none">
+              <Bug className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+              Cockroaches in catch basin
+            </Badge>
+          )}
+          {detail.mosquitoLarvaeInCatchBasin && (
+            <Badge className="border-transparent bg-accent text-accent-foreground shadow-none">
+              <Droplets className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+              Mosquito larvae in catch basin
+            </Badge>
+          )}
+        </div>
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+          {detail.locationOfSewer || 'Location not entered'}
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          {[
+            detail.crossStreet ? `Cross street: ${detail.crossStreet}` : '',
+            detail.zipCode ? `ZIP ${detail.zipCode}` : '',
+            detail.dateActivityObserved ? `Observed ${formatDay(detail.dateActivityObserved)}` : '',
+            `Filed by ${detail.requestedByName}`,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
+      </header>
+
+      {detail.needsResend && (
+        <div
+          role="status"
+          className="flex flex-col gap-3 rounded-lg border border-warning-foreground/25 bg-warning p-4 text-sm text-warning-foreground sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+            <div>
+              <p className="font-semibold">Edited since last sent</p>
+              <p className="mt-0.5 text-xs">
+                Pestec still has the earlier version. Resend to email updated details with an [UPDATED] subject line.
+              </p>
+            </div>
+          </div>
+          <Button
+            type="button"
+            className="h-11 shrink-0 cursor-pointer sm:h-9"
+            disabled={sendMutation.isPending}
+            onClick={() => sendMutation.mutate()}
+          >
+            <Send className="mr-2 h-4 w-4" aria-hidden="true" />
+            {sendMutation.isPending ? 'Sending...' : 'Resend updated request'}
+          </Button>
+        </div>
+      )}
+
+      <div className="grid gap-5 lg:grid-cols-3">
+        <div className="space-y-5 lg:col-span-2">
+          <section className="space-y-4 rounded-lg border bg-card p-5 panel-shadow">
+            <h2 className="text-lg font-semibold">Survey answers</h2>
+
+            <dl className="grid gap-4 sm:grid-cols-2">
+              <InfoField label="Location of Sewer" value={detail.locationOfSewer || '-'} />
+              <InfoField label="Cross street & ZIP" value={[detail.crossStreet, detail.zipCode].filter(Boolean).join(' · ') || '-'} />
+              <InfoField label="Date observed" value={formatDay(detail.dateActivityObserved) || '-'} />
+              <div>
+                <dt className="text-xs font-medium text-muted-foreground">Linked complaint</dt>
+                <dd className="mt-1 text-sm font-medium">
+                  {detail.complaintRecordId ? (
+                    <Link
+                      to="/complaints/$id"
+                      params={{ id: detail.complaintRecordId }}
+                      className="font-mono text-link underline underline-offset-2"
+                    >
+                      {detail.complaintId || detail.complaintIdEntered}
+                    </Link>
+                  ) : (
+                    <span className="font-mono text-muted-foreground">
+                      {detail.complaintIdEntered ? `${detail.complaintIdEntered} (not linked yet)` : 'None'}
+                    </span>
+                  )}
+                </dd>
+              </div>
+              <InfoField
+                label="Tree wells with activity"
+                value={detail.treeWellsWithActivity !== null ? String(detail.treeWellsWithActivity) : '-'}
+              />
+              <InfoField
+                label="Catch basins with activity"
+                value={detail.catchBasinsWithActivity !== null ? String(detail.catchBasinsWithActivity) : '-'}
+              />
+            </dl>
+
+            <div className="space-y-3 border-t pt-4">
+              <div>
+                <p className="text-xs font-medium text-muted-foreground">Observed rodent activity</p>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {detail.observedRodentActivity.length ? (
+                    detail.observedRodentActivity.map(sign => (
+                      <span key={sign} className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground">
+                        {sign}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="text-sm text-muted-foreground">None recorded</span>
+                  )}
+                </div>
+              </div>
+
+              {detail.pestsObserved.length > 0 && (
+                <div>
+                  <p className="text-xs font-medium text-muted-foreground">Pests observed</p>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {detail.pestsObserved.map(pest => (
+                      <span key={pest} className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium text-secondary-foreground">
+                        {pest}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {detail.otherActivityNote && <LongField label="Other activity details" value={detail.otherActivityNote} />}
+              <LongField label="Food and garbage sources" value={detail.foodAndGarbageSources} />
+              <LongField label="Harborage sites observed" value={detail.harborageSitesObserved} />
+              <LongField label="Additional information" value={detail.additionalInformation} />
+            </div>
+          </section>
+
+          <section className="space-y-3 rounded-lg border bg-card p-5 panel-shadow">
+            <h2 className="text-lg font-semibold">Photos and maps ({detail.photosOrMaps.length})</h2>
+            {detail.photosOrMaps.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No photos or maps attached to this request.</p>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {detail.photosOrMaps.map((file, index) =>
+                  isImageAttachment(file.filename, file.mimeType) ? (
+                    <a
+                      key={`${file.url}-${index}`}
+                      href={file.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group block overflow-hidden rounded-md border bg-muted/30 transition hover:border-primary"
+                    >
+                      <img
+                        src={file.url}
+                        alt={file.filename}
+                        width={320}
+                        height={240}
+                        className="aspect-[4/3] w-full object-cover"
+                      />
+                      <span className="block truncate px-2.5 py-2 text-xs text-link underline underline-offset-2">
+                        {file.filename}
+                      </span>
+                    </a>
+                  ) : (
+                    <a
+                      key={`${file.url}-${index}`}
+                      href={file.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex min-h-14 items-center gap-2 rounded-md border bg-muted/30 px-3 py-2 text-sm text-link underline underline-offset-2 hover:border-primary"
+                    >
+                      <Paperclip className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span className="min-w-0 flex-1 truncate">{file.filename}</span>
+                      <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    </a>
+                  ),
+                )}
+              </div>
+            )}
+          </section>
+        </div>
+
+        <div className="space-y-5">
+          <section className="space-y-3 rounded-lg border bg-card p-5 panel-shadow">
+            <h2 className="text-base font-semibold">Pestec delivery</h2>
+            <p className="text-xs text-muted-foreground">
+              {detail.sentToPestecAt
+                ? `Last sent ${formatDay(detail.sentToPestecAt.slice(0, 10))}${detail.resendCount > 1 ? ` (${detail.resendCount} sends)` : ''}.`
+                : 'Not sent to Pestec yet.'}
+            </p>
+            {showSendAction && (
+              <Button
+                type="button"
+                className="h-11 w-full cursor-pointer sm:h-10"
+                disabled={sendMutation.isPending}
+                onClick={() => sendMutation.mutate()}
+              >
+                <Send className="mr-2 h-4 w-4" aria-hidden="true" />
+                {sendMutation.isPending
+                  ? 'Sending...'
+                  : detail.needsResend
+                    ? 'Resend to Pestec'
+                    : 'Send to Pestec'}
+              </Button>
+            )}
+            <PestecResponses
+              request={toPestecRequestView(detail)}
+              complaintId={detail.complaintRecordId}
+              onChanged={refresh}
+            />
+          </section>
+
+          <section className="space-y-3 rounded-lg border bg-card p-5 panel-shadow">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base font-semibold">Sewer pin</h2>
+              {mapUrl && (
+                <a
+                  href={mapUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-link underline underline-offset-2"
+                >
+                  Google Maps
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              )}
+            </div>
+            {hasPin ? (
+              <>
+                <StaticPinMap latitude={detail.latitude as number} longitude={detail.longitude as number} />
+                <p className="font-mono text-xs text-muted-foreground">
+                  {(detail.latitude as number).toFixed(6)}, {(detail.longitude as number).toFixed(6)}
+                </p>
+              </>
+            ) : (
+              <p className="flex items-center gap-2 text-xs text-muted-foreground">
+                <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
+                No GPS pin saved for this request.
+              </p>
+            )}
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function BaitingRequestDetailLoading() {
+  return (
+    <div className="mx-auto w-full max-w-4xl space-y-5">
+      <Skeleton className="h-10 w-44" />
+      <Skeleton className="h-20 w-full" />
+      <div className="grid gap-5 lg:grid-cols-3">
+        <Skeleton className="h-96 rounded-lg lg:col-span-2" />
+        <Skeleton className="h-72 rounded-lg" />
+      </div>
+    </div>
+  );
+}
+
+function StaticPinMap({ latitude, longitude }: { latitude: number; longitude: number }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [error, setError] = useState('');
+  const apiKey = import.meta.env.VITE_GOOGLEMAPS_API_KEY;
+
+  useEffect(() => {
+    if (!apiKey || !containerRef.current) {
+      setError('Map preview unavailable.');
+      return;
+    }
+    let mounted = true;
+    const loader = new Loader({ apiKey, version: 'weekly' });
+    loader
+      .importLibrary('maps')
+      .then(({ Map }) => {
+        if (!mounted || !containerRef.current) return;
+        const pos = { lat: latitude, lng: longitude };
+        const instance = new Map(containerRef.current, {
+          center: pos,
+          zoom: 16,
+          mapTypeControl: false,
+          streetViewControl: false,
+          fullscreenControl: false,
+        });
+        new google.maps.Marker({ map: instance, position: pos });
+      })
+      .catch(() => {
+        if (mounted) setError('Could not load map preview.');
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [apiKey, latitude, longitude]);
+
+  return (
+    <div className="relative h-48 overflow-hidden rounded-lg border bg-muted">
+      <div ref={containerRef} className="h-full w-full" />
+      {error && <p className="absolute inset-0 grid place-items-center p-3 text-center text-xs text-muted-foreground">{error}</p>}
+    </div>
+  );
+}
+
+function InfoField({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
+      <dd className="mt-1 break-words text-sm font-medium text-foreground">{value}</dd>
+    </div>
+  );
+}
+
+function LongField({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+      <p className="mt-1 whitespace-pre-wrap text-sm text-foreground">{value || 'None recorded'}</p>
+    </div>
+  );
+}
