@@ -1,6 +1,7 @@
 import { encodeCatchBasinNotes, normalizePestsWithCatchBasin, parseCatchBasinNotes } from './baiting-logic';
 import type { BaitingPest } from './baiting.types';
 import { needsTreatment } from './locations';
+import type { SupportRef } from './source-request';
 import { highestSignLevel, pickSignLevels, SIGN_LEVELS, type SignLevel, type SignLevelMap } from './sign-levels';
 
 /** sent: went to Pestec. in_request: on a request that hasn't been sent. unsent: on no request. */
@@ -47,6 +48,10 @@ export type ReviewSpot = {
   exactSpot: string;
   photoSkipped: boolean;
   noActivity: boolean;
+  /** Requests this activity is evidence for. */
+  supports: SupportRef[];
+  /** Set when a supervisor marked it covered by a request that still stands. */
+  coveredBy: SupportRef | null;
 };
 
 /** What Pestec would be missing at a place it should treat. Reports from before these were asked for can lack them. */
@@ -62,9 +67,9 @@ export const canChangeTreatment = (spot: Pick<ReviewSpot, 'state' | 'technicianI
 
 /**
  * Activity a supervisor still has to decide on. "Nothing" for Pestec (say, a burrow on private property)
- * is already decided, so it doesn't bring a location onto Review by itself. It still shows there beside other activity.
+ * is already decided, and so is activity another request covers, so it doesn't bring a location onto Review by itself. It still shows there beside other activity.
  */
-export const waitsForReview = (spot: Pick<ReviewSpot, 'state' | 'treatmentPoint'>) => spot.state === 'unsent' && spot.treatmentPoint !== 'None';
+export const waitsForReview = (spot: Pick<ReviewSpot, 'state' | 'treatmentPoint' | 'coveredBy'>) => spot.state === 'unsent' && !spot.coveredBy && spot.treatmentPoint !== 'None';
 
 export function activityState(input: { sentRequests: number; openRequestId: string }): ActivityState {
   if (input.sentRequests > 0) return 'sent';

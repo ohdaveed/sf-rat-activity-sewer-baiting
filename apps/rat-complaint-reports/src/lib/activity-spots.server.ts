@@ -4,6 +4,8 @@ import { APP_ID } from './app-id';
 import { sfDayOf } from './pestec-timing';
 import { cleanAttachments } from './attachments';
 import { parseSignLevels } from './sign-levels';
+import { supportByActivity } from './source-request';
+import { loadSupportLinks } from './support-links.server';
 import { PAGE_SIZE, readAllPages, uuidsOnly } from './sql-pages';
 
 // Logged activity as supervisors review it, with its inspection, location and request.
@@ -83,10 +85,12 @@ export async function loadReviewSpots(filter?: SpotFilter): Promise<ReviewSpot[]
       `,
       params: filter ? [afterId, JSON.stringify(values)] : [afterId],
     })).rows as Array<Record<string, unknown>>;
-  const [rows, users] = await Promise.all([
+  const [rows, users, links] = await Promise.all([
     readAllPages(readPage),
     zite.auth.findAllUsers({ appIds: [APP_ID], limit: 200 }),
+    loadSupportLinks(filter && 'ids' in filter ? values : undefined),
   ]);
+  const support = supportByActivity(links);
   // Newest first.
   rows.sort((a, b) => iso(b.createdAt).localeCompare(iso(a.createdAt)) || text(a.id).localeCompare(text(b.id)));
   const names = new Map(users.records.map(user => [user.id, user.name?.trim() || user.email]));
@@ -134,6 +138,8 @@ export async function loadReviewSpots(filter?: SpotFilter): Promise<ReviewSpot[]
       exactSpot: text(row.exactSpot),
       photoSkipped: Boolean(row.photoSkipped),
       noActivity,
+      supports: support.get(text(row.id))?.supports ?? [],
+      coveredBy: support.get(text(row.id))?.coveredBy ?? null,
     }];
   });
 }

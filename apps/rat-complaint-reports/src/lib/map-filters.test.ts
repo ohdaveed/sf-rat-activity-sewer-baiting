@@ -85,6 +85,8 @@ function makePayload(): ActivityMapPayload {
         locationId: '',
         noActivityObserved: false,
         treatmentPoint: '',
+        supports: [],
+        coveredBy: null,
         dateDay: '2026-12-21',
       },
       {
@@ -109,6 +111,8 @@ function makePayload(): ActivityMapPayload {
         locationId: '',
         noActivityObserved: false,
         treatmentPoint: '',
+        supports: [],
+        coveredBy: null,
         dateDay: '2026-12-12',
       },
     ],
@@ -133,6 +137,7 @@ function makePayload(): ActivityMapPayload {
         pestecStatus: 'Awaiting Pestec', baited: false,
         sentToPestecAt: '2026-12-21T18:00:00Z',
         isTestSendOnly: false,
+        supportingIds: [],
       },
       {
         id: 'r2',
@@ -154,6 +159,7 @@ function makePayload(): ActivityMapPayload {
         pestecStatus: 'Awaiting Pestec', baited: false,
         sentToPestecAt: '',
         isTestSendOnly: true,
+        supportingIds: [],
       },
       {
         id: 'r3',
@@ -175,6 +181,7 @@ function makePayload(): ActivityMapPayload {
         pestecStatus: 'Awaiting Pestec', baited: false,
         sentToPestecAt: '',
         isTestSendOnly: false,
+        supportingIds: [],
       },
     ],
   };

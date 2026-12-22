@@ -7,7 +7,10 @@ import { signLevelFields } from './sign-levels.server';
 import { isEmailTestMode, sendOutgoingEmail } from './outgoing-email.server';
 import { loadPestecResponses } from './pestec-staff.server';
 import { ensureRequestNumber, loadRequestAreas, loadRequestLocation, toPestecSpot } from './reports.server';
-import { deleteRequestWithSupport } from './request-support.server';
+import { deleteRequestWithSupport, loadSupport } from './request-support.server';
+import { canCover, supportSummary } from './source-request';
+import { waitsForReview } from './activity-groups';
+import { activityRow } from './activity-row';
 import { sfDayOf, addDays } from './pestec-timing';
 import {
   BAITING_PAGE_SIZE,
@@ -388,10 +391,11 @@ export async function loadBaitingRequestDetail(id: string, user: AuthUser): Prom
   }
 
   const batchId = firstId(record.requestBatch);
-  const [areas, location, batch] = await Promise.all([
+  const [areas, location, batch, support] = await Promise.all([
     loadRequestAreas(record),
     loadRequestLocation(record),
     batchId ? zite.requestBatches.findOne({ id: batchId }) : undefined,
+    loadSupport(id),
   ]);
   const requestedById = firstId(record.requestedBy);
   const catchBasin = parseCatchBasinNotes(record.otherActivity);
@@ -452,6 +456,18 @@ export async function loadBaitingRequestDetail(id: string, user: AuthUser): Prom
     canManage: supervisor || requestedById === user.id,
     canSend: supervisor,
     activity: areas.map(area => ({ ...toPestecSpot(area), id: area.id, technicianName: directory.byId.get(firstId(area.addedBy)) ?? 'Staff member', treat: area.treatmentPoint ?? '' })),
+    sourceType: record.sourceType ?? '',
+    areaFeet: record.areaFeet ?? null,
+    exactSpot: record.exactSpot ?? '',
+    supportSummary: supportSummary(support),
+    supporting: support.map(spot => ({
+      ...activityRow(spot), id: spot.id, technicianName: spot.technicianName, treat: spot.treatmentPoint, waiting: waitsForReview(spot), coveredBy: spot.state === 'unsent' ? spot.coveredBy : null,
+    })),
+    canCover: supervisor && canCover({
+      sent: Boolean(record.sentToPestecAt || record.demoSentAt),
+      pestecStatus: record.pestecStatus ?? '',
+      baited: pestecVisits.some(visit => visit.locations.some(place => place.treated === 'Baited')),
+    }),
   };
 }
 

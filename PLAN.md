@@ -255,20 +255,20 @@ export async function setCovered(input: { requestId: string; activityIds: string
 // ReviewSpot gains: supports, coveredBy. waitsForReview is false when coveredBy is set.
 ```
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - Two requests sharing activity `a` give it both `supports` entries.
   - `coveredBy` is set for `Awaiting Pestec`, `Responded` and `Treated`. It is `null` for `Could not treat`, and for `Closed` with `baited: false`. `Closed` with `baited: true` still covers.
   - Covered by one failed and one treated request: still covered.
   - `canCoverTogether` leaves out `Burrow`.
   - `waitsForReview` is false for covered activity and true again when its request fails.
-- [ ] **Step 2: Run them (FAIL), implement, run again (PASS).** Coverage is worked out when it is read, so failed or deleted requests put activity back in Review with no extra step.
-- [ ] **Step 3: Load `requestSupport` rows with raw SQL** through their own join tables (`RequestSupportSewerBaitingRequests`, `ActivityAreasRequestSupport`; check the names `zitejs sync` prints). Read every page. Ignore rows whose request or activity is gone.
-- [ ] **Step 4: `setCovered`** updates `covered` on that request's `requestSupport` rows only, on a request that was sent (`sentToPestecAt`, or `demoSentAt` during the demo).
-- [ ] **Step 5: Map:** selecting a request outlines its supporting pins. Activity details show "Supports SBR-…" and "Covered by SBR-…" with links.
-- [ ] **Step 6: Request page:** source type or area, `supportSummary`, the supporting list, and **Mark as covered** for the ticked ones, with tree well burrows listed separately and never ticked together. When Pestec reports the source as treated, show "7 activities still in Review. Mark them as covered?" Covered activity has **Put back in Review**.
-- [ ] **Step 7: Review:** show "Supports SBR-…" on waiting activity. Add **Add nearby activity** to each location in the batch draft, using the picker centered on that location, and `recentlyBaited` as a warning.
-- [ ] **Step 8: Run the tests, type check and browser checks** at 390px and 1280px, including a location with no supporting activity, which must look as it does today.
-- [ ] **Step 9: Commit** `feat(requests): show supporting activity and clear what is covered`
+- [x] **Step 2: Run them (FAIL), implement, run again (PASS).** Coverage is worked out when it is read, so failed or deleted requests put activity back in Review with no extra step.
+- [x] **Step 3: Load `requestSupport` rows with raw SQL** through their own join tables (`RequestSupportSewerBaitingRequests`, `ActivityAreasRequestSupport`; check the names `zitejs sync` prints). Read every page. Ignore rows whose request or activity is gone.
+- [x] **Step 4: `setCovered`** updates `covered` on that request's `requestSupport` rows only, on a request that was sent (`sentToPestecAt`, or `demoSentAt` during the demo).
+- [x] **Step 5: Map:** selecting a request outlines its supporting pins. Activity details show "Supports SBR-…" and "Covered by SBR-…" with links.
+- [x] **Step 6: Request page:** source type or area, `supportSummary`, the supporting list, and **Mark as covered** for the ticked ones, with tree well burrows listed separately and never ticked together. When Pestec reports the source as treated, show "7 activities still in Review. Mark them as covered?" Covered activity has **Put back in Review**.
+- [x] **Step 7: Review:** show "Supports SBR-…" on waiting activity. Add **Add nearby activity** to each location in the batch draft, using the picker centered on that location, and `recentlyBaited` as a warning.
+- [x] **Step 8: Run the tests, type check and browser checks** at 390px and 1280px, including a location with no supporting activity, which must look as it does today.
+- [x] **Step 9: Commit** `feat(requests): show supporting activity and clear what is covered`
 
 ### Task 8: Docs, trial and release
 

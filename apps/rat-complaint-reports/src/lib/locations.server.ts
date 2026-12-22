@@ -70,7 +70,7 @@ export async function listLocationsWithCounts(): Promise<LocationListItem[]> {
   ]);
   const counts = new Map(rows.map(row => [text(row.id), row]));
   const unsent = new Map<string, number>();
-  for (const spot of spots) if (spot.state === 'unsent') unsent.set(spot.locationRecordId, (unsent.get(spot.locationRecordId) ?? 0) + 1);
+  for (const spot of spots) if (spot.state === 'unsent' && !spot.coveredBy) unsent.set(spot.locationRecordId, (unsent.get(spot.locationRecordId) ?? 0) + 1);
   return locations
     .map(location => {
       const row = counts.get(location.id);

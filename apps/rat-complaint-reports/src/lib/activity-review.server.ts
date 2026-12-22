@@ -34,7 +34,7 @@ export function reviewLocation(location: LocationsRecordType, spots: ReviewSpot[
   const mine = requests.filter(request => [request.locationRecord ?? []].flat().includes(location.id));
   return {
     location: toLocationSummary(location),
-    newSpots: spots.filter(spot => spot.state === 'unsent'),
+    newSpots: spots.filter(spot => spot.state === 'unsent' && !spot.coveredBy),
     sentSpots: spots.filter(spot => spot.state === 'sent'),
     unsentRequest: requestRef(mine.find(request => !request.sentToPestecAt)),
     openRequest: requestRef(mine.find(request => isRequestOpen({ sentToPestecAt: request.sentToPestecAt ? String(request.sentToPestecAt) : '', pestecStatus: request.pestecStatus ?? '' }))),

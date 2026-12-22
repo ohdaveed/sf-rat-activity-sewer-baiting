@@ -8,7 +8,7 @@ const spot = (id: string, feetNorth: number, extra: Partial<ReviewSpot> = {}): R
   id, groupKey: 'g1', loggedAt: '2026-12-22T18:00:00.000Z', dateObserved: '2026-12-22', location: `${id} St`, crossStreet: '', zipCode: '94110',
   latitude: 37.76 + feetNorth * FOOT, longitude: -122.42, signs: [], signLevels: {}, activityLevel: '', pests: [], otherActivity: '',
   foodAndGarbageSources: '', harborageSitesObserved: '', treeWellsWithActivity: null, catchBasinsWithActivity: null, details: '', photos: [],
-  technicianId: 'u1', technicianName: 'Tech', complaintIds: [], complaintNumbers: [], state: 'unsent', requestId: '', requestNumber: '', inspectionId: '', locationRecordId: '', treatmentPoint: '', exactSpot: '', photoSkipped: false, noActivity: false, ...extra,
+  technicianId: 'u1', technicianName: 'Tech', complaintIds: [], complaintNumbers: [], state: 'unsent', requestId: '', requestNumber: '', inspectionId: '', locationRecordId: '', treatmentPoint: '', exactSpot: '', photoSkipped: false, supports: [], coveredBy: null, noActivity: false, ...extra,
 });
 
 describe('canChangeTreatment', () => {
@@ -39,12 +39,15 @@ describe('reportGaps', () => {
 
 describe('waitsForReview', () => {
   it('leaves out activity with nothing for Pestec to treat', () => {
-    assert.equal(waitsForReview({ state: 'unsent', treatmentPoint: 'None' }), false);
-    assert.equal(waitsForReview({ state: 'unsent', treatmentPoint: 'Burrow' }), true);
-    assert.equal(waitsForReview({ state: 'sent', treatmentPoint: 'Burrow' }), false);
+    assert.equal(waitsForReview({ state: 'unsent', treatmentPoint: 'None', coveredBy: null }), false);
+    assert.equal(waitsForReview({ state: 'unsent', treatmentPoint: 'Burrow', coveredBy: null }), true);
+    assert.equal(waitsForReview({ state: 'sent', treatmentPoint: 'Burrow', coveredBy: null }), false);
   });
   it('keeps activity where nobody has chosen yet', () => {
-    assert.equal(waitsForReview({ state: 'unsent', treatmentPoint: '' }), true);
+    assert.equal(waitsForReview({ state: 'unsent', treatmentPoint: '', coveredBy: null }), true);
+  });
+  it('leaves out activity another request covers', () => {
+    assert.equal(waitsForReview({ state: 'unsent', treatmentPoint: 'Burrow', coveredBy: { id: 'r1', requestNumber: 'SBR-1' } }), false);
   });
 });
 

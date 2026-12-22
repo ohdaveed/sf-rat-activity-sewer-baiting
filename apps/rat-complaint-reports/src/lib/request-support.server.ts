@@ -2,6 +2,7 @@ import { ZiteError } from 'zitejs/start';
 import { zite } from 'zitejs/db';
 import type { ReviewSpot } from './activity-groups';
 import { loadReviewSpots } from './activity-spots.server';
+import { canCoverTogether } from './source-request';
 
 // Activity nearby that backs a request. It has its own table: a link between activity and requests means "sent to Pestec".
 
@@ -28,4 +29,20 @@ export async function deleteRequestWithSupport(requestId: string) {
   // A row left behind points at nothing and is ignored, so it must not make the delete look like it failed.
   await Promise.all(records.map(({ id }) => zite.requestSupport.delete({ id })
     .catch(error => console.error(`Support row ${id} was left over from request ${requestId}.`, error))));
+}
+
+/** Marks supporting activity as covered by a sent request, or puts it back in Review. Callers must check that the user is a supervisor. */
+export async function setCovered({ requestId, activityIds, covered }: { requestId: string; activityIds: string[]; covered: boolean }): Promise<void> {
+  const ids = [...new Set(activityIds)];
+  const [request, rows, spots] = await Promise.all([
+    zite.sewerBaitingRequests.findOne({ id: requestId, fields: ['sentToPestecAt', 'demoSentAt'] }),
+    zite.requestSupport.findAll({ filters: { request: requestId }, fields: ['activity'], limit: 500 }),
+    loadReviewSpots({ ids }),
+  ]);
+  if (!request) throw new ZiteError('NOT_FOUND', 'No such baiting request.');
+  if (covered && !request.sentToPestecAt && !request.demoSentAt) throw new ZiteError('BAD_REQUEST', 'Send this request before marking activity as covered.');
+  if (covered && ids.length > 1 && canCoverTogether(spots).length !== spots.length) throw new ZiteError('BAD_REQUEST', 'Mark tree well burrows as covered one at a time.');
+  const chosen = rows.records.filter(row => [row.activity ?? []].flat().some(id => ids.includes(id)));
+  if (chosen.length !== ids.length) throw new ZiteError('CONFLICT', 'Some of this activity no longer supports the request. Refresh the page and try again.');
+  await Promise.all(chosen.map(({ id }) => zite.requestSupport.update({ id, record: { covered } })));
 }

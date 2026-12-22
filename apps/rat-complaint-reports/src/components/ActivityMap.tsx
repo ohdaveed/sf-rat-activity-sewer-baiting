@@ -22,6 +22,7 @@ import { Button } from '@project/components/ui/button';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { treatmentPointLabel } from '../lib/locations';
 import { formatDay } from '../lib/dates';
+import { RequestLink } from './RequestSupport';
 import { getMyAccess } from '../lib/reports.functions';
 import { complaintStatusClass, complaintStatusLabel, pestecStatusLabel, requestStatusClass } from '../lib/status';
 import { DEFAULT_MAP_FILTERS, awaitsRequest, filterMapData, isDefaultMapFilters } from '../lib/map-filters';
@@ -72,15 +73,16 @@ function readBounds(map: GoogleMapInstance): MapBounds | null {
   return { north: ne.lat(), south: sw.lat(), east: ne.lng(), west: sw.lng() };
 }
 
-function makeMarkerIcon(node: MapRenderNode, selected: boolean): google.maps.Symbol {
+/** `outlined` marks the activity that backs the chosen request. */
+function makeMarkerIcon(node: MapRenderNode, selected: boolean, outlined: boolean): google.maps.Symbol {
   if (node.type === 'cluster') {
     const scale = node.count >= 100 ? 20 : node.count >= 10 ? 17 : 15;
     return {
       path: google.maps.SymbolPath.CIRCLE,
       fillColor: MAP_COLORS.brand,
       fillOpacity: 0.94,
-      strokeColor: MAP_COLORS.stroke,
-      strokeWeight: 2.5,
+      strokeColor: outlined ? MAP_COLORS.selectedStroke : MAP_COLORS.stroke,
+      strokeWeight: outlined ? 3.5 : 2.5,
       scale,
     };
   }
@@ -89,8 +91,8 @@ function makeMarkerIcon(node: MapRenderNode, selected: boolean): google.maps.Sym
       path: google.maps.SymbolPath.CIRCLE,
       fillColor: MAP_COLORS.complaint,
       fillOpacity: 0.96,
-      strokeColor: selected ? MAP_COLORS.selectedStroke : MAP_COLORS.stroke,
-      strokeWeight: selected ? 3.5 : 2.5,
+      strokeColor: selected || outlined ? MAP_COLORS.selectedStroke : MAP_COLORS.stroke,
+      strokeWeight: selected || outlined ? 3.5 : 2.5,
       scale: 13,
     };
   }
@@ -101,8 +103,8 @@ function makeMarkerIcon(node: MapRenderNode, selected: boolean): google.maps.Sym
     path: silhouette.mapPath,
     fillColor: pinFillColor(node.item),
     fillOpacity: faded ? 0.4 : 0.96,
-    strokeColor: selected ? MAP_COLORS.selectedStroke : MAP_COLORS.stroke,
-    strokeWeight: selected ? 3 : 2,
+    strokeColor: selected || outlined ? MAP_COLORS.selectedStroke : MAP_COLORS.stroke,
+    strokeWeight: selected || outlined ? 3 : 2,
     scale: selected ? 1.2 : 1,
     anchor: new google.maps.Point(silhouette.anchor[0], silhouette.anchor[1]),
   };
@@ -222,8 +224,13 @@ export function ActivityMapView({
     const map = mapRef.current;
     if (!mapReady || !map) return;
 
+    const focused = selected?.stack.items.find(item => `${item.kind}:${item.id}` === selected.focusedId);
+    const supporting = new Set(focused?.kind === 'requests' ? focused.supportingIds : []);
+    const backsRequest = (item: MapRecord) => item.kind === 'areas' && supporting.has(item.id);
+
     markersRef.current.forEach(marker => marker.setMap(null));
     markersRef.current = nodes.map(node => {
+      const outlined = supporting.size > 0 && (node.type === 'single' ? backsRequest(node.item) : node.type === 'stack' ? node.stack.items.some(backsRequest) : node.items.some(backsRequest));
       const isSelected = Boolean(
         selected
         && ((node.type === 'single' && node.stack.key === selected.stack.key)
@@ -251,9 +258,9 @@ export function ActivityMapView({
         map,
         position: { lat: node.latitude, lng: node.longitude },
         title,
-        icon: makeMarkerIcon(node, isSelected),
+        icon: makeMarkerIcon(node, isSelected, outlined),
         label,
-        zIndex: isSelected ? 2000 : node.type === 'cluster' ? 1000 : node.type === 'stack' ? 900 : 100,
+        zIndex: isSelected ? 2000 : outlined ? 1500 : node.type === 'cluster' ? 1000 : node.type === 'stack' ? 900 : 100,
       });
 
       marker.addListener('click', () => {
@@ -857,15 +864,16 @@ type MapArea = Extract<MapRecord, { kind: 'areas' }>;
 function areaStateLabel(area: MapArea): string {
   if (area.noActivityObserved) return 'No activity found';
   if (area.state === 'sent') return 'Sent to Pestec';
+  if (area.coveredBy) return `Covered by ${area.coveredBy.requestNumber || 'a request'}`;
   return area.state === 'in_request' ? 'On a request, not sent' : 'Needs a request';
 }
 
 function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: number; lng: number; areas: ActivityMapPayload['areas'] }) {
   const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
   const canBeSource = record.kind === 'areas' && !record.noActivityObserved;
-  const needsRequest = record.kind === 'areas' && record.state === 'unsent' && !record.noActivityObserved;
+  const needsRequest = record.kind === 'areas' && record.state === 'unsent' && !record.coveredBy && !record.noActivityObserved;
   const alsoHere = needsRequest
-    ? areas.filter(area => area.id !== record.id && area.state === 'unsent' && !area.noActivityObserved && record.locationRecordId !== '' && area.locationRecordId === record.locationRecordId).length
+    ? areas.filter(area => area.id !== record.id && area.state === 'unsent' && !area.coveredBy && !area.noActivityObserved && record.locationRecordId !== '' && area.locationRecordId === record.locationRecordId).length
     : 0;
   const complaintLinkId = record.kind === 'complaints' ? record.id : record.complaintRecordId;
   const subLocation = [record.crossStreet ? `Cross: ${record.crossStreet}` : '', record.zipCode].filter(Boolean).join(' · ');
@@ -916,6 +924,16 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
       )}
       {needsRequest && alsoHere > 0 && (
         <p className="text-xs text-muted-foreground">{alsoHere} more {alsoHere === 1 ? 'pin' : 'pins'} without a request at this location.</p>
+      )}
+
+      {record.kind === 'areas' && record.state !== 'sent' && record.coveredBy && (
+        <p className="text-sm">Covered by <RequestLink request={record.coveredBy} /></p>
+      )}
+      {record.kind === 'areas' && record.supports.some(request => request.id !== record.coveredBy?.id) && (
+        <p className="text-sm">Supports {record.supports.filter(request => request.id !== record.coveredBy?.id).map((request, index) => <span key={request.id}>{index > 0 && ', '}<RequestLink request={request} /></span>)}</p>
+      )}
+      {record.kind === 'requests' && record.supportingIds.length > 0 && (
+        <p className="text-xs text-muted-foreground">Backed by {record.supportingIds.length} {record.supportingIds.length === 1 ? 'activity' : 'activities'} nearby. Those shown on the map are outlined.</p>
       )}
 
       {record.kind === 'areas' && record.locationRecordId && (

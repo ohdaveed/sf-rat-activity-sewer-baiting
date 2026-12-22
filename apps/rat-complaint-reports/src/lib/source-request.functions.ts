@@ -5,6 +5,7 @@ import { loadVisibleComplaint, requireSupervisor } from './access.server';
 import { loadReviewSpots } from './activity-spots.server';
 import { submissionKeySchema } from './offline-sync.server';
 import { toNoteView } from './reports.server';
+import { setCovered } from './request-support.server';
 import { AREA_FEET, MAX_SUPPORTING, SOURCE_TYPES } from './source-request';
 import { sendSourceRequest } from './source-request.server';
 
@@ -26,6 +27,14 @@ export const listNotesForComplaints = signedInFn({ method: 'GET', description: '
       const { records } = await zite.complaintNotes.findAll({ filters: { complaint: complaint.id }, limit: 100, sort: [{ field: 'createdAt', direction: 'desc' }] });
       return { id: complaint.id, complaintId: complaint.complaintId ?? '', notes: records.map(toNoteView) };
     }));
+  });
+
+export const setActivityCovered = signedInFn({ method: 'POST', description: 'Marks supporting activity as covered by a sent request, or puts it back in Review (supervisors only)' })
+  .validator(z.object({ requestId: z.string().min(1), activityIds: z.array(z.string().min(1)).min(1).max(MAX_SUPPORTING), covered: z.boolean() }))
+  .handler(async ({ data, context }) => {
+    await requireSupervisor(context.user, 'mark activity as covered');
+    await setCovered(data);
+    return { saved: data.activityIds.length };
   });
 
 const placedSource = z.object({

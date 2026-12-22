@@ -64,7 +64,7 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
   const [submissionKey] = useState(() => crypto.randomUUID());
   const opened = data.areas.find(area => area.id === areaId);
   const pin = start ?? (opened && opened.latitude !== null && opened.longitude !== null ? { latitude: opened.latitude, longitude: opened.longitude } : null);
-  const isSource = (area: MapActivityAreaItem) => area.state === 'unsent' && !area.noActivityObserved && needsTreatment(area.treatmentPoint) && area.latitude !== null && area.longitude !== null;
+  const isSource = (area: MapActivityAreaItem) => area.state === 'unsent' && !area.coveredBy && !area.noActivityObserved && needsTreatment(area.treatmentPoint) && area.latitude !== null && area.longitude !== null;
 
   const suggested = pin ? suggestedSources(data.areas, pin, DEFAULT_SUPPORT_FEET) : [];
   const logged: MapActivityAreaItem[] = [...(opened && isSource(opened) && !suggested.some(area => area.id === opened.id) ? [opened] : []), ...suggested];

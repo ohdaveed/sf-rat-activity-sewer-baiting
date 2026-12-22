@@ -280,6 +280,7 @@ export function ComplaintDetail({
                     </p>
                   </div>
                   {area.state && area.state !== 'unsent' && <Badge variant="secondary" className="shadow-none">{area.state === 'sent' ? 'Sent to Pestec' : 'On a request'}</Badge>}
+                  {area.state !== 'sent' && area.coveredBy && <Badge variant="secondary" className="shadow-none">Covered by {area.coveredBy.requestNumber || 'a request'}</Badge>}
                   {area.noActivityObserved && <Badge variant="secondary" className="shadow-none">No activity found</Badge>}
                   {area.activityLevel && (
                     <Badge className={activityLevelBadgeClass(area.activityLevel)}>{area.activityLevel}</Badge>
@@ -317,7 +318,7 @@ export function ComplaintDetail({
                 <div className="mt-3 flex flex-wrap gap-2">
                   {!archived && (
                     <>
-                      {access.isSupervisor && area.state === 'unsent' && !area.noActivityObserved && area.treatmentPoint !== 'None' && (
+                      {access.isSupervisor && area.state === 'unsent' && !area.coveredBy && !area.noActivityObserved && area.treatmentPoint !== 'None' && (
                         <Button asChild size="sm" className={touch}>
                           <Link to="/review" search={{ area: area.id }}>
                             <Send className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />

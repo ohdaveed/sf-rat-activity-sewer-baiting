@@ -39,7 +39,7 @@ function nearest(areas: readonly MapActivityAreaItem[], center: SourcePoint, fee
 
 /** Catch basins and manholes technicians logged nearby that are not on a request yet. */
 export function suggestedSources(areas: readonly MapActivityAreaItem[], center: SourcePoint, feet: number): Nearby[] {
-  return nearest(areas.filter(area => area.state === 'unsent' && !area.noActivityObserved && (area.treatmentPoint === 'Catch basin' || area.treatmentPoint === 'Sewer manhole')), center, feet);
+  return nearest(areas.filter(area => area.state === 'unsent' && !area.coveredBy && !area.noActivityObserved && (area.treatmentPoint === 'Catch basin' || area.treatmentPoint === 'Sewer manhole')), center, feet);
 }
 
 /** Activity that can back a request. Activity already sent still counts as evidence. */
@@ -118,3 +118,30 @@ export function mainPoint(location: SourcePoint | null, newSpots: ReadonlyArray<
 export const areaInstruction = (request: { sourceType?: string | null; areaFeet?: number | null; crossStreet?: string | null; locationOfSewer?: string | null }) => (request.sourceType === 'Area'
   ? `Check catch basins and manholes within ${request.areaFeet || DEFAULT_AREA_REQUEST_FEET} feet of ${request.crossStreet?.trim() || request.locationOfSewer?.trim() || 'the pin'}. Add a card for each one you check.`
   : '');
+
+/** One request and the activity that backs it. */
+export type SupportLink = { id: string; requestNumber: string; supportingIds: string[]; coveredIds: string[]; sent: boolean; pestecStatus: string; baited: boolean };
+export type SupportRef = { id: string; requestNumber: string };
+export type ActivitySupport = { supports: SupportRef[]; coveredBy: SupportRef | null };
+
+/** Whether a request can take activity off Review. One that failed, or closed with nothing baited, gives it back. */
+export const canCover = (request: Pick<SupportLink, 'sent' | 'pestecStatus' | 'baited'>) =>
+  request.sent && request.pestecStatus !== 'Could not treat' && (request.pestecStatus !== 'Closed' || request.baited);
+
+/** Worked out each time it is read, so a failed or deleted request puts activity back in Review by itself. */
+export function supportByActivity(requests: readonly SupportLink[]): Map<string, ActivitySupport> {
+  const found = new Map<string, ActivitySupport>();
+  for (const request of requests) {
+    const ref = { id: request.id, requestNumber: request.requestNumber };
+    for (const id of request.supportingIds) {
+      const current = found.get(id) ?? { supports: [], coveredBy: null };
+      current.supports.push(ref);
+      if (!current.coveredBy && request.coveredIds.includes(id) && canCover(request)) current.coveredBy = ref;
+      found.set(id, current);
+    }
+  }
+  return found;
+}
+
+/** Baiting a sewer doesn't treat a tree well burrow, so each burrow is decided on its own. */
+export const canCoverTogether = (spots: ReadonlyArray<{ id: string; treatmentPoint: string }>) => spots.filter(spot => spot.treatmentPoint !== 'Burrow').map(spot => spot.id);

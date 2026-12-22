@@ -9,6 +9,8 @@ import { Checkbox } from '@project/components/ui/checkbox';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
 import { highestLevel, mergeSpots, reportGaps, type MergedActivity, type ReviewSpot } from '../lib/activity-groups';
+import { getActivityMapData } from '../lib/activity-map.functions';
+import type { ActivityMapPayload } from '../lib/activity-map.types';
 import { activityRow, sfTime } from '../lib/activity-row';
 import { listActivityToReview, sendRequestBatch } from '../lib/activity-review.functions';
 import type { ReviewLocation } from '../lib/activity-review.server';
@@ -18,10 +20,13 @@ import { setTreatmentPoint } from '../lib/locations.functions';
 import { activityLevelBadgeClass } from '../lib/map-pins';
 import { getMyAccess, listPestecRecipients } from '../lib/reports.functions';
 import { SIGN_LEVELS, signLabels, type SignLevel } from '../lib/sign-levels';
+import { mainPoint, RECENT_BAIT_FEET, recentlyBaited } from '../lib/source-request';
 import { ActivityTable, TreatmentPointSelect } from './ActivityTable';
 import { AssignLocation } from './LocationChoice';
 import { ChoiceChips, Field, fieldInputClass, fieldTextareaClass, nativeSelectClass } from './field-controls';
+import { RequestLink } from './RequestSupport';
 import { StaffNotes } from './StaffNotes';
+import { SupportingActivityPicker } from './SupportingActivityPicker';
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 const spotSigns = (spot: ReviewSpot) => [...spot.pests, ...signLabels(spot.signs, spot.signLevels)].join(', ') || 'No sign recorded';
@@ -29,6 +34,7 @@ const newestFirst = (spots: ReviewSpot[]) => [...spots].sort((a, b) => b.loggedA
 
 type Edits = {
   excludedIds: string[];
+  supportingIds: string[];
   confirmOpen: boolean;
   level?: SignLevel;
   foodAndGarbageSources?: string;
@@ -38,7 +44,7 @@ type Edits = {
   additionalInformation?: string;
   photoUrls?: string[];
 };
-const noEdits: Edits = { excludedIds: [], confirmOpen: false };
+const noEdits: Edits = { excludedIds: [], supportingIds: [], confirmOpen: false };
 
 /** What the request will say: the activity's own details, with the supervisor's edits on top. */
 function requestDetails(item: ReviewLocation, edits: Edits, maxPhotos: number) {
@@ -187,6 +193,7 @@ function LocationCard({ item, checked, onToggle }: { item: ReviewLocation; check
   const { location, newSpots, unsentRequest, openRequest } = item;
   const id = `location-${location.id}`;
   const level = highestLevel(newSpots.map(spot => spot.activityLevel));
+  const supports = [...new Map(newSpots.flatMap(spot => spot.supports).map(request => [request.id, request])).values()];
   return (
     <li className={`rounded-lg border bg-card ${checked ? 'border-primary' : ''}`}>
       <div className="flex items-start gap-3 p-4">
@@ -198,6 +205,7 @@ function LocationCard({ item, checked, onToggle }: { item: ReviewLocation; check
             {` · ${location.kind} · ${plural(newSpots.length, 'new pin')}`}
           </p>
           {unsentRequest && <p className="mt-1 text-sm">Already on <Link to="/baiting-requests/$id" params={{ id: unsentRequest.id }} className="text-link underline underline-offset-2">{unsentRequest.requestNumber || 'a request'}</Link>, which hasn’t been sent. Send or delete that one first.</p>}
+          {supports.length > 0 && <p className="mt-1 text-sm">Supports {supports.map((request, index) => <span key={request.id}>{index > 0 && ', '}<RequestLink request={request} /></span>)}</p>}
           {!unsentRequest && openRequest && <p className="mt-1 text-sm">Pestec already has {openRequest.requestNumber || 'a request'} here, sent {formatDay(openRequest.sentAt.slice(0, 10))}.</p>}
         </div>
         {level && <Badge className={activityLevelBadgeClass(level)}>{level}</Badge>}
@@ -225,6 +233,8 @@ type BatchResult = Awaited<ReturnType<typeof sendRequestBatch>>;
 function BatchDraft({ items, onItems, onBack }: { items: ReviewLocation[]; onItems: (update: (items: ReviewLocation[]) => ReviewLocation[]) => void; onBack: () => void }) {
   const queryClient = useQueryClient();
   const recipients = useQuery({ queryKey: ['pestec', 'recipients'], queryFn: () => listPestecRecipients() });
+  // Nearby activity and past treatments. A batch can still be sent if they don't load.
+  const map = useQuery({ queryKey: ['activityMap', 'data'], queryFn: () => getActivityMapData(), staleTime: 60_000 });
   // One key for as long as this batch is open, so sending again after a lost connection never sends it twice.
   const [batchKey] = useState(() => crypto.randomUUID());
   const [edits, setEdits] = useState<Record<string, Edits>>({});
@@ -262,6 +272,7 @@ function BatchDraft({ items, onItems, onBack }: { items: ReviewLocation[]; onIte
             treeWellsWithActivity: count(details.treeWells),
             catchBasinsWithActivity: count(details.catchBasins),
             photoUrls: details.photoUrls,
+            supportingIds: edit.supportingIds,
           };
         }),
       } }));
@@ -297,6 +308,7 @@ function BatchDraft({ items, onItems, onBack }: { items: ReviewLocation[]; onIte
               <li key={item.location.id} className="rounded-lg border bg-card">
                 <LocationEditor
                   item={item}
+                  nearby={map.data ?? null}
                   edits={editsFor(item.location.id)}
                   maxPhotos={maxPhotos}
                   position={items.length > 1 ? `Location ${index + 1} of ${items.length}` : ''}
@@ -354,8 +366,10 @@ function BatchSent({ result }: { result: BatchResult }) {
   );
 }
 
-function LocationEditor({ item, edits, maxPhotos, position, problem, onEdit, onPoint }: {
+function LocationEditor({ item, nearby, edits, maxPhotos, position, problem, onEdit, onPoint }: {
   item: ReviewLocation;
+  /** Null until it loads. */
+  nearby: ActivityMapPayload | null;
   edits: Edits;
   maxPhotos: number;
   position: string;
@@ -367,6 +381,8 @@ function LocationEditor({ item, edits, maxPhotos, position, problem, onEdit, onP
   const details = requestDetails(item, edits, maxPhotos);
   const { merged } = details;
   const level = merged.activityLevel ?? edits.level;
+  const point = location.latitude === null || location.longitude === null ? null : mainPoint({ latitude: location.latitude, longitude: location.longitude }, details.spots);
+  const bait = nearby && point ? recentlyBaited(nearby.pestec ?? [], point, RECENT_BAIT_FEET, nearby.today) : '';
   const id = (name: string) => `${name}-${location.id}`;
   const isNew = useMemo(() => new Map(item.newSpots.map(spot => [spot.id, spot])), [item.newSpots]);
   const savePoint = async (spotId: string, point: TreatmentPoint) => {
@@ -399,6 +415,12 @@ function LocationEditor({ item, edits, maxPhotos, position, problem, onEdit, onP
         </label>
       )}
 
+      {bait && (
+        <p role="status" className="flex items-start gap-3 rounded-lg bg-warning p-3 text-sm text-warning-foreground">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />Pestec baited here on {formatDay(bait)}. You can still send this.
+        </p>
+      )}
+
       <fieldset className="min-w-0">
         <legend className="mb-1 text-sm font-semibold">Activity at this location</legend>
         <p className="mb-2 text-xs text-muted-foreground">Pestec gets all of it by visit date, without the staff notes and technician names. Choose what they should treat at each new pin.</p>
@@ -411,7 +433,7 @@ function LocationEditor({ item, edits, maxPhotos, position, problem, onEdit, onP
             staffNote: spot.details,
             gaps: isNew.has(spot.id) ? reportGaps(spot) : '',
             treat: spot.treatmentPoint,
-            tag: isNew.has(spot.id) ? undefined : 'Sent before',
+            tag: !isNew.has(spot.id) ? 'Sent before' : spot.supports.length ? `Supports ${spot.supports.map(request => request.requestNumber || 'a request').join(', ')}` : undefined,
           }))}
           include={row => {
             if (!isNew.has(row.id)) return null;
@@ -436,6 +458,20 @@ function LocationEditor({ item, edits, maxPhotos, position, problem, onEdit, onP
       )}
 
       {merged.photos.length > 0 && <PhotoChoice photos={merged.photos} chosen={details.photoUrls} max={maxPhotos} onChange={photoUrls => onEdit({ photoUrls })} />}
+
+      {nearby && point && (
+        <details className="group rounded-lg border">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+            Add nearby activity (optional){edits.supportingIds.length > 0 && `: ${edits.supportingIds.length}`}
+            <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
+          </summary>
+          <div className="space-y-3 border-t p-3">
+            <p className="text-xs text-muted-foreground">Activity at other locations that backs this request. Pestec sees how many there are and the highest level. It stays in Review.</p>
+            {nearby.truncated.areas && <p className="text-xs text-muted-foreground">There is more activity than the map can load, so older activity may be missing here.</p>}
+            <SupportingActivityPicker areas={nearby.areas.filter(area => area.locationRecordId !== location.id)} center={point} today={nearby.today} value={edits.supportingIds} onChange={supportingIds => onEdit({ supportingIds })} />
+          </div>
+        </details>
+      )}
 
       <StaffNotes complaintIds={details.spots.flatMap(spot => spot.complaintIds)} />
 

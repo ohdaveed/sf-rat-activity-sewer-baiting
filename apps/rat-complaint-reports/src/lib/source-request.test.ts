@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { MapActivityAreaItem, MapPestecLocationItem } from './activity-map.types';
 import type { LocationSummary } from './locations';
-import { areaInstruction, mainPoint, recentlyBaited, sourceProblem, streetSpotAt, suggestedSources, supportingCandidates, supportProblem, supportSummary } from './source-request';
+import { areaInstruction, canCoverTogether, mainPoint, recentlyBaited, sourceProblem, streetSpotAt, suggestedSources, supportByActivity, supportingCandidates, supportProblem, supportSummary, type SupportLink } from './source-request';
 
 const center = { latitude: 37.79, longitude: -122.39 };
 // 0.0005 degrees of latitude is about 182 feet.
@@ -24,6 +24,9 @@ describe('suggestedSources', () => {
     ];
     assert.deepEqual(suggestedSources(areas, center, 300).map(item => item.id), ['near', 'far']);
     assert.deepEqual(suggestedSources(areas, center, 150).map(item => item.id), ['near']);
+  });
+  it('leaves out one another request covers', () => {
+    assert.deepEqual(suggestedSources([area('done', { treatmentPoint: 'Catch basin', coveredBy: { id: 'r1', requestNumber: 'SBR-1' } })], center, 300), []);
   });
   it('leaves out one that is already on a request', () => {
     assert.deepEqual(suggestedSources([area('sent', { treatmentPoint: 'Catch basin', state: 'sent' })], center, 300), []);
@@ -135,5 +138,35 @@ describe('areaInstruction', () => {
     assert.equal(areaInstruction({ sourceType: 'Area', areaFeet: 150, crossStreet: '16th St & Mission St' }), 'Check catch basins and manholes within 150 feet of 16th St & Mission St. Add a card for each one you check.');
     assert.equal(areaInstruction({ sourceType: 'Area', areaFeet: null, crossStreet: '', locationOfSewer: '100 Main St' }), 'Check catch basins and manholes within 150 feet of 100 Main St. Add a card for each one you check.');
     assert.equal(areaInstruction({ sourceType: 'Catch basin' }), '');
+  });
+});
+
+describe('supportByActivity', () => {
+  const link = (id: string, over: Partial<SupportLink> = {}): SupportLink => ({
+    id, requestNumber: `SBR-${id}`, supportingIds: ['a'], coveredIds: ['a'], sent: true, pestecStatus: 'Awaiting Pestec', baited: false, ...over,
+  });
+  const cover = (...links: SupportLink[]) => supportByActivity(links).get('a')?.coveredBy?.id ?? null;
+  it('lists every request an activity supports', () => {
+    const found = supportByActivity([link('1', { supportingIds: ['a', 'b'], coveredIds: [] }), link('2', { coveredIds: [] })]);
+    assert.deepEqual(found.get('a'), { supports: [{ id: '1', requestNumber: 'SBR-1' }, { id: '2', requestNumber: 'SBR-2' }], coveredBy: null });
+    assert.equal(found.get('b')?.supports.length, 1);
+  });
+  it('covers activity while Pestec has the request or has treated it', () => {
+    for (const pestecStatus of ['Awaiting Pestec', 'Responded', 'Treated']) assert.equal(cover(link('1', { pestecStatus })), '1');
+    assert.equal(cover(link('1', { pestecStatus: 'Closed', baited: true })), '1');
+  });
+  it('puts activity back when nothing was treated', () => {
+    assert.equal(cover(link('1', { pestecStatus: 'Could not treat' })), null);
+    assert.equal(cover(link('1', { pestecStatus: 'Closed' })), null);
+    assert.equal(cover(link('1', { sent: false })), null);
+  });
+  it('keeps it covered when another request treated it', () => {
+    assert.equal(cover(link('1', { pestecStatus: 'Could not treat' }), link('2', { pestecStatus: 'Treated' })), '2');
+  });
+});
+
+describe('canCoverTogether', () => {
+  it('leaves out tree well burrows, which need their own treatment', () => {
+    assert.deepEqual(canCoverTogether([{ id: 'a', treatmentPoint: 'Catch basin' }, { id: 'b', treatmentPoint: 'Burrow' }, { id: 'c', treatmentPoint: '' }]), ['a', 'c']);
   });
 });
