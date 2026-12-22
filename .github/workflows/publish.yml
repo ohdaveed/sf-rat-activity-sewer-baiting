@@ -1,0 +1,69 @@
+name: Test and publish
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --legacy-peer-deps --no-audit --no-fund
+      - name: Unit tests
+        run: |
+          npm install --global bun@1.3.14
+          (cd apps/rat-complaint-reports/src/lib && bun test ./*.test.ts)
+          (cd apps/pestec-treatment-report/src/lib && bun test ./*.test.ts)
+      - name: Publishing script tests
+        run: node --test .github/scripts/sync-zite.test.mjs
+      - name: Type check
+        run: |
+          npm install --global @typescript/native-preview@7.0.0-dev.20260707.2
+          npm run typecheck
+
+  publish:
+    # Every merge to main goes live.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: publish-zite
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Exactly the commit that was tested.
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Skip if main has moved on
+        id: newest
+        run: |
+          tip=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          echo "same=$([ "$tip" = "$GITHUB_SHA" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          [ "$tip" = "$GITHUB_SHA" ] || echo "Main is now at $tip. That commit's own run publishes it." >> "$GITHUB_STEP_SUMMARY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Copy to Zite and publish
+        if: steps.newest.outputs.same == 'true'
+        run: node .github/scripts/sync-zite.mjs
+        env:
+          ZITE_API_KEY: ${{ secrets.ZITE_API_KEY }}
+          ZITE_WORKSPACE_ID: 3b48674614ad1a26
