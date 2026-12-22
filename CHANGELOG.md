@@ -1,7 +1,7 @@
 # Changelog
 
 ## 2026-12-22
-- Publishing: merging a pull request to `main` now tests the code, copies it to Zite and publishes the apps that changed.
+- GitHub now runs the unit tests and type check on every pull request.
 - Locations (both apps)
   - Supervisors see a notice on the Locations list when two locations share a Location ID. Review and Locations now load every record, however many there are, and look records up by ID faster.
   - Every property or street spot is a location with one Location ID: the one on the PDF, or a new one like L-1002. Its page lists all its complaints, inspections, activity and baiting requests. Street spots can be linked to nearby addresses.
