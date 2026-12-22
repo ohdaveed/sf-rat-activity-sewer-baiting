@@ -21,8 +21,8 @@ On phones a bottom bar holds Complaints, New complaint, Pestec and Settings; it 
 
 ## Pestec referrals
 - Recording an inspection saves an Activity Area and a Sewer Baiting Request with a Request Number (`SBR-<year>-<seq>`, year in San Francisco time) and emails Pestec. An inspection or a Pestec send never changes a Closed complaint's status. The email has "Confirm receipt" and "Report treatment results" buttons on a signed link to the Pestec Treatment Report app (needs the `ZITE_PESTEC_LINK_SECRET` secret), a 14-day treat-by date and a GPS row with a Google Maps link.
-- Recipients must be at @pestecipm.com or a Mailtrap demo inbox (@inbox.mailtrap.io, shown as "Demo inbox"). While a demo inbox is saved, referrals go only to demo inboxes, with a "[Demo]" subject prefix.
+- Recipients must be at @pestecipm.com or a test address (@sfdph.org or @inbox.mailtrap.io, shown as "Test address"). While a test address is saved, referrals go only to test addresses, with a "[Demo]" subject prefix.
 - Replies go to the "Pestec replies" address in Settings, which also gets a copy of every treatment report (falls back to david.arrizon@sfdph.org). The requesting technician is Cc'd.
 - The Pestec response card shows Sent, Opened, Acknowledged and Baited dates and each reported visit, with Mark reviewed and Revoke link. It flags no acknowledgement after 2 business days and no report after 14 days.
 - **Email test mode**: while the workspace secrets `ZITE_MAILTRAP_API_KEY` and `ZITE_MAILTRAP_SANDBOX_ID` are both set, every Pestec email (referrals, report copies, mosquito alerts) goes to the Mailtrap test inbox and reaches no one. Settings shows a banner; delete the API key secret to go live.
-- A test send (test mode or a demo inbox) records Demo Sent At and shows "Test send". The request stays Not sent, no 14-day clock starts, and it can still be sent to Pestec for real later.
+- A test send (test mode or a test address) records Demo Sent At and shows "Test send". The request stays Not sent, no 14-day clock starts, and it can still be sent to Pestec for real later.

@@ -5,9 +5,9 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@project/co
 // Matches Tailwind's `sm` breakpoint. The app shell renders on the client only, so this is safe on first render.
 const isWide = () => typeof window !== 'undefined' && window.matchMedia('(min-width: 640px)').matches;
 
-/** A card that folds away on phones (closed by default) and starts open on wider screens. */
-export function CollapsibleSection({ title, icon, summary, children }: { title: string; icon: ReactNode; summary?: string; children: ReactNode }) {
-  const [open, setOpen] = useState(isWide);
+/** A card that folds away. Starts open on wider screens and closed on phones, unless `defaultOpen` is set. */
+export function CollapsibleSection({ title, icon, summary, defaultOpen, children }: { title: string; icon: ReactNode; summary?: string; defaultOpen?: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState(() => defaultOpen ?? isWide());
   return (
     <Collapsible open={open} onOpenChange={setOpen} asChild>
       <section className="rounded-2xl border bg-card shadow-sm">

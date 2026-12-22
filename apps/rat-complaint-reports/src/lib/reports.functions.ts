@@ -528,7 +528,10 @@ export const addPestecRecipient = signedInFn({ method: 'POST', description: 'Add
     await requireSupervisor(context.user, 'change Pestec recipients');
     const email = data.email.trim().toLowerCase();
     if (!isAllowedPestecRecipient(email)) throw new ZiteError('BAD_REQUEST', RECIPIENT_RULE);
-    await zite.emailRecipients.bulkCreate({ records: [{ email, name: data.name?.trim() || null, recipientType: 'Pestec' }], matchOn: ['email'] });
+    // Match within Pestec recipients only: a staff address may also be saved for replies or mosquito alerts.
+    const { records } = await zite.emailRecipients.findAll({ filters: { recipientType: 'Pestec' }, limit: 100 });
+    if (records.some(record => record.email?.trim().toLowerCase() === email)) return;
+    await zite.emailRecipients.create({ record: { email, name: data.name?.trim() || null, recipientType: 'Pestec' } });
   });
 
 export const removePestecRecipient = signedInFn({ method: 'POST', description: 'Removes a Pestec inspection-report recipient' })

@@ -4,7 +4,6 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { DatePicker } from '@project/components/ui/date-picker';
-import { Textarea } from '@project/components/ui/textarea';
 import { addComplaintNote, archiveComplaint, listTechnicians, restoreComplaint, sendInspectionToPestec, updateComplaint } from '../lib/reports.functions';
 import { complaintStatusClass, requestStatusClass } from '../lib/status';
 import { complaintDetailQuery } from '../lib/queries';
@@ -13,6 +12,7 @@ import { generateSubmissionKey, isOfflineOrNetworkError, OFFLINE_SAVED_TOAST } f
 import { PestecResponses } from './PestecResponses';
 import { NeedsAttention, isDemoOnly, requestAnchor } from './complaint-attention';
 import { CollapsibleSection } from './complaint-section';
+import { NoteComposer, NoteTimeline } from './NoteTimeline';
 import { useOfflineSync } from './PendingSyncDrawer';
 import type { ComplaintSummary, RequestView, TeamMember } from '../lib/reports.types';
 import { ArrowLeft, Archive, ArchiveRestore, ClipboardList, Clock, ExternalLink, FileText, Loader2, Lock, MapPin, MessageSquare, Navigation, Pencil, Plus, Printer, Send, UserRound } from 'lucide-react';
@@ -79,7 +79,7 @@ export function ComplaintDetail({
   };
   const addNote = async () => {
     const trimmed = note.trim();
-    if (!complaint || !trimmed || savingNote) return;
+    if (!complaint || !trimmed || savingNote) return false;
     const submissionKey = noteSubmissionKeyRef.current ?? generateSubmissionKey();
     noteSubmissionKeyRef.current = submissionKey;
     const noteDate = dateValue(new Date());
@@ -96,13 +96,14 @@ export function ComplaintDetail({
         setNote('');
         noteSubmissionKeyRef.current = null;
         toast.info(OFFLINE_SAVED_TOAST);
-        return;
+        return true;
       }
       await addComplaintNote({ data: { complaintId: complaint.id, note: trimmed, noteDate, submissionKey } });
       setNote('');
       noteSubmissionKeyRef.current = null;
       await queryClient.invalidateQueries({ queryKey: ['complaints', 'detail', id] });
       toast.success('Field note added.');
+      return true;
     } catch (error) {
       if (isOfflineOrNetworkError(error, isOnline)) {
         await enqueueNote({
@@ -115,9 +116,10 @@ export function ComplaintDetail({
         setNote('');
         noteSubmissionKeyRef.current = null;
         toast.info(OFFLINE_SAVED_TOAST);
-      } else {
-        toast.error(error instanceof Error ? error.message : 'Could not save the note.');
+        return true;
       }
+      toast.error(error instanceof Error ? error.message : 'Could not save the note.');
+      return false;
     } finally {
       setSavingNote(false);
     }
@@ -202,6 +204,11 @@ export function ComplaintDetail({
   const needsPin = complaintNeedsPin(complaint);
   const pendingItems = pendingForComplaint(id);
   const pendingNotes = pendingItems.filter(item => item.kind === 'complaint_note');
+  const notesSummary = [
+    notes.length ? `${notes.length} ${notes.length === 1 ? 'note' : 'notes'}` : 'No notes',
+    pendingNotes.length && `${pendingNotes.length} not synced`,
+    note.trim() && 'Unsaved draft',
+  ].filter(Boolean).join(' · ');
   const pendingActivity = pendingItems.filter(item => item.kind !== 'complaint_note');
 
   return (
@@ -428,16 +435,17 @@ export function ComplaintDetail({
             )}
           </section>
 
-          <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
-            <div className="mb-4 flex items-center gap-2"><MessageSquare className="h-4 w-4 text-primary" aria-hidden="true" /><h2 className="font-semibold">Inspector notes</h2></div>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <Textarea value={note} onChange={event => { setNote(event.target.value); if (!event.target.value.trim()) noteSubmissionKeyRef.current = null; }} rows={2} disabled={archived || savingNote} className="text-base sm:text-sm" placeholder="Add an internal field note. Do not enter complainant contact details." />
-              <Button onClick={() => void addNote()} disabled={archived || savingNote || !note.trim()} className={`sm:self-end ${touch}`}>
-                {savingNote ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <MessageSquare className="mr-2 h-4 w-4" aria-hidden="true" />}
-                {savingNote ? 'Saving...' : isOnline ? 'Add note' : 'Save note offline'}
-              </Button>
-            </div>
-            <div className="mt-5 space-y-3">
+          <CollapsibleSection title="Inspector notes" icon={<MessageSquare />} summary={notesSummary} defaultOpen={false}>
+            <NoteComposer
+              count={notes.length}
+              value={note}
+              onChange={value => { setNote(value); if (!value.trim()) noteSubmissionKeyRef.current = null; }}
+              onSave={addNote}
+              saving={savingNote}
+              disabled={archived}
+              saveLabel={isOnline ? 'Save note' : 'Save note offline'}
+            />
+            <div className="mt-5 space-y-5">
               {pendingNotes.map(item => (
                 <article key={item.submissionKey} className="rounded border border-border bg-warning/35 p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -452,9 +460,10 @@ export function ComplaintDetail({
                   <p className="mt-1 text-xs text-muted-foreground">{formatDay(item.payload.noteDate)} · Field Note (saved on this device)</p>
                 </article>
               ))}
-              {notes.length ? notes.map(item => <article key={item.id} className="border-l-2 border-primary/25 pl-4"><p className="whitespace-pre-wrap text-sm leading-6">{item.note}</p><p className="mt-1 text-xs text-muted-foreground">{formatDay(item.noteDate)} · {item.noteType}</p></article>) : (!pendingNotes.length && <p className="text-sm text-muted-foreground">No inspector notes yet.</p>)}
+              {notes.length > 0 && <NoteTimeline notes={notes} />}
+              {!notes.length && !pendingNotes.length && <p className="text-sm text-muted-foreground">No inspector notes yet.</p>}
             </div>
-          </section>
+          </CollapsibleSection>
         </div>
 
         <aside className="min-w-0 space-y-4 sm:space-y-6">

@@ -513,7 +513,7 @@ function ReportsPage({
     <div className="space-y-4 sm:space-y-7">
       {demoMode && (
         <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent bg-accent/60 p-3 text-sm text-accent-foreground sm:p-4">
-          <p className="flex items-start gap-2.5 font-medium"><FlaskConical className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />Test mode: referral emails go to a Mailtrap test inbox, not to Pestec.</p>
+          <p className="flex items-start gap-2.5 font-medium"><FlaskConical className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />Test mode: referral emails go to a test address, not to Pestec.</p>
           <Button asChild variant="outline" size="sm" className="h-11 bg-card sm:h-9"><Link to="/settings">Open Settings</Link></Button>
         </div>
       )}

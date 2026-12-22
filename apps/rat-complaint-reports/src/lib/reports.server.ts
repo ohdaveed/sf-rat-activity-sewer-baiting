@@ -3,7 +3,7 @@ import { zite, type ComplaintsRecordType, type ActivityAreasRecordType, type Sew
 import type { AttachmentRef, ComplaintSummary } from './reports.types';
 import { buildPestecLinkUrl, signPestecLink } from './pestec-link.server';
 import { PESTEC_RESPONSE_TARGET_DAYS, sfDayOf } from './pestec-timing';
-import { isDemoInbox } from './pestec-recipients';
+import { isTestRecipient } from './pestec-recipients';
 import { statusAfterPestecSend, sfToday } from './complaint-status.server';
 import { parseCatchBasinNotes } from './baiting-logic';
 
@@ -191,13 +191,13 @@ export async function sendInspectionToPestecRecord(requestId: string) {
     pestecLinkFor(request),
   ]);
   const saved = recipients.records.map(item => item.email?.trim()).filter((email): email is string => Boolean(email));
-  // While a demo inbox is saved, referrals go only there, so a demo never reaches Pestec.
-  const demoInboxes = saved.filter(isDemoInbox);
-  const emails = demoInboxes.length ? demoInboxes : saved;
-  // A test send (Mailtrap test mode, or a demo inbox) never counts as sent: the request stays
+  // While a test address is saved, referrals go only there, so a test never reaches Pestec.
+  const testRecipients = saved.filter(isTestRecipient);
+  const emails = testRecipients.length ? testRecipients : saved;
+  // A test send (Mailtrap test mode, or a test address) never counts as sent: the request stays
   // "Not sent", no 14-day clock starts, and it can still be sent to Pestec for real later.
   const testMode = isEmailTestMode();
-  const isTestSend = testMode || demoInboxes.length > 0;
+  const isTestSend = testMode || testRecipients.length > 0;
   if (!emails.length) return { sent: false, reason: 'no_recipient' as const };
   const toLower = new Set(emails.map(email => email.toLowerCase()));
   const ccSet = new Map<string, string>();
@@ -254,7 +254,7 @@ export async function sendInspectionToPestecRecord(requestId: string) {
   const tableRows = rows.map(([label, value]) => `<tr><td style="padding:9px 12px 9px 0;border-bottom:1px solid #e5e7eb;font-size:14px;vertical-align:top;">${escapeHtml(label)}</td><td style="padding:9px 0;border-bottom:1px solid #e5e7eb;font-size:14px;">${cell(label, value)}</td></tr>`).join('');
   const attachments = (request.photosOrMaps ?? []).map(file => ({ filename: file.filename || file.originalName || 'inspection-photo', url: file.url, contentType: file.mimeType }));
   const isUpdateResend = Boolean(request.needsResend && request.sentToPestecAt);
-  const subjectPrefix = `${demoInboxes.length && !testMode ? '[Demo] ' : ''}${isUpdateResend ? '[UPDATED] ' : ''}`;
+  const subjectPrefix = `${testRecipients.length && !testMode ? '[Demo] ' : ''}${isUpdateResend ? '[UPDATED] ' : ''}`;
   const subjectLocation = [request.locationOfSewer, request.zipCode].filter(Boolean).join(', ')
     || complaint?.complaintId
     || request.complaintIdEntered?.trim()
