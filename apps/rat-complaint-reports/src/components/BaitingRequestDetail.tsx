@@ -88,6 +88,7 @@ function toPestecRequestView(detail: BaitingRequestDetail): RequestView {
     lastPestecVisitAt: detail.lastPestecVisitAt,
     emailFirstOpenedAt: detail.emailFirstOpenedAt,
     acknowledgedAt: detail.acknowledgedAt,
+    closeReason: detail.closeReason,
     pestecVisits: detail.pestecVisits,
   };
 }
@@ -434,6 +435,7 @@ export function BaitingRequestDetailView({
             <PestecResponses
               request={toPestecRequestView(detail)}
               complaintId={detail.complaintRecordId}
+              canClose={detail.canSend}
               onChanged={refresh}
             />
           </section>

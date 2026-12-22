@@ -17,9 +17,10 @@ import {
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Skeleton } from '@project/components/ui/skeleton';
+import { treatmentPointLabel } from '../lib/locations';
 import { formatDay } from '../lib/dates';
 import { getMyAccess } from '../lib/reports.functions';
-import { complaintStatusClass, complaintStatusLabel, requestStatusClass } from '../lib/status';
+import { complaintStatusClass, complaintStatusLabel, pestecStatusLabel, requestStatusClass } from '../lib/status';
 import { DEFAULT_MAP_FILTERS, awaitsRequest, filterMapData, isDefaultMapFilters } from '../lib/map-filters';
 import { clusterStacks, groupBySharedGps, type GpsStack, type MapBounds, type MapRenderNode } from '../lib/map-clustering';
 import {
@@ -873,7 +874,7 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
 
       {needsRequest && access.data?.isSupervisor && (
         <Button asChild className="h-11 w-full">
-          <Link to="/review" search={{ area: record.id }}>Add to queue<ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" /></Link>
+          <Link to="/review" search={{ area: record.id }}>Check and send<ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" /></Link>
         </Button>
       )}
       {needsRequest && alsoHere > 0 && (
@@ -907,14 +908,14 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
             <MetaRow label="Request #" value={record.requestNumber || '-'} mono />
             <MetaRow label="Observed" value={formatDay(record.dateDay) || '-'} />
             <MetaRow label="Requested by" value={record.technicianName || '-'} />
-            <MetaRow label="Pestec status" value={record.pestecStatus || '-'} />
+            <MetaRow label="Pestec status" value={pestecStatusLabel(record.pestecStatus, record.baited) || '-'} />
           </>
         )}
         {record.kind === 'pestec' && (
           <>
             <MetaRow label="Request #" value={record.requestNumber || '-'} mono />
             <MetaRow label="Date baited" value={formatDay(record.dateDay) || '-'} />
-            <MetaRow label="Structure" value={[record.structureType, record.structureId].filter(Boolean).join(' ') || '-'} />
+            <MetaRow label="Structure" value={[treatmentPointLabel(record.structureType), record.structureId].filter(Boolean).join(' ') || '-'} />
             <MetaRow label="Visit type" value={record.visitType || '-'} />
             <MetaRow label="Bait product" value={record.baitProduct || '-'} />
             <MetaRow label="Bait eaten" value={record.baitEaten || '-'} />

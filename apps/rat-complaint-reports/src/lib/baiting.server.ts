@@ -8,7 +8,6 @@ import { isEmailTestMode, sendOutgoingEmail } from './outgoing-email.server';
 import { loadPestecResponses } from './pestec-staff.server';
 import { ensureRequestNumber, loadRequestAreas, loadRequestLocation, toPestecSpot } from './reports.server';
 import { sfDayOf, addDays } from './pestec-timing';
-import { statusAfterPestecSend } from './complaint-status.server';
 import {
   BAITING_PAGE_SIZE,
   DUPLICATE_WINDOW_DAYS,
@@ -101,6 +100,12 @@ async function loadAllBaitingRows() {
           to_char(r."dateActivityObserved", 'YYYY-MM-DD') AS "dateActivityObserved",
           r.status AS status,
           r."pestecStatus" AS "pestecStatus",
+        EXISTS (
+          SELECT 1 FROM "PestecTreatmentVisitsSewerBaitingRequests" bv
+          JOIN "PestecTreatmentLocationsPestecTreatmentVisits" bl ON bl."pestecTreatmentVisitsId" = bv."pestecTreatmentVisitsId"
+          JOIN "PestecTreatmentLocations" b ON b.id = bl."pestecTreatmentLocationsId"
+          WHERE bv."sewerBaitingRequestsId" = r.id AND b.treated = 'Baited'
+        ) AS "baited",
           r."sentToPestecAt" AS "sentToPestecAt",
           r."demoSentAt" AS "demoSentAt",
           r."lastEditedAt" AS "lastEditedAt",
@@ -148,6 +153,7 @@ async function loadAllBaitingRows() {
       dateActivityObserved: dateObserved,
       status: text(raw.status) || 'Not sent',
       pestecStatus: text(raw.pestecStatus),
+      baited: Boolean(raw.baited),
       sentToPestecAt: text(raw.sentToPestecAt),
       demoSentAt: text(raw.demoSentAt),
       lastEditedAt: text(raw.lastEditedAt),
@@ -251,12 +257,12 @@ async function findMatchingComplaint(complaintIdEntered: string) {
 }
 
 /** Auto-links any orphaned Sewer Baiting Requests whose Complaint ID Entered matches a newly created complaint. */
-export async function linkOrphanedBaitingRequests(complaintId: string, complaintRecordId: string, complaintStatus: string) {
+export async function linkOrphanedBaitingRequests(complaintId: string, complaintRecordId: string) {
   const cleaned = complaintId.trim();
   if (!cleaned) return 0;
   const { rows } = await zite.sql({
     query: `
-      SELECT r.id::text AS id, r.status AS status
+      SELECT r.id::text AS id
       FROM "SewerBaitingRequests" r
       LEFT JOIN "ComplaintsSewerBaitingRequests" cl ON cl."sewerBaitingRequestsId" = r.id
       WHERE cl."sewerBaitingRequestsId" IS NULL
@@ -267,14 +273,8 @@ export async function linkOrphanedBaitingRequests(complaintId: string, complaint
   });
   if (!rows.length) return 0;
 
-  let anySent = false;
   for (const row of rows) {
-    const reqId = text(row.id);
-    if (text(row.status) === 'Sent to Pestec') anySent = true;
-    await zite.sewerBaitingRequests.update({ id: reqId, record: { complaint: [complaintRecordId] } });
-  }
-  if (anySent && complaintStatus !== statusAfterPestecSend(complaintStatus)) {
-    await zite.complaints.update({ id: complaintRecordId, record: { status: statusAfterPestecSend(complaintStatus) } });
+    await zite.sewerBaitingRequests.update({ id: text(row.id), record: { complaint: [complaintRecordId] } });
   }
   return rows.length;
 }
@@ -444,6 +444,7 @@ export async function loadBaitingRequestDetail(id: string, user: AuthUser): Prom
     lastPestecVisitAt: record.lastPestecVisitAt ? String(record.lastPestecVisitAt) : '',
     emailFirstOpenedAt: record.emailFirstOpenedAt ? String(record.emailFirstOpenedAt) : '',
     acknowledgedAt: record.acknowledgedAt ? String(record.acknowledgedAt) : '',
+    closeReason: record.closeReason ?? '',
     createdAt: record.createdAt ?? '',
     pestecVisits,
     canManage: supervisor || requestedById === user.id,

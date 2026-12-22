@@ -14,11 +14,6 @@ export function statusAfterInspection(current: string | null | undefined, noActi
   return noActivity ? 'No Activity' : 'Inspected';
 }
 
-/** After a linked baiting request is emailed to Pestec: Request Sent, unless already Closed. */
-export function statusAfterPestecSend(current: string | null | undefined): ComplaintStatus {
-  return current === 'Closed' ? 'Closed' : 'Request Sent';
-}
-
 /**
  * The fields to write when a person changes the status. Closing stamps Date Closed with today
  * (kept if one is already set, and editable after); reopening clears it.

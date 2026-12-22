@@ -79,7 +79,7 @@ Plus a visible Pending Sync queue indicator/drawer when offline items are waitin
      - Long text (required).
      - Source document attachment (auto-attached if imported from PDF/scan).
 - Only 4 fields are required: Complaint ID, Location (street address or two cross streets), Assigned Inspector, and Complaint Details. Status defaults to Open (or Closed if a Date Closed is provided on import).
-- Auto-link orphaned baiting requests: Whenever a complaint is created or imported, automatically check Sewer Baiting Requests for unlinked rows where Complaint ID Entered matches the new Complaint ID (trimmed, case-insensitive), link them to the complaint, and update status to Request Sent if not already Closed.
+- Auto-link orphaned baiting requests: Whenever a complaint is created or imported, automatically check Sewer Baiting Requests for unlinked rows where Complaint ID Entered matches the new Complaint ID (trimmed, case-insensitive), and link them to the complaint. The complaint's status does not change.
 
 4.3 Import Complaint — PDF or Camera Scan
 - Upload up to 50 EH Complaint Form PDFs at once (20 MB each) or take photos of a paper form with the phone camera.
@@ -104,7 +104,7 @@ Plus a visible Pending Sync queue indicator/drawer when offline items are waitin
 - Header: Address/Unit, Complaint ID, 311 Case #, Location ID, Print form button (generates PDF matching EH Complaint Form layout with notes included), Edit button.
 - Complainant info, Date Received, Location Type, Assigned Inspector, Complaint Details.
 - Right rail:
-  - Status dropdown (saves instantly: Open, Inspected, No Activity, Request Sent, Closed). Automatically moves to Request Sent when a linked baiting request is emailed to Pestec (unless already Closed). Setting Closed stamps Date Closed with today's date (editable); reopening clears Date Closed.
+  - Status dropdown (saves instantly: Open, Inspected, No Activity, Request Sent, Closed). Sending a baiting request does not change it: a complaint is finished when the technician finishes the inspection, separately from any request. Request Sent is kept for older records. Setting Closed stamps Date Closed with today's date (editable); reopening clears Date Closed.
   - Sewer baiting requests list (linked requests with date, signs, status) + "+ Request sewer baiting" button.
   - Small map showing the complaint's pin and all of its activity area pins + "Open in Google Maps" button.
   - Archive complaint button (visible to Supervisors only, with confirmation dialog).
@@ -183,7 +183,7 @@ Plus a visible Pending Sync queue indicator/drawer when offline items are waitin
 - Link: <form app>/respond/<request id>?v=<link version>&exp=<expiry>&sig=<HMAC-SHA256 signature>, signed with the ZITE_PESTEC_LINK_SECRET workspace secret. Works for one request only, expires 120 days after the first send, and is revoked by bumping the request's Pestec Link Version ("Revoke link" on the request card). Resends keep the same link. Rotating the secret kills every link.
 - Form (phone-first): read-only header (Request Number, sewer location, map link, date observed, activity observed); visit fields (Visit type: Initial baiting, Pulse baiting, Inspection only, Other; Date baited (one date, stored as Date Responded: the day the sewer was baited, and DPH's response date); Pestec technician name; notes; photos); one card per burrow, catch basin or manhole (structure type, location, optional structure ID and GPS, baited or not, bait product, bait placed and consumed with unit, bait eaten band, signs of activity, obstruction and type, missing wire/PVC and whether replaced, mosquito check: standing water, mosquitoes seen, level, photos, notes). Up to 10 photos per visit. Draft kept on the phone until sent. Confirmation screen; expired-link screen. The header shows the 14-day due date until the first report. Opening the form from either email button records Email First Opened At (first time only, recorded by the page after it loads so mail-scanner previews do not count); the Confirm receipt button also records Acknowledged At and shows "Thanks, DPH knows you have [Request Number]". A submitted report also sets both if they are empty.
 - On submit: saves a Pestec Treatment Visit and its Pestec Treatment Locations (retry-safe via Submission Key), updates the request's Pestec Status and response dates, adds a "Pestec" note to the linked complaint, emails a summary to the Pestec replies address (requesting technician Cc'd), and, when larvae or adults are reported, emails a mosquito alert (location, level, map link, photos; never complaint details) to the Mosquito alerts list.
-- Internal app: each baiting request card shows its Request Number, Pestec Status, Pestec's visits newest first with one row per location, an Unreviewed/Reviewed badge with a Mark reviewed button, a Mosquitoes badge, Revoke link, and four dates: Sent, Opened, Acknowledged, Baited. Requests not acknowledged within 2 business days, and requests with no report 14 days after sending, are flagged.
+- Internal app: each baiting request card shows its Request Number, Pestec Status, Pestec's visits newest first with one row per location, an Unreviewed/Reviewed badge with a Mark reviewed button, a Mosquitoes badge, Revoke link, a Close request button for supervisors, and four dates: Sent, Opened, Acknowledged, Baited. Requests not acknowledged within 2 business days, and requests with no report 14 days after sending, are flagged. A request Pestec hasn't finished (Awaiting Pestec, Responded, Could not treat) stays open until a supervisor closes it with a reason; Closed is final, and later Pestec reports don't reopen it.
 - Later phases: Sewer Baiting Queue (response times against the 14-day target, bait eaten, sewer problems, mosquito reports), supervisor review list, map layers, CSV import of Pestec data, editing a sent visit through the link, Pestec sign-in by emailed code.
 
 ====================================================================
@@ -298,6 +298,7 @@ Sewer Baiting Requests: Pestec fields (added with 4.11)
 - Last Pestec Visit At (Date and time)
 - Pestec Link Version (Number, starts at 1)
 - Pestec Link Expires At (Date and time)
+- Close Reason (Long text) [why a supervisor closed the request; required to close]
 - Email First Opened At (Date and time) [first time Pestec opens either email button]
 - Acknowledged At (Date and time) [Confirm receipt, or the first report]
 

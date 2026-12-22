@@ -17,10 +17,11 @@ import type { Connected, NeedsConnect } from 'zitejs/runtime';
 
 export type { Connected, NeedsConnect };
 
-export type IntegrationName = 'gemini';
+export type IntegrationName = 'gemini' | 'notion';
 
 export type IntegrationByName = {
   'gemini': Connected;
+  'notion': Connected;
 };
 
 export const integrations = createIntegrationsClient<IntegrationByName>();

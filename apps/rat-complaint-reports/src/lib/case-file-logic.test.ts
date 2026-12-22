@@ -67,7 +67,7 @@ const SAMPLE_AREA: ActivityView = {
   photos: SAMPLE_PHOTOS,
   createdAt: '2026-12-12T10:00:00Z',
   loggedAt: '2026-12-12T10:00:00Z',
-  noActivityObserved: false,
+  noActivityObserved: false, treatmentPoint: '',
 };
 
 describe('Needs Pin & geocodeStatus helpers', () => {

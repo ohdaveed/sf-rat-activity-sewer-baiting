@@ -1,6 +1,8 @@
 import { zite, type SewerBaitingRequestsRecordType } from 'zitejs/db';
 import { requireSupervisor } from './access.server';
+import { loadPestecStatus } from './pestec-status.server';
 import { sfDayOf } from './pestec-timing';
+import { loadRequestedPoints } from './reports.server';
 import {
   normalizeRequestNumber,
   type NormalizedPestecVisitImport,
@@ -23,19 +25,6 @@ export type PestecImportBatchResult = {
 };
 
 const FORM_VERSION = 2;
-
-function nextPestecStatusForImport(
-  current: string | null | undefined,
-  visit: NormalizedPestecVisitImport,
-): string {
-  if (current === 'Closed') return 'Closed';
-  const baited = visit.locations.some(loc => loc.treated === 'Baited');
-  if (baited) return 'Treated';
-  if (visit.visitType === 'Inspection only') {
-    return current === 'Treated' || current === 'Could not treat' ? current : 'Responded';
-  }
-  return current === 'Treated' ? 'Treated' : 'Could not treat';
-}
 
 export async function loadPestecCsvImportContext(user: {
   id: string;
@@ -205,7 +194,7 @@ export async function importPestecVisitsBatchServer(
       await zite.sewerBaitingRequests.update({
         id: request.id,
         record: {
-          pestecStatus: nextPestecStatusForImport(request.pestecStatus, visit),
+          pestecStatus: await loadPestecStatus(request, await loadRequestedPoints(request)),
           firstPestecResponseAt: request.firstPestecResponseAt ?? now,
           lastPestecVisitAt: now,
           emailFirstOpenedAt: request.emailFirstOpenedAt ?? now,

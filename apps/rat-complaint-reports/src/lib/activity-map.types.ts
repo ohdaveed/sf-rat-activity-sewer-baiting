@@ -86,6 +86,8 @@ export type MapBaitingRequestItem = {
   dateDay: string;
   status: string;
   pestecStatus: string;
+  /** Pestec has baited at least one point. */
+  baited: boolean;
   sentToPestecAt: string;
   isTestSendOnly: boolean;
 };

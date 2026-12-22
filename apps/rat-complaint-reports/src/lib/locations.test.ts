@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   addressKey, appLocationId, batchProblem, duplicateLocationIds, groupByDate, inspectionKey, isAppLocationId, isRequestOpen, kindForPin, likelyLocation,
-  matchComplaint, nearbyLocations, pointAfterSigns, sameAddress, type LocationSummary,
+  matchComplaint, nearbyLocations, sameAddress, TREATMENT_POINTS, treatmentPointLabel, type LocationSummary,
 } from './locations';
 
 const place = (id: string, over: Partial<LocationSummary> = {}): LocationSummary => ({
@@ -66,11 +66,8 @@ describe('choosing a location for a pin', () => {
 });
 
 describe('treatment points', () => {
-  it('fills in Burrow with the Burrows sign and keeps a choice the technician made', () => {
-    assert.equal(pointAfterSigns(['Burrows'], '', []), 'Burrow');
-    assert.equal(pointAfterSigns(['Burrows'], 'Catch basin', []), 'Catch basin');
-    assert.equal(pointAfterSigns([], 'Burrow', ['Burrows']), '');
-    assert.equal(pointAfterSigns(['Droppings'], 'Burrow', []), 'Burrow');
+  it('shows Burrow as a tree well burrow and leaves the others alone', () => {
+    assert.deepEqual(TREATMENT_POINTS.map(treatmentPointLabel), ['Tree well burrow', 'Catch basin', 'Sewer manhole', 'None']);
   });
 });
 
@@ -97,6 +94,10 @@ describe('batches', () => {
   it('treats a request as open until Pestec treats it or it is closed', () => {
     assert.equal(isRequestOpen({ sentToPestecAt: '2026-12-01', pestecStatus: 'Awaiting Pestec' }), true);
     assert.equal(isRequestOpen({ sentToPestecAt: '2026-12-01', pestecStatus: 'Treated' }), false);
+    assert.equal(isRequestOpen({ sentToPestecAt: '2026-12-01', pestecStatus: 'Could not treat' }), true);
+    // Supervisors can close only what is still open, and a closed request stays done.
+    assert.equal(isRequestOpen({ sentToPestecAt: '2026-12-01', pestecStatus: 'Responded' }), true);
+    assert.equal(isRequestOpen({ sentToPestecAt: '2026-12-01', pestecStatus: 'Closed' }), false);
     assert.equal(isRequestOpen({ sentToPestecAt: '', pestecStatus: '' }), false);
   });
 });

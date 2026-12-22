@@ -6,10 +6,10 @@ import type { AttachmentRef, ComplaintSummary } from './reports.types';
 import { buildPestecLinkUrl, signPestecLink } from './pestec-link.server';
 import { PESTEC_RESPONSE_TARGET_DAYS, sfDayOf } from './pestec-timing';
 import { isTestRecipient } from './pestec-recipients';
-import { statusAfterPestecSend, sfToday } from './complaint-status.server';
+import { sfToday } from './complaint-status.server';
 import { parseCatchBasinNotes } from './baiting-logic';
 import { formatDay } from './dates';
-import { groupByDate } from './locations';
+import { groupByDate, needsTreatment, treatmentPointLabel } from './locations';
 
 export const cleanAttachments = (files: Array<{ url: string; filename: string; originalName: string; mimeType: string }> = []): AttachmentRef[] => files.map(file => ({ url: file.url, filename: file.filename || file.originalName || 'attachment', mimeType: file.mimeType }));
 
@@ -65,6 +65,7 @@ export function toActivityView(area: ActivityAreasRecordType) {
     latitude: area.latitude ?? null,
     longitude: area.longitude ?? null,
     details: area.details ?? '',
+    treatmentPoint: area.treatmentPoint ?? '',
     signsObserved: area.signsObserved ?? [],
     signLevels: parseSignLevels(area.signLevels),
     activityLevel: area.activityLevel ?? '',
@@ -131,6 +132,7 @@ export function toRequestView(request: SewerBaitingRequestsRecordType) {
     lastPestecVisitAt: request.lastPestecVisitAt ? String(request.lastPestecVisitAt) : '',
     emailFirstOpenedAt: request.emailFirstOpenedAt ? String(request.emailFirstOpenedAt) : '',
     acknowledgedAt: request.acknowledgedAt ? String(request.acknowledgedAt) : '',
+    closeReason: request.closeReason ?? '',
   };
 }
 
@@ -231,9 +233,22 @@ export async function loadRequestLocation(request: Pick<SewerBaitingRequestsReco
 const treatmentSummary = (points: readonly string[]) => (['Burrow', 'Catch basin', 'Sewer manhole'] as const)
   .flatMap(point => {
     const count = points.filter(value => value === point).length;
-    return count ? [`${count} ${point.toLowerCase()}${count === 1 ? '' : 's'}`] : [];
+    return count ? [`${count} ${treatmentPointLabel(point).toLowerCase()}${count === 1 ? '' : 's'}`] : [];
   })
   .join(', ');
+
+/** The points this request asks Pestec to treat. Follows the Pestec form's own list, so both reach the same status. */
+export async function loadRequestedPoints(request: SewerBaitingRequestsRecordType) {
+  const areas = await loadRequestAreas(request);
+  const earlier = await earlierActivityIds(request, areas);
+  return areas
+    .filter(area => !earlier.has(area.id) && needsTreatment(area.treatmentPoint ?? ''))
+    .slice(0, 25)
+    .map(area => ({
+      structureType: area.treatmentPoint ?? '',
+      location: [area.location, area.crossStreet ? `near ${area.crossStreet}` : '', area.zipCode].filter(Boolean).join(', '),
+    }));
+}
 
 /** Everything one request adds to the email. */
 async function prepareRequest(request: SewerBaitingRequestsRecordType) {
@@ -299,7 +314,7 @@ function activityTables(spots: Array<ReturnType<typeof toPestecSpot> & { treat: 
   const days = groupByDate(spots).map(({ date, rows }) => `<h4 style="margin:16px 0 4px;font-size:14px;">Inspected ${escapeHtml(formatDay(date) || 'on an unknown date')}</h4><table width="100%" cellpadding="0" cellspacing="0" border="0">${row('th', ['Time', 'Activity', 'Severity', 'Treat', 'GPS', 'Address'])}${rows.map(spot => {
     const gps = gpsText(spot);
     return row('td', [
-      ...[spot.time || '-', spot.activity, spot.severity || 'Not recorded', spot.treat === 'None' ? 'Nothing to treat' : spot.treat || '-'].map(escapeHtml),
+      ...[spot.time || '-', spot.activity, spot.severity || 'Not recorded', spot.treat === 'None' ? 'Nothing to treat' : treatmentPointLabel(spot.treat) || '-'].map(escapeHtml),
       gps ? `<a href="https://www.google.com/maps/search/?api=1&amp;query=${spot.latitude},${spot.longitude}">${gps}</a>` : '-',
       escapeHtml(spot.address),
     ]);
@@ -405,7 +420,7 @@ export async function sendInspectionToPestecRecord(requestId: string, senderId: 
 async function recordSend({ request, requestNumber, link, complaints, isUpdate }: PreparedRequest, isTestSend: boolean) {
   const linkFields = link ? { pestecLinkVersion: link.version, pestecLinkExpiresAt: link.expiresAt } : {};
   if (isTestSend) {
-    // A test send is not a Pestec referral: no Sent status, no 14-day clock, no complaint status change.
+    // A test send is not a Pestec referral: no Sent status, no 14-day clock, no complaint note.
     // Record when it went so staff can see it, and keep the link details so the test email's form link works.
     await zite.sewerBaitingRequests.update({ id: request.id, record: { demoSentAt: new Date().toISOString(), ...linkFields } });
     return;
@@ -418,12 +433,10 @@ async function recordSend({ request, requestNumber, link, complaints, isUpdate }
       ...linkFields,
     },
   });
-  // Every linked complaint becomes Request Sent, unless it is already Closed (spec 4.5).
+  // The complaint's own status stays as it is: it finishes with the inspection, not with this request (spec 4.5).
   const authorId = [request.requestedBy ?? []].flat()[0];
   await Promise.all(complaints.map(async complaint => {
     try {
-      const next = statusAfterPestecSend(complaint.status);
-      if (complaint.status !== next) await zite.complaints.update({ id: complaint.id, record: { status: next } });
       await zite.complaintNotes.create({
         record: {
           noteDate: sfToday(),
@@ -436,7 +449,7 @@ async function recordSend({ request, requestNumber, link, complaints, isUpdate }
         },
       });
     } catch (error) {
-      console.error(`Request ${requestNumber} was sent, but complaint ${complaint.id} was not updated.`, error);
+      console.error(`Request ${requestNumber} was sent, but complaint ${complaint.id} did not get its note.`, error);
     }
   }));
 }

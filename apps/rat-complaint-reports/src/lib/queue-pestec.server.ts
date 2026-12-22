@@ -3,12 +3,14 @@ import { pestecTiming } from './pestec-timing';
 import type { QueuePestecState, QueuePestecSummary } from './reports.types';
 
 // Most urgent first: a complaint with several baiting requests shows the most urgent one.
-const PRIORITY: QueuePestecState[] = ['Overdue', 'Not acknowledged', 'Awaiting Pestec', 'Could not treat', 'Responded', 'Treated', 'Closed', 'Test send'];
+const PRIORITY: QueuePestecState[] = ['Overdue', 'Not acknowledged', 'Could not treat', 'Responded', 'Awaiting Pestec', 'Treated', 'Closed', 'Test send'];
+// Someone has to act: Pestec is late, or reported without finishing the job.
+const UNFINISHED: QueuePestecState[] = ['Overdue', 'Not acknowledged', 'Could not treat', 'Responded'];
 const REPORTED: QueuePestecState[] = ['Could not treat', 'Responded', 'Treated', 'Closed'];
 
 type RequestRow = {
   complaintId: string; sentToPestecAt: string; demoSentAt: string; acknowledgedAt: string; emailFirstOpenedAt: string;
-  pestecStatus: string; firstVisitDay: string; visitCount: number; unreviewed: number;
+  pestecStatus: string; firstVisitDay: string; visitCount: number; unreviewed: number; baited: boolean;
 };
 
 const text = (value: unknown) => (value === null || value === undefined ? '' : value instanceof Date ? value.toISOString() : String(value));
@@ -42,7 +44,13 @@ export async function loadQueuePestecSummaries(complaintIds: string[], now = new
         r."acknowledgedAt" AS "acknowledgedAt", r."emailFirstOpenedAt" AS "emailFirstOpenedAt",
         to_char(MIN(v."dateResponded"), 'YYYY-MM-DD') AS "firstVisitDay",
         COUNT(v.id) AS "visitCount",
-        COUNT(v.id) FILTER (WHERE v."reviewStatus" IS NULL OR v."reviewStatus" = 'New') AS "unreviewed"
+        COUNT(v.id) FILTER (WHERE v."reviewStatus" IS NULL OR v."reviewStatus" = 'New') AS "unreviewed",
+        EXISTS (
+          SELECT 1 FROM "PestecTreatmentVisitsSewerBaitingRequests" bv
+          JOIN "PestecTreatmentLocationsPestecTreatmentVisits" bl ON bl."pestecTreatmentVisitsId" = bv."pestecTreatmentVisitsId"
+          JOIN "PestecTreatmentLocations" b ON b.id = bl."pestecTreatmentLocationsId"
+          WHERE bv."sewerBaitingRequestsId" = r.id AND b.treated = 'Baited'
+        ) AS "baited"
       FROM "ComplaintsSewerBaitingRequests" l
       JOIN "SewerBaitingRequests" r ON r.id = l."sewerBaitingRequestsId"
       LEFT JOIN "PestecTreatmentVisitsSewerBaitingRequests" vl ON vl."sewerBaitingRequestsId" = r.id
@@ -56,15 +64,15 @@ export async function loadQueuePestecSummaries(complaintIds: string[], now = new
     const row: RequestRow = {
       complaintId: text(raw.complaintId), pestecStatus: text(raw.pestecStatus), sentToPestecAt: text(raw.sentToPestecAt),
       demoSentAt: text(raw.demoSentAt), acknowledgedAt: text(raw.acknowledgedAt), emailFirstOpenedAt: text(raw.emailFirstOpenedAt),
-      firstVisitDay: text(raw.firstVisitDay), visitCount: Number(raw.visitCount ?? 0), unreviewed: Number(raw.unreviewed ?? 0),
+      firstVisitDay: text(raw.firstVisitDay), visitCount: Number(raw.visitCount ?? 0), unreviewed: Number(raw.unreviewed ?? 0), baited: Boolean(raw.baited),
     };
     const state = requestState(row, now);
-    const current = summaries.get(row.complaintId) ?? { state: null, unreviewed: 0, needsAttention: false };
-    const nextState = state && (!current.state || PRIORITY.indexOf(state) < PRIORITY.indexOf(current.state)) ? state : current.state;
+    const current = summaries.get(row.complaintId) ?? { state: null, baited: false, unreviewed: 0, needsAttention: false };
+    const first = state !== null && (!current.state || PRIORITY.indexOf(state) < PRIORITY.indexOf(current.state));
     const unreviewed = current.unreviewed + row.unreviewed;
     summaries.set(row.complaintId, {
-      state: nextState, unreviewed,
-      needsAttention: nextState === 'Overdue' || nextState === 'Not acknowledged' || unreviewed > 0,
+      state: first ? state : current.state, baited: first ? row.baited : current.baited, unreviewed,
+      needsAttention: current.needsAttention || unreviewed > 0 || (state !== null && UNFINISHED.includes(state)),
     });
   }
   return summaries;

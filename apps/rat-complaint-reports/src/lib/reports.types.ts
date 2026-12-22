@@ -47,9 +47,11 @@ export type ComplaintSummary = {
 export type QueuePestecState = 'Overdue' | 'Not acknowledged' | 'Awaiting Pestec' | 'Could not treat' | 'Responded' | 'Treated' | 'Closed' | 'Test send';
 export type QueuePestecSummary = {
   state: QueuePestecState | null;
+  /** Pestec has baited at least one point on the request `state` describes. */
+  baited: boolean;
   /** Pestec visits still marked New (not reviewed by staff). */
   unreviewed: number;
-  /** Overdue, not acknowledged in time, or has unreviewed Pestec reports. */
+  /** Pestec is late or didn't finish, or a report is unreviewed. */
   needsAttention: boolean;
 };
 
@@ -58,7 +60,7 @@ export type ActivityView = {
   id: string; location: string; crossStreet: string; locationType: string; zipCode: string;
   latitude: number | null; longitude: number | null; details: string; signsObserved: string[];
   signLevels: SignLevelMap; activityLevel: string; photos: AttachmentRef[]; createdAt: string;
-  loggedAt: string; noActivityObserved: boolean;
+  loggedAt: string; noActivityObserved: boolean; treatmentPoint: string;
   /** Whether this activity has gone to Pestec; sent activity can't be edited. */
   state?: ActivityState;
 };
@@ -73,6 +75,8 @@ export type RequestView = {
   requestNumber: string; pestecStatus: string; pestecLinkVersion: number; pestecLinkExpiresAt: string;
   firstPestecResponseAt: string; lastPestecVisitAt: string; emailFirstOpenedAt: string; acknowledgedAt: string;
   pestecVisits: PestecVisitView[];
+  /** Why a supervisor closed the request, when pestecStatus is Closed. */
+  closeReason?: string;
   /** Made from logged pins, which may have no signs recorded. */
   hasLoggedActivity?: boolean;
 };

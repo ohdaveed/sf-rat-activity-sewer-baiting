@@ -62,6 +62,8 @@ export type BaitingRequestListRow = {
   dateActivityObserved: string;
   status: string;
   pestecStatus: string;
+  /** Pestec has baited at least one point. */
+  baited: boolean;
   sentToPestecAt: string;
   demoSentAt: string;
   lastEditedAt: string;
@@ -118,6 +120,8 @@ export type BaitingRequestDetail = {
   lastPestecVisitAt: string;
   emailFirstOpenedAt: string;
   acknowledgedAt: string;
+  /** Why a supervisor closed the request, when pestecStatus is Closed. */
+  closeReason: string;
   createdAt: string;
   pestecVisits: PestecVisitView[];
   canManage: boolean;

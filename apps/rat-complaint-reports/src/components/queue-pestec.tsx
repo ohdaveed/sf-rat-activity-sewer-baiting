@@ -4,6 +4,7 @@ import { Badge } from '@project/components/ui/badge';
 import { listPestecRecipients } from '../lib/reports.functions';
 import { getEmailTestMode } from '../lib/pestec-staff.functions';
 import { isTestRecipient } from '../lib/pestec-recipients';
+import { pestecStatusLabel } from '../lib/status';
 import { pestecStatusClass } from './PestecResponses';
 import type { QueuePestecSummary } from '../lib/reports.types';
 
@@ -36,6 +37,8 @@ const STATE_TITLE: Record<string, string> = {
   Overdue: 'No Pestec treatment report 14 days after the referral was sent',
   'Not acknowledged': 'Pestec has not confirmed receipt within 2 business days',
   'Awaiting Pestec': 'Referral sent; waiting for Pestec',
+  Responded: 'Pestec reported, but some points are still waiting',
+  'Could not treat': 'Pestec reported every point and baited none',
   'Test send': 'Sent to a test address only, not to Pestec',
 };
 
@@ -44,7 +47,7 @@ export function QueuePestecBadges({ pestec, empty = null }: { pestec: QueuePeste
   if (!pestec || (!pestec.state && !pestec.unreviewed)) return <>{empty}</>;
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
-      {pestec.state && <Badge className={stateClass(pestec.state)} title={STATE_TITLE[pestec.state]}>{pestec.state}</Badge>}
+      {pestec.state && <Badge className={stateClass(pestec.state)} title={STATE_TITLE[pestec.state]}>{pestecStatusLabel(pestec.state, pestec.baited)}</Badge>}
       {pestec.unreviewed > 0 && <Badge className={UNREVIEWED} title="Pestec reports marked New">{pestec.unreviewed} unreviewed</Badge>}
     </span>
   );

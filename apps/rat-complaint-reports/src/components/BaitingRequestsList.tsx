@@ -37,6 +37,7 @@ import type {
   BaitingSortField,
   BaitingStatusFilter,
 } from '../lib/baiting.types';
+import { pestecStatusLabel } from '../lib/status';
 import { pestecStatusClass } from './PestecResponses';
 
 const RANGE_LABELS: Record<BaitingRange, string> = {
@@ -251,7 +252,7 @@ export function BaitingRequestsListView({
             label="Pestec status"
             value={filters.pestecStatus}
             onChange={pestecStatus => onFiltersChange({ ...filters, pestecStatus: pestecStatus as BaitingPestecStatusFilter, page: 0 })}
-            options={BAITING_PESTEC_STATUS_FILTERS.map(s => ({ value: s, label: s }))}
+            options={BAITING_PESTEC_STATUS_FILTERS.map(s => ({ value: s, label: s === 'Responded' ? 'Partly treated or not finished' : s }))}
           />
           <FilterSelect
             id="br-sign"
@@ -397,7 +398,7 @@ export function BaitingRequestsListView({
                       </td>
                       <td className="px-4 py-3">
                         {row.pestecStatus ? (
-                          <Badge className={pestecStatusClass(row.pestecStatus)}>{row.pestecStatus}</Badge>
+                          <Badge className={pestecStatusClass(row.pestecStatus)}>{pestecStatusLabel(row.pestecStatus, row.baited)}</Badge>
                         ) : (
                           <span className="text-xs text-muted-foreground">-</span>
                         )}
@@ -434,7 +435,7 @@ export function BaitingRequestsListView({
                         {row.demoSentAt && !row.sentToPestecAt ? 'Test send' : row.status}
                       </Badge>
                       {row.pestecStatus && (
-                        <Badge className={pestecStatusClass(row.pestecStatus)}>{row.pestecStatus}</Badge>
+                        <Badge className={pestecStatusClass(row.pestecStatus)}>{pestecStatusLabel(row.pestecStatus, row.baited)}</Badge>
                       )}
                       {row.needsResend && (
                         <Badge className="border-transparent bg-accent text-accent-foreground shadow-none">

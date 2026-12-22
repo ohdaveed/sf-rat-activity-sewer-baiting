@@ -5,7 +5,7 @@ import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
 import {
   AMOUNTS_OPTIONAL, BAIT_EATEN, isBurrow, BAIT_UNITS, EVIDENCE, MISSING_HARDWARE, MOSQUITOES_SEEN, MOSQUITO_LEVELS,
-  MOSQUITO_LEVEL_HELP, OBSTRUCTION_TYPES, OTHER_PRODUCT, STANDING_WATER, STRUCTURE_TYPES, TREATED,
+  MOSQUITO_LEVEL_HELP, OBSTRUCTION_TYPES, OTHER_PRODUCT, STANDING_WATER, STRUCTURE_TYPES, structureLabel, TREATED,
 } from '../lib/pestec-form';
 import type { FormLocation } from '../lib/form-state';
 import { ChoiceChips, Field, MultiChips, YesNo, nativeSelectClass } from './controls';
@@ -44,13 +44,13 @@ export function LocationCard({ index, value, onChange, onRemove, baitProducts, e
   return (
     <section className="rounded-2xl border bg-card p-4 shadow-sm sm:p-6" aria-labelledby={id('title')}>
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h3 id={id('title')} className="text-base font-bold">{index + 1}. {value.structureType === 'Other' ? 'Other structure' : value.structureType}</h3>
+        <h3 id={id('title')} className="text-base font-bold">{index + 1}. {value.structureType === 'Other' ? 'Other structure' : structureLabel(value.structureType ?? '')}</h3>
         {onRemove && <Button type="button" variant="ghost" size="sm" className="h-10 text-muted-foreground" onClick={onRemove}><Trash2 className="mr-1.5 h-4 w-4" />Remove</Button>}
       </div>
 
       <div className="space-y-5">
         <Field label="What did you treat or check?" error={err('structureType')}>
-          <ChoiceChips name="Structure" columns={2} options={STRUCTURE_TYPES} value={value.structureType} onChange={structureType => onChange(isBurrow(structureType)
+          <ChoiceChips name="Structure" columns={2} options={STRUCTURE_TYPES} labels={{ Burrow: structureLabel('Burrow') }} value={value.structureType} onChange={structureType => onChange(isBurrow(structureType)
             ? { structureType, structureId: '', missingHardware: [], hardwareReplaced: false, standingWater: null, mosquitoesSeen: null, mosquitoLevel: null, showMosquito: false }
             : { structureType })} />
         </Field>

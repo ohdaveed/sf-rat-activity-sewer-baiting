@@ -382,11 +382,11 @@ export function ComplaintDetail({
                     <div className="mt-3 flex flex-wrap gap-2">
                       {!archived && (
                         <>
-                          {access.isSupervisor && area.state === 'unsent' && !area.noActivityObserved && (
+                          {access.isSupervisor && area.state === 'unsent' && !area.noActivityObserved && area.treatmentPoint !== 'None' && (
                             <Button asChild size="sm" className={touch}>
                               <Link to="/review" search={{ area: area.id }}>
                                 <Send className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                                Add to queue
+                                Check and send
                               </Link>
                             </Button>
                           )}
@@ -532,7 +532,7 @@ function RequestCard({ request, fallbackAddress, complaintId, isSupervisor, onSe
       </div>
       {canSend && <Button variant="outline" className={`mt-4 w-full sm:w-auto ${touch}`} onClick={onSend}><Send className="mr-2 h-4 w-4" />{request.status === 'Sent to Pestec' ? 'Send to Pestec again' : 'Send to Pestec'}</Button>}
       {request.photosOrMaps.length > 0 && <div className="mt-4 flex flex-wrap gap-2">{request.photosOrMaps.map((file, index) => <a key={`${file.url}-${index}`} href={file.url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg border px-3 py-2 text-sm text-primary hover:bg-muted sm:min-h-0"><FileText className="h-4 w-4 shrink-0" /><span className="truncate">{file.filename || `Photo ${index + 1}`}</span></a>)}</div>}
-      <PestecResponses request={request} complaintId={complaintId} />
+      <PestecResponses request={request} complaintId={complaintId} canClose={isSupervisor} />
     </article>
   );
 }

@@ -9,6 +9,16 @@
   - Review lists locations with new activity. Tick several and send them as one batch (BATCH-2026-0001): one email, with a request number and report link for each location, and activity grouped by inspection date. This replaces grouping by 500 feet.
   - Pestec no longer receives the complaint ID or 311 number.
   - The Pestec form starts with one card for each burrow, catch basin or manhole to treat. Sewer questions are skipped for burrows.
+- Go-live rules
+  - Pestec only treats burrows in tree wells. The choice now reads "Tree well burrow" and is no longer filled in by the Burrows sign. Activity marked "Nothing" no longer waits on Review.
+  - Sending a baiting request no longer changes the complaint's status.
+  - A request is Treated only when every requested point has been reported. Partly treated and "Could not treat" requests stay open and need attention.
+  - The technician who logged a pin, or a supervisor, can change what Pestec treats there on the location page until it's on a request. A pin marked "Nothing" by mistake can now be fixed.
+  - Sewer Baiting Queue has a "Not finished" list. An unfinished request now reads "Partly treated" or "Not finished" instead of "Responded".
+  - "Add to queue" is now "Check and send".
+  - Phones: activity tables show each pin as a block, so what to treat is no longer off screen.
+  - The Pestec form no longer starts each point as "Baited". Pestec has to answer.
+  - Supervisors can close a request Pestec hasn't finished with **Close request**. A reason is required and shows on the request.
 - Rat Complaint Reports
   - Sewer Baiting Queue: "Answered within 14 days" replaces the median and counts late requests with no answer. Lists come before the charts, every request number opens its request, wire or PVC that Pestec replaced no longer counts as a problem, and charts can be shown as tables.
   - Phones: "New complaint" and, for supervisors, "Review" are on the Complaint queue. Filters fold behind one button, and checkboxes are larger.
