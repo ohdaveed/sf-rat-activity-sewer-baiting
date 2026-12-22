@@ -136,7 +136,7 @@ assert.equal(recentlyBaited([bait('2026-11-01'), bait('2026-12-10', { treated: '
 
 **Interfaces — produces:** `DraftPin.treatmentPoint` can also be `'Not sure'`, which `pinPayload` sends as nothing: blank already means nobody has said, and Review already asks the supervisor. No new database choice. `DraftPin`, the offline payload and `ReviewSpot` gain `exactSpot: string` and `photoSkipped: boolean`; `pinProblem(pin: DraftPin, waitingPhotos?: number): string`.
 
-- [ ] **Step 1: Write the failing tests.** Replace "needs nothing but the pin" and keep its payload checks.
+- [x] **Step 1: Write the failing tests.** Replace "needs nothing but the pin" and keep its payload checks.
 ```ts
 const basin = { ...pin(), treatmentPoint: 'Catch basin' as const, signs: ['Droppings' as const], signLevels: { Droppings: 'High' as const }, exactSpot: 'NW corner', photoSkipped: true };
 assert.equal(pinProblem(pin()), 'Choose what Pestec should treat here, or "Not sure".');
@@ -150,10 +150,10 @@ assert.equal(pinProblem({ ...basin, photoSkipped: false }), 'Add a photo, or tic
 assert.equal(pinProblem({ ...basin, photoSkipped: false }, 1), ''); // photo waiting on the phone
 assert.equal(pinPayload({ ...pin(), treatmentPoint: 'Not sure' }, 'group-0001').treatmentPoint, undefined);
 ```
-- [ ] **Step 2: Run them (FAIL), implement, run again (PASS).** Keep the existing level and whole-number checks. A draft saved before this change opens with both new fields empty.
-- [ ] **Step 3: Update the form.** Under the treatment choice add "Where exactly?" (200 characters, hint "Pestec sees this. Example: NW corner, in front of the bus stop.") and, under Photos, a "Couldn't take a photo" box that shows only while there is no photo. "Not sure" stays in Review for a supervisor to settle.
-- [ ] **Step 4: Don't enforce the new rules on the server.** Reports queued offline by the older version must still sync. In Review, show "No photo: couldn't take one" or "Missing: photo, exact spot" on activity that lacks them.
-- [ ] **Step 5: Run the tests, type check and a 390px browser check. Commit** `feat(activity): ask for what Pestec needs before a pin is sent`
+- [x] **Step 2: Run them (FAIL), implement, run again (PASS).** Keep the existing level and whole-number checks. A draft saved before this change opens with both new fields empty.
+- [x] **Step 3: Update the form.** Under the treatment choice add "Where exactly?" (200 characters, hint "Pestec sees this. Example: NW corner, in front of the bus stop.") and, under Photos, a "Couldn't take a photo" box that shows only while there is no photo. "Not sure" stays in Review for a supervisor to settle.
+- [x] **Step 4: Don't enforce the new rules on the server.** Reports queued offline by the older version must still sync. In Review, show "No photo: couldn't take one" or "Missing: photo, exact spot" on activity that lacks them.
+- [x] **Step 5: Run the tests, type check and a 390px browser check. Commit** `feat(activity): ask for what Pestec needs before a pin is sent`
 
 ### Task 4: Save and send a source request
 

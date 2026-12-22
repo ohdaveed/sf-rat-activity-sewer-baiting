@@ -44,7 +44,7 @@ const timeOf = (iso: string) => new Intl.DateTimeFormat('en-US', { hour: 'numeri
 
 /**
  * Logs rodent activity: tap "Use my location" or the map for each spot, then send the pins to the supervisor
- * as one group. Everything except the pin is optional. Nothing here emails Pestec.
+ * as one group. Where there is something to treat, it asks for what Pestec needs. Nothing here emails Pestec.
  */
 export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: ComplaintSummary; onCancel: () => void; onDone: () => void }) {
   const queryClient = useQueryClient();
