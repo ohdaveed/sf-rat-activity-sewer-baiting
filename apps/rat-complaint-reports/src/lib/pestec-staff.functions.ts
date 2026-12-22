@@ -43,7 +43,7 @@ export const markPestecVisitReviewed = signedInFn({ method: 'POST', description:
   .validator(z.object({ visitId: z.string().min(1), status: z.enum(['Reviewed', 'Needs follow-up', 'New']) }))
   .handler(async ({ data, context }) => {
     const visit = await zite.pestecTreatmentVisits.findOne({ id: data.visitId });
-    if (!visit) throw new ZiteError('NOT_FOUND', 'No such Pestec visit');
+    if (!visit) throw new ZiteError('NOT_FOUND', 'No such treatment visit');
     await zite.pestecTreatmentVisits.update({
       id: visit.id,
       record: data.status === 'New'

@@ -4,7 +4,7 @@ import { z } from 'zod';
 // To add a Pestec question: add the field in the database, then one entry here and one control in LocationCard.
 
 export const FORM_VERSION = 2;
-/** DPH asks Pestec to treat within this many days of the referral email. */
+/** DPH asks Pestec to treat within this many days of the baiting request email. */
 export const RESPONSE_TARGET_DAYS = 14;
 export const MAX_LOCATIONS = 25;
 export const MAX_PHOTOS_PER_VISIT = 10;

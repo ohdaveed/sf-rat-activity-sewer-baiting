@@ -519,7 +519,7 @@ function ReportsPage({
     <div className="space-y-4 sm:space-y-7">
       {demoMode && (
         <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent bg-accent/60 p-3 text-sm text-accent-foreground sm:p-4">
-          <p className="flex items-start gap-2.5 font-medium"><FlaskConical className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />Test mode: referral emails go to a test address, not to Pestec.</p>
+          <p className="flex items-start gap-2.5 font-medium"><FlaskConical className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />Test mode: baiting request emails go to a test address, not to Pestec.</p>
           <Button asChild variant="outline" size="sm" className="h-11 bg-card sm:h-9"><Link to="/settings">Open Settings</Link></Button>
         </div>
       )}
@@ -747,7 +747,7 @@ function ReportsPage({
                 : <EmptyState title="No active complaints yet" body="Enter an HHP complaint to start the queue. A technician can then add field observations and send activity to Pestec." action={<Button className="mt-5 h-11" onClick={onNew}><FilePlus2 className="mr-2 h-4 w-4" aria-hidden="true" />Create first complaint</Button>} />
         ) : (
           <div className={`overflow-x-auto transition-opacity ${refreshing ? 'opacity-60' : ''}`}>
-            <table className="hidden w-full min-w-[940px] text-left text-sm sm:table">
+            <table className="hidden w-full min-w-[940px] text-left text-sm lg:table">
               <caption className="sr-only">
                 Complaint queue showing {total} matching complaint{total === 1 ? '' : 's'}
               </caption>
@@ -825,7 +825,7 @@ function ReportsPage({
               </tbody>
             </table>
 
-            <ul className="divide-y sm:hidden">
+            <ul className="divide-y lg:hidden">
               {reports.map(report => {
                 const isSelected = selectedIds.has(report.id);
                 const needsPin = complaintNeedsPin(report);

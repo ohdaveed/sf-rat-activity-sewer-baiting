@@ -38,7 +38,7 @@ const listFilterSchema = z.object({
 const attachmentSchema = z.array(z.object({ url: z.string().url(), filename: z.string().min(1) })).max(3).optional();
 
 const baitingPayloadSchema = z.object({
-  locationOfSewer: z.string().trim().min(1, 'Enter the sewer location.').max(500),
+  locationOfSewer: z.string().trim().min(1, 'Enter the location.').max(500),
   crossStreet: z.string().max(300).optional(),
   zipCode: z.string().max(20).optional(),
   latitude: z.number().finite().nullable().optional(),

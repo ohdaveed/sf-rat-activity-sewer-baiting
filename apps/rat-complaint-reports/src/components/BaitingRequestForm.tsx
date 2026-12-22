@@ -368,7 +368,7 @@ export function BaitingRequestForm({
         className="space-y-6 rounded-xl border bg-card p-5 panel-shadow sm:p-7"
       >
         {/* Question 1 */}
-        <Question number="1" title="Location of Sewer" required>
+        <Question number="1" title="Location" required>
           <div className="inline-flex rounded-md border bg-muted p-1" role="group" aria-label="Location format">
             <button
               type="button"
@@ -393,7 +393,7 @@ export function BaitingRequestForm({
           </div>
 
           <Field
-            label={locationMode === 'intersection' ? 'Primary street' : 'Street address or sewer location'}
+            label={locationMode === 'intersection' ? 'Primary street' : 'Street address or place'}
             htmlFor="baiting-location"
             error={errors.locationOfSewer}
           >

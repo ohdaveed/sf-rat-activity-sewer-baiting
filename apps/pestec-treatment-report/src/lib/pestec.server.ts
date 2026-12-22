@@ -48,7 +48,7 @@ export async function requireLink(link: LinkParams) {
     throw new ZiteError({
       code: check.reason === 'not_configured' ? 'BAD_REQUEST' : 'FORBIDDEN',
       message: `Pestec link refused: ${check.reason}`,
-      userFacingMessage: 'This link has expired or is no longer valid. Reply to the referral email to ask DPH for a new one.',
+      userFacingMessage: 'This link has expired or is no longer valid. Reply to the baiting request email to ask DPH for a new one.',
     });
   }
   return check.request;
@@ -56,7 +56,7 @@ export async function requireLink(link: LinkParams) {
 
 export const requestLabel = (request: SewerBaitingRequestsRecordType) => request.requestNumber?.trim() || 'DPH baiting request';
 
-/** The only request fields the public form ever sees: a subset of what the referral email already sends. */
+/** The only request fields the public form ever sees: a subset of what the baiting request email already sends. */
 export function toPublicRequest(request: SewerBaitingRequestsRecordType) {
   const sentOn = request.sentToPestecAt ? sfDate(String(request.sentToPestecAt)) : '';
   return {
@@ -400,7 +400,7 @@ export async function recordPestecVisit(input: {
   if (complaintId) {
     const baited = locations.filter(row => row.treated === 'Baited').length;
     const noteText = [
-      `Pestec reported a ${visit.visitType.toLowerCase()} visit on ${visit.dateResponded} for ${number} (${request.locationOfSewer ?? 'sewer location'}).`,
+      `Pestec reported a ${visit.visitType.toLowerCase()} visit on ${visit.dateResponded} for ${number} (${request.locationOfSewer ?? 'location not recorded'}).`,
       `${locations.length} location${locations.length === 1 ? '' : 's'} checked, ${baited} baited.`,
       locations.some(mosquitoFound) ? 'Mosquito activity reported.' : '',
       `Technician: ${visit.pestecTechnician}.`,

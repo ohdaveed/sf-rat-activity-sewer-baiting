@@ -2,10 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Loader } from '@googlemaps/js-api-loader';
+import { useMinWidth } from './complaint-section';
 import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
+  ChevronDown,
   ExternalLink,
   History,
   LocateFixed,
@@ -125,6 +127,9 @@ export function ActivityMapView({
     bounds: null,
   });
   const [selected, setSelected] = useState<SelectedState | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  // Phones put the map first and the number tiles under it. Matches Tailwind's `sm`.
+  const wide = useMinWidth(640);
   const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
 
   const apiKey = import.meta.env.VITE_GOOGLEMAPS_API_KEY;
@@ -163,7 +168,7 @@ export function ActivityMapView({
   // Load Google Maps once.
   useEffect(() => {
     if (!apiKey || !mapElement.current) {
-      setMapError('Google Maps is not connected for this app. Summary metrics and filters are still available above.');
+      setMapError('Google Maps is not connected for this app. The filters and summary numbers still work.');
       return;
     }
     let mounted = true;
@@ -320,6 +325,41 @@ export function ActivityMapView({
     || data.truncated.requests
     || Boolean(data.truncated.pestec);
   const hasFiltersActive = !isDefaultMapFilters(filters);
+  const foldedFilterCount = [filters.sign, filters.level, filters.tech].filter(Boolean).length;
+  const kpiTiles = (
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <KpiCard
+        label="Open complaints"
+        value={filtered.kpis.openComplaints.toLocaleString()}
+        note={
+          filtered.kpis.openComplaints > 0
+            ? `${filtered.kpis.strictlyOpenComplaints.toLocaleString()} with no activity logged`
+            : 'No open complaints in view'
+        }
+      />
+      <KpiCard
+        label="Baiting requests (30 days)"
+        value={filtered.kpis.baitingRequestsLast30Days.toLocaleString()}
+        note="Observed in the last 30 days"
+      />
+      <KpiCard
+        label="Requests not sent"
+        value={filtered.kpis.requestsNotSent.toLocaleString()}
+        note={filtered.kpis.requestsNotSent > 0 ? 'Waiting to send to Pestec' : 'All matching requests sent'}
+        alert={filtered.kpis.requestsNotSent > 0}
+      />
+      <KpiCard
+        label="Top ZIP"
+        value={filtered.kpis.topZip ? filtered.kpis.topZip.zip : 'None'}
+        mono={Boolean(filtered.kpis.topZip)}
+        note={
+          filtered.kpis.topZip
+            ? `${filtered.kpis.topZip.count.toLocaleString()} matching record${filtered.kpis.topZip.count === 1 ? '' : 's'}`
+            : 'No ZIP codes in view'
+        }
+      />
+    </div>
+  );
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -344,38 +384,7 @@ export function ActivityMapView({
         </div>
       </header>
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <KpiCard
-          label="Open complaints"
-          value={filtered.kpis.openComplaints.toLocaleString()}
-          note={
-            filtered.kpis.openComplaints > 0
-              ? `${filtered.kpis.strictlyOpenComplaints.toLocaleString()} with no activity logged`
-              : 'No open complaints in view'
-          }
-        />
-        <KpiCard
-          label="Baiting requests (30 days)"
-          value={filtered.kpis.baitingRequestsLast30Days.toLocaleString()}
-          note="Observed in the last 30 days"
-        />
-        <KpiCard
-          label="Requests not sent"
-          value={filtered.kpis.requestsNotSent.toLocaleString()}
-          note={filtered.kpis.requestsNotSent > 0 ? 'Waiting to send to Pestec' : 'All matching requests sent'}
-          alert={filtered.kpis.requestsNotSent > 0}
-        />
-        <KpiCard
-          label="Top ZIP"
-          value={filtered.kpis.topZip ? filtered.kpis.topZip.zip : 'None'}
-          mono={Boolean(filtered.kpis.topZip)}
-          note={
-            filtered.kpis.topZip
-              ? `${filtered.kpis.topZip.count.toLocaleString()} matching record${filtered.kpis.topZip.count === 1 ? '' : 's'}`
-              : 'No ZIP codes in view'
-          }
-        />
-      </div>
+      {wide && kpiTiles}
 
       <div className="space-y-3 rounded-lg border bg-card p-3 panel-shadow sm:p-4">
         <div className="flex flex-wrap items-center gap-2">
@@ -403,6 +412,10 @@ export function ActivityMapView({
               </button>
             );
           })}
+          <Button type="button" variant="outline" aria-expanded={filtersOpen} aria-controls="map-filters" onClick={() => setFiltersOpen(open => !open)} className="h-11 px-3 sm:hidden">
+            Filters{foldedFilterCount > 0 && ` (${foldedFilterCount})`}
+            <ChevronDown className={`ml-1.5 h-4 w-4 ${filtersOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+          </Button>
           {hasFiltersActive && (
             <Button
               type="button"
@@ -417,7 +430,7 @@ export function ActivityMapView({
           )}
         </div>
 
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+        <div id="map-filters" className={`${filtersOpen ? 'grid' : 'hidden sm:grid'} grid-cols-1 gap-2.5 sm:grid-cols-3`}>
           <FilterSelect
             id="map-filter-sign"
             label="Activity sign"
@@ -452,7 +465,7 @@ export function ActivityMapView({
       </div>
 
       <div className="space-y-3">
-        <div className="relative h-[min(66dvh,660px)] min-h-[420px] overflow-hidden rounded-2xl border bg-muted">
+        <div className="relative h-[60dvh] min-h-[360px] overflow-hidden rounded-2xl border bg-muted sm:h-[min(66dvh,660px)] sm:min-h-[420px]">
           <div ref={mapElement} className="h-full w-full" />
 
           {!mapReady && !mapError && (
@@ -559,6 +572,8 @@ export function ActivityMapView({
           </p>
         )}
       </div>
+
+      {!wide && kpiTiles}
     </div>
   );
 }

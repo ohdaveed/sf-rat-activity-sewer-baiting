@@ -24,8 +24,8 @@ export function LinkProblem({ kind }: { kind: 'invalid' | 'expired' }) {
       <h1 className="mt-3 text-xl font-bold">{kind === 'expired' ? 'This link has expired' : 'This link isn’t valid'}</h1>
       <p className="mt-2 text-sm text-muted-foreground">
         {kind === 'expired'
-          ? 'DPH replaced or closed this link. Reply to the referral email and DPH will send a new one.'
-          : 'Open the “Report treatment results” button in the DPH referral email. If it still doesn’t work, reply to that email.'}
+          ? 'DPH replaced or closed this link. Reply to the baiting request email and DPH will send a new one.'
+          : 'Open the “Report treatment results” button in the DPH baiting request email. If it still doesn’t work, reply to that email.'}
       </p>
     </section>
   );

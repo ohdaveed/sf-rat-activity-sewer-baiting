@@ -15,7 +15,7 @@ export const pestecRecipientsQuery = queryOptions({ queryKey: ['pestec', 'recipi
 export const emailTestModeQuery = queryOptions({ queryKey: ['pestec', 'email-mode'], queryFn: () => getEmailTestMode() });
 
 /**
- * True while referral emails can't reach Pestec: Mailtrap email test mode is on (workspace Secrets),
+ * True while baiting request emails can't reach Pestec: Mailtrap email test mode is on (workspace Secrets),
  * or Settings lists a test address. Sends then go only to test addresses and never count as sent.
  */
 export function useDemoMode() {

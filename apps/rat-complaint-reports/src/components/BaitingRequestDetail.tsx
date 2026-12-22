@@ -287,14 +287,14 @@ export function BaitingRequestDetailView({
           )}
 
           <section className="space-y-4 rounded-lg border bg-card p-5 panel-shadow">
-            <h2 className="text-lg font-semibold">Survey answers</h2>
+            <h2 className="text-lg font-semibold">Request details</h2>
 
             <dl className="grid gap-4 sm:grid-cols-2">
-              <InfoField label="Location of Sewer" value={detail.locationOfSewer || '-'} />
+              <InfoField label="Location" value={detail.locationOfSewer || '-'} />
               <InfoField label="Cross street & ZIP" value={[detail.crossStreet, detail.zipCode].filter(Boolean).join(' · ') || '-'} />
               <InfoField label="Date observed" value={formatDay(detail.dateActivityObserved) || '-'} />
               <div>
-                <dt className="text-xs font-medium text-muted-foreground">Location</dt>
+                <dt className="text-xs font-medium text-muted-foreground">Location ID</dt>
                 <dd className="mt-0.5">
                   {detail.locationRecordId ? <Link to="/locations/$id" params={{ id: detail.locationRecordId }} className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-2 sm:min-h-0">{detail.locationId}</Link> : 'Not linked'}
                   {detail.batchNumber && <span className="block text-xs text-muted-foreground">Sent in {detail.batchNumber}</span>}
@@ -442,7 +442,7 @@ export function BaitingRequestDetailView({
 
           <section className="space-y-3 rounded-lg border bg-card p-5 panel-shadow">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-base font-semibold">Sewer pin</h2>
+              <h2 className="text-base font-semibold">Map pin</h2>
               {mapUrl && (
                 <a
                   href={mapUrl}

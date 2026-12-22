@@ -21,6 +21,7 @@
   - Supervisors can close a request Pestec hasn't finished with **Close request**. A reason is required and shows on the request.
 - Wording and layout (both apps)
   - Screens and emails say activity, visit and baiting request. "Inspection" now means only the record in the separate inspections database. Stored values and CSV column names are unchanged.
+  - The request page says "Request details", "Location" and "Map pin" instead of "Survey answers", "Location of Sewer" and "Sewer pin".
   - Activity tables fit computer screens without sideways scrolling: time sits under the date, GPS under the address.
   - The Pestec form shows dates like "Dec 25". Settings buttons and fields are larger on phones.
 - Rat Complaint Reports

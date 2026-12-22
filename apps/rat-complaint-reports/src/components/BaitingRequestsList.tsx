@@ -207,7 +207,7 @@ export function BaitingRequestsListView({
               className="h-11 pl-9 text-base sm:h-10 sm:text-sm"
               value={searchInput}
               onChange={event => setSearchInput(event.target.value)}
-              placeholder="Search sewer location, ZIP, Complaint ID, or SBR #"
+              placeholder="Search location, ZIP, Complaint ID, or SBR #"
             />
           </label>
 
@@ -312,13 +312,13 @@ export function BaitingRequestsListView({
               tabIndex={0}
               role="region"
               aria-label="Baiting requests table"
-              className="hidden overflow-x-auto md:block"
+              className="hidden overflow-x-auto lg:block"
             >
               <table className="w-full text-left text-sm">
                 <caption className="sr-only">Baiting requests</caption>
                 <thead className="border-b bg-muted/40 text-xs font-semibold text-muted-foreground">
                   <tr>
-                    <SortTh field="location" label="Sewer location" current={filters} onSort={toggleSort} />
+                    <SortTh field="location" label="Location" current={filters} onSort={toggleSort} />
                     <th scope="col" className="px-4 py-3">Complaint</th>
                     <th scope="col" className="px-4 py-3">Activity observed</th>
                     <SortTh field="activityLevel" label="Level" current={filters} onSort={toggleSort} />
@@ -410,7 +410,7 @@ export function BaitingRequestsListView({
             </div>
 
             {/* Mobile stacked rows */}
-            <ul className="divide-y md:hidden">
+            <ul className="divide-y lg:hidden">
               {data.records.map(row => (
                 <li key={row.id}>
                   <Link

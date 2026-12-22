@@ -249,7 +249,7 @@ export function PestecCsvImportDialog() {
     ]);
 
     toast.success(
-      `Imported ${visitsCreated} Pestec visit${visitsCreated === 1 ? '' : 's'} (${locationsCreated} location${locationsCreated === 1 ? '' : 's'}).`,
+      `Imported ${visitsCreated} treatment visit${visitsCreated === 1 ? '' : 's'} (${locationsCreated} location${locationsCreated === 1 ? '' : 's'}).`,
     );
   };
 
