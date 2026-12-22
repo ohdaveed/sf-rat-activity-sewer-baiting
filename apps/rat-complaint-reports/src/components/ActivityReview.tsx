@@ -353,7 +353,7 @@ function DraftEditor({ draft, number, total, onChange }: { draft: DraftRequest; 
         </p>
       )}
 
-      <fieldset>
+      <fieldset className="min-w-0">
         <legend className="mb-1 text-sm font-semibold">Activity on this request</legend>
         <p className="mb-2 text-xs text-muted-foreground">Pestec gets this table without the staff notes and technician names.</p>
         <ActivityTable
