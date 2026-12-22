@@ -5,7 +5,7 @@ import { AlertTriangle, CalendarClock, CalendarDays, CheckCircle2, Loader2, MapP
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
-import { MAX_LOCATIONS, MAX_PHOTOS_PER_VISIT, RESPONSE_TARGET_DAYS, VISIT_TYPES, sfToday, submissionSchema, type LinkParams } from '../lib/pestec-form';
+import { emptyLocation, MAX_LOCATIONS, MAX_PHOTOS_PER_VISIT, RESPONSE_TARGET_DAYS, VISIT_TYPES, sfToday, submissionSchema, type LinkParams } from '../lib/pestec-form';
 import { errorMap, newFormLocation, newKey, toSubmission, type FormLocation, type FormState } from '../lib/form-state';
 import { submitPestecVisit } from '../lib/pestec.functions';
 import { ChoiceChips, Field } from './controls';
@@ -33,13 +33,14 @@ function initialState(request: PublicRequest): FormState {
   };
 }
 
-export function TreatmentForm({ link, request, baitProducts, visits }: { link: LinkParams; request: PublicRequest; baitProducts: string[]; visits: PriorVisit[] }) {
+export function TreatmentForm({ link, request, baitProducts, visits, allVisits }: { link: LinkParams; request: PublicRequest; baitProducts: string[]; visits: PriorVisit[]; allVisits?: any[] }) {
   const [state, setState] = useState<FormState>(() => initialState(request));
   const [submissionKey, setSubmissionKey] = useState(newKey);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [honeypot, setHoneypot] = useState('');
   const [done, setDone] = useState<{ requestNumber: string; mosquitoAlert: boolean } | null>(null);
   const [restored, setRestored] = useState(false);
+  const [updateVisitId, setUpdateVisitId] = useState<string | undefined>();
   const key = draftKey(link.requestId, link.v);
 
   // Keep a draft on the phone, so a dropped signal in the field doesn't lose answers.
@@ -86,7 +87,7 @@ export function TreatmentForm({ link, request, baitProducts, visits }: { link: L
   const removeLocation = (index: number) => setState(current => ({ ...current, locations: current.locations.filter((_, i) => i !== index) }));
 
   const submit = useMutation({
-    mutationFn: (submission: ReturnType<typeof toSubmission>) => submitPestecVisit({ data: { link, submissionKey, website: honeypot, submission } }),
+    mutationFn: (submission: ReturnType<typeof toSubmission>) => submitPestecVisit({ data: { link, submissionKey, website: honeypot, submission, updateVisitId } }),
     onSuccess: result => {
       try { window.localStorage.removeItem(key); } catch { /* ignore */ }
       setDone(result);
@@ -115,11 +116,57 @@ export function TreatmentForm({ link, request, baitProducts, visits }: { link: L
   const startAnother = () => {
     setState(initialState(request));
     setSubmissionKey(newKey());
+    setUpdateVisitId(undefined);
     setErrors({});
     setDone(null);
   };
 
-  const header = useMemo(() => <RequestHeader request={request} visits={visits} />, [request, visits]);
+  const editVisit = (visit: any) => {
+    setUpdateVisitId(visit.id);
+    setSubmissionKey(visit.id); // Re-use ID as base key for updates to keep rows matched
+    setState({
+      visit: {
+        visitType: visit.visitType,
+        dateResponded: visit.dateResponded,
+        pestecTechnician: visit.pestecTechnician,
+        overallNotes: visit.overallNotes,
+        photos: visit.photos,
+      },
+      locations: visit.locations.map((loc: any) => ({
+        ...emptyLocation(),
+        key: newKey(),
+        structureType: loc.structureType,
+        location: loc.location,
+        structureId: loc.structureId,
+        latitude: loc.latitude !== null ? String(loc.latitude) : '',
+        longitude: loc.longitude !== null ? String(loc.longitude) : '',
+        treated: loc.treated,
+        baitProduct: loc.baitProduct?.startsWith('Other: ') ? 'Other' : (loc.baitProduct || ''),
+        baitProductOther: loc.baitProduct?.startsWith('Other: ') ? loc.baitProduct.replace('Other: ', '') : '',
+        baitPlaced: loc.baitPlaced !== null ? String(loc.baitPlaced) : '',
+        baitConsumed: loc.baitConsumed !== null ? String(loc.baitConsumed) : '',
+        baitUnit: loc.baitUnit || null,
+        baitEaten: loc.baitEaten || null,
+        evidence: loc.evidence || [],
+        obstructed: loc.obstructed,
+        obstructionTypes: loc.obstructionTypes || [],
+        obstructionNotes: loc.obstructionNotes || '',
+        missingHardware: loc.missingHardware || [],
+        hardwareReplaced: loc.hardwareReplaced,
+        standingWater: loc.standingWater || null,
+        mosquitoesSeen: loc.mosquitoesSeen || null,
+        mosquitoLevel: loc.mosquitoLevel || null,
+        showMosquito: Boolean(loc.mosquitoesSeen && loc.mosquitoesSeen !== 'None'),
+        photos: loc.photos || [],
+        notes: loc.notes || '',
+      })),
+    });
+    setErrors({});
+    setDone(null);
+    window.scrollTo({ top: 0 });
+  };
+
+  const header = useMemo(() => <RequestHeader request={request} visits={visits} allVisits={allVisits} onEditVisit={editVisit} />, [request, visits, allVisits]);
 
   if (done) {
     return (
@@ -194,7 +241,7 @@ export function TreatmentForm({ link, request, baitProducts, visits }: { link: L
   );
 }
 
-function RequestHeader({ request, visits }: { request: PublicRequest; visits: PriorVisit[] }) {
+function RequestHeader({ request, visits, allVisits, onEditVisit }: { request: PublicRequest; visits: PriorVisit[]; allVisits?: any[]; onEditVisit?: (visit: any) => void }) {
   const mapUrl = request.latitude !== null && request.longitude !== null ? `https://www.google.com/maps/search/?api=1&query=${request.latitude},${request.longitude}` : '';
   return (
     <section className="rounded-2xl border bg-card p-4 shadow-sm sm:p-6">
@@ -211,10 +258,22 @@ function RequestHeader({ request, visits }: { request: PublicRequest; visits: Pr
         <p className="mt-4 flex items-start gap-2 rounded-lg bg-muted/60 px-3 py-2.5 text-sm"><CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span>DPH asks for treatment within {RESPONSE_TARGET_DAYS} days: <strong className="font-semibold">by {request.dueBy}</strong>.</span></p>
       )}
       {mapUrl && <a href={mapUrl} target="_blank" rel="noreferrer" className="mt-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary underline-offset-4 hover:underline"><MapPin className="h-4 w-4" />Open DPH's pin in Google Maps</a>}
-      {visits.length > 0 && (
+      {allVisits && allVisits.length > 0 && (
         <div className="mt-4 border-t pt-3 text-sm">
           <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Already reported</p>
-          <ul className="mt-1.5 space-y-1">{visits.map((visit, index) => <li key={index}>{visit.dateResponded} · {visit.visitType} · {visit.locations} location{visit.locations === 1 ? '' : 's'}</li>)}</ul>
+          <ul className="mt-1.5 space-y-2">
+            {allVisits.map((visit) => (
+              <li key={visit.id} className="flex items-center justify-between gap-2 rounded-lg border bg-muted/30 px-3 py-2">
+                <div>
+                  <div className="font-medium">{visit.dateResponded} · {visit.visitType}</div>
+                  <div className="text-xs text-muted-foreground">{visit.locations.length} location{visit.locations.length === 1 ? '' : 's'}</div>
+                </div>
+                {onEditVisit && (
+                  <Button type="button" variant="outline" size="sm" onClick={() => onEditVisit(visit)}>Edit visit</Button>
+                )}
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </section>

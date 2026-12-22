@@ -46,6 +46,7 @@ const LAYER_META: Record<MapLayer, { plural: string; legendFill: string }> = {
   complaints: { plural: 'Complaints', legendFill: MAP_COLORS.complaint },
   areas: { plural: 'Activity areas', legendFill: MAP_COLORS.moderate },
   requests: { plural: 'Baiting requests', legendFill: MAP_COLORS.low },
+  pestec: { plural: 'Pestec treatments', legendFill: MAP_COLORS.unset },
 };
 
 type SelectedState = {
@@ -306,7 +307,11 @@ export function ActivityMapView({
     map.fitBounds(bounds, 48);
   };
 
-  const anyTruncated = data.truncated.complaints || data.truncated.areas || data.truncated.requests;
+  const anyTruncated =
+    data.truncated.complaints
+    || data.truncated.areas
+    || data.truncated.requests
+    || Boolean(data.truncated.pestec);
   const hasFiltersActive = !isDefaultMapFilters(filters);
 
   return (
@@ -319,7 +324,7 @@ export function ActivityMapView({
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Activity map</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Complaints, field activity areas, and Pestec sewer baiting requests with saved pins.
+            Complaints, field activity areas, sewer baiting requests, and Pestec treatments with saved pins.
           </p>
         </div>
         <RangePicker value={filters.range} onChange={range => onFiltersChange({ ...filters, range })} />
@@ -500,12 +505,16 @@ export function ActivityMapView({
               <PinGlyph layer="requests" fill={MAP_COLORS.low} />
               Baiting request
             </span>
+            <span className="inline-flex items-center gap-1.5">
+              <PinGlyph layer="pestec" fill={MAP_COLORS.unset} />
+              Pestec treatment
+            </span>
             <span className="hidden text-border sm:inline" aria-hidden="true">|</span>
             <span className="inline-flex items-center gap-2">
-              <span>Activity level:</span>
-              <Swatch color={MAP_COLORS.low} label="Low" />
-              <Swatch color={MAP_COLORS.moderate} label="Moderate" />
-              <Swatch color={MAP_COLORS.high} label="High" />
+              <span>Level / Pestec:</span>
+              <Swatch color={MAP_COLORS.low} label="Low / Baited" />
+              <Swatch color={MAP_COLORS.moderate} label="Moderate / Obstructed" />
+              <Swatch color={MAP_COLORS.high} label="High / Mosquitoes" />
             </span>
             <span className="hidden text-border sm:inline" aria-hidden="true">|</span>
             <span className="inline-flex items-center gap-1.5">
@@ -745,14 +754,23 @@ function SelectionSheet({
                         {item.kind === 'complaints' && item.complaintId && (
                           <span className="font-mono text-xs text-muted-foreground">#{item.complaintId}</span>
                         )}
-                        {item.kind === 'requests' && item.requestNumber && (
+                        {(item.kind === 'requests' || item.kind === 'pestec') && item.requestNumber && (
                           <span className="font-mono text-xs text-muted-foreground">{item.requestNumber}</span>
                         )}
-                        {item.kind !== 'complaints' && item.activityLevel && (
+                        {(item.kind === 'areas' || item.kind === 'requests') && item.activityLevel && (
                           <Badge className={activityLevelBadgeClass(item.activityLevel)}>{item.activityLevel}</Badge>
                         )}
                         {item.kind === 'complaints' && (
                           <Badge className={complaintStatusClass(item.status)}>{item.status}</Badge>
+                        )}
+                        {item.kind === 'pestec' && item.treated && (
+                          <Badge className={pestecTreatedBadgeClass(item.treated)}>{item.treated}</Badge>
+                        )}
+                        {item.kind === 'pestec' && item.obstructed && (
+                          <Badge className="border-transparent bg-accent text-accent-foreground shadow-none">Obstructed</Badge>
+                        )}
+                        {item.kind === 'pestec' && item.mosquitoesSeen && item.mosquitoesSeen !== 'None' && (
+                          <Badge className="border-transparent bg-destructive-soft text-destructive shadow-none">Mosquitoes</Badge>
                         )}
                       </div>
                       <p className="truncate text-sm text-foreground">{recordTitle(item)}</p>
@@ -800,12 +818,24 @@ function RecordDetail({ record, lat, lng }: { record: MapRecord; lat: number; ln
         {record.kind === 'complaints' && (
           <Badge className={complaintStatusClass(record.status)}>{record.status}</Badge>
         )}
-        {record.kind !== 'complaints' && record.activityLevel && (
+        {(record.kind === 'areas' || record.kind === 'requests') && record.activityLevel && (
           <Badge className={activityLevelBadgeClass(record.activityLevel)}>{record.activityLevel} activity</Badge>
         )}
         {record.kind === 'requests' && (
           <Badge className={requestStatusClass(record.status, true)}>
             {record.isTestSendOnly ? 'Test send' : record.status}
+          </Badge>
+        )}
+        {record.kind === 'pestec' && record.treated && (
+          <Badge className={pestecTreatedBadgeClass(record.treated)}>{record.treated}</Badge>
+        )}
+        {record.kind === 'pestec' && record.obstructed && (
+          <Badge className="border-transparent bg-accent text-accent-foreground shadow-none">Obstructed</Badge>
+        )}
+        {record.kind === 'pestec' && record.mosquitoesSeen && record.mosquitoesSeen !== 'None' && (
+          <Badge className="border-transparent bg-destructive-soft text-destructive shadow-none">
+            Mosquitoes: {record.mosquitoesSeen}
+            {record.mosquitoLevel ? ` (${record.mosquitoLevel})` : ''}
           </Badge>
         )}
       </div>
@@ -837,9 +867,21 @@ function RecordDetail({ record, lat, lng }: { record: MapRecord; lat: number; ln
             <MetaRow label="Pestec status" value={record.pestecStatus || '-'} />
           </>
         )}
+        {record.kind === 'pestec' && (
+          <>
+            <MetaRow label="Request #" value={record.requestNumber || '-'} mono />
+            <MetaRow label="Date baited" value={formatDay(record.dateDay) || '-'} />
+            <MetaRow label="Structure" value={[record.structureType, record.structureId].filter(Boolean).join(' ') || '-'} />
+            <MetaRow label="Visit type" value={record.visitType || '-'} />
+            <MetaRow label="Bait product" value={record.baitProduct || '-'} />
+            <MetaRow label="Bait eaten" value={record.baitEaten || '-'} />
+            <MetaRow label="Pestec tech" value={record.pestecTechnician || '-'} />
+            <MetaRow label="Standing water" value={record.standingWater || '-'} />
+          </>
+        )}
       </dl>
 
-      {record.kind !== 'complaints' && record.signsObserved.length > 0 && (
+      {(record.kind === 'areas' || record.kind === 'requests') && record.signsObserved.length > 0 && (
         <div>
           <p className="mb-1.5 text-xs font-medium text-muted-foreground">Signs observed</p>
           <div className="flex flex-wrap gap-1.5">
@@ -852,6 +894,26 @@ function RecordDetail({ record, lat, lng }: { record: MapRecord; lat: number; ln
         </div>
       )}
 
+      {record.kind === 'pestec' && record.obstructed && record.obstructionTypes.length > 0 && (
+        <div>
+          <p className="mb-1.5 text-xs font-medium text-muted-foreground">Obstructions reported</p>
+          <div className="flex flex-wrap gap-1.5">
+            {record.obstructionTypes.map(item => (
+              <span key={item} className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-medium text-accent-foreground">
+                {item}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {record.kind === 'pestec' && record.missingHardware.length > 0 && (
+        <p className="text-xs text-muted-foreground">
+          Missing hardware: <span className="font-medium text-foreground">{record.missingHardware.join(', ')}</span>
+          {record.hardwareReplaced ? ' (replaced)' : ''}
+        </p>
+      )}
+
       <div className="flex flex-wrap items-center gap-2 pt-1">
         {complaintLinkId && (
           <Link
@@ -860,6 +922,15 @@ function RecordDetail({ record, lat, lng }: { record: MapRecord; lat: number; ln
             className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground transition hover:bg-link sm:min-h-9"
           >
             Open complaint
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        )}
+        {record.kind === 'pestec' && !complaintLinkId && (
+          <Link
+            to="/pestec"
+            className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground transition hover:bg-link sm:min-h-9"
+          >
+            Pestec dashboard
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         )}
@@ -875,6 +946,11 @@ function RecordDetail({ record, lat, lng }: { record: MapRecord; lat: number; ln
       </div>
     </div>
   );
+}
+
+function pestecTreatedBadgeClass(treated: string): string {
+  if (treated === 'Baited') return 'border-transparent bg-success-soft text-success shadow-none';
+  return 'border-transparent bg-accent text-accent-foreground shadow-none';
 }
 
 function MetaRow({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {

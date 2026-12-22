@@ -10,6 +10,7 @@ import { Skeleton } from '@project/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@project/components/ui/tabs';
 import { BarChart3, Bug, Check, ClipboardList, Download, Search, Truck } from 'lucide-react';
 import { markPestecVisitReviewed } from '../lib/pestec-staff.functions';
+import { PestecCsvImportDialog } from './PestecCsvImport';
 import { formatDay } from '../lib/dates';
 import { PESTEC_ACK_BUSINESS_DAYS, PESTEC_RESPONSE_TARGET_DAYS } from '../lib/pestec-timing';
 import { BAIT_EATEN_ORDER, UNRATED } from '../lib/pestec-dashboard.types';
@@ -64,7 +65,10 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
           <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">Sewer baiting results</h1>
           <p className="mt-1 text-sm text-muted-foreground">Pestec reports from {formatDay(data.range.from)} to {formatDay(data.range.to)}, by the day Pestec responded.</p>
         </div>
-        <RangePicker value={range} onChange={onRangeChange} />
+        <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+          {data.isSupervisor && <PestecCsvImportDialog />}
+          <RangePicker value={range} onChange={onRangeChange} />
+        </div>
       </header>
 
       {!data.hasAnyData ? <FirstUse /> : (

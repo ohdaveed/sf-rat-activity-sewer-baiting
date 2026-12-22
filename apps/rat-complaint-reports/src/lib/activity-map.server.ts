@@ -5,6 +5,7 @@ import type {
   MapActivityAreaItem,
   MapBaitingRequestItem,
   MapComplaintItem,
+  MapPestecLocationItem,
   MapStaffMember,
 } from './activity-map.types';
 
@@ -47,7 +48,7 @@ const dayOf = (dateOnly: unknown, fallbackTimestamp: unknown): string => {
 };
 
 export async function loadActivityMapData(now = new Date()): Promise<ActivityMapPayload> {
-  const [complaintsRes, areasRes, requestsRes, staffRes] = await Promise.all([
+  const [complaintsRes, areasRes, requestsRes, pestecRes, staffRes] = await Promise.all([
     zite.sql({
       query: `
         SELECT c.id::text AS id,
@@ -119,6 +120,49 @@ export async function loadActivityMapData(now = new Date()): Promise<ActivityMap
         LEFT JOIN "Complaints" c ON c.id = cl."complaintsId" AND NOT COALESCE(c."archived", false)
         GROUP BY r.id
         ORDER BY r."dateActivityObserved" DESC NULLS LAST, r.created_at DESC
+        LIMIT ${LAYER_LIMIT}
+      `,
+    }),
+    zite.sql({
+      query: `
+        SELECT loc.id::text AS id,
+          v.id::text AS "visitId",
+          r.id::text AS "requestId",
+          r."requestNumber" AS "requestNumber",
+          COALESCE(NULLIF(loc.location, ''), r."locationOfSewer") AS location,
+          r."crossStreet" AS "crossStreet",
+          COALESCE(NULLIF(r."zipCode", ''), MIN(c."zipCode")) AS "zipCode",
+          COALESCE(loc.latitude, r.latitude) AS latitude,
+          COALESCE(loc.longitude, r.longitude) AS longitude,
+          loc."structureType" AS "structureType",
+          loc."structureId" AS "structureId",
+          loc.treated AS treated,
+          loc."baitProduct" AS "baitProduct",
+          loc."baitEaten" AS "baitEaten",
+          COALESCE(loc.obstructed, false) AS obstructed,
+          loc."obstructionTypes" AS "obstructionTypes",
+          loc."missingHardware" AS "missingHardware",
+          COALESCE(loc."hardwareReplaced", false) AS "hardwareReplaced",
+          loc."standingWater" AS "standingWater",
+          loc."mosquitoesSeen" AS "mosquitoesSeen",
+          loc."mosquitoLevel" AS "mosquitoLevel",
+          v."visitType" AS "visitType",
+          v."pestecTechnician" AS "pestecTechnician",
+          r."requestedBy" AS "requestedBy",
+          to_char(v."dateResponded", 'YYYY-MM-DD') AS "dateResponded",
+          loc.created_at AS "createdAt",
+          MIN(c.id::text) AS "complaintRecordId",
+          COALESCE(MIN(c."complaintId"), r."complaintIdEntered") AS "complaintId"
+        FROM "PestecTreatmentLocations" loc
+        LEFT JOIN "PestecTreatmentLocationsPestecTreatmentVisits" lv ON lv."pestecTreatmentLocationsId" = loc.id
+        LEFT JOIN "PestecTreatmentVisits" v ON v.id = lv."pestecTreatmentVisitsId"
+        LEFT JOIN "PestecTreatmentLocationsSewerBaitingRequests" lr ON lr."pestecTreatmentLocationsId" = loc.id
+        LEFT JOIN "PestecTreatmentVisitsSewerBaitingRequests" vr ON vr."pestecTreatmentVisitsId" = v.id
+        LEFT JOIN "SewerBaitingRequests" r ON r.id = COALESCE(lr."sewerBaitingRequestsId", vr."sewerBaitingRequestsId")
+        LEFT JOIN "ComplaintsSewerBaitingRequests" cl ON cl."sewerBaitingRequestsId" = r.id
+        LEFT JOIN "Complaints" c ON c.id = cl."complaintsId" AND NOT COALESCE(c."archived", false)
+        GROUP BY loc.id, v.id, r.id
+        ORDER BY v."dateResponded" DESC NULLS LAST, loc.created_at DESC
         LIMIT ${LAYER_LIMIT}
       `,
     }),
@@ -198,16 +242,53 @@ export async function loadActivityMapData(now = new Date()): Promise<ActivityMap
     };
   });
 
+  const pestec: MapPestecLocationItem[] = pestecRes.rows.map(raw => {
+    const technicianId = firstId(raw.requestedBy);
+    return {
+      id: text(raw.id),
+      kind: 'pestec',
+      visitId: text(raw.visitId),
+      requestId: text(raw.requestId),
+      requestNumber: text(raw.requestNumber),
+      complaintRecordId: text(raw.complaintRecordId),
+      complaintId: text(raw.complaintId),
+      location: text(raw.location),
+      crossStreet: text(raw.crossStreet),
+      zipCode: text(raw.zipCode),
+      latitude: maybeNum(raw.latitude),
+      longitude: maybeNum(raw.longitude),
+      structureType: text(raw.structureType),
+      structureId: text(raw.structureId),
+      treated: text(raw.treated),
+      baitProduct: text(raw.baitProduct),
+      baitEaten: text(raw.baitEaten),
+      obstructed: Boolean(raw.obstructed),
+      obstructionTypes: stringList(raw.obstructionTypes),
+      missingHardware: stringList(raw.missingHardware).filter(item => item !== 'None'),
+      hardwareReplaced: Boolean(raw.hardwareReplaced),
+      standingWater: text(raw.standingWater),
+      mosquitoesSeen: text(raw.mosquitoesSeen),
+      mosquitoLevel: text(raw.mosquitoLevel),
+      visitType: text(raw.visitType),
+      pestecTechnician: text(raw.pestecTechnician),
+      technicianId,
+      technicianName: staffById.get(technicianId) ?? '',
+      dateDay: dayOf(raw.dateResponded, raw.createdAt),
+    };
+  });
+
   return {
     today: sfDayOf(now),
     complaints,
     areas,
     requests,
+    pestec,
     staff,
     truncated: {
       complaints: complaintsRes.truncated,
       areas: areasRes.truncated,
       requests: requestsRes.truncated,
+      pestec: pestecRes.truncated,
     },
   };
 }
