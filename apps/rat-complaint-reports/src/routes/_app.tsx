@@ -81,7 +81,7 @@ function AppLayout() {
               <img src={sfSeal} alt="City and County of San Francisco seal" width={40} height={40} className="h-9 w-9 shrink-0 sm:h-10 sm:w-10" />
               <span className="min-w-0"><span className="block truncate text-sm font-bold tracking-tight sm:text-base">Rat Complaint Reports</span><span className="block truncate text-xs text-brand-foreground/80">Healthy Housing · Field Operations</span></span>
             </Link>
-            <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <div className="flex shrink-0 items-center gap-2 sm:min-w-0 sm:shrink sm:gap-3">
               <PendingSyncHeaderButton />
               <Link to="/settings" aria-label="Settings" aria-current={section === 'settings' ? 'page' : undefined} className="grid h-11 w-11 place-items-center rounded-md hover:bg-brand-foreground/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-foreground sm:hidden">
                 <Settings2 className="h-5 w-5" aria-hidden="true" />
@@ -91,7 +91,7 @@ function AppLayout() {
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-accent-foreground"><FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />Test mode</span>
                 </Link>
               )}
-              <nav className="hidden items-center gap-1 rounded-xl bg-brand-foreground/10 p-1 sm:flex" aria-label="Primary">
+              <nav className="hidden flex-wrap items-center gap-1 rounded-xl bg-brand-foreground/10 p-1 sm:flex" aria-label="Primary">
                 {DESKTOP_NAV_ITEMS.filter(item => item.section !== 'review' || access.data?.isSupervisor).map(item => <TopNavLink key={item.to} to={item.to} active={section === item.section} icon={item.icon}>{item.label}</TopNavLink>)}
               </nav>
             </div>

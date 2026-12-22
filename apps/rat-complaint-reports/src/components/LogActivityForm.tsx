@@ -342,7 +342,7 @@ function PinCard({ pin, number, open, problem, waitingPhotos, onToggle, onChange
             <SignLevelList options={DRAFT_SIGNS} signs={pin.signs} levels={pin.signLevels} onChange={(signs, signLevels) => onChange({ signs, signLevels })} showMissing={Boolean(problem)} />
           </Field>
           <Field label="Photos (optional)" htmlFor={id('photos')}>
-            <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border bg-background px-4 text-sm font-medium focus-within:ring-2 focus-within:ring-ring hover:bg-muted">
+            <label className="flex min-h-11 w-fit cursor-pointer items-center gap-2 rounded-md border bg-background px-4 text-sm font-medium focus-within:ring-2 focus-within:ring-ring hover:bg-muted">
               <Paperclip className="h-4 w-4" aria-hidden="true" />Add photos
               <input id={id('photos')} type="file" accept="image/*" multiple className="sr-only" onChange={event => { onPhotos(event.target.files); event.target.value = ''; }} />
             </label>

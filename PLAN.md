@@ -27,13 +27,15 @@ PR without asking.
 
 ## Tasks
 
-- [ ] Database fields on Activity Areas, and the synced types
-- [ ] Pure logic with tests: combine by location, sent state, merged details, map date rule
-- [ ] Server: save a group, supervisor review data, create and send requests, supervisor-only send
-- [ ] Log screen: pin or "Use my location", list of pins, offline queue
-- [ ] Review screen: groups by date and time, split by location, send
-- [ ] Map: unsent activity always shown, sent activity faded, 500 ft circle, "Request baiting here"
-- [ ] Pestec email and Pestec form list each spot
-- [ ] Labels, navigation, settings text, docs, changelog
-- [ ] Typecheck, tests, browser check at phone and desktop width
+- [x] Database fields on Activity Areas, and the synced types
+- [x] Pure logic with tests: combine by location, sent state, merged details, map date rule
+- [x] Server: save a group, supervisor review data, create and send requests, supervisor-only send
+- [x] Log screen: pin or "Use my location", list of pins, offline queue
+- [x] Review screen: groups by date and time, split by location, send
+- [x] Map: unsent activity always shown, sent activity faded, 500 ft circle, "Add to queue"
+- [x] Pestec email and Pestec form list each spot
+- [x] Labels, navigation, settings text, docs, changelog
+- [x] Typecheck, tests, browser check at phone and desktop width
 - [ ] Pull request, and an unpublished copy in Zite
+
+Added 2026-12-22 at the user's request: the Pestec page (`/pestec`) is named "Sewer Baiting Queue", and the supervisor button is "Add to queue", which opens the request page. Pestec is emailed only from "Send to Pestec" there.

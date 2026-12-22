@@ -1,6 +1,13 @@
 # Changelog
 
 ## 2026-12-22
+- Rat Complaint Reports
+  - "Log activity" replaces Record inspection, Add area and New baiting request. Drop a pin or use your location; everything else is optional. Pins from one session go to the supervisor together, and it works with no signal.
+  - Only supervisors create and send baiting requests, from the new Review page, a map pin or a complaint ("Add to queue"). Activity within 500 feet goes on one request.
+  - The map keeps activity that still needs a request, however old, and fades activity already sent. Tapping a pin shows the 500-foot circle.
+  - The Pestec page is now "Sewer Baiting Queue". The "Inspected" status is shown as "Activity logged".
+  - The duplicate request warning now covers 500 feet instead of 150.
+- Pestec Treatment Report: the request header lists each logged pin with its address, date and signs.
 - Rat Complaint Reports: on inspections, activity areas and sewer baiting requests, tapping a sign adds it to a list and asks for its level (Low, Moderate or High). The overall activity level is now the highest one in the list. Levels show on the complaint page, request details, printed case file and Pestec email.
 - Pestec Treatment Report: the request header shows each sign with its level.
 

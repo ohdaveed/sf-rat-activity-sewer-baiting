@@ -18,8 +18,8 @@ An internal complaint and sewer baiting app for San Francisco Environmental Heal
 - Visibility: Every signed-in technician can view every non-archived complaint, activity area, note, and sewer baiting request.
 - Complaint edits: Technicians edit core fields, status, and assignment only on complaints assigned to them; Supervisors edit and reassign all complaints.
 - Complaint notes (cross-tech coverage): Any signed-in technician can add a dated note to any open complaint for field coverage/backup. Each note is stamped with Author and Note Date, and only the note's author (or a Supervisor) can edit it.
-- Activity areas: Assigned technicians and supervisors can add, edit, and delete activity areas on a complaint.
-- Baiting requests: Technicians can edit or delete only baiting requests they filed; Supervisors can edit or delete any request.
+- Rodent activity: Any technician can log activity, with or without a complaint. The assigned technician and supervisors can edit it until it is on a baiting request; after that, log new activity.
+- Baiting requests: Only Supervisors create, send and resend baiting requests, always from logged activity. Supervisors can edit or delete any request; other staff only ones they filed earlier.
 - Archiving / Soft-delete (Supervisors only): Remove the rule allowing any technician to delete any complaint. Only Supervisors can archive (soft-delete) a complaint with a confirmation dialog. Archived complaints are hidden from default lists and the map, while supervisors can view or restore them if needed. Archiving a complaint hides its notes and activity areas; linked baiting requests remain intact.
 - Supervisors & Settings: Supervisors are listed by email in the Supervisors table (first supervisor added in Database by a workspace editor; email matching is case-insensitive). Only supervisors can edit Pestec Recipients, Always Copied, and Supervisors lists. Prevent removing the last remaining supervisor in Settings. Every technician can edit their own Work Phone under Settings -> My profile.
 
@@ -28,7 +28,9 @@ An internal complaint and sewer baiting app for San Francisco Environmental Heal
 ====================================================================
 Desktop left sidebar:
 - + New complaint
-- + Baiting request (1-tap direct entry for standalone field requests)
+- Log activity (1-tap pin drop, with or without a complaint)
+- Review (Supervisors: activity waiting for a baiting request)
+- Sewer Baiting Queue (`/pestec`: requests with Pestec, and results)
 - Import from PDF / scan
 - Complaints
 - Baiting requests
@@ -109,7 +111,9 @@ Plus a visible Pending Sync queue indicator/drawer when offline items are waitin
 - Complaint notes log: Add a dated note input + chronological log (newest first) stamped with date, author, and Note Type badge (visually distinguishing Field Notes from auto-logged System/Pestec notes).
 
 4.6 Activity Area (Rodent Activity Spot)
-- Technicians can add any number of activity areas to a complaint (at the complaint address, another street address, or an intersection).
+- Logging is one step: drop a pin or choose "Use my location". Signs, levels, pests, photos and details are optional. Pins sent together share a group key and time, and go to a supervisor for review. Logging never emails Pestec. Inspections are kept in a separate database.
+- Supervisor review: groups are listed by date and time. "Add to queue" opens the request page, where activity within 500 ft is combined into one request and activity farther apart becomes separate requests. Unsent activity within 500 ft from other groups is added and can be unticked. The supervisor can move the sewer pin, edit details and choose up to 3 photos before sending.
+- "No activity found" can be recorded on a complaint. It never appears in review or on a request.
 - Fields:
   - Location mode: Complaint address / Street address / Intersection (required).
   - Location type (required).
@@ -132,7 +136,7 @@ Plus a visible Pending Sync queue indicator/drawer when offline items are waitin
   6. Harborage Sites Observed (optional; helper text: "e.g. clutter, overgrown vegetation, planter boxes, tree wells with burrows.").
   7. Additional Information (optional; helper text: "Shared with Pestec. Don't include complainant names or contact details.").
   8. Upload Photos or Maps (optional; up to 3 files—photos, PDFs, Word docs, or videos, 10 MB each). Reminder: "Avoid photos showing complainant names, unit numbers, or private info."
-- Duplicate baiting warning: When location/GPS or Complaint ID is entered, show a non-blocking alert if another baiting request was already sent within ~150 ft or for the same Complaint ID/intersection in the last 30 days (showing date and requester).
+- Duplicate baiting warning: When location/GPS or Complaint ID is entered, show a non-blocking alert if another baiting request was already sent within 500 ft or for the same Complaint ID/intersection in the last 30 days (showing date and requester).
 - Empty recipient guard: Warn/block submission if no Pestec recipients are configured in Settings.
 - First-time work phone prompt: If the signed-in technician has no Work Phone saved in Settings -> My profile, prompt once to enter and save it before sending.
 - Offline support: Works with no signal. Technicians can fill the form using phone GPS or typed location and attach photos; saved locally on the phone with a unique Submission Key and sent automatically when online (never sent twice). Waiting requests appear in a Pending Sync queue drawer (showing queued notes, activity areas, and baiting requests with status and manual retry). Emails send to Pestec only once the request reaches the server.
@@ -177,7 +181,7 @@ Plus a visible Pending Sync queue indicator/drawer when offline items are waitin
 - Form (phone-first): read-only header (Request Number, sewer location, map link, date observed, activity observed); visit fields (Visit type: Initial baiting, Pulse baiting, Inspection only, Other; Date baited (one date, stored as Date Responded: the day the sewer was baited, and DPH's response date); Pestec technician name; notes; photos); one card per manhole or catch basin (structure type, location, optional structure ID and GPS, baited or not, bait product, bait placed and consumed with unit, bait eaten band, signs of activity, obstruction and type, missing wire/PVC and whether replaced, mosquito check: standing water, mosquitoes seen, level, photos, notes). Up to 10 photos per visit. Draft kept on the phone until sent. Confirmation screen; expired-link screen. The header shows the 14-day due date until the first report. Opening the form from either email button records Email First Opened At (first time only, recorded by the page after it loads so mail-scanner previews do not count); the Confirm receipt button also records Acknowledged At and shows "Thanks, DPH knows you have [Request Number]". A submitted report also sets both if they are empty.
 - On submit: saves a Pestec Treatment Visit and its Pestec Treatment Locations (retry-safe via Submission Key), updates the request's Pestec Status and response dates, adds a "Pestec" note to the linked complaint, emails a summary to the Pestec replies address (requesting technician Cc'd), and, when larvae or adults are reported, emails a mosquito alert (location, level, map link, photos; never complaint details) to the Mosquito alerts list.
 - Internal app: each baiting request card shows its Request Number, Pestec Status, Pestec's visits newest first with one row per location, an Unreviewed/Reviewed badge with a Mark reviewed button, a Mosquitoes badge, Revoke link, and four dates: Sent, Opened, Acknowledged, Baited. Requests not acknowledged within 2 business days, and requests with no report 14 days after sending, are flagged.
-- Later phases: Pestec dashboard (response times against the 14-day target, bait eaten, sewer problems, mosquito reports), supervisor review list, map layers, CSV import of Pestec data, editing a sent visit through the link, Pestec sign-in by emailed code.
+- Later phases: Sewer Baiting Queue (response times against the 14-day target, bait eaten, sewer problems, mosquito reports), supervisor review list, map layers, CSV import of Pestec data, editing a sent visit through the link, Pestec sign-in by emailed code.
 
 ====================================================================
 5. DATABASE SCHEMA
@@ -230,7 +234,7 @@ Table 2: Complaint Notes (7 fields)
 - Submission Key (Text)
 - Created At (Created time)
 
-Table 3: Activity Areas (15 fields)
+Table 3: Activity Areas (24 fields)
 - Location (Text)
 - Cross Street (Text)
 - Complaint (Link to Complaints)
@@ -241,6 +245,15 @@ Table 3: Activity Areas (15 fields)
 - Details (Long text)
 - Signs Observed (Multiple select)
 - Sign Levels (Long text; JSON such as {"Droppings":"High"}, empty on older records)
+- Group Key (Single line text; shared by pins sent together)
+- Logged At (Date and time)
+- Pests Observed (Multiple select)
+- Other Activity (Long text; catch basin flags)
+- Food and Garbage Sources (Long text)
+- Harborage Sites Observed (Long text)
+- Tree Wells With Activity (Number)
+- Catch Basins With Activity (Number)
+- No Activity Observed (Checkbox)
 - Activity Level (Single select: Low, Moderate, High)
 - Photos (Attachments)
 - Added By (User)
@@ -316,5 +329,5 @@ Table 10: Pestec Options
 - Tracking NOVs, compliance deadlines, or generating NOV letters
 - A Pestec sign-in portal (Pestec reports treatment results through the no-login signed-link form in 4.11 instead)
 - A public reporting form
-- Editing or creating Complaints while offline (offline mode covers viewing cached complaints, adding notes, adding/editing activity areas, and filing sewer baiting requests)
+- Editing or creating Complaints while offline (offline mode covers viewing cached complaints, adding notes, and logging rodent activity)
 - Re-inspection reminders
