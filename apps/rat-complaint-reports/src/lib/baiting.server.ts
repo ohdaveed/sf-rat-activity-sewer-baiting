@@ -1,11 +1,12 @@
 import { ZiteError } from 'zitejs/start';
 import { zite } from 'zitejs/db';
 import { isSupervisor } from './access.server';
+import { APP_ID } from './app-id';
 import { parseSignLevels, type SignLevelMap } from './sign-levels';
 import { signLevelFields } from './sign-levels.server';
 import { isEmailTestMode, sendOutgoingEmail } from './outgoing-email.server';
 import { loadPestecResponses } from './pestec-staff.server';
-import { ensureRequestNumber, sendInspectionToPestecRecord } from './reports.server';
+import { ensureRequestNumber, loadRequestAreas, toPestecSpot } from './reports.server';
 import { sfDayOf, addDays } from './pestec-timing';
 import { statusAfterPestecSend } from './complaint-status.server';
 import {
@@ -29,7 +30,6 @@ import type {
   BaitingSign,
 } from './baiting.types';
 
-const APP_ID = '4zm1c9duzo';
 const LIST_LIMIT = 2000;
 const MOSQUITO_ALERT_FALLBACK = 'david.arrizon@sfdph.org';
 
@@ -279,7 +279,7 @@ export async function linkOrphanedBaitingRequests(complaintId: string, complaint
   return rows.length;
 }
 
-async function sendTechnicianMosquitoAlert(args: {
+export async function sendTechnicianMosquitoAlert(args: {
   requestId: string;
   requestNumber: string;
   location: string;
@@ -322,8 +322,8 @@ async function sendTechnicianMosquitoAlert(args: {
 
     const result = await sendOutgoingEmail({
       to: recipients,
-      subject: `Mosquito larvae alert (${args.requestNumber}): ${args.location}`,
-      html: `<h1 style="margin:0 0 10px;font-size:20px;">Mosquito larvae reported in catch basin</h1><p style="margin:0 0 16px;">An HHVC technician flagged mosquito larvae while filing a sewer baiting request.</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${htmlRows}</table><p style="margin:16px 0 0;font-size:13px;">Field location only. Complainant details are never included.</p>`,
+      subject: `Mosquito larvae alert${args.requestNumber ? ` (${args.requestNumber})` : ''}: ${args.location}`,
+      html: `<h1 style="margin:0 0 10px;font-size:20px;">Mosquito larvae reported in catch basin</h1><p style="margin:0 0 16px;">An HHVC technician flagged mosquito larvae while logging rodent activity.</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${htmlRows}</table><p style="margin:16px 0 0;font-size:13px;">Field location only. Complainant details are never included.</p>`,
       attachments: args.photos.map(file => ({ filename: file.filename, url: file.url })),
       idempotencyKey: isEmailTestMode()
         ? `tech-mosquito-test-${args.requestId}-${Date.now()}`
@@ -336,8 +336,8 @@ async function sendTechnicianMosquitoAlert(args: {
   }
 }
 
-export type StandaloneBaitingInput = {
-  submissionKey: string;
+export type UpdateBaitingInput = {
+  id: string;
   locationOfSewer: string;
   crossStreet?: string;
   zipCode?: string;
@@ -353,93 +353,12 @@ export type StandaloneBaitingInput = {
   mosquitoLarvaeInCatchBasin: boolean;
   treeWellsWithActivity?: number | null;
   catchBasinsWithActivity?: number | null;
-  activityLevel: BaitingLevel;
+  activityLevel?: BaitingLevel | null;
   foodAndGarbageSources?: string;
   harborageSitesObserved?: string;
   additionalInformation?: string;
   photosOrMaps?: Array<{ url: string; filename: string }>;
-  saveWithoutSending?: boolean;
 };
-
-export async function createStandaloneBaitingRequest(input: StandaloneBaitingInput, user: AuthUser) {
-  const levelFields = signLevelFields({ signs: input.observedRodentActivity, signLevels: input.signLevels, activityLevel: input.activityLevel });
-  const matchedComplaint = await findMatchingComplaint(input.complaintIdEntered ?? '');
-  const otherActivity = encodeCatchBasinNotes({
-    cockroachesInCatchBasin: input.cockroachesInCatchBasin,
-    mosquitoLarvaeInCatchBasin: input.mosquitoLarvaeInCatchBasin,
-    otherActivityNote: input.otherActivityNote ?? '',
-  });
-  const pestsObserved = normalizePestsWithCatchBasin(input.pestsObserved, {
-    cockroachesInCatchBasin: input.cockroachesInCatchBasin,
-    mosquitoLarvaeInCatchBasin: input.mosquitoLarvaeInCatchBasin,
-  });
-  const photos = input.photosOrMaps ?? [];
-
-  const createdRes = await zite.sewerBaitingRequests.bulkCreate({
-    records: [
-      {
-        locationOfSewer: input.locationOfSewer.trim(),
-        crossStreet: input.crossStreet?.trim() || null,
-        zipCode: input.zipCode?.trim() || null,
-        latitude: input.latitude ?? null,
-        longitude: input.longitude ?? null,
-        dateActivityObserved: input.dateActivityObserved,
-        complaint: matchedComplaint ? [matchedComplaint.id] : null,
-        complaintIdEntered: input.complaintIdEntered?.trim() || null,
-        observedRodentActivity: input.observedRodentActivity,
-        pestsObserved,
-        otherActivity: otherActivity || null,
-        treeWellsWithActivity: input.treeWellsWithActivity ?? null,
-        catchBasinsWithActivity: input.catchBasinsWithActivity ?? null,
-        ...levelFields,
-        foodAndGarbageSources: input.foodAndGarbageSources?.trim() || null,
-        harborageSitesObserved: input.harborageSitesObserved?.trim() || null,
-        additionalInformation: input.additionalInformation?.trim() || null,
-        photosOrMaps: photos,
-        requestedBy: [user.id],
-        status: 'Not sent',
-        needsResend: false,
-        resendCount: 0,
-        lastEditedAt: new Date().toISOString(),
-        submissionKey: input.submissionKey,
-      },
-    ],
-    matchOn: ['submissionKey'],
-  });
-  const record = createdRes.records[0];
-  if (!record) throw new ZiteError('CONFLICT', 'Could not save the baiting request.');
-
-  const requestNumber = await ensureRequestNumber(record);
-  const delivery = input.saveWithoutSending
-    ? { sent: false as const, reason: 'saved_only' as const }
-    : await sendInspectionToPestecRecord(record.id);
-
-  let mosquitoAlertSent = false;
-  if (input.mosquitoLarvaeInCatchBasin) {
-    mosquitoAlertSent = await sendTechnicianMosquitoAlert({
-      requestId: record.id,
-      requestNumber,
-      location: input.locationOfSewer.trim(),
-      crossStreet: input.crossStreet?.trim() || '',
-      zipCode: input.zipCode?.trim() || '',
-      latitude: input.latitude ?? null,
-      longitude: input.longitude ?? null,
-      dateObserved: input.dateActivityObserved,
-      requesterName: user.name?.trim() || '',
-      requesterEmail: user.email,
-      photos,
-    });
-  }
-
-  return {
-    id: record.id,
-    requestNumber,
-    linkedComplaintId: matchedComplaint?.id ?? '',
-    sent: delivery.sent,
-    deliveryReason: delivery.reason,
-    mosquitoAlertSent,
-  };
-}
 
 export async function loadBaitingRequestDetail(id: string, user: AuthUser): Promise<BaitingRequestDetail> {
   const [record, supervisor, directory, pestecVisits] = await Promise.all([
@@ -466,6 +385,7 @@ export async function loadBaitingRequestDetail(id: string, user: AuthUser): Prom
     }
   }
 
+  const areas = await loadRequestAreas(record);
   const requestedById = firstId(record.requestedBy);
   const catchBasin = parseCatchBasinNotes(record.otherActivity);
 
@@ -519,12 +439,10 @@ export async function loadBaitingRequestDetail(id: string, user: AuthUser): Prom
     createdAt: record.createdAt ?? '',
     pestecVisits,
     canManage: supervisor || requestedById === user.id,
+    canSend: supervisor,
+    activity: areas.map(area => ({ ...toPestecSpot(area), id: area.id, technicianName: directory.byId.get(firstId(area.addedBy)) ?? 'Staff member' })),
   };
 }
-
-export type UpdateBaitingInput = Omit<StandaloneBaitingInput, 'submissionKey' | 'saveWithoutSending'> & {
-  id: string;
-};
 
 export async function updateBaitingRequestRecord(input: UpdateBaitingInput, user: AuthUser) {
   const [existing, supervisor] = await Promise.all([
@@ -538,7 +456,11 @@ export async function updateBaitingRequestRecord(input: UpdateBaitingInput, user
   }
 
   const levelFields = signLevelFields({ signs: input.observedRodentActivity, signLevels: input.signLevels, activityLevel: input.activityLevel });
-  const matchedComplaint = await findMatchingComplaint(input.complaintIdEntered ?? '');
+  // A request can cover activity from several complaints, so its links change only when someone edits the ID.
+  const linkedComplaints = await Promise.all([existing.complaint ?? []].flat().map(id => zite.complaints.findOne({ id, fields: ['complaintId'] })));
+  const knownIds = [existing.complaintIdEntered, ...linkedComplaints.map(item => item?.complaintId)].map(value => value?.trim() ?? '');
+  const complaintIdChanged = !knownIds.includes(input.complaintIdEntered?.trim() ?? '');
+  const matchedComplaint = complaintIdChanged ? await findMatchingComplaint(input.complaintIdEntered ?? '') : null;
   const otherActivity = encodeCatchBasinNotes({
     cockroachesInCatchBasin: input.cockroachesInCatchBasin,
     mosquitoLarvaeInCatchBasin: input.mosquitoLarvaeInCatchBasin,
@@ -560,7 +482,7 @@ export async function updateBaitingRequestRecord(input: UpdateBaitingInput, user
       latitude: input.latitude ?? null,
       longitude: input.longitude ?? null,
       dateActivityObserved: input.dateActivityObserved,
-      complaint: matchedComplaint ? [matchedComplaint.id] : null,
+      ...(complaintIdChanged ? { complaint: matchedComplaint ? [matchedComplaint.id] : null } : {}),
       complaintIdEntered: input.complaintIdEntered?.trim() || null,
       observedRodentActivity: input.observedRodentActivity,
       pestsObserved,

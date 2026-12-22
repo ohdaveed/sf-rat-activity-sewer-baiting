@@ -3,6 +3,7 @@ import { DEFAULT_MAP_LAYERS } from './activity-map.types';
 import type {
   ActivityMapPayload,
   FilteredMapResult,
+  MapActivityAreaItem,
   MapFilterState,
   MapLayer,
   MapRange,
@@ -35,6 +36,9 @@ export function cutoffDayForRange(today: string, range: MapRange): string | null
 
 const matchesDate = (day: string, cutoff: string | null) => !cutoff || (Boolean(day) && day >= cutoff);
 
+/** Activity waiting for a baiting request stays on the map however old it is. */
+export const awaitsRequest = (area: Pick<MapActivityAreaItem, 'state' | 'noActivityObserved'>) => area.state !== 'sent' && !area.noActivityObserved;
+
 const matchesSignAndLevel = (signsObserved: string[], activityLevel: string, sign: string, level: string) =>
   (!sign || signsObserved.includes(sign)) && (!level || activityLevel === level);
 
@@ -46,7 +50,7 @@ export function filterMapData(payload: ActivityMapPayload, filters: MapFilterSta
 
   const areas = payload.areas.filter(
     area =>
-      matchesDate(area.dateDay, cutoff)
+      (awaitsRequest(area) || matchesDate(area.dateDay, cutoff))
       && (!filters.tech || area.technicianId === filters.tech)
       && matchesSignAndLevel(area.signsObserved, area.activityLevel, filters.sign, filters.level),
   );
@@ -66,7 +70,7 @@ export function filterMapData(payload: ActivityMapPayload, filters: MapFilterSta
     matchingComplaintIds = new Set<string>();
     matchingRequestIds = new Set<string>();
     for (const area of payload.areas) {
-      if (area.complaintRecordId && matchesDate(area.dateDay, cutoff) && matchesSignAndLevel(area.signsObserved, area.activityLevel, filters.sign, filters.level)) {
+      if (area.complaintRecordId && (awaitsRequest(area) || matchesDate(area.dateDay, cutoff)) && matchesSignAndLevel(area.signsObserved, area.activityLevel, filters.sign, filters.level)) {
         matchingComplaintIds.add(area.complaintRecordId);
       }
     }

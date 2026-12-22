@@ -17,8 +17,8 @@ PR without asking.
 - **Combining.** Ticked activity within 500 ft goes into one request; farther apart becomes separate requests.
   Unsent activity from other groups within 500 ft is added too, and the supervisor can untick it.
 - **Supervisors only** (checked on the server): review, create, send and resend.
-- **Activity in a sent request can't be edited.** Log new activity instead. For unsent requests, signs and
-  levels are the supervisor's saved values.
+- **Activity on a baiting request can't be edited**, sent or not, so the request and its activity always match.
+  The supervisor edits the request; the technician logs new activity.
 - **Pestec sees** address, date and signs with levels for each spot. Never complainant details, and never the
   technician's free-text notes unless the supervisor types them into the request.
 - **Status.** The stored value stays "Inspected" because the published app still uses it. The label is

@@ -16,6 +16,7 @@ export type PublicRequest = {
   requestNumber: string; location: string; crossStreet: string; zipCode: string;
   latitude: number | null; longitude: number | null; dateObserved: string;
   activityObserved: string[]; activityLevel: string; sentOn: string; dueBy: string; acknowledged: boolean;
+  spots: Array<{ address: string; date: string; signs: string }>;
 };
 type PriorVisit = { visitType: string; dateResponded: string; locations: number };
 
@@ -254,6 +255,19 @@ function RequestHeader({ request, visits, allVisits, onEditVisit }: { request: P
         <div><dt className="flex items-center gap-1 text-xs text-muted-foreground"><CalendarDays className="h-3.5 w-3.5" />Observed</dt><dd className="mt-0.5 font-medium">{request.dateObserved || '—'}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Sent to Pestec</dt><dd className="mt-0.5 font-medium">{request.sentOn || '—'}</dd></div>
       </dl>
+      {request.spots.length > 1 && (
+        <div className="mt-4 text-sm">
+          <h2 className="text-xs text-muted-foreground">Activity at this location ({request.spots.length})</h2>
+          <ul className="mt-1 divide-y rounded-lg border">
+            {request.spots.map((spot, index) => (
+              <li key={index} className="px-3 py-2">
+                <p className="break-words font-medium">{spot.address}</p>
+                <p className="text-xs text-muted-foreground">{[spot.date, spot.signs].filter(Boolean).join(' · ')}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {request.dueBy && visits.length === 0 && (
         <p className="mt-4 flex items-start gap-2 rounded-lg bg-muted/60 px-3 py-2.5 text-sm"><CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span>DPH asks for treatment within {RESPONSE_TARGET_DAYS} days: <strong className="font-semibold">by {request.dueBy}</strong>.</span></p>
       )}

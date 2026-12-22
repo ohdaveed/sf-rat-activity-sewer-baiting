@@ -73,6 +73,16 @@ export function toPublicRequest(request: SewerBaitingRequestsRecordType) {
   };
 }
 
+/** Address, date and signs for each logged pin on the request. Staff notes, photos and complaints stay out. */
+export async function listRequestSpots(request: SewerBaitingRequestsRecordType) {
+  const areas = await Promise.all([request.activityArea ?? []].flat().map(id => zite.activityAreas.findOne({ id })));
+  return areas.flatMap(area => (area ? [{
+    address: [area.location, area.crossStreet ? `near ${area.crossStreet}` : '', area.zipCode].filter(Boolean).join(', '),
+    date: area.dateObserved ? String(area.dateObserved).slice(0, 10) : '',
+    signs: [...(area.pestsObserved ?? []), ...signLabels(area.signsObserved ?? [], area.signLevels)].join(', ') || 'Rodent activity',
+  }] : []));
+}
+
 export async function listBaitProducts() {
   const { records } = await zite.pestecOptions.findAll({
     filters: { list: 'Bait product', active: true },

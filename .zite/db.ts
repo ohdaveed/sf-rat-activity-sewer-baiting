@@ -248,6 +248,15 @@ export type ActivityAreasRecordType = {
   /** "Date Observed". Date-only field (YYYY-MM-DD string), null when unset, display as "us" format (e.g. 1/15/2024) */
   dateObserved?: string;
   signLevels?: string;
+  groupKey?: string;
+  loggedAt?: string;
+  pestsObserved?: ("Rats" | "Mice" | "Cockroaches" | "Other pest" | string)[];
+  otherActivity?: string;
+  foodAndGarbageSources?: string;
+  harborageSitesObserved?: string;
+  treeWellsWithActivity?: number;
+  catchBasinsWithActivity?: number;
+  noActivityObserved?: boolean;
 };
 
 /** What you may write when creating or updating a record in the "Activity Areas" table. */
@@ -268,6 +277,15 @@ export type ActivityAreasRecordInput = {
   sewerBaitingRequests: string | string[] | null;
   dateObserved: string | Date | null;
   signLevels: string | null;
+  groupKey: string | null;
+  loggedAt: string | Date | null;
+  pestsObserved: "Rats" | "Mice" | "Cockroaches" | "Other pest" | string | ("Rats" | "Mice" | "Cockroaches" | "Other pest" | string)[] | null;
+  otherActivity: string | null;
+  foodAndGarbageSources: string | null;
+  harborageSitesObserved: string | null;
+  treeWellsWithActivity: string | number | null;
+  catchBasinsWithActivity: string | number | null;
+  noActivityObserved: boolean | null;
 };
 
 /** A record in the "Sewer Baiting Requests" table, as it is read back. */

@@ -60,7 +60,7 @@ import {
   type QueueSortField,
   type ResolvedQueueSort,
 } from '../../lib/queue-triage';
-import { complaintStatusClass } from '../../lib/status';
+import { complaintStatusClass, complaintStatusLabel } from '../../lib/status';
 import { formatDay } from '../../lib/dates';
 import { QueuePestecBadges, useDemoMode } from '../../components/queue-pestec';
 import type { ComplaintSummary, TeamMember } from '../../lib/reports.types';
@@ -862,7 +862,7 @@ function ReportsPage({
       </section>
       {deliveryOff && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/80 bg-accent/35 p-4 text-sm text-accent-foreground">
-          <p className="flex items-start gap-3"><Mail className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />Inspection reports aren't being emailed to Pestec yet. Add a Pestec address in Settings to turn delivery on.</p>
+          <p className="flex items-start gap-3"><Mail className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />Baiting requests can't be emailed to Pestec yet. Add a Pestec address in Settings to turn delivery on.</p>
           <Button variant="outline" size="sm" className="h-11 sm:h-9" onClick={onSettings}>Open Settings</Button>
         </div>
       )}
@@ -925,7 +925,7 @@ function EmptyState({ title, body, action }: { title: string; body: string; acti
 }
 
 function StatusBadge({ report }: { report: ComplaintSummary }) {
-  return <Badge className={`shrink-0 ${complaintStatusClass(report.status, report.archived)}`}>{report.archived ? 'Archived' : report.status}</Badge>;
+  return <Badge className={`shrink-0 ${complaintStatusClass(report.status, report.archived)}`}>{report.archived ? 'Archived' : complaintStatusLabel(report.status)}</Badge>;
 }
 
 function InspectorName({ report, names, userId }: { report: ComplaintSummary; names: Map<string, string>; userId: string }) {

@@ -20,3 +20,6 @@ export function requestStatusClass(status: string, activityObserved: boolean) {
   if (!activityObserved) return DONE;
   return status === 'Sent to Pestec' ? HANDED_OFF : NEEDS_ACTION;
 }
+
+/** The stored value stays "Inspected"; inspections live in another system, so people see "Activity logged". */
+export const complaintStatusLabel = (status: string) => (status === 'Inspected' ? 'Activity logged' : status);

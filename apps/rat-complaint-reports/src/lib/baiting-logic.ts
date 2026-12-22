@@ -11,7 +11,7 @@ import type {
 
 export const COCKROACH_CATCH_BASIN_TAG = 'Catch basin: cockroaches observed';
 export const MOSQUITO_LARVAE_CATCH_BASIN_TAG = 'Catch basin: mosquito larvae observed';
-export const DUPLICATE_RADIUS_FEET = 150;
+export const DUPLICATE_RADIUS_FEET = 500;
 export const DUPLICATE_WINDOW_DAYS = 30;
 export const BAITING_PAGE_SIZE = 25;
 
@@ -143,7 +143,7 @@ const isFiniteCoord = (lat: number | null | undefined, lng: number | null | unde
   && Number.isFinite(lng)
   && !(lat === 0 && lng === 0);
 
-/** Finds recent (last 30 SF days) baiting requests within ~150 ft or matching Complaint ID / intersection. */
+/** Finds recent (last 30 SF days) baiting requests within 500 ft or matching Complaint ID / intersection. */
 export function findDuplicateBaitingMatches(
   candidate: DuplicateCandidate,
   existing: readonly ExistingBaitingSummary[],

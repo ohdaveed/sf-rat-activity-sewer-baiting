@@ -161,7 +161,7 @@ export function BaitingRequestDetailView({
   const mapUrl = hasPin
     ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${detail.latitude},${detail.longitude}`)}`
     : '';
-  const showSendAction = detail.status !== 'Sent to Pestec' || detail.needsResend;
+  const showSendAction = detail.canSend && (detail.status !== 'Sent to Pestec' || detail.needsResend);
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-5 pb-12">
@@ -257,24 +257,40 @@ export function BaitingRequestDetailView({
             <div>
               <p className="font-semibold">Edited since last sent</p>
               <p className="mt-0.5 text-xs">
-                Pestec still has the earlier version. Resend to email updated details with an [UPDATED] subject line.
+                Pestec still has the earlier version. {detail.canSend ? 'Resend to email updated details with an [UPDATED] subject line.' : 'A supervisor can resend it.'}
               </p>
             </div>
           </div>
-          <Button
-            type="button"
-            className="h-11 shrink-0 cursor-pointer sm:h-9"
-            disabled={sendMutation.isPending}
-            onClick={() => sendMutation.mutate()}
-          >
-            <Send className="mr-2 h-4 w-4" aria-hidden="true" />
-            {sendMutation.isPending ? 'Sending...' : 'Resend updated request'}
-          </Button>
+          {detail.canSend && (
+            <Button
+              type="button"
+              className="h-11 shrink-0 cursor-pointer sm:h-9"
+              disabled={sendMutation.isPending}
+              onClick={() => sendMutation.mutate()}
+            >
+              <Send className="mr-2 h-4 w-4" aria-hidden="true" />
+              {sendMutation.isPending ? 'Sending...' : 'Resend updated request'}
+            </Button>
+          )}
         </div>
       )}
 
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
+          {detail.activity.length > 0 && (
+            <section className="rounded-lg border bg-card p-5 panel-shadow">
+              <h2 className="text-lg font-semibold">Activity on this request ({detail.activity.length})</h2>
+              <ul className="mt-2 divide-y">
+                {detail.activity.map(item => (
+                  <li key={item.id} className="py-3 text-sm">
+                    <p className="break-words font-medium">{item.address}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">{[formatDay(item.date), item.signs, item.technicianName].filter(Boolean).join(' · ')}</p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           <section className="space-y-4 rounded-lg border bg-card p-5 panel-shadow">
             <h2 className="text-lg font-semibold">Survey answers</h2>
 

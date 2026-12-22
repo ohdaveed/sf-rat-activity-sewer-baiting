@@ -26,7 +26,18 @@ export type OfflineNotePayload = {
 };
 
 export type OfflineActivityAreaPayload = {
-  complaintId: string;
+  /** Left out when the activity isn't about a complaint. */
+  complaintId?: string;
+  groupKey?: string;
+  loggedAt?: string;
+  noActivityObserved?: boolean;
+  pestsObserved?: PestOption[];
+  cockroachesInCatchBasin?: boolean;
+  mosquitoLarvaeInCatchBasin?: boolean;
+  foodAndGarbageSources?: string;
+  harborageSitesObserved?: string;
+  treeWellsWithActivity?: number | null;
+  catchBasinsWithActivity?: number | null;
   location: string;
   crossStreet?: string;
   zipCode?: string;
@@ -209,7 +220,7 @@ export function buildQueueSummary(input: EnqueueItemInput): string {
     return clipText(input.payload.note, 96) || 'Field note';
   }
   if (input.kind === 'activity_area') {
-    const signs = input.payload.signsObserved.length ? input.payload.signsObserved.join(', ') : 'Activity area';
+    const signs = input.payload.signsObserved.length ? input.payload.signsObserved.join(', ') : input.payload.noActivityObserved ? 'No activity found' : 'Rodent activity';
     return clipText(`${input.payload.location || 'Field location'} (${signs})`, 110);
   }
   const location = input.payload.location || 'Inspection location';
@@ -545,7 +556,7 @@ function summarizeOutcomes(outcomes: OfflineItemSyncOutcome[]): OfflineSyncResul
   for (const outcome of outcomes) {
     if (outcome.status === 'synced') {
       syncedCount += 1;
-      affected.add(outcome.complaintId);
+      if (outcome.complaintId) affected.add(outcome.complaintId);
       if (outcome.sentToPestec) pestecSentCount += 1;
     } else if (outcome.status === 'failed') {
       failedCount += 1;

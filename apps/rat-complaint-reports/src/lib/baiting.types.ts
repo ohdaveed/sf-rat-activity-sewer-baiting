@@ -116,6 +116,9 @@ export type BaitingRequestDetail = {
   createdAt: string;
   pestecVisits: PestecVisitView[];
   canManage: boolean;
+  /** Only supervisors send to Pestec. */
+  canSend: boolean;
+  activity: Array<{ id: string; address: string; date: string; signs: string; technicianName: string }>;
 };
 
 export type DuplicateBaitingMatch = {

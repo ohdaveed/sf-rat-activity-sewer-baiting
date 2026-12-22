@@ -1,3 +1,4 @@
+import { activityState, isRodentActivity } from './activity-groups';
 import { zite } from 'zitejs/db';
 import { sfDayOf } from './pestec-timing';
 import type {
@@ -84,14 +85,22 @@ export async function loadActivityMapData(now = new Date()): Promise<ActivityMap
           a."addedBy" AS "addedBy",
           to_char(a."dateObserved", 'YYYY-MM-DD') AS "dateObserved",
           a.created_at AS "createdAt",
+          a."groupKey" AS "groupKey",
+          a."pestsObserved" AS "pestsObserved",
+          a."noActivityObserved" AS "noActivityObserved",
           MIN(c.id::text) AS "complaintRecordId",
-          MIN(c."complaintId") AS "complaintId"
+          MIN(c."complaintId") AS "complaintId",
+          COUNT(DISTINCT r.id) FILTER (WHERE r."sentToPestecAt" IS NOT NULL) AS "sentRequests",
+          MIN(r.id::text) AS "requestId",
+          MIN(r."requestNumber") AS "requestNumber"
         FROM "ActivityAreas" a
         LEFT JOIN "ActivityAreasComplaints" ac ON ac."activityAreasId" = a.id
         LEFT JOIN "Complaints" c ON c.id = ac."complaintsId"
+        LEFT JOIN "ActivityAreasSewerBaitingRequests" ar ON ar."activityAreasId" = a.id
+        LEFT JOIN "SewerBaitingRequests" r ON r.id = ar."sewerBaitingRequestsId"
         GROUP BY a.id
         HAVING NOT COALESCE(BOOL_OR(COALESCE(c."archived", false)), false)
-        ORDER BY a."dateObserved" DESC NULLS LAST, a.created_at DESC
+        ORDER BY (COUNT(r.id) FILTER (WHERE r."sentToPestecAt" IS NOT NULL) > 0), a."dateObserved" DESC NULLS LAST, a.created_at DESC
         LIMIT ${LAYER_LIMIT}
       `,
     }),
@@ -211,6 +220,15 @@ export async function loadActivityMapData(now = new Date()): Promise<ActivityMap
       activityLevel: text(raw.activityLevel),
       technicianId,
       technicianName: staffById.get(technicianId) ?? '',
+      state: activityState({ sentRequests: Number(raw.sentRequests ?? 0), openRequestId: text(raw.requestId) }),
+      requestId: text(raw.requestId),
+      requestNumber: text(raw.requestNumber),
+      noActivityObserved: !isRodentActivity({
+        noActivityObserved: Boolean(raw.noActivityObserved),
+        groupKey: text(raw.groupKey),
+        signs: stringList(raw.signsObserved),
+        pests: stringList(raw.pestsObserved),
+      }),
       dateDay: dayOf(raw.dateObserved, raw.createdAt),
     };
   });

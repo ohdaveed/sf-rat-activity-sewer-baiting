@@ -61,8 +61,8 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
     <div className="space-y-5 sm:space-y-8">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <p className="flex items-center gap-2 text-sm font-semibold text-primary"><BarChart3 className="h-4 w-4" />Pestec dashboard</p>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">Sewer baiting results</h1>
+          <p className="flex items-center gap-2 text-sm font-semibold text-primary"><BarChart3 className="h-4 w-4" />Pestec work and results</p>
+          <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">Sewer Baiting Queue</h1>
           <p className="mt-1 text-sm text-muted-foreground">Pestec reports from {formatDay(data.range.from)} to {formatDay(data.range.to)}, by the day Pestec responded.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:justify-end">

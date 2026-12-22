@@ -18,7 +18,6 @@ function ComplaintPage() {
       onBack={() => navigate({ to: '/' })}
       onEdit={() => navigate({ to: '/complaints/$id/edit', params: { id } })}
       onInspect={() => navigate({ to: '/complaints/$id/inspect', params: { id } })}
-      onRequestBaitingForArea={areaId => navigate({ to: '/complaints/$id/inspect', params: { id }, search: { areaId } })}
       onArchived={() => navigate({ to: '/' })}
     />
   );

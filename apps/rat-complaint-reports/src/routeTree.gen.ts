@@ -11,8 +11,10 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppLogRouteImport } from './routes/_app/log'
 import { Route as AppMapRouteImport } from './routes/_app/map'
 import { Route as AppPestecRouteImport } from './routes/_app/pestec'
+import { Route as AppReviewRouteImport } from './routes/_app/review'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppBaitingRequestsIndexRouteImport } from './routes/_app/baiting-requests/index'
 import { Route as AppBaitingRequestsIdRouteImport } from './routes/_app/baiting-requests/$id'
@@ -32,6 +34,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppLogRoute = AppLogRouteImport.update({
+  id: '/log',
+  path: '/log',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppMapRoute = AppMapRouteImport.update({
   id: '/map',
   path: '/map',
@@ -40,6 +47,11 @@ const AppMapRoute = AppMapRouteImport.update({
 const AppPestecRoute = AppPestecRouteImport.update({
   id: '/pestec',
   path: '/pestec',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppReviewRoute = AppReviewRouteImport.update({
+  id: '/review',
+  path: '/review',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
@@ -90,8 +102,10 @@ const AppComplaintsIdInspectRoute = AppComplaintsIdInspectRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
+  '/log': typeof AppLogRoute
   '/map': typeof AppMapRoute
   '/pestec': typeof AppPestecRoute
+  '/review': typeof AppReviewRoute
   '/settings': typeof AppSettingsRoute
   '/baiting-requests/$id': typeof AppBaitingRequestsIdRoute
   '/baiting-requests/new': typeof AppBaitingRequestsNewRoute
@@ -103,8 +117,10 @@ export interface FileRoutesByFullPath {
   '/complaints/$id/': typeof AppComplaintsIdIndexRoute
 }
 export interface FileRoutesByTo {
+  '/log': typeof AppLogRoute
   '/map': typeof AppMapRoute
   '/pestec': typeof AppPestecRoute
+  '/review': typeof AppReviewRoute
   '/settings': typeof AppSettingsRoute
   '/': typeof AppIndexRoute
   '/baiting-requests/$id': typeof AppBaitingRequestsIdRoute
@@ -119,8 +135,10 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
+  '/_app/log': typeof AppLogRoute
   '/_app/map': typeof AppMapRoute
   '/_app/pestec': typeof AppPestecRoute
+  '/_app/review': typeof AppReviewRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_app/': typeof AppIndexRoute
   '/_app/baiting-requests/$id': typeof AppBaitingRequestsIdRoute
@@ -136,8 +154,10 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/log'
     | '/map'
     | '/pestec'
+    | '/review'
     | '/settings'
     | '/baiting-requests/$id'
     | '/baiting-requests/new'
@@ -149,8 +169,10 @@ export interface FileRouteTypes {
     | '/complaints/$id/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/log'
     | '/map'
     | '/pestec'
+    | '/review'
     | '/settings'
     | '/'
     | '/baiting-requests/$id'
@@ -164,8 +186,10 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_app'
+    | '/_app/log'
     | '/_app/map'
     | '/_app/pestec'
+    | '/_app/review'
     | '/_app/settings'
     | '/_app/'
     | '/_app/baiting-requests/$id'
@@ -198,6 +222,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/log': {
+      id: '/_app/log'
+      path: '/log'
+      fullPath: '/log'
+      preLoaderRoute: typeof AppLogRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/map': {
       id: '/_app/map'
       path: '/map'
@@ -210,6 +241,13 @@ declare module '@tanstack/react-router' {
       path: '/pestec'
       fullPath: '/pestec'
       preLoaderRoute: typeof AppPestecRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/review': {
+      id: '/_app/review'
+      path: '/review'
+      fullPath: '/review'
+      preLoaderRoute: typeof AppReviewRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/settings': {
@@ -279,8 +317,10 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppLogRoute: typeof AppLogRoute
   AppMapRoute: typeof AppMapRoute
   AppPestecRoute: typeof AppPestecRoute
+  AppReviewRoute: typeof AppReviewRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppIndexRoute: typeof AppIndexRoute
   AppBaitingRequestsIdRoute: typeof AppBaitingRequestsIdRoute
@@ -294,8 +334,10 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppLogRoute: AppLogRoute,
   AppMapRoute: AppMapRoute,
   AppPestecRoute: AppPestecRoute,
+  AppReviewRoute: AppReviewRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppIndexRoute: AppIndexRoute,
   AppBaitingRequestsIdRoute: AppBaitingRequestsIdRoute,
