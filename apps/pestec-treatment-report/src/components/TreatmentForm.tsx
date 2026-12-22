@@ -269,7 +269,7 @@ function RequestHeader({ request, visits, allVisits, onEditVisit }: { request: P
                   <div className="text-xs text-muted-foreground">{visit.locations.length} location{visit.locations.length === 1 ? '' : 's'}</div>
                 </div>
                 {onEditVisit && (
-                  <Button type="button" variant="outline" size="sm" onClick={() => onEditVisit(visit)}>Edit visit</Button>
+                  <Button type="button" variant="outline" size="sm" className="h-11 shrink-0 sm:h-9" onClick={() => onEditVisit(visit)}>Edit visit</Button>
                 )}
               </li>
             ))}

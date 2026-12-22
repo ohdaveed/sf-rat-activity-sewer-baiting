@@ -517,12 +517,12 @@ function ReportsPage({
           <Button asChild variant="outline" size="sm" className="h-11 bg-card sm:h-9"><Link to="/settings">Open Settings</Link></Button>
         </div>
       )}
-      <div className="flex items-center justify-between gap-3 sm:flex-wrap sm:items-end sm:gap-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-4">
         <div className="min-w-0">
           <h1 className="truncate text-2xl font-semibold tracking-tight sm:text-3xl">Complaint queue</h1>
           <p className="mt-2 hidden max-w-xl text-sm text-muted-foreground sm:block">Capture incoming HHP complaints, assign an investigation, and keep Pestec activity reports connected.</p>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2 sm:gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:gap-3">
           <WhoToggle who={inspectorId ? 'all' : who} setWho={setWho} />
           <Button variant="outline" onClick={onImportCsv} className="h-11">
             <Upload className="mr-2 h-4 w-4" aria-hidden="true" />
