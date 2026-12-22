@@ -19,7 +19,7 @@ An internal complaint and sewer baiting app for San Francisco Environmental Heal
 - Complaint edits: Technicians edit core fields, status, and assignment only on complaints assigned to them; Supervisors edit and reassign all complaints.
 - Complaint notes (cross-tech coverage): Any signed-in technician can add a dated note to any open complaint for field coverage/backup. Each note is stamped with Author and Note Date, and only the note's author (or a Supervisor) can edit it.
 - Rodent activity: Any technician can log activity, with or without a complaint. The assigned technician and supervisors can edit it until it is on a baiting request; after that, log new activity.
-- Baiting requests: Only Supervisors create, send and resend baiting requests, always from logged activity. Supervisors can edit or delete any request; other staff only ones they filed earlier.
+- Baiting requests: Only Supervisors create, send and resend baiting requests, always from logged activity. Supervisors can edit or delete any request; other staff only ones they filed earlier. A request Pestec already has can't be deleted: a supervisor closes it with a reason.
 - Archiving / Soft-delete (Supervisors only): Remove the rule allowing any technician to delete any complaint. Only Supervisors can archive (soft-delete) a complaint with a confirmation dialog. Archived complaints are hidden from default lists and the map, while supervisors can view or restore them if needed. Archiving a complaint hides its notes and activity areas; linked baiting requests remain intact.
 - Supervisors & Settings: Supervisors are listed by email in the Supervisors table (first supervisor added in Database by a workspace editor; email matching is case-insensitive). Only supervisors can edit Pestec Recipients, Always Copied, and Supervisors lists. Prevent removing the last remaining supervisor in Settings. Every technician can edit their own Work Phone under Settings -> My profile.
 
@@ -31,7 +31,7 @@ Desktop left sidebar:
 - Log activity (1-tap pin drop, with or without a complaint)
 - Review (Supervisors: locations with activity waiting for a baiting request)
 - Locations (every property and street spot, by Location ID)
-- Sewer Baiting Queue (`/pestec`: requests with Pestec, and results)
+- Pestec results (`/pestec`: requests with Pestec, and results)
 - Import from PDF / scan
 - Complaints
 - Baiting requests
@@ -157,7 +157,7 @@ Plus a visible Pending Sync queue indicator/drawer when offline items are waitin
 4.9 Baiting Requests Table & Detail Screen
 - Table view: Search by location, ZIP, or complaint ID; All / Mine toggle; same filters as Map; sort any column including Activity Level; 25 rows per page; Export CSV (filtered rows only).
 - Columns: Sewer location, Complaint, Activity observed, Level, Requested by, Observed date, Status (Sent to Pestec / Not sent).
-- Detail screen: Shows all recorded survey answers, linked complaint (and linked activity area if applicable), photo gallery, map pin on the sewer, Edit button, Delete request button (with confirmation; creator or Supervisor only), and Pestec email status card (timestamp, recipient, "Resend to Pestec" button).
+- Detail screen: Shows all recorded survey answers, linked complaint (and linked activity area if applicable), photo gallery, map pin on the sewer, Edit button, Delete request in a ⋯ menu (with confirmation; creator or Supervisor only; not once Pestec has the request), and Pestec email status card (timestamp, recipient, "Resend to Pestec" button).
 - Post-send edit tracking: If a sent request is edited, mark Needs Resend = true, update Last Edited At, and show an "Edited since last sent" banner prompting the user to resend updated details to Pestec.
 
 4.10 Pestec Referral Email & Settings Screen
@@ -184,7 +184,7 @@ Plus a visible Pending Sync queue indicator/drawer when offline items are waitin
 - Form (phone-first): read-only header (Request Number, sewer location, map link, date observed, activity observed); visit fields (Visit type: Initial baiting, Pulse baiting, Inspection only, Other; Date baited (one date, stored as Date Responded: the day the sewer was baited, and DPH's response date); Pestec technician name; notes; photos); one card per burrow, catch basin or manhole (structure type, location, optional structure ID and GPS, baited or not, bait product, bait placed and consumed with unit, bait eaten band, signs of activity, obstruction and type, missing wire/PVC and whether replaced, mosquito check: standing water, mosquitoes seen, level, photos, notes). Up to 10 photos per visit. Draft kept on the phone until sent. Confirmation screen; expired-link screen. The header shows the 14-day due date until the first report. Opening the form from either email button records Email First Opened At (first time only, recorded by the page after it loads so mail-scanner previews do not count); the Confirm receipt button also records Acknowledged At and shows "Thanks, DPH knows you have [Request Number]". A submitted report also sets both if they are empty.
 - On submit: saves a Pestec Treatment Visit and its Pestec Treatment Locations (retry-safe via Submission Key), updates the request's Pestec Status and response dates, adds a "Pestec" note to the linked complaint, emails a summary to the Pestec replies address (requesting technician Cc'd), and, when larvae or adults are reported, emails a mosquito alert (location, level, map link, photos; never complaint details) to the Mosquito alerts list.
 - Internal app: each baiting request card shows its Request Number, Pestec Status, Pestec's visits newest first with one row per location, an Unreviewed/Reviewed badge with a Mark reviewed button, a Mosquitoes badge, Revoke link, a Close request button for supervisors, and four dates: Sent, Opened, Acknowledged, Baited. Requests not acknowledged within 2 business days, and requests with no report 14 days after sending, are flagged. A request Pestec hasn't finished (Awaiting Pestec, Responded, Could not treat) stays open until a supervisor closes it with a reason; Closed is final, and later Pestec reports don't reopen it.
-- Later phases: Sewer Baiting Queue (response times against the 14-day target, bait eaten, sewer problems, mosquito reports), supervisor review list, map layers, CSV import of Pestec data, editing a sent visit through the link, Pestec sign-in by emailed code.
+- Later phases: Pestec results (response times against the 14-day target, bait eaten, sewer problems, mosquito reports), supervisor review list, map layers, CSV import of Pestec data, editing a sent visit through the link, Pestec sign-in by emailed code.
 
 ====================================================================
 5. DATABASE SCHEMA

@@ -9,11 +9,23 @@ import {
   filterAndSortBaitingRows,
   findDuplicateBaitingMatches,
   haversineFeet,
+  isDeletableRequest,
   normalizeLocationKey,
   normalizePestsWithCatchBasin,
   parseCatchBasinNotes,
 } from './baiting-logic';
 import type { BaitingRequestListRow } from './baiting.types';
+
+describe('deleting a request', () => {
+  it('allows requests Pestec never got, including test sends', () => {
+    assert.equal(isDeletableRequest({ status: 'Not sent', sentToPestecAt: '' }), true);
+    assert.equal(isDeletableRequest({ status: 'Not sent', sentToPestecAt: null }), true);
+  });
+  it('refuses requests that were sent, whichever field says so', () => {
+    assert.equal(isDeletableRequest({ status: 'Sent to Pestec', sentToPestecAt: '' }), false);
+    assert.equal(isDeletableRequest({ status: 'Not sent', sentToPestecAt: '2026-12-20T18:00:00Z' }), false);
+  });
+});
 
 describe('catch-basin observation codec', () => {
   it('round-trips cockroaches, mosquito larvae, and user free text without duplicating tags', () => {

@@ -9,6 +9,7 @@ import {
   Droplets,
   ExternalLink,
   MapPin,
+  MoreHorizontal,
   Paperclip,
   Pencil,
   Send,
@@ -24,11 +25,17 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from '@project/components/ui/alert-dialog';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@project/components/ui/dropdown-menu';
 import { Skeleton } from '@project/components/ui/skeleton';
+import { isDeletableRequest } from '../lib/baiting-logic';
 import { deleteBaitingRequest } from '../lib/baiting.functions';
 import { signLabels } from '../lib/sign-levels';
 import { sendInspectionToPestec } from '../lib/reports.functions';
@@ -91,6 +98,43 @@ function toPestecRequestView(detail: BaitingRequestDetail): RequestView {
     closeReason: detail.closeReason,
     pestecVisits: detail.pestecVisits,
   };
+}
+
+function DeleteRequestMenu({ requestNumber, pending, onDelete }: { requestNumber: string; pending: boolean; onDelete: () => void }) {
+  const [confirming, setConfirming] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button ref={trigger} type="button" variant="outline" size="icon" className="h-11 w-11 sm:h-9 sm:w-9" aria-label="More actions" disabled={pending}>
+            <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="min-w-44">
+          <DropdownMenuItem className="min-h-11 px-3 text-destructive focus:bg-destructive-soft focus:text-destructive sm:min-h-9" onSelect={() => setConfirming(true)}>
+            <Trash2 aria-hidden="true" />
+            Delete request
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <AlertDialog open={confirming} onOpenChange={setConfirming}>
+        {/* The menu item that opened this is gone by now, so focus goes back to the ⋯ button. */}
+        <AlertDialogContent onCloseAutoFocus={event => { event.preventDefault(); trigger.current?.focus(); }}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete {requestNumber || 'this baiting request'}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This permanently deletes the baiting request from the workspace. Linked complaints stay intact.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep request</AlertDialogCancel>
+            <AlertDialogAction onClick={onDelete}>Delete request</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
 }
 
 export function BaitingRequestDetailView({
@@ -181,31 +225,10 @@ export function BaitingRequestDetailView({
               <Pencil className="mr-1.5 h-4 w-4" aria-hidden="true" />
               Edit
             </Button>
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="h-11 cursor-pointer border-destructive/40 text-destructive hover:bg-destructive-soft sm:h-9"
-                  disabled={deleteMutation.isPending}
-                >
-                  <Trash2 className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                  Delete
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Delete {detail.requestNumber || 'this baiting request'}?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    This permanently deletes the baiting request from the workspace. Linked complaints stay intact.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Keep request</AlertDialogCancel>
-                  <AlertDialogAction onClick={() => deleteMutation.mutate()}>Delete request</AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+            {/* Sent requests are closed from the Pestec response card, not deleted. */}
+            {isDeletableRequest(detail) && (
+              <DeleteRequestMenu requestNumber={detail.requestNumber} pending={deleteMutation.isPending} onDelete={() => deleteMutation.mutate()} />
+            )}
           </div>
         )}
       </div>

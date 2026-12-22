@@ -5,6 +5,7 @@ import {
   ArrowUp,
   ArrowUpDown,
   Bug,
+  ChevronDown,
   Download,
   Droplets,
   ListChecks,
@@ -82,6 +83,7 @@ export function BaitingRequestsListView({
   const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
   const [searchInput, setSearchInput] = useState(filters.q);
   const [exporting, setExporting] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   useEffect(() => {
     setSearchInput(filters.q);
@@ -106,6 +108,16 @@ export function BaitingRequestsListView({
     || filters.tech
     || filters.range !== 'all',
   );
+
+  // Search and All/Mine stay in view, so the button counts only what it hides.
+  const foldedCount = [
+    filters.status !== 'All',
+    filters.pestecStatus !== 'All',
+    filters.sign,
+    filters.level,
+    filters.tech,
+    filters.range !== 'all',
+  ].filter(Boolean).length;
 
   const toggleSort = (field: BaitingSortField) => {
     if (filters.sortBy === field) {
@@ -200,16 +212,29 @@ export function BaitingRequestsListView({
             ))}
           </div>
 
-          <label className="relative min-w-0 flex-1">
-            <span className="sr-only">Search baiting requests</span>
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <Input
-              className="h-11 pl-9 text-base sm:h-10 sm:text-sm"
-              value={searchInput}
-              onChange={event => setSearchInput(event.target.value)}
-              placeholder="Search location, ZIP, Complaint ID, or SBR #"
-            />
-          </label>
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <label className="relative min-w-0 flex-1">
+              <span className="sr-only">Search baiting requests</span>
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+              <Input
+                className="h-11 pl-9 text-base sm:h-10 sm:text-sm"
+                value={searchInput}
+                onChange={event => setSearchInput(event.target.value)}
+                placeholder="Search location, ZIP, Complaint ID, or SBR #"
+              />
+            </label>
+            <Button
+              type="button"
+              variant="outline"
+              aria-expanded={filtersOpen}
+              aria-controls="request-filters"
+              onClick={() => setFiltersOpen(open => !open)}
+              className="h-11 shrink-0 px-3 sm:hidden"
+            >
+              Filters{foldedCount > 0 && ` (${foldedCount})`}
+              <ChevronDown className={`ml-1.5 h-4 w-4 ${filtersOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+            </Button>
+          </div>
 
           {hasFilters && (
             <Button
@@ -239,7 +264,7 @@ export function BaitingRequestsListView({
           )}
         </div>
 
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-6">
+        <div id="request-filters" className={`${filtersOpen ? 'grid' : 'hidden sm:grid'} grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-6`}>
           <FilterSelect
             id="br-status"
             label="Delivery status"

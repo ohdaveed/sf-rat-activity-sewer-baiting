@@ -18,7 +18,7 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute('/_app/pestec')({
   validateSearch: search => searchSchema.parse(search),
-  head: () => ({ meta: [{ title: 'Sewer Baiting Queue · Rat Complaint Reports' }] }),
+  head: () => ({ meta: [{ title: 'Pestec results · Rat Complaint Reports' }] }),
   loaderDeps: ({ search }) => ({ range: search.range ?? 90 }),
   loader: ({ context, deps }) => context.queryClient.query(dashboardQuery(deps.range)),
   pendingComponent: PestecDashboardLoading,

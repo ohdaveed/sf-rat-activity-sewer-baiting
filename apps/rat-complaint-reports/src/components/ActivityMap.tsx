@@ -999,7 +999,7 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
             to="/pestec"
             className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground transition hover:bg-link sm:min-h-9"
           >
-            Sewer Baiting Queue
+            Pestec results
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         )}

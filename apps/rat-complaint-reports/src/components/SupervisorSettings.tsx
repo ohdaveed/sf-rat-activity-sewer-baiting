@@ -42,7 +42,7 @@ export function SupervisorSettings({ canEdit }: { canEdit: boolean }) {
       </div>
       {canEdit && (
         <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <div className="min-w-0 flex-1 space-y-2"><Label htmlFor="supervisorEmail">Email address</Label><Input id="supervisorEmail" type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="firstname.lastname@sfdph.org" autoComplete="off" aria-invalid={Boolean(error)} aria-describedby={error ? 'supervisor-error' : undefined} className="h-11 sm:h-10" />{error && <p id="supervisor-error" className="text-xs text-destructive">{error}</p>}</div>
+          <div className="min-w-0 flex-1 space-y-2"><Label htmlFor="supervisorEmail">Email address (@sfdph.org)</Label><Input id="supervisorEmail" type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="e.g. name@example.com" autoComplete="off" aria-invalid={Boolean(error)} aria-describedby={error ? 'supervisor-error' : undefined} className="h-11 placeholder:text-muted-foreground/80 sm:h-10" />{error && <p id="supervisor-error" className="text-xs text-destructive">{error}</p>}</div>
           <Button type="submit" className="h-11 sm:h-10" disabled={add.isPending}><Plus className="mr-2 h-4 w-4" />{add.isPending ? 'Saving…' : 'Add supervisor'}</Button>
         </form>
       )}

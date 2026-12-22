@@ -19,11 +19,11 @@ export function PestecSettings({ canEdit }: { canEdit: boolean }) {
   return (
     <>
       <Section icon={<Reply className="h-5 w-5" />} title="Pestec replies and report copies" description="Replies to Pestec emails, and a copy of every treatment report Pestec sends, go to this one @sfdph.org address. The requesting technician is copied too.">
-        {canEdit && <ContactForm type="Pestec replies" buttonLabel="Replace address" placeholder="name@sfdph.org" />}
+        {canEdit && <ContactForm type="Pestec replies" buttonLabel="Replace address" />}
         <ContactList loading={contacts.isPending} items={replies} empty="No address set. Replies go to david.arrizon@sfdph.org until one is added." removable={false} />
       </Section>
       <Section icon={<Bug className="h-5 w-5" />} title="Mosquito alerts" description="When Pestec reports mosquito larvae or adults at a manhole, these @sfdph.org addresses get an alert with the location and photos. No complaint details are included.">
-        {canEdit && <ContactForm type="Mosquito alerts" buttonLabel="Add address" placeholder="name@sfdph.org" />}
+        {canEdit && <ContactForm type="Mosquito alerts" buttonLabel="Add address" />}
         <ContactList loading={contacts.isPending} items={mosquito} empty="No address set. Alerts go to david.arrizon@sfdph.org until one is added." removable={canEdit} />
       </Section>
       <BaitProducts canEdit={canEdit} />
@@ -40,7 +40,7 @@ function Section({ icon, title, description, children }: { icon: React.ReactNode
   );
 }
 
-function ContactForm({ type, buttonLabel, placeholder }: { type: 'Pestec replies' | 'Mosquito alerts'; buttonLabel: string; placeholder: string }) {
+function ContactForm({ type, buttonLabel }: { type: 'Pestec replies' | 'Mosquito alerts'; buttonLabel: string }) {
   const queryClient = useQueryClient();
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
@@ -58,7 +58,7 @@ function ContactForm({ type, buttonLabel, placeholder }: { type: 'Pestec replies
   };
   return (
     <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row sm:items-end">
-      <div className="min-w-0 flex-1 space-y-2"><Label htmlFor={inputId}>Email address</Label><Input className="h-11" id={inputId} type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder={placeholder} autoComplete="email" />{error && <p className="text-xs text-destructive">{error}</p>}</div>
+      <div className="min-w-0 flex-1 space-y-2"><Label htmlFor={inputId}>Email address (@sfdph.org)</Label><Input className="h-11 placeholder:text-muted-foreground/80" id={inputId} type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="e.g. name@example.com" autoComplete="email" />{error && <p className="text-xs text-destructive">{error}</p>}</div>
       <Button type="submit" className="h-11" disabled={add.isPending}><Plus className="mr-2 h-4 w-4" />{add.isPending ? 'Saving…' : buttonLabel}</Button>
     </form>
   );
