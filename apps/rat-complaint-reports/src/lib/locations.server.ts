@@ -1,5 +1,6 @@
 import { ZiteError } from 'zitejs/start';
 import { zite, type ActivityAreasRecordType, type ComplaintsRecordType, type LocationsRecordType } from 'zitejs/db';
+import { complaintAccess } from './access.server';
 import { APP_ID } from './app-id';
 import { loadReviewSpots } from './activity-spots.server';
 import { sfToday } from './complaint-status.server';
@@ -177,10 +178,12 @@ export async function locationForActivity(
   user: User,
 ): Promise<LocationsRecordType | null> {
   const linkedId = firstId(complaint?.locationRecord);
+  // Anyone can log activity for a complaint, but only its inspector or a supervisor can change the complaint.
+  const canLink = Boolean(complaint && !linkedId && (await complaintAccess(user, complaint)).canEdit);
   let location: LocationsRecordType | null = null;
   if (input.locationRecordId) location = await resolveLocation(input.locationRecordId);
   else if (input.newLocation) {
-    const forComplaint = Boolean(complaint && !linkedId && input.newLocation.kind === 'Property' && sameAddress(input.newLocation.address, complaint.address ?? ''));
+    const forComplaint = Boolean(complaint && canLink && input.newLocation.kind === 'Property' && sameAddress(input.newLocation.address, complaint.address ?? ''));
     const draft = forComplaint ? { ...input.newLocation, blockLot: input.newLocation.blockLot || complaint?.blockLot || '' } : input.newLocation;
     // A PDF ID someone else took must not strand the pin, so it falls back to a new number.
     const pdfId = forComplaint ? complaint?.locationId ?? '' : '';
@@ -193,7 +196,7 @@ export async function locationForActivity(
   }
 
   // Choosing the complaint's own address settles where the complaint belongs too.
-  if (location && complaint && !linkedId && location.kind === 'Property' && sameAddress(location.address ?? '', complaint.address ?? '')) {
+  if (location && complaint && canLink && location.kind === 'Property' && sameAddress(location.address ?? '', complaint.address ?? '')) {
     await zite.complaints.update({ id: complaint.id, record: { locationRecord: [location.id] } });
   }
   return location;
@@ -221,6 +224,8 @@ export async function assignActivityToLocation(activityIds: readonly string[], t
   const found = areas.filter((area): area is ActivityAreasRecordType => Boolean(area));
   if (!found.length || found.length !== areas.length) throw new ZiteError('NOT_FOUND', 'Some of this activity no longer exists. Refresh the page and try again.');
   const spots = await loadReviewSpots({ ids: found.map(area => area.id) });
+  // The lookup leaves out archived complaints' activity and "no activity" records. Those don't move.
+  if (spots.length !== found.length) throw new ZiteError('CONFLICT', 'Some of this activity can’t be moved. Refresh the page and try again.');
   if (spots.some(spot => spot.state !== 'unsent' && spot.locationRecordId)) throw new ZiteError('CONFLICT', 'This activity is already on a baiting request, so it can’t be moved.');
   const location = target.id ? await requireLocation(target.id) : target.create ? await createLocation(target.create, user) : null;
   if (!location) throw new ZiteError('BAD_REQUEST', 'Choose a location.');

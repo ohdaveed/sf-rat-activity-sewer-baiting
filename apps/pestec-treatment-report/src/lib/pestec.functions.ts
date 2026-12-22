@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { publicFn } from 'zitejs/start';
 import { linkSchema } from './pestec-form';
-import { checkLink, listBaitProducts, listRequestSpots, listVisitsForRequest, recordLinkOpened, recordPestecVisit, requireLink, toPublicRequest, updatePestecTreatmentVisit } from './pestec.server';
+import { checkLink, listBaitProducts, listRequestSpots, listVisitsForRequest, loadRequestLocation, recordLinkOpened, recordPestecVisit, requireLink, toPublicRequest, updatePestecTreatmentVisit } from './pestec.server';
 import { loadPestecResponses } from '../../../rat-complaint-reports/src/lib/pestec-staff.server';
 
 // There is no list or search here: every function takes one request id plus its signature,
@@ -12,8 +12,8 @@ export const getPestecRequest = publicFn({ method: 'GET', description: 'Loads th
   .handler(async ({ data }) => {
     const check = await checkLink(data);
     if (!check.ok) return { status: check.reason === 'expired' ? 'expired' as const : 'invalid' as const };
-    const [baitProducts, spots, visits, allVisits] = await Promise.all([listBaitProducts(), listRequestSpots(check.request), listVisitsForRequest(check.request.id), loadPestecResponses([check.request.id])]);
-    return { status: 'ok' as const, request: { ...toPublicRequest(check.request), spots }, baitProducts, visits, allVisits };
+    const [baitProducts, spots, place, visits, allVisits] = await Promise.all([listBaitProducts(), listRequestSpots(check.request), loadRequestLocation(check.request), listVisitsForRequest(check.request.id), loadPestecResponses([check.request.id])]);
+    return { status: 'ok' as const, request: { ...toPublicRequest(check.request), ...place, spots }, baitProducts, visits, allVisits };
   });
 
 export const submitPestecVisit = publicFn({ method: 'POST', description: 'Saves a Pestec treatment visit for the request a signed link names' })

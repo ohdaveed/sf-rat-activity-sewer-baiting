@@ -5,7 +5,7 @@ import { AlertTriangle, CalendarClock, CalendarDays, CheckCircle2, Loader2, MapP
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
-import { emptyLocation, MAX_LOCATIONS, MAX_PHOTOS_PER_VISIT, RESPONSE_TARGET_DAYS, VISIT_TYPES, sfToday, submissionSchema, type LinkParams } from '../lib/pestec-form';
+import { emptyLocation, MAX_LOCATIONS, MAX_PHOTOS_PER_VISIT, RESPONSE_TARGET_DAYS, VISIT_TYPES, sfToday, structuresToTreat, submissionSchema, type LinkParams } from '../lib/pestec-form';
 import { errorMap, newFormLocation, newKey, toSubmission, type FormLocation, type FormState } from '../lib/form-state';
 import { submitPestecVisit } from '../lib/pestec.functions';
 import { ChoiceChips, Field } from './controls';
@@ -16,7 +16,8 @@ export type PublicRequest = {
   requestNumber: string; location: string; crossStreet: string; zipCode: string;
   latitude: number | null; longitude: number | null; dateObserved: string;
   activityObserved: string[]; activityLevel: string; sentOn: string; dueBy: string; acknowledged: boolean;
-  spots: Array<{ date: string; time: string; activity: string; severity: string; latitude: number | null; longitude: number | null; address: string }>;
+  locationId: string; nearbyAddresses: string[];
+  spots: Array<{ date: string; time: string; activity: string; severity: string; treat: string; sentBefore: boolean; latitude: number | null; longitude: number | null; address: string }>;
 };
 type PriorVisit = { visitType: string; dateResponded: string; locations: number };
 
@@ -24,9 +25,13 @@ const draftKey = (requestId: string, version: number) => `pestec-draft:${request
 
 function initialState(request: PublicRequest): FormState {
   const today = sfToday();
+  const structures = structuresToTreat(request.spots);
+  const coordinate = (value: number | null) => (value === null ? '' : String(value));
   return {
     visit: { visitType: null, dateResponded: today, pestecTechnician: '', overallNotes: '', photos: [] },
-    locations: [newFormLocation({
+    locations: structures.length ? structures.map(item => newFormLocation({
+      ...item, latitude: coordinate(item.latitude), longitude: coordinate(item.longitude),
+    })) : [newFormLocation({
       location: [request.location, request.crossStreet].filter(Boolean).join(' & ') || '',
       latitude: request.latitude !== null ? String(request.latitude) : '',
       longitude: request.longitude !== null ? String(request.longitude) : '',
@@ -193,7 +198,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits }
             <ChoiceChips name="Visit type" options={VISIT_TYPES} value={state.visit.visitType} onChange={visitType => setVisit({ visitType })} />
             {repeatInitial && <p className="flex items-start gap-1.5 text-xs text-accent-foreground"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />An initial baiting visit is already on file for this request. Pick Pulse baiting if this is a follow-up.</p>}
           </Field>
-          <Field label="Date baited" htmlFor="dateResponded" hint="The day you were at the sewer. If you didn't bait, the day you checked it." error={errors['visit.dateResponded']}>
+          <Field label="Date baited" htmlFor="dateResponded" hint="The day you were there. If you didn't bait, the day you checked it." error={errors['visit.dateResponded']}>
             <Input id="dateResponded" type="date" className="h-11 text-base sm:max-w-xs sm:text-sm" value={state.visit.dateResponded} min={request.sentOn || undefined} max={sfToday()} onChange={event => setVisit({ dateResponded: event.target.value })} />
           </Field>
           <Field label="Your name" htmlFor="pestecTechnician" error={errors['visit.pestecTechnician']}>
@@ -203,8 +208,8 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits }
       </section>
 
       <div className="space-y-1">
-        <h2 className="px-1 text-base font-bold">Manholes and catch basins</h2>
-        <p className="px-1 text-sm text-muted-foreground">One card for each structure you checked on this visit.</p>
+        <h2 className="px-1 text-base font-bold">Burrows, catch basins and manholes</h2>
+        <p className="px-1 text-sm text-muted-foreground">One card for each place you treated or checked{request.locationId ? ` at location ${request.locationId}` : ''}. Remove any you didn’t visit.</p>
       </div>
       {errors.locations && <p role="alert" className="px-1 text-sm font-medium text-destructive">{errors.locations}</p>}
       {state.locations.map((row, index) => (
@@ -212,7 +217,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits }
           onChange={patch => setLocation(index, patch)} onRemove={state.locations.length > 1 ? () => removeLocation(index) : undefined} />
       ))}
       {state.locations.length < MAX_LOCATIONS && (
-        <Button type="button" variant="outline" className="h-12 w-full border-dashed" onClick={addLocation}><Plus className="mr-2 h-4 w-4" />Add another location</Button>
+        <Button type="button" variant="outline" className="h-12 w-full border-dashed" onClick={addLocation}><Plus className="mr-2 h-4 w-4" />Add another burrow, catch basin or manhole</Button>
       )}
 
       <section className="rounded-2xl border bg-card p-4 shadow-sm sm:p-6">
@@ -242,13 +247,20 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits }
   );
 }
 
+function byDate(spots: PublicRequest['spots']) {
+  const dates = new Map<string, PublicRequest['spots']>();
+  for (const spot of spots) dates.set(spot.date, [...(dates.get(spot.date) ?? []), spot]);
+  return [...dates.entries()];
+}
+
 function RequestHeader({ request, visits, allVisits, onEditVisit }: { request: PublicRequest; visits: PriorVisit[]; allVisits?: any[]; onEditVisit?: (visit: any) => void }) {
   const mapUrl = request.latitude !== null && request.longitude !== null ? `https://www.google.com/maps/search/?api=1&query=${request.latitude},${request.longitude}` : '';
   return (
     <section className="rounded-2xl border bg-card p-4 shadow-sm sm:p-6">
-      <p className="font-mono text-xs font-semibold tracking-wide text-primary">{request.requestNumber}</p>
+      <p className="font-mono text-xs font-semibold tracking-wide text-primary">{request.requestNumber}{request.locationId ? ` · Location ${request.locationId}` : ''}</p>
       <h1 className="mt-1 break-words text-xl font-bold tracking-tight">{request.location || 'Sewer baiting request'}</h1>
       <p className="mt-1 text-sm text-muted-foreground">{[request.crossStreet, request.zipCode].filter(Boolean).join(' · ')}</p>
+      {request.nearbyAddresses.length > 0 && <p className="mt-1 text-sm"><span className="text-muted-foreground">Nearby addresses: </span>{request.nearbyAddresses.join('; ')}</p>}
       <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
         <div><dt className="text-xs text-muted-foreground">Activity observed</dt><dd className="mt-0.5 font-medium">{request.activityObserved.join(', ') || '—'}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Overall level</dt><dd className="mt-0.5 font-medium">{request.activityLevel || '—'}</dd></div>
@@ -261,15 +273,16 @@ function RequestHeader({ request, visits, allVisits, onEditVisit }: { request: P
           <div className="mt-1 overflow-x-auto rounded-lg border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" role="region" aria-label="Activity at this location" tabIndex={0}>
             <table className="w-full min-w-[640px] text-left">
               <thead className="border-b bg-muted text-xs text-muted-foreground">
-                <tr>{['Date', 'Time', 'Activity', 'Severity', 'GPS', 'Address'].map(heading => <th key={heading} scope="col" className="px-3 py-2 font-medium">{heading}</th>)}</tr>
+                <tr>{['Time', 'Activity', 'Severity', 'Treat', 'GPS', 'Address'].map(heading => <th key={heading} scope="col" className="px-3 py-2 font-medium">{heading}</th>)}</tr>
               </thead>
-              <tbody className="divide-y">
-                {request.spots.map((spot, index) => (
+              {byDate(request.spots).map(([date, spots]) => <tbody key={date} className="divide-y border-b last:border-b-0">
+                <tr><th scope="rowgroup" colSpan={6} className="bg-muted/50 px-3 py-2 text-xs font-semibold">Inspected {date || 'on an unknown date'}</th></tr>
+                {spots.map((spot, index) => (
                   <tr key={index} className="align-top">
-                    <td className="whitespace-nowrap px-3 py-2">{spot.date || '—'}</td>
                     <td className="whitespace-nowrap px-3 py-2">{spot.time || '—'}</td>
                     <td className="px-3 py-2">{spot.activity}</td>
                     <td className="px-3 py-2">{spot.severity || 'Not recorded'}</td>
+                    <td className="whitespace-nowrap px-3 py-2">{spot.sentBefore ? 'Sent before' : spot.treat === 'None' ? 'Nothing to treat' : spot.treat || '—'}</td>
                     <td className="whitespace-nowrap px-3 py-2">
                       {spot.latitude !== null && spot.longitude !== null
                         ? <a href={`https://www.google.com/maps/search/?api=1&query=${spot.latitude},${spot.longitude}`} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-4">{spot.latitude.toFixed(5)}, {spot.longitude.toFixed(5)}</a>
@@ -278,7 +291,7 @@ function RequestHeader({ request, visits, allVisits, onEditVisit }: { request: P
                     <td className="px-3 py-2">{spot.address}</td>
                   </tr>
                 ))}
-              </tbody>
+              </tbody>)}
             </table>
           </div>
         </div>

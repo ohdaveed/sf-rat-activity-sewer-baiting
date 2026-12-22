@@ -74,6 +74,10 @@ export type BaitingRequestListRow = {
 export type BaitingRequestDetail = {
   id: string;
   requestNumber: string;
+  /** Empty strings on requests made before locations and batches existed. */
+  locationRecordId: string;
+  locationId: string;
+  batchNumber: string;
   locationOfSewer: string;
   crossStreet: string;
   zipCode: string;

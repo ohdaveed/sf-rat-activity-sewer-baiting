@@ -6,7 +6,7 @@ import { parseSignLevels, type SignLevelMap } from './sign-levels';
 import { signLevelFields } from './sign-levels.server';
 import { isEmailTestMode, sendOutgoingEmail } from './outgoing-email.server';
 import { loadPestecResponses } from './pestec-staff.server';
-import { ensureRequestNumber, loadRequestAreas, toPestecSpot } from './reports.server';
+import { ensureRequestNumber, loadRequestAreas, loadRequestLocation, toPestecSpot } from './reports.server';
 import { sfDayOf, addDays } from './pestec-timing';
 import { statusAfterPestecSend } from './complaint-status.server';
 import {
@@ -385,13 +385,21 @@ export async function loadBaitingRequestDetail(id: string, user: AuthUser): Prom
     }
   }
 
-  const areas = await loadRequestAreas(record);
+  const batchId = firstId(record.requestBatch);
+  const [areas, location, batch] = await Promise.all([
+    loadRequestAreas(record),
+    loadRequestLocation(record),
+    batchId ? zite.requestBatches.findOne({ id: batchId }) : undefined,
+  ]);
   const requestedById = firstId(record.requestedBy);
   const catchBasin = parseCatchBasinNotes(record.otherActivity);
 
   return {
     id: record.id,
     requestNumber: record.requestNumber ?? '',
+    locationRecordId: location?.id ?? '',
+    locationId: location?.locationId ?? '',
+    batchNumber: batch?.batchNumber ?? '',
     locationOfSewer: record.locationOfSewer ?? '',
     crossStreet: record.crossStreet ?? '',
     zipCode: record.zipCode ?? '',
@@ -440,7 +448,7 @@ export async function loadBaitingRequestDetail(id: string, user: AuthUser): Prom
     pestecVisits,
     canManage: supervisor || requestedById === user.id,
     canSend: supervisor,
-    activity: areas.map(area => ({ ...toPestecSpot(area), id: area.id, technicianName: directory.byId.get(firstId(area.addedBy)) ?? 'Staff member' })),
+    activity: areas.map(area => ({ ...toPestecSpot(area), id: area.id, technicianName: directory.byId.get(firstId(area.addedBy)) ?? 'Staff member', treat: area.treatmentPoint ?? '' })),
   };
 }
 

@@ -293,6 +293,13 @@ export function BaitingRequestDetailView({
               <InfoField label="Cross street & ZIP" value={[detail.crossStreet, detail.zipCode].filter(Boolean).join(' · ') || '-'} />
               <InfoField label="Date observed" value={formatDay(detail.dateActivityObserved) || '-'} />
               <div>
+                <dt className="text-xs font-medium text-muted-foreground">Location</dt>
+                <dd className="mt-0.5">
+                  {detail.locationRecordId ? <Link to="/locations/$id" params={{ id: detail.locationRecordId }} className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-2 sm:min-h-0">{detail.locationId}</Link> : 'Not linked'}
+                  {detail.batchNumber && <span className="block text-xs text-muted-foreground">Sent in {detail.batchNumber}</span>}
+                </dd>
+              </div>
+              <div>
                 <dt className="text-xs font-medium text-muted-foreground">Linked complaint</dt>
                 <dd className="mt-1 text-sm font-medium">
                   {detail.complaintRecordId ? (
