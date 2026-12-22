@@ -199,6 +199,17 @@ describe('publishing to Zite', () => {
     await assert.rejects(start, /from a different version/);
   });
 
+  it('publishes both apps when shared code changes', async () => {
+    save(repo, 'shared', { 'packages/components/ui/button.tsx': 'new\n' });
+    assert.deepEqual((await start()).published, [PESTEC.id, STAFF.id]);
+  });
+
+  it('fails when the published build used older shared code', async () => {
+    state.builtFrom = git(zite, 'rev-parse', 'HEAD');
+    save(repo, 'shared', { 'packages/components/ui/button.tsx': 'new\n' });
+    await assert.rejects(start, /from a different version/);
+  });
+
   it('leaves files Zite manages out of the copy', () => {
     for (const path of ['.zite/db.ts', `${STAFF.dir}/.zite/start.ts`, 'zite.config.json', `${STAFF.dir}/zite.lock`, 'PLAN.md', '.github/workflows/publish.yml', 'apps/sf-rat-activity-survey/src/x.ts']) assert.equal(isSynced(path), false, path);
     for (const path of [`${STAFF.dir}/src/lib/zite-helpers.ts`, 'packages/components/ui/button.tsx', 'package-lock.json']) assert.equal(isSynced(path), true, path);

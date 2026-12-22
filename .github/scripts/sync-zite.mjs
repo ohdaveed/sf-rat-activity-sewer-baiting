@@ -10,6 +10,8 @@ export const APPS = [
   { id: '8egyt2wsfk', dir: 'apps/pestec-treatment-report' },
   { id: '4zm1c9duzo', dir: 'apps/rat-complaint-reports' },
 ];
+/** Every app is built from these as well as its own folder. */
+const SHARED = ['packages', 'package.json', 'package-lock.json', 'tsconfig.json'];
 const SYNCED_FOLDERS = [...APPS.map(app => app.dir), 'packages', 'context'].map(dir => `${dir}/`);
 const SYNCED_FILES = ['package.json', 'package-lock.json', 'tsconfig.json', 'README.md', 'CHANGELOG.md', 'DESIGN.md'];
 
@@ -92,10 +94,10 @@ export async function sync({ repo, apiKey, workspaceId, base = 'https://api.zite
       if (tip !== verified) throw new SyncStopped(`Someone changed Zite after the copy was checked, so ${dir} was not published.`);
       const deployment = await call('POST', `/apps/${id}/deployments`);
       if (!deployment.published) throw new SyncStopped(`Zite did not publish ${dir}.`);
-      // The build can be from an earlier commit, as long as this app was the same in it.
+      // The build can be from an earlier commit, as long as everything this app is built from was the same.
       const built = String(deployment.commitSha ?? '');
       const matches = /^[0-9a-f]{7,40}$/.test(built)
-        && (await run(`git diff --quiet ${built} ${verified} -- ${quote(dir)} && echo same || echo different`)).trim() === 'same';
+        && (await run(`git diff --quiet ${built} ${verified} -- ${[dir, ...SHARED].map(quote).join(' ')} && echo same || echo different`)).trim() === 'same';
       if (!matches) throw new SyncStopped(`Zite published ${dir} from a different version (${built || 'unknown'}) than the one checked. Look at the live app now.`);
       log(`Published ${dir} (Zite commit ${built.slice(0, 7)}).`);
     }
@@ -163,7 +165,8 @@ export async function sync({ repo, apiKey, workspaceId, base = 'https://api.zite
   if (after.write.length || after.remove.length) {
     throw new SyncStopped(`Zite's commit doesn't match GitHub, so nothing was published:\n${list([...after.write, ...after.remove])}`);
   }
-  const changed = (committed.changedApps ?? []).map(app => app.id);
+  const sharedChanged = [...write, ...remove].some(path => SHARED.some(shared => path === shared || path.startsWith(`${shared}/`)));
+  const changed = sharedChanged ? APPS.map(app => app.id) : (committed.changedApps ?? []).map(app => app.id);
   if (!changed.length) log('No app changed, so there is nothing to publish.');
   return { copied: write.length + remove.length, published: await publish(changed, await ziteHead()) };
 }
