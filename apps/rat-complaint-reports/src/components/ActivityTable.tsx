@@ -11,6 +11,8 @@ export type ActivityTableRow = ActivityRow & {
   technicianName: string;
   /** Shown to staff only. */
   staffNote?: string;
+  /** What Pestec would be missing here. Shown to staff only. */
+  gaps?: string;
   tag?: string;
   /** What Pestec should treat at this pin. */
   treat?: string;
@@ -56,6 +58,7 @@ export function ActivityTable({ label, rows, include, treat }: {
               <td className={`order-1 min-w-0 basis-full ${cell}`}>
                 {row.activity}
                 {row.staffNote && <span className="mt-1 block whitespace-pre-line text-xs text-muted-foreground">Staff note: {row.staffNote}</span>}
+                {row.gaps && <span className="mt-1 block w-fit rounded bg-warning px-1.5 text-xs font-medium text-warning-foreground">{row.gaps}</span>}
                 {row.technicianName && <span className="mt-1 block text-xs text-muted-foreground">Logged by {row.technicianName}</span>}
               </td>
               <td className={`ml-auto ${cell}`}>{row.severity ? <Badge className={activityLevelBadgeClass(row.severity)}>{row.severity}</Badge> : <span className="text-muted-foreground">Not recorded</span>}</td>

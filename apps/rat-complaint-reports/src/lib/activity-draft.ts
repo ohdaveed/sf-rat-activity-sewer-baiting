@@ -1,5 +1,5 @@
 import type { ActivityLevelOption, OfflineActivityAreaPayload, PestOption, SignOption } from './offline-queue';
-import { isTreatmentPoint, type TreatmentPoint } from './locations';
+import { isTreatmentPoint, needsTreatment, TREATMENT_POINTS, type TreatmentPoint } from './locations';
 import { pinTitle, type NewPlace, type PlaceChoice } from './pin-place';
 import { highestSignLevel, parseSignLevels, pickSignLevels, signsMissingLevel, type SignLevelMap } from './sign-levels';
 
@@ -7,6 +7,9 @@ import { highestSignLevel, parseSignLevels, pickSignLevels, signsMissingLevel, t
 
 export const DRAFT_SIGNS = ['Droppings', 'Rub Marks', 'Gnawing', 'Damaged Toters', 'Live Rodent', 'Burrows', 'Other'] as const satisfies readonly SignOption[];
 export const DRAFT_PESTS = ['Rats', 'Mice', 'Cockroaches', 'Other pest'] as const satisfies readonly PestOption[];
+
+export const NOT_SURE = 'Not sure';
+export const DRAFT_TREATMENT_POINTS = [...TREATMENT_POINTS, NOT_SURE] as const;
 
 export type DraftPin = {
   /** Also the record's submissionKey, so a retry never saves the pin twice. */
@@ -30,8 +33,12 @@ export type DraftPin = {
   catchBasins: string;
   details: string;
   photos: Array<{ url: string; filename: string }>;
-  /** What Pestec should treat here. '' means the technician hasn't said. */
-  treatmentPoint: TreatmentPoint | '';
+  /** What Pestec should treat here. '' means the technician hasn't answered; "Not sure" leaves it to a supervisor. */
+  treatmentPoint: TreatmentPoint | typeof NOT_SURE | '';
+  /** Where the crew should look, such as "NW corner". Pestec sees it. */
+  exactSpot: string;
+  /** The technician said they couldn't take a photo. */
+  photoSkipped: boolean;
   /** The location the technician picked. '' means the app works it out. */
   place: PlaceChoice;
 };
@@ -45,7 +52,7 @@ export function newPin(id: string, point: { latitude: number; longitude: number 
     id, loggedAt: now.toISOString(), dateObserved: day, latitude: point.latitude, longitude: point.longitude,
     location: '', crossStreet: '', zipCode: '', locationType: '', signs: [], signLevels: {}, pests: [],
     cockroachesInCatchBasin: false, mosquitoLarvaeInCatchBasin: false, foodAndGarbageSources: '', harborageSitesObserved: '',
-    treeWells: '', catchBasins: '', details: '', photos: [], treatmentPoint: '', place: '',
+    treeWells: '', catchBasins: '', details: '', photos: [], treatmentPoint: '', exactSpot: '', photoSkipped: false, place: '',
   };
 }
 
@@ -53,18 +60,23 @@ export { pinTitle };
 
 const isCount = (value: string) => value.trim() === '' || (/^\d{1,3}$/.test(value.trim()));
 
-/** What still needs fixing before this pin can be sent. A pin with nothing filled in is fine. */
-export function pinProblem(pin: DraftPin): string {
+/** What still needs fixing before this pin can be sent. `waitingPhotos` counts photos kept on the phone until there's signal. */
+export function pinProblem(pin: DraftPin, waitingPhotos = 0): string {
   const missing = signsMissingLevel(pin.signs, pin.signLevels);
   if (missing.length) return `Choose Low, Moderate or High for ${missing.join(', ')}.`;
   if (!isCount(pin.treeWells) || !isCount(pin.catchBasins)) return 'Counts must be whole numbers.';
+  if (!pin.treatmentPoint) return 'Choose what Pestec should treat here, or "Not sure".';
+  if (!needsTreatment(pin.treatmentPoint)) return '';
+  if (!pin.signs.length && !pin.pests.length) return 'Add at least one sign or pest.';
+  if (!pin.exactSpot.trim()) return 'Say where exactly, such as "NW corner".';
+  if (!pin.photos.length && !waitingPhotos && !pin.photoSkipped) return 'Add a photo, or tick "Couldn’t take a photo".';
   return '';
 }
 
 const LOCATION_TYPES = ['Residential', 'Business', 'Park', 'Street / Sidewalk', 'Other'] as const;
 const count = (value: string) => (value.trim() === '' ? null : Number(value.trim()));
 
-export function pinPayload(pin: DraftPin, groupKey: string, complaintId?: string, place: Pick<OfflineActivityAreaPayload, 'locationRecordId' | 'newLocation'> = {}): OfflineActivityAreaPayload {
+export function pinPayload(pin: DraftPin, groupKey: string, complaintId?: string, place: Pick<OfflineActivityAreaPayload, 'locationRecordId' | 'newLocation'> = {}, waitingPhotos = 0): OfflineActivityAreaPayload {
   return {
     complaintId: complaintId || undefined,
     groupKey,
@@ -88,7 +100,9 @@ export function pinPayload(pin: DraftPin, groupKey: string, complaintId?: string
     catchBasinsWithActivity: count(pin.catchBasins),
     details: pin.details || undefined,
     photos: pin.photos,
-    treatmentPoint: pin.treatmentPoint || undefined,
+    treatmentPoint: isTreatmentPoint(pin.treatmentPoint) ? pin.treatmentPoint : undefined,
+    exactSpot: pin.exactSpot.trim() || undefined,
+    photoSkipped: (pin.photoSkipped && !pin.photos.length && !waitingPhotos) || undefined,
     ...place,
   };
 }
@@ -106,13 +120,14 @@ export function readActivityDraft(raw: string | null): ActivityDraft | null {
     if (typeof id !== 'string' || id.length < 8 || typeof loggedAt !== 'string' || Number.isNaN(Date.parse(loggedAt))) return [];
     if (typeof latitude !== 'number' || typeof longitude !== 'number' || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return [];
     const pin = newPin(id, { latitude, longitude }, new Date(loggedAt));
-    for (const key of ['location', 'crossStreet', 'zipCode', 'locationType', 'foodAndGarbageSources', 'harborageSitesObserved', 'treeWells', 'catchBasins', 'details', 'place'] as const) {
+    for (const key of ['location', 'crossStreet', 'zipCode', 'locationType', 'foodAndGarbageSources', 'harborageSitesObserved', 'treeWells', 'catchBasins', 'details', 'exactSpot', 'place'] as const) {
       if (typeof saved[key] === 'string') pin[key] = saved[key];
     }
     if (Array.isArray(saved.signs)) pin.signs = DRAFT_SIGNS.filter(sign => (saved.signs as unknown[]).includes(sign));
     pin.signLevels = pickSignLevels(pin.signs, parseSignLevels(saved.signLevels));
     if (Array.isArray(saved.pests)) pin.pests = DRAFT_PESTS.filter(pest => (saved.pests as unknown[]).includes(pest));
-    if (isTreatmentPoint(saved.treatmentPoint)) pin.treatmentPoint = saved.treatmentPoint;
+    if (isTreatmentPoint(saved.treatmentPoint) || saved.treatmentPoint === NOT_SURE) pin.treatmentPoint = saved.treatmentPoint;
+    pin.photoSkipped = saved.photoSkipped === true;
     pin.cockroachesInCatchBasin = saved.cockroachesInCatchBasin === true;
     pin.mosquitoLarvaeInCatchBasin = saved.mosquitoLarvaeInCatchBasin === true;
     if (Array.isArray(saved.photos)) {

@@ -6,8 +6,33 @@ const now = new Date('2026-12-22T18:00:00.000Z');
 const pin = () => newPin('pin-00001', { latitude: 37.76, longitude: -122.42 }, now);
 
 describe('logging a pin', () => {
-  it('needs nothing but the pin', () => {
-    assert.equal(pinProblem(pin()), '');
+  it('asks for what Pestec needs only when there is something to treat', () => {
+    const basin = { ...pin(), treatmentPoint: 'Catch basin' as const, signs: ['Droppings' as const], signLevels: { Droppings: 'High' as const }, exactSpot: 'NW corner', photoSkipped: true };
+    assert.equal(pinProblem(pin()), 'Choose what Pestec should treat here, or "Not sure".');
+    assert.equal(pinProblem({ ...pin(), treatmentPoint: 'None' }), '');
+    assert.equal(pinProblem({ ...pin(), treatmentPoint: 'Not sure' }), '');
+    assert.equal(pinProblem(basin), '');
+    assert.equal(pinProblem({ ...basin, signs: [], signLevels: {} }), 'Add at least one sign or pest.');
+    assert.equal(pinProblem({ ...basin, signs: [], signLevels: {}, pests: ['Rats'] }), '');
+    assert.equal(pinProblem({ ...basin, exactSpot: ' ' }), 'Say where exactly, such as "NW corner".');
+    assert.equal(pinProblem({ ...basin, photoSkipped: false }), 'Add a photo, or tick "Couldn’t take a photo".');
+    assert.equal(pinProblem({ ...basin, photoSkipped: false, photos: [{ url: 'https://x.test/a.jpg', filename: 'a.jpg' }] }), '');
+    assert.equal(pinProblem({ ...basin, photoSkipped: false }, 1), '');
+  });
+  it('sends the exact spot, and "Not sure" as nothing chosen', () => {
+    const sent = pinPayload({ ...pin(), treatmentPoint: 'Not sure', exactSpot: ' NW corner ', photoSkipped: true }, 'group-0001');
+    assert.deepEqual([sent.treatmentPoint, sent.exactSpot, sent.photoSkipped], [undefined, 'NW corner', true]);
+    // A photo was added after the box was ticked.
+    assert.equal(pinPayload({ ...pin(), photoSkipped: true, photos: [{ url: 'https://x.test/a.jpg', filename: 'a.jpg' }] }, 'group-0001').photoSkipped, undefined);
+  });
+  it('restores the new answers, and opens a draft saved before they existed', () => {
+    const saved = (over: object) => readActivityDraft(JSON.stringify({ groupKey: 'group-0001', pins: [{ ...pin(), ...over }] }))!.pins[0]!;
+    const kept = saved({ treatmentPoint: 'Not sure', exactSpot: 'NW corner', photoSkipped: true });
+    assert.deepEqual([kept.treatmentPoint, kept.exactSpot, kept.photoSkipped], ['Not sure', 'NW corner', true]);
+    const old = saved({ exactSpot: undefined, photoSkipped: undefined });
+    assert.deepEqual([old.exactSpot, old.photoSkipped], ['', false]);
+  });
+  it('builds a payload from nothing but the pin', () => {
     const payload = pinPayload(pin(), 'group-0001');
     assert.equal(payload.location, 'GPS 37.76000, -122.42000');
     assert.equal(payload.groupKey, 'group-0001');

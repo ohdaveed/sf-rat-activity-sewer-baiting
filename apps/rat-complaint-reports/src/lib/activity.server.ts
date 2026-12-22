@@ -38,6 +38,8 @@ export type SaveActivityInput = {
   details?: string;
   photos?: Array<{ url: string; filename: string }>;
   treatmentPoint?: string;
+  exactSpot?: string;
+  photoSkipped?: boolean;
   /** An existing location, or a new one to make. Neither means a supervisor files it later. */
   locationRecordId?: string;
   newLocation?: NewLocation;
@@ -102,6 +104,8 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
       loggedAt,
       inspection: inspection ? [inspection] : null,
       treatmentPoint: noActivity ? null : input.treatmentPoint || null,
+      exactSpot: noActivity ? null : input.exactSpot?.trim() || null,
+      photoSkipped: !noActivity && !photos.length && Boolean(input.photoSkipped),
       photos,
       addedBy: [user.id],
       submissionKey: input.submissionKey,

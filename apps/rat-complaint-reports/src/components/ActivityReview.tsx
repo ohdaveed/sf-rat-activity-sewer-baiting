@@ -8,7 +8,7 @@ import { Button } from '@project/components/ui/button';
 import { Checkbox } from '@project/components/ui/checkbox';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
-import { highestLevel, mergeSpots, type MergedActivity, type ReviewSpot } from '../lib/activity-groups';
+import { highestLevel, mergeSpots, reportGaps, type MergedActivity, type ReviewSpot } from '../lib/activity-groups';
 import { activityRow, sfTime } from '../lib/activity-row';
 import { listActivityToReview, sendRequestBatch } from '../lib/activity-review.functions';
 import type { ReviewLocation } from '../lib/activity-review.server';
@@ -408,6 +408,7 @@ function LocationEditor({ item, edits, maxPhotos, position, problem, onEdit, onP
             id: spot.id,
             technicianName: spot.technicianName,
             staffNote: spot.details,
+            gaps: isNew.has(spot.id) ? reportGaps(spot) : '',
             treat: spot.treatmentPoint,
             tag: isNew.has(spot.id) ? undefined : 'Sent before',
           }))}

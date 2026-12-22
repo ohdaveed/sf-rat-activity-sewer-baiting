@@ -403,6 +403,8 @@ const activityAreaInput = z.object({
   details: z.string().trim().max(5000).optional(),
   photos: attachmentSchema,
   treatmentPoint: z.enum(TREATMENT_POINTS).optional(),
+  exactSpot: z.string().trim().max(200).optional(),
+  photoSkipped: z.boolean().optional(),
   locationRecordId: z.string().min(1).max(64).optional(),
   newLocation: newLocationSchema.optional(),
 }).refine(

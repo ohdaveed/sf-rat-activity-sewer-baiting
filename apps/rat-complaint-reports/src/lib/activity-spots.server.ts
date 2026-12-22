@@ -55,6 +55,8 @@ export async function loadReviewSpots(filter?: SpotFilter): Promise<ReviewSpot[]
           a."catchBasinsWithActivity" AS "catchBasinsWithActivity",
           a."noActivityObserved" AS "noActivityObserved",
           a."treatmentPoint" AS "treatmentPoint",
+          a."exactSpot" AS "exactSpot",
+          a."photoSkipped" AS "photoSkipped",
           MIN(ai."inspectionsId"::text) AS "inspectionId",
           MIN(il."locationsId"::text) AS "locationRecordId",
           a.details AS details,
@@ -129,6 +131,8 @@ export async function loadReviewSpots(filter?: SpotFilter): Promise<ReviewSpot[]
       inspectionId: text(row.inspectionId),
       locationRecordId: text(row.locationRecordId),
       treatmentPoint: text(row.treatmentPoint),
+      exactSpot: text(row.exactSpot),
+      photoSkipped: Boolean(row.photoSkipped),
       noActivity,
     }];
   });

@@ -53,6 +53,8 @@ export type OfflineActivityAreaPayload = {
   details?: string;
   photos: UploadedPhotoRef[];
   treatmentPoint?: TreatmentPoint;
+  exactSpot?: string;
+  photoSkipped?: boolean;
   /** An existing location, or one to make when this syncs. Neither means a supervisor files it. */
   locationRecordId?: string;
   newLocation?: NewPlace;

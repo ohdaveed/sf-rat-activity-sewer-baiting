@@ -1,5 +1,6 @@
 import { encodeCatchBasinNotes, normalizePestsWithCatchBasin, parseCatchBasinNotes } from './baiting-logic';
 import type { BaitingPest } from './baiting.types';
+import { needsTreatment } from './locations';
 import { highestSignLevel, pickSignLevels, SIGN_LEVELS, type SignLevel, type SignLevelMap } from './sign-levels';
 
 /** sent: went to Pestec. in_request: on a request that hasn't been sent. unsent: on no request. */
@@ -42,8 +43,18 @@ export type ReviewSpot = {
   locationRecordId: string;
   /** Where Pestec should treat: '' means nobody has said yet. */
   treatmentPoint: string;
+  /** Where the crew should look, such as "NW corner". Pestec sees it. */
+  exactSpot: string;
+  photoSkipped: boolean;
   noActivity: boolean;
 };
+
+/** What Pestec would be missing at a place it should treat. Reports from before these were asked for can lack them. */
+export function reportGaps(spot: Pick<ReviewSpot, 'treatmentPoint' | 'photos' | 'photoSkipped' | 'exactSpot'>): string {
+  if (!needsTreatment(spot.treatmentPoint)) return '';
+  const missing = [!spot.photos.length && !spot.photoSkipped && 'photo', !spot.exactSpot.trim() && 'exact spot'].filter(Boolean).join(', ');
+  return [!spot.photos.length && spot.photoSkipped && 'No photo: couldn’t take one', missing && `Missing: ${missing}`].filter(Boolean).join('. ');
+}
 
 /** What Pestec treats can change until the activity is on a request: by whoever logged it, or a supervisor. */
 export const canChangeTreatment = (spot: Pick<ReviewSpot, 'state' | 'technicianId'>, user: { id: string; isSupervisor: boolean }) =>

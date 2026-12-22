@@ -355,7 +355,7 @@ describe('activityAreaRequest', () => {
     location: '100 Test St', crossStreet: 'Example Ave', zipCode: '94103', locationType: 'Street / Sidewalk',
     latitude: 37.77, longitude: -122.41, dateObserved: '2026-12-22', signsObserved: ['Burrows'], signLevels: { Burrows: 'High' },
     activityLevel: 'High', details: 'Two burrows', photos: [{ url: 'https://uploads.example.test/a.jpg', filename: 'a.jpg' }],
-    treatmentPoint: 'Burrow', locationRecordId: 'location-1',
+    treatmentPoint: 'Burrow', exactSpot: 'NW corner', photoSkipped: true, locationRecordId: 'location-1',
     newLocation: { key: 'pin-00001', kind: 'Street spot', address: '100 Test St', latitude: 37.77, longitude: -122.41 },
   };
 

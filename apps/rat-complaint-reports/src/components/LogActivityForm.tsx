@@ -18,12 +18,12 @@ import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
-import { DRAFT_PESTS, DRAFT_SIGNS, newPin, pinPayload, pinProblem, pinTitle, readActivityDraft, type ActivityDraft, type DraftPin } from '../lib/activity-draft';
+import { DRAFT_PESTS, DRAFT_SIGNS, DRAFT_TREATMENT_POINTS, newPin, pinPayload, pinProblem, pinTitle, readActivityDraft, type ActivityDraft, type DraftPin } from '../lib/activity-draft';
 import { captureDeviceGps } from '../lib/device-gps';
 import { deleteDraftPhotos, loadDraftPhotos, saveDraftPhoto } from '../lib/draft-photos';
 import { lookupCrossStreet } from '../lib/location.functions';
 import { activityLevelBadgeClass } from '../lib/map-pins';
-import { TREATMENT_POINTS, treatmentPointLabel, type TreatmentPoint } from '../lib/locations';
+import { needsTreatment, treatmentPointLabel } from '../lib/locations';
 import { newPlace, placePayload, placePins, type PinPlace } from '../lib/pin-place';
 import { createQueuedPhotoFile, generateSubmissionKey, isOfflineOrNetworkError, type OfflineActivityAreaPayload, type QueuedPhotoFile } from '../lib/offline-queue';
 import { addActivityArea } from '../lib/reports.functions';
@@ -64,7 +64,7 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
   const { pins } = draft;
   const choices = useQuery(locationChoicesQuery);
   const placed = placePins(pins, choices.data, complaint?.locationRecordId, draft.places);
-  const problemWith = (pin: DraftPin) => pinProblem(pin) || (placed.get(pin.id)?.choice ? '' : 'Choose a location for this pin.');
+  const problemWith = (pin: DraftPin) => pinProblem(pin, files[pin.id]?.length ?? 0) || (placed.get(pin.id)?.choice ? '' : 'Choose a location for this pin.');
 
   // Pins stay on this phone until they're sent, so a closed tab doesn't lose the session.
   useEffect(() => {
@@ -212,7 +212,7 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
     let saved = 0;
     try {
       for (const pin of pins) {
-        const waited = await saveOrQueue(pin.id, pinPayload(pin, draft.groupKey, complaint?.id, locations.get(pin.id)), files[pin.id] ?? []);
+        const waited = await saveOrQueue(pin.id, pinPayload(pin, draft.groupKey, complaint?.id, locations.get(pin.id), files[pin.id]?.length ?? 0), files[pin.id] ?? []);
         if (waited) queued += 1;
         else saved += 1;
         // Saved pins leave the draft right away, so a failure later on never sends them twice.
@@ -367,6 +367,7 @@ function PinCard({ pin, number, open, problem, place, pins, places, waitingPhoto
   const photoCount = pin.photos.length + waitingPhotos.length;
   const summary = [timeOf(pin.loggedAt), signLabels(pin.signs, pin.signLevels).join(', '), photoCount ? plural(photoCount, 'photo') : ''].filter(Boolean).join(' · ');
   const id = (name: string) => `${name}-${pin.id}`;
+  const toTreat = needsTreatment(pin.treatmentPoint);
   return (
     <>
       <div className="flex items-center gap-1 p-2">
@@ -386,14 +387,19 @@ function PinCard({ pin, number, open, problem, place, pins, places, waitingPhoto
       {problem && <p role="alert" className="px-4 pb-3 text-xs font-medium text-destructive">{problem}</p>}
       {open && (
         <div id={id('pin')} className="space-y-4 border-t p-4">
-          <Field label="Signs seen (optional)">
+          <Field label={`Signs seen${toTreat ? '' : ' (optional)'}`}>
             <SignLevelList options={DRAFT_SIGNS} signs={pin.signs} levels={pin.signLevels} onChange={(signs, signLevels) => onChange({ signs, signLevels })} showMissing={Boolean(problem)} />
           </Field>
           <Field label="What should Pestec treat here?">
-            <ChoiceChips name="What should Pestec treat here?" options={TREATMENT_POINTS} labels={{ Burrow: treatmentPointLabel('Burrow'), None: 'Nothing' }} value={pin.treatmentPoint || null} onChange={treatmentPoint => onChange({ treatmentPoint })} />
+            <ChoiceChips name="What should Pestec treat here?" options={DRAFT_TREATMENT_POINTS} labels={{ Burrow: treatmentPointLabel('Burrow'), None: 'Nothing' }} value={pin.treatmentPoint || null} onChange={treatmentPoint => onChange({ treatmentPoint })} />
           </Field>
+          {toTreat && (
+            <Field label="Where exactly?" htmlFor={id('spot')} hint="Pestec sees this. Example: NW corner, in front of the bus stop.">
+              <Input id={id('spot')} className={fieldInputClass} value={pin.exactSpot} maxLength={200} onChange={event => onChange({ exactSpot: event.target.value })} />
+            </Field>
+          )}
           {place && <LocationRadios name={id('place')} legend="Location" options={locationOptions(pin, place, pins, places)} value={place.choice} onChange={next => onChange({ place: next })} />}
-          <Field label="Photos (optional)" htmlFor={id('photos')}>
+          <Field label={`Photos${toTreat ? '' : ' (optional)'}`} htmlFor={id('photos')}>
             <label className="flex min-h-11 w-fit cursor-pointer items-center gap-2 rounded-md border bg-background px-4 text-sm font-medium focus-within:ring-2 focus-within:ring-ring hover:bg-muted">
               <Paperclip className="h-4 w-4" aria-hidden="true" />Add photos
               <input id={id('photos')} type="file" accept="image/*" multiple className="sr-only" onChange={event => { onPhotos(event.target.files); event.target.value = ''; }} />
@@ -405,6 +411,7 @@ function PinCard({ pin, number, open, problem, place, pins, places, waitingPhoto
               </ul>
             )}
           </Field>
+          {toTreat && photoCount === 0 && <ToggleRow id={id('no-photo')} label="Couldn’t take a photo" checked={pin.photoSkipped} onChange={photoSkipped => onChange({ photoSkipped })} />}
           <details className="group rounded-lg border">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
               More details (optional)
