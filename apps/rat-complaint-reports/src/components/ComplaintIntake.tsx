@@ -4,6 +4,16 @@ import { useRouteContext } from '@tanstack/react-router';
 import { z } from 'zod';
 import { ArrowLeft, ExternalLink, MapPinned, Upload } from 'lucide-react';
 import { DatePicker } from '@project/components/ui/date-picker';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@project/components/ui/alert-dialog';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Label } from '@project/components/ui/label';
@@ -54,6 +64,8 @@ const initialValues = (): IntakeValues => ({
 export function ComplaintIntake({ onBack, onCreated, onComplaintsCreated }: { onBack: () => void; onCreated: (complaint: ComplaintSummary) => void; onComplaintsCreated: (count: number) => void }) {
   const [mode, setMode] = useState<'picker' | 'manual' | 'batch'>('picker');
   const [initialBatchFiles, setInitialBatchFiles] = useState<File[] | null>(null);
+  const [confirmLeaveBatch, setConfirmLeaveBatch] = useState(false);
+  const [leaveBatchToComplaints, setLeaveBatchToComplaints] = useState(false);
 
   const [form, setFormState] = useState<IntakeValues>(initialValues);
   const formRef = useRef(form);
@@ -223,16 +235,42 @@ export function ComplaintIntake({ onBack, onCreated, onComplaintsCreated }: { on
     return (
       <div className="mx-auto w-full max-w-[1440px] pb-12">
         <Button variant="ghost" className="mb-5 -ml-3" onClick={() => {
-          if (confirm('Leave the batch intake queue? Any uncreated files will be discarded.')) setMode('picker');
-        }}><ArrowLeft className="mr-2 h-4 w-4" />Back to options</Button>
+          setLeaveBatchToComplaints(false);
+          setConfirmLeaveBatch(true);
+        }}>
+          <ArrowLeft className="mr-2 h-4 w-4" />Back to options
+        </Button>
         <BatchPdfIntakeQueue
           staff={team.data ?? []}
           currentUser={user}
           initialFiles={initialBatchFiles}
           onInitialFilesConsumed={() => setInitialBatchFiles(null)}
           onComplaintsCreated={onComplaintsCreated}
-          onBack={onBack}
+          onBack={unfinished => {
+            if (!unfinished) {
+              onBack();
+              return;
+            }
+            setLeaveBatchToComplaints(true);
+            setConfirmLeaveBatch(true);
+          }}
         />
+        <AlertDialog open={confirmLeaveBatch} onOpenChange={setConfirmLeaveBatch}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Leave the batch intake queue?</AlertDialogTitle>
+              <AlertDialogDescription>Any files that haven’t been created as complaints will be discarded.</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Keep reviewing</AlertDialogCancel>
+              <AlertDialogAction onClick={() => {
+                setInitialBatchFiles(null);
+                if (leaveBatchToComplaints) onBack();
+                else setMode('picker');
+              }}>Leave queue</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     );
   }

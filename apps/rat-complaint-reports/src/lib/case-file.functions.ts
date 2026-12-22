@@ -134,6 +134,10 @@ export const saveActivityArea = signedInFn({
     if (complaint.archived) {
       throw new ZiteError('BAD_REQUEST', 'Restore this complaint before editing activity areas.');
     }
+    const { canEdit } = await complaintAccess(context.user, complaint);
+    if (!canEdit) {
+      throw new ZiteError('FORBIDDEN', 'Only the assigned inspector or a supervisor can edit activity on this complaint.');
+    }
 
     const record = {
       location: data.location.trim(),

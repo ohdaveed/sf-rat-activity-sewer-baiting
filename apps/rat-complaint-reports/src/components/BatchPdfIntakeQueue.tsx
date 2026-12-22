@@ -22,6 +22,7 @@ import { toast } from 'sonner';
 import { useUpload } from 'zitejs/upload';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
+import { DatePicker } from '@project/components/ui/date-picker';
 import { Input } from '@project/components/ui/input';
 import { Label } from '@project/components/ui/label';
 import { Progress } from '@project/components/ui/progress';
@@ -73,6 +74,11 @@ function todaySfIso(): string {
 function generatedComplaintId(): string {
   return `HHVC-${todaySfIso().replaceAll('-', '')}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
 }
+
+const dateFromIso = (value: string) => value ? new Date(`${value}T12:00:00`) : undefined;
+const isoFromDate = (value?: Date) => value
+  ? `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`
+  : '';
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -136,7 +142,8 @@ export function BatchPdfIntakeQueue({
   initialFiles?: File[] | null;
   onInitialFilesConsumed?: () => void;
   onComplaintsCreated?: (count: number) => void;
-  onBack: () => void;
+  /** `unfinished` is true while any file is still neither created nor skipped. */
+  onBack: (unfinished: boolean) => void;
 }) {
   const { upload } = useUpload();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -1242,23 +1249,19 @@ export function BatchPdfIntakeQueue({
                                 className="h-11 text-base sm:text-sm"
                               />
                             </div>
-                            <div className="space-y-1.5">
-                              <Label htmlFor="batch-date-received">Date received</Label>
-                              <Input
-                                id="batch-date-received"
-                                type="date"
-                                value={activeItem.draftFields.dateReceived}
-                                onChange={event => updateDraftField(activeItem.id, 'dateReceived', event.target.value)}
+                            <div role="group" aria-labelledby="batch-date-received" className="space-y-1.5">
+                              <Label id="batch-date-received">Date received</Label>
+                              <DatePicker
+                                value={dateFromIso(activeItem.draftFields.dateReceived)}
+                                onChange={date => updateDraftField(activeItem.id, 'dateReceived', isoFromDate(date))}
                                 className="h-11 text-base sm:text-sm"
                               />
                             </div>
-                            <div className="space-y-1.5">
-                              <Label htmlFor="batch-date-closed">Date closed (sets Closed)</Label>
-                              <Input
-                                id="batch-date-closed"
-                                type="date"
-                                value={activeItem.draftFields.dateClosed}
-                                onChange={event => updateDraftField(activeItem.id, 'dateClosed', event.target.value)}
+                            <div role="group" aria-labelledby="batch-date-closed" className="space-y-1.5">
+                              <Label id="batch-date-closed">Date closed (sets Closed)</Label>
+                              <DatePicker
+                                value={dateFromIso(activeItem.draftFields.dateClosed)}
+                                onChange={date => updateDraftField(activeItem.id, 'dateClosed', isoFromDate(date))}
                                 className="h-11 text-base sm:text-sm"
                               />
                             </div>
@@ -1438,13 +1441,13 @@ export function BatchPdfIntakeQueue({
                             {activeItem.parsedDatedNotes.map((entry, idx) => (
                               <div key={`${activeItem.id}-note-${idx}`} className="space-y-2 rounded-md border bg-card p-3">
                                 <div className="flex items-center justify-between gap-2">
-                                  <Input
-                                    type="date"
-                                    aria-label={`Note ${idx + 1} date`}
-                                    value={entry.noteDate}
-                                    onChange={event => updateDatedNote(activeItem.id, idx, { noteDate: event.target.value })}
-                                    className="h-10 w-44 text-sm"
-                                  />
+                                  <div role="group" aria-label={`Note ${idx + 1} date`} className="w-44">
+                                    <DatePicker
+                                      value={dateFromIso(entry.noteDate)}
+                                      onChange={date => updateDatedNote(activeItem.id, idx, { noteDate: isoFromDate(date) })}
+                                      className="h-10 text-sm"
+                                    />
+                                  </div>
                                   <Button
                                     type="button"
                                     variant="ghost"
@@ -1473,7 +1476,7 @@ export function BatchPdfIntakeQueue({
 
                     {/* Item action bar */}
                     <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-                      <Button type="button" variant="outline" className="h-11" onClick={onBack}>
+                      <Button type="button" variant="outline" className="h-11" onClick={() => onBack(items.some(item => item.status !== 'created' && item.status !== 'skipped'))}>
                         Done / Back to complaints
                       </Button>
                       <div className="flex flex-wrap items-center gap-2">
