@@ -10,12 +10,19 @@ import { AREA_FEET, MAX_SUPPORTING, SOURCE_TYPES } from './source-request';
 import { sendSourceRequest } from './source-request.server';
 
 /** The parts of a logged source the map doesn't carry. */
-export const getSourceActivity = signedInFn({ method: 'GET', description: 'Photos, spot and linked complaints for one activity a supervisor wants treated (supervisors only)' })
+export const getSourceActivity = signedInFn({ method: 'GET', description: 'Photos, details and linked complaints for one activity a supervisor wants treated (supervisors only)' })
   .validator(z.object({ id: z.string().min(1) }))
   .handler(async ({ data, context }) => {
     await requireSupervisor(context.user, 'send baiting requests');
     const [spot] = await loadReviewSpots({ ids: [data.id] });
-    return spot ? { photos: spot.photos, exactSpot: spot.exactSpot, complaintIds: spot.complaintIds } : null;
+    return spot ? {
+      photos: spot.photos,
+      complaintIds: spot.complaintIds,
+      foodAndGarbageSources: spot.foodAndGarbageSources,
+      harborageSitesObserved: spot.harborageSitesObserved,
+      treeWellsWithActivity: spot.treeWellsWithActivity,
+      catchBasinsWithActivity: spot.catchBasinsWithActivity,
+    } : null;
   });
 
 export const listNotesForComplaints = signedInFn({ method: 'GET', description: 'Staff notes on up to 20 complaints (supervisors only). These never go to Pestec.' })

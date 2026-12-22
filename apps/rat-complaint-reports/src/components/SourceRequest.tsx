@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, ArrowLeft, CheckCircle2, Loader2, Lock, Send } from 'lucide-react';
@@ -13,8 +13,8 @@ import { feetBetween, needsTreatment, treatmentPointLabel } from '../lib/locatio
 import { getMyAccess, listPestecRecipients } from '../lib/reports.functions';
 import { signLabels } from '../lib/sign-levels';
 import {
-  AREA_FEET, areaInstruction, CONTEXT_FEET, DEFAULT_AREA_REQUEST_FEET, DEFAULT_SUPPORT_FEET, RECENT_BAIT_FEET, recentlyBaited, sourceProblem, suggestedSources,
-  type SourcePoint, type SourceType,
+  AREA_FEET, areaInstruction, CONTEXT_FEET, DEFAULT_AREA_REQUEST_FEET, DEFAULT_SUPPORT_FEET, RECENT_BAIT_FEET, recentlyBaited, sendKey, sourceProblem, suggestedSources,
+  type SendKey, type SourcePoint, type SourceType,
 } from '../lib/source-request';
 import { getSourceActivity, sendSourceBaitingRequest } from '../lib/source-request.functions';
 import { NOT_SENT_REASON, PhotoChoice } from './ActivityReview';
@@ -60,14 +60,16 @@ export function SourceRequest({ areaId, start }: { areaId?: string; start: Sourc
 function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId?: string; start: SourcePoint | null }) {
   const queryClient = useQueryClient();
   const recipients = useQuery({ queryKey: ['pestec', 'recipients'], queryFn: () => listPestecRecipients() });
-  // One key while this page is open, so sending again after a lost connection never sends it twice.
-  const [submissionKey] = useState(() => crypto.randomUUID());
+  const lastKey = useRef<SendKey | null>(null);
   const opened = data.areas.find(area => area.id === areaId);
   const pin = start ?? (opened && opened.latitude !== null && opened.longitude !== null ? { latitude: opened.latitude, longitude: opened.longitude } : null);
   const isSource = (area: MapActivityAreaItem) => area.state === 'unsent' && !area.coveredBy && !area.noActivityObserved && needsTreatment(area.treatmentPoint) && area.latitude !== null && area.longitude !== null;
 
   const suggested = pin ? suggestedSources(data.areas, pin, DEFAULT_SUPPORT_FEET) : [];
-  const logged: MapActivityAreaItem[] = [...(opened && isSource(opened) && !suggested.some(area => area.id === opened.id) ? [opened] : []), ...suggested];
+  // Kept as it was chosen. After a send whose answer was lost, the map says it was sent, and a retry still needs it here.
+  const [source, setSource] = useState<MapActivityAreaItem | null>(opened && isSource(opened) ? opened : null);
+  const pinned = [source, opened && isSource(opened) ? opened : null].filter((area, index, all) => area !== null && all.findIndex(other => other?.id === area.id) === index) as MapActivityAreaItem[];
+  const logged = [...pinned.filter(area => !suggested.some(other => other.id === area.id)), ...suggested];
 
   /** `id:` and the activity, "else" for a source placed on the map, or "area". */
   const [choice, setChoice] = useState(opened && isSource(opened) ? `id:${opened.id}` : '');
@@ -85,7 +87,6 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
   const [error, setError] = useState('');
   const [result, setResult] = useState<Result | null>(null);
 
-  const source = logged.find(area => choice === `id:${area.id}`);
   const details = useQuery({ queryKey: ['activityMap', 'source', source?.id], queryFn: () => getSourceActivity({ data: { id: source!.id } }), enabled: Boolean(source) });
   const area = choice === 'area';
   const type: SourceType | '' = area ? 'Area' : placed.type;
@@ -94,6 +95,12 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
     : choice && placed.latitude !== null && placed.longitude !== null ? { latitude: placed.latitude, longitude: placed.longitude } : null;
   const evidence = supportingIds.filter(id => id !== source?.id);
   const photos = source ? details.data?.photos ?? [] : [];
+  const logDetails = [
+    ['Food or garbage sources', details.data?.foodAndGarbageSources],
+    ['Harborage sites', details.data?.harborageSitesObserved],
+    ['Tree wells with activity', details.data?.treeWellsWithActivity],
+    ['Catch basins with activity', details.data?.catchBasinsWithActivity],
+  ].filter(([, value]) => value !== null && value !== undefined && value !== '');
   const chosenPhotos = photoUrls ?? photos.slice(0, MAX_PHOTOS).map(photo => photo.url);
 
   const problem = !choice ? sourceProblem({ source: null, supportingIds: evidence })
@@ -107,6 +114,7 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
   /** A different source has its own open requests and photos. */
   const choose = (next: string) => {
     setChoice(next);
+    setSource(logged.find(area => next === `id:${area.id}`) ?? null);
     setPhotoUrls(null);
     setNeedsConfirm(false);
     setConfirmOpen(false);
@@ -129,18 +137,18 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
     setSending(true);
     setError('');
     try {
-      setResult(await sendSourceBaitingRequest({ data: {
-        submissionKey,
+      const request = {
         source: source ? { activityId: source.id } : {
           type: type as SourceType, latitude: placed.latitude!, longitude: placed.longitude!, address: placed.address,
           crossStreet: placed.crossStreet || undefined, zipCode: placed.zipCode || undefined,
           exactSpot: area ? undefined : placed.exactSpot, areaFeet: area ? placed.areaFeet : undefined,
         },
         supportingIds: evidence,
-        confirmOpen,
         additionalInformation: message.trim() || undefined,
         photoUrls: source ? chosenPhotos : [],
-      } }));
+      };
+      lastKey.current = sendKey(lastKey.current, request, () => crypto.randomUUID());
+      setResult(await sendSourceBaitingRequest({ data: { ...request, submissionKey: lastKey.current.key, confirmOpen } }));
       window.scrollTo({ top: 0 });
     } catch (failure) {
       const text = failure instanceof Error ? failure.message : 'Could not send this request. Try again.';
@@ -284,6 +292,15 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
             <h2 id="check-send" className="text-lg font-semibold">Check and send</h2>
             {photos.length > 0 && <PhotoChoice photos={photos} chosen={chosenPhotos} max={MAX_PHOTOS} onChange={setPhotoUrls} />}
             <Field label="Message to Pestec (optional)" htmlFor="source-message" hint="Pestec sees this. Leave out names and contact details."><Textarea id="source-message" rows={3} maxLength={5000} className={fieldTextareaClass} value={message} onChange={event => setMessage(event.target.value)} /></Field>
+            {details.data && logDetails.length > 0 && (
+              <div className="rounded-lg border p-3 text-sm">
+                <p className="font-semibold">Pestec also gets this from the technician</p>
+                <dl className="mt-2 space-y-2">
+                  {logDetails.map(([label, value]) => <div key={label}><dt className="text-xs text-muted-foreground">{label}</dt><dd className="whitespace-pre-wrap break-words">{value}</dd></div>)}
+                </dl>
+                <p className="mt-2 text-xs text-muted-foreground">To change it, send this activity from <Link to="/review" search={{ area: source?.id }} className="text-link underline underline-offset-2">Review</Link> instead.</p>
+              </div>
+            )}
             {source && details.data && <StaffNotes complaintIds={details.data.complaintIds} />}
           </section>
         )}

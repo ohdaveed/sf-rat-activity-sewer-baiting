@@ -145,3 +145,14 @@ export function supportByActivity(requests: readonly SupportLink[]): Map<string,
 
 /** Baiting a sewer doesn't treat a tree well burrow, so each burrow is decided on its own. */
 export const canCoverTogether = (spots: ReadonlyArray<{ id: string; treatmentPoint: string }>) => spots.filter(spot => spot.treatmentPoint !== 'Burrow').map(spot => spot.id);
+
+export type SendKey = { key: string; content: string };
+
+/**
+ * The key a request is sent under. Sending the same request again keeps it, so a lost connection never sends it twice.
+ * An edited request gets a new one, so the server checks it instead of answering with the first.
+ */
+export function sendKey(last: SendKey | null, request: unknown, makeKey: () => string): SendKey {
+  const content = JSON.stringify(request);
+  return last?.content === content ? last : { key: makeKey(), content };
+}

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { MapActivityAreaItem, MapPestecLocationItem } from './activity-map.types';
 import type { LocationSummary } from './locations';
-import { areaInstruction, canCoverTogether, mainPoint, recentlyBaited, sourceProblem, streetSpotAt, suggestedSources, supportByActivity, supportingCandidates, supportProblem, supportSummary, type SupportLink } from './source-request';
+import { areaInstruction, canCoverTogether, mainPoint, recentlyBaited, sendKey, sourceProblem, streetSpotAt, suggestedSources, supportByActivity, supportingCandidates, supportProblem, supportSummary, type SupportLink } from './source-request';
 
 const center = { latitude: 37.79, longitude: -122.39 };
 // 0.0005 degrees of latitude is about 182 feet.
@@ -168,5 +168,19 @@ describe('supportByActivity', () => {
 describe('canCoverTogether', () => {
   it('leaves out tree well burrows, which need their own treatment', () => {
     assert.deepEqual(canCoverTogether([{ id: 'a', treatmentPoint: 'Catch basin' }, { id: 'b', treatmentPoint: 'Burrow' }, { id: 'c', treatmentPoint: '' }]), ['a', 'c']);
+  });
+});
+
+describe('sendKey', () => {
+  let made = 0;
+  const make = () => `key-${++made}`;
+  it('keeps the key when the same request is sent again, so it is never sent twice', () => {
+    const first = sendKey(null, { source: 'a', message: '' }, make);
+    assert.equal(sendKey(first, { source: 'a', message: '' }, make).key, first.key);
+  });
+  it('makes a new key once the request changed, so an edit is never reported as the first one', () => {
+    const first = sendKey(null, { source: 'a', message: '' }, make);
+    assert.notEqual(sendKey(first, { source: 'b', message: '' }, make).key, first.key);
+    assert.notEqual(sendKey(first, { source: 'a', message: 'Behind the gate' }, make).key, first.key);
   });
 });
