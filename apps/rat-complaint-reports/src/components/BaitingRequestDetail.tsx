@@ -277,7 +277,7 @@ export function BaitingRequestDetailView({
       )}
 
       <div className="grid gap-5 lg:grid-cols-3">
-        <div className="space-y-5 lg:col-span-2">
+        <div className="min-w-0 space-y-5 lg:col-span-2">
           {detail.activity.length > 0 && (
             <section className="rounded-lg border bg-card p-5 panel-shadow">
               <h2 className="text-lg font-semibold">Activity on this request ({detail.activity.length})</h2>

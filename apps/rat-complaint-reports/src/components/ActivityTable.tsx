@@ -29,7 +29,7 @@ export function ActivityTable({ label, rows, include }: { label: string; rows: A
               {include && <td className="sticky left-0 bg-card px-3 py-1">{include(row)}</td>}
               <td className="whitespace-nowrap px-3 py-2.5">{formatDay(row.date) || '-'}</td>
               <td className="whitespace-nowrap px-3 py-2.5">{row.time || '-'}</td>
-              <td className="px-3 py-2.5">
+              <td className="min-w-[10rem] px-3 py-2.5">
                 {row.activity}
                 {row.staffNote && <span className="mt-1 block whitespace-pre-line text-xs text-muted-foreground">Staff note: {row.staffNote}</span>}
               </td>
@@ -41,7 +41,7 @@ export function ActivityTable({ label, rows, include }: { label: string; rows: A
               </td>
               <td className="min-w-[10rem] px-3 py-2.5">
                 {row.address}
-                {row.tag && <span className="mt-1 block w-fit rounded-full bg-muted px-2 py-0.5 text-xs">{row.tag}</span>}
+                {row.tag && <span className="mt-1 block w-fit whitespace-nowrap rounded-full bg-muted px-2 py-0.5 text-xs">{row.tag}</span>}
               </td>
               <td className="px-3 py-2.5">{row.technicianName}</td>
             </tr>
