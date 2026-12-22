@@ -253,7 +253,7 @@ function RequestDrafts({ drafts, setDrafts, onBack }: { drafts: DraftRequest[]; 
         change(draft.key, { status: 'draft', error: error instanceof Error ? error.message : 'Could not send this request. Try again.' });
       }
     }
-    await Promise.all(['review', 'activityMap', 'baiting', 'complaints'].map(name => queryClient.invalidateQueries({ queryKey: [name] })));
+    await Promise.all(['review', 'activityMap', 'baiting', 'complaints', 'pestecTreatmentVisits'].map(name => queryClient.invalidateQueries({ queryKey: [name] })));
   };
 
   return (
@@ -286,7 +286,8 @@ function RequestDrafts({ drafts, setDrafts, onBack }: { drafts: DraftRequest[]; 
       <div className="fixed inset-x-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-card px-4 py-3">
         <div className="mx-auto max-w-3xl">
           {finished
-            ? <Button asChild className="h-12 w-full text-base"><Link to="/pestec">Open Sewer Baiting Queue</Link></Button>
+            // The queue lists only requests Pestec has, so an unsent one is found under Requests.
+            ? <Button asChild className="h-12 w-full text-base">{drafts.some(draft => draft.result?.sent) ? <Link to="/pestec">Open Sewer Baiting Queue</Link> : <Link to="/baiting-requests">Open requests</Link>}</Button>
             : (
               <Button className="h-12 w-full text-base" onClick={() => void send()} disabled={sending || open.length === 0}>
                 {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="mr-2 h-4 w-4" aria-hidden="true" />}
@@ -380,6 +381,9 @@ function DraftEditor({ draft, number, total, onChange }: { draft: DraftRequest; 
 
       {merged.photos.length > 0 && <PhotoChoice photos={merged.photos} chosen={details.photoUrls} onChange={photoUrls => setEdits({ photoUrls })} />}
 
+      <Field label="Food or garbage sources" htmlFor={id('food')} hint="Pestec sees this."><Textarea id={id('food')} rows={2} className={fieldTextareaClass} maxLength={5000} value={details.food} onChange={event => setEdits({ foodAndGarbageSources: event.target.value })} /></Field>
+      <Field label="Harborage sites" htmlFor={id('harborage')} hint="Pestec sees this."><Textarea id={id('harborage')} rows={2} className={fieldTextareaClass} maxLength={5000} value={details.harborage} onChange={event => setEdits({ harborageSitesObserved: event.target.value })} /></Field>
+
       <details className="group rounded-lg border" open={movingPin || undefined}>
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
           Sewer pin and details
@@ -396,8 +400,6 @@ function DraftEditor({ draft, number, total, onChange }: { draft: DraftRequest; 
             <Field label="Catch basins" htmlFor={id('basins')}><Input id={id('basins')} inputMode="numeric" className={fieldInputClass} value={details.catchBasins} onChange={event => setEdits({ catchBasins: event.target.value })} /></Field>
           </div>
           {draft.included.length > 1 && <p className="text-xs text-muted-foreground">Counts are added up across pins. Lower them if the same ones were logged twice.</p>}
-          <Field label="Food or garbage sources" htmlFor={id('food')}><Textarea id={id('food')} rows={2} className={fieldTextareaClass} maxLength={5000} value={details.food} onChange={event => setEdits({ foodAndGarbageSources: event.target.value })} /></Field>
-          <Field label="Harborage sites" htmlFor={id('harborage')}><Textarea id={id('harborage')} rows={2} className={fieldTextareaClass} maxLength={5000} value={details.harborage} onChange={event => setEdits({ harborageSitesObserved: event.target.value })} /></Field>
           <Field label="Message to Pestec" htmlFor={id('info')} hint="Pestec sees this. Leave out names and contact details."><Textarea id={id('info')} rows={3} className={fieldTextareaClass} maxLength={5000} value={edits.additionalInformation ?? ''} onChange={event => setEdits({ additionalInformation: event.target.value })} /></Field>
         </div>
       </details>

@@ -19,10 +19,15 @@ export type PickedPoint = {
 export type MapPinItem = { id: string; label: string; latitude: number; longitude: number };
 type Props = {
   value?: { latitude?: number | null; longitude?: number | null };
-  onChange: (point: PickedPoint) => void;
-  /** Shows several numbered pins instead of one. Tapping the map reports a new point; dragging a pin calls onPinMove. */
+  /** The single pin was placed or moved. Not used with `pins`. */
+  onChange?: (point: PickedPoint) => void;
+  /** Shows several numbered pins instead of one. */
   pins?: MapPinItem[];
-  onPinMove?: (id: string, point: PickedPoint) => void;
+  /** The map was tapped or an address chosen. Returns the new pin's id. Called before the address is looked up. */
+  onPinAdd?: (latitude: number, longitude: number) => string;
+  onPinMove?: (id: string, latitude: number, longitude: number) => void;
+  /** The address for a pin was found. */
+  onPinDescribe?: (id: string, point: PickedPoint) => void;
   /** Where the map opens when there is no pin yet. */
   center?: { latitude?: number | null; longitude?: number | null };
   /** Filled with a function that looks up the address for a GPS position, or null while the map isn't loaded. */
@@ -84,7 +89,7 @@ function getPlaceDetails(service: PlacesServiceLike, placeId: string) {
   });
 }
 
-export function LocationPicker({ value, onChange, pins, onPinMove, center, lookupRef, hint }: Props) {
+export function LocationPicker({ value, onChange, pins, onPinAdd, onPinMove, onPinDescribe, center, lookupRef, hint }: Props) {
   const multiple = pins !== undefined;
   const mapElement = useRef<HTMLDivElement>(null);
   const searchElement = useRef<HTMLInputElement>(null);
@@ -94,8 +99,8 @@ export function LocationPicker({ value, onChange, pins, onPinMove, center, looku
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   onChangeRef.current = onChange;
-  const onPinMoveRef = useRef(onPinMove);
-  onPinMoveRef.current = onPinMove;
+  const pinHandlers = useRef({ onPinAdd, onPinMove, onPinDescribe });
+  pinHandlers.current = { onPinAdd, onPinMove, onPinDescribe };
   const describeRef = useRef<((latitude: number, longitude: number) => Promise<PickedPoint>) | null>(null);
   const apiKey = import.meta.env.VITE_GOOGLEMAPS_API_KEY;
 
@@ -159,11 +164,15 @@ export function LocationPicker({ value, onChange, pins, onPinMove, center, looku
         return describe(lat, lng);
       };
       const commit = async (lat: number, lng: number) => {
+        if (multiple) {
+          const id = pinHandlers.current.onPinAdd?.(lat, lng);
+          if (id) pinHandlers.current.onPinDescribe?.(id, await describe(lat, lng));
+          return;
+        }
         marker.current?.setPosition({ lat, lng });
         const sequence = ++selectionSequence;
         const point = await describe(lat, lng);
-        // With several pins every tap counts; with one, only the latest does.
-        if (mounted && (multiple || sequence === selectionSequence)) onChangeRef.current(point);
+        if (mounted && sequence === selectionSequence) onChangeRef.current?.(point);
       };
       instance.addListener('click', event => {
         if (event.latLng) void commit(event.latLng.lat(), event.latLng.lng());
@@ -182,7 +191,13 @@ export function LocationPicker({ value, onChange, pins, onPinMove, center, looku
           instance.setZoom(17);
           marker.current?.setPosition(point);
           const streets = streetFields(place.address_components, place.types ?? []);
-          onChangeRef.current({ latitude: point.lat(), longitude: point.lng(), address: streets.address || place.formatted_address, street: streets.street, crossStreet: streets.crossStreet, zipCode: streets.zipCode, facilityName: place.name ?? '', facilityContactPhone: place.formatted_phone_number ?? '', facilityWebsite: place.website ?? '', locationType: locationTypeForTypes(place.types ?? [], place.name ?? '') });
+          const found: PickedPoint = { latitude: point.lat(), longitude: point.lng(), address: streets.address || place.formatted_address, street: streets.street, crossStreet: streets.crossStreet, zipCode: streets.zipCode, facilityName: place.name ?? '', facilityContactPhone: place.formatted_phone_number ?? '', facilityWebsite: place.website ?? '', locationType: locationTypeForTypes(place.types ?? [], place.name ?? '') };
+          if (multiple) {
+            const id = pinHandlers.current.onPinAdd?.(found.latitude, found.longitude);
+            if (id) pinHandlers.current.onPinDescribe?.(id, found);
+          } else {
+            onChangeRef.current?.(found);
+          }
         });
       }
       setLoading(false);
@@ -211,7 +226,9 @@ export function LocationPicker({ value, onChange, pins, onPinMove, center, looku
       });
       item.addListener('dragend', event => {
         const { latLng } = event;
-        if (latLng) void describeRef.current?.(latLng.lat(), latLng.lng()).then(point => onPinMoveRef.current?.(pin.id, point));
+        if (!latLng) return;
+        pinHandlers.current.onPinMove?.(pin.id, latLng.lat(), latLng.lng());
+        void describeRef.current?.(latLng.lat(), latLng.lng()).then(point => pinHandlers.current.onPinDescribe?.(pin.id, point));
       });
       return item;
     });

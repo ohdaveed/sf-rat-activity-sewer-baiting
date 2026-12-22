@@ -42,7 +42,7 @@ function directionsUrl(complaint: ComplaintSummary) {
   return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(place)}`;
 }
 
-const hasActivity = (request: RequestView) => request.pestsObserved.length > 0 || request.observedRodentActivity.length > 0;
+const hasActivity = (request: RequestView) => Boolean(request.hasLoggedActivity) || request.pestsObserved.length > 0 || request.observedRodentActivity.length > 0;
 
 export function ComplaintDetail({
   id,
@@ -343,6 +343,7 @@ export function ComplaintDetail({
                           {[area.locationType, area.crossStreet ? `Cross: ${area.crossStreet}` : '', area.zipCode].filter(Boolean).join(' · ') || 'San Francisco'}
                         </p>
                       </div>
+                      {area.state && area.state !== 'unsent' && <Badge variant="secondary" className="shadow-none">{area.state === 'sent' ? 'Sent to Pestec' : 'On a request'}</Badge>}
                       {area.noActivityObserved && <Badge variant="secondary" className="shadow-none">No activity found</Badge>}
                       {area.activityLevel && (
                         <Badge className={activityLevelBadgeClass(area.activityLevel)}>{area.activityLevel}</Badge>
@@ -517,7 +518,7 @@ function RequestCard({ request, fallbackAddress, complaintId, isSupervisor, onSe
         <div className="min-w-0">
           {request.requestNumber && <p className="font-mono text-xs font-semibold tracking-wide text-primary">{request.requestNumber}</p>}
           <p className="break-words font-semibold">{request.locationOfSewer || fallbackAddress}</p>
-          <p className="mt-1 text-sm text-muted-foreground">Observed {formatDay(request.dateActivityObserved)} · {[...request.pestsObserved, ...signLabels(request.observedRodentActivity, request.signLevels)].join(', ') || 'No activity recorded'}</p>
+          <p className="mt-1 text-sm text-muted-foreground">Observed {formatDay(request.dateActivityObserved)} · {[...request.pestsObserved, ...signLabels(request.observedRodentActivity, request.signLevels)].join(', ') || (activity ? 'Sign not recorded' : 'No activity recorded')}</p>
         </div>
         <Badge className={requestStatusClass(request.status, activity)}>{badge}</Badge>
       </div>

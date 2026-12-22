@@ -80,14 +80,21 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
   const change = (id: string, next: Partial<DraftPin>) =>
     setDraft(current => ({ ...current, pins: current.pins.map(pin => (pin.id === id ? { ...pin, ...next } : pin)) }));
 
+  /** Fills in what was found for a point, unless the pin has been dragged somewhere else since. */
+  const fillAt = (id: string, point: { latitude: number; longitude: number }, next: Partial<DraftPin>) =>
+    setDraft(current => ({
+      ...current,
+      pins: current.pins.map(pin => (pin.id === id && pin.latitude === point.latitude && pin.longitude === point.longitude ? { ...pin, ...next } : pin)),
+    }));
+
   const describe = (id: string, point: PickedPoint) => {
-    change(id, {
-      latitude: point.latitude, longitude: point.longitude, location: point.address ?? '', crossStreet: point.crossStreet ?? '',
+    fillAt(id, point, {
+      location: point.address ?? '', crossStreet: point.crossStreet ?? '',
       zipCode: point.zipCode ?? '', locationType: point.locationType,
     });
     if (point.crossStreet) return;
     void lookupCrossStreet({ data: { latitude: point.latitude, longitude: point.longitude, street: point.street || undefined } })
-      .then(result => { if (result.crossStreet) change(id, { crossStreet: result.crossStreet }); })
+      .then(result => { if (result.crossStreet) fillAt(id, point, { crossStreet: result.crossStreet }); })
       .catch(() => {});
   };
 
@@ -239,8 +246,9 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
             center={complaint}
             lookupRef={lookupRef}
             pins={pins.map((pin, index) => ({ id: pin.id, label: String(index + 1), latitude: pin.latitude, longitude: pin.longitude }))}
-            onChange={point => describe(addPin(point), point)}
-            onPinMove={describe}
+            onPinAdd={(latitude, longitude) => addPin({ latitude, longitude })}
+            onPinMove={(id, latitude, longitude) => change(id, { latitude, longitude, location: '', crossStreet: '', zipCode: '' })}
+            onPinDescribe={describe}
             hint="Or tap the map to drop a pin. Drag a pin to move it."
           />
         )}
@@ -362,8 +370,8 @@ function PinCard({ pin, number, open, problem, waitingPhotos, onToggle, onChange
               <Field label="Address" htmlFor={id('location')}><Input id={id('location')} className={fieldInputClass} value={pin.location} placeholder={pinTitle(pin)} maxLength={300} onChange={event => onChange({ location: event.target.value })} /></Field>
               <Field label="Cross street" htmlFor={id('cross')}><Input id={id('cross')} className={fieldInputClass} value={pin.crossStreet} maxLength={200} onChange={event => onChange({ crossStreet: event.target.value })} /></Field>
               <Field label="Pests"><MultiChips name="Pests" options={DRAFT_PESTS} value={pin.pests} onChange={pests => onChange({ pests })} /></Field>
-              <Field label="Food or garbage sources" htmlFor={id('food')}><Textarea id={id('food')} className={fieldTextareaClass} rows={2} maxLength={5000} value={pin.foodAndGarbageSources} onChange={event => onChange({ foodAndGarbageSources: event.target.value })} /></Field>
-              <Field label="Harborage sites" htmlFor={id('harborage')}><Textarea id={id('harborage')} className={fieldTextareaClass} rows={2} maxLength={5000} value={pin.harborageSitesObserved} onChange={event => onChange({ harborageSitesObserved: event.target.value })} /></Field>
+              <Field label="Food or garbage sources" htmlFor={id('food')} hint="Pestec sees this. Leave out names and contact details."><Textarea id={id('food')} className={fieldTextareaClass} rows={2} maxLength={5000} value={pin.foodAndGarbageSources} onChange={event => onChange({ foodAndGarbageSources: event.target.value })} /></Field>
+              <Field label="Harborage sites" htmlFor={id('harborage')} hint="Pestec sees this. Leave out names and contact details."><Textarea id={id('harborage')} className={fieldTextareaClass} rows={2} maxLength={5000} value={pin.harborageSitesObserved} onChange={event => onChange({ harborageSitesObserved: event.target.value })} /></Field>
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Tree wells" htmlFor={id('wells')}><Input id={id('wells')} inputMode="numeric" className={fieldInputClass} value={pin.treeWells} onChange={event => onChange({ treeWells: event.target.value })} /></Field>
                 <Field label="Catch basins" htmlFor={id('basins')}><Input id={id('basins')} inputMode="numeric" className={fieldInputClass} value={pin.catchBasins} onChange={event => onChange({ catchBasins: event.target.value })} /></Field>

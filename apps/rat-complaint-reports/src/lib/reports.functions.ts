@@ -70,10 +70,12 @@ export const listComplaints = signedInFn({ method: 'GET', description: 'Searches
   });
 
 function areaState(area: ActivityAreasRecordType, requests: SewerBaitingRequestsRecordType[]) {
-  const linked = [area.sewerBaitingRequests ?? []].flat();
+  // Deleted requests can leave their ids behind, so count only the ones that exist.
+  const ids = [area.sewerBaitingRequests ?? []].flat();
+  const linked = requests.filter(request => ids.includes(request.id));
   return activityState({
-    sentRequests: requests.filter(request => linked.includes(request.id) && request.sentToPestecAt).length,
-    openRequestId: linked[0] ?? '',
+    sentRequests: linked.filter(request => request.sentToPestecAt).length,
+    openRequestId: linked[0]?.id ?? '',
   });
 }
 
@@ -96,7 +98,11 @@ export const getComplaintDetails = signedInFn({ method: 'GET', description: 'Loa
       complaint: clientComplaint(complaint),
       notes: notes.records.map(toNoteView),
       activityAreas: areas.records.map(area => ({ ...toActivityView(area), state: areaState(area, requests.records) })),
-      requests: requests.records.map(request => ({ ...toRequestView(request), pestecVisits: pestecVisits.filter(visit => visit.requestId === request.id) })),
+      requests: requests.records.map(request => ({
+        ...toRequestView(request),
+        pestecVisits: pestecVisits.filter(visit => visit.requestId === request.id),
+        hasLoggedActivity: areas.records.some(area => area.groupKey && !area.noActivityObserved && [area.sewerBaitingRequests ?? []].flat().includes(request.id)),
+      })),
     };
   });
 

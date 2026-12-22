@@ -883,6 +883,15 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
 
       {subLocation && <p className="text-xs text-muted-foreground">{subLocation}</p>}
 
+      {needsRequest && access.data?.isSupervisor && (
+        <Button asChild className="h-11 w-full">
+          <Link to="/review" search={{ area: record.id }}>Add to queue<ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" /></Link>
+        </Button>
+      )}
+      {needsRequest && nearby > 0 && (
+        <p className="text-xs text-muted-foreground">{nearby} more {nearby === 1 ? 'pin' : 'pins'} without a request within 500 feet.</p>
+      )}
+
       <dl className="grid grid-cols-2 gap-x-3 gap-y-2 rounded-md border bg-muted/35 p-3 text-xs">
         {record.kind === 'complaints' && (
           <>
@@ -956,16 +965,7 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
         </p>
       )}
 
-      {needsRequest && nearby > 0 && (
-        <p className="text-xs text-muted-foreground">{nearby} more {nearby === 1 ? 'pin' : 'pins'} without a request within 500 feet.</p>
-      )}
-
       <div className="flex flex-wrap items-center gap-2 pt-1">
-        {needsRequest && access.data?.isSupervisor && (
-          <Button asChild className="h-11 w-full">
-            <Link to="/review" search={{ area: record.id }}>Add to queue<ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" /></Link>
-          </Button>
-        )}
         {record.kind === 'areas' && record.requestId && (
           <Button asChild variant="outline" className="h-11 w-full">
             <Link to="/baiting-requests/$id" params={{ id: record.requestId }}>Open {record.requestNumber || 'baiting request'}</Link>

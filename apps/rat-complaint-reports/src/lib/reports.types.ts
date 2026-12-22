@@ -70,6 +70,8 @@ export type RequestView = {
   requestNumber: string; pestecStatus: string; pestecLinkVersion: number; pestecLinkExpiresAt: string;
   firstPestecResponseAt: string; lastPestecVisitAt: string; emailFirstOpenedAt: string; acknowledgedAt: string;
   pestecVisits: PestecVisitView[];
+  /** Made from logged pins, which may have no signs recorded. */
+  hasLoggedActivity?: boolean;
 };
 export type PestecLocationView = {
   id: string; location: string; structureType: string; structureId: string; latitude: number | null; longitude: number | null;

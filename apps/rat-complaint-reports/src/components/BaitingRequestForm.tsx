@@ -254,7 +254,9 @@ export function BaitingRequestForm({
       return;
     }
 
-    const activityLevel = highestSignLevel(parsed.data.observedRodentActivity, parsed.data.signLevels);
+    // Without signs the level was chosen by the supervisor, so keep it.
+    const chosenLevel = parsed.data.observedRodentActivity.length || existing.observedRodentActivity.length ? null : SIGN_LEVELS.find(level => level === existing.activityLevel);
+    const activityLevel = highestSignLevel(parsed.data.observedRodentActivity, parsed.data.signLevels) ?? chosenLevel ?? null;
 
     setErrors({});
     setSaving(true);
@@ -498,10 +500,10 @@ export function BaitingRequestForm({
         </Question>
 
         {/* Question 4 */}
-        <Question number="4" title="Observed Rodent Activity" required>
+        <Question number="4" title="Observed Rodent Activity">
           <Field
             label="Signs observed"
-            hint="Tap a sign to add it, then choose its level. Add at least one."
+            hint="Tap a sign to add it, then choose its level."
             error={errors.observedRodentActivity}
           >
             <SignLevelList
