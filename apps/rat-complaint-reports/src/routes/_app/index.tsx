@@ -747,7 +747,7 @@ function ReportsPage({
                 : <EmptyState title="No active complaints yet" body="Enter an HHP complaint to start the queue. A technician can then add field observations and send activity to Pestec." action={<Button className="mt-5 h-11" onClick={onNew}><FilePlus2 className="mr-2 h-4 w-4" aria-hidden="true" />Create first complaint</Button>} />
         ) : (
           <div className={`overflow-x-auto transition-opacity ${refreshing ? 'opacity-60' : ''}`}>
-            <table className="hidden w-full min-w-[940px] text-left text-sm sm:table">
+            <table className="hidden w-full min-w-[940px] text-left text-sm lg:table">
               <caption className="sr-only">
                 Complaint queue showing {total} matching complaint{total === 1 ? '' : 's'}
               </caption>
@@ -825,7 +825,7 @@ function ReportsPage({
               </tbody>
             </table>
 
-            <ul className="divide-y sm:hidden">
+            <ul className="divide-y lg:hidden">
               {reports.map(report => {
                 const isSelected = selectedIds.has(report.id);
                 const needsPin = complaintNeedsPin(report);
