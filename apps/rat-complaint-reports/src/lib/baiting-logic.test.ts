@@ -1,0 +1,204 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  COCKROACH_CATCH_BASIN_TAG,
+  MOSQUITO_LARVAE_CATCH_BASIN_TAG,
+  baitingRequestsToCsv,
+  encodeCatchBasinNotes,
+  escapeCsvCell,
+  filterAndSortBaitingRows,
+  findDuplicateBaitingMatches,
+  haversineFeet,
+  normalizeLocationKey,
+  normalizePestsWithCatchBasin,
+  parseCatchBasinNotes,
+} from './baiting-logic';
+import type { BaitingRequestListRow } from './baiting.types';
+
+describe('catch-basin observation codec', () => {
+  it('round-trips cockroaches, mosquito larvae, and user free text without duplicating tags', () => {
+    const encoded = encodeCatchBasinNotes({
+      cockroachesInCatchBasin: true,
+      mosquitoLarvaeInCatchBasin: true,
+      otherActivityNote: `${COCKROACH_CATCH_BASIN_TAG}\nHeavy roach activity near NE grate`,
+    });
+    assert.equal(
+      encoded,
+      `${COCKROACH_CATCH_BASIN_TAG}\n${MOSQUITO_LARVAE_CATCH_BASIN_TAG}\nHeavy roach activity near NE grate`,
+    );
+
+    const parsed = parseCatchBasinNotes(encoded);
+    assert.equal(parsed.cockroachesInCatchBasin, true);
+    assert.equal(parsed.mosquitoLarvaeInCatchBasin, true);
+    assert.equal(parsed.otherActivityNote, 'Heavy roach activity near NE grate');
+  });
+
+  it('adds Cockroaches and Other pest into pestsObserved when catch-basin flags are checked', () => {
+    const pests = normalizePestsWithCatchBasin(['Rats'], {
+      cockroachesInCatchBasin: true,
+      mosquitoLarvaeInCatchBasin: true,
+    });
+    assert.deepEqual(pests, ['Rats', 'Cockroaches', 'Other pest']);
+  });
+});
+
+describe('duplicate baiting detection', () => {
+  const existing = [
+    {
+      id: 'r1',
+      requestNumber: 'SBR-2026-00010',
+      locationOfSewer: 'Market St',
+      crossStreet: '2nd St',
+      complaintId: '420151',
+      complaintIdEntered: '420151',
+      dateActivityObserved: '2026-12-15',
+      requestedByName: 'Alex Rivera',
+      latitude: 37.7897,
+      longitude: -122.4014,
+    },
+    {
+      id: 'r2',
+      requestNumber: 'SBR-2026-00001',
+      locationOfSewer: 'Market St',
+      crossStreet: '2nd St',
+      complaintId: '420151',
+      complaintIdEntered: '420151',
+      dateActivityObserved: '2026-10-01', // older than 30 days
+      requestedByName: 'Jordan Lee',
+      latitude: 37.7897,
+      longitude: -122.4014,
+    },
+  ];
+
+  it('detects requests within 150 ft and ignores requests older than 30 days', () => {
+    // ~73 ft north of r1
+    assert.ok(haversineFeet(37.7897, -122.4014, 37.7899, -122.4014) < 150);
+    const matches = findDuplicateBaitingMatches(
+      { latitude: 37.7899, longitude: -122.4014 },
+      existing,
+      '2026-12-22',
+    );
+    assert.equal(matches.length, 1);
+    assert.equal(matches[0].id, 'r1');
+    assert.equal(matches[0].reason, 'distance');
+    assert.ok((matches[0].distanceFeet ?? 999) <= 150);
+  });
+
+  it('matches same Complaint ID case-insensitively and same intersection regardless of street order', () => {
+    assert.equal(normalizeLocationKey('2nd St & Market St'), normalizeLocationKey('Market Street', '2nd Street'));
+
+    const byComplaint = findDuplicateBaitingMatches({ complaintId: ' 420151 ' }, existing, '2026-12-22');
+    assert.equal(byComplaint.length, 1);
+    assert.equal(byComplaint[0].reason, 'complaint_id');
+
+    const byIntersection = findDuplicateBaitingMatches(
+      { location: '2nd St', crossStreet: 'Market St' },
+      existing,
+      '2026-12-22',
+    );
+    assert.equal(byIntersection.length, 1);
+    assert.equal(byIntersection[0].reason, 'intersection');
+  });
+});
+
+describe('filterAndSortBaitingRows and CSV export', () => {
+  const sampleRows: BaitingRequestListRow[] = [
+    {
+      id: 'r1',
+      requestNumber: 'SBR-2026-00011',
+      locationOfSewer: '123 Market St',
+      crossStreet: '2nd St',
+      zipCode: '94105',
+      complaintRecordId: 'c1',
+      complaintId: '420151',
+      complaintIdEntered: '420151',
+      observedRodentActivity: ['Burrows', 'Droppings'],
+      pestsObserved: ['Rats', 'Cockroaches', 'Other pest'],
+      otherActivity: `${COCKROACH_CATCH_BASIN_TAG}\n${MOSQUITO_LARVAE_CATCH_BASIN_TAG}`,
+      otherActivityNote: '',
+      cockroachesInCatchBasin: true,
+      mosquitoLarvaeInCatchBasin: true,
+      activityLevel: 'High',
+      treeWellsWithActivity: 2,
+      catchBasinsWithActivity: 1,
+      requestedById: 'u1',
+      requestedByName: 'Alex Rivera',
+      dateActivityObserved: '2026-12-20',
+      status: 'Sent to Pestec',
+      pestecStatus: 'Awaiting Pestec',
+      sentToPestecAt: '2026-12-20T18:00:00Z',
+      demoSentAt: '',
+      lastEditedAt: '2026-12-21T10:00:00Z',
+      needsResend: true,
+      latitude: 37.7897,
+      longitude: -122.4014,
+      createdAt: '2026-12-20T17:55:00Z',
+    },
+    {
+      id: 'r2',
+      requestNumber: 'SBR-2026-00012',
+      locationOfSewer: '=HYPERLINK("bad") Valencia St',
+      crossStreet: '16th St',
+      zipCode: '94103',
+      complaintRecordId: '',
+      complaintId: '',
+      complaintIdEntered: '420999',
+      observedRodentActivity: ['Gnawing'],
+      pestsObserved: ['Rats'],
+      otherActivity: '',
+      otherActivityNote: '',
+      cockroachesInCatchBasin: false,
+      mosquitoLarvaeInCatchBasin: false,
+      activityLevel: 'Low',
+      treeWellsWithActivity: null,
+      catchBasinsWithActivity: null,
+      requestedById: 'u2',
+      requestedByName: 'Jordan Lee',
+      dateActivityObserved: '2026-12-21',
+      status: 'Not sent',
+      pestecStatus: '',
+      sentToPestecAt: '',
+      demoSentAt: '',
+      lastEditedAt: '',
+      needsResend: false,
+      latitude: 37.7652,
+      longitude: -122.4219,
+      createdAt: '2026-12-21T12:00:00Z',
+    },
+  ];
+
+  it('sorts by Activity Level rank (High > Moderate > Low) and filters by Needs resend and Pestec status', () => {
+    const byLevelDesc = filterAndSortBaitingRows(
+      sampleRows,
+      { who: 'all', q: '', status: 'All', pestecStatus: 'All', sign: '', level: '', tech: '', range: 'all', sortBy: 'activityLevel', sortDir: 'desc' },
+      'u1',
+      '2026-12-22',
+    );
+    assert.deepEqual(byLevelDesc.map(r => r.id), ['r1', 'r2']);
+
+    const needsResendOnly = filterAndSortBaitingRows(
+      sampleRows,
+      { who: 'all', q: '', status: 'Needs resend', pestecStatus: 'All', sign: '', level: '', tech: '', range: 'all', sortBy: 'dateObserved', sortDir: 'desc' },
+      'u1',
+      '2026-12-22',
+    );
+    assert.deepEqual(needsResendOnly.map(r => r.id), ['r1']);
+
+    const awaitingOnly = filterAndSortBaitingRows(
+      sampleRows,
+      { who: 'all', q: '', status: 'All', pestecStatus: 'Awaiting Pestec', sign: '', level: '', tech: '', range: 'all', sortBy: 'dateObserved', sortDir: 'desc' },
+      'u1',
+      '2026-12-22',
+    );
+    assert.deepEqual(awaitingOnly.map(r => r.id), ['r1']);
+  });
+
+  it('exports formula-safe CSV with catch-basin flags and zero complainant columns', () => {
+    assert.equal(escapeCsvCell('=SUM(A1:A2)'), "'=SUM(A1:A2)");
+    const csv = baitingRequestsToCsv(sampleRows);
+    assert.ok(csv.includes('Catch Basin Observations'));
+    assert.ok(csv.includes('Cockroaches in catch basin; Mosquito larvae in catch basin'));
+    assert.ok(csv.includes(`"'=HYPERLINK(""bad"") Valencia St"`));
+    assert.equal(/complainant/i.test(csv), false);
+  });
+});
