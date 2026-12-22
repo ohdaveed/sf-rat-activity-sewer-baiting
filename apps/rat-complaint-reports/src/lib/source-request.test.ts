@@ -1,0 +1,97 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import type { MapActivityAreaItem, MapPestecLocationItem } from './activity-map.types';
+import type { LocationSummary } from './locations';
+import { recentlyBaited, sourceProblem, streetSpotAt, suggestedSources, supportingCandidates, supportSummary } from './source-request';
+
+const center = { latitude: 37.79, longitude: -122.39 };
+// 0.0005 degrees of latitude is about 182 feet.
+const area = (id: string, over: Partial<MapActivityAreaItem> = {}) => ({
+  id, kind: 'areas', dateDay: '2026-12-20', ...center, state: 'unsent', noActivityObserved: false, treatmentPoint: '', ...over,
+}) as MapActivityAreaItem;
+const place = (id: string, over: Partial<LocationSummary> = {}): LocationSummary => ({
+  id, locationId: id, kind: 'Property', address: '100 Main St', crossStreet: '', zipCode: '94105', blockLot: '', ...center, ...over,
+});
+const bait = (dateDay: string, over: Partial<MapPestecLocationItem> = {}) => ({
+  id: dateDay, kind: 'pestec', dateDay, treated: 'Baited', ...center, ...over,
+}) as MapPestecLocationItem;
+
+describe('suggestedSources', () => {
+  it('offers catch basins and manholes only, nearest first', () => {
+    const areas = [
+      area('far', { treatmentPoint: 'Sewer manhole', latitude: 37.7905 }), area('near', { treatmentPoint: 'Catch basin' }),
+      area('b', { treatmentPoint: 'Burrow' }), area('n', { treatmentPoint: 'None' }),
+    ];
+    assert.deepEqual(suggestedSources(areas, center, 300).map(item => item.id), ['near', 'far']);
+    assert.deepEqual(suggestedSources(areas, center, 150).map(item => item.id), ['near']);
+  });
+  it('leaves out one that is already on a request', () => {
+    assert.deepEqual(suggestedSources([area('sent', { treatmentPoint: 'Catch basin', state: 'sent' })], center, 300), []);
+  });
+});
+
+describe('supportingCandidates', () => {
+  const options = { feet: 300, range: '90' as const, today: '2026-12-22', sourceId: 'source' };
+  it('drops the source, "none found", no pin, too far and too old', () => {
+    const areas = [
+      area('source'), area('ok'), area('none', { noActivityObserved: true }), area('nopin', { latitude: null }),
+      area('far', { latitude: 37.792 }), area('old', { dateDay: '2026-01-01' }),
+    ];
+    assert.deepEqual(supportingCandidates(areas, center, options).map(item => item.id), ['ok']);
+    assert.deepEqual(supportingCandidates(areas, center, { ...options, range: 'all' }).map(item => item.id), ['ok', 'old']);
+  });
+  it('keeps activity that was already sent', () => {
+    assert.equal(supportingCandidates([area('sent', { state: 'sent' })], center, options).length, 1);
+  });
+});
+
+describe('supportSummary', () => {
+  const item = (locationRecordId: string, activityLevel: string, location = '') => ({ locationRecordId, activityLevel, location });
+  it('counts activities and distinct locations', () => {
+    assert.equal(supportSummary([item('L1', 'Low'), item('L1', 'High'), item('L2', 'Moderate')]), 'Supported by 3 activities at 2 locations, highest level High');
+    assert.equal(supportSummary([item('L1', '')]), 'Supported by 1 activity at 1 location');
+    assert.equal(supportSummary([]), '');
+  });
+  it('uses the address when activity has no location yet', () => {
+    assert.equal(supportSummary([item('', 'Low', '100 Main Street'), item('', 'Low', '100 MAIN ST'), item('', 'Low', '7 Oak St')]), 'Supported by 3 activities at 2 locations, highest level Low');
+  });
+});
+
+describe('streetSpotAt', () => {
+  it('finds a street spot within 25 feet, never a property', () => {
+    assert.equal(streetSpotAt(center, [place('p'), place('s', { kind: 'Street spot' })])?.id, 's');
+    assert.equal(streetSpotAt(center, [place('s', { kind: 'Street spot', latitude: 37.7905 })]), null);
+  });
+});
+
+describe('sourceProblem', () => {
+  const pin = { type: 'Catch basin', latitude: 37.79, longitude: -122.39, address: '100 Main St', crossStreet: '', exactSpot: 'NW corner' };
+  const problem = (over: Partial<Omit<typeof pin, 'latitude'>> & { latitude?: number | null }, supportingIds = ['a']) => sourceProblem({ source: { ...pin, ...over }, supportingIds });
+  it('says what is missing', () => {
+    assert.equal(sourceProblem({ source: null, supportingIds: [] }), 'Choose what Pestec should treat.');
+    assert.equal(problem({ type: 'None' }), 'Say whether this is a catch basin, manhole, tree well burrow or area.');
+    assert.equal(problem({ latitude: null }), 'Drop a pin on the source.');
+    assert.equal(problem({ address: ' ' }), 'Enter the nearest address.');
+    assert.equal(problem({ exactSpot: '' }), 'Say where exactly, such as "NW corner".');
+    assert.equal(problem({}, []), 'Tick at least one activity that supports this request.');
+    assert.equal(problem({}), '');
+  });
+  it('asks an area for its intersection instead of an exact spot', () => {
+    assert.equal(problem({ type: 'Area', exactSpot: '' }), 'Enter the nearest intersection.');
+    assert.equal(problem({ type: 'Area', exactSpot: '', crossStreet: '16th St & Mission St' }), '');
+  });
+  it('needs no supporting activity when the source was logged', () => {
+    assert.equal(sourceProblem({ source: { activityId: 'x' }, supportingIds: [] }), '');
+  });
+});
+
+describe('recentlyBaited', () => {
+  it('gives the latest baiting in the last 30 days', () => {
+    assert.equal(recentlyBaited([bait('2026-11-30'), bait('2026-12-03')], center, 25, '2026-12-22'), '2026-12-03');
+  });
+  it('ignores older, unbaited and distant treatments', () => {
+    const treatments = [bait('2026-11-01'), bait('2026-12-10', { treated: 'Not baited' }), bait('2026-12-11', { latitude: 37.7905 })];
+    assert.equal(recentlyBaited(treatments, center, 25, '2026-12-22'), '');
+    assert.equal(recentlyBaited(treatments, center, 250, '2026-12-22'), '2026-12-11');
+  });
+});

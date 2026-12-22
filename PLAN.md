@@ -66,8 +66,8 @@ export function recentlyBaited(treatments: readonly MapPestecLocationItem[], cen
 export function sourceProblem(input: { source: { activityId: string } | { type: string; latitude: number | null; longitude: number | null; address: string; crossStreet: string; exactSpot: string } | null; supportingIds: readonly string[] }): string;
 ```
 
-- [ ] **Step 1: Add `treatmentPoint: string` to `MapActivityAreaItem`** in `lib/activity-map.types.ts`. In `lib/activity-map.server.ts`, select `a."treatmentPoint"` in the areas query and map it with `text()`. Add `treatmentPoint: ''` to existing test fixtures.
-- [ ] **Step 2: Write the failing tests.** An `area(id, over)` fixture sits at 37.79, -122.39, dated `2026-12-20`. 0.0005 degrees of latitude is about 182 feet.
+- [x] **Step 1: Add `treatmentPoint: string` to `MapActivityAreaItem`** in `lib/activity-map.types.ts`. In `lib/activity-map.server.ts`, select `a."treatmentPoint"` in the areas query and map it with `text()`. Add `treatmentPoint: ''` to existing test fixtures.
+- [x] **Step 2: Write the failing tests.** An `area(id, over)` fixture sits at 37.79, -122.39, dated `2026-12-20`. 0.0005 degrees of latitude is about 182 feet.
 ```ts
 // suggestedSources: catch basins and manholes only, nearest first
 assert.deepEqual(suggestedSources([area('far', { treatmentPoint: 'Sewer manhole', latitude: 37.7905 }), area('near', { treatmentPoint: 'Catch basin' }), area('b', { treatmentPoint: 'Burrow' }), area('n', { treatmentPoint: 'None' })], center, 300).map(a => a.id), ['near', 'far']);
@@ -98,10 +98,10 @@ assert.equal(sourceProblem({ source: { ...pin, type: 'Area', exactSpot: '', cros
 assert.equal(recentlyBaited([bait('2026-12-03'), bait('2026-11-30')], center, 25, '2026-12-22'), '2026-12-03');
 assert.equal(recentlyBaited([bait('2026-11-01'), bait('2026-12-10', { treated: 'Not baited' })], center, 25, '2026-12-22'), '');
 ```
-- [ ] **Step 3: Run the tests.** Expected: FAIL, module not found.
-- [ ] **Step 4: Implement the file** to the signatures above. Sort both lists by feet, then id. Range `all` has no cutoff.
-- [ ] **Step 5: Run the tests and type check.** Expected: all pass.
-- [ ] **Step 6: Commit** `feat(requests): rules for a treated source and its supporting activity`
+- [x] **Step 3: Run the tests.** Expected: FAIL, module not found.
+- [x] **Step 4: Implement the file** to the signatures above. Sort both lists by feet, then id. Range `all` has no cutoff.
+- [x] **Step 5: Run the tests and type check.** Expected: all pass.
+- [x] **Step 6: Commit** `feat(requests): rules for a treated source and its supporting activity`
 
 ### Task 2: Database fields
 

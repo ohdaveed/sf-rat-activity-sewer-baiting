@@ -84,6 +84,7 @@ function makePayload(): ActivityMapPayload {
         locationRecordId: '',
         locationId: '',
         noActivityObserved: false,
+        treatmentPoint: '',
         dateDay: '2026-12-21',
       },
       {
@@ -107,6 +108,7 @@ function makePayload(): ActivityMapPayload {
         locationRecordId: '',
         locationId: '',
         noActivityObserved: false,
+        treatmentPoint: '',
         dateDay: '2026-12-12',
       },
     ],

@@ -65,6 +65,8 @@ export type MapActivityAreaItem = {
   locationRecordId: string;
   locationId: string;
   noActivityObserved: boolean;
+  /** What Pestec should treat here. '' means nobody has said. */
+  treatmentPoint: string;
   dateDay: string;
 };
 

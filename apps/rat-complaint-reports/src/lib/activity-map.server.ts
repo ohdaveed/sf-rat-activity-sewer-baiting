@@ -97,6 +97,7 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
           a."groupKey" AS "groupKey",
           a."pestsObserved" AS "pestsObserved",
           a."noActivityObserved" AS "noActivityObserved",
+          a."treatmentPoint" AS "treatmentPoint",
           MIN(c.id::text) AS "complaintRecordId",
           MIN(c."complaintId") AS "complaintId",
           COUNT(DISTINCT r.id) FILTER (WHERE r."sentToPestecAt" IS NOT NULL) AS "sentRequests",
@@ -257,6 +258,7 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
         signs: stringList(raw.signsObserved),
         pests: stringList(raw.pestsObserved),
       }),
+      treatmentPoint: text(raw.treatmentPoint),
       dateDay: dayOf(raw.dateObserved, raw.createdAt),
     };
   });
