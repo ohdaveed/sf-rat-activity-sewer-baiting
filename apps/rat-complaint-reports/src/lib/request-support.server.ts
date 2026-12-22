@@ -1,5 +1,7 @@
 import { ZiteError } from 'zitejs/start';
 import { zite } from 'zitejs/db';
+import type { ReviewSpot } from './activity-groups';
+import { loadReviewSpots } from './activity-spots.server';
 
 // Activity nearby that backs a request. It has its own table: a link between activity and requests means "sent to Pestec".
 
@@ -11,6 +13,12 @@ export async function addSupport(requestId: string, activityIds: readonly string
     matchOn: ['supportKey'],
   });
   if (records.length !== activityIds.length) throw new ZiteError('CONFLICT', 'The supporting activity could not be saved. Try again.');
+}
+
+/** The activity backing a request. Activity deleted since is left out. */
+export async function loadSupport(requestId: string): Promise<ReviewSpot[]> {
+  const { records } = await zite.requestSupport.findAll({ filters: { request: requestId }, fields: ['activity'], limit: 500 });
+  return loadReviewSpots({ ids: records.flatMap(record => [record.activity ?? []].flat()) });
 }
 
 /** Deletes a request, then the rows that tied activity to it. */

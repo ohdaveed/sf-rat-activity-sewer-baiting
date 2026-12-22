@@ -64,6 +64,7 @@ export function ActivityTable({ label, rows, include, treat }: {
               <td className={`ml-auto ${cell}`}>{row.severity ? <Badge className={activityLevelBadgeClass(row.severity)}>{row.severity}</Badge> : <span className="text-muted-foreground">Not recorded</span>}</td>
               <td className="order-1 flex basis-full items-center gap-2 md:table-cell md:px-3 md:py-1.5"><PhoneLabel>Treat</PhoneLabel>{treat?.(row) ?? <span className="inline-block py-1 font-medium md:font-normal">{treatText(row.treat)}</span>}</td>
               <td className={`order-2 min-w-0 basis-full ${cell}`}>
+                {row.exactSpot && <span className="block font-medium">{row.exactSpot}</span>}
                 {row.address}
                 {row.latitude !== null && row.longitude !== null && <a href={googleMapsUrl(row.latitude, row.longitude)} target="_blank" rel="noopener noreferrer" className="flex min-h-11 w-fit items-center whitespace-nowrap font-mono text-xs text-link underline underline-offset-2 md:mt-1 md:min-h-0">{gpsText(row)}</a>}
                 {row.tag && <span className="mt-1 block w-fit whitespace-nowrap rounded-full bg-muted px-2 py-0.5 text-xs">{row.tag}</span>}

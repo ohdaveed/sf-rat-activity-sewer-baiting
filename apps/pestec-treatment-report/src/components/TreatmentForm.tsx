@@ -18,7 +18,9 @@ export type PublicRequest = {
   latitude: number | null; longitude: number | null; dateObserved: string;
   activityObserved: string[]; activityLevel: string; sentOn: string; dueBy: string; acknowledged: boolean;
   locationId: string; nearbyAddresses: string[];
-  spots: Array<{ date: string; time: string; activity: string; severity: string; treat: string; sentBefore: boolean; latitude: number | null; longitude: number | null; address: string }>;
+  /** Set when DPH asks Pestec to search a small area. */
+  areaInstruction: string;
+  spots: Array<{ date: string; time: string; activity: string; severity: string; treat: string; exactSpot: string; sentBefore: boolean; latitude: number | null; longitude: number | null; address: string }>;
 };
 type PriorVisit = { visitType: string; dateResponded: string; locations: number };
 
@@ -219,6 +221,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits }
       <div className="space-y-1">
         <h2 className="px-1 text-base font-bold">Tree well burrows, catch basins and manholes</h2>
         <p className="px-1 text-sm text-muted-foreground">One card for each place you treated or checked{request.locationId ? ` at location ${request.locationId}` : ''}. Remove any you didn’t visit.</p>
+        {request.areaInstruction && <p className="rounded-lg bg-muted/60 px-3 py-2.5 text-sm font-medium">{request.areaInstruction}</p>}
       </div>
       {errors.locations && <p role="alert" className="px-1 text-sm font-medium text-destructive">{errors.locations}</p>}
       {state.locations.map((row, index) => (
@@ -293,6 +296,7 @@ function RequestHeader({ request, visits, allVisits, onEditVisit }: { request: P
                     <td className="ml-auto md:table-cell md:px-3 md:py-2"><span className="text-xs text-muted-foreground md:hidden">Severity </span>{spot.severity || 'Not recorded'}</td>
                     <td className="order-1 basis-full font-medium md:font-normal md:table-cell md:px-3 md:py-2"><span className="text-xs font-normal text-muted-foreground md:hidden">Treat </span>{spot.sentBefore ? 'Sent before' : spot.treat === 'None' ? 'Nothing to treat' : structureLabel(spot.treat) || '—'}</td>
                     <td className="order-2 basis-full md:table-cell md:px-3 md:py-2">
+                      {spot.exactSpot && <span className="block font-medium">{spot.exactSpot}</span>}
                       {spot.address}
                       {spot.latitude !== null && spot.longitude !== null && <a href={`https://www.google.com/maps/search/?api=1&query=${spot.latitude},${spot.longitude}`} target="_blank" rel="noreferrer" className="flex min-h-11 w-fit items-center whitespace-nowrap text-primary underline underline-offset-4 md:mt-1 md:min-h-0">{spot.latitude.toFixed(5)}, {spot.longitude.toFixed(5)}</a>}
                     </td>

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { MapActivityAreaItem, MapPestecLocationItem } from './activity-map.types';
 import type { LocationSummary } from './locations';
-import { mainPoint, recentlyBaited, sourceProblem, streetSpotAt, suggestedSources, supportingCandidates, supportProblem, supportSummary } from './source-request';
+import { areaInstruction, mainPoint, recentlyBaited, sourceProblem, streetSpotAt, suggestedSources, supportingCandidates, supportProblem, supportSummary } from './source-request';
 
 const center = { latitude: 37.79, longitude: -122.39 };
 // 0.0005 degrees of latitude is about 182 feet.
@@ -127,5 +127,13 @@ describe('mainPoint', () => {
     assert.equal(mainPoint(home, [spot('None')]), home);
     assert.equal(mainPoint(home, [spot('Catch basin', null)]), home);
     assert.equal(mainPoint(null, []), null);
+  });
+});
+
+describe('areaInstruction', () => {
+  it('names the area to search', () => {
+    assert.equal(areaInstruction({ sourceType: 'Area', areaFeet: 150, crossStreet: '16th St & Mission St' }), 'Check catch basins and manholes within 150 feet of 16th St & Mission St. Add a card for each one you check.');
+    assert.equal(areaInstruction({ sourceType: 'Area', areaFeet: null, crossStreet: '', locationOfSewer: '100 Main St' }), 'Check catch basins and manholes within 150 feet of 100 Main St. Add a card for each one you check.');
+    assert.equal(areaInstruction({ sourceType: 'Catch basin' }), '');
   });
 });

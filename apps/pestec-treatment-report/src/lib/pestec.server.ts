@@ -5,10 +5,7 @@ import { verifyPestecSignature } from './pestec-link.server';
 import { loadPestecStatus } from './pestec-status.server';
 import { signLabels } from './sign-levels';
 
-import {
-  FORM_VERSION, OTHER_PRODUCT, RESPONSE_TARGET_DAYS, addDays, mosquitoFound, sfDate, sfToday, structuresToTreat, submissionSchema,
-  type LinkParams, type Submission,
-} from './pestec-form';
+import { addDays, areaInstruction, FORM_VERSION, type LinkParams, mosquitoFound, OTHER_PRODUCT, placedSource, RESPONSE_TARGET_DAYS, sfDate, sfToday, structuresToTreat, type Submission, submissionSchema } from './pestec-form';
 
 // Everything Pestec can reach goes through this file. Public functions never read complainant
 // fields, complaint details, notes or source documents: only the fields in toPublicRequest.
@@ -72,6 +69,7 @@ export function toPublicRequest(request: SewerBaitingRequestsRecordType) {
     sentOn,
     dueBy: sentOn ? addDays(sentOn, RESPONSE_TARGET_DAYS) : '',
     acknowledged: Boolean(request.acknowledgedAt),
+    areaInstruction: areaInstruction(request),
   };
 }
 
@@ -87,17 +85,19 @@ export async function listRequestSpots(request: SewerBaitingRequestsRecordType) 
     : [];
   const madeAt = Date.parse(String(request.createdAt ?? '')) || Date.now();
   const earlier = new Set(sent.filter(record => record.sentToPestecAt && Date.parse(String(record.sentToPestecAt)) < madeAt).map(record => record.id));
-  return areas.flatMap(area => (area ? [{
+  const placed = placedSource(request);
+  return [...(placed ? [placed] : []), ...areas.flatMap(area => (area ? [{
     date: area.dateObserved ? String(area.dateObserved).slice(0, 10) : '',
     time: area.loggedAt ? SF_TIME.format(new Date(area.loggedAt)) : '',
     activity: [...(area.pestsObserved ?? []), ...signLabels(area.signsObserved ?? [], area.signLevels)].join(', ') || 'Rodent activity',
     severity: area.activityLevel ?? '',
     treat: area.treatmentPoint ?? '',
+    exactSpot: area.exactSpot ?? '',
     sentBefore: [area.sewerBaitingRequests ?? []].flat().some(id => earlier.has(id)),
     latitude: area.latitude ?? null,
     longitude: area.longitude ?? null,
     address: [area.location, area.crossStreet ? `near ${area.crossStreet}` : '', area.zipCode].filter(Boolean).join(', '),
-  }] : [])).sort((a, b) => b.date.localeCompare(a.date));
+  }] : []))].sort((a, b) => b.date.localeCompare(a.date));
 }
 
 /** The Location ID and the addresses linked to a street spot. Pestec gets no other location details. */

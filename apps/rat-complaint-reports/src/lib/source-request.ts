@@ -109,3 +109,8 @@ export function mainPoint(location: SourcePoint | null, newSpots: ReadonlyArray<
   if (treat.length !== 1 || !only || only.latitude === null || only.longitude === null) return location;
   return { latitude: only.latitude, longitude: only.longitude };
 }
+
+/** What Pestec is asked to do when nobody knows which catch basin or manhole is the source. The Pestec form says the same. */
+export const areaInstruction = (request: { sourceType?: string | null; areaFeet?: number | null; crossStreet?: string | null; locationOfSewer?: string | null }) => (request.sourceType === 'Area'
+  ? `Check catch basins and manholes within ${request.areaFeet || DEFAULT_AREA_REQUEST_FEET} feet of ${request.crossStreet?.trim() || request.locationOfSewer?.trim() || 'the pin'}. Add a card for each one you check.`
+  : '');

@@ -10,6 +10,8 @@ export type ActivityRow = {
   latitude: number | null;
   longitude: number | null;
   address: string;
+  /** Where at that address, such as "NW corner". */
+  exactSpot: string;
 };
 
 const TIME = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit' });
@@ -22,7 +24,7 @@ export function sfTime(iso: string): string {
 
 export function activityRow(input: {
   dateObserved: string; loggedAt: string; pests: readonly string[]; signs: readonly string[]; signLevels: SignLevelMap; activityLevel: string;
-  latitude: number | null; longitude: number | null; location: string; crossStreet: string; zipCode: string;
+  latitude: number | null; longitude: number | null; location: string; crossStreet: string; zipCode: string; exactSpot: string;
 }): ActivityRow {
   return {
     date: input.dateObserved.slice(0, 10),
@@ -32,6 +34,7 @@ export function activityRow(input: {
     latitude: input.latitude,
     longitude: input.longitude,
     address: [input.location, input.crossStreet ? `near ${input.crossStreet}` : '', input.zipCode].filter(Boolean).join(', '),
+    exactSpot: input.exactSpot,
   };
 }
 

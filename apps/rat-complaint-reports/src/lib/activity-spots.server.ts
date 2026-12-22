@@ -2,7 +2,7 @@ import { zite } from 'zitejs/db';
 import { activityState, isRodentActivity, type ReviewSpot } from './activity-groups';
 import { APP_ID } from './app-id';
 import { sfDayOf } from './pestec-timing';
-import { cleanAttachments } from './reports.server';
+import { cleanAttachments } from './attachments';
 import { parseSignLevels } from './sign-levels';
 import { PAGE_SIZE, readAllPages, uuidsOnly } from './sql-pages';
 

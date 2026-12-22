@@ -195,3 +195,30 @@ export function structuresAddedSince(seen: readonly string[], structures: readon
     return false;
   });
 }
+
+type RequestSource = {
+  sourceType?: string | null; areaFeet?: number | null; locationOfSewer?: string | null; crossStreet?: string | null; zipCode?: string | null;
+  latitude?: number | null; longitude?: number | null; exactSpot?: string | null; dateActivityObserved?: string | null;
+};
+
+/** A source DPH placed on the map, listed like a logged one so it gets a card. An area names no single place, so it isn't listed. */
+export function placedSource(request: RequestSource) {
+  if (!STRUCTURE_TYPES.some(type => type === request.sourceType)) return null;
+  return {
+    date: request.dateActivityObserved ? String(request.dateActivityObserved).slice(0, 10) : '',
+    time: '',
+    activity: 'Activity nearby',
+    severity: '',
+    treat: request.sourceType ?? '',
+    exactSpot: request.exactSpot ?? '',
+    sentBefore: false,
+    latitude: request.latitude ?? null,
+    longitude: request.longitude ?? null,
+    address: [request.locationOfSewer, request.crossStreet ? `near ${request.crossStreet}` : '', request.zipCode].filter(Boolean).join(', '),
+  };
+}
+
+/** What to do when DPH doesn't know which catch basin or manhole is the source. The email says the same. */
+export const areaInstruction = (request: RequestSource) => (request.sourceType === 'Area'
+  ? `Check catch basins and manholes within ${request.areaFeet || 150} feet of ${request.crossStreet?.trim() || request.locationOfSewer?.trim() || 'the pin'}. Add a card for each one you check.`
+  : '');
