@@ -144,40 +144,6 @@ const complaintsWithId = async (complaintId: string) => {
   return rows.map(row => String(row.id));
 };
 
-/** Links any unlinked Sewer Baiting Requests matching this Complaint ID (spec 4.2). */
-async function linkOrphanedBaitingRequests(complaintIdNumber: string, complaintRecordId: string, currentStatus: string): Promise<boolean> {
-  const trimmed = complaintIdNumber.trim();
-  if (!trimmed) return false;
-  try {
-    const { rows } = await zite.sql({
-      query: `SELECT r.id::text AS id
-        FROM "SewerBaitingRequests" r
-        LEFT JOIN "ComplaintsSewerBaitingRequests" l ON l."sewerBaitingRequestsId" = r.id
-        WHERE l."complaintsId" IS NULL
-          AND UPPER(TRIM(COALESCE(r."complaintIdEntered", ''))) = UPPER($1)
-        LIMIT 100`,
-      params: [trimmed],
-    });
-    if (!rows.length) return false;
-    let linked = 0;
-    for (const row of rows) {
-      try {
-        await zite.sewerBaitingRequests.update({ id: String(row.id), record: { complaint: [complaintRecordId] } });
-        linked += 1;
-      } catch (error) {
-        console.warn('Could not link orphaned baiting request during complaint creation.', row.id, error);
-      }
-    }
-    if (linked > 0 && currentStatus !== 'Closed' && currentStatus !== 'Request Sent') {
-      await zite.complaints.update({ id: complaintRecordId, record: { status: 'Request Sent' } });
-      return true;
-    }
-  } catch (error) {
-    console.warn('Could not check orphaned baiting requests during complaint creation.', complaintRecordId, error);
-  }
-  return false;
-}
-
 export const createComplaint = signedInFn({ method: 'POST', description: 'Creates an HHP complaint report without complainant identity fields' })
   .validator(complaintInput)
   .handler(async ({ data, context }) => {
