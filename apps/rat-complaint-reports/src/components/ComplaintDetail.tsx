@@ -433,7 +433,7 @@ export function ComplaintDetail({
             )}
           </section>
 
-          <CollapsibleSection title="Inspector notes" icon={<MessageSquare />} summary={notesSummary} defaultOpen>
+          <CollapsibleSection title="Inspector notes" icon={<MessageSquare />} summary={notesSummary} defaultOpen={false}>
             <div className="flex flex-col gap-2 sm:flex-row">
               <Textarea value={note} onChange={event => { setNote(event.target.value); if (!event.target.value.trim()) noteSubmissionKeyRef.current = null; }} rows={2} disabled={archived || savingNote} className="text-base sm:text-sm" placeholder="Add an internal field note. Do not enter complainant contact details." />
               <Button onClick={() => void addNote()} disabled={archived || savingNote || !note.trim()} className={`sm:self-end ${touch}`}>
