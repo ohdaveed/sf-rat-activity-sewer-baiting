@@ -36,6 +36,7 @@ import { formatDay } from '../lib/dates';
 import { requestStatusClass } from '../lib/status';
 import type { BaitingRequestDetail } from '../lib/baiting.types';
 import type { RequestView } from '../lib/reports.types';
+import { ActivityTable } from './ActivityTable';
 import { BaitingRequestForm } from './BaitingRequestForm';
 import { PestecResponses } from './PestecResponses';
 
@@ -280,14 +281,7 @@ export function BaitingRequestDetailView({
           {detail.activity.length > 0 && (
             <section className="rounded-lg border bg-card p-5 panel-shadow">
               <h2 className="text-lg font-semibold">Activity on this request ({detail.activity.length})</h2>
-              <ul className="mt-2 divide-y">
-                {detail.activity.map(item => (
-                  <li key={item.id} className="py-3 text-sm">
-                    <p className="break-words font-medium">{item.address}</p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">{[formatDay(item.date), item.signs, item.technicianName].filter(Boolean).join(' · ')}</p>
-                  </li>
-                ))}
-              </ul>
+              <div className="mt-3"><ActivityTable label="Activity on this request" rows={detail.activity} /></div>
             </section>
           )}
 

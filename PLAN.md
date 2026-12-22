@@ -19,7 +19,7 @@ PR without asking.
 - **Supervisors only** (checked on the server): review, create, send and resend.
 - **Activity on a baiting request can't be edited**, sent or not, so the request and its activity always match.
   The supervisor edits the request; the technician logs new activity.
-- **Pestec sees** address, date and signs with levels for each spot. Never complainant details, and never the
+- **Pestec sees** a table with the date, time, activity, severity, GPS and address of each spot. Never complainant details, and never the
   technician's free-text notes unless the supervisor types them into the request.
 - **Status.** The stored value stays "Inspected" because the published app still uses it. The label is
   "Activity logged".
@@ -40,3 +40,7 @@ PR without asking.
 - [x] Unpublished copy in Zite (`c5fde67`). Both apps build. Not published.
 
 Added 2026-12-22 at the user's request: the Pestec page (`/pestec`) is named "Sewer Baiting Queue", and the supervisor button is "Add to queue", which opens the request page. Pestec is emailed only from "Send to Pestec" there.
+
+Also added 2026-12-22: the request page, request detail, Pestec email and Pestec form show the logged activity as a table (date, time, activity, severity, GPS, address). Staff also see the technician's name and notes.
+
+- [x] Activity table on the request, email and Pestec form

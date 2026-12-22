@@ -1,4 +1,5 @@
 import { isEmailTestMode, sendOutgoingEmail } from './outgoing-email.server';
+import { activityRow, gpsText } from './activity-row';
 import { parseSignLevels, signLabels } from './sign-levels';
 import { zite, type ComplaintsRecordType, type ActivityAreasRecordType, type SewerBaitingRequestsRecordType, type ComplaintNotesRecordType } from 'zitejs/db';
 import type { AttachmentRef, ComplaintSummary } from './reports.types';
@@ -78,13 +79,21 @@ export async function loadRequestAreas(request: Pick<SewerBaitingRequestsRecordT
   return areas.filter((area): area is ActivityAreasRecordType => Boolean(area));
 }
 
-/** What Pestec sees about one logged pin: address, date and signs. Notes, photos and complaints stay out. */
+/** What Pestec sees about one logged pin. Notes, photos, technician names and complaints stay out. */
 export function toPestecSpot(area: ActivityAreasRecordType) {
-  return {
-    address: [area.location, area.crossStreet ? `near ${area.crossStreet}` : '', area.zipCode].filter(Boolean).join(', '),
-    date: area.dateObserved ? String(area.dateObserved).slice(0, 10) : '',
-    signs: [...(area.pestsObserved ?? []), ...signLabels(area.signsObserved ?? [], parseSignLevels(area.signLevels))].join(', ') || 'Rodent activity',
-  };
+  return activityRow({
+    dateObserved: area.dateObserved ? String(area.dateObserved) : '',
+    loggedAt: area.loggedAt ? new Date(area.loggedAt).toISOString() : '',
+    pests: area.pestsObserved ?? [],
+    signs: area.signsObserved ?? [],
+    signLevels: parseSignLevels(area.signLevels),
+    activityLevel: area.activityLevel ?? '',
+    latitude: area.latitude ?? null,
+    longitude: area.longitude ?? null,
+    location: area.location ?? '',
+    crossStreet: area.crossStreet ?? '',
+    zipCode: area.zipCode ?? '',
+  });
 }
 
 export function toRequestView(request: SewerBaitingRequestsRecordType) {
@@ -275,9 +284,18 @@ export async function sendInspectionToPestecRecord(requestId: string) {
     ? `${escapeHtml(value)}<br><a href="${escapeHtml(mapUrl)}">Open in Google Maps</a>`
     : escapeHtml(value);
   const tableRows = rows.map(([label, value]) => `<tr><td style="padding:9px 12px 9px 0;border-bottom:1px solid #e5e7eb;font-size:14px;vertical-align:top;">${escapeHtml(label)}</td><td style="padding:9px 0;border-bottom:1px solid #e5e7eb;font-size:14px;">${cell(label, value)}</td></tr>`).join('');
-  const spotCell = 'padding:9px 12px 9px 0;border-bottom:1px solid #e5e7eb;font-size:14px;vertical-align:top;text-align:left;';
+  const spotCell = 'padding:9px 12px 9px 0;border-bottom:1px solid #e5e7eb;font-size:13px;vertical-align:top;text-align:left;';
+  const spotRow = (tag: 'th' | 'td', values: string[]) => `<tr>${values.map(value => `<${tag} style="${spotCell}">${value}</${tag}>`).join('')}</tr>`;
+  const spotRows = activity.map(toPestecSpot).map(spot => {
+    const gps = gpsText(spot);
+    return spotRow('td', [
+      ...[spot.date, spot.time || '-', spot.activity, spot.severity || 'Not recorded'].map(escapeHtml),
+      gps ? `<a href="https://www.google.com/maps/search/?api=1&amp;query=${spot.latitude},${spot.longitude}">${gps}</a>` : '-',
+      escapeHtml(spot.address),
+    ]);
+  });
   const spotTable = activity.length
-    ? `<h2 style="margin:24px 0 6px;font-size:17px;">Activity at this location (${activity.length})</h2><table width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${['Address', 'Date', 'Signs and level'].map(label => `<th style="${spotCell}">${label}</th>`).join('')}</tr>${activity.map(toPestecSpot).map(spot => `<tr>${[spot.address, spot.date, spot.signs].map(value => `<td style="${spotCell}">${escapeHtml(value)}</td>`).join('')}</tr>`).join('')}</table>`
+    ? `<h2 style="margin:24px 0 6px;font-size:17px;">Activity at this location (${activity.length})</h2><table width="100%" cellpadding="0" cellspacing="0" border="0">${spotRow('th', ['Date', 'Time', 'Activity', 'Severity', 'GPS', 'Address'])}${spotRows.join('')}</table>`
     : '';
   const attachments = (request.photosOrMaps ?? []).map(file => ({ filename: file.filename || file.originalName || 'activity-photo', url: file.url, contentType: file.mimeType }));
   const isUpdateResend = Boolean(request.needsResend && request.sentToPestecAt);

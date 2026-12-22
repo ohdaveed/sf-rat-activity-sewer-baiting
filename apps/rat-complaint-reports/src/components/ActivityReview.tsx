@@ -9,12 +9,14 @@ import { Checkbox } from '@project/components/ui/checkbox';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
 import { groupSpots, mergeSpots, splitByLocation, type MergedActivity, type ReviewGroup, type ReviewSpot } from '../lib/activity-groups';
+import { activityRow } from '../lib/activity-row';
 import { listActivityToReview, sendRequestFromActivity } from '../lib/activity-review.functions';
 import { checkDuplicateBaitingRequests } from '../lib/baiting.functions';
 import { formatDay } from '../lib/dates';
 import { activityLevelBadgeClass } from '../lib/map-pins';
 import { getMyAccess, listPestecRecipients } from '../lib/reports.functions';
 import { SIGN_LEVELS, signLabels, type SignLevel } from '../lib/sign-levels';
+import { ActivityTable } from './ActivityTable';
 import { LocationPicker } from './LocationPicker';
 import { ChoiceChips, Field, fieldInputClass, fieldTextareaClass } from './field-controls';
 
@@ -353,24 +355,26 @@ function DraftEditor({ draft, number, total, onChange }: { draft: DraftRequest; 
 
       <fieldset>
         <legend className="mb-1 text-sm font-semibold">Activity on this request</legend>
-        <ul className="divide-y rounded-lg border">
-          {draft.spots.map(spot => {
-            const checked = draft.included.includes(spot.id);
+        <p className="mb-2 text-xs text-muted-foreground">Pestec gets this table without the staff notes and technician names.</p>
+        <ActivityTable
+          label="Activity on this request"
+          rows={draft.spots.map(spot => ({
+            ...activityRow(spot),
+            id: spot.id,
+            technicianName: spot.technicianName,
+            staffNote: spot.details,
+            tag: draft.nearbyIds.includes(spot.id) ? 'Added: within 500 feet' : undefined,
+          }))}
+          include={row => {
+            const checked = draft.included.includes(row.id);
             return (
-              <li key={spot.id}>
-                <label htmlFor={id(spot.id)} className="flex min-h-12 cursor-pointer items-start gap-3 px-3 py-2.5">
-                  <Checkbox id={id(spot.id)} className="mt-0.5 h-5 w-5" checked={checked} onCheckedChange={() => onChange({ included: checked ? draft.included.filter(item => item !== spot.id) : [...draft.included, spot.id] })} />
-                  <span className="min-w-0 flex-1 text-sm">
-                    <span className="block break-words font-medium">{spot.location}</span>
-                    <span className="block text-xs text-muted-foreground">{dateTime(spot.loggedAt)} · {spot.technicianName}</span>
-                    <span className="block text-xs text-muted-foreground">{spotSigns(spot)}</span>
-                    {draft.nearbyIds.includes(spot.id) && <span className="mt-1 inline-block rounded-full bg-muted px-2 py-0.5 text-xs">Added: within 500 feet</span>}
-                  </span>
-                </label>
-              </li>
+              <label htmlFor={id(row.id)} className="grid h-11 w-11 cursor-pointer place-items-center">
+                <span className="sr-only">Include {row.address}</span>
+                <Checkbox id={id(row.id)} className="h-5 w-5" checked={checked} onCheckedChange={() => onChange({ included: checked ? draft.included.filter(item => item !== row.id) : [...draft.included, row.id] })} />
+              </label>
             );
-          })}
-        </ul>
+          }}
+        />
       </fieldset>
 
       {!merged.activityLevel && (

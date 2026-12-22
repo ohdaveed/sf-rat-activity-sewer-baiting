@@ -21,7 +21,7 @@ On phones a bottom bar holds Complaints, Map, Log, Requests and Queue, with Sett
 - Every check runs on the server, not just by hiding buttons.
 
 ## Pestec referrals
-- A supervisor creates each baiting request from logged activity. It gets a Request Number (`SBR-<year>-<seq>`, year in San Francisco time) and is emailed to Pestec with the address, date and signs of every pin. Staff notes on a pin are never sent. Every linked complaint becomes Request Sent unless it is Closed. Activity on a request can't be edited; log new activity instead.
+- A supervisor creates each baiting request from logged activity. It gets a Request Number (`SBR-<year>-<seq>`, year in San Francisco time) and is emailed to Pestec with a table of every pin: date, time, activity, severity, GPS and address. Staff notes on a pin are never sent. Every linked complaint becomes Request Sent unless it is Closed. Activity on a request can't be edited; log new activity instead.
 - The complaint status stored as `Inspected` is shown as "Activity logged".
 - The email has "Confirm receipt" and "Report treatment results" buttons on a signed link to the Pestec Treatment Report app (needs the `ZITE_PESTEC_LINK_SECRET` secret), a 14-day treat-by date and a GPS row with a Google Maps link.
 - Recipients must be at @pestecipm.com or a test address (@sfdph.org or @inbox.mailtrap.io, shown as "Test address"). While a test address is saved, referrals go only to test addresses, with a "[Demo]" subject prefix.
