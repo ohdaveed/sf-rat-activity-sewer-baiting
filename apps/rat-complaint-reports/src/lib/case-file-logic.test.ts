@@ -63,6 +63,7 @@ const SAMPLE_AREA: ActivityView = {
   longitude: -122.4011,
   details: 'Two active burrows beside storm drain.',
   signsObserved: ['Burrows', 'Droppings'],
+  signLevels: { Burrows: 'Low', Droppings: 'High' },
   activityLevel: 'High',
   photos: SAMPLE_PHOTOS,
   createdAt: '2026-12-12T10:00:00Z',
@@ -86,6 +87,7 @@ describe('Activity Area to Baiting Request prefill', () => {
     assert.equal(prefill.location, 'Market St & 1st St (SE tree well)');
     assert.equal(prefill.latitude, 37.7895);
     assert.deepEqual(prefill.signsObserved, ['Burrows', 'Droppings']);
+    assert.deepEqual(prefill.signLevels, { Burrows: 'Low', Droppings: 'High' });
     assert.equal(prefill.activityLevel, 'High');
     assert.equal(prefill.availablePhotos.length, 4);
     assert.equal(prefill.selectedPhotos.length, 3);
@@ -118,6 +120,7 @@ describe('Printable EH Complaint Form PDF', () => {
         locationOfSewer: 'Market St & 1st St',
         dateActivityObserved: '2026-12-12',
         observedRodentActivity: ['Burrows'],
+        signLevels: { Burrows: 'High' },
         pestsObserved: ['Rats'],
         otherActivity: '',
         treeWellsWithActivity: 2,
@@ -156,6 +159,8 @@ describe('Printable EH Complaint Form PDF', () => {
     assert.equal(sections.areas.length, 1);
     assert.equal(sections.requests.length, 1);
     assert.equal(sections.notes.length, 1);
+    assert.match(sections.areas[0]!.meta, /Signs: Burrows \(Low\), Droppings \(High\)/);
+    assert.match(sections.requests[0]!.meta, /Signs: Burrows \(High\)/);
     assert.equal(JSON.stringify(sections).toLowerCase().includes('complainantname'), false);
 
     const pdfBytes = await generateComplaintFormPdf({

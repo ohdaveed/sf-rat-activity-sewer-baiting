@@ -247,6 +247,7 @@ export type ActivityAreasRecordType = {
   sewerBaitingRequests?: string | string[];
   /** "Date Observed". Date-only field (YYYY-MM-DD string), null when unset, display as "us" format (e.g. 1/15/2024) */
   dateObserved?: string;
+  signLevels?: string;
 };
 
 /** What you may write when creating or updating a record in the "Activity Areas" table. */
@@ -266,6 +267,7 @@ export type ActivityAreasRecordInput = {
   submissionKey: string | null;
   sewerBaitingRequests: string | string[] | null;
   dateObserved: string | Date | null;
+  signLevels: string | null;
 };
 
 /** A record in the "Sewer Baiting Requests" table, as it is read back. */
@@ -330,6 +332,7 @@ export type SewerBaitingRequestsRecordType = {
   acknowledgedAt?: string;
   /** "Demo Sent At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
   demoSentAt?: string;
+  signLevels?: string;
 };
 
 /** What you may write when creating or updating a record in the "Sewer Baiting Requests" table. */
@@ -371,6 +374,7 @@ export type SewerBaitingRequestsRecordInput = {
   emailFirstOpenedAt: string | Date | null;
   acknowledgedAt: string | Date | null;
   demoSentAt: string | Date | null;
+  signLevels: string | null;
 };
 
 /** A record in the "Supervisors" table, as it is read back. */

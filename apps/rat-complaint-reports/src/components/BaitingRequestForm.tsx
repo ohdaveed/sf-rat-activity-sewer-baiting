@@ -29,10 +29,12 @@ import {
 import { listPestecRecipients } from '../lib/reports.functions';
 import { lookupCrossStreet } from '../lib/location.functions';
 import { formatDay } from '../lib/dates';
-import { BAITING_LEVELS, BAITING_PESTS, BAITING_SIGNS } from '../lib/baiting.types';
+import { SIGN_LEVELS, highestSignLevel, signsMissingLevel } from '../lib/sign-levels';
+import { BAITING_PESTS, BAITING_SIGNS } from '../lib/baiting.types';
 import type { BaitingPest, BaitingRequestDetail, BaitingSign, DuplicateBaitingMatch } from '../lib/baiting.types';
 import { LocationPicker } from './LocationPicker';
-import { ChoiceChips, Field, MultiChips, ToggleRow, fieldInputClass, fieldTextareaClass } from './field-controls';
+import { SignLevelList } from './SignLevelList';
+import { Field, MultiChips, ToggleRow, fieldInputClass, fieldTextareaClass } from './field-controls';
 
 const DRAFT_KEY = 'baiting-request-draft:v1';
 
@@ -66,21 +68,21 @@ const formSchema = z
     dateActivityObserved: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose the date rodent activity was observed.'),
     complaintIdEntered: z.string().max(60),
     observedRodentActivity: z.array(z.enum(BAITING_SIGNS)).min(1, 'Select at least one observed rodent activity sign.'),
+    signLevels: z.record(z.string(), z.enum(SIGN_LEVELS)),
     pestsObserved: z.array(z.enum(BAITING_PESTS)),
     otherActivityNote: z.string().max(1000),
     cockroachesInCatchBasin: z.boolean(),
     mosquitoLarvaeInCatchBasin: z.boolean(),
     treeWellsWithActivity: wholeNumber,
     catchBasinsWithActivity: wholeNumber,
-    activityLevel: z.enum(['', ...BAITING_LEVELS]),
     foodAndGarbageSources: z.string().max(5000),
     harborageSitesObserved: z.string().max(5000),
     additionalInformation: z.string().max(5000),
     photosOrMaps: z.array(z.object({ url: z.string().url(), filename: z.string().min(1) })).max(3),
   })
   .superRefine((value, ctx) => {
-    if (!value.activityLevel) {
-      ctx.addIssue({ code: 'custom', path: ['activityLevel'], message: 'Select an activity level.' });
+    if (signsMissingLevel(value.observedRodentActivity, value.signLevels).length) {
+      ctx.addIssue({ code: 'custom', path: ['signLevels'], message: 'Choose a level for each sign.' });
     }
   });
 
@@ -106,6 +108,7 @@ function initialValues(existing?: BaitingRequestDetail, prefill?: BaitingFormPre
       observedRodentActivity: existing.observedRodentActivity.filter((s): s is BaitingSign =>
         (BAITING_SIGNS as readonly string[]).includes(s),
       ),
+      signLevels: existing.signLevels,
       pestsObserved: existing.pestsObserved.filter((p): p is BaitingPest =>
         (BAITING_PESTS as readonly string[]).includes(p),
       ),
@@ -114,9 +117,6 @@ function initialValues(existing?: BaitingRequestDetail, prefill?: BaitingFormPre
       mosquitoLarvaeInCatchBasin: existing.mosquitoLarvaeInCatchBasin,
       treeWellsWithActivity: existing.treeWellsWithActivity !== null ? String(existing.treeWellsWithActivity) : '',
       catchBasinsWithActivity: existing.catchBasinsWithActivity !== null ? String(existing.catchBasinsWithActivity) : '',
-      activityLevel: (BAITING_LEVELS as readonly string[]).includes(existing.activityLevel)
-        ? (existing.activityLevel as FormValues['activityLevel'])
-        : '',
       foodAndGarbageSources: existing.foodAndGarbageSources,
       harborageSitesObserved: existing.harborageSitesObserved,
       additionalInformation: existing.additionalInformation,
@@ -132,13 +132,13 @@ function initialValues(existing?: BaitingRequestDetail, prefill?: BaitingFormPre
     dateActivityObserved: localDate(),
     complaintIdEntered: prefill?.complaintId ?? '',
     observedRodentActivity: [],
+    signLevels: {},
     pestsObserved: ['Rats'],
     otherActivityNote: '',
     cockroachesInCatchBasin: false,
     mosquitoLarvaeInCatchBasin: false,
     treeWellsWithActivity: '',
     catchBasinsWithActivity: '',
-    activityLevel: '',
     foodAndGarbageSources: '',
     harborageSitesObserved: '',
     additionalInformation: '',
@@ -271,6 +271,12 @@ export function BaitingRequestForm({
     setErrors(current => (key in current ? Object.fromEntries(Object.entries(current).filter(([k]) => k !== key)) : current));
   };
 
+  const setSigns = (observedRodentActivity: BaitingSign[], signLevels: FormValues['signLevels']) => {
+    setForm(current => ({ ...current, observedRodentActivity, signLevels }));
+    const cleared = ['observedRodentActivity', ...(signsMissingLevel(observedRodentActivity, signLevels).length ? [] : ['signLevels'])];
+    setErrors(current => Object.fromEntries(Object.entries(current).filter(([k]) => !cleared.includes(k))));
+  };
+
   const locateMe = () => {
     if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
       toast.error('This device cannot share its GPS location. Drop a pin on the map instead.');
@@ -352,6 +358,9 @@ export function BaitingRequestForm({
       return;
     }
 
+    const activityLevel = highestSignLevel(parsed.data.observedRodentActivity, parsed.data.signLevels);
+    if (!activityLevel) return;
+
     setErrors({});
     setSaving(true);
     try {
@@ -370,13 +379,14 @@ export function BaitingRequestForm({
         dateActivityObserved: v.dateActivityObserved,
         complaintIdEntered: v.complaintIdEntered || undefined,
         observedRodentActivity: v.observedRodentActivity,
+        signLevels: v.signLevels,
         pestsObserved: v.pestsObserved,
         otherActivityNote: v.otherActivityNote || undefined,
         cockroachesInCatchBasin: v.cockroachesInCatchBasin,
         mosquitoLarvaeInCatchBasin: v.mosquitoLarvaeInCatchBasin,
         treeWellsWithActivity: v.treeWellsWithActivity === '' ? null : Number(v.treeWellsWithActivity),
         catchBasinsWithActivity: v.catchBasinsWithActivity === '' ? null : Number(v.catchBasinsWithActivity),
-        activityLevel: v.activityLevel as 'Low' | 'Moderate' | 'High',
+        activityLevel,
         foodAndGarbageSources: v.foodAndGarbageSources || undefined,
         harborageSitesObserved: v.harborageSitesObserved || undefined,
         additionalInformation: v.additionalInformation || undefined,
@@ -657,14 +667,15 @@ export function BaitingRequestForm({
         <Question number="4" title="Observed Rodent Activity" required>
           <Field
             label="Signs observed"
-            hint="Select at least one sign of rodent activity."
+            hint="Tap a sign to add it, then choose its level. Add at least one."
             error={errors.observedRodentActivity}
           >
-            <MultiChips
-              name="Observed Rodent Activity"
+            <SignLevelList
               options={BAITING_SIGNS}
-              value={form.observedRodentActivity}
-              onChange={next => set('observedRodentActivity', next)}
+              signs={form.observedRodentActivity}
+              levels={form.signLevels}
+              onChange={setSigns}
+              showMissing={Boolean(errors.signLevels)}
             />
           </Field>
 
@@ -743,16 +754,6 @@ export function BaitingRequestForm({
               />
             </Field>
           </div>
-
-          <Field label="Activity level" hint="Set manually based on overall field conditions." error={errors.activityLevel}>
-            <ChoiceChips
-              name="Activity level"
-              columns={3}
-              options={BAITING_LEVELS}
-              value={form.activityLevel || null}
-              onChange={value => set('activityLevel', value)}
-            />
-          </Field>
         </Question>
 
         {/* Question 5 */}

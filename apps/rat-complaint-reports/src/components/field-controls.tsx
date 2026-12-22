@@ -27,7 +27,7 @@ export function ChoiceChips<T extends string>({ options, value, onChange, name, 
   return (
     <div role="radiogroup" aria-label={name} className={gridClass(columns)}>
       {options.map(option => (
-        <button key={option} type="button" role="radio" aria-checked={value === option} className={cn(chipClass(value === option), columns === 3 && 'text-center')} onClick={() => onChange(option)}>
+        <button key={option} type="button" role="radio" aria-checked={value === option} className={cn(chipClass(value === option), columns === 3 && 'px-1 text-center')} onClick={() => onChange(option)}>
           {labels?.[option] ?? option}
         </button>
       ))}

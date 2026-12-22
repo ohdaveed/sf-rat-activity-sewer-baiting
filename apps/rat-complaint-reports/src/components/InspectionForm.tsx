@@ -21,20 +21,22 @@ import { createInspectionReport } from '../lib/reports.functions';
 import { lookupCrossStreet } from '../lib/location.functions';
 import { buildBaitingPrefillFromArea, toggleAreaPhotoSelection } from '../lib/case-file-logic';
 import type { ActivityView, ComplaintSummary } from '../lib/reports.types';
+import { SIGN_LEVELS, highestSignLevel, parseSignLevels, pickSignLevels, signsMissingLevel, type SignLevel } from '../lib/sign-levels';
 import { LocationPicker } from './LocationPicker';
 import { useOfflineSync } from './PendingSyncDrawer';
+import { SignLevelList } from './SignLevelList';
 import { ChoiceChips, Field, MultiChips, ToggleRow, fieldInputClass, fieldTextareaClass } from './field-controls';
 
 const pests = ['Rats', 'Mice', 'Cockroaches', 'Other pest'] as const;
 const signs = ['Droppings', 'Rub Marks', 'Gnawing', 'Damaged Toters', 'Live Rodent', 'Burrows', 'Other'] as const;
-const activityLevels = ['Low', 'Moderate', 'High'] as const;
 const localDate = (date = new Date()) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 const toDate = (value: string) => value ? new Date(`${value}T12:00:00`) : undefined;
 const wholeNumber = z.string().refine(value => value === '' || (/^\d+$/.test(value.trim()) && Number.isInteger(Number(value))), 'Enter a whole number of zero or more.');
 const schema = z.object({
   dateObserved: z.string().min(1, 'Choose the inspection date.'), location: z.string().trim().min(1, 'Enter the inspection location.'),
   noActivityObserved: z.boolean(), pestsObserved: z.array(z.enum(pests)), signsObserved: z.array(z.enum(signs)),
-  activityLevel: z.enum(['', ...activityLevels]), otherActivity: z.string(),
+  signLevels: z.record(z.string(), z.enum(SIGN_LEVELS)),
+  activityLevel: z.enum(['', ...SIGN_LEVELS]), otherActivity: z.string(),
   treeWellsWithActivity: wholeNumber, catchBasinsWithActivity: wholeNumber,
   foodAndGarbageSources: z.string(),
   harborageSitesObserved: z.string(), additionalInformation: z.string(), zipCode: z.string(), crossStreet: z.string(),
@@ -44,7 +46,11 @@ const schema = z.object({
   if (!value.pestsObserved.length && !value.signsObserved.length) {
     ctx.addIssue({ code: 'custom', path: ['pestsObserved'], message: 'Select an observed pest or sign, or mark no activity observed.' });
   }
-  if (!value.activityLevel) ctx.addIssue({ code: 'custom', path: ['activityLevel'], message: 'Pick the activity level.' });
+  if (value.signsObserved.length) {
+    if (signsMissingLevel(value.signsObserved, value.signLevels).length) ctx.addIssue({ code: 'custom', path: ['signLevels'], message: 'Choose a level for each sign.' });
+  } else if (value.pestsObserved.length && !value.activityLevel) {
+    ctx.addIssue({ code: 'custom', path: ['activityLevel'], message: 'Pick the activity level.' });
+  }
 });
 
 type Values = z.infer<typeof schema>;
@@ -57,6 +63,7 @@ const initial = (complaint: ComplaintSummary, prefillArea?: ActivityView): Value
       noActivityObserved: false,
       pestsObserved: [],
       signsObserved: prefill.signsObserved,
+      signLevels: prefill.signLevels,
       activityLevel: prefill.activityLevel,
       otherActivity: '',
       treeWellsWithActivity: '',
@@ -72,7 +79,7 @@ const initial = (complaint: ComplaintSummary, prefillArea?: ActivityView): Value
     };
   }
   return {
-    dateObserved: localDate(), location: complaint.address, noActivityObserved: false, pestsObserved: [], signsObserved: [], activityLevel: '',
+    dateObserved: localDate(), location: complaint.address, noActivityObserved: false, pestsObserved: [], signsObserved: [], signLevels: {}, activityLevel: '',
     otherActivity: '', treeWellsWithActivity: '', catchBasinsWithActivity: '', foodAndGarbageSources: '', harborageSitesObserved: '',
     additionalInformation: '', zipCode: complaint.zipCode, crossStreet: complaint.crossStreet, latitude: complaint.latitude ?? undefined,
     longitude: complaint.longitude ?? undefined, photosOrMaps: [],
@@ -91,7 +98,8 @@ function readDraft(raw: unknown, base: Values): Values | null {
   if (typeof draft.noActivityObserved === 'boolean') next.noActivityObserved = draft.noActivityObserved;
   if (Array.isArray(draft.pestsObserved)) next.pestsObserved = pests.filter(item => (draft.pestsObserved as unknown[]).includes(item));
   if (Array.isArray(draft.signsObserved)) next.signsObserved = signs.filter(item => (draft.signsObserved as unknown[]).includes(item));
-  if (draft.activityLevel === '' || activityLevels.includes(draft.activityLevel as typeof activityLevels[number])) next.activityLevel = draft.activityLevel as Values['activityLevel'];
+  next.signLevels = pickSignLevels(next.signsObserved, 'signLevels' in draft ? parseSignLevels(draft.signLevels) : base.signLevels);
+  if (draft.activityLevel === '' || SIGN_LEVELS.includes(draft.activityLevel as SignLevel)) next.activityLevel = draft.activityLevel as Values['activityLevel'];
   if (typeof draft.latitude === 'number' && typeof draft.longitude === 'number' && Number.isFinite(draft.latitude) && Number.isFinite(draft.longitude)) {
     next.latitude = draft.latitude; next.longitude = draft.longitude;
   }
@@ -157,7 +165,11 @@ export function InspectionForm({
   const clearErrors = (...keys: string[]) => setErrors(current => keys.some(item => item in current) ? Object.fromEntries(Object.entries(current).filter(([item]) => !keys.includes(item))) : current);
   const set = <K extends keyof Values>(field: K, value: Values[K]) => {
     setForm(current => ({ ...current, [field]: value }));
-    clearErrors(field, ...(field === 'signsObserved' || field === 'noActivityObserved' ? ['pestsObserved', 'activityLevel'] : []));
+    clearErrors(field, ...(field === 'noActivityObserved' ? ['pestsObserved', 'signLevels', 'activityLevel'] : []));
+  };
+  const setSigns = (signsObserved: Values['signsObserved'], signLevels: Values['signLevels']) => {
+    setForm(current => ({ ...current, signsObserved, signLevels }));
+    clearErrors('pestsObserved', 'activityLevel', ...(signsMissingLevel(signsObserved, signLevels).length ? [] : ['signLevels']));
   };
   const fileUpload = async (files: FileList | null) => {
     if (!files?.length) return;
@@ -217,7 +229,8 @@ export function InspectionForm({
     noActivityObserved: values.noActivityObserved,
     pestsObserved: values.noActivityObserved ? [] : values.pestsObserved,
     signsObserved: values.noActivityObserved ? [] : values.signsObserved,
-    activityLevel: values.noActivityObserved ? null : values.activityLevel || null,
+    signLevels: values.noActivityObserved ? {} : values.signLevels,
+    activityLevel: values.noActivityObserved ? null : highestSignLevel(values.signsObserved, values.signLevels) ?? (values.activityLevel || null),
     otherActivity: values.otherActivity,
     treeWellsWithActivity: values.treeWellsWithActivity === '' ? null : Number(values.treeWellsWithActivity),
     catchBasinsWithActivity: values.catchBasinsWithActivity === '' ? null : Number(values.catchBasinsWithActivity),
@@ -370,12 +383,14 @@ export function InspectionForm({
           <Field label="Pests observed" hint="Select every pest observed, including cockroaches." error={errors.pestsObserved}>
             <MultiChips name="Pests observed" options={pests} value={form.pestsObserved} onChange={value => set('pestsObserved', value)} />
           </Field>
-          <Field label="Signs observed" hint="Select any evidence observed during the investigation.">
-            <MultiChips name="Signs observed" options={signs} value={form.signsObserved} onChange={value => set('signsObserved', value)} />
+          <Field label="Signs observed" hint="Tap a sign to add it, then choose its level. Add as many as you saw.">
+            <SignLevelList options={signs} signs={form.signsObserved} levels={form.signLevels} onChange={setSigns} showMissing={Boolean(errors.signLevels)} />
           </Field>
-          <Field label="Activity level" error={errors.activityLevel}>
-            <ChoiceChips name="Activity level" columns={3} options={activityLevels} value={form.activityLevel || null} onChange={value => set('activityLevel', value)} />
-          </Field>
+          {form.pestsObserved.length > 0 && !form.signsObserved.length && (
+            <Field label="Activity level" hint="Asked here because no signs are listed." error={errors.activityLevel}>
+              <ChoiceChips name="Activity level" columns={3} options={SIGN_LEVELS} value={form.activityLevel || null} onChange={value => set('activityLevel', value)} />
+            </Field>
+          )}
           <div className="grid grid-cols-2 gap-4">
             <Field label="Tree wells with activity" htmlFor="treeWells" error={errors.treeWellsWithActivity}><Input id="treeWells" inputMode="numeric" pattern="[0-9]*" className={fieldInputClass} value={form.treeWellsWithActivity} onChange={event => set('treeWellsWithActivity', event.target.value)} /></Field>
             <Field label="Catch basins with activity" htmlFor="catchBasins" error={errors.catchBasinsWithActivity}><Input id="catchBasins" inputMode="numeric" pattern="[0-9]*" className={fieldInputClass} value={form.catchBasinsWithActivity} onChange={event => set('catchBasinsWithActivity', event.target.value)} /></Field>

@@ -1,3 +1,5 @@
+import type { SignLevelMap } from './sign-levels';
+
 export type AttachmentRef = { url: string; filename: string; mimeType?: string };
 
 export type ComplaintSummary = {
@@ -51,10 +53,11 @@ export type NoteView = { id: string; noteDate: string; note: string; noteType: s
 export type ActivityView = {
   id: string; location: string; crossStreet: string; locationType: string; zipCode: string;
   latitude: number | null; longitude: number | null; details: string; signsObserved: string[];
-  activityLevel: string; photos: AttachmentRef[]; createdAt: string;
+  signLevels: SignLevelMap; activityLevel: string; photos: AttachmentRef[]; createdAt: string;
 };
 export type RequestView = {
   id: string; locationOfSewer: string; dateActivityObserved: string; observedRodentActivity: string[];
+  signLevels: SignLevelMap;
   pestsObserved: string[]; otherActivity: string; treeWellsWithActivity: number | null;
   catchBasinsWithActivity: number | null; activityLevel: string; foodAndGarbageSources: string;
   harborageSitesObserved: string; additionalInformation: string; photosOrMaps: AttachmentRef[];

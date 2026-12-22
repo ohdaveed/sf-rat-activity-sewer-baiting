@@ -1,4 +1,5 @@
 import type { AttachmentRef, PestecVisitView } from './reports.types';
+import type { SignLevelMap } from './sign-levels';
 
 export const BAITING_SIGNS = [
   'Droppings',
@@ -84,6 +85,7 @@ export type BaitingRequestDetail = {
   complaintAddress: string;
   activityAreaId: string;
   observedRodentActivity: string[];
+  signLevels: SignLevelMap;
   pestsObserved: string[];
   otherActivity: string;
   otherActivityNote: string;

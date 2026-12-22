@@ -117,6 +117,7 @@ describe('OfflineQueueManager', () => {
         noActivityObserved: false,
         pestsObserved: ['Rats'],
         signsObserved: ['Burrows'],
+        signLevels: { Burrows: 'High' },
         activityLevel: 'High',
         photosOrMaps: [],
         sendToPestec: true,
@@ -129,6 +130,7 @@ describe('OfflineQueueManager', () => {
     assert.equal(snapshot.items[1]?.files[0]?.filename, 'burrow.jpg');
     assert.equal(snapshot.items[2]?.latitude, 37.7897);
     assert.equal(snapshot.items[2]?.kind === 'baiting_request' && snapshot.items[2].payload.sendToPestec, true);
+    assert.deepEqual(snapshot.items[2]?.kind === 'baiting_request' && snapshot.items[2].payload.signLevels, { Burrows: 'High' });
   });
 
   it('serializes concurrent syncAll calls so queued items are never double-submitted', async () => {

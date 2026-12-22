@@ -250,7 +250,7 @@ function RequestHeader({ request, visits, allVisits, onEditVisit }: { request: P
       <p className="mt-1 text-sm text-muted-foreground">{[request.crossStreet, request.zipCode].filter(Boolean).join(' · ')}</p>
       <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
         <div><dt className="text-xs text-muted-foreground">Activity observed</dt><dd className="mt-0.5 font-medium">{request.activityObserved.join(', ') || '—'}</dd></div>
-        <div><dt className="text-xs text-muted-foreground">Level</dt><dd className="mt-0.5 font-medium">{request.activityLevel || '—'}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Overall level</dt><dd className="mt-0.5 font-medium">{request.activityLevel || '—'}</dd></div>
         <div><dt className="flex items-center gap-1 text-xs text-muted-foreground"><CalendarDays className="h-3.5 w-3.5" />Observed</dt><dd className="mt-0.5 font-medium">{request.dateObserved || '—'}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Sent to Pestec</dt><dd className="mt-0.5 font-medium">{request.sentOn || '—'}</dd></div>
       </dl>

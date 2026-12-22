@@ -1,4 +1,5 @@
 import { isEmailTestMode, sendOutgoingEmail } from './outgoing-email.server';
+import { parseSignLevels, signLabels } from './sign-levels';
 import { zite, type ComplaintsRecordType, type ActivityAreasRecordType, type SewerBaitingRequestsRecordType, type ComplaintNotesRecordType } from 'zitejs/db';
 import type { AttachmentRef, ComplaintSummary } from './reports.types';
 import { buildPestecLinkUrl, signPestecLink } from './pestec-link.server';
@@ -61,6 +62,7 @@ export function toActivityView(area: ActivityAreasRecordType) {
     longitude: area.longitude ?? null,
     details: area.details ?? '',
     signsObserved: area.signsObserved ?? [],
+    signLevels: parseSignLevels(area.signLevels),
     activityLevel: area.activityLevel ?? '',
     photos: cleanAttachments(area.photos ?? []),
     createdAt: area.createdAt ?? '',
@@ -73,6 +75,7 @@ export function toRequestView(request: SewerBaitingRequestsRecordType) {
     locationOfSewer: request.locationOfSewer ?? '',
     dateActivityObserved: request.dateActivityObserved ?? '',
     observedRodentActivity: request.observedRodentActivity ?? [],
+    signLevels: parseSignLevels(request.signLevels),
     pestsObserved: request.pestsObserved ?? [],
     otherActivity: request.otherActivity ?? '',
     treeWellsWithActivity: request.treeWellsWithActivity ?? null,
@@ -212,7 +215,7 @@ export async function sendInspectionToPestecRecord(requestId: string) {
 
   const complaint = complaintLink ? await zite.complaints.findOne({ id: complaintLink }) : undefined;
   const pests = (request.pestsObserved ?? []).join(', ') || 'Not specified';
-  const signs = (request.observedRodentActivity ?? []).join(', ') || 'None recorded';
+  const signs = signLabels(request.observedRodentActivity ?? [], parseSignLevels(request.signLevels)).join(', ') || 'None recorded';
   const catchBasin = parseCatchBasinNotes(request.otherActivity);
   const catchBasinSummary = [
     catchBasin.cockroachesInCatchBasin ? 'Cockroaches in catch basin' : '',
@@ -238,7 +241,7 @@ export async function sendInspectionToPestecRecord(requestId: string) {
     ['Pests observed', pests],
     ['Signs observed', signs],
     ['Catch basin observations', catchBasinSummary],
-    ['Activity level', request.activityLevel ?? ''],
+    ['Overall activity level', request.activityLevel ?? ''],
     ['Tree wells with activity', request.treeWellsWithActivity ?? ''],
     ['Catch basins with activity', request.catchBasinsWithActivity ?? ''],
     ['Food or garbage sources', request.foodAndGarbageSources ?? ''],
