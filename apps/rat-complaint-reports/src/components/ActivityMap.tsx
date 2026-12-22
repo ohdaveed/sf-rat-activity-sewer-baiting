@@ -314,7 +314,7 @@ export function ActivityMapView({
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <p className="flex items-center gap-2 text-sm font-medium text-primary">
-            <MapIcon className="h-4 w-4" />
+            <MapIcon className="h-4 w-4" aria-hidden="true" />
             San Francisco · Citywide view
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Activity map</h1>
@@ -325,7 +325,7 @@ export function ActivityMapView({
         <RangePicker value={filters.range} onChange={range => onFiltersChange({ ...filters, range })} />
       </header>
 
-      <section aria-label="Map summary metrics" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <KpiCard
           label="Open complaints"
           value={filtered.kpis.openComplaints.toLocaleString()}
@@ -356,9 +356,9 @@ export function ActivityMapView({
               : 'No ZIP codes in view'
           }
         />
-      </section>
+      </div>
 
-      <section aria-label="Map filters" className="space-y-3 rounded-lg border bg-card p-3 panel-shadow sm:p-4">
+      <div className="space-y-3 rounded-lg border bg-card p-3 panel-shadow sm:p-4">
         <div className="flex flex-wrap items-center gap-2">
           <span className="mr-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Layers</span>
           {MAP_LAYERS.map(layer => {
@@ -392,7 +392,7 @@ export function ActivityMapView({
               onClick={() => onFiltersChange(DEFAULT_MAP_FILTERS)}
               className="ml-auto min-h-11 gap-1.5 text-link hover:text-link sm:min-h-9"
             >
-              <RotateCcw className="h-4 w-4" />
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
               Reset filters
             </Button>
           )}
@@ -430,10 +430,10 @@ export function ActivityMapView({
             Complaints shown are linked to a matching activity area or baiting request in this period.
           </p>
         )}
-      </section>
+      </div>
 
-      <section aria-label="San Francisco map" className="space-y-3">
-        <div className="relative h-[min(66vh,660px)] min-h-[420px] overflow-hidden rounded-2xl border bg-muted">
+      <div className="space-y-3">
+        <div className="relative h-[min(66dvh,660px)] min-h-[420px] overflow-hidden rounded-2xl border bg-muted">
           <div ref={mapElement} className="h-full w-full" />
 
           {!mapReady && !mapError && (
@@ -443,8 +443,8 @@ export function ActivityMapView({
           )}
 
           {mapError && (
-            <div className="absolute inset-x-3 top-3 flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive-soft p-3 text-sm text-destructive shadow-md">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+            <div role="alert" className="absolute inset-x-3 top-3 flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive-soft p-3 text-sm text-destructive shadow-md">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{mapError}</span>
             </div>
           )}
@@ -456,7 +456,7 @@ export function ActivityMapView({
                 onClick={fitResults}
                 className="pointer-events-auto inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md border bg-card/95 px-3 text-sm font-medium text-foreground shadow-md transition hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:min-h-9"
               >
-                <LocateFixed className="h-4 w-4 text-primary" />
+                <LocateFixed className="h-4 w-4 text-primary" aria-hidden="true" />
                 {stacks.length ? 'Fit pins' : 'Reset SF view'}
               </button>
             </div>
@@ -465,7 +465,7 @@ export function ActivityMapView({
           {mapReady && !mapError && filtered.visibleMapped.length === 0 && (
             <div className="pointer-events-none absolute inset-x-4 bottom-4 flex justify-center">
               <div className="pointer-events-auto flex items-center gap-2 rounded-lg border bg-card/95 px-4 py-2.5 text-sm text-muted-foreground shadow-md">
-                <MapPin className="h-4 w-4 shrink-0 text-primary" />
+                <MapPin className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                 <span>
                   {filters.layers.length === 0
                     ? 'Select at least one layer above to display pins.'
@@ -519,7 +519,7 @@ export function ActivityMapView({
               Cluster / shared GPS
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-3 font-medium text-foreground">
+          <div className="flex flex-wrap items-center gap-3 font-medium text-foreground" aria-live="polite">
             <span>{filtered.visibleMapped.length.toLocaleString()} mapped</span>
             {filtered.visibleUnmappedCount > 0 && (
               <span className="text-muted-foreground">
@@ -534,7 +534,7 @@ export function ActivityMapView({
             Showing the newest 2,000 records per layer. Narrow the date range or technician filter to inspect older items.
           </p>
         )}
-      </section>
+      </div>
     </div>
   );
 }
@@ -549,7 +549,7 @@ export function ActivityMapLoading() {
         ))}
       </div>
       <Skeleton className="h-28 rounded-lg" />
-      <Skeleton className="h-[min(66vh,660px)] min-h-[420px] rounded-2xl" />
+      <Skeleton className="h-[min(66dvh,660px)] min-h-[420px] rounded-2xl" />
     </div>
   );
 }
@@ -676,11 +676,17 @@ function SelectionSheet({
   onClose: () => void;
 }) {
   const { stack, focusedId } = selected;
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const focused = focusedId
     ? stack.items.find(item => `${item.kind}:${item.id}` === focusedId) ?? null
     : stack.items.length === 1
       ? stack.items[0]
       : null;
+
+  // Move focus to the sheet heading whenever the selected location or focused record changes.
+  useEffect(() => {
+    headingRef.current?.focus({ preventScroll: true });
+  }, [stack.key, focusedId]);
 
   return (
     <aside
@@ -693,13 +699,13 @@ function SelectionSheet({
             <button
               type="button"
               onClick={onBackToList}
-              className="mb-1 inline-flex items-center gap-1 text-xs font-medium text-link underline underline-offset-2"
+              className="mb-1 inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-link underline underline-offset-2"
             >
-              <ArrowLeft className="h-3.5 w-3.5" />
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               All {stack.items.length} records here
             </button>
           )}
-          <h2 className="truncate text-base font-semibold text-foreground">
+          <h2 ref={headingRef} tabIndex={-1} className="truncate text-base font-semibold text-foreground focus:outline-none">
             {focused ? recordTitle(focused) : `${stack.items.length} records at this location`}
           </h2>
           {!focused && (
@@ -754,7 +760,7 @@ function SelectionSheet({
                         {[formatDay(item.dateDay), item.technicianName].filter(Boolean).join(' · ') || 'No date recorded'}
                       </p>
                     </div>
-                    <ArrowRight className="h-4 w-4 shrink-0 text-link" />
+                    <ArrowRight className="h-4 w-4 shrink-0 text-link" aria-hidden="true" />
                   </button>
                 </li>
               );
@@ -772,7 +778,7 @@ function SelectionSheet({
             className="inline-flex min-h-9 items-center gap-1.5 text-xs font-medium text-link underline underline-offset-2"
           >
             Open coordinates in Google Maps
-            <ExternalLink className="h-3.5 w-3.5" />
+            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
         </div>
       )}
@@ -854,7 +860,7 @@ function RecordDetail({ record, lat, lng }: { record: MapRecord; lat: number; ln
             className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground transition hover:bg-link sm:min-h-9"
           >
             Open complaint
-            <ArrowRight className="h-4 w-4" />
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         )}
         <a
@@ -864,7 +870,7 @@ function RecordDetail({ record, lat, lng }: { record: MapRecord; lat: number; ln
           className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border bg-card px-3 text-sm font-medium text-link underline underline-offset-2 transition hover:bg-secondary sm:min-h-9"
         >
           Google Maps
-          <ExternalLink className="h-3.5 w-3.5" />
+          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
         </a>
       </div>
     </div>
