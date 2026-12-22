@@ -5,7 +5,7 @@ import { AlertTriangle, CalendarClock, CalendarDays, CheckCircle2, Loader2, MapP
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
-import { emptyLocation, MAX_LOCATIONS, MAX_PHOTOS_PER_VISIT, RESPONSE_TARGET_DAYS, VISIT_TYPES, sfToday, structureKey, structuresAddedSince, structuresToTreat, submissionSchema, type LinkParams, type StructureToTreat } from '../lib/pestec-form';
+import { emptyLocation, MAX_LOCATIONS, MAX_PHOTOS_PER_VISIT, RESPONSE_TARGET_DAYS, VISIT_TYPES, sfToday, structureKey, structureLabel, structuresAddedSince, structuresToTreat, submissionSchema, type LinkParams, type StructureToTreat } from '../lib/pestec-form';
 import { errorMap, newFormLocation, newKey, toSubmission, type FormLocation, type FormState } from '../lib/form-state';
 import { submitPestecVisit } from '../lib/pestec.functions';
 import { ChoiceChips, Field } from './controls';
@@ -216,7 +216,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits }
       </section>
 
       <div className="space-y-1">
-        <h2 className="px-1 text-base font-bold">Burrows, catch basins and manholes</h2>
+        <h2 className="px-1 text-base font-bold">Tree well burrows, catch basins and manholes</h2>
         <p className="px-1 text-sm text-muted-foreground">One card for each place you treated or checked{request.locationId ? ` at location ${request.locationId}` : ''}. Remove any you didn’t visit.</p>
       </div>
       {errors.locations && <p role="alert" className="px-1 text-sm font-medium text-destructive">{errors.locations}</p>}
@@ -290,7 +290,7 @@ function RequestHeader({ request, visits, allVisits, onEditVisit }: { request: P
                     <td className="whitespace-nowrap px-3 py-2">{spot.time || '—'}</td>
                     <td className="px-3 py-2">{spot.activity}</td>
                     <td className="px-3 py-2">{spot.severity || 'Not recorded'}</td>
-                    <td className="whitespace-nowrap px-3 py-2">{spot.sentBefore ? 'Sent before' : spot.treat === 'None' ? 'Nothing to treat' : spot.treat || '—'}</td>
+                    <td className="whitespace-nowrap px-3 py-2">{spot.sentBefore ? 'Sent before' : spot.treat === 'None' ? 'Nothing to treat' : structureLabel(spot.treat) || '—'}</td>
                     <td className="whitespace-nowrap px-3 py-2">
                       {spot.latitude !== null && spot.longitude !== null
                         ? <a href={`https://www.google.com/maps/search/?api=1&query=${spot.latitude},${spot.longitude}`} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-4">{spot.latitude.toFixed(5)}, {spot.longitude.toFixed(5)}</a>

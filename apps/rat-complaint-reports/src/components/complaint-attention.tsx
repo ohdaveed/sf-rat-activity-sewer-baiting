@@ -34,6 +34,8 @@ function attentionItems(requests: RequestView[]): Item[] {
     const add = (kind: string, label: string, tone: Tone, icon: ReactNode) => items.push({ key: `${request.id}-${kind}`, requestId: request.id, label: label + ref, tone, icon });
     if (timing.acknowledgementLate) add('ack', `Pestec hasn’t confirmed receipt (${PESTEC_ACK_BUSINESS_DAYS}+ business days)`, 'late', <AlertTriangle />);
     if (timing.overdue) add('overdue', `Treatment report overdue since ${formatDay(timing.dueBy)}`, 'late', <AlertTriangle />);
+    if (request.pestecStatus === 'Could not treat') add('untreated', 'Pestec couldn’t treat this. Decide what’s next.', 'action', <AlertTriangle />);
+    if (request.pestecStatus === 'Responded') add('partial', 'Pestec hasn’t finished every point', 'action', <AlertTriangle />);
     if (mosquitoes) add('mosquito', 'Mosquitoes reported', 'late', <Bug />);
     if (unreviewed) add('review', `${unreviewed} Pestec report${unreviewed === 1 ? '' : 's'} to review`, 'action', <ClipboardCheck />);
     if (isDemoOnly(request)) add('demo', 'Test send only. Not sent to Pestec.', 'action', <FlaskConical />);

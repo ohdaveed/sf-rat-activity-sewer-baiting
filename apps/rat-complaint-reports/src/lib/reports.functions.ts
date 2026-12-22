@@ -250,7 +250,7 @@ export const createComplaint = signedInFn({ method: 'POST', description: 'Create
         }
       }
     }
-    await linkOrphanedBaitingRequests(data.complaintId, created.id, created.status ?? 'Open').catch(err =>
+    await linkOrphanedBaitingRequests(data.complaintId, created.id).catch(err =>
       console.warn('Could not auto-link orphaned baiting requests.', err),
     );
     await autoLinkComplaint(created);

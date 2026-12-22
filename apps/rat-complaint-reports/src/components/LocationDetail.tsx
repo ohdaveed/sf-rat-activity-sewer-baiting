@@ -12,7 +12,7 @@ import { Textarea } from '@project/components/ui/textarea';
 import { highestLevel } from '../lib/activity-groups';
 import { activityRow, sfTime } from '../lib/activity-row';
 import { formatDay } from '../lib/dates';
-import { LOCATION_KINDS, type LocationSummary } from '../lib/locations';
+import { LOCATION_KINDS, treatmentPointLabel, type LocationSummary } from '../lib/locations';
 import { archiveLocation, getLocation, mergeLocation, setInspectionNumber, updateLocation } from '../lib/locations.functions';
 import { activityLevelBadgeClass, googleMapsUrl } from '../lib/map-pins';
 import { complaintStatusClass, complaintStatusLabel, requestStatusClass } from '../lib/status';
@@ -122,7 +122,7 @@ export function LocationDetail({ id }: { id: string }) {
                   <div key={visit.id} className="mt-2 rounded-md bg-muted/50 p-3">
                     <p className="font-medium">Pestec visit {formatDay(visit.dateResponded)}</p>
                     <ul className="mt-1 text-muted-foreground">
-                      {visit.locations.map(item => <li key={item.id}>{[[item.structureType, item.structureId].filter(Boolean).join(' '), item.treated, item.baitProduct].filter(Boolean).join(' · ')}</li>)}
+                      {visit.locations.map(item => <li key={item.id}>{[[treatmentPointLabel(item.structureType), item.structureId].filter(Boolean).join(' '), item.treated, item.baitProduct].filter(Boolean).join(' · ')}</li>)}
                     </ul>
                   </div>
                 ))}

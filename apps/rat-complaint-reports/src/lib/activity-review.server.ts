@@ -1,6 +1,6 @@
 import { ZiteError } from 'zitejs/start';
 import { zite, type LocationsRecordType, type SewerBaitingRequestsRecordType } from 'zitejs/db';
-import { mergeSpots, type ReviewSpot } from './activity-groups';
+import { mergeSpots, waitsForReview, type ReviewSpot } from './activity-groups';
 import { loadReviewSpots } from './activity-spots.server';
 import { sfToday } from './complaint-status.server';
 import { batchProblem, isRequestOpen, MAX_BATCH_PHOTOS, type LocationSummary } from './locations';
@@ -19,7 +19,7 @@ export type ReviewLocation = {
   sentSpots: ReviewSpot[];
   /** Saved but not sent. It has to be sent or deleted before a new one. */
   unsentRequest: RequestRef | null;
-  /** Sent, and Pestec hasn't treated the location yet. */
+  /** Sent, and Pestec hasn't finished: not reported, partly treated, or could not treat. */
   openRequest: RequestRef | null;
 };
 export type ReviewBoard = { locations: ReviewLocation[]; needsLocation: ReviewSpot[]; saved: Array<RequestRef & { address: string; pins: number }> };
@@ -43,10 +43,10 @@ const requestsAt = async (locationIds: string[]) => (locationIds.length
   ? (await zite.sewerBaitingRequests.findAll({ filters: { locationRecord: { in: locationIds } }, limit: 2000, sort: [{ field: 'createdAt', direction: 'desc' }] })).records
   : []);
 
-/** Every location with unsent activity, plus activity nobody has filed under a location yet. */
+/** Every location with activity still to decide on, plus activity nobody has filed under a location yet. */
 export async function loadReviewBoard(): Promise<ReviewBoard> {
   const waiting = await loadReviewSpots();
-  const unsent = waiting.filter(spot => spot.state === 'unsent');
+  const unsent = waiting.filter(waitsForReview);
   const ids = [...new Set(unsent.map(spot => spot.locationRecordId).filter(Boolean))];
   const [spots, records, requests] = await Promise.all([
     loadReviewSpots({ locationIds: ids }),

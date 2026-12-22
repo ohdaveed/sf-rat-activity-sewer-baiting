@@ -4,6 +4,8 @@ import type { QueuePestecState, QueuePestecSummary } from './reports.types';
 
 // Most urgent first: a complaint with several baiting requests shows the most urgent one.
 const PRIORITY: QueuePestecState[] = ['Overdue', 'Not acknowledged', 'Awaiting Pestec', 'Could not treat', 'Responded', 'Treated', 'Closed', 'Test send'];
+// Someone has to act: Pestec is late, or reported without finishing the job.
+const UNFINISHED: QueuePestecState[] = ['Overdue', 'Not acknowledged', 'Could not treat', 'Responded'];
 const REPORTED: QueuePestecState[] = ['Could not treat', 'Responded', 'Treated', 'Closed'];
 
 type RequestRow = {
@@ -64,7 +66,7 @@ export async function loadQueuePestecSummaries(complaintIds: string[], now = new
     const unreviewed = current.unreviewed + row.unreviewed;
     summaries.set(row.complaintId, {
       state: nextState, unreviewed,
-      needsAttention: nextState === 'Overdue' || nextState === 'Not acknowledged' || unreviewed > 0,
+      needsAttention: unreviewed > 0 || (nextState !== null && UNFINISHED.includes(nextState)),
     });
   }
   return summaries;

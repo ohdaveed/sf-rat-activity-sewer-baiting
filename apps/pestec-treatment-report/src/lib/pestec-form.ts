@@ -12,6 +12,8 @@ export const MAX_TEXT = 2000;
 
 export const VISIT_TYPES = ['Initial baiting', 'Pulse baiting', 'Inspection only', 'Other'] as const;
 export const STRUCTURE_TYPES = ['Burrow', 'Catch basin', 'Sewer manhole', 'Other'] as const;
+/** Pestec only treats burrows in tree wells. The stored value stays "Burrow", so use this only when showing it. */
+export const structureLabel = (structureType: string) => (structureType === 'Burrow' ? 'Tree well burrow' : structureType);
 /** A burrow has no lid, hardware or standing water, so those questions are skipped. */
 export const isBurrow = (structureType: string) => structureType === 'Burrow';
 export const TREATED = ['Baited', 'Not baited'] as const;
@@ -110,7 +112,7 @@ export const visitSchema = z.object({
 
 export const submissionSchema = z.object({
   visit: visitSchema,
-  locations: z.array(locationSchema).min(1, 'Add at least one burrow, catch basin or manhole.').max(MAX_LOCATIONS),
+  locations: z.array(locationSchema).min(1, 'Add at least one tree well burrow, catch basin or manhole.').max(MAX_LOCATIONS),
 }).superRefine((value, ctx) => {
   const photoCount = value.visit.photos.length + value.locations.reduce((sum, row) => sum + row.photos.length, 0);
   if (photoCount > MAX_PHOTOS_PER_VISIT) {

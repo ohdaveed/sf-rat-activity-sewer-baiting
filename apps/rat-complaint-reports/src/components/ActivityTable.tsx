@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Badge } from '@project/components/ui/badge';
 import { gpsText, type ActivityRow } from '../lib/activity-row';
 import { formatDay } from '../lib/dates';
+import { treatmentPointLabel } from '../lib/locations';
 import { activityLevelBadgeClass, googleMapsUrl } from '../lib/map-pins';
 
 export type ActivityTableRow = ActivityRow & {
@@ -14,7 +15,7 @@ export type ActivityTableRow = ActivityRow & {
   treat?: string;
 };
 
-const treatText = (point = '') => (point === 'None' ? 'Nothing' : point || '-');
+const treatText = (point = '') => (point === 'None' ? 'Nothing' : treatmentPointLabel(point) || '-');
 
 /** Everything technicians logged for a request, one pin per row. */
 export function ActivityTable({ label, rows, include, treat }: {

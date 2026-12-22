@@ -17,6 +17,7 @@ import {
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Skeleton } from '@project/components/ui/skeleton';
+import { treatmentPointLabel } from '../lib/locations';
 import { formatDay } from '../lib/dates';
 import { getMyAccess } from '../lib/reports.functions';
 import { complaintStatusClass, complaintStatusLabel, requestStatusClass } from '../lib/status';
@@ -914,7 +915,7 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
           <>
             <MetaRow label="Request #" value={record.requestNumber || '-'} mono />
             <MetaRow label="Date baited" value={formatDay(record.dateDay) || '-'} />
-            <MetaRow label="Structure" value={[record.structureType, record.structureId].filter(Boolean).join(' ') || '-'} />
+            <MetaRow label="Structure" value={[treatmentPointLabel(record.structureType), record.structureId].filter(Boolean).join(' ') || '-'} />
             <MetaRow label="Visit type" value={record.visitType || '-'} />
             <MetaRow label="Bait product" value={record.baitProduct || '-'} />
             <MetaRow label="Bait eaten" value={record.baitEaten || '-'} />

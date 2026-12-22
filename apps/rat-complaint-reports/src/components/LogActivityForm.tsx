@@ -22,7 +22,7 @@ import { DRAFT_PESTS, DRAFT_SIGNS, newPin, pinPayload, pinProblem, pinTitle, rea
 import { captureDeviceGps } from '../lib/device-gps';
 import { lookupCrossStreet } from '../lib/location.functions';
 import { activityLevelBadgeClass } from '../lib/map-pins';
-import { pointAfterSigns, TREATMENT_POINTS, type TreatmentPoint } from '../lib/locations';
+import { TREATMENT_POINTS, treatmentPointLabel, type TreatmentPoint } from '../lib/locations';
 import { newPlace, placePayload, placePins, type PinPlace } from '../lib/pin-place';
 import { createQueuedPhotoFile, generateSubmissionKey, isOfflineOrNetworkError, type OfflineActivityAreaPayload, type QueuedPhotoFile } from '../lib/offline-queue';
 import { addActivityArea } from '../lib/reports.functions';
@@ -367,10 +367,10 @@ function PinCard({ pin, number, open, problem, place, pins, places, waitingPhoto
       {open && (
         <div id={id('pin')} className="space-y-4 border-t p-4">
           <Field label="Signs seen (optional)">
-            <SignLevelList options={DRAFT_SIGNS} signs={pin.signs} levels={pin.signLevels} onChange={(signs, signLevels) => onChange({ signs, signLevels, treatmentPoint: pointAfterSigns(signs, pin.treatmentPoint, pin.signs) as TreatmentPoint | '' })} showMissing={Boolean(problem)} />
+            <SignLevelList options={DRAFT_SIGNS} signs={pin.signs} levels={pin.signLevels} onChange={(signs, signLevels) => onChange({ signs, signLevels })} showMissing={Boolean(problem)} />
           </Field>
           <Field label="What should Pestec treat here?">
-            <ChoiceChips name="What should Pestec treat here?" options={TREATMENT_POINTS} labels={{ None: 'Nothing' }} value={pin.treatmentPoint || null} onChange={treatmentPoint => onChange({ treatmentPoint })} />
+            <ChoiceChips name="What should Pestec treat here?" options={TREATMENT_POINTS} labels={{ Burrow: treatmentPointLabel('Burrow'), None: 'Nothing' }} value={pin.treatmentPoint || null} onChange={treatmentPoint => onChange({ treatmentPoint })} />
           </Field>
           {place && <LocationRadios name={id('place')} legend="Location" options={locationOptions(pin, place, pins, places)} value={place.choice} onChange={next => onChange({ place: next })} />}
           <Field label="Photos (optional)" htmlFor={id('photos')}>
