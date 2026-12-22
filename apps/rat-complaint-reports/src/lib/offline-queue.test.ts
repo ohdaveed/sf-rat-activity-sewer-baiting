@@ -1,0 +1,419 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  countQueueByStatus,
+  createMemoryQueueStore,
+  createOfflineQueueManager,
+  createQueuedPhotoFile,
+  isOfflineOrNetworkError,
+  type OfflineSyncHandlers,
+  type UploadedPhotoRef,
+} from './offline-queue';
+import {
+  existingInspectionOutcome,
+  runIdempotentSubmission,
+  submissionKeySchema,
+} from './offline-sync.server';
+import { formatGpsCoords } from './device-gps';
+
+function makeHandlers(overrides: Partial<OfflineSyncHandlers> = {}): OfflineSyncHandlers {
+  return {
+    uploadPhoto: async (_blob, filename) => ({ url: `https://uploads.example.test/${filename}`, filename }),
+    submitNote: async () => ({}),
+    submitActivityArea: async () => ({}),
+    submitBaitingRequest: async () => ({ sent: true, deliveryReason: 'sent' }),
+    ...overrides,
+  };
+}
+
+describe('isOfflineOrNetworkError', () => {
+  it('classifies offline state and transport errors as offline/network errors', () => {
+    assert.equal(isOfflineOrNetworkError(new Error('Anything'), false), true);
+    assert.equal(isOfflineOrNetworkError(new TypeError('Failed to fetch'), true), true);
+    assert.equal(isOfflineOrNetworkError(new TypeError('Load failed'), true), true);
+    assert.equal(isOfflineOrNetworkError(new Error('NetworkError when attempting to fetch resource.'), true), true);
+    assert.equal(isOfflineOrNetworkError(Object.assign(new Error('Gateway timeout'), { status: 504 }), true), true);
+    assert.equal(isOfflineOrNetworkError(Object.assign(new Error('Aborted'), { name: 'AbortError' }), true), true);
+  });
+
+  it('does not misclassify validation, auth, conflict, or 4xx server errors as offline', () => {
+    assert.equal(isOfflineOrNetworkError(Object.assign(new Error('Restore this complaint first.'), { code: 'BAD_REQUEST' }), true), false);
+    assert.equal(isOfflineOrNetworkError(Object.assign(new Error('Only supervisors can edit.'), { code: 'FORBIDDEN' }), true), false);
+    assert.equal(isOfflineOrNetworkError(Object.assign(new Error('Duplicate ID'), { code: 'CONFLICT' }), true), false);
+    assert.equal(isOfflineOrNetworkError(Object.assign(new Error('Not found'), { status: 404 }), true), false);
+    assert.equal(isOfflineOrNetworkError(Object.assign(new Error('Unauthorized'), { status: 401 }), true), false);
+    assert.equal(isOfflineOrNetworkError(new Error('Complaint is archived'), true), false);
+  });
+});
+
+describe('formatGpsCoords', () => {
+  it('formats finite coordinates to 6 decimals and rejects invalid values', () => {
+    assert.equal(formatGpsCoords(37.7749296, -122.4194156), '37.774930, -122.419416');
+    assert.equal(formatGpsCoords(null, -122.4194), '');
+    assert.equal(formatGpsCoords(Number.NaN, -122.4194), '');
+  });
+});
+
+describe('OfflineQueueManager', () => {
+  it('enqueues all 3 entry kinds, preserves Blob photos and GPS, and prevents duplicate submissionKey in queue', async () => {
+    const store = createMemoryQueueStore();
+    let tick = 0;
+    const manager = createOfflineQueueManager({
+      store,
+      handlers: makeHandlers(),
+      isOnline: () => false,
+      now: () => `2026-12-22T10:00:0${tick++}.000Z`,
+    });
+
+    const photo = createQueuedPhotoFile(new Blob(['img-bytes'], { type: 'image/jpeg' }), 'burrow.jpg');
+
+    const noteItem = await manager.enqueue({
+      kind: 'complaint_note',
+      submissionKey: 'key-note-0001',
+      complaintId: 'comp-1',
+      complaintNumber: '420151',
+      location: '123 Market St',
+      payload: { complaintId: 'comp-1', note: 'Checked rear alley near dumpsters.', noteDate: '2026-12-22' },
+    });
+
+    // Re-enqueuing with the same submissionKey returns the existing item without duplicating.
+    const dupNote = await manager.enqueue({
+      kind: 'complaint_note',
+      submissionKey: 'key-note-0001',
+      complaintId: 'comp-1',
+      payload: { complaintId: 'comp-1', note: 'Duplicate attempt', noteDate: '2026-12-22' },
+    });
+    assert.equal(dupNote.submissionKey, noteItem.submissionKey);
+
+    await manager.enqueue({
+      kind: 'activity_area',
+      submissionKey: 'key-area-0001',
+      complaintId: 'comp-1',
+      complaintNumber: '420151',
+      files: [photo],
+      payload: {
+        complaintId: 'comp-1',
+        location: '123 Market St',
+        latitude: 37.7897,
+        longitude: -122.4014,
+        signsObserved: ['Burrows', 'Droppings'],
+        activityLevel: 'High',
+        photos: [],
+      },
+    });
+
+    await manager.enqueue({
+      kind: 'baiting_request',
+      submissionKey: 'key-bait-0001',
+      complaintId: 'comp-1',
+      complaintNumber: '420151',
+      files: [photo],
+      payload: {
+        complaintId: 'comp-1',
+        dateObserved: '2026-12-22',
+        location: 'Market St & 2nd St',
+        latitude: 37.7897,
+        longitude: -122.4014,
+        noActivityObserved: false,
+        pestsObserved: ['Rats'],
+        signsObserved: ['Burrows'],
+        activityLevel: 'High',
+        photosOrMaps: [],
+        sendToPestec: true,
+      },
+    });
+
+    const snapshot = manager.getSnapshot();
+    assert.equal(snapshot.items.length, 3);
+    assert.deepEqual(countQueueByStatus(snapshot.items), { total: 3, queued: 3, syncing: 0, failed: 0 });
+    assert.equal(snapshot.items[1]?.files[0]?.filename, 'burrow.jpg');
+    assert.equal(snapshot.items[2]?.latitude, 37.7897);
+    assert.equal(snapshot.items[2]?.kind === 'baiting_request' && snapshot.items[2].payload.sendToPestec, true);
+  });
+
+  it('serializes concurrent syncAll calls so queued items are never double-submitted', async () => {
+    const store = createMemoryQueueStore();
+    const submittedKeys: string[] = [];
+    let releaseFirst!: () => void;
+    const gate = new Promise<void>(resolve => { releaseFirst = resolve; });
+
+    const manager = createOfflineQueueManager({
+      store,
+      isOnline: () => true,
+      handlers: makeHandlers({
+        submitNote: async input => {
+          submittedKeys.push(input.submissionKey);
+          await gate;
+        },
+      }),
+    });
+
+    await manager.enqueue({
+      kind: 'complaint_note',
+      submissionKey: 'key-note-serial-1',
+      complaintId: 'comp-1',
+      payload: { complaintId: 'comp-1', note: 'Follow-up note', noteDate: '2026-12-22' },
+    });
+
+    const first = manager.syncAll();
+    const second = manager.syncAll();
+    const third = manager.syncItem('key-note-serial-1');
+
+    releaseFirst();
+    const [r1, r2, r3] = await Promise.all([first, second, third]);
+
+    assert.deepEqual(submittedKeys, ['key-note-serial-1']);
+    assert.equal(r1.syncedCount, 1);
+    assert.equal(r2.syncedCount, 1);
+    assert.equal(r3.syncedCount, 1);
+    assert.equal(manager.getSnapshot().items.length, 0);
+  });
+
+  it('uploads queued photo Blobs on reconnect, checkpoints partial uploads, and forwards sendToPestec on baiting_request', async () => {
+    const store = createMemoryQueueStore();
+    const uploadedFilenames: string[] = [];
+    let failSecondUpload = true;
+    let receivedBaiting: { submissionKey: string; sendToPestec: boolean; photosOrMaps: UploadedPhotoRef[] } | null = null;
+
+    const manager = createOfflineQueueManager({
+      store,
+      isOnline: () => true,
+      handlers: makeHandlers({
+        uploadPhoto: async (_blob, filename) => {
+          if (filename === 'photo-2.jpg' && failSecondUpload) {
+            failSecondUpload = false;
+            throw new TypeError('Failed to fetch');
+          }
+          uploadedFilenames.push(filename);
+          return { url: `https://uploads.example.test/${filename}`, filename };
+        },
+        submitBaitingRequest: async input => {
+          receivedBaiting = {
+            submissionKey: input.submissionKey,
+            sendToPestec: input.sendToPestec,
+            photosOrMaps: input.photosOrMaps,
+          };
+          return { sent: true, deliveryReason: 'sent' };
+        },
+      }),
+    });
+
+    const photo1 = createQueuedPhotoFile(new Blob(['one'], { type: 'image/jpeg' }), 'photo-1.jpg');
+    const photo2 = createQueuedPhotoFile(new Blob(['two'], { type: 'image/jpeg' }), 'photo-2.jpg');
+
+    await manager.enqueue({
+      kind: 'baiting_request',
+      submissionKey: 'key-bait-photos-1',
+      complaintId: 'comp-2',
+      files: [photo1, photo2],
+      payload: {
+        complaintId: 'comp-2',
+        dateObserved: '2026-12-22',
+        location: '456 Valencia St',
+        noActivityObserved: false,
+        pestsObserved: ['Rats'],
+        signsObserved: ['Droppings'],
+        activityLevel: 'Moderate',
+        photosOrMaps: [],
+        sendToPestec: true,
+      },
+    });
+
+    // First attempt uploads photo-1.jpg, hits network error on photo-2.jpg, and leaves item queued.
+    const firstPass = await manager.syncAll();
+    assert.equal(firstPass.deferredCount, 1);
+    assert.equal(firstPass.syncedCount, 0);
+    assert.equal(receivedBaiting, null);
+    assert.deepEqual(uploadedFilenames, ['photo-1.jpg']);
+    assert.equal(manager.getSnapshot().items[0]?.status, 'queued');
+
+    // Second attempt skips already-uploaded photo-1.jpg, uploads photo-2.jpg, and submits once.
+    const secondPass = await manager.syncAll();
+    assert.equal(secondPass.syncedCount, 1);
+    assert.equal(secondPass.pestecSentCount, 1);
+    assert.deepEqual(uploadedFilenames, ['photo-1.jpg', 'photo-2.jpg']);
+    assert.deepEqual(receivedBaiting, {
+      submissionKey: 'key-bait-photos-1',
+      sendToPestec: true,
+      photosOrMaps: [
+        { url: 'https://uploads.example.test/photo-1.jpg', filename: 'photo-1.jpg' },
+        { url: 'https://uploads.example.test/photo-2.jpg', filename: 'photo-2.jpg' },
+      ],
+    });
+    assert.equal(manager.getSnapshot().items.length, 0);
+  });
+
+  it('marks non-network server rejections as failed, continues other items, and supports manual Retry and Remove', async () => {
+    const store = createMemoryQueueStore();
+    let rejectFirst = true;
+    const syncedAreas: string[] = [];
+
+    const manager = createOfflineQueueManager({
+      store,
+      isOnline: () => true,
+      handlers: makeHandlers({
+        submitNote: async () => {
+          if (rejectFirst) {
+            throw Object.assign(new Error('Restore this complaint before adding notes.'), { code: 'BAD_REQUEST' });
+          }
+        },
+        submitActivityArea: async input => {
+          syncedAreas.push(input.submissionKey);
+        },
+      }),
+    });
+
+    await manager.enqueue({
+      kind: 'complaint_note',
+      submissionKey: 'key-note-fail-1',
+      complaintId: 'comp-archived',
+      payload: { complaintId: 'comp-archived', note: 'Archived note', noteDate: '2026-12-22' },
+    });
+    await manager.enqueue({
+      kind: 'activity_area',
+      submissionKey: 'key-area-ok-2',
+      complaintId: 'comp-active',
+      payload: {
+        complaintId: 'comp-active',
+        location: '789 Irving St',
+        signsObserved: ['Gnawing'],
+        activityLevel: 'Low',
+        photos: [],
+      },
+    });
+
+    const pass = await manager.syncAll();
+    assert.equal(pass.failedCount, 1);
+    assert.equal(pass.syncedCount, 1);
+    assert.deepEqual(syncedAreas, ['key-area-ok-2']);
+
+    const remaining = manager.getSnapshot().items;
+    assert.equal(remaining.length, 1);
+    assert.equal(remaining[0]?.status, 'failed');
+    assert.equal(remaining[0]?.lastError, 'Restore this complaint before adding notes.');
+    assert.equal(remaining[0]?.attemptCount, 1);
+
+    // Automatic syncAll({ includeFailed: false }) skips failed items until user retries manually.
+    const autoPass = await manager.syncAll({ includeFailed: false });
+    assert.equal(autoPass.outcomes.length, 0);
+
+    // Manual single-item retry succeeds after the issue is resolved.
+    rejectFirst = false;
+    const retryPass = await manager.syncItem('key-note-fail-1');
+    assert.equal(retryPass.syncedCount, 1);
+    assert.equal(manager.getSnapshot().items.length, 0);
+
+    // Remove deletes a queued item cleanly.
+    await manager.enqueue({
+      kind: 'complaint_note',
+      submissionKey: 'key-note-remove-1',
+      complaintId: 'comp-1',
+      payload: { complaintId: 'comp-1', note: 'Discard me', noteDate: '2026-12-22' },
+    });
+    assert.equal(await manager.remove('key-note-remove-1'), true);
+    assert.equal(manager.getSnapshot().items.length, 0);
+  });
+
+  it('recovers items stuck in syncing status after a reload', async () => {
+    const store = createMemoryQueueStore();
+    await store.put({
+      id: 'key-stuck-1',
+      kind: 'complaint_note',
+      submissionKey: 'key-stuck-1',
+      complaintId: 'comp-1',
+      summary: 'Stuck note',
+      files: [],
+      uploadedByFileId: {},
+      payload: { complaintId: 'comp-1', note: 'Stuck note', noteDate: '2026-12-22' },
+      createdAt: '2026-12-22T10:00:00.000Z',
+      updatedAt: '2026-12-22T10:00:00.000Z',
+      status: 'syncing',
+      lastError: null,
+      attemptCount: 1,
+    });
+
+    const manager = createOfflineQueueManager({
+      store,
+      handlers: makeHandlers(),
+      isOnline: () => false,
+    });
+    const loaded = await manager.load();
+    assert.equal(loaded[0]?.status, 'queued');
+  });
+});
+
+describe('Server idempotency helpers', () => {
+  it('validates submissionKey bounds cleanly', () => {
+    assert.equal(submissionKeySchema.safeParse('short').success, false);
+    assert.equal(submissionKeySchema.safeParse('a'.repeat(121)).success, false);
+    assert.equal(submissionKeySchema.safeParse('550e8400-e29b-41d4-a716-446655440000').success, true);
+  });
+
+  it('returns existing record without calling createNew when submissionKey already exists', async () => {
+    let createCalls = 0;
+    const savedByKey = new Map<string, { id: string; note: string }>();
+
+    const first = await runIdempotentSubmission({
+      submissionKey: 'sub-key-12345678',
+      findExisting: async key => savedByKey.get(key) ?? null,
+      createNew: async () => {
+        createCalls += 1;
+        const created = { id: 'note-1', note: 'Checked burrows' };
+        savedByKey.set('sub-key-12345678', created);
+        return created;
+      },
+    });
+    assert.equal(first.deduplicated, false);
+    assert.equal(first.result.id, 'note-1');
+    assert.equal(createCalls, 1);
+
+    const retry = await runIdempotentSubmission({
+      submissionKey: 'sub-key-12345678',
+      findExisting: async key => savedByKey.get(key) ?? null,
+      createNew: async () => {
+        createCalls += 1;
+        return { id: 'note-2', note: 'Should never be created' };
+      },
+    });
+    assert.equal(retry.deduplicated, true);
+    assert.equal(retry.result.id, 'note-1');
+    assert.equal(createCalls, 1);
+  });
+
+  it('computes deduplicated inspection outcomes without re-sending Pestec email', () => {
+    const alreadySent = existingInspectionOutcome({
+      id: 'req-1',
+      activityArea: ['area-1'],
+      status: 'Sent to Pestec',
+      demoSentAt: undefined,
+      pestsObserved: ['Rats'],
+      observedRodentActivity: ['Burrows'],
+    });
+    assert.deepEqual(alreadySent, {
+      requestId: 'req-1',
+      activityAreaId: 'area-1',
+      sent: false,
+      deliveryReason: 'already_sent',
+      deduplicated: true,
+    });
+
+    const noActivity = existingInspectionOutcome(
+      {
+        id: 'req-2',
+        activityArea: [],
+        status: 'Not sent',
+        demoSentAt: undefined,
+        pestsObserved: [],
+        observedRodentActivity: [],
+      },
+      'area-fallback',
+    );
+    assert.deepEqual(noActivity, {
+      requestId: 'req-2',
+      activityAreaId: 'area-fallback',
+      sent: false,
+      deliveryReason: 'no_activity',
+      deduplicated: true,
+    });
+  });
+});

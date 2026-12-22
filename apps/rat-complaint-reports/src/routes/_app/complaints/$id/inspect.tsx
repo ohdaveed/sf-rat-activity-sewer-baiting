@@ -24,7 +24,9 @@ function InspectPage() {
       complaint={details.data.complaint}
       onCancel={backToComplaint}
       onCreated={async () => {
-        await queryClient.invalidateQueries({ queryKey: ['complaints'] });
+        if (typeof navigator === 'undefined' || navigator.onLine !== false) {
+          await queryClient.invalidateQueries({ queryKey: ['complaints'] });
+        }
         await backToComplaint();
       }}
     />

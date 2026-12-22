@@ -1,16 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
-import { ArrowLeft, Check, Crosshair, Loader2, Paperclip, Upload, X } from 'lucide-react';
+import { ArrowLeft, Check, Crosshair, Loader2, Paperclip, Upload, WifiOff, X } from 'lucide-react';
+import { Badge } from '@project/components/ui/badge';
 import { DatePicker } from '@project/components/ui/date-picker';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
 import { useUpload } from 'zitejs/upload';
 import { toast } from 'sonner';
+import { formatGpsCoords, useCurrentGps } from '../lib/device-gps';
+import {
+  createQueuedPhotoFile,
+  generateSubmissionKey,
+  isOfflineOrNetworkError,
+  OFFLINE_SAVED_TOAST,
+  type OfflineBaitingRequestPayload,
+  type QueuedPhotoFile,
+} from '../lib/offline-queue';
 import { createInspectionReport } from '../lib/reports.functions';
 import { lookupCrossStreet } from '../lib/location.functions';
 import type { ComplaintSummary } from '../lib/reports.types';
 import { LocationPicker } from './LocationPicker';
+import { useOfflineSync } from './PendingSyncDrawer';
 import { ChoiceChips, Field, MultiChips, ToggleRow, fieldInputClass, fieldTextareaClass } from './field-controls';
 
 const pests = ['Rats', 'Mice', 'Cockroaches', 'Other pest'] as const;
@@ -68,14 +79,19 @@ function readDraft(raw: unknown, base: Values): Values | null {
   return JSON.stringify(next) === JSON.stringify(base) ? null : next;
 }
 
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
+
 export function InspectionForm({ complaint, onCancel, onCreated }: { complaint: ComplaintSummary; onCancel: () => void; onCreated: () => void }) {
+  const { isOnline, enqueueBaitingRequest } = useOfflineSync();
+  const { locating, capture: captureGps } = useCurrentGps();
   const [start] = useState<Values>(() => initial(complaint));
   const [form, setForm] = useState<Values>(start);
+  const [queuedFiles, setQueuedFiles] = useState<QueuedPhotoFile[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
-  const [locating, setLocating] = useState(false);
   const [restored, setRestored] = useState(false);
   const saved = useRef(false);
+  const submissionKeyRef = useRef<string>(generateSubmissionKey());
   const formRef = useRef<HTMLFormElement>(null);
   const { upload, isUploading } = useUpload();
   const crossLookup = useRef(0);
@@ -109,25 +125,87 @@ export function InspectionForm({ complaint, onCancel, onCreated }: { complaint: 
   };
   const fileUpload = async (files: FileList | null) => {
     if (!files?.length) return;
-    try {
-      const items = await Promise.all(Array.from(files).map(async file => ({ ...(await upload(file)), filename: file.name })));
-      setForm(current => ({ ...current, photosOrMaps: [...current.photosOrMaps, ...items.map(item => ({ url: item.url, filename: item.filename }))] }));
-    } catch (error) { toast.error(error instanceof Error ? error.message : 'Photo upload failed.'); }
+    const selected = Array.from(files);
+    const oversized = selected.filter(file => file.size > MAX_FILE_BYTES);
+    const valid = selected.filter(file => file.size <= MAX_FILE_BYTES);
+    if (oversized.length) {
+      toast.error(`Skipped ${oversized.length} ${oversized.length === 1 ? 'file' : 'files'} over 10 MB.`);
+    }
+    if (!valid.length) return;
+
+    if (!isOnline) {
+      setQueuedFiles(current => [...current, ...valid.map(file => createQueuedPhotoFile(file))]);
+      toast.info('Photos kept on this device. They will upload when signal returns.');
+      return;
+    }
+
+    const uploadedItems: Array<{ url: string; filename: string }> = [];
+    const offlineFallback: QueuedPhotoFile[] = [];
+    for (const file of valid) {
+      try {
+        const result = await upload(file);
+        uploadedItems.push({ url: result.url, filename: file.name });
+      } catch (error) {
+        if (isOfflineOrNetworkError(error, isOnline)) {
+          offlineFallback.push(createQueuedPhotoFile(file));
+        } else {
+          toast.error(error instanceof Error ? error.message : 'Photo upload failed.');
+        }
+      }
+    }
+    if (uploadedItems.length) {
+      setForm(current => ({ ...current, photosOrMaps: [...current.photosOrMaps, ...uploadedItems] }));
+    }
+    if (offlineFallback.length) {
+      setQueuedFiles(current => [...current, ...offlineFallback]);
+      toast.info('Photo kept on this device. It will upload when signal returns.');
+    }
   };
-  const locateMe = () => {
-    if (typeof navigator === 'undefined' || !('geolocation' in navigator)) { toast.error('This phone cannot share its location. Drop the pin on the map.'); return; }
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      position => {
-        setForm(current => ({ ...current, latitude: Number(position.coords.latitude.toFixed(6)), longitude: Number(position.coords.longitude.toFixed(6)) }));
-        setLocating(false);
-      },
-      error => {
-        setLocating(false);
-        toast.error(error.code === error.PERMISSION_DENIED ? 'Location is blocked. Allow it in your browser, or drop the pin on the map.' : 'Could not find your location. Drop the pin on the map.');
-      },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 },
-    );
+  const locateMe = async () => {
+    try {
+      const point = await captureGps();
+      setForm(current => ({ ...current, latitude: point.latitude, longitude: point.longitude }));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not find your location. Drop the pin on the map.');
+    }
+  };
+
+  const buildPayload = (values: Values, photosOrMaps: Array<{ url: string; filename: string }>): OfflineBaitingRequestPayload => ({
+    complaintId: complaint.id,
+    dateObserved: values.dateObserved,
+    location: values.location,
+    crossStreet: values.crossStreet,
+    zipCode: values.zipCode,
+    latitude: values.latitude,
+    longitude: values.longitude,
+    noActivityObserved: values.noActivityObserved,
+    pestsObserved: values.noActivityObserved ? [] : values.pestsObserved,
+    signsObserved: values.noActivityObserved ? [] : values.signsObserved,
+    activityLevel: values.noActivityObserved ? null : values.activityLevel || null,
+    otherActivity: values.otherActivity,
+    treeWellsWithActivity: values.treeWellsWithActivity === '' ? null : Number(values.treeWellsWithActivity),
+    catchBasinsWithActivity: values.catchBasinsWithActivity === '' ? null : Number(values.catchBasinsWithActivity),
+    foodAndGarbageSources: values.foodAndGarbageSources,
+    harborageSitesObserved: values.harborageSitesObserved,
+    additionalInformation: values.additionalInformation,
+    photosOrMaps,
+    sendToPestec: !values.noActivityObserved,
+  });
+
+  const queueOffline = async (submissionKey: string, payload: OfflineBaitingRequestPayload, remainingFiles: QueuedPhotoFile[]) => {
+    await enqueueBaitingRequest({
+      submissionKey,
+      complaintId: complaint.id,
+      complaintNumber: complaint.complaintId,
+      payload,
+      files: remainingFiles,
+    });
+    saved.current = true;
+    submissionKeyRef.current = generateSubmissionKey();
+    try { window.localStorage.removeItem(key); } catch { /* ignore */ }
+    setQueuedFiles([]);
+    toast.info(OFFLINE_SAVED_TOAST);
+    onCreated();
   };
 
   const submit = async (event: React.FormEvent) => {
@@ -142,37 +220,80 @@ export function InspectionForm({ complaint, onCancel, onCreated }: { complaint: 
       return;
     }
     setErrors({}); setSaving(true);
+    const values = checked.data;
+    const submissionKey = submissionKeyRef.current;
+
+    if (!isOnline) {
+      try {
+        await queueOffline(submissionKey, buildPayload(values, values.photosOrMaps), queuedFiles);
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : 'Could not store the inspection offline.');
+      } finally {
+        setSaving(false);
+      }
+      return;
+    }
+
+    const uploadedPhotos = [...values.photosOrMaps];
+    const remainingFiles = [...queuedFiles];
+
     try {
-      const values = checked.data;
-      const result = await createInspectionReport({ data: {
-        complaintId: complaint.id, submissionKey: crypto.randomUUID(), dateObserved: values.dateObserved, location: values.location,
-        crossStreet: values.crossStreet, zipCode: values.zipCode, latitude: values.latitude, longitude: values.longitude,
-        noActivityObserved: values.noActivityObserved, pestsObserved: values.noActivityObserved ? [] : values.pestsObserved,
-        signsObserved: values.noActivityObserved ? [] : values.signsObserved, activityLevel: values.noActivityObserved ? null : values.activityLevel || null,
-        otherActivity: values.otherActivity, treeWellsWithActivity: values.treeWellsWithActivity === '' ? null : Number(values.treeWellsWithActivity),
-        catchBasinsWithActivity: values.catchBasinsWithActivity === '' ? null : Number(values.catchBasinsWithActivity),
-        foodAndGarbageSources: values.foodAndGarbageSources, harborageSitesObserved: values.harborageSitesObserved,
-        additionalInformation: values.additionalInformation, photosOrMaps: values.photosOrMaps,
-      } });
+      while (remainingFiles.length > 0) {
+        const nextFile = remainingFiles[0]!;
+        const uploaded = await upload(nextFile.blob, nextFile.filename);
+        uploadedPhotos.push({ url: uploaded.url, filename: nextFile.filename });
+        remainingFiles.shift();
+      }
+      const payload = buildPayload(values, uploadedPhotos);
+      const result = await createInspectionReport({
+        data: { ...payload, submissionKey },
+      });
       saved.current = true;
+      submissionKeyRef.current = generateSubmissionKey();
       try { window.localStorage.removeItem(key); } catch { /* ignore */ }
+      setQueuedFiles([]);
       if (result.sent) toast.success('Inspection saved and emailed to Pestec.');
       else if (result.deliveryReason === 'test_inbox') toast.info('Inspection saved and emailed to the test inbox only. Nothing went to Pestec.');
       else if (result.deliveryReason === 'no_activity') toast.success('Inspection saved. No activity was observed, so nothing was sent to Pestec.');
       else if (result.deliveryReason === 'no_recipient') toast.warning('Inspection saved. Add the Pestec email address in Settings before sending.');
+      else if (result.deliveryReason === 'already_sent') toast.success('Inspection was already saved and emailed to Pestec.');
       else toast.warning('Inspection saved, but the Pestec email was not sent. You can retry from the report.');
       onCreated();
-    } catch (error) { toast.error(error instanceof Error ? error.message : 'Could not save the inspection. Your entries are still here.'); }
+    } catch (error) {
+      if (isOfflineOrNetworkError(error, isOnline)) {
+        try {
+          await queueOffline(submissionKey, buildPayload(values, uploadedPhotos), remainingFiles);
+          return;
+        } catch (queueError) {
+          toast.error(queueError instanceof Error ? queueError.message : 'Could not save offline. Your entries are still here.');
+          return;
+        }
+      }
+      toast.error(error instanceof Error ? error.message : 'Could not save the inspection. Your entries are still here.');
+    }
     finally { setSaving(false); }
   };
 
   const busy = saving || isUploading;
-  const saveLabel = saving ? 'Saving and sending…' : isUploading ? 'Uploading photos…' : 'Save activity report';
+  const saveLabel = saving
+    ? (isOnline ? 'Saving and sending...' : 'Saving offline...')
+    : isUploading
+      ? 'Uploading photos...'
+      : isOnline
+        ? 'Save activity report'
+        : 'Save offline to sync later';
+  const gpsDisplay = formatGpsCoords(form.latitude, form.longitude);
 
   return (
     <div className="mx-auto w-full max-w-4xl pb-10">
       <Button variant="ghost" className="mb-4 -ml-3 h-11" onClick={onCancel}><ArrowLeft className="mr-2 h-4 w-4" />Back to complaint</Button>
       <div className="mb-5"><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Record field activity</h1><p className="mt-2 text-sm text-muted-foreground">Complaint <span className="font-mono text-foreground">{complaint.complaintId}</span> · {complaint.address}</p></div>
+      {!isOnline && (
+        <div role="status" aria-live="polite" className="mb-5 flex items-start gap-2.5 rounded border border-border bg-warning px-4 py-3 text-sm text-warning-foreground">
+          <WifiOff className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <p>You are offline. Use phone GPS or type the location, attach photos, and submit. Everything stays on this device and emails Pestec only after syncing.</p>
+        </div>
+      )}
       <form ref={formRef} onSubmit={submit} noValidate className="space-y-7 rounded-2xl border bg-card p-5 shadow-sm sm:p-8">
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label="Date activity observed" error={errors.dateObserved}><DatePicker className="h-11" value={toDate(form.dateObserved)} onChange={date => set('dateObserved', date ? localDate(date) : '')} /></Field>
@@ -188,10 +309,12 @@ export function InspectionForm({ complaint, onCancel, onCreated }: { complaint: 
               .catch(() => {});
           }} />
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-            <Button type="button" variant="outline" className="h-11 w-full sm:w-auto" onClick={locateMe} disabled={locating}>
-              {locating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Crosshair className="mr-2 h-4 w-4" />}{locating ? 'Finding you…' : 'Use my location'}
+            <Button type="button" variant="outline" className="h-11 w-full sm:w-auto" onClick={() => void locateMe()} disabled={locating}>
+              {locating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Crosshair className="mr-2 h-4 w-4" aria-hidden="true" />}{locating ? 'Finding you...' : 'Use my location'}
             </Button>
-            <p className="text-xs text-muted-foreground">Tap while standing at the spot. It moves the pin only.</p>
+            <p className="text-xs text-muted-foreground">
+              {gpsDisplay ? <>GPS saved: <span className="font-mono text-foreground">{gpsDisplay}</span></> : 'Tap while standing at the spot. Phone GPS works offline.'}
+            </p>
           </div>
         </div>
         <div className="grid grid-cols-1 gap-4 min-[400px]:grid-cols-2">
@@ -222,9 +345,17 @@ export function InspectionForm({ complaint, onCancel, onCreated }: { complaint: 
         <Field label="Additional inspection information" htmlFor="additionalInformation"><Textarea id="additionalInformation" rows={3} className={fieldTextareaClass} placeholder="Record observed conditions only. Do not include complainant identity or contact details." value={form.additionalInformation} onChange={event => set('additionalInformation', event.target.value)} /></Field>
         <section className="space-y-3 rounded-xl border border-dashed p-4">
           <div><p className="text-sm font-semibold">Inspection photos or maps</p><p className="field-help">Attach field evidence only; avoid personal information.</p></div>
-          <label htmlFor="inspectionPhotos" className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-lg bg-muted/60 px-4 py-4 text-sm font-medium hover:bg-muted">{isUploading ? <Loader2 className="h-4 w-4 animate-spin text-primary" /> : <Upload className="h-4 w-4 text-primary" />}{isUploading ? 'Uploading…' : 'Add photos or maps'}</label>
+          <label htmlFor="inspectionPhotos" className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-lg bg-muted/60 px-4 py-4 text-sm font-medium hover:bg-muted">{isUploading ? <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" /> : <Upload className="h-4 w-4 text-primary" aria-hidden="true" />}{isUploading ? 'Uploading...' : 'Add photos or maps'}</label>
           <input id="inspectionPhotos" type="file" multiple accept="image/*,.pdf" disabled={isUploading} className="sr-only" onChange={event => { void fileUpload(event.target.files); event.currentTarget.value = ''; }} />
-          {form.photosOrMaps.map((file, index) => <div key={`${file.url}-${index}`} className="flex items-center gap-2 text-sm"><Paperclip className="h-4 w-4 shrink-0 text-muted-foreground" /><span className="min-w-0 flex-1 truncate">{file.filename}</span><Button type="button" size="icon" variant="ghost" className="h-11 w-11 shrink-0" aria-label={`Remove ${file.filename}`} onClick={() => set('photosOrMaps', form.photosOrMaps.filter((_, itemIndex) => itemIndex !== index))}><X className="h-4 w-4" /></Button></div>)}
+          {form.photosOrMaps.map((file, index) => <div key={`${file.url}-${index}`} className="flex items-center gap-2 text-sm"><Paperclip className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" /><span className="min-w-0 flex-1 truncate">{file.filename}</span><Button type="button" size="icon" variant="ghost" className="h-11 w-11 shrink-0" aria-label={`Remove ${file.filename}`} onClick={() => set('photosOrMaps', form.photosOrMaps.filter((_, itemIndex) => itemIndex !== index))}><X className="h-4 w-4" aria-hidden="true" /></Button></div>)}
+          {queuedFiles.map(file => (
+            <div key={file.id} className="flex items-center gap-2 text-sm">
+              <Paperclip className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <span className="min-w-0 flex-1 truncate">{file.filename}</span>
+              <Badge className="shrink-0 border-transparent bg-accent text-accent-foreground shadow-none">Saved on device</Badge>
+              <Button type="button" size="icon" variant="ghost" className="h-11 w-11 shrink-0" aria-label={`Remove ${file.filename}`} onClick={() => setQueuedFiles(current => current.filter(entry => entry.id !== file.id))}><X className="h-4 w-4" aria-hidden="true" /></Button>
+            </div>
+          ))}
         </section>
         <div className="border-t pt-5 sm:hidden">
           <Button type="button" variant="outline" className="h-11 w-full" onClick={onCancel}>Cancel</Button>

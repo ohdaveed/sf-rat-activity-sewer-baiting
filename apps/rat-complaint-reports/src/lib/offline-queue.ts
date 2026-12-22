@@ -1,0 +1,832 @@
+export type OfflineEntryKind = 'complaint_note' | 'activity_area' | 'baiting_request';
+export type OfflineQueueStatus = 'queued' | 'syncing' | 'failed';
+
+export type UploadedPhotoRef = {
+  url: string;
+  filename: string;
+};
+
+export type QueuedPhotoFile = {
+  id: string;
+  filename: string;
+  mimeType: string;
+  size: number;
+  blob: Blob;
+};
+
+export type PestOption = 'Rats' | 'Mice' | 'Cockroaches' | 'Other pest';
+export type SignOption = 'Droppings' | 'Rub Marks' | 'Gnawing' | 'Damaged Toters' | 'Live Rodent' | 'Burrows' | 'Other';
+export type ActivityLevelOption = 'Low' | 'Moderate' | 'High';
+export type AreaLocationTypeOption = 'Residential' | 'Business' | 'Park' | 'Street / Sidewalk' | 'Other';
+
+export type OfflineNotePayload = {
+  complaintId: string;
+  note: string;
+  noteDate: string;
+};
+
+export type OfflineActivityAreaPayload = {
+  complaintId: string;
+  location: string;
+  crossStreet?: string;
+  zipCode?: string;
+  locationType?: AreaLocationTypeOption | null;
+  latitude?: number;
+  longitude?: number;
+  dateObserved?: string;
+  signsObserved: SignOption[];
+  activityLevel?: ActivityLevelOption | null;
+  details?: string;
+  photos: UploadedPhotoRef[];
+};
+
+export type OfflineBaitingRequestPayload = {
+  complaintId: string;
+  dateObserved: string;
+  location: string;
+  crossStreet?: string;
+  zipCode?: string;
+  latitude?: number;
+  longitude?: number;
+  noActivityObserved: boolean;
+  pestsObserved: PestOption[];
+  signsObserved: SignOption[];
+  otherActivity?: string;
+  activityLevel?: ActivityLevelOption | null;
+  treeWellsWithActivity?: number | null;
+  catchBasinsWithActivity?: number | null;
+  foodAndGarbageSources?: string;
+  harborageSitesObserved?: string;
+  additionalInformation?: string;
+  photosOrMaps: UploadedPhotoRef[];
+  sendToPestec: boolean;
+};
+
+type OfflineQueueItemBase = {
+  id: string;
+  submissionKey: string;
+  complaintId: string;
+  complaintNumber?: string;
+  summary: string;
+  location?: string;
+  latitude?: number;
+  longitude?: number;
+  files: QueuedPhotoFile[];
+  /** Uploaded attachment refs keyed by QueuedPhotoFile.id so retries skip already-uploaded blobs. */
+  uploadedByFileId: Record<string, UploadedPhotoRef>;
+  createdAt: string;
+  updatedAt: string;
+  status: OfflineQueueStatus;
+  lastError: string | null;
+  attemptCount: number;
+};
+
+export type OfflineNoteQueueItem = OfflineQueueItemBase & {
+  kind: 'complaint_note';
+  payload: OfflineNotePayload;
+};
+
+export type OfflineActivityAreaQueueItem = OfflineQueueItemBase & {
+  kind: 'activity_area';
+  payload: OfflineActivityAreaPayload;
+};
+
+export type OfflineBaitingRequestQueueItem = OfflineQueueItemBase & {
+  kind: 'baiting_request';
+  payload: OfflineBaitingRequestPayload;
+};
+
+export type OfflineQueueItem =
+  | OfflineNoteQueueItem
+  | OfflineActivityAreaQueueItem
+  | OfflineBaitingRequestQueueItem;
+
+export type EnqueueItemInput =
+  | {
+      kind: 'complaint_note';
+      submissionKey?: string;
+      complaintId: string;
+      complaintNumber?: string;
+      location?: string;
+      payload: OfflineNotePayload;
+    }
+  | {
+      kind: 'activity_area';
+      submissionKey?: string;
+      complaintId: string;
+      complaintNumber?: string;
+      files?: QueuedPhotoFile[];
+      payload: OfflineActivityAreaPayload;
+    }
+  | {
+      kind: 'baiting_request';
+      submissionKey?: string;
+      complaintId: string;
+      complaintNumber?: string;
+      files?: QueuedPhotoFile[];
+      payload: OfflineBaitingRequestPayload;
+    };
+
+export interface OfflineQueueStore {
+  getAll(): Promise<OfflineQueueItem[]>;
+  get(submissionKey: string): Promise<OfflineQueueItem | undefined>;
+  put(item: OfflineQueueItem): Promise<void>;
+  delete(submissionKey: string): Promise<void>;
+  clear(): Promise<void>;
+}
+
+export type SyncBaitingResult = {
+  sent?: boolean;
+  deliveryReason?: string;
+};
+
+export interface OfflineSyncHandlers {
+  uploadPhoto: (blob: Blob, filename: string) => Promise<UploadedPhotoRef>;
+  submitNote: (input: OfflineNotePayload & { submissionKey: string }) => Promise<unknown>;
+  submitActivityArea: (input: OfflineActivityAreaPayload & { submissionKey: string }) => Promise<unknown>;
+  submitBaitingRequest: (input: OfflineBaitingRequestPayload & { submissionKey: string }) => Promise<SyncBaitingResult | void>;
+}
+
+export type OfflineItemSyncOutcome = {
+  submissionKey: string;
+  kind: OfflineEntryKind;
+  complaintId: string;
+  status: 'synced' | 'deferred_offline' | 'failed';
+  sentToPestec?: boolean;
+  error?: string;
+};
+
+export type OfflineSyncResult = {
+  outcomes: OfflineItemSyncOutcome[];
+  syncedCount: number;
+  failedCount: number;
+  deferredCount: number;
+  pestecSentCount: number;
+  affectedComplaintIds: string[];
+};
+
+export type OfflineQueueCounts = {
+  total: number;
+  queued: number;
+  syncing: number;
+  failed: number;
+};
+
+export const OFFLINE_SAVED_TOAST = 'Saved offline. Will sync automatically when signal returns.';
+const DEFAULT_DB_NAME = 'sf-rat-activity-offline-v1';
+const STORE_NAME = 'pending_queue';
+
+export function generateSubmissionKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  const random = Math.random().toString(36).slice(2, 12);
+  return `offline-${Date.now()}-${random}`;
+}
+
+export function createQueuedPhotoFile(file: File | Blob, filename?: string): QueuedPhotoFile {
+  const resolvedName = filename || (typeof File !== 'undefined' && file instanceof File && file.name ? file.name : 'attachment');
+  return {
+    id: generateSubmissionKey(),
+    filename: resolvedName,
+    mimeType: file.type || 'application/octet-stream',
+    size: file.size,
+    blob: file,
+  };
+}
+
+function clipText(value: string, max = 90): string {
+  const compact = value.replace(/\s+/g, ' ').trim();
+  if (compact.length <= max) return compact;
+  return `${compact.slice(0, max - 3).trimEnd()}...`;
+}
+
+/** Builds a concise, PII-free summary shown in the Pending Sync drawer. */
+export function buildQueueSummary(input: EnqueueItemInput): string {
+  if (input.kind === 'complaint_note') {
+    return clipText(input.payload.note, 96) || 'Field note';
+  }
+  if (input.kind === 'activity_area') {
+    const signs = input.payload.signsObserved.length ? input.payload.signsObserved.join(', ') : 'Activity area';
+    return clipText(`${input.payload.location || 'Field location'} (${signs})`, 110);
+  }
+  const location = input.payload.location || 'Inspection location';
+  if (input.payload.noActivityObserved) {
+    return clipText(`${location} (No activity observed)`, 110);
+  }
+  const observed = [...input.payload.pestsObserved, ...input.payload.signsObserved];
+  const detail = observed.length ? observed.slice(0, 3).join(', ') : 'Activity observed';
+  return clipText(`${location} (${detail})`, 110);
+}
+
+export function createOfflineQueueItem(input: EnqueueItemInput, now = new Date().toISOString()): OfflineQueueItem {
+  const submissionKey = input.submissionKey?.trim() || generateSubmissionKey();
+  const summary = buildQueueSummary(input);
+
+  if (input.kind === 'complaint_note') {
+    return {
+      id: submissionKey,
+      kind: 'complaint_note',
+      submissionKey,
+      complaintId: input.complaintId,
+      complaintNumber: input.complaintNumber,
+      summary,
+      location: input.location,
+      files: [],
+      uploadedByFileId: {},
+      payload: input.payload,
+      createdAt: now,
+      updatedAt: now,
+      status: 'queued',
+      lastError: null,
+      attemptCount: 0,
+    };
+  }
+
+  if (input.kind === 'activity_area') {
+    return {
+      id: submissionKey,
+      kind: 'activity_area',
+      submissionKey,
+      complaintId: input.complaintId,
+      complaintNumber: input.complaintNumber,
+      summary,
+      location: input.payload.location,
+      latitude: input.payload.latitude,
+      longitude: input.payload.longitude,
+      files: input.files ? [...input.files] : [],
+      uploadedByFileId: {},
+      payload: input.payload,
+      createdAt: now,
+      updatedAt: now,
+      status: 'queued',
+      lastError: null,
+      attemptCount: 0,
+    };
+  }
+
+  return {
+    id: submissionKey,
+    kind: 'baiting_request',
+    submissionKey,
+    complaintId: input.complaintId,
+    complaintNumber: input.complaintNumber,
+    summary,
+    location: input.payload.location,
+    latitude: input.payload.latitude,
+    longitude: input.payload.longitude,
+    files: input.files ? [...input.files] : [],
+    uploadedByFileId: {},
+    payload: input.payload,
+    createdAt: now,
+    updatedAt: now,
+    status: 'queued',
+    lastError: null,
+    attemptCount: 0,
+  };
+}
+
+export function sortQueueItems(items: readonly OfflineQueueItem[]): OfflineQueueItem[] {
+  return [...items].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.submissionKey.localeCompare(b.submissionKey));
+}
+
+export function countQueueByStatus(items: readonly OfflineQueueItem[]): OfflineQueueCounts {
+  let queued = 0;
+  let syncing = 0;
+  let failed = 0;
+  for (const item of items) {
+    if (item.status === 'syncing') syncing += 1;
+    else if (item.status === 'failed') failed += 1;
+    else queued += 1;
+  }
+  return { total: items.length, queued, syncing, failed };
+}
+
+const NON_OFFLINE_CODES = new Set([
+  'BAD_REQUEST',
+  'UNAUTHORIZED',
+  'FORBIDDEN',
+  'NOT_FOUND',
+  'CONFLICT',
+  'UNPROCESSABLE_ENTITY',
+  'VALIDATION_ERROR',
+]);
+
+const NETWORK_ERROR_PATTERNS = [
+  /failed to fetch/i,
+  /network\s*error/i,
+  /network request failed/i,
+  /load failed/i,
+  /fetch failed/i,
+  /internet disconnected/i,
+  /err_internet_disconnected/i,
+  /err_network/i,
+  /err_connection/i,
+  /econnrefused/i,
+  /econnreset/i,
+  /enotfound/i,
+  /etimedout/i,
+  /socket hang up/i,
+  /offline/i,
+  /connection lost/i,
+  /timed out/i,
+  /timeout/i,
+  /the internet connection appears to be offline/i,
+  /networkerror when attempting to fetch resource/i,
+];
+
+function extractHttpStatus(error: unknown): number | null {
+  if (!error || typeof error !== 'object') return null;
+  const record = error as Record<string, unknown>;
+  const candidates = [record.status, record.statusCode];
+  if (record.response && typeof record.response === 'object') {
+    candidates.push((record.response as Record<string, unknown>).status);
+  }
+  for (const value of candidates) {
+    if (typeof value === 'number' && Number.isFinite(value)) return value;
+  }
+  return null;
+}
+
+function extractErrorCode(error: unknown): string {
+  if (!error || typeof error !== 'object') return '';
+  const record = error as Record<string, unknown>;
+  return typeof record.code === 'string' ? record.code.trim().toUpperCase() : '';
+}
+
+/**
+ * Classifies whether a thrown error represents lost connectivity or transient transport failure
+ * (safe to queue offline), as opposed to a server-side validation, permission, or conflict rejection.
+ */
+export function isOfflineOrNetworkError(error: unknown, isOnline?: boolean): boolean {
+  const code = extractErrorCode(error);
+  if (code && NON_OFFLINE_CODES.has(code)) return false;
+
+  const status = extractHttpStatus(error);
+  if (status !== null) {
+    if (status === 0 || status === 408 || status === 502 || status === 503 || status === 504) return true;
+    if (status >= 400 && status < 500) return false;
+  }
+
+  const browserOffline = isOnline !== undefined
+    ? !isOnline
+    : typeof navigator !== 'undefined' && navigator.onLine === false;
+  if (browserOffline) return true;
+
+  if (!error) return false;
+
+  const name = error instanceof Error ? error.name : '';
+  const message = error instanceof Error ? error.message : typeof error === 'string' ? error : '';
+
+  if (name === 'AbortError' || name === 'TimeoutError') return true;
+  if (NETWORK_ERROR_PATTERNS.some(pattern => pattern.test(message))) return true;
+
+  if (error instanceof Error && error.cause && error.cause !== error) {
+    return isOfflineOrNetworkError(error.cause, true);
+  }
+
+  return false;
+}
+
+/** In-memory queue store used by unit tests and as a safe fallback when IndexedDB is unavailable. */
+export function createMemoryQueueStore(initialItems: OfflineQueueItem[] = []): OfflineQueueStore {
+  const map = new Map<string, OfflineQueueItem>();
+  for (const item of initialItems) {
+    map.set(item.submissionKey, item);
+  }
+
+  return {
+    async getAll() {
+      return sortQueueItems(Array.from(map.values()));
+    },
+    async get(submissionKey) {
+      return map.get(submissionKey);
+    },
+    async put(item) {
+      map.set(item.submissionKey, item);
+    },
+    async delete(submissionKey) {
+      map.delete(submissionKey);
+    },
+    async clear() {
+      map.clear();
+    },
+  };
+}
+
+function openIndexedDb(dbName: string): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(dbName, 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) {
+        db.createObjectStore(STORE_NAME, { keyPath: 'submissionKey' });
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error('Could not open offline storage.'));
+  });
+}
+
+function idbRequest<T>(request: IDBRequest<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error('Offline storage request failed.'));
+  });
+}
+
+/**
+ * IndexedDB-backed queue store that preserves File/Blob photos across page reloads and app restarts.
+ * Falls back transparently to an in-memory store in environments without IndexedDB (SSR, restricted storage).
+ */
+export function createIndexedDbQueueStore(dbName = DEFAULT_DB_NAME): OfflineQueueStore {
+  const fallback = createMemoryQueueStore();
+  let dbPromise: Promise<IDBDatabase | null> | null = null;
+
+  const getDb = (): Promise<IDBDatabase | null> => {
+    if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+    if (!dbPromise) {
+      dbPromise = openIndexedDb(dbName).catch(error => {
+        console.warn('IndexedDB unavailable for offline queue; falling back to memory store.', error);
+        return null;
+      });
+    }
+    return dbPromise;
+  };
+
+  async function withStore<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => Promise<T>, onFallback: () => Promise<T>): Promise<T> {
+    const db = await getDb();
+    if (!db) return onFallback();
+    const tx = db.transaction(STORE_NAME, mode);
+    const store = tx.objectStore(STORE_NAME);
+    return run(store);
+  }
+
+  return {
+    getAll() {
+      return withStore(
+        'readonly',
+        async store => sortQueueItems((await idbRequest(store.getAll())) as OfflineQueueItem[]),
+        () => fallback.getAll(),
+      );
+    },
+    get(submissionKey) {
+      return withStore(
+        'readonly',
+        async store => (await idbRequest(store.get(submissionKey))) as OfflineQueueItem | undefined,
+        () => fallback.get(submissionKey),
+      );
+    },
+    put(item) {
+      return withStore(
+        'readwrite',
+        async store => {
+          await idbRequest(store.put(item));
+        },
+        () => fallback.put(item),
+      );
+    },
+    delete(submissionKey) {
+      return withStore(
+        'readwrite',
+        async store => {
+          await idbRequest(store.delete(submissionKey));
+        },
+        () => fallback.delete(submissionKey),
+      );
+    },
+    clear() {
+      return withStore(
+        'readwrite',
+        async store => {
+          await idbRequest(store.clear());
+        },
+        () => fallback.clear(),
+      );
+    },
+  };
+}
+
+export type OfflineQueueSnapshot = {
+  items: OfflineQueueItem[];
+  syncing: boolean;
+};
+
+type QueueListener = (snapshot: OfflineQueueSnapshot) => void;
+
+export interface OfflineQueueManager {
+  load(): Promise<OfflineQueueItem[]>;
+  getSnapshot(): OfflineQueueSnapshot;
+  subscribe(listener: QueueListener): () => void;
+  enqueue(input: EnqueueItemInput): Promise<OfflineQueueItem>;
+  remove(submissionKey: string): Promise<boolean>;
+  syncAll(options?: { includeFailed?: boolean }): Promise<OfflineSyncResult>;
+  syncItem(submissionKey: string): Promise<OfflineSyncResult>;
+}
+
+const emptyResult = (): OfflineSyncResult => ({
+  outcomes: [],
+  syncedCount: 0,
+  failedCount: 0,
+  deferredCount: 0,
+  pestecSentCount: 0,
+  affectedComplaintIds: [],
+});
+
+function summarizeOutcomes(outcomes: OfflineItemSyncOutcome[]): OfflineSyncResult {
+  const affected = new Set<string>();
+  let syncedCount = 0;
+  let failedCount = 0;
+  let deferredCount = 0;
+  let pestecSentCount = 0;
+
+  for (const outcome of outcomes) {
+    if (outcome.status === 'synced') {
+      syncedCount += 1;
+      affected.add(outcome.complaintId);
+      if (outcome.sentToPestec) pestecSentCount += 1;
+    } else if (outcome.status === 'failed') {
+      failedCount += 1;
+    } else {
+      deferredCount += 1;
+    }
+  }
+
+  return {
+    outcomes,
+    syncedCount,
+    failedCount,
+    deferredCount,
+    pestecSentCount,
+    affectedComplaintIds: Array.from(affected),
+  };
+}
+
+/**
+ * Coordinates IndexedDB persistence, state subscriptions, and serialized background syncing
+ * so reconnect bursts or repeated taps never double-submit the same queued item.
+ */
+export function createOfflineQueueManager(config: {
+  store: OfflineQueueStore;
+  handlers: OfflineSyncHandlers;
+  isOnline?: () => boolean;
+  now?: () => string;
+}): OfflineQueueManager {
+  const { store, handlers } = config;
+  const checkOnline = config.isOnline ?? (() => (typeof navigator === 'undefined' ? true : navigator.onLine !== false));
+  const nowIso = config.now ?? (() => new Date().toISOString());
+
+  let items: OfflineQueueItem[] = [];
+  let loaded = false;
+  let syncing = false;
+  let activeSyncPromise: Promise<OfflineSyncResult> | null = null;
+  const listeners = new Set<QueueListener>();
+
+  const emit = () => {
+    const snapshot: OfflineQueueSnapshot = { items: [...items], syncing };
+    for (const listener of listeners) listener(snapshot);
+  };
+
+  async function refreshFromStore(): Promise<OfflineQueueItem[]> {
+    const stored = await store.getAll();
+    // Recover any item left in "syncing" if the tab or browser closed mid-sync.
+    let recovered = false;
+    const normalized = stored.map(item => {
+      if (item.status === 'syncing' && !syncing) {
+        recovered = true;
+        return { ...item, status: 'queued' as const, updatedAt: nowIso() };
+      }
+      return item;
+    });
+    if (recovered) {
+      await Promise.all(normalized.filter((item, idx) => stored[idx]?.status === 'syncing').map(item => store.put(item)));
+    }
+    items = sortQueueItems(normalized);
+    loaded = true;
+    emit();
+    return items;
+  }
+
+  async function ensureLoaded() {
+    if (!loaded) await refreshFromStore();
+  }
+
+  async function uploadPendingFiles(item: OfflineQueueItem): Promise<{ item: OfflineQueueItem; uploaded: UploadedPhotoRef[] }> {
+    if (!item.files.length) return { item, uploaded: [] };
+    let current = item;
+    const uploadedByFileId: Record<string, UploadedPhotoRef> = { ...current.uploadedByFileId };
+    const ordered: UploadedPhotoRef[] = [];
+
+    for (const file of current.files) {
+      const existing = uploadedByFileId[file.id];
+      if (existing) {
+        ordered.push(existing);
+        continue;
+      }
+      const ref = await handlers.uploadPhoto(file.blob, file.filename);
+      uploadedByFileId[file.id] = ref;
+      ordered.push(ref);
+      current = {
+        ...current,
+        uploadedByFileId: { ...uploadedByFileId },
+        updatedAt: nowIso(),
+      };
+      await store.put(current);
+      items = sortQueueItems(items.map(entry => (entry.submissionKey === current.submissionKey ? current : entry)));
+      emit();
+    }
+
+    return { item: current, uploaded: ordered };
+  }
+
+  function mergeUniqueAttachments(existing: UploadedPhotoRef[], added: UploadedPhotoRef[]): UploadedPhotoRef[] {
+    const seen = new Set(existing.map(file => file.url));
+    const merged = [...existing];
+    for (const file of added) {
+      if (!seen.has(file.url)) {
+        seen.add(file.url);
+        merged.push(file);
+      }
+    }
+    return merged;
+  }
+
+  async function syncSingleUnlocked(submissionKey: string): Promise<OfflineItemSyncOutcome | null> {
+    const existing = await store.get(submissionKey);
+    if (!existing) return null;
+
+    if (!checkOnline()) {
+      return {
+        submissionKey: existing.submissionKey,
+        kind: existing.kind,
+        complaintId: existing.complaintId,
+        status: 'deferred_offline',
+      };
+    }
+
+    let working: OfflineQueueItem = {
+      ...existing,
+      status: 'syncing',
+      attemptCount: existing.attemptCount + 1,
+      lastError: null,
+      updatedAt: nowIso(),
+    };
+    await store.put(working);
+    items = sortQueueItems(items.map(entry => (entry.submissionKey === working.submissionKey ? working : entry)));
+    emit();
+
+    try {
+      const { item: afterUploads, uploaded } = await uploadPendingFiles(working);
+      working = afterUploads;
+
+      let sentToPestec = false;
+      if (working.kind === 'complaint_note') {
+        await handlers.submitNote({
+          ...working.payload,
+          submissionKey: working.submissionKey,
+        });
+      } else if (working.kind === 'activity_area') {
+        const photos = mergeUniqueAttachments(working.payload.photos, uploaded);
+        await handlers.submitActivityArea({
+          ...working.payload,
+          photos,
+          submissionKey: working.submissionKey,
+        });
+      } else {
+        const photosOrMaps = mergeUniqueAttachments(working.payload.photosOrMaps, uploaded);
+        const result = await handlers.submitBaitingRequest({
+          ...working.payload,
+          photosOrMaps,
+          submissionKey: working.submissionKey,
+        });
+        sentToPestec = Boolean(result && typeof result === 'object' && result.sent);
+      }
+
+      await store.delete(working.submissionKey);
+      items = items.filter(entry => entry.submissionKey !== working.submissionKey);
+      emit();
+      return {
+        submissionKey: working.submissionKey,
+        kind: working.kind,
+        complaintId: working.complaintId,
+        status: 'synced',
+        sentToPestec,
+      };
+    } catch (error) {
+      const offline = isOfflineOrNetworkError(error, checkOnline());
+      const message = error instanceof Error && error.message.trim()
+        ? error.message.trim()
+        : 'Could not sync this item. Try again when signal improves.';
+
+      // Re-read from store so any photo uploads checkpointed before the failure are preserved.
+      const latest = (await store.get(working.submissionKey)) ?? working;
+      const next: OfflineQueueItem = {
+        ...latest,
+        status: offline ? 'queued' : 'failed',
+        lastError: offline ? 'Connection lost while syncing. Waiting for signal.' : message,
+        updatedAt: nowIso(),
+      };
+      await store.put(next);
+      items = sortQueueItems(items.map(entry => (entry.submissionKey === next.submissionKey ? next : entry)));
+      emit();
+
+      return {
+        submissionKey: working.submissionKey,
+        kind: working.kind,
+        complaintId: working.complaintId,
+        status: offline ? 'deferred_offline' : 'failed',
+        error: next.lastError ?? undefined,
+      };
+    }
+  }
+
+  function runSerialized(task: () => Promise<OfflineSyncResult>): Promise<OfflineSyncResult> {
+    if (activeSyncPromise) return activeSyncPromise;
+    syncing = true;
+    emit();
+
+    const run = (async () => {
+      try {
+        await ensureLoaded();
+        return await task();
+      } finally {
+        syncing = false;
+        activeSyncPromise = null;
+        emit();
+      }
+    })();
+
+    activeSyncPromise = run;
+    return run;
+  }
+
+  return {
+    load: refreshFromStore,
+
+    getSnapshot() {
+      return { items: [...items], syncing };
+    },
+
+    subscribe(listener) {
+      listeners.add(listener);
+      listener({ items: [...items], syncing });
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+
+    async enqueue(input) {
+      await ensureLoaded();
+      const key = input.submissionKey?.trim();
+      if (key) {
+        const existing = await store.get(key);
+        if (existing) return existing;
+      }
+      const item = createOfflineQueueItem(input, nowIso());
+      await store.put(item);
+      items = sortQueueItems([...items.filter(entry => entry.submissionKey !== item.submissionKey), item]);
+      emit();
+      return item;
+    },
+
+    async remove(submissionKey) {
+      await ensureLoaded();
+      const existing = await store.get(submissionKey);
+      if (!existing || existing.status === 'syncing') return false;
+      await store.delete(submissionKey);
+      items = items.filter(entry => entry.submissionKey !== submissionKey);
+      emit();
+      return true;
+    },
+
+    syncAll(options = {}) {
+      const includeFailed = options.includeFailed ?? false;
+      return runSerialized(async () => {
+        if (!checkOnline()) return emptyResult();
+        const current = sortQueueItems(await store.getAll());
+        const targets = current.filter(item => item.status === 'queued' || (includeFailed && item.status === 'failed'));
+        if (!targets.length) return emptyResult();
+
+        const outcomes: OfflineItemSyncOutcome[] = [];
+        for (const target of targets) {
+          const outcome = await syncSingleUnlocked(target.submissionKey);
+          if (!outcome) continue;
+          outcomes.push(outcome);
+          if (outcome.status === 'deferred_offline') {
+            // Stop the rest of the batch once connectivity drops again.
+            break;
+          }
+        }
+        return summarizeOutcomes(outcomes);
+      });
+    },
+
+    syncItem(submissionKey) {
+      return runSerialized(async () => {
+        if (!checkOnline()) return emptyResult();
+        const outcome = await syncSingleUnlocked(submissionKey);
+        return outcome ? summarizeOutcomes([outcome]) : emptyResult();
+      });
+    },
+  };
+}

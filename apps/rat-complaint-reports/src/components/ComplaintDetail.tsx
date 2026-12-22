@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@project/components/ui/alert-dialog';
 import { Badge } from '@project/components/ui/badge';
@@ -9,11 +9,13 @@ import { addComplaintNote, archiveComplaint, listTechnicians, restoreComplaint, 
 import { complaintStatusClass, requestStatusClass } from '../lib/status';
 import { complaintDetailQuery } from '../lib/queries';
 import { formatDay } from '../lib/dates';
+import { generateSubmissionKey, isOfflineOrNetworkError, OFFLINE_SAVED_TOAST } from '../lib/offline-queue';
 import { PestecResponses } from './PestecResponses';
 import { NeedsAttention, isDemoOnly, requestAnchor } from './complaint-attention';
 import { CollapsibleSection } from './complaint-section';
+import { useOfflineSync } from './PendingSyncDrawer';
 import type { ComplaintSummary, RequestView, TeamMember } from '../lib/reports.types';
-import { ArrowLeft, Archive, ArchiveRestore, ClipboardList, ExternalLink, FileText, Lock, MapPin, MessageSquare, Navigation, Send, UserRound } from 'lucide-react';
+import { ArrowLeft, Archive, ArchiveRestore, ClipboardList, Clock, ExternalLink, FileText, Loader2, Lock, MapPin, MessageSquare, Navigation, Send, UserRound } from 'lucide-react';
 import { toast } from 'sonner';
 
 const toDate = (value: string) => value ? new Date(`${value}T12:00:00`) : undefined;
@@ -36,7 +38,10 @@ const hasActivity = (request: RequestView) => request.pestsObserved.length > 0 |
 
 export function ComplaintDetail({ id, onBack, onInspect, onArchived }: { id: string; onBack: () => void; onInspect: () => void; onArchived: () => void }) {
   const queryClient = useQueryClient();
+  const { isOnline, enqueueNote, pendingForComplaint, setDrawerOpen } = useOfflineSync();
   const [note, setNote] = useState('');
+  const [savingNote, setSavingNote] = useState(false);
+  const noteSubmissionKeyRef = useRef<string | null>(null);
   const details = useQuery(complaintDetailQuery(id));
   const team = useQuery({ queryKey: ['staff', 'technicians'], queryFn: () => listTechnicians() });
   const complaint = details.data?.complaint;
@@ -50,9 +55,49 @@ export function ComplaintDetail({ id, onBack, onInspect, onArchived }: { id: str
     catch (error) { toast.error(error instanceof Error ? error.message : 'Could not update this complaint.'); }
   };
   const addNote = async () => {
-    if (!complaint || !note.trim()) return;
-    try { await addComplaintNote({ data: { complaintId: complaint.id, note } }); setNote(''); await queryClient.invalidateQueries({ queryKey: ['complaints', 'detail', id] }); toast.success('Field note added.'); }
-    catch (error) { toast.error(error instanceof Error ? error.message : 'Could not save the note.'); }
+    const trimmed = note.trim();
+    if (!complaint || !trimmed || savingNote) return;
+    const submissionKey = noteSubmissionKeyRef.current ?? generateSubmissionKey();
+    noteSubmissionKeyRef.current = submissionKey;
+    const noteDate = dateValue(new Date());
+    setSavingNote(true);
+    try {
+      if (!isOnline) {
+        await enqueueNote({
+          submissionKey,
+          complaintId: complaint.id,
+          complaintNumber: complaint.complaintId,
+          location: complaint.address,
+          payload: { complaintId: complaint.id, note: trimmed, noteDate },
+        });
+        setNote('');
+        noteSubmissionKeyRef.current = null;
+        toast.info(OFFLINE_SAVED_TOAST);
+        return;
+      }
+      await addComplaintNote({ data: { complaintId: complaint.id, note: trimmed, noteDate, submissionKey } });
+      setNote('');
+      noteSubmissionKeyRef.current = null;
+      await queryClient.invalidateQueries({ queryKey: ['complaints', 'detail', id] });
+      toast.success('Field note added.');
+    } catch (error) {
+      if (isOfflineOrNetworkError(error, isOnline)) {
+        await enqueueNote({
+          submissionKey,
+          complaintId: complaint.id,
+          complaintNumber: complaint.complaintId,
+          location: complaint.address,
+          payload: { complaintId: complaint.id, note: trimmed, noteDate },
+        });
+        setNote('');
+        noteSubmissionKeyRef.current = null;
+        toast.info(OFFLINE_SAVED_TOAST);
+      } else {
+        toast.error(error instanceof Error ? error.message : 'Could not save the note.');
+      }
+    } finally {
+      setSavingNote(false);
+    }
   };
   const resend = async (requestId: string) => {
     try {
@@ -103,6 +148,9 @@ export function ComplaintDetail({ id, onBack, onInspect, onArchived }: { id: str
   const recordSummary = [complaint.complaintType.split('/').at(-1)?.trim(), complaint.caseNumber && `311 #${complaint.caseNumber}`].filter(Boolean).join(' · ');
   const { requests, notes, access } = details.data;
   const archived = complaint.archived;
+  const pendingItems = pendingForComplaint(id);
+  const pendingNotes = pendingItems.filter(item => item.kind === 'complaint_note');
+  const pendingActivity = pendingItems.filter(item => item.kind !== 'complaint_note');
 
   return (
     <div className="mx-auto max-w-6xl space-y-4 pb-28 sm:space-y-6 sm:pb-12">
@@ -152,23 +200,64 @@ export function ComplaintDetail({ id, onBack, onInspect, onArchived }: { id: str
         <div className="min-w-0 space-y-4 sm:space-y-6">
           <section className="space-y-3 sm:space-y-4" aria-labelledby="technician-activity">
             <h2 id="technician-activity" className="text-xl font-bold">Technician activity</h2>
+            {pendingActivity.length > 0 && (
+              <div role="status" aria-live="polite" className="space-y-2 rounded-2xl border border-border bg-warning/55 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="inline-flex items-center gap-2 text-sm font-semibold text-warning-foreground">
+                    <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    {pendingActivity.length} offline {pendingActivity.length === 1 ? 'report' : 'reports'} waiting to sync
+                  </p>
+                  <Button type="button" variant="outline" className="min-h-11 bg-card text-foreground" onClick={() => setDrawerOpen(true)}>
+                    View Pending Sync
+                  </Button>
+                </div>
+                {pendingActivity.map(item => (
+                  <div key={item.submissionKey} className="rounded border bg-card px-3 py-2 text-sm">
+                    <p className="font-medium text-foreground">{item.summary}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {item.status === 'failed' ? 'Needs retry' : item.status === 'syncing' ? 'Syncing now' : 'Waiting for signal'}
+                      {item.files.length > 0 ? ` · ${item.files.length} ${item.files.length === 1 ? 'photo' : 'photos'} stored on device` : ''}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
             {requests.length ? requests.map(request => <RequestCard key={request.id} request={request} fallbackAddress={complaint.address} complaintId={id} onSend={() => void resend(request.id)} />) : (
               <div className="rounded-2xl border border-dashed bg-card px-5 py-8 text-center">
                 <p className="font-medium">No inspection activity yet</p>
                 <p className="mt-1 text-sm text-muted-foreground">A technician can record rodent or cockroach activity from this complaint.</p>
-                <Button variant="outline" className={`mt-4 ${touch}`} onClick={onInspect} disabled={archived}><ClipboardList className="mr-2 h-4 w-4" />Record inspection</Button>
+                <Button variant="outline" className={`mt-4 ${touch}`} onClick={onInspect} disabled={archived}><ClipboardList className="mr-2 h-4 w-4" aria-hidden="true" />Record inspection</Button>
               </div>
             )}
             {details.data.activityAreas.length > 0 && <p className="text-xs text-muted-foreground">{details.data.activityAreas.length} linked activity-area record{details.data.activityAreas.length === 1 ? '' : 's'} saved.</p>}
           </section>
 
           <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
-            <div className="mb-4 flex items-center gap-2"><MessageSquare className="h-4 w-4 text-primary" /><h2 className="font-semibold">Inspector notes</h2></div>
+            <div className="mb-4 flex items-center gap-2"><MessageSquare className="h-4 w-4 text-primary" aria-hidden="true" /><h2 className="font-semibold">Inspector notes</h2></div>
             <div className="flex flex-col gap-2 sm:flex-row">
-              <Textarea value={note} onChange={event => setNote(event.target.value)} rows={2} disabled={archived} className="text-base sm:text-sm" placeholder="Add an internal field note. Do not enter complainant contact details." />
-              <Button onClick={addNote} disabled={archived || !note.trim()} className={`sm:self-end ${touch}`}><MessageSquare className="mr-2 h-4 w-4" />Add note</Button>
+              <Textarea value={note} onChange={event => { setNote(event.target.value); if (!event.target.value.trim()) noteSubmissionKeyRef.current = null; }} rows={2} disabled={archived || savingNote} className="text-base sm:text-sm" placeholder="Add an internal field note. Do not enter complainant contact details." />
+              <Button onClick={() => void addNote()} disabled={archived || savingNote || !note.trim()} className={`sm:self-end ${touch}`}>
+                {savingNote ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <MessageSquare className="mr-2 h-4 w-4" aria-hidden="true" />}
+                {savingNote ? 'Saving...' : isOnline ? 'Add note' : 'Save note offline'}
+              </Button>
             </div>
-            <div className="mt-5 space-y-3">{notes.length ? notes.map(item => <article key={item.id} className="border-l-2 border-primary/25 pl-4"><p className="whitespace-pre-wrap text-sm leading-6">{item.note}</p><p className="mt-1 text-xs text-muted-foreground">{formatDay(item.noteDate)} · {item.noteType}</p></article>) : <p className="text-sm text-muted-foreground">No inspector notes yet.</p>}</div>
+            <div className="mt-5 space-y-3">
+              {pendingNotes.map(item => (
+                <article key={item.submissionKey} className="rounded border border-border bg-warning/35 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Badge className={item.status === 'failed' ? 'border-transparent bg-destructive-soft text-destructive shadow-none' : 'border-transparent bg-accent text-accent-foreground shadow-none'}>
+                      {item.status === 'failed' ? 'Needs retry' : item.status === 'syncing' ? 'Syncing' : 'Waiting for signal'}
+                    </Badge>
+                    <Button type="button" variant="ghost" className="min-h-11 px-2 text-xs text-link underline" onClick={() => setDrawerOpen(true)}>
+                      Pending Sync
+                    </Button>
+                  </div>
+                  <p className="mt-1 whitespace-pre-wrap text-sm leading-6">{item.payload.note}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{formatDay(item.payload.noteDate)} · Field Note (saved on this device)</p>
+                </article>
+              ))}
+              {notes.length ? notes.map(item => <article key={item.id} className="border-l-2 border-primary/25 pl-4"><p className="whitespace-pre-wrap text-sm leading-6">{item.note}</p><p className="mt-1 text-xs text-muted-foreground">{formatDay(item.noteDate)} · {item.noteType}</p></article>) : (!pendingNotes.length && <p className="text-sm text-muted-foreground">No inspector notes yet.</p>)}
+            </div>
           </section>
         </div>
 
@@ -222,7 +311,7 @@ function RequestCard({ request, fallbackAddress, complaintId, onSend }: { reques
       </div>
       <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
         <Detail label="Activity level" value={request.activityLevel} />
-        <Detail label="Tree wells / catch basins" value={`${request.treeWellsWithActivity ?? '—'} / ${request.catchBasinsWithActivity ?? '—'}`} />
+        <Detail label="Tree wells / catch basins" value={`${request.treeWellsWithActivity ?? '-'} / ${request.catchBasinsWithActivity ?? '-'}`} />
         <Detail label="Food or garbage sources" value={request.foodAndGarbageSources} className="col-span-2 sm:col-span-1" />
         <Detail label="Harborage" value={request.harborageSitesObserved} className="col-span-2 sm:col-span-1" />
       </div>
@@ -234,5 +323,5 @@ function RequestCard({ request, fallbackAddress, complaintId, onSend }: { reques
 }
 
 function Detail({ label, value, className = '' }: { label: string; value: string | number | null | undefined; className?: string }) {
-  return <div className={`min-w-0 ${className}`}><p className="text-xs font-medium text-muted-foreground">{label}</p><p className="mt-1 break-words text-sm font-medium">{value || '—'}</p></div>;
+  return <div className={`min-w-0 ${className}`}><p className="text-xs font-medium text-muted-foreground">{label}</p><p className="mt-1 break-words text-sm font-medium">{value || '-'}</p></div>;
 }
