@@ -43,6 +43,12 @@ export type ReviewSpot = {
   noActivity: boolean;
 };
 
+/**
+ * Activity a supervisor still has to decide on. "Nothing" for Pestec (say, a burrow on private property)
+ * is already decided, so it doesn't bring a location onto Review by itself. It still shows there beside other activity.
+ */
+export const waitsForReview = (spot: Pick<ReviewSpot, 'state' | 'treatmentPoint'>) => spot.state === 'unsent' && spot.treatmentPoint !== 'None';
+
 export function activityState(input: { sentRequests: number; openRequestId: string }): ActivityState {
   if (input.sentRequests > 0) return 'sent';
   return input.openRequestId ? 'in_request' : 'unsent';

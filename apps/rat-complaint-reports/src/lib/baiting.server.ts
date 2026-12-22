@@ -8,7 +8,6 @@ import { isEmailTestMode, sendOutgoingEmail } from './outgoing-email.server';
 import { loadPestecResponses } from './pestec-staff.server';
 import { ensureRequestNumber, loadRequestAreas, loadRequestLocation, toPestecSpot } from './reports.server';
 import { sfDayOf, addDays } from './pestec-timing';
-import { statusAfterPestecSend } from './complaint-status.server';
 import {
   BAITING_PAGE_SIZE,
   DUPLICATE_WINDOW_DAYS,
@@ -251,12 +250,12 @@ async function findMatchingComplaint(complaintIdEntered: string) {
 }
 
 /** Auto-links any orphaned Sewer Baiting Requests whose Complaint ID Entered matches a newly created complaint. */
-export async function linkOrphanedBaitingRequests(complaintId: string, complaintRecordId: string, complaintStatus: string) {
+export async function linkOrphanedBaitingRequests(complaintId: string, complaintRecordId: string) {
   const cleaned = complaintId.trim();
   if (!cleaned) return 0;
   const { rows } = await zite.sql({
     query: `
-      SELECT r.id::text AS id, r.status AS status
+      SELECT r.id::text AS id
       FROM "SewerBaitingRequests" r
       LEFT JOIN "ComplaintsSewerBaitingRequests" cl ON cl."sewerBaitingRequestsId" = r.id
       WHERE cl."sewerBaitingRequestsId" IS NULL
@@ -267,14 +266,8 @@ export async function linkOrphanedBaitingRequests(complaintId: string, complaint
   });
   if (!rows.length) return 0;
 
-  let anySent = false;
   for (const row of rows) {
-    const reqId = text(row.id);
-    if (text(row.status) === 'Sent to Pestec') anySent = true;
-    await zite.sewerBaitingRequests.update({ id: reqId, record: { complaint: [complaintRecordId] } });
-  }
-  if (anySent && complaintStatus !== statusAfterPestecSend(complaintStatus)) {
-    await zite.complaints.update({ id: complaintRecordId, record: { status: statusAfterPestecSend(complaintStatus) } });
+    await zite.sewerBaitingRequests.update({ id: text(row.id), record: { complaint: [complaintRecordId] } });
   }
   return rows.length;
 }

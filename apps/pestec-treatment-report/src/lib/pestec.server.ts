@@ -2,10 +2,11 @@ import { ZiteError } from 'zitejs/start';
 import { zite, type SewerBaitingRequestsRecordType } from 'zitejs/db';
 import { sendOutgoingEmail } from './outgoing-email.server';
 import { verifyPestecSignature } from './pestec-link.server';
+import { loadPestecStatus } from './pestec-status.server';
 import { signLabels } from './sign-levels';
 
 import {
-  FORM_VERSION, OTHER_PRODUCT, RESPONSE_TARGET_DAYS, addDays, mosquitoFound, sfDate, sfToday, submissionSchema,
+  FORM_VERSION, OTHER_PRODUCT, RESPONSE_TARGET_DAYS, addDays, mosquitoFound, sfDate, sfToday, structuresToTreat, submissionSchema,
   type LinkParams, type Submission,
 } from './pestec-form';
 
@@ -159,14 +160,6 @@ const mapLink = (lat: number | null, lng: number | null) =>
   lat !== null && lng !== null ? `https://www.google.com/maps/search/?api=1&query=${lat},${lng}` : '';
 
 /** Pestec Status after this visit. Staff-set Closed is never changed, and a later inspection-only visit doesn't undo Treated. */
-function nextPestecStatus(current: string | null | undefined, submission: Submission) {
-  if (current === 'Closed') return 'Closed';
-  const baited = submission.locations.some(row => row.treated === 'Baited');
-  if (baited) return 'Treated';
-  if (submission.visit.visitType === 'Inspection only') return current === 'Treated' || current === 'Could not treat' ? current : 'Responded';
-  return current === 'Treated' ? 'Treated' : 'Could not treat';
-}
-
 export async function updatePestecTreatmentVisit(input: {
   request: SewerBaitingRequestsRecordType;
   visitId: string;
@@ -274,7 +267,7 @@ export async function updatePestecTreatmentVisit(input: {
   await zite.sewerBaitingRequests.update({
     id: request.id,
     record: {
-      pestecStatus: nextPestecStatus(request.pestecStatus, submission),
+      pestecStatus: await loadPestecStatus(request, structuresToTreat(await listRequestSpots(request))),
       lastEditedAt: now,
     },
   });
@@ -394,7 +387,7 @@ export async function recordPestecVisit(input: {
   await zite.sewerBaitingRequests.update({
     id: request.id,
     record: {
-      pestecStatus: nextPestecStatus(request.pestecStatus, submission),
+      pestecStatus: await loadPestecStatus(request, structuresToTreat(await listRequestSpots(request))),
       firstPestecResponseAt: request.firstPestecResponseAt ?? now,
       lastPestecVisitAt: existing ? (request.lastPestecVisitAt ?? now) : now,
       // A report proves Pestec got the email, even if they never tapped Confirm receipt.

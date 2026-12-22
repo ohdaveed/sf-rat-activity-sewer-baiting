@@ -79,7 +79,7 @@ Plus a visible Pending Sync queue indicator/drawer when offline items are waitin
      - Long text (required).
      - Source document attachment (auto-attached if imported from PDF/scan).
 - Only 4 fields are required: Complaint ID, Location (street address or two cross streets), Assigned Inspector, and Complaint Details. Status defaults to Open (or Closed if a Date Closed is provided on import).
-- Auto-link orphaned baiting requests: Whenever a complaint is created or imported, automatically check Sewer Baiting Requests for unlinked rows where Complaint ID Entered matches the new Complaint ID (trimmed, case-insensitive), link them to the complaint, and update status to Request Sent if not already Closed.
+- Auto-link orphaned baiting requests: Whenever a complaint is created or imported, automatically check Sewer Baiting Requests for unlinked rows where Complaint ID Entered matches the new Complaint ID (trimmed, case-insensitive), and link them to the complaint. The complaint's status does not change.
 
 4.3 Import Complaint — PDF or Camera Scan
 - Upload up to 50 EH Complaint Form PDFs at once (20 MB each) or take photos of a paper form with the phone camera.
@@ -104,7 +104,7 @@ Plus a visible Pending Sync queue indicator/drawer when offline items are waitin
 - Header: Address/Unit, Complaint ID, 311 Case #, Location ID, Print form button (generates PDF matching EH Complaint Form layout with notes included), Edit button.
 - Complainant info, Date Received, Location Type, Assigned Inspector, Complaint Details.
 - Right rail:
-  - Status dropdown (saves instantly: Open, Inspected, No Activity, Request Sent, Closed). Automatically moves to Request Sent when a linked baiting request is emailed to Pestec (unless already Closed). Setting Closed stamps Date Closed with today's date (editable); reopening clears Date Closed.
+  - Status dropdown (saves instantly: Open, Inspected, No Activity, Request Sent, Closed). Sending a baiting request does not change it: a complaint is finished when the technician finishes the inspection, separately from any request. Request Sent is kept for older records. Setting Closed stamps Date Closed with today's date (editable); reopening clears Date Closed.
   - Sewer baiting requests list (linked requests with date, signs, status) + "+ Request sewer baiting" button.
   - Small map showing the complaint's pin and all of its activity area pins + "Open in Google Maps" button.
   - Archive complaint button (visible to Supervisors only, with confirmation dialog).

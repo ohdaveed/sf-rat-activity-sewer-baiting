@@ -11,6 +11,8 @@ export type LocationKind = (typeof LOCATION_KINDS)[number];
 /** Where Pestec should treat. "None" means the pin has nothing to treat; '' means nobody has said yet. */
 export const TREATMENT_POINTS = ['Burrow', 'Catch basin', 'Sewer manhole', 'None'] as const;
 export type TreatmentPoint = (typeof TREATMENT_POINTS)[number];
+/** Pestec only treats burrows in tree wells. The stored value stays "Burrow", so use this only when showing it. */
+export const treatmentPointLabel = (point: string) => (point === 'Burrow' ? 'Tree well burrow' : point);
 
 export type LocationSummary = {
   id: string;
@@ -110,13 +112,6 @@ export function likelyLocation(pin: Point & { location: string }, nearby: readon
     ?? null;
 }
 
-/** Choosing the Burrows sign fills in the treatment point, unless the technician already chose one. */
-export function pointAfterSigns(signs: readonly string[], current: string, previousSigns: readonly string[]): string {
-  if (!current && signs.includes('Burrows')) return 'Burrow';
-  if (current === 'Burrow' && previousSigns.includes('Burrows') && !signs.includes('Burrows')) return '';
-  return current;
-}
-
 /** One inspection is one group of pins sent together, at one location, on one day. */
 export const inspectionKey = (groupKey: string, locationRecordId: string, day: string) => `${groupKey}:${locationRecordId}:${day}`;
 
@@ -129,7 +124,7 @@ export function groupByDate<T extends { date: string; time?: string }>(rows: rea
 
 /** Pestec has the request and hasn't treated the location, said they couldn't, or had it closed. */
 export const isRequestOpen = (request: { sentToPestecAt: string; pestecStatus: string }) =>
-  Boolean(request.sentToPestecAt) && !['Treated', 'Could not treat', 'Closed'].includes(request.pestecStatus);
+  Boolean(request.sentToPestecAt) && !['Treated', 'Closed'].includes(request.pestecStatus);
 
 export const MAX_BATCH_LOCATIONS = 10;
 export const MAX_BATCH_PHOTOS = 10;

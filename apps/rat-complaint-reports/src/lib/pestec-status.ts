@@ -1,0 +1,66 @@
+// When a baiting request is finished. Same file in both apps: the Pestec form and the CSV import must agree.
+
+export type RequestedPoint = { structureType: string; location: string };
+export type ReportedVisit = { visitType: string; locations: ReadonlyArray<{ structureType: string; location: string; treated: string }> };
+
+const addressKey = (location: string) => location.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const pointKey = (point: RequestedPoint) => `${point.structureType}|${addressKey(point.location)}`;
+
+function tally(keys: readonly string[]) {
+  const counts = new Map<string, number>();
+  for (const key of keys) counts.set(key, (counts.get(key) ?? 0) + 1);
+  return counts;
+}
+
+/** The highest count of each key in any one visit, so going back to the same point doesn't count twice. */
+function mostInOneVisit(visits: ReadonlyArray<readonly string[]>) {
+  const most = new Map<string, number>();
+  for (const keys of visits) {
+    for (const [key, count] of tally(keys)) most.set(key, Math.max(most.get(key) ?? 0, count));
+  }
+  return most;
+}
+
+/**
+ * Counts the requested points Pestec hasn't reported yet. Points match on type and address, never on GPS,
+ * because Pestec can replace the GPS from their phone. What's left matches on type alone, in case the
+ * address was retyped.
+ */
+export function pointsNotReported(points: readonly RequestedPoint[], visits: ReadonlyArray<readonly RequestedPoint[]>): number {
+  const asked = tally(points.map(pointKey));
+  const reported = mostInOneVisit(visits.map(rows => rows.map(pointKey)));
+  const missingByType = new Map<string, number>();
+  for (const [key, count] of asked) {
+    const missing = count - Math.min(count, reported.get(key) ?? 0);
+    const type = key.slice(0, key.indexOf('|'));
+    if (missing) missingByType.set(type, (missingByType.get(type) ?? 0) + missing);
+  }
+  const spare = mostInOneVisit(visits.map(rows => {
+    const left = new Map(asked);
+    return rows.flatMap(row => {
+      const key = pointKey(row);
+      const open = left.get(key) ?? 0;
+      if (!open) return [row.structureType];
+      left.set(key, open - 1);
+      return [];
+    });
+  }));
+  let missing = 0;
+  for (const [type, count] of missingByType) missing += Math.max(0, count - (spare.get(type) ?? 0));
+  return missing;
+}
+
+/**
+ * Worked out from every saved report, so correcting a report can reopen a request.
+ * Treated: every point is reported and at least one was baited. Could not treat: every point is
+ * reported and none was baited. Responded: Pestec has reported, but points are still waiting.
+ */
+export function pestecStatusFor(input: { current: string | null | undefined; points: readonly RequestedPoint[]; visits: readonly ReportedVisit[] }): string {
+  if (input.current === 'Closed') return 'Closed';
+  if (!input.visits.length) return input.current || 'Awaiting Pestec';
+  // On an inspection-only visit nobody tried to bait, so "Not baited" there isn't an answer.
+  const answered = input.visits.map(visit => visit.locations.filter(row => row.treated === 'Baited' || visit.visitType !== 'Inspection only'));
+  const rows = answered.flat();
+  if (!rows.length || pointsNotReported(input.points, answered) > 0) return 'Responded';
+  return rows.some(row => row.treated === 'Baited') ? 'Treated' : 'Could not treat';
+}

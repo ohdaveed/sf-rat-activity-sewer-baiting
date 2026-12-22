@@ -13,7 +13,7 @@ import { activityRow, sfTime } from '../lib/activity-row';
 import { listActivityToReview, sendRequestBatch } from '../lib/activity-review.functions';
 import type { ReviewLocation } from '../lib/activity-review.server';
 import { formatDay } from '../lib/dates';
-import { batchProblem, groupByDate, MAX_BATCH_LOCATIONS, MAX_BATCH_PHOTOS, TREATMENT_POINTS, type TreatmentPoint } from '../lib/locations';
+import { batchProblem, groupByDate, MAX_BATCH_LOCATIONS, MAX_BATCH_PHOTOS, TREATMENT_POINTS, treatmentPointLabel, type TreatmentPoint } from '../lib/locations';
 import { setTreatmentPoint } from '../lib/locations.functions';
 import { activityLevelBadgeClass } from '../lib/map-pins';
 import { getMyAccess, listPestecRecipients } from '../lib/reports.functions';
@@ -208,7 +208,7 @@ function LocationCard({ item, checked, onToggle }: { item: ReviewLocation; check
             <ul>
               {rows.map(({ spot }) => (
                 <li key={spot.id} className="mt-1 text-sm">
-                  {[sfTime(spot.loggedAt), spotSigns(spot), spot.treatmentPoint && spot.treatmentPoint !== 'None' ? `treat ${spot.treatmentPoint.toLowerCase()}` : '', spot.photos.length ? plural(spot.photos.length, 'photo') : ''].filter(Boolean).join(' · ')}
+                  {[sfTime(spot.loggedAt), spotSigns(spot), spot.treatmentPoint && spot.treatmentPoint !== 'None' ? `treat ${treatmentPointLabel(spot.treatmentPoint).toLowerCase()}` : '', spot.photos.length ? plural(spot.photos.length, 'photo') : ''].filter(Boolean).join(' · ')}
                 </li>
               ))}
             </ul>
@@ -394,7 +394,7 @@ function LocationEditor({ item, edits, maxPhotos, position, problem, onEdit, onP
       {openRequest && (
         <label htmlFor={id('confirm')} className="flex min-h-12 cursor-pointer items-start gap-3 rounded-lg bg-warning p-3 text-sm text-warning-foreground">
           <Checkbox id={id('confirm')} className="mt-0.5 h-5 w-5 bg-card" checked={edits.confirmOpen} onCheckedChange={next => onEdit({ confirmOpen: next === true })} />
-          <span>Pestec already has {openRequest.requestNumber || 'a request'} here, sent {formatDay(openRequest.sentAt.slice(0, 10))}, and hasn’t treated it yet. Send another request anyway.</span>
+          <span>Pestec already has {openRequest.requestNumber || 'a request'} here, sent {formatDay(openRequest.sentAt.slice(0, 10))}, and hasn’t finished it. Send another request anyway.</span>
         </label>
       )}
 
@@ -424,7 +424,7 @@ function LocationEditor({ item, edits, maxPhotos, position, problem, onEdit, onP
           treat={row => (isNew.has(row.id) ? (
             <select aria-label={`What to treat: ${row.activity}, ${row.address}`} className={`${nativeSelectClass} min-w-[9.5rem]`} value={isNew.get(row.id)?.treatmentPoint ?? ''} onChange={event => void savePoint(row.id, event.target.value as TreatmentPoint)}>
               <option value="" disabled>Choose…</option>
-              {TREATMENT_POINTS.map(point => <option key={point} value={point}>{point === 'None' ? 'Nothing' : point}</option>)}
+              {TREATMENT_POINTS.map(point => <option key={point} value={point}>{point === 'None' ? 'Nothing' : treatmentPointLabel(point)}</option>)}
             </select>
           ) : undefined)}
         />

@@ -100,13 +100,11 @@ async function complaintsWithId(complaintId: string): Promise<string[]> {
 
 /**
  * Link any existing unlinked Sewer Baiting Requests whose complaintIdEntered matches
- * this newly imported complaint (trimmed, case-insensitive). Updates complaint status
- * to Request Sent unless already Closed.
+ * this newly imported complaint (trimmed, case-insensitive). The complaint's status is left alone.
  */
 async function linkOrphanedBaitingRequestsForImport(
   complaintNumber: string,
   complaintRecordId: string,
-  currentStatus: string,
 ): Promise<number> {
   const trimmed = complaintNumber.trim();
   if (!trimmed) return 0;
@@ -133,17 +131,6 @@ async function linkOrphanedBaitingRequestsForImport(
       linked += 1;
     } catch (error) {
       console.warn('Could not link orphaned baiting request during CSV import.', reqId, error);
-    }
-  }
-
-  if (linked > 0 && currentStatus !== 'Closed' && currentStatus !== 'Request Sent') {
-    try {
-      await zite.complaints.update({
-        id: complaintRecordId,
-        record: { status: 'Request Sent' },
-      });
-    } catch (error) {
-      console.warn('Could not update complaint status after linking baiting request.', complaintRecordId, error);
     }
   }
 
@@ -242,7 +229,7 @@ export async function importComplaintsBatchServer(
         }
       }
 
-      const linked = await linkOrphanedBaitingRequestsForImport(row.complaintId, created.id, row.status);
+      const linked = await linkOrphanedBaitingRequestsForImport(row.complaintId, created.id);
       result.linkedBaitingRequests += linked;
 
       await autoLinkComplaint(created);

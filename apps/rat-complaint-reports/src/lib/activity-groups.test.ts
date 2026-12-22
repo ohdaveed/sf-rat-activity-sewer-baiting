@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { activityState, isRodentActivity, mergeSpots, type ReviewSpot } from './activity-groups';
+import { activityState, isRodentActivity, mergeSpots, waitsForReview, type ReviewSpot } from './activity-groups';
 import { MOSQUITO_LARVAE_CATCH_BASIN_TAG } from './baiting-logic';
 
 const FOOT = 1 / 364_567; // degrees of latitude per foot, close enough at this scale
@@ -9,6 +9,17 @@ const spot = (id: string, feetNorth: number, extra: Partial<ReviewSpot> = {}): R
   latitude: 37.76 + feetNorth * FOOT, longitude: -122.42, signs: [], signLevels: {}, activityLevel: '', pests: [], otherActivity: '',
   foodAndGarbageSources: '', harborageSitesObserved: '', treeWellsWithActivity: null, catchBasinsWithActivity: null, details: '', photos: [],
   technicianName: 'Tech', complaintIds: [], complaintNumbers: [], state: 'unsent', requestId: '', requestNumber: '', inspectionId: '', locationRecordId: '', treatmentPoint: '', noActivity: false, ...extra,
+});
+
+describe('waitsForReview', () => {
+  it('leaves out activity with nothing for Pestec to treat', () => {
+    assert.equal(waitsForReview({ state: 'unsent', treatmentPoint: 'None' }), false);
+    assert.equal(waitsForReview({ state: 'unsent', treatmentPoint: 'Burrow' }), true);
+    assert.equal(waitsForReview({ state: 'sent', treatmentPoint: 'Burrow' }), false);
+  });
+  it('keeps activity where nobody has chosen yet', () => {
+    assert.equal(waitsForReview({ state: 'unsent', treatmentPoint: '' }), true);
+  });
 });
 
 describe('activityState', () => {
