@@ -37,6 +37,6 @@ PR without asking.
 - [x] Labels, navigation, settings text, docs, changelog
 - [x] Typecheck, tests, browser check at phone and desktop width
 - [x] Pull request (#42)
-- [ ] Unpublished copy in Zite. Zite's security filter blocked sending the changes as one encrypted file on 2026-12-22. The Zite workspace is unchanged, at `5c71dfa` (PR #41). Next: with approval, write the files in with Zite's edit tools, compare hashes, run its app check, then commit without publishing.
+- [x] Unpublished copy in Zite (`c5fde67`). Both apps build. Not published.
 
 Added 2026-12-22 at the user's request: the Pestec page (`/pestec`) is named "Sewer Baiting Queue", and the supervisor button is "Add to queue", which opens the request page. Pestec is emailed only from "Send to Pestec" there.
