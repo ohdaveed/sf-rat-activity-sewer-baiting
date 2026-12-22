@@ -301,6 +301,7 @@ function HistoryRow({ entry, active, sameSpot, onSelect }: { entry: HistoryEntry
   const requestId = record.kind === 'requests' ? record.id : record.kind === 'complaints' ? '' : record.requestId;
   const complaintId = record.kind === 'complaints' ? record.id : record.complaintRecordId;
   const signs = record.kind === 'areas' || record.kind === 'requests' ? record.signsObserved.join(', ') : '';
+  const locationRecordId = record.kind === 'areas' ? record.locationRecordId : '';
   const linkClass = 'inline-flex min-h-11 items-center gap-1 text-sm font-medium text-link underline underline-offset-2';
   return (
     <li data-entry={entry.key} className={`scroll-mt-12 ${active ? 'bg-secondary' : sameSpot ? 'bg-secondary/50' : ''}`}>
@@ -321,8 +322,9 @@ function HistoryRow({ entry, active, sameSpot, onSelect }: { entry: HistoryEntry
         <span className="block text-sm">{recordTitle(record)}</span>
         <span className="block text-xs text-muted-foreground">{[formatDay(record.dateDay) || 'No date recorded', signs].filter(Boolean).join(' · ')}</span>
       </button>
-      {active && (requestId || complaintId) && (
+      {active && (requestId || complaintId || locationRecordId) && (
         <div className="flex flex-wrap gap-x-5 px-4 pb-2">
+          {locationRecordId && <Link to="/locations/$id" params={{ id: locationRecordId }} className={linkClass}>Open location<ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>}
           {requestId && <Link to="/baiting-requests/$id" params={{ id: requestId }} className={linkClass}>Open request<ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>}
           {complaintId && <Link to="/complaints/$id" params={{ id: complaintId }} className={linkClass}>Open complaint<ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>}
         </div>

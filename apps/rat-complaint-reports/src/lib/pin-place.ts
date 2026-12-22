@@ -67,7 +67,8 @@ function suggested(pin: DraftPin, nearby: readonly NearbyLocation[], shared: rea
     const same = shared.find(place => place.kind === 'Property' && sameAddress(place.address, pin.location));
     if (same) return `new:${same.key}`;
   }
-  return nearby.length || shared.length ? '' : `new:${pin.id}`;
+  // Dropping a pin is enough to send it. When it isn't clear which nearby location it belongs to, a supervisor picks.
+  return nearby.length || shared.length ? 'later' : `new:${pin.id}`;
 }
 
 /** The location part of what gets saved for a pin. */

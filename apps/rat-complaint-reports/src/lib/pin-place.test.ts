@@ -15,11 +15,11 @@ describe('placePins', () => {
   it('makes one new location for pins at the same new address', () => {
     assert.deepEqual(choices([pin('pin-one-1'), pin('pin-two-2')], []), ['new:pin-one-1', 'new:pin-one-1']);
   });
-  it('asks when something is close by but nothing matches', () => {
-    assert.deepEqual(choices([pin('pin-one-1', { location: '5 Elm St' })], [known]), ['']);
+  it('leaves it to a supervisor when something is close by but nothing matches', () => {
+    assert.deepEqual(choices([pin('pin-one-1', { location: '5 Elm St' })], [known]), ['later']);
   });
-  it('asks about a catch basin even at a known address', () => {
-    assert.deepEqual(choices([pin('pin-one-1', { treatmentPoint: 'Catch basin' })], [known]), ['']);
+  it('leaves a catch basin to a supervisor even at a known address', () => {
+    assert.deepEqual(choices([pin('pin-one-1', { treatmentPoint: 'Catch basin' })], [known]), ['later']);
   });
   it('leaves it for a supervisor when the list could not load', () => {
     assert.deepEqual(choices([pin('pin-one-1')], undefined), ['later']);
