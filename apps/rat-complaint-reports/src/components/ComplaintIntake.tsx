@@ -4,6 +4,16 @@ import { useRouteContext } from '@tanstack/react-router';
 import { z } from 'zod';
 import { ArrowLeft, ExternalLink, MapPinned, Upload } from 'lucide-react';
 import { DatePicker } from '@project/components/ui/date-picker';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@project/components/ui/alert-dialog';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Label } from '@project/components/ui/label';
@@ -35,7 +45,7 @@ const safeWebsiteUrl = (value: string) => {
   } catch { return ''; }
 };
 const schema = z.object({
-  complaintId: z.string().trim().min(1, 'Enter the Complaint ID.').max(40, 'Use 40 characters or fewer.').regex(/^[A-Za-z0-9][A-Za-z0-9-]*$/, 'Use letters, numbers and hyphens only, e.g. 420151 or 9-112569.'), caseNumber: z.string(), dateReceived: z.string().min(1, 'Choose the date the complaint was received.'),
+  complaintId: z.string().trim().min(1, 'Enter the Complaint ID.').max(40, 'Use 40 characters or fewer.').regex(/^[A-Za-z0-9][A-Za-z0-9-]*$/, 'Use letters, numbers and hyphens only, e.g. 420151 or 9-112569.'), caseNumber: z.string(), dateReceived: z.string(),
   locationType: z.enum(['Residential', 'Business', 'Park', 'City Owned Property', 'Street / Sidewalk', 'Other'], { error: 'Choose a location type.' }),
   complaintType: z.enum(['', 'Rats', 'Mice', 'Other pest']),
   methodReceived: z.enum(['', '311', 'Phone', 'Email', 'Walk-in', 'Referral']), address: z.string().trim().min(1, 'Enter the location address.'),
@@ -54,6 +64,8 @@ const initialValues = (): IntakeValues => ({
 export function ComplaintIntake({ onBack, onCreated, onComplaintsCreated }: { onBack: () => void; onCreated: (complaint: ComplaintSummary) => void; onComplaintsCreated: (count: number) => void }) {
   const [mode, setMode] = useState<'picker' | 'manual' | 'batch'>('picker');
   const [initialBatchFiles, setInitialBatchFiles] = useState<File[] | null>(null);
+  const [confirmLeaveBatch, setConfirmLeaveBatch] = useState(false);
+  const [leaveBatchToComplaints, setLeaveBatchToComplaints] = useState(false);
 
   const [form, setFormState] = useState<IntakeValues>(initialValues);
   const formRef = useRef(form);
@@ -223,16 +235,38 @@ export function ComplaintIntake({ onBack, onCreated, onComplaintsCreated }: { on
     return (
       <div className="mx-auto w-full max-w-[1440px] pb-12">
         <Button variant="ghost" className="mb-5 -ml-3" onClick={() => {
-          if (confirm('Leave the batch intake queue? Any uncreated files will be discarded.')) setMode('picker');
-        }}><ArrowLeft className="mr-2 h-4 w-4" />Back to options</Button>
+          setLeaveBatchToComplaints(false);
+          setConfirmLeaveBatch(true);
+        }}>
+          <ArrowLeft className="mr-2 h-4 w-4" />Back to options
+        </Button>
         <BatchPdfIntakeQueue
           staff={team.data ?? []}
           currentUser={user}
           initialFiles={initialBatchFiles}
           onInitialFilesConsumed={() => setInitialBatchFiles(null)}
           onComplaintsCreated={onComplaintsCreated}
-          onBack={onBack}
+          onBack={() => {
+            setLeaveBatchToComplaints(true);
+            setConfirmLeaveBatch(true);
+          }}
         />
+        <AlertDialog open={confirmLeaveBatch} onOpenChange={setConfirmLeaveBatch}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Leave the batch intake queue?</AlertDialogTitle>
+              <AlertDialogDescription>Any files that haven’t been created as complaints will be discarded.</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Keep reviewing</AlertDialogCancel>
+              <AlertDialogAction onClick={() => {
+                setInitialBatchFiles(null);
+                if (leaveBatchToComplaints) onBack();
+                else setMode('picker');
+              }}>Leave queue</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     );
   }
