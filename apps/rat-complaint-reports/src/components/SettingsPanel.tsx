@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@project/components/ui/alert-dialog';
@@ -7,7 +7,8 @@ import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Label } from '@project/components/ui/label';
 import { addPestecRecipient, getMyAccess, listPestecRecipients, removePestecRecipient } from '../lib/reports.functions';
-import { FlaskConical, Lock, Mail, Plus, Trash2 } from 'lucide-react';
+import { getMyWorkPhone, saveMyWorkPhone } from '../lib/baiting.functions';
+import { FlaskConical, Lock, Mail, Phone, Plus, Trash2 } from 'lucide-react';
 import { getEmailTestMode } from '../lib/pestec-staff.functions';
 import { toast } from 'sonner';
 import type { PestecRecipient } from '../lib/reports.types';
@@ -19,9 +20,22 @@ const recipientSchema = z.object({ email: z.string().email('Enter a valid email 
 export function SettingsPanel() {
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
+  const [workPhone, setWorkPhone] = useState('');
   const queryClient = useQueryClient();
   const recipients = useQuery({ queryKey: ['pestec', 'recipients'], queryFn: () => listPestecRecipients() });
   const emailMode = useQuery({ queryKey: ['pestec', 'email-mode'], queryFn: () => getEmailTestMode() });
+  const profilePhone = useQuery({ queryKey: ['profile', 'work-phone'], queryFn: () => getMyWorkPhone() });
+  useEffect(() => {
+    if (profilePhone.data) setWorkPhone(profilePhone.data.workPhone);
+  }, [profilePhone.data]);
+  const savePhone = useMutation({
+    mutationFn: () => saveMyWorkPhone({ data: { workPhone } }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['profile', 'work-phone'] });
+      toast.success('Work phone saved.');
+    },
+    onError: err => toast.error(err instanceof Error ? err.message : 'Could not save your work phone.'),
+  });
   // Only supervisors change these lists (spec 2); the server refuses anyone else.
   const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
   const canEdit = Boolean(access.data?.isSupervisor);
@@ -35,7 +49,39 @@ export function SettingsPanel() {
   };
   return (
     <div className="mx-auto max-w-4xl space-y-6 pb-12">
-      <div><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Settings</h1><p className="mt-2 max-w-2xl text-sm text-muted-foreground">Who gets Pestec emails, where Pestec’s replies and reports go, and the bait products on Pestec’s form.</p></div>
+      <div><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Settings</h1><p className="mt-2 max-w-2xl text-sm text-muted-foreground">Your work phone, who gets Pestec emails, where Pestec’s replies and reports go, and the bait products on Pestec’s form.</p></div>
+      <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-7">
+        <div className="mb-4 flex items-start gap-3">
+          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Phone className="h-5 w-5" aria-hidden="true" /></div>
+          <div>
+            <h2 className="font-semibold">My profile</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Every technician can set their work phone here. It is included on sewer baiting referrals you file.</p>
+          </div>
+        </div>
+        <form
+          onSubmit={event => {
+            event.preventDefault();
+            savePhone.mutate();
+          }}
+          className="flex flex-col gap-3 sm:flex-row sm:items-end"
+        >
+          <div className="min-w-0 flex-1 space-y-2 sm:max-w-xs">
+            <Label htmlFor="myWorkPhone">Work phone</Label>
+            <Input
+              id="myWorkPhone"
+              type="tel"
+              autoComplete="tel"
+              className="h-11 text-base sm:h-10 sm:text-sm"
+              value={workPhone}
+              onChange={event => setWorkPhone(event.target.value)}
+              placeholder="(415) 555-0100"
+            />
+          </div>
+          <Button type="submit" className="h-11 cursor-pointer sm:h-10" disabled={savePhone.isPending}>
+            {savePhone.isPending ? 'Saving...' : 'Save work phone'}
+          </Button>
+        </form>
+      </section>
       {access.isSuccess && !canEdit && <div role="status" className="flex items-start gap-3 rounded-xl border bg-muted/60 p-4 text-sm leading-6"><Lock className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" /><p>You can see these settings. Only supervisors can change them.</p></div>}
       {emailMode.data?.testMode && <div role="status" className="flex items-start gap-3 rounded-xl border border-warning-foreground/20 bg-warning p-4 text-sm leading-6 text-warning-foreground"><FlaskConical className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" /><div><p className="font-semibold">Email test mode is on</p><p>Every Pestec email (referrals, report copies and mosquito alerts) goes to the Mailtrap test inbox and reaches no one. Requests sent in test mode stay “Not sent”. To go live, delete the ZITE_MAILTRAP_API_KEY secret in the workspace’s Settings → Secrets.</p></div></div>}
       <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-7">

@@ -1,0 +1,364 @@
+import { addDays } from './pestec-timing';
+import type {
+  BaitingListFilters,
+  BaitingPest,
+  BaitingRange,
+  BaitingRequestListRow,
+  BaitingSortDir,
+  BaitingSortField,
+  DuplicateBaitingMatch,
+} from './baiting.types';
+
+export const COCKROACH_CATCH_BASIN_TAG = 'Catch basin: cockroaches observed';
+export const MOSQUITO_LARVAE_CATCH_BASIN_TAG = 'Catch basin: mosquito larvae observed';
+export const DUPLICATE_RADIUS_FEET = 150;
+export const DUPLICATE_WINDOW_DAYS = 30;
+export const BAITING_PAGE_SIZE = 25;
+
+const EARTH_RADIUS_FEET = 20_902_231;
+
+const ACTIVITY_LEVEL_RANK: Record<string, number> = {
+  High: 3,
+  Moderate: 2,
+  Low: 1,
+};
+
+export type CatchBasinFlags = {
+  cockroachesInCatchBasin: boolean;
+  mosquitoLarvaeInCatchBasin: boolean;
+  otherActivityNote: string;
+};
+
+/** Parses structured catch-basin observation tags out of `otherActivity` without losing free-text notes. */
+export function parseCatchBasinNotes(otherActivity: string | null | undefined): CatchBasinFlags {
+  if (!otherActivity) {
+    return { cockroachesInCatchBasin: false, mosquitoLarvaeInCatchBasin: false, otherActivityNote: '' };
+  }
+  let cockroachesInCatchBasin = false;
+  let mosquitoLarvaeInCatchBasin = false;
+  const remaining: string[] = [];
+
+  for (const rawLine of otherActivity.split(/\r?\n/)) {
+    const trimmed = rawLine.trim();
+    if (!trimmed) continue;
+    const lower = trimmed.toLowerCase();
+    if (lower === COCKROACH_CATCH_BASIN_TAG.toLowerCase()) {
+      cockroachesInCatchBasin = true;
+    } else if (lower === MOSQUITO_LARVAE_CATCH_BASIN_TAG.toLowerCase()) {
+      mosquitoLarvaeInCatchBasin = true;
+    } else {
+      remaining.push(trimmed);
+    }
+  }
+
+  return {
+    cockroachesInCatchBasin,
+    mosquitoLarvaeInCatchBasin,
+    otherActivityNote: remaining.join('\n'),
+  };
+}
+
+/** Encodes catch-basin flags plus optional user free text into `otherActivity` cleanly. */
+export function encodeCatchBasinNotes(input: CatchBasinFlags): string {
+  // Strip any existing marker lines from free text before re-appending so repeated saves stay idempotent.
+  const cleaned = parseCatchBasinNotes(input.otherActivityNote).otherActivityNote;
+  const lines: string[] = [];
+  if (input.cockroachesInCatchBasin) lines.push(COCKROACH_CATCH_BASIN_TAG);
+  if (input.mosquitoLarvaeInCatchBasin) lines.push(MOSQUITO_LARVAE_CATCH_BASIN_TAG);
+  if (cleaned) lines.push(cleaned);
+  return lines.join('\n');
+}
+
+/** Ensures `pestsObserved` stays aligned with the catch-basin observation toggles. */
+export function normalizePestsWithCatchBasin(
+  pests: readonly BaitingPest[],
+  flags: { cockroachesInCatchBasin: boolean; mosquitoLarvaeInCatchBasin: boolean },
+): BaitingPest[] {
+  const next = new Set<BaitingPest>(pests);
+  if (flags.cockroachesInCatchBasin) next.add('Cockroaches');
+  if (flags.mosquitoLarvaeInCatchBasin) next.add('Other pest');
+  return [...next];
+}
+
+/** Great-circle distance in feet between two WGS84 coordinates. */
+export function haversineFeet(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2)
+    + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return 2 * EARTH_RADIUS_FEET * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function normalizeStreetPart(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\b(street|st|avenue|ave|boulevard|blvd|drive|dr|way|place|pl|court|ct|road|rd|lane|ln)\b/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Produces a canonical key for an intersection (order-independent) or street address. */
+export function normalizeLocationKey(location: string, crossStreet = ''): string {
+  const combined = crossStreet.trim() ? `${location} & ${crossStreet}` : location;
+  const parts = combined
+    .split(/\s*(?:&|\/|\band\b|\bat\b)\s*/i)
+    .map(normalizeStreetPart)
+    .filter(Boolean);
+  if (!parts.length) return '';
+  if (parts.length >= 2) {
+    return parts.slice(0, 2).sort().join(' & ');
+  }
+  return parts[0];
+}
+
+export type DuplicateCandidate = {
+  excludeId?: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  complaintId?: string;
+  location?: string;
+  crossStreet?: string;
+};
+
+export type ExistingBaitingSummary = {
+  id: string;
+  requestNumber: string;
+  locationOfSewer: string;
+  crossStreet: string;
+  complaintId: string;
+  complaintIdEntered: string;
+  dateActivityObserved: string;
+  requestedByName: string;
+  latitude: number | null;
+  longitude: number | null;
+};
+
+const isFiniteCoord = (lat: number | null | undefined, lng: number | null | undefined): boolean =>
+  typeof lat === 'number'
+  && typeof lng === 'number'
+  && Number.isFinite(lat)
+  && Number.isFinite(lng)
+  && !(lat === 0 && lng === 0);
+
+/** Finds recent (last 30 SF days) baiting requests within ~150 ft or matching Complaint ID / intersection. */
+export function findDuplicateBaitingMatches(
+  candidate: DuplicateCandidate,
+  existing: readonly ExistingBaitingSummary[],
+  today: string,
+): DuplicateBaitingMatch[] {
+  const cutoff = addDays(today, -(DUPLICATE_WINDOW_DAYS - 1));
+  const candidateComplaint = (candidate.complaintId ?? '').trim().toUpperCase();
+  const candidateLocKey = normalizeLocationKey(candidate.location ?? '', candidate.crossStreet ?? '');
+  const candidateHasIntersection = candidateLocKey.includes(' & ');
+  const candidateHasGps = isFiniteCoord(candidate.latitude, candidate.longitude);
+
+  const matches: DuplicateBaitingMatch[] = [];
+  for (const row of existing) {
+    if (candidate.excludeId && row.id === candidate.excludeId) continue;
+    if (!row.dateActivityObserved || row.dateActivityObserved < cutoff) continue;
+
+    const locationLabel = [row.locationOfSewer, row.crossStreet].filter(Boolean).join(' & ') || row.locationOfSewer;
+    let distanceFeet: number | null = null;
+    if (candidateHasGps && isFiniteCoord(row.latitude, row.longitude)) {
+      distanceFeet = Math.round(
+        haversineFeet(candidate.latitude as number, candidate.longitude as number, row.latitude as number, row.longitude as number),
+      );
+    }
+
+    const rowComplaintIds = [row.complaintId, row.complaintIdEntered]
+      .map(value => value.trim().toUpperCase())
+      .filter(Boolean);
+
+    if (distanceFeet !== null && distanceFeet <= DUPLICATE_RADIUS_FEET) {
+      matches.push({
+        id: row.id,
+        requestNumber: row.requestNumber,
+        location: locationLabel,
+        dateObserved: row.dateActivityObserved,
+        requestedByName: row.requestedByName,
+        reason: 'distance',
+        distanceFeet,
+      });
+      continue;
+    }
+
+    if (candidateComplaint && rowComplaintIds.includes(candidateComplaint)) {
+      matches.push({
+        id: row.id,
+        requestNumber: row.requestNumber,
+        location: locationLabel,
+        dateObserved: row.dateActivityObserved,
+        requestedByName: row.requestedByName,
+        reason: 'complaint_id',
+        distanceFeet,
+      });
+      continue;
+    }
+
+    const rowLocKey = normalizeLocationKey(row.locationOfSewer, row.crossStreet);
+    if (candidateHasIntersection && rowLocKey && candidateLocKey === rowLocKey) {
+      matches.push({
+        id: row.id,
+        requestNumber: row.requestNumber,
+        location: locationLabel,
+        dateObserved: row.dateActivityObserved,
+        requestedByName: row.requestedByName,
+        reason: 'intersection',
+        distanceFeet,
+      });
+    }
+  }
+
+  return matches.sort((a, b) => {
+    if (a.distanceFeet !== null && b.distanceFeet !== null && a.distanceFeet !== b.distanceFeet) {
+      return a.distanceFeet - b.distanceFeet;
+    }
+    return b.dateObserved.localeCompare(a.dateObserved);
+  });
+}
+
+function cutoffForRange(today: string, range: BaitingRange): string | null {
+  if (range === 'all') return null;
+  const days = Number(range);
+  return Number.isFinite(days) && days > 0 ? addDays(today, -(days - 1)) : null;
+}
+
+export function compareBaitingRows(
+  a: BaitingRequestListRow,
+  b: BaitingRequestListRow,
+  sortBy: BaitingSortField,
+  sortDir: BaitingSortDir,
+): number {
+  const mult = sortDir === 'asc' ? 1 : -1;
+  let cmp = 0;
+  switch (sortBy) {
+    case 'location':
+      cmp = a.locationOfSewer.localeCompare(b.locationOfSewer);
+      break;
+    case 'activityLevel':
+      cmp = (ACTIVITY_LEVEL_RANK[a.activityLevel] ?? 0) - (ACTIVITY_LEVEL_RANK[b.activityLevel] ?? 0);
+      break;
+    case 'status':
+      cmp = a.status.localeCompare(b.status);
+      break;
+    case 'requestedBy':
+      cmp = a.requestedByName.localeCompare(b.requestedByName);
+      break;
+    case 'dateObserved':
+    default:
+      cmp = a.dateActivityObserved.localeCompare(b.dateActivityObserved);
+      break;
+  }
+  if (cmp !== 0) return cmp * mult;
+  return b.createdAt.localeCompare(a.createdAt);
+}
+
+/** Filters and sorts baiting request rows consistently for both table paging and filtered CSV export. */
+export function filterAndSortBaitingRows(
+  rows: readonly BaitingRequestListRow[],
+  filters: Omit<BaitingListFilters, 'page'>,
+  userId: string,
+  today: string,
+): BaitingRequestListRow[] {
+  const cutoff = cutoffForRange(today, filters.range);
+  const term = filters.q.trim().toLowerCase();
+
+  const filtered = rows.filter(row => {
+    if (filters.who === 'mine' && row.requestedById !== userId) return false;
+    if (filters.tech && row.requestedById !== filters.tech) return false;
+    if (filters.status === 'Needs resend') {
+      if (!row.needsResend) return false;
+    } else if (filters.status !== 'All' && row.status !== filters.status) {
+      return false;
+    }
+    if (filters.pestecStatus !== 'All' && row.pestecStatus !== filters.pestecStatus) return false;
+    if (filters.sign && !row.observedRodentActivity.includes(filters.sign)) return false;
+    if (filters.level && row.activityLevel !== filters.level) return false;
+    if (cutoff && (!row.dateActivityObserved || row.dateActivityObserved < cutoff)) return false;
+    if (term) {
+      const haystack = [
+        row.requestNumber,
+        row.locationOfSewer,
+        row.crossStreet,
+        row.zipCode,
+        row.complaintId,
+        row.complaintIdEntered,
+        row.requestedByName,
+      ]
+        .join(' ')
+        .toLowerCase();
+      if (!haystack.includes(term)) return false;
+    }
+    return true;
+  });
+
+  return filtered.sort((a, b) => compareBaitingRows(a, b, filters.sortBy, filters.sortDir));
+}
+
+/** Escapes a CSV cell and neutralizes spreadsheet formula injection prefixes. */
+export function escapeCsvCell(value: unknown): string {
+  const raw = value === null || value === undefined ? '' : String(value);
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  if (/[",\r\n]/.test(safe)) {
+    return `"${safe.replace(/"/g, '""')}"`;
+  }
+  return safe;
+}
+
+const CSV_HEADERS = [
+  'Request Number',
+  'Sewer Location',
+  'Cross Street',
+  'ZIP Code',
+  'Complaint ID',
+  'Observed Date',
+  'Pests Observed',
+  'Observed Rodent Activity',
+  'Catch Basin Observations',
+  'Activity Level',
+  'Tree Wells With Activity',
+  'Catch Basins With Activity',
+  'Requested By',
+  'Status',
+  'Pestec Status',
+  'Needs Resend',
+  'Sent To Pestec At',
+  'Latitude',
+  'Longitude',
+] as const;
+
+/** Exports filtered baiting requests to CSV. Never includes complainant PII. */
+export function baitingRequestsToCsv(rows: readonly BaitingRequestListRow[]): string {
+  const lines = [CSV_HEADERS.map(escapeCsvCell).join(',')];
+  for (const row of rows) {
+    const catchBasinFlags: string[] = [];
+    if (row.cockroachesInCatchBasin) catchBasinFlags.push('Cockroaches in catch basin');
+    if (row.mosquitoLarvaeInCatchBasin) catchBasinFlags.push('Mosquito larvae in catch basin');
+    const values = [
+      row.requestNumber,
+      row.locationOfSewer,
+      row.crossStreet,
+      row.zipCode,
+      row.complaintId || row.complaintIdEntered,
+      row.dateActivityObserved,
+      row.pestsObserved.join('; '),
+      row.observedRodentActivity.join('; '),
+      catchBasinFlags.join('; '),
+      row.activityLevel,
+      row.treeWellsWithActivity ?? '',
+      row.catchBasinsWithActivity ?? '',
+      row.requestedByName,
+      row.status,
+      row.pestecStatus,
+      row.needsResend ? 'Yes' : 'No',
+      row.sentToPestecAt,
+      row.latitude ?? '',
+      row.longitude ?? '',
+    ];
+    lines.push(values.map(escapeCsvCell).join(','));
+  }
+  return lines.join('\r\n');
+}
