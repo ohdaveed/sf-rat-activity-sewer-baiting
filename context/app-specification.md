@@ -31,7 +31,7 @@ Desktop left sidebar:
 - Log activity (1-tap pin drop, with or without a complaint)
 - Review (Supervisors: locations with activity waiting for a baiting request)
 - Locations (every property and street spot, by Location ID)
-- Sewer Baiting Queue (`/pestec`: requests with Pestec, and results)
+- Pestec results (`/pestec`: requests with Pestec, and results)
 - Import from PDF / scan
 - Complaints
 - Baiting requests
@@ -184,7 +184,7 @@ Plus a visible Pending Sync queue indicator/drawer when offline items are waitin
 - Form (phone-first): read-only header (Request Number, sewer location, map link, date observed, activity observed); visit fields (Visit type: Initial baiting, Pulse baiting, Inspection only, Other; Date baited (one date, stored as Date Responded: the day the sewer was baited, and DPH's response date); Pestec technician name; notes; photos); one card per burrow, catch basin or manhole (structure type, location, optional structure ID and GPS, baited or not, bait product, bait placed and consumed with unit, bait eaten band, signs of activity, obstruction and type, missing wire/PVC and whether replaced, mosquito check: standing water, mosquitoes seen, level, photos, notes). Up to 10 photos per visit. Draft kept on the phone until sent. Confirmation screen; expired-link screen. The header shows the 14-day due date until the first report. Opening the form from either email button records Email First Opened At (first time only, recorded by the page after it loads so mail-scanner previews do not count); the Confirm receipt button also records Acknowledged At and shows "Thanks, DPH knows you have [Request Number]". A submitted report also sets both if they are empty.
 - On submit: saves a Pestec Treatment Visit and its Pestec Treatment Locations (retry-safe via Submission Key), updates the request's Pestec Status and response dates, adds a "Pestec" note to the linked complaint, emails a summary to the Pestec replies address (requesting technician Cc'd), and, when larvae or adults are reported, emails a mosquito alert (location, level, map link, photos; never complaint details) to the Mosquito alerts list.
 - Internal app: each baiting request card shows its Request Number, Pestec Status, Pestec's visits newest first with one row per location, an Unreviewed/Reviewed badge with a Mark reviewed button, a Mosquitoes badge, Revoke link, a Close request button for supervisors, and four dates: Sent, Opened, Acknowledged, Baited. Requests not acknowledged within 2 business days, and requests with no report 14 days after sending, are flagged. A request Pestec hasn't finished (Awaiting Pestec, Responded, Could not treat) stays open until a supervisor closes it with a reason; Closed is final, and later Pestec reports don't reopen it.
-- Later phases: Sewer Baiting Queue (response times against the 14-day target, bait eaten, sewer problems, mosquito reports), supervisor review list, map layers, CSV import of Pestec data, editing a sent visit through the link, Pestec sign-in by emailed code.
+- Later phases: Pestec results (response times against the 14-day target, bait eaten, sewer problems, mosquito reports), supervisor review list, map layers, CSV import of Pestec data, editing a sent visit through the link, Pestec sign-in by emailed code.
 
 ====================================================================
 5. DATABASE SCHEMA

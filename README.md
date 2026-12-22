@@ -33,7 +33,7 @@ Both apps share one database. `apps/sf-rat-activity-survey` is older source code
 - **Locations** (`/locations`) and **Baiting requests** (`/baiting-requests`): lists with a page for each location and request.
 - **Import and export**: import complaints from a CSV file, export the filtered queue to CSV, or read several complaint PDFs at once.
 - **Offline**: activity and complaint notes saved with no signal wait on the phone and sync later.
-- **Sewer Baiting Queue** (`/pestec`): response times, bait eaten, sewer problems, mosquito reports and a review queue.
+- **Pestec results** (`/pestec`): response times, bait eaten, sewer problems, mosquito reports and a review queue.
 - **Settings**: Pestec email recipients, Pestec replies address, Mosquito alerts list, bait products and supervisors.
 - **Supervisor role**: only supervisors archive or restore complaints, send baiting requests and change Settings. Technicians change status and assignment only on complaints assigned to them.
 

@@ -316,7 +316,7 @@ function BatchDraft({ items, onItems, onBack }: { items: ReviewLocation[]; onIte
             // The queue lists only requests Pestec has, so an unsent one is found under Requests.
             ? result.deliveryReason === 'send_failed'
               ? <Button className="h-12 w-full text-base" onClick={() => void send()} disabled={sending}>{sending ? 'Sending…' : 'Try sending again'}</Button>
-              : <Button asChild className="h-12 w-full text-base">{result.sent ? <Link to="/pestec">Open Sewer Baiting Queue</Link> : <Link to="/baiting-requests">Open requests</Link>}</Button>
+              : <Button asChild className="h-12 w-full text-base">{result.sent ? <Link to="/pestec">Open Pestec results</Link> : <Link to="/baiting-requests">Open requests</Link>}</Button>
             : (
               <Button className="h-12 w-full text-base" onClick={() => void send()} disabled={sending}>
                 {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="mr-2 h-4 w-4" aria-hidden="true" />}

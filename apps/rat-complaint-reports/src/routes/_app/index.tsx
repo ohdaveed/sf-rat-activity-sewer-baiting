@@ -14,6 +14,12 @@ import {
 } from '@project/components/ui/alert-dialog';
 import { Button } from '@project/components/ui/button';
 import { Badge } from '@project/components/ui/badge';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@project/components/ui/dropdown-menu';
 import { Checkbox } from '@project/components/ui/checkbox';
 import { Input } from '@project/components/ui/input';
 import { Skeleton } from '@project/components/ui/skeleton';
@@ -31,6 +37,7 @@ import {
   Loader2,
   Mail,
   MapPin,
+  MoreHorizontal,
   Search,
   Upload,
   UserCheck,
@@ -517,13 +524,14 @@ function ReportsPage({
 
   return (
     <div className="space-y-4 sm:space-y-7">
+      {/* Phones show only the Test mode pill in the header. */}
       {demoMode && (
-        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent bg-accent/60 p-3 text-sm text-accent-foreground sm:p-4">
+        <div role="status" className="hidden flex-wrap items-center justify-between gap-3 rounded-xl border border-accent bg-accent/60 p-4 text-sm text-accent-foreground sm:flex">
           <p className="flex items-start gap-2.5 font-medium"><FlaskConical className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />Test mode: baiting request emails go to a test address, not to Pestec.</p>
           <Button asChild variant="outline" size="sm" className="h-11 bg-card sm:h-9"><Link to="/settings">Open Settings</Link></Button>
         </div>
       )}
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-4">
+      <div className="flex flex-col gap-3 max-sm:!mt-0 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-4">
         <div className="min-w-0">
           <h1 className="truncate text-2xl font-semibold tracking-tight sm:text-3xl">Complaint queue</h1>
           <p className="mt-2 hidden max-w-xl text-sm text-muted-foreground sm:block">Capture incoming HHP complaints, assign an investigation, and keep Pestec activity reports connected.</p>
@@ -533,12 +541,21 @@ function ReportsPage({
           {/* The phone nav has no room for these. */}
           <Button onClick={onNew} className="h-11 sm:hidden"><FilePlus2 className="mr-2 h-4 w-4" aria-hidden="true" />New complaint</Button>
           {isSupervisor && <Button asChild variant="outline" className="h-11 sm:hidden"><Link to="/review">Review</Link></Button>}
-          <Button asChild variant="outline" className="h-11 sm:hidden"><Link to="/locations">Locations</Link></Button>
-          <Button variant="outline" onClick={onImportCsv} className="h-11">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" className="h-11 sm:hidden"><MoreHorizontal className="mr-2 h-4 w-4" aria-hidden="true" />More</Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-48">
+              <DropdownMenuItem asChild className="min-h-11 px-3"><Link to="/locations"><MapPin aria-hidden="true" />Locations</Link></DropdownMenuItem>
+              <DropdownMenuItem className="min-h-11 px-3" onSelect={onImportCsv}><Upload aria-hidden="true" />Import CSV</DropdownMenuItem>
+              <DropdownMenuItem className="min-h-11 px-3" disabled={exportingCsv || loading || total === 0} onSelect={onExportCsv}><Download aria-hidden="true" />{exportingCsv ? 'Exporting…' : 'Export CSV'}</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Button variant="outline" onClick={onImportCsv} className="hidden h-11 sm:inline-flex">
             <Upload className="mr-2 h-4 w-4" aria-hidden="true" />
             Import CSV
           </Button>
-          <Button variant="outline" onClick={onExportCsv} disabled={exportingCsv || loading || total === 0} className="h-11">
+          <Button variant="outline" onClick={onExportCsv} disabled={exportingCsv || loading || total === 0} className="hidden h-11 sm:inline-flex">
             {exportingCsv ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
             ) : (

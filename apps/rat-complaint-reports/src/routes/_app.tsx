@@ -30,7 +30,7 @@ const DESKTOP_NAV_ITEMS: Array<{ to: NavTarget; section: Section; label: string;
   { to: '/locations', section: 'locations', label: 'Locations', icon: <MapPin className="h-4 w-4" aria-hidden="true" /> },
   { to: '/complaints/new', section: 'new', label: 'New complaint', icon: <FilePlus2 className="h-4 w-4" aria-hidden="true" /> },
   { to: '/baiting-requests', section: 'baiting', label: 'Requests', icon: <Send className="h-4 w-4" aria-hidden="true" /> },
-  { to: '/pestec', section: 'pestec', label: 'Sewer Baiting Queue', icon: <BarChart3 className="h-4 w-4" aria-hidden="true" /> },
+  { to: '/pestec', section: 'pestec', label: 'Pestec results', icon: <BarChart3 className="h-4 w-4" aria-hidden="true" /> },
   { to: '/settings', section: 'settings', label: 'Settings', icon: <Settings2 className="h-4 w-4" aria-hidden="true" /> },
 ];
 
@@ -39,7 +39,7 @@ const MOBILE_NAV_ITEMS: Array<{ to: NavTarget; section: Section; label: string; 
   { to: '/map', section: 'map', label: 'Map', icon: <MapIcon className="h-5 w-5" aria-hidden="true" /> },
   { to: '/log', section: 'log', label: 'Log', icon: <PlusCircle className="h-5 w-5" aria-hidden="true" /> },
   { to: '/baiting-requests', section: 'baiting', label: 'Requests', icon: <Send className="h-5 w-5" aria-hidden="true" /> },
-  { to: '/pestec', section: 'pestec', label: 'Queue', icon: <BarChart3 className="h-5 w-5" aria-hidden="true" /> },
+  { to: '/pestec', section: 'pestec', label: 'Pestec', icon: <BarChart3 className="h-5 w-5" aria-hidden="true" /> },
 ];
 
 /** Form pages have their own sticky save bar, so the phone bottom nav steps aside there. */
