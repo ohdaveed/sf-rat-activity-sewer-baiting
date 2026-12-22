@@ -214,7 +214,7 @@ export const addComplaintNote = signedInFn({ method: 'POST', description: 'Adds 
   });
 
 const inspectionInput = z.object({
-  complaintId: z.string(), submissionKey: z.string().uuid(), dateObserved: z.string().min(1), location: z.string().min(1),
+  complaintId: z.string(), submissionKey: z.string().uuid(), existingActivityAreaId: z.string().min(1).optional(), dateObserved: z.string().min(1), location: z.string().min(1),
   crossStreet: z.string().optional(), zipCode: z.string().optional(), latitude: z.number().finite().optional(), longitude: z.number().finite().optional(),
   noActivityObserved: z.boolean(), pestsObserved: z.array(z.enum(['Rats', 'Mice', 'Cockroaches', 'Other pest'])),
   signsObserved: z.array(z.enum(['Droppings', 'Rub Marks', 'Gnawing', 'Damaged Toters', 'Live Rodent', 'Burrows', 'Other'])),
@@ -230,25 +230,36 @@ export const createInspectionReport = signedInFn({ method: 'POST', description: 
     const complaint = await loadVisibleComplaint(context.user, await zite.complaints.findOne({ id: data.complaintId }));
     if (complaint.archived) throw new ZiteError('BAD_REQUEST', 'Restore this complaint before recording an inspection.');
     const photos = data.photosOrMaps ?? [];
-    const areaResult = await zite.activityAreas.bulkCreate({
-      records: [{
-        location: data.location.trim(), crossStreet: data.crossStreet?.trim() || null, complaint: [complaint.id],
-        locationType: complaint.locationType ?? null, latitude: data.latitude ?? null, longitude: data.longitude ?? null,
-        zipCode: data.zipCode?.trim() || complaint.zipCode || null,
-        details: [data.otherActivity, data.additionalInformation].filter(Boolean).join('\n\n') || null,
-        signsObserved: data.signsObserved, activityLevel: data.noActivityObserved ? null : data.activityLevel ?? null,
-        photos, addedBy: [context.user.id], submissionKey: data.submissionKey,
-      }],
-      matchOn: ['submissionKey'],
-    });
-    const area = areaResult.records[0];
-    if (!area) throw new ZiteError('CONFLICT', 'The inspection location could not be saved');
+    let areaId = '';
+    if (data.existingActivityAreaId) {
+      const existingArea = await zite.activityAreas.findOne({ id: data.existingActivityAreaId });
+      const linked = [existingArea?.complaint ?? []].flat();
+      if (existingArea && linked.includes(complaint.id)) {
+        areaId = existingArea.id;
+      }
+    }
+    if (!areaId) {
+      const areaResult = await zite.activityAreas.bulkCreate({
+        records: [{
+          location: data.location.trim(), crossStreet: data.crossStreet?.trim() || null, complaint: [complaint.id],
+          locationType: complaint.locationType ?? null, latitude: data.latitude ?? null, longitude: data.longitude ?? null,
+          zipCode: data.zipCode?.trim() || complaint.zipCode || null,
+          details: [data.otherActivity, data.additionalInformation].filter(Boolean).join('\n\n') || null,
+          signsObserved: data.signsObserved, activityLevel: data.noActivityObserved ? null : data.activityLevel ?? null,
+          photos, addedBy: [context.user.id], submissionKey: data.submissionKey,
+        }],
+        matchOn: ['submissionKey'],
+      });
+      const area = areaResult.records[0];
+      if (!area) throw new ZiteError('CONFLICT', 'The inspection location could not be saved');
+      areaId = area.id;
+    }
 
     try {
       const requestResult = await zite.sewerBaitingRequests.bulkCreate({
         records: [{
           locationOfSewer: data.location.trim(), dateActivityObserved: data.dateObserved, complaint: [complaint.id],
-          complaintIdEntered: complaint.complaintId ?? '', activityArea: [area.id], observedRodentActivity: data.signsObserved,
+          complaintIdEntered: complaint.complaintId ?? '', activityArea: [areaId], observedRodentActivity: data.signsObserved,
           pestsObserved: data.pestsObserved, otherActivity: data.otherActivity?.trim() || null,
           treeWellsWithActivity: data.treeWellsWithActivity ?? null, catchBasinsWithActivity: data.catchBasinsWithActivity ?? null,
           activityLevel: data.noActivityObserved ? null : data.activityLevel ?? null,
@@ -268,11 +279,11 @@ export const createInspectionReport = signedInFn({ method: 'POST', description: 
       const nextStatus = statusAfterInspection(complaint.status, data.noActivityObserved);
       if (nextStatus !== complaint.status) await zite.complaints.update({ id: complaint.id, record: { status: nextStatus } });
       const delivery = await sendInspectionToPestecRecord(request.id);
-      return { requestId: request.id, activityAreaId: area.id, sent: delivery.sent, deliveryReason: delivery.reason };
+      return { requestId: request.id, activityAreaId: areaId, sent: delivery.sent, deliveryReason: delivery.reason };
     } catch (error) {
       console.error('The technician activity was saved, but completing the Pestec handoff failed.', error);
       if (error instanceof ZiteError) throw error;
-      return { requestId: '', activityAreaId: area.id, sent: false, deliveryReason: 'send_failed' as const };
+      return { requestId: '', activityAreaId: areaId, sent: false, deliveryReason: 'send_failed' as const };
     }
   });
 
