@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   ArrowRight,
   ExternalLink,
+  History,
   LocateFixed,
   Map as MapIcon,
   MapPin,
@@ -124,6 +125,7 @@ export function ActivityMapView({
     bounds: null,
   });
   const [selected, setSelected] = useState<SelectedState | null>(null);
+  const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
 
   const apiKey = import.meta.env.VITE_GOOGLEMAPS_API_KEY;
 
@@ -352,7 +354,14 @@ export function ActivityMapView({
             Complaints, field activity areas, sewer baiting requests, and Pestec treatments with saved pins.
           </p>
         </div>
-        <RangePicker value={filters.range} onChange={range => onFiltersChange({ ...filters, range })} />
+        <div className="flex flex-col gap-2 sm:items-end">
+          {access.data?.isSupervisor && (
+            <Button asChild variant="outline" className="h-11 bg-card sm:h-10">
+              <Link to="/map/history"><History className="mr-2 h-4 w-4" aria-hidden="true" />Area history</Link>
+            </Button>
+          )}
+          <RangePicker value={filters.range} onChange={range => onFiltersChange({ ...filters, range })} />
+        </div>
       </header>
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
@@ -613,7 +622,7 @@ function RangePicker({ value, onChange }: { value: MapRange; onChange: (range: M
   );
 }
 
-function KpiCard({
+export function KpiCard({
   label,
   value,
   note,
@@ -676,7 +685,7 @@ function FilterSelect({
   );
 }
 
-function PinGlyph({ layer, fill, muted = false }: { layer: MapLayer; fill: string; muted?: boolean }) {
+export function PinGlyph({ layer, fill, muted = false }: { layer: MapLayer; fill: string; muted?: boolean }) {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" className="shrink-0" aria-hidden="true">
       <path
@@ -966,6 +975,11 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
       )}
 
       <div className="flex flex-wrap items-center gap-2 pt-1">
+        {access.data?.isSupervisor && (
+          <Button asChild variant="outline" className="h-11 w-full">
+            <Link to="/map/history" search={{ lat, lng }}><History className="mr-2 h-4 w-4" aria-hidden="true" />Area history here</Link>
+          </Button>
+        )}
         {record.kind === 'areas' && record.requestId && (
           <Button asChild variant="outline" className="h-11 w-full">
             <Link to="/baiting-requests/$id" params={{ id: record.requestId }}>Open {record.requestNumber || 'baiting request'}</Link>
@@ -1004,7 +1018,7 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
   );
 }
 
-function pestecTreatedBadgeClass(treated: string): string {
+export function pestecTreatedBadgeClass(treated: string): string {
   if (treated === 'Baited') return 'border-transparent bg-success-soft text-success shadow-none';
   return 'border-transparent bg-accent text-accent-foreground shadow-none';
 }

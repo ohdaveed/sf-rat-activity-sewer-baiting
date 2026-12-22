@@ -1,5 +1,6 @@
 import { activityState, isRodentActivity } from './activity-groups';
 import { zite } from 'zitejs/db';
+import { areaBox, type AreaPoint } from './area-history';
 import { sfDayOf } from './pestec-timing';
 import type {
   ActivityMapPayload,
@@ -16,6 +17,8 @@ import type {
 
 const APP_ID = '4zm1c9duzo';
 const LAYER_LIMIT = 2000;
+/** One area is small, so its whole history loads. The limit only guards against a runaway query. */
+const AREA_LIMIT = 10_000;
 
 const text = (value: unknown) =>
   value === null || value === undefined ? '' : value instanceof Date ? value.toISOString() : String(value);
@@ -48,7 +51,12 @@ const dayOf = (dateOnly: unknown, fallbackTimestamp: unknown): string => {
   return fallback ? sfDayOf(fallback) : '';
 };
 
-export async function loadActivityMapData(now = new Date()): Promise<ActivityMapPayload> {
+/** The whole city, newest records first, or everything around one point when `area` is given. */
+export async function loadActivityMapData(area?: { center: AreaPoint; feet: number }, now = new Date()): Promise<ActivityMapPayload> {
+  const box = area && areaBox(area.center, area.feet);
+  const params = box ? [box.south, box.north, box.west, box.east] : [];
+  const inBox = (latitude: string, longitude: string) => (box ? `${latitude} BETWEEN $1::numeric AND $2::numeric AND ${longitude} BETWEEN $3::numeric AND $4::numeric` : 'true');
+  const limit = box ? AREA_LIMIT : LAYER_LIMIT;
   const [complaintsRes, areasRes, requestsRes, pestecRes, staffRes] = await Promise.all([
     zite.sql({
       query: `
@@ -66,10 +74,11 @@ export async function loadActivityMapData(now = new Date()): Promise<ActivityMap
           to_char(c."dateReceived", 'YYYY-MM-DD') AS "dateReceived",
           c.created_at AS "createdAt"
         FROM "Complaints" c
-        WHERE NOT COALESCE(c."archived", false)
+        WHERE NOT COALESCE(c."archived", false) AND ${inBox('c.latitude', 'c.longitude')}
         ORDER BY c."dateReceived" DESC NULLS LAST, c.created_at DESC
-        LIMIT ${LAYER_LIMIT}
+        LIMIT ${limit}
       `,
+      params,
     }),
     zite.sql({
       query: `
@@ -98,11 +107,13 @@ export async function loadActivityMapData(now = new Date()): Promise<ActivityMap
         LEFT JOIN "Complaints" c ON c.id = ac."complaintsId"
         LEFT JOIN "ActivityAreasSewerBaitingRequests" ar ON ar."activityAreasId" = a.id
         LEFT JOIN "SewerBaitingRequests" r ON r.id = ar."sewerBaitingRequestsId"
+        WHERE ${inBox('a.latitude', 'a.longitude')}
         GROUP BY a.id
         HAVING NOT COALESCE(BOOL_OR(COALESCE(c."archived", false)), false)
         ORDER BY (COUNT(r.id) FILTER (WHERE r."sentToPestecAt" IS NOT NULL) > 0), a."dateObserved" DESC NULLS LAST, a.created_at DESC
-        LIMIT ${LAYER_LIMIT}
+        LIMIT ${limit}
       `,
+      params,
     }),
     zite.sql({
       query: `
@@ -127,10 +138,12 @@ export async function loadActivityMapData(now = new Date()): Promise<ActivityMap
         FROM "SewerBaitingRequests" r
         LEFT JOIN "ComplaintsSewerBaitingRequests" cl ON cl."sewerBaitingRequestsId" = r.id
         LEFT JOIN "Complaints" c ON c.id = cl."complaintsId" AND NOT COALESCE(c."archived", false)
+        WHERE ${inBox('r.latitude', 'r.longitude')}
         GROUP BY r.id
         ORDER BY r."dateActivityObserved" DESC NULLS LAST, r.created_at DESC
-        LIMIT ${LAYER_LIMIT}
+        LIMIT ${limit}
       `,
+      params,
     }),
     zite.sql({
       query: `
@@ -170,10 +183,12 @@ export async function loadActivityMapData(now = new Date()): Promise<ActivityMap
         LEFT JOIN "SewerBaitingRequests" r ON r.id = COALESCE(lr."sewerBaitingRequestsId", vr."sewerBaitingRequestsId")
         LEFT JOIN "ComplaintsSewerBaitingRequests" cl ON cl."sewerBaitingRequestsId" = r.id
         LEFT JOIN "Complaints" c ON c.id = cl."complaintsId" AND NOT COALESCE(c."archived", false)
+        WHERE ${inBox('COALESCE(loc.latitude, r.latitude)', 'COALESCE(loc.longitude, r.longitude)')}
         GROUP BY loc.id, v.id, r.id
         ORDER BY v."dateResponded" DESC NULLS LAST, loc.created_at DESC
-        LIMIT ${LAYER_LIMIT}
+        LIMIT ${limit}
       `,
+      params,
     }),
     zite.auth.findAllUsers({ appIds: [APP_ID], limit: 200, sort: [{ field: 'name', direction: 'asc' }] }),
   ]);
