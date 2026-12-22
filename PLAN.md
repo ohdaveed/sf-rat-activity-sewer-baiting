@@ -1,13 +1,18 @@
-# Fix issue #45: database query findings
+# Fix issue #50: dashboard review findings
 
-Branch `fix/issue-45-queries`, from `main` at `83c53d2`. No database changes. Merging, copying to Zite and publishing each need a separate yes.
+Branch `fix/issue-50-dashboard`, from `main` at `760c7b9`. No database changes. Merging, copying to Zite and publishing each need a separate yes.
 
-- [x] Shared helpers `readAllPages` and `uuidsOnly` in `lib/sql-pages.ts`, with tests
-- [x] ID filters compare as `uuid`, so Postgres can use the ID index
-- [x] Review list reads pages by last ID seen, so no existing pin is skipped or repeated
-- [x] Locations load in full, with no 5,000 cap
-- [x] Supervisors see a notice on the Locations list when two locations share an ID
-- [x] Checks: unit tests, end-to-end run on in-memory Postgres, index use, typecheck, browser
-- [x] Pull request with `Fixes #45`
+- [ ] Response time: lead with "Answered within 14 days". It counts every request whose 14 days are up, including unanswered ones. The median stays as a note that says it covers answered requests only.
+- [ ] Response chart: weeks with requests still waiting are marked as incomplete.
+- [ ] Request numbers open the request, and complaint numbers open the complaint, on every list.
+- [ ] Phones: "New complaint" on the Complaint queue for everyone, and "Review" for supervisors (Review is supervisor-only on desktop too).
+- [ ] Charts: each has a name for screen readers and a "Show as table" option anyone can open.
+- [ ] Complaint queue: no "0 complaints" while loading or after an error.
+- [ ] Sewer Baiting Queue: work lists come before the charts.
+- [ ] Period wording: each number says what period it covers.
+- [ ] Wire or PVC that Pestec replaced no longer counts as a sewer problem.
+- [ ] Period buttons fit a 375 px phone.
+- [ ] Checks: unit tests, dashboard queries on in-memory Postgres, typecheck, browser at 375, 768 and 1440 px
+- [ ] Pull request for issue #50
 
-Decisions: ID lists are passed as JSON and turned into an array (`= ANY(ARRAY(SELECT ...::uuid))`). `IN (SELECT ...)` still scanned the whole table in `EXPLAIN`; the array form uses the ID index. The app's own SQL route still needs a check in Zite preview before publishing.
+Left for later: folding the phone filters (finding 10) and the four small polish items, apart from "1 requests", which is on a line being changed anyway.
