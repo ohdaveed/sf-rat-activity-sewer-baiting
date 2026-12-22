@@ -1,5 +1,7 @@
 import { saveActivity } from './activity.server';
 import { activityState } from './activity-groups';
+import { supportByActivity } from './source-request';
+import { loadSupportLinks } from './support-links.server';
 import { z } from 'zod';
 import { signedInFn, ZiteError } from 'zitejs/start';
 import { zite, type ActivityAreasRecordType, type ComplaintsRecordType, type SewerBaitingRequestsRecordType } from 'zitejs/db';
@@ -93,17 +95,19 @@ export const getComplaintDetails = signedInFn({ method: 'GET', description: 'Loa
     ]);
     const complaint = await loadVisibleComplaint(context.user, found);
     const locationId = [complaint.locationRecord ?? []].flat()[0];
-    const [location, pestecVisits, access] = await Promise.all([
+    const [location, pestecVisits, access, links] = await Promise.all([
       locationId ? resolveLocation(locationId) : null,
       loadPestecResponses(requests.records.map(request => request.id)),
       complaintAccess(context.user, complaint),
+      loadSupportLinks(areas.records.map(area => area.id)),
     ]);
+    const support = supportByActivity(links);
     return {
       access,
       complaint: clientComplaint(complaint),
       location: location ? toLocationSummary(location) : null,
       notes: notes.records.map(toNoteView),
-      activityAreas: areas.records.map(area => ({ ...toActivityView(area), state: areaState(area, requests.records) })),
+      activityAreas: areas.records.map(area => ({ ...toActivityView(area), state: areaState(area, requests.records), coveredBy: support.get(area.id)?.coveredBy ?? null })),
       requests: requests.records.map(request => ({
         ...toRequestView(request),
         pestecVisits: pestecVisits.filter(visit => visit.requestId === request.id),
@@ -403,6 +407,8 @@ const activityAreaInput = z.object({
   details: z.string().trim().max(5000).optional(),
   photos: attachmentSchema,
   treatmentPoint: z.enum(TREATMENT_POINTS).optional(),
+  exactSpot: z.string().trim().max(200).optional(),
+  photoSkipped: z.boolean().optional(),
   locationRecordId: z.string().min(1).max(64).optional(),
   newLocation: newLocationSchema.optional(),
 }).refine(

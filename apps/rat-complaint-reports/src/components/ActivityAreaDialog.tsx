@@ -46,6 +46,7 @@ export function ActivityAreaDialog({
   const [signsObserved, setSignsObserved] = useState<ActivitySign[]>([]);
   const [signLevels, setSignLevels] = useState<SignLevelMap>({});
   const [showMissing, setShowMissing] = useState(false);
+  const [exactSpot, setExactSpot] = useState('');
   const [details, setDetails] = useState('');
   const [photos, setPhotos] = useState<AttachmentRef[]>([]);
   const [error, setError] = useState('');
@@ -75,6 +76,7 @@ export function ActivityAreaDialog({
         area.signsObserved.filter((s): s is ActivitySign => (ACTIVITY_SIGNS as readonly string[]).includes(s)),
       );
       setSignLevels(area.signLevels);
+      setExactSpot(area.exactSpot);
       setDetails(area.details || '');
       setPhotos(area.photos ?? []);
     } else {
@@ -191,6 +193,7 @@ export function ActivityAreaDialog({
           signsObserved,
           signLevels,
           activityLevel,
+          exactSpot: exactSpot.trim(),
           details: details.trim(),
           photos: photos.map(p => ({ url: p.url, filename: p.filename || 'photo.jpg' })),
         },
@@ -336,6 +339,10 @@ export function ActivityAreaDialog({
               showMissing={showMissing}
             />
           </div>
+
+          <Field label="Where exactly? (optional)" htmlFor="area-spot" hint="Pestec sees this. Example: NW corner, in front of the bus stop.">
+            <Input id="area-spot" className={fieldInputClass} value={exactSpot} maxLength={200} onChange={e => setExactSpot(e.target.value)} />
+          </Field>
 
           <Field label="Field details (optional)" htmlFor="area-details">
             <Textarea

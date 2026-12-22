@@ -1,3 +1,4 @@
+import type { SupportRef } from './source-request';
 import type { LocationSummary } from './locations';
 import type { ActivityState } from './activity-groups';
 import type { SignLevelMap } from './sign-levels';
@@ -60,9 +61,11 @@ export type ActivityView = {
   id: string; location: string; crossStreet: string; locationType: string; zipCode: string;
   latitude: number | null; longitude: number | null; details: string; signsObserved: string[];
   signLevels: SignLevelMap; activityLevel: string; photos: AttachmentRef[]; createdAt: string;
-  loggedAt: string; noActivityObserved: boolean; treatmentPoint: string;
+  loggedAt: string; noActivityObserved: boolean; treatmentPoint: string; exactSpot: string;
   /** Whether this activity has gone to Pestec; sent activity can't be edited. */
   state?: ActivityState;
+  /** The request that covers it, so it needs none of its own. */
+  coveredBy?: SupportRef | null;
 };
 export type RequestView = {
   id: string; locationOfSewer: string; dateActivityObserved: string; observedRodentActivity: string[];

@@ -2,6 +2,8 @@ import { activityState, isRodentActivity } from './activity-groups';
 import { zite } from 'zitejs/db';
 import { areaBox, type AreaPoint } from './area-history';
 import { sfDayOf } from './pestec-timing';
+import { supportByActivity } from './source-request';
+import { loadSupportLinks } from './support-links.server';
 import type {
   ActivityMapPayload,
   MapActivityAreaItem,
@@ -57,7 +59,7 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
   const params = box ? [box.south, box.north, box.west, box.east] : [];
   const inBox = (latitude: string, longitude: string) => (box ? `${latitude} BETWEEN $1::numeric AND $2::numeric AND ${longitude} BETWEEN $3::numeric AND $4::numeric` : 'true');
   const limit = box ? AREA_LIMIT : LAYER_LIMIT;
-  const [complaintsRes, areasRes, requestsRes, pestecRes, staffRes] = await Promise.all([
+  const [complaintsRes, areasRes, requestsRes, pestecRes, staffRes, links] = await Promise.all([
     zite.sql({
       query: `
         SELECT c.id::text AS id,
@@ -97,6 +99,7 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
           a."groupKey" AS "groupKey",
           a."pestsObserved" AS "pestsObserved",
           a."noActivityObserved" AS "noActivityObserved",
+          a."treatmentPoint" AS "treatmentPoint",
           MIN(c.id::text) AS "complaintRecordId",
           MIN(c."complaintId") AS "complaintId",
           COUNT(DISTINCT r.id) FILTER (WHERE r."sentToPestecAt" IS NOT NULL) AS "sentRequests",
@@ -202,7 +205,10 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
       params,
     }),
     zite.auth.findAllUsers({ appIds: [APP_ID], limit: 200, sort: [{ field: 'name', direction: 'asc' }] }),
+    loadSupportLinks(),
   ]);
+  const support = supportByActivity(links);
+  const supportingIds = new Map(links.map(link => [link.id, link.supportingIds]));
 
   const staff: MapStaffMember[] = staffRes.records
     .map(user => ({ id: user.id, name: user.name?.trim() || user.email }))
@@ -257,6 +263,9 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
         signs: stringList(raw.signsObserved),
         pests: stringList(raw.pestsObserved),
       }),
+      treatmentPoint: text(raw.treatmentPoint),
+      supports: support.get(text(raw.id))?.supports ?? [],
+      coveredBy: support.get(text(raw.id))?.coveredBy ?? null,
       dateDay: dayOf(raw.dateObserved, raw.createdAt),
     };
   });
@@ -286,6 +295,7 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
       baited: Boolean(raw.baited),
       sentToPestecAt,
       isTestSendOnly: Boolean(demoSentAt && !sentToPestecAt),
+      supportingIds: supportingIds.get(text(raw.id)) ?? [],
     };
   });
 

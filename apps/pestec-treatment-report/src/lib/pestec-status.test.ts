@@ -49,3 +49,10 @@ describe('pestecStatusFor', () => {
     assert.equal(status([], [A], null), 'Awaiting Pestec');
   });
 });
+
+describe('an area request, which names no points', () => {
+  it('is finished once one place is reported', () => {
+    assert.equal(status([visit([[A, 'Baited']])], []), 'Treated');
+    assert.equal(status([visit([[A, 'Not baited']])], []), 'Could not treat');
+  });
+});

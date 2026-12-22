@@ -1,4 +1,5 @@
 import type { ActivityState } from './activity-groups';
+import type { SupportRef } from './source-request';
 
 export const MAP_LAYERS = ['complaints', 'areas', 'requests', 'pestec'] as const;
 export type MapLayer = (typeof MAP_LAYERS)[number];
@@ -65,6 +66,12 @@ export type MapActivityAreaItem = {
   locationRecordId: string;
   locationId: string;
   noActivityObserved: boolean;
+  /** What Pestec should treat here. '' means nobody has said. */
+  treatmentPoint: string;
+  /** Requests this activity is evidence for. */
+  supports: SupportRef[];
+  /** The request that covers it, so it needs none of its own. */
+  coveredBy: SupportRef | null;
   dateDay: string;
 };
 
@@ -90,6 +97,8 @@ export type MapBaitingRequestItem = {
   baited: boolean;
   sentToPestecAt: string;
   isTestSendOnly: boolean;
+  /** Activity nearby that backs it. */
+  supportingIds: string[];
 };
 
 export type MapPestecLocationItem = {

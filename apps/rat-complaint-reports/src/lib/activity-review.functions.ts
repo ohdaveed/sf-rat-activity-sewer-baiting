@@ -5,6 +5,7 @@ import { loadReviewBoard, sendBatch } from './activity-review.server';
 import { MAX_BATCH_LOCATIONS } from './locations';
 import { submissionKeySchema } from './offline-sync.server';
 import { SIGN_LEVELS } from './sign-levels';
+import { MAX_SUPPORTING } from './source-request';
 
 export const listActivityToReview = signedInFn({ method: 'GET', description: 'Lists locations with rodent activity that has not been sent to Pestec (supervisors only)' })
   .handler(async ({ context }) => {
@@ -28,6 +29,7 @@ export const sendRequestBatch = signedInFn({ method: 'POST', description: 'Creat
       treeWellsWithActivity: count,
       catchBasinsWithActivity: count,
       photoUrls: z.array(z.string().url()).max(3, 'Choose up to 3 photos per location.'),
+      supportingIds: z.array(z.string().min(1)).max(MAX_SUPPORTING, `Choose up to ${MAX_SUPPORTING} supporting activities.`).optional(),
     })).min(1, 'Choose at least one location.').max(MAX_BATCH_LOCATIONS, `Send up to ${MAX_BATCH_LOCATIONS} locations at a time.`),
   }))
   .handler(async ({ data, context }) => {

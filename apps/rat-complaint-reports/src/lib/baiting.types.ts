@@ -1,6 +1,7 @@
 import type { ActivityRow } from './activity-row';
 import type { AttachmentRef, PestecVisitView } from './reports.types';
 import type { SignLevelMap } from './sign-levels';
+import type { SupportRef } from './source-request';
 
 export const BAITING_SIGNS = [
   'Droppings',
@@ -128,6 +129,15 @@ export type BaitingRequestDetail = {
   /** Only supervisors send to Pestec. */
   canSend: boolean;
   activity: Array<ActivityRow & { id: string; technicianName: string }>;
+  /** Set when the source was placed on the map: what it is, how far to look, and where exactly. */
+  sourceType: string;
+  areaFeet: number | null;
+  exactSpot: string;
+  supportSummary: string;
+  /** Activity nearby that backs this request. */
+  supporting: Array<ActivityRow & { id: string; technicianName: string; treat: string; waiting: boolean; coveredBy: SupportRef | null }>;
+  /** Supporting activity can be marked as covered while Pestec has this request or has treated it. */
+  canCover: boolean;
 };
 
 export type DuplicateBaitingMatch = {

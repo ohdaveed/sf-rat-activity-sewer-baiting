@@ -11,6 +11,8 @@ export type ActivityTableRow = ActivityRow & {
   technicianName: string;
   /** Shown to staff only. */
   staffNote?: string;
+  /** What Pestec would be missing here. Shown to staff only. */
+  gaps?: string;
   tag?: string;
   /** What Pestec should treat at this pin. */
   treat?: string;
@@ -56,11 +58,13 @@ export function ActivityTable({ label, rows, include, treat }: {
               <td className={`order-1 min-w-0 basis-full ${cell}`}>
                 {row.activity}
                 {row.staffNote && <span className="mt-1 block whitespace-pre-line text-xs text-muted-foreground">Staff note: {row.staffNote}</span>}
+                {row.gaps && <span className="mt-1 block w-fit rounded bg-warning px-1.5 text-xs font-medium text-warning-foreground">{row.gaps}</span>}
                 {row.technicianName && <span className="mt-1 block text-xs text-muted-foreground">Logged by {row.technicianName}</span>}
               </td>
               <td className={`ml-auto ${cell}`}>{row.severity ? <Badge className={activityLevelBadgeClass(row.severity)}>{row.severity}</Badge> : <span className="text-muted-foreground">Not recorded</span>}</td>
               <td className="order-1 flex basis-full items-center gap-2 md:table-cell md:px-3 md:py-1.5"><PhoneLabel>Treat</PhoneLabel>{treat?.(row) ?? <span className="inline-block py-1 font-medium md:font-normal">{treatText(row.treat)}</span>}</td>
               <td className={`order-2 min-w-0 basis-full ${cell}`}>
+                {row.exactSpot && <span className="block font-medium">{row.exactSpot}</span>}
                 {row.address}
                 {row.latitude !== null && row.longitude !== null && <a href={googleMapsUrl(row.latitude, row.longitude)} target="_blank" rel="noopener noreferrer" className="flex min-h-11 w-fit items-center whitespace-nowrap font-mono text-xs text-link underline underline-offset-2 md:mt-1 md:min-h-0">{gpsText(row)}</a>}
                 {row.tag && <span className="mt-1 block w-fit whitespace-nowrap rounded-full bg-muted px-2 py-0.5 text-xs">{row.tag}</span>}

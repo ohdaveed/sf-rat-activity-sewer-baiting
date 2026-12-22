@@ -37,6 +37,7 @@ import {
 import { Skeleton } from '@project/components/ui/skeleton';
 import { isDeletableRequest } from '../lib/baiting-logic';
 import { deleteBaitingRequest } from '../lib/baiting.functions';
+import { treatmentPointLabel } from '../lib/locations';
 import { signLabels } from '../lib/sign-levels';
 import { sendInspectionToPestec } from '../lib/reports.functions';
 import { formatDay } from '../lib/dates';
@@ -46,6 +47,7 @@ import type { RequestView } from '../lib/reports.types';
 import { ActivityTable } from './ActivityTable';
 import { BaitingRequestForm } from './BaitingRequestForm';
 import { PestecResponses } from './PestecResponses';
+import { RequestSupport } from './RequestSupport';
 
 function levelBadgeClass(level: string): string {
   switch (level) {
@@ -309,10 +311,14 @@ export function BaitingRequestDetailView({
             </section>
           )}
 
+          {detail.supporting.length > 0 && <RequestSupport detail={detail} />}
+
           <section className="space-y-4 rounded-lg border bg-card p-5 panel-shadow">
             <h2 className="text-lg font-semibold">Request details</h2>
 
             <dl className="grid gap-4 sm:grid-cols-2">
+              {detail.sourceType && <InfoField label="What to treat" value={detail.sourceType === 'Area' ? `Area within ${detail.areaFeet} feet` : treatmentPointLabel(detail.sourceType)} />}
+              {detail.exactSpot && <InfoField label="Where exactly" value={detail.exactSpot} />}
               <InfoField label="Location" value={detail.locationOfSewer || '-'} />
               <InfoField label="Cross street & ZIP" value={[detail.crossStreet, detail.zipCode].filter(Boolean).join(' · ') || '-'} />
               <InfoField label="Date observed" value={formatDay(detail.dateActivityObserved) || '-'} />

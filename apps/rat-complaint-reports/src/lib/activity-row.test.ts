@@ -4,7 +4,7 @@ import { activityRow, gpsText } from './activity-row';
 
 const base = {
   dateObserved: '2026-12-22T00:00:00.000Z', loggedAt: '2026-12-22T18:10:00.000Z', pests: ['Rats'], signs: ['Burrows', 'Droppings'], signLevels: { Burrows: 'High' as const },
-  activityLevel: 'High', latitude: 37.7612, longitude: -122.4201, location: '100 Valencia St', crossStreet: '16th St', zipCode: '94103',
+  activityLevel: 'High', latitude: 37.7612, longitude: -122.4201, location: '100 Valencia St', crossStreet: '16th St', zipCode: '94103', exactSpot: 'NW corner',
 };
 
 describe('activityRow', () => {

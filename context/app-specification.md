@@ -112,9 +112,10 @@ Plus a visible Pending Sync queue indicator/drawer when offline items are waitin
 - Complaint notes log: Add a dated note input + chronological log (newest first) stamped with date, author, and Note Type badge (visually distinguishing Field Notes from auto-logged System/Pestec notes).
 
 4.6 Activity Area (Rodent Activity Spot)
-- Logging is one step: drop a pin or choose "Use my location". Signs, levels, pests, photos and details are optional. Pins sent together share a group key and time, and go to a supervisor for review. Logging never emails Pestec. Each pin has a location and a treatment point (Burrow, Catch basin, Sewer manhole, None). Pins at one location on one day form one Inspection, a light visit record that can hold the number from the separate inspections database.
+- Logging is one step: drop a pin or choose "Use my location". Each pin needs a treatment point or "Not sure". A pin with something to treat also needs a sign or pest, where exactly it is, and a photo or "Couldn't take a photo". Other details are optional. Pins sent together share a group key and time, and go to a supervisor for review. Logging never emails Pestec. Each pin has a location and a treatment point (Burrow, Catch basin, Sewer manhole, None). Pins at one location on one day form one Inspection, a light visit record that can hold the number from the separate inspections database.
 - Locations: one Location ID per property (an apartment building is one) or street spot. The ID on a PDF is kept; otherwise the app makes one (L-1001 and up). Complaints link by Location ID, then staff confirm a suggestion by block/lot or address. Street spots link to nearby addresses, whose complaints show as related.
 - Supervisor review: locations with unsent activity are listed. The supervisor ticks up to 10 and sends them as one batch: one email, one request number and report link per location, activity grouped by inspection date. Each location needs at least one point to treat. Pestec never receives complaint details.
+- Source and area requests: from the map, a supervisor can request baiting for one logged or placed source (catch basin, manhole, tree well burrow) or an area of 100 to 500 feet around an intersection. Activity up to a quarter mile away can support it; a placed source or an area needs at least one. Supporting activity is saved in Request Support, never in the activity/request link, because that link means "sent to Pestec". Pestec receives only a count and the highest level. A supervisor can mark supporting activity as covered, which takes it off Review unless the request ends as Could not treat, or is closed with nothing baited.
 - "No activity found" can be recorded on a complaint. It never appears in review or on a request.
 - Fields:
   - Location mode: Complaint address / Street address / Intersection (required).
@@ -237,7 +238,9 @@ Table 2: Complaint Notes (7 fields)
 - Submission Key (Text)
 - Created At (Created time)
 
-Table 3: Activity Areas (24 fields)
+Table 3: Activity Areas (26 fields)
+- Exact Spot (Text) [where the crew should look; Pestec sees it]
+- Photo Skipped (Checkbox) [the technician couldn't take one]
 - Location (Text)
 - Cross Street (Text)
 - Complaint (Link to Complaints)
@@ -263,7 +266,10 @@ Table 3: Activity Areas (24 fields)
 - Submission Key (Text)
 - Created At (Created time)
 
-Table 4: Sewer Baiting Requests (26 fields)
+Table 4: Sewer Baiting Requests (29 fields)
+- Source Type (Single select: Catch basin, Sewer manhole, Burrow, Area) [set only when the source was placed on the map]
+- Area Feet (Number)
+- Exact Spot (Text)
 - Location of Sewer (Text)
 - Date Activity Observed (Date)
 - Complaint (Link to Complaints)
@@ -323,6 +329,11 @@ Table 9: Pestec Treatment Locations (one row per manhole or catch basin per visi
 
 Table 10: Pestec Options
 - Label (Text), List (Single select: Bait product), Active (Checkbox), Sort Order (Number)
+
+Table 11: Request Support (4 fields) [one row per activity backing a request]
+- Support Key (Text) [request id:activity id, so saving twice adds nothing]
+- Request (Link to Sewer Baiting Requests), Activity (Link to Activity Areas)
+- Covered (Checkbox)
 
 ====================================================================
 6. OUT OF SCOPE (NOT INCLUDED)

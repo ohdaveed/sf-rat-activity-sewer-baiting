@@ -1111,6 +1111,38 @@
               "inverseFieldId": "fozSgvqVGdj"
             }
           }
+        },
+        {
+          "id": "fapPxLN8Yzy",
+          "sdkName": "requestSupport",
+          "definition": {
+            "name": "Request Support",
+            "type": "linked_record",
+            "template": {
+              "tableId": "t7qbhzDuFwa",
+              "isInverse": true,
+              "allowMultiple": false,
+              "inverseFieldId": "fqmrvLmRyGC"
+            }
+          }
+        },
+        {
+          "id": "f51WEj8CB6A",
+          "sdkName": "exactSpot",
+          "definition": {
+            "name": "Exact Spot",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f6QVGbE7Vhm",
+          "sdkName": "photoSkipped",
+          "definition": {
+            "name": "Photo Skipped",
+            "type": "checkbox",
+            "template": {}
+          }
         }
       ]
     },
@@ -1719,6 +1751,74 @@
           "definition": {
             "name": "Close Reason",
             "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f4jWWcUvHkq",
+          "sdkName": "requestSupport",
+          "definition": {
+            "name": "Request Support",
+            "type": "linked_record",
+            "template": {
+              "tableId": "t7qbhzDuFwa",
+              "isInverse": true,
+              "allowMultiple": false,
+              "inverseFieldId": "fin8KBXqrMX"
+            }
+          }
+        },
+        {
+          "id": "f2P23GRDLyV",
+          "sdkName": "sourceType",
+          "definition": {
+            "name": "Source Type",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "r8p2",
+                  "label": "Catch basin",
+                  "color": "orange"
+                },
+                {
+                  "value": "grR7",
+                  "label": "Sewer manhole",
+                  "color": "purple"
+                },
+                {
+                  "value": "9AG3",
+                  "label": "Burrow",
+                  "color": "green"
+                },
+                {
+                  "value": "pyYb",
+                  "label": "Area",
+                  "color": "blue"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f3k29xgikaw",
+          "sdkName": "areaFeet",
+          "definition": {
+            "name": "Area Feet",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "f698AbPd8oE",
+          "sdkName": "exactSpot",
+          "definition": {
+            "name": "Exact Spot",
+            "type": "single_line_text",
             "template": {}
           }
         }
@@ -3094,6 +3194,60 @@
               "allowMultiple": false,
               "inverseFieldId": "f1wzyDcLe1B"
             }
+          }
+        }
+      ]
+    },
+    {
+      "id": "t7qbhzDuFwa",
+      "sdkName": "requestSupport",
+      "name": "Request Support",
+      "primaryFieldId": "fgJNnr21iyx",
+      "fields": [
+        {
+          "id": "fgJNnr21iyx",
+          "sdkName": "supportKey",
+          "definition": {
+            "name": "Support Key",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fin8KBXqrMX",
+          "sdkName": "request",
+          "definition": {
+            "name": "Request",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tcz4hTU7fxx",
+              "isInverse": false,
+              "allowMultiple": false,
+              "inverseFieldId": "f4jWWcUvHkq"
+            }
+          }
+        },
+        {
+          "id": "fqmrvLmRyGC",
+          "sdkName": "activity",
+          "definition": {
+            "name": "Activity",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tetqqdUw4zc",
+              "isInverse": false,
+              "allowMultiple": false,
+              "inverseFieldId": "fapPxLN8Yzy"
+            }
+          }
+        },
+        {
+          "id": "frER9Za98YW",
+          "sdkName": "covered",
+          "definition": {
+            "name": "Covered",
+            "type": "checkbox",
+            "template": {}
           }
         }
       ]

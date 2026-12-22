@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { emptyLocation, locationSchema, structureKey, structuresAddedSince, structuresToTreat } from './pestec-form';
+import { areaInstruction, emptyLocation, locationSchema, placedSource, structureKey, structuresAddedSince, structuresToTreat } from './pestec-form';
 
 const problems = (row: Parameters<typeof emptyLocation>[0]) => {
   const result = locationSchema.safeParse(emptyLocation({ location: '100 Main St', baitProduct: 'Contrac', ...row }));
@@ -31,5 +31,25 @@ describe('structuresToTreat', () => {
     const now = structuresToTreat([spot('Burrow'), spot('Burrow'), spot('Catch basin')]);
     assert.deepEqual(structuresAddedSince(before.map(structureKey), now).map(item => item.structureType), ['Burrow', 'Catch basin']);
     assert.deepEqual(structuresAddedSince(now.map(structureKey), now), []);
+  });
+});
+
+describe('a source placed on the map', () => {
+  const request = {
+    sourceType: 'Catch basin', areaFeet: null, locationOfSewer: '100 Main St', crossStreet: '16th St & Mission St', zipCode: '94103',
+    latitude: 37.765, longitude: -122.42, exactSpot: 'NW corner', dateActivityObserved: '2026-12-20',
+  };
+  it('gets one card, like a logged catch basin', () => {
+    const spot = placedSource(request)!;
+    assert.deepEqual(structuresToTreat([spot]), [{ structureType: 'Catch basin', location: '100 Main St, near 16th St & Mission St, 94103', latitude: 37.765, longitude: -122.42 }]);
+    assert.deepEqual([spot.activity, spot.sentBefore, spot.time, spot.severity, spot.exactSpot, spot.date], ['Activity nearby', false, '', '', 'NW corner', '2026-12-20']);
+  });
+  it('is not listed for an area, or for a request made from logged activity', () => {
+    assert.equal(placedSource({ ...request, sourceType: 'Area' }), null);
+    assert.equal(placedSource({ ...request, sourceType: null }), null);
+  });
+  it('tells crews to search an area', () => {
+    assert.equal(areaInstruction({ ...request, sourceType: 'Area', areaFeet: 150 }), 'Check catch basins and manholes within 150 feet of 16th St & Mission St. Add a card for each one you check.');
+    assert.equal(areaInstruction(request), '');
   });
 });

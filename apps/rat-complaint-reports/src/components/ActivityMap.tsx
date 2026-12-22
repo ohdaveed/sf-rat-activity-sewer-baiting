@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Loader } from '@googlemaps/js-api-loader';
 import { useMinWidth } from './complaint-section';
@@ -15,12 +15,14 @@ import {
   MapPin,
   RotateCcw,
   X,
+  Target,
 } from 'lucide-react';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { treatmentPointLabel } from '../lib/locations';
 import { formatDay } from '../lib/dates';
+import { RequestLink } from './RequestSupport';
 import { getMyAccess } from '../lib/reports.functions';
 import { complaintStatusClass, complaintStatusLabel, pestecStatusLabel, requestStatusClass } from '../lib/status';
 import { DEFAULT_MAP_FILTERS, awaitsRequest, filterMapData, isDefaultMapFilters } from '../lib/map-filters';
@@ -71,15 +73,16 @@ function readBounds(map: GoogleMapInstance): MapBounds | null {
   return { north: ne.lat(), south: sw.lat(), east: ne.lng(), west: sw.lng() };
 }
 
-function makeMarkerIcon(node: MapRenderNode, selected: boolean): google.maps.Symbol {
+/** `outlined` marks the activity that backs the chosen request. */
+function makeMarkerIcon(node: MapRenderNode, selected: boolean, outlined: boolean): google.maps.Symbol {
   if (node.type === 'cluster') {
     const scale = node.count >= 100 ? 20 : node.count >= 10 ? 17 : 15;
     return {
       path: google.maps.SymbolPath.CIRCLE,
       fillColor: MAP_COLORS.brand,
       fillOpacity: 0.94,
-      strokeColor: MAP_COLORS.stroke,
-      strokeWeight: 2.5,
+      strokeColor: outlined ? MAP_COLORS.selectedStroke : MAP_COLORS.stroke,
+      strokeWeight: outlined ? 3.5 : 2.5,
       scale,
     };
   }
@@ -88,8 +91,8 @@ function makeMarkerIcon(node: MapRenderNode, selected: boolean): google.maps.Sym
       path: google.maps.SymbolPath.CIRCLE,
       fillColor: MAP_COLORS.complaint,
       fillOpacity: 0.96,
-      strokeColor: selected ? MAP_COLORS.selectedStroke : MAP_COLORS.stroke,
-      strokeWeight: selected ? 3.5 : 2.5,
+      strokeColor: selected || outlined ? MAP_COLORS.selectedStroke : MAP_COLORS.stroke,
+      strokeWeight: selected || outlined ? 3.5 : 2.5,
       scale: 13,
     };
   }
@@ -100,8 +103,8 @@ function makeMarkerIcon(node: MapRenderNode, selected: boolean): google.maps.Sym
     path: silhouette.mapPath,
     fillColor: pinFillColor(node.item),
     fillOpacity: faded ? 0.4 : 0.96,
-    strokeColor: selected ? MAP_COLORS.selectedStroke : MAP_COLORS.stroke,
-    strokeWeight: selected ? 3 : 2,
+    strokeColor: selected || outlined ? MAP_COLORS.selectedStroke : MAP_COLORS.stroke,
+    strokeWeight: selected || outlined ? 3 : 2,
     scale: selected ? 1.2 : 1,
     anchor: new google.maps.Point(silhouette.anchor[0], silhouette.anchor[1]),
   };
@@ -131,6 +134,12 @@ export function ActivityMapView({
   // Phones put the map first and the number tiles under it. Matches Tailwind's `sm`.
   const wide = useMinWidth(640);
   const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
+
+  const navigate = useNavigate();
+  const requestAtCenter = () => {
+    const center = mapRef.current?.getCenter();
+    void navigate({ to: '/map/request', search: center ? { lat: center.lat(), lng: center.lng() } : {} });
+  };
 
   const apiKey = import.meta.env.VITE_GOOGLEMAPS_API_KEY;
 
@@ -215,8 +224,13 @@ export function ActivityMapView({
     const map = mapRef.current;
     if (!mapReady || !map) return;
 
+    const focused = selected?.stack.items.find(item => `${item.kind}:${item.id}` === selected.focusedId);
+    const supporting = new Set(focused?.kind === 'requests' ? focused.supportingIds : []);
+    const backsRequest = (item: MapRecord) => item.kind === 'areas' && supporting.has(item.id);
+
     markersRef.current.forEach(marker => marker.setMap(null));
     markersRef.current = nodes.map(node => {
+      const outlined = supporting.size > 0 && (node.type === 'single' ? backsRequest(node.item) : node.type === 'stack' ? node.stack.items.some(backsRequest) : node.items.some(backsRequest));
       const isSelected = Boolean(
         selected
         && ((node.type === 'single' && node.stack.key === selected.stack.key)
@@ -244,9 +258,9 @@ export function ActivityMapView({
         map,
         position: { lat: node.latitude, lng: node.longitude },
         title,
-        icon: makeMarkerIcon(node, isSelected),
+        icon: makeMarkerIcon(node, isSelected, outlined),
         label,
-        zIndex: isSelected ? 2000 : node.type === 'cluster' ? 1000 : node.type === 'stack' ? 900 : 100,
+        zIndex: isSelected ? 2000 : outlined ? 1500 : node.type === 'cluster' ? 1000 : node.type === 'stack' ? 900 : 100,
       });
 
       marker.addListener('click', () => {
@@ -376,9 +390,12 @@ export function ActivityMapView({
         </div>
         <div className="flex flex-col gap-2 sm:items-end">
           {access.data?.isSupervisor && (
-            <Button asChild variant="outline" className="h-11 bg-card sm:h-10">
-              <Link to="/map/history"><History className="mr-2 h-4 w-4" aria-hidden="true" />Area history</Link>
-            </Button>
+            <div className="flex flex-wrap gap-2 sm:justify-end">
+              <Button type="button" className="h-11 sm:h-10" onClick={requestAtCenter}><Target className="mr-2 h-4 w-4" aria-hidden="true" />Request sewer baiting here</Button>
+              <Button asChild variant="outline" className="h-11 bg-card sm:h-10">
+                <Link to="/map/history"><History className="mr-2 h-4 w-4" aria-hidden="true" />Area history</Link>
+              </Button>
+            </div>
           )}
           <RangePicker value={filters.range} onChange={range => onFiltersChange({ ...filters, range })} />
         </div>
@@ -717,6 +734,7 @@ function SelectionSheet({
   areas: ActivityMapPayload['areas'];
 }) {
   const { stack, focusedId } = selected;
+  const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
   const headingRef = useRef<HTMLHeadingElement>(null);
   const focused = focusedId
     ? stack.items.find(item => `${item.kind}:${item.id}` === focusedId) ?? null
@@ -821,6 +839,11 @@ function SelectionSheet({
 
       {!focused && (
         <div className="border-t bg-muted/40 px-4 py-2.5">
+          {access.data?.isSupervisor && (
+            <Button asChild variant="outline" className="mb-1 h-11 w-full bg-card">
+              <Link to="/map/request" search={{ lat: stack.latitude, lng: stack.longitude }}><Target className="mr-2 h-4 w-4" aria-hidden="true" />Request sewer baiting here</Link>
+            </Button>
+          )}
           <a
             href={googleMapsUrl(stack.latitude, stack.longitude)}
             target="_blank"
@@ -841,14 +864,16 @@ type MapArea = Extract<MapRecord, { kind: 'areas' }>;
 function areaStateLabel(area: MapArea): string {
   if (area.noActivityObserved) return 'No activity found';
   if (area.state === 'sent') return 'Sent to Pestec';
+  if (area.coveredBy) return `Covered by ${area.coveredBy.requestNumber || 'a request'}`;
   return area.state === 'in_request' ? 'On a request, not sent' : 'Needs a request';
 }
 
 function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: number; lng: number; areas: ActivityMapPayload['areas'] }) {
   const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
-  const needsRequest = record.kind === 'areas' && record.state === 'unsent' && !record.noActivityObserved;
+  const canBeSource = record.kind === 'areas' && !record.noActivityObserved;
+  const needsRequest = record.kind === 'areas' && record.state === 'unsent' && !record.coveredBy && !record.noActivityObserved;
   const alsoHere = needsRequest
-    ? areas.filter(area => area.id !== record.id && area.state === 'unsent' && !area.noActivityObserved && record.locationRecordId !== '' && area.locationRecordId === record.locationRecordId).length
+    ? areas.filter(area => area.id !== record.id && area.state === 'unsent' && !area.coveredBy && !area.noActivityObserved && record.locationRecordId !== '' && area.locationRecordId === record.locationRecordId).length
     : 0;
   const complaintLinkId = record.kind === 'complaints' ? record.id : record.complaintRecordId;
   const subLocation = [record.crossStreet ? `Cross: ${record.crossStreet}` : '', record.zipCode].filter(Boolean).join(' · ');
@@ -892,8 +917,23 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
           <Link to="/review" search={{ area: record.id }}>Check and send<ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" /></Link>
         </Button>
       )}
+      {canBeSource && access.data?.isSupervisor && (
+        <Button asChild variant="outline" className="h-11 w-full">
+          <Link to="/map/request" search={{ area: record.id, lat, lng }}><Target className="mr-2 h-4 w-4" aria-hidden="true" />Request sewer baiting here</Link>
+        </Button>
+      )}
       {needsRequest && alsoHere > 0 && (
         <p className="text-xs text-muted-foreground">{alsoHere} more {alsoHere === 1 ? 'pin' : 'pins'} without a request at this location.</p>
+      )}
+
+      {record.kind === 'areas' && record.state !== 'sent' && record.coveredBy && (
+        <p className="text-sm">Covered by <RequestLink request={record.coveredBy} /></p>
+      )}
+      {record.kind === 'areas' && record.supports.some(request => request.id !== record.coveredBy?.id) && (
+        <p className="text-sm">Supports {record.supports.filter(request => request.id !== record.coveredBy?.id).map((request, index) => <span key={request.id}>{index > 0 && ', '}<RequestLink request={request} /></span>)}</p>
+      )}
+      {record.kind === 'requests' && record.supportingIds.length > 0 && (
+        <p className="text-xs text-muted-foreground">Backed by {record.supportingIds.length} {record.supportingIds.length === 1 ? 'activity' : 'activities'} nearby. Those shown on the map are outlined.</p>
       )}
 
       {record.kind === 'areas' && record.locationRecordId && (

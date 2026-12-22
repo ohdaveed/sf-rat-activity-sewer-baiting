@@ -1,0 +1,112 @@
+import { ZiteError } from 'zitejs/start';
+import { zite, type LocationsRecordType, type SewerBaitingRequestsRecordType } from 'zitejs/db';
+import { mergeSpots, type ReviewSpot } from './activity-groups';
+import { requestsAt, reviewLocation, saveRequest, takenEarlier, type RequestPlan } from './activity-review.server';
+import { loadReviewSpots } from './activity-spots.server';
+import { needsTreatment } from './locations';
+import { createLocation, loadLocations, resolveLocation, toLocationSummary } from './locations.server';
+import { ensureRequestNumber, sendRequestsToPestec } from './reports.server';
+import { deleteRequestWithSupport } from './request-support.server';
+import { sourceProblem, streetSpotAt, supportProblem, type SourceType } from './source-request';
+
+// One request for a catch basin, manhole, tree well burrow or small area, backed by activity nearby.
+
+export type SourceRequestInput = {
+  submissionKey: string;
+  source:
+    | { activityId: string }
+    | { type: SourceType; latitude: number; longitude: number; address: string; crossStreet?: string; zipCode?: string; exactSpot?: string; areaFeet?: number };
+  supportingIds: string[];
+  /** The supervisor saw that Pestec still has an open request here and wants another. */
+  confirmOpen: boolean;
+  additionalInformation?: string;
+  photoUrls: string[];
+};
+
+type Source = { logged: ReviewSpot | null; placed: RequestPlan['placed']; place: RequestPlan['place'] };
+
+async function readSource(source: SourceRequestInput['source']): Promise<Source> {
+  if ('activityId' in source) {
+    const [logged] = await loadReviewSpots({ ids: [source.activityId] });
+    if (!logged || logged.state !== 'unsent' || !needsTreatment(logged.treatmentPoint) || logged.latitude === null || logged.longitude === null) {
+      throw new ZiteError('CONFLICT', 'This activity was sent, changed or removed since you opened it. Refresh the map and try again.');
+    }
+    if (!logged.locationRecordId) throw new ZiteError('CONFLICT', 'Choose a location for this activity in Review first.');
+    return { logged, placed: null, place: { latitude: logged.latitude, longitude: logged.longitude, address: logged.location, crossStreet: logged.crossStreet, zipCode: logged.zipCode } };
+  }
+  return {
+    logged: null,
+    placed: { type: source.type, exactSpot: source.exactSpot?.trim() ?? '', areaFeet: source.type === 'Area' ? source.areaFeet ?? null : null },
+    place: { latitude: source.latitude, longitude: source.longitude, address: source.address.trim(), crossStreet: source.crossStreet?.trim() ?? '', zipCode: source.zipCode?.trim() ?? '' },
+  };
+}
+
+/** The location a source belongs to, or null when a new street spot is needed. */
+async function locationOf({ logged, place }: Source): Promise<LocationsRecordType | null> {
+  const id = logged ? logged.locationRecordId : streetSpotAt(place, await loadLocations())?.id;
+  if (!id) return null;
+  const location = await resolveLocation(id);
+  if (!location) throw new ZiteError('NOT_FOUND', 'This location no longer exists. Refresh the map and try again.');
+  return location;
+}
+
+async function createRequest(input: SourceRequestInput, user: { id: string; email: string }): Promise<SewerBaitingRequestsRecordType> {
+  const source = await readSource(input.source);
+  const { logged, placed, place } = source;
+  const supportingIds = [...new Set(input.supportingIds)].filter(id => id !== logged?.id);
+  const supporting = supportingIds.length ? await loadReviewSpots({ ids: supportingIds }) : [];
+  const incomplete = sourceProblem({ source: logged ? { activityId: logged.id } : { ...place, type: placed?.type ?? '', exactSpot: placed?.exactSpot ?? '' }, supportingIds });
+  if (incomplete) throw new ZiteError('BAD_REQUEST', incomplete);
+  const unsupported = supportProblem(supportingIds, supporting, place);
+  if (unsupported) throw new ZiteError('CONFLICT', unsupported);
+
+  const existing = await locationOf(source);
+  if (existing) {
+    const { unsentRequest, openRequest } = reviewLocation(existing, [], await requestsAt([existing.id]));
+    if (unsentRequest) throw new ZiteError('BAD_REQUEST', 'A request for this location is saved but not sent. Send or delete that one first.');
+    if (openRequest && !input.confirmOpen) {
+      throw new ZiteError('CONFLICT', `Pestec already has ${openRequest.requestNumber || 'a request'} here. Tick the box to send another.`);
+    }
+  }
+  // Nothing is saved before this point, so a refused request leaves no empty location behind.
+  const location = existing ?? await createLocation({ key: `source:${input.submissionKey}`, kind: 'Street spot', ...place }, user);
+
+  const newSpots = logged ? [logged] : [];
+  const atSource = mergeSpots(newSpots);
+  const created = await saveRequest({
+    submissionKey: input.submissionKey,
+    item: {
+      foodAndGarbageSources: atSource.foodAndGarbageSources,
+      harborageSitesObserved: atSource.harborageSitesObserved,
+      treeWellsWithActivity: atSource.treeWellsWithActivity,
+      catchBasinsWithActivity: atSource.catchBasinsWithActivity,
+      additionalInformation: input.additionalInformation,
+      photoUrls: input.photoUrls,
+    },
+    location: toLocationSummary(location),
+    newSpots,
+    // Pestec gets one source here, without the location's older activity.
+    sentSpots: [],
+    complaintIds: [],
+    supporting,
+    placed,
+    place: { ...place, address: place.address || (location.address ?? '') },
+  }, null, user.id);
+  if (await takenEarlier(created)) {
+    await deleteRequestWithSupport(created.request.id);
+    throw new ZiteError('CONFLICT', 'Another supervisor just made a request for this activity. Go back and check it again.');
+  }
+  return created.request;
+}
+
+/**
+ * Saves one request and emails it to Pestec. Activity is read from the database here, never from the browser.
+ * Repeating a submissionKey sends nothing twice. Callers must check that the user is a supervisor.
+ */
+export async function sendSourceRequest(input: SourceRequestInput, user: { id: string; email: string }) {
+  const request = await zite.sewerBaitingRequests.findOne({ filters: { submissionKey: input.submissionKey } }) ?? await createRequest(input, user);
+  const requestNumber = await ensureRequestNumber(request);
+  const delivery = await sendRequestsToPestec([request.id], user.id);
+  // A retry after the connection dropped finds it already sent. That is a success.
+  return { id: request.id, requestNumber, sent: delivery.sent || delivery.reason === 'already_sent', deliveryReason: delivery.reason };
+}

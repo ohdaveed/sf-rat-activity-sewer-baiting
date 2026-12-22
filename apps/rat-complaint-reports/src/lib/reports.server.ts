@@ -2,16 +2,17 @@ import { isEmailTestMode, sendOutgoingEmail } from './outgoing-email.server';
 import { activityRow, gpsText } from './activity-row';
 import { parseSignLevels, signLabels } from './sign-levels';
 import { zite, type ComplaintsRecordType, type ActivityAreasRecordType, type SewerBaitingRequestsRecordType, type ComplaintNotesRecordType } from 'zitejs/db';
-import type { AttachmentRef, ComplaintSummary } from './reports.types';
+import type { ComplaintSummary } from './reports.types';
 import { buildPestecLinkUrl, signPestecLink } from './pestec-link.server';
 import { PESTEC_RESPONSE_TARGET_DAYS, sfDayOf } from './pestec-timing';
 import { isTestRecipient } from './pestec-recipients';
 import { sfToday } from './complaint-status.server';
 import { parseCatchBasinNotes } from './baiting-logic';
 import { formatDay } from './dates';
+import { cleanAttachments } from './attachments';
 import { groupByDate, needsTreatment, treatmentPointLabel } from './locations';
-
-export const cleanAttachments = (files: Array<{ url: string; filename: string; originalName: string; mimeType: string }> = []): AttachmentRef[] => files.map(file => ({ url: file.url, filename: file.filename || file.originalName || 'attachment', mimeType: file.mimeType }));
+import { loadSupport } from './request-support.server';
+import { areaInstruction, supportSummary } from './source-request';
 
 export function toComplaintSummary(record: ComplaintsRecordType): ComplaintSummary {
   return {
@@ -66,6 +67,7 @@ export function toActivityView(area: ActivityAreasRecordType) {
     longitude: area.longitude ?? null,
     details: area.details ?? '',
     treatmentPoint: area.treatmentPoint ?? '',
+    exactSpot: area.exactSpot ?? '',
     signsObserved: area.signsObserved ?? [],
     signLevels: parseSignLevels(area.signLevels),
     activityLevel: area.activityLevel ?? '',
@@ -97,6 +99,7 @@ export function toPestecSpot(area: ActivityAreasRecordType) {
     location: area.location ?? '',
     crossStreet: area.crossStreet ?? '',
     zipCode: area.zipCode ?? '',
+    exactSpot: area.exactSpot ?? '',
   });
 }
 
@@ -241,28 +244,32 @@ const treatmentSummary = (points: readonly string[]) => (['Burrow', 'Catch basin
 export async function loadRequestedPoints(request: SewerBaitingRequestsRecordType) {
   const areas = await loadRequestAreas(request);
   const earlier = await earlierActivityIds(request, areas);
-  return areas
+  // An area names no single place, so any one report finishes it.
+  const placed = needsTreatment(request.sourceType ?? '')
+    ? [{ structureType: request.sourceType ?? '', location: [request.locationOfSewer, request.crossStreet ? `near ${request.crossStreet}` : '', request.zipCode].filter(Boolean).join(', ') }]
+    : [];
+  return [...placed, ...areas
     .filter(area => !earlier.has(area.id) && needsTreatment(area.treatmentPoint ?? ''))
-    .slice(0, 25)
     .map(area => ({
       structureType: area.treatmentPoint ?? '',
       location: [area.location, area.crossStreet ? `near ${area.crossStreet}` : '', area.zipCode].filter(Boolean).join(', '),
-    }));
+    }))].slice(0, 25);
 }
 
 /** Everything one request adds to the email. */
 async function prepareRequest(request: SewerBaitingRequestsRecordType) {
   // A pin logged without signs still counts as activity. Records without a group predate that rule.
   const activity = (await loadRequestAreas(request)).filter(area => !area.noActivityObserved);
-  if (!(request.pestsObserved?.length || request.observedRodentActivity?.length || activity.some(area => area.groupKey))) return null;
-  const [complaintRecords, requestNumber, link, location, earlier] = await Promise.all([
+  if (!(request.pestsObserved?.length || request.observedRodentActivity?.length || request.sourceType || activity.some(area => area.groupKey))) return null;
+  const [complaintRecords, requestNumber, link, location, earlier, support] = await Promise.all([
     Promise.all([...new Set([request.complaint ?? []].flat())].map(id => zite.complaints.findOne({ id }))),
     ensureRequestNumber(request),
     pestecLinkFor(request),
     loadRequestLocation(request),
     earlierActivityIds(request, activity),
+    loadSupport(request.id),
   ]);
-  const treat = treatmentSummary(activity.filter(area => !earlier.has(area.id)).map(area => area.treatmentPoint ?? ''));
+  const treat = treatmentSummary([request.sourceType ?? '', ...activity.filter(area => !earlier.has(area.id)).map(area => area.treatmentPoint ?? '')]) || areaInstruction(request);
   const catchBasin = parseCatchBasinNotes(request.otherActivity);
   const lat = request.latitude ?? null;
   const lng = request.longitude ?? null;
@@ -275,6 +282,8 @@ async function prepareRequest(request: SewerBaitingRequestsRecordType) {
     ['Nearby addresses', location?.nearbyAddresses.join('; ') ?? ''],
     ['GPS', mapUrl ? `${lat}, ${lng}` : ''],
     ['Apply pesticide at', treat],
+    ['Where exactly', request.exactSpot ?? ''],
+    ['Supporting activity', supportSummary(support)],
     ['Date observed', request.dateActivityObserved ?? ''],
     ['Pests observed', (request.pestsObserved ?? []).join(', ') || 'Not specified'],
     ['Signs observed', signLabels(request.observedRodentActivity ?? [], parseSignLevels(request.signLevels)).join(', ') || 'None recorded'],
@@ -316,7 +325,7 @@ function activityTables(spots: Array<ReturnType<typeof toPestecSpot> & { treat: 
     return row('td', [
       ...[spot.time || '-', spot.activity, spot.severity || 'Not recorded', spot.treat === 'None' ? 'Nothing to treat' : treatmentPointLabel(spot.treat) || '-'].map(escapeHtml),
       gps ? `<a href="https://www.google.com/maps/search/?api=1&amp;query=${spot.latitude},${spot.longitude}">${gps}</a>` : '-',
-      escapeHtml(spot.address),
+      [spot.exactSpot, spot.address].filter(Boolean).map(escapeHtml).join('<br>'),
     ]);
   }).join('')}</table>`);
   return `<h3 style="margin:24px 0 0;font-size:17px;">Activity at this location (${spots.length})</h3>${days.join('')}`;
@@ -369,7 +378,10 @@ export async function sendRequestsToPestec(requestIds: readonly string[], sender
   const subject = batch
     ? `Baiting request ${batch.number}: ${items.length} location${items.length === 1 ? '' : 's'}`
     : `Baiting request ${first.requestNumber}: ${placeOf(first)}`;
-  const askToTreat = items.some(item => item.treat)
+  // A source placed on the map has no activity table, so there is no Treat column to point to.
+  const askToTreat = items.some(item => item.treat && !item.activity)
+    ? 'Rodent activity was found nearby. Please treat the place described below.'
+    : items.some(item => item.treat)
     ? 'Rodent activity was found at the places below. Please apply pesticide at each burrow, catch basin or manhole marked in the Treat column.'
     : 'Rodent and pest activity observed during a field investigation.';
   const heading = `<h1 style="margin:0 0 10px;font-size:22px;">${!batch && first.isUpdate ? 'Updated baiting request' : 'Baiting request'}</h1><p style="margin:0 0 12px;">${askToTreat}</p>`

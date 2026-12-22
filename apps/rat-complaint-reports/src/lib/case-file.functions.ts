@@ -120,6 +120,7 @@ const saveActivityAreaSchema = z.object({
   signsObserved: z.array(z.enum(ACTIVITY_SIGNS)),
   signLevels: signLevelsInput,
   activityLevel: z.enum(ACTIVITY_LEVELS).nullable(),
+  exactSpot: z.string().trim().max(200).optional(),
   details: z.string().max(10_000).optional(),
   photos: attachmentSchema.default([]),
 });
@@ -148,6 +149,8 @@ export const saveActivityArea = signedInFn({
       longitude: data.longitude,
       signsObserved: data.signsObserved,
       ...signLevelFields({ signs: data.signsObserved, signLevels: data.signLevels, activityLevel: data.activityLevel }),
+      // Pages opened before this field existed don't send it.
+      ...(data.exactSpot === undefined ? {} : { exactSpot: data.exactSpot || null }),
       details: data.details?.trim() || null,
       photos: data.photos,
     };
