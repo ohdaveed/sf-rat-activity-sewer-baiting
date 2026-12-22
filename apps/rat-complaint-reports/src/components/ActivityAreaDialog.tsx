@@ -9,15 +9,15 @@ import { toast } from 'sonner';
 import { lookupCrossStreet } from '../lib/location.functions';
 import { saveActivityArea } from '../lib/case-file.functions';
 import {
-  ACTIVITY_LEVELS,
   ACTIVITY_SIGNS,
   LOCATION_TYPES,
-  type ActivityLevel,
   type ActivitySign,
 } from '../lib/case-file-logic';
+import { highestSignLevel, signsMissingLevel, type SignLevelMap } from '../lib/sign-levels';
 import type { ActivityView, AttachmentRef, ComplaintSummary } from '../lib/reports.types';
 import { LocationPicker } from './LocationPicker';
-import { ChoiceChips, Field, MultiChips, fieldInputClass, fieldTextareaClass } from './field-controls';
+import { SignLevelList } from './SignLevelList';
+import { Field, fieldInputClass, fieldTextareaClass } from './field-controls';
 
 type LocationMode = 'complaint' | 'address' | 'intersection';
 
@@ -44,7 +44,8 @@ export function ActivityAreaDialog({
   const [latitude, setLatitude] = useState<number | undefined>(undefined);
   const [longitude, setLongitude] = useState<number | undefined>(undefined);
   const [signsObserved, setSignsObserved] = useState<ActivitySign[]>([]);
-  const [activityLevel, setActivityLevel] = useState<ActivityLevel | ''>('');
+  const [signLevels, setSignLevels] = useState<SignLevelMap>({});
+  const [showMissing, setShowMissing] = useState(false);
   const [details, setDetails] = useState('');
   const [photos, setPhotos] = useState<AttachmentRef[]>([]);
   const [error, setError] = useState('');
@@ -57,6 +58,7 @@ export function ActivityAreaDialog({
   useEffect(() => {
     if (!open) return;
     setError('');
+    setShowMissing(false);
     if (area) {
       const matchesComplaint = area.location.trim().toLowerCase() === complaint.address.trim().toLowerCase();
       setMode(matchesComplaint ? 'complaint' : /[&/@]|\bat\b/i.test(area.location) ? 'intersection' : 'address');
@@ -72,11 +74,7 @@ export function ActivityAreaDialog({
       setSignsObserved(
         area.signsObserved.filter((s): s is ActivitySign => (ACTIVITY_SIGNS as readonly string[]).includes(s)),
       );
-      setActivityLevel(
-        (ACTIVITY_LEVELS as readonly string[]).includes(area.activityLevel)
-          ? (area.activityLevel as ActivityLevel)
-          : '',
-      );
+      setSignLevels(area.signLevels);
       setDetails(area.details || '');
       setPhotos(area.photos ?? []);
     } else {
@@ -91,7 +89,7 @@ export function ActivityAreaDialog({
       setLatitude(complaint.latitude ?? undefined);
       setLongitude(complaint.longitude ?? undefined);
       setSignsObserved([]);
-      setActivityLevel('');
+      setSignLevels({});
       setDetails('');
       setPhotos([]);
     }
@@ -174,8 +172,11 @@ export function ActivityAreaDialog({
       setError('Select at least one observed rodent activity sign.');
       return;
     }
-    if (!activityLevel) {
-      setError('Choose an activity level (Low, Moderate, or High).');
+    const activityLevel = highestSignLevel(signsObserved, signLevels);
+    const missing = signsMissingLevel(signsObserved, signLevels);
+    if (missing.length || !activityLevel) {
+      setShowMissing(true);
+      setError(`Choose Low, Moderate or High for: ${missing.join(', ')}.`);
       return;
     }
 
@@ -192,6 +193,7 @@ export function ActivityAreaDialog({
           latitude,
           longitude,
           signsObserved,
+          signLevels,
           activityLevel,
           details: details.trim(),
           photos: photos.map(p => ({ url: p.url, filename: p.filename || 'photo.jpg' })),
@@ -326,22 +328,16 @@ export function ActivityAreaDialog({
 
           <div className="space-y-2">
             <span className="text-sm font-semibold">Signs observed (required)</span>
-            <MultiChips
-              name="Signs observed"
+            <p className="text-xs text-muted-foreground">Tap a sign to add it, then choose its level. Add as many as you saw.</p>
+            <SignLevelList
               options={ACTIVITY_SIGNS}
-              value={signsObserved}
-              onChange={next => setSignsObserved(next)}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <span className="text-sm font-semibold">Activity level (required)</span>
-            <ChoiceChips
-              name="Activity level"
-              columns={3}
-              options={ACTIVITY_LEVELS}
-              value={activityLevel || null}
-              onChange={next => setActivityLevel(next)}
+              signs={signsObserved}
+              levels={signLevels}
+              onChange={(signs, levels) => {
+                setSignsObserved(signs);
+                setSignLevels(levels);
+              }}
+              showMissing={showMissing}
             />
           </div>
 

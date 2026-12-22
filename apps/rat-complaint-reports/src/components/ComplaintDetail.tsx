@@ -18,6 +18,7 @@ import type { ComplaintSummary, RequestView, TeamMember } from '../lib/reports.t
 import { ArrowLeft, Archive, ArchiveRestore, ClipboardList, Clock, ExternalLink, FileText, Loader2, Lock, MapPin, MessageSquare, Navigation, Pencil, Plus, Printer, Send, UserRound } from 'lucide-react';
 import { toast } from 'sonner';
 import { activityLevelBadgeClass } from '../lib/map-pins';
+import { signLabels } from '../lib/sign-levels';
 import { complaintNeedsPin } from '../lib/case-file-logic';
 import { generateComplaintFormPdf } from '../lib/complaint-print-pdf';
 import { ComplaintMiniMap } from './ComplaintMiniMap';
@@ -363,7 +364,7 @@ export function ComplaintDetail({
                     {area.signsObserved.length > 0 && (
                       <p className="mt-2 text-xs text-foreground">
                         <span className="font-semibold text-muted-foreground">Signs: </span>
-                        {area.signsObserved.join(', ')}
+                        {signLabels(area.signsObserved, area.signLevels).join(', ')}
                       </p>
                     )}
                     {area.details && (
@@ -528,12 +529,12 @@ function RequestCard({ request, fallbackAddress, complaintId, onSend }: { reques
         <div className="min-w-0">
           {request.requestNumber && <p className="font-mono text-xs font-semibold tracking-wide text-primary">{request.requestNumber}</p>}
           <p className="break-words font-semibold">{request.locationOfSewer || fallbackAddress}</p>
-          <p className="mt-1 text-sm text-muted-foreground">Observed {formatDay(request.dateActivityObserved)} · {[...request.pestsObserved, ...request.observedRodentActivity].join(', ') || 'No activity recorded'}</p>
+          <p className="mt-1 text-sm text-muted-foreground">Observed {formatDay(request.dateActivityObserved)} · {[...request.pestsObserved, ...signLabels(request.observedRodentActivity, request.signLevels)].join(', ') || 'No activity recorded'}</p>
         </div>
         <Badge className={requestStatusClass(request.status, activity)}>{badge}</Badge>
       </div>
       <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
-        <Detail label="Activity level" value={request.activityLevel} />
+        <Detail label="Overall activity level" value={request.activityLevel} />
         <Detail label="Tree wells / catch basins" value={`${request.treeWellsWithActivity ?? '-'} / ${request.catchBasinsWithActivity ?? '-'}`} />
         <Detail label="Food or garbage sources" value={request.foodAndGarbageSources} className="col-span-2 sm:col-span-1" />
         <Detail label="Harborage" value={request.harborageSitesObserved} className="col-span-2 sm:col-span-1" />

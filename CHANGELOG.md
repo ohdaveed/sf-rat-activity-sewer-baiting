@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22
+- Rat Complaint Reports: on inspections, activity areas and sewer baiting requests, tapping a sign adds it to a list and asks for its level (Low, Moderate or High). The overall activity level is now the highest one in the list. Levels show on the complaint page, request details, printed case file and Pestec email.
+- Pestec Treatment Report: the request header shows each sign with its level.
+
 ## 2026-12-21
 - Rat Complaint Reports
   - Supervisor role: supervisors (listed in Settings, @sfdph.org only, the last one can't be removed) archive and restore complaints, see archived complaints and change Settings. Technicians change status, inspector and dates only on complaints assigned to them (#26).

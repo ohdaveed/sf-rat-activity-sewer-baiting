@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { signedInFn, ZiteError } from 'zitejs/start';
 import { zite, type ComplaintsRecordType } from 'zitejs/db';
 import { ensureRequestNumber, sendInspectionToPestecRecord, toActivityView, toComplaintSummary, toNoteView, toRequestView } from './reports.server';
+import { signLevelFields, signLevelsInput } from './sign-levels.server';
 import { loadPestecResponses } from './pestec-staff.server';
 import { loadQueuePestecSummaries } from './queue-pestec.server';
 import { isAllowedPestecRecipient, RECIPIENT_RULE } from './pestec-recipients';
@@ -364,7 +365,7 @@ const activityAreaInput = z.object({
   latitude: z.number().finite().optional(),
   longitude: z.number().finite().optional(),
   dateObserved: dayString.optional(),
-  signsObserved: z.array(areaSignsEnum),
+  signsObserved: z.array(areaSignsEnum), signLevels: signLevelsInput,
   activityLevel: z.enum(['Low', 'Moderate', 'High']).nullable().optional(),
   details: z.string().trim().max(5000).optional(),
   photos: attachmentSchema,
@@ -389,6 +390,7 @@ export const addActivityArea = signedInFn({ method: 'POST', description: 'Record
         return existing ? toActivityView(existing) : null;
       },
       createNew: async () => {
+        const levelFields = signLevelFields({ signs: data.signsObserved, signLevels: data.signLevels, activityLevel: data.activityLevel });
         const record = {
           location: data.location.trim(),
           crossStreet: data.crossStreet?.trim() || null,
@@ -400,7 +402,7 @@ export const addActivityArea = signedInFn({ method: 'POST', description: 'Record
           dateObserved: data.dateObserved ?? sfToday(),
           details: data.details?.trim() || null,
           signsObserved: data.signsObserved,
-          activityLevel: data.activityLevel ?? null,
+          ...levelFields,
           photos: data.photos ?? [],
           addedBy: [context.user.id],
           ...(submissionKey ? { submissionKey } : {}),
@@ -422,7 +424,7 @@ const inspectionInput = z.object({
   complaintId: z.string(), submissionKey: submissionKeySchema.optional(), existingActivityAreaId: z.string().min(1).optional(), dateObserved: z.string().min(1), location: z.string().min(1),
   crossStreet: z.string().optional(), zipCode: z.string().optional(), latitude: z.number().finite().optional(), longitude: z.number().finite().optional(),
   noActivityObserved: z.boolean(), pestsObserved: z.array(z.enum(['Rats', 'Mice', 'Cockroaches', 'Other pest'])),
-  signsObserved: z.array(areaSignsEnum),
+  signsObserved: z.array(areaSignsEnum), signLevels: signLevelsInput,
   otherActivity: z.string().optional(), activityLevel: z.enum(['Low', 'Moderate', 'High']).nullable().optional(),
   treeWellsWithActivity: z.number().int().min(0).nullable().optional(), catchBasinsWithActivity: z.number().int().min(0).nullable().optional(),
   foodAndGarbageSources: z.string().optional(), harborageSitesObserved: z.string().optional(), additionalInformation: z.string().optional(),
@@ -447,6 +449,9 @@ export const createInspectionReport = signedInFn({ method: 'POST', description: 
       }
     }
 
+    const levelFields = data.noActivityObserved
+      ? { activityLevel: null, signLevels: null }
+      : signLevelFields({ signs: data.signsObserved, signLevels: data.signLevels, activityLevel: data.activityLevel });
     const photos = data.photosOrMaps ?? [];
     let areaId = '';
     if (data.existingActivityAreaId) {
@@ -467,7 +472,7 @@ export const createInspectionReport = signedInFn({ method: 'POST', description: 
           locationType: complaint.locationType ?? null, latitude: data.latitude ?? null, longitude: data.longitude ?? null,
           zipCode: data.zipCode?.trim() || complaint.zipCode || null,
           details: [data.otherActivity, data.additionalInformation].filter(Boolean).join('\n\n') || null,
-          signsObserved: data.signsObserved, activityLevel: data.noActivityObserved ? null : data.activityLevel ?? null,
+          signsObserved: data.signsObserved, ...levelFields,
           photos, addedBy: [context.user.id], submissionKey,
         }],
         matchOn: ['submissionKey'],
@@ -484,7 +489,7 @@ export const createInspectionReport = signedInFn({ method: 'POST', description: 
           complaintIdEntered: complaint.complaintId ?? '', activityArea: [areaId], observedRodentActivity: data.signsObserved,
           pestsObserved: data.pestsObserved, otherActivity: data.otherActivity?.trim() || null,
           treeWellsWithActivity: data.treeWellsWithActivity ?? null, catchBasinsWithActivity: data.catchBasinsWithActivity ?? null,
-          activityLevel: data.noActivityObserved ? null : data.activityLevel ?? null,
+          ...levelFields,
           foodAndGarbageSources: data.foodAndGarbageSources?.trim() || null,
           harborageSitesObserved: data.harborageSitesObserved?.trim() || null,
           additionalInformation: data.additionalInformation?.trim() || null, photosOrMaps: photos,

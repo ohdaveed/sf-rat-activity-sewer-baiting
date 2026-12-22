@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { signedInFn, ZiteError } from 'zitejs/start';
 import { zite } from 'zitejs/db';
 import { complaintAccess, loadVisibleComplaint } from './access.server';
+import { signLevelFields, signLevelsInput } from './sign-levels.server';
 import { toActivityView, toComplaintSummary } from './reports.server';
 import {
   ACTIVITY_LEVELS,
@@ -115,6 +116,7 @@ const saveActivityAreaSchema = z.object({
   latitude: z.number().finite(),
   longitude: z.number().finite(),
   signsObserved: z.array(z.enum(ACTIVITY_SIGNS)).min(1, 'Select at least one observed sign.'),
+  signLevels: signLevelsInput,
   activityLevel: z.enum(ACTIVITY_LEVELS),
   details: z.string().max(10_000).optional(),
   photos: attachmentSchema.default([]),
@@ -139,7 +141,7 @@ export const saveActivityArea = signedInFn({
       latitude: data.latitude,
       longitude: data.longitude,
       signsObserved: data.signsObserved,
-      activityLevel: data.activityLevel,
+      ...signLevelFields({ signs: data.signsObserved, signLevels: data.signLevels, activityLevel: data.activityLevel }),
       details: data.details?.trim() || null,
       photos: data.photos,
     };

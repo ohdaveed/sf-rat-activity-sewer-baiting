@@ -1,4 +1,5 @@
 import type { ActivityView, AttachmentRef, ComplaintSummary, NoteView, RequestView } from './reports.types';
+import { pickSignLevels, signLabels, type SignLevelMap } from './sign-levels';
 
 export const LOCATION_TYPES = [
   'Residential',
@@ -71,6 +72,7 @@ export type BaitingPrefillFromArea = {
   latitude?: number;
   longitude?: number;
   signsObserved: ActivitySign[];
+  signLevels: SignLevelMap;
   activityLevel: ActivityLevel | '';
   additionalInformation: string;
   availablePhotos: AttachmentRef[];
@@ -104,6 +106,7 @@ export function buildBaitingPrefillFromArea(
     latitude: area.latitude ?? complaint.latitude ?? undefined,
     longitude: area.longitude ?? complaint.longitude ?? undefined,
     signsObserved: signs,
+    signLevels: pickSignLevels(signs, area.signLevels),
     activityLevel: level,
     additionalInformation: area.details.trim(),
     availablePhotos,
@@ -179,7 +182,7 @@ export function buildPrintableCaseFileSections(payload: PrintableComplaintPayloa
       meta: [
         area.locationType || '',
         area.activityLevel ? `Level: ${area.activityLevel}` : '',
-        area.signsObserved.length ? `Signs: ${area.signsObserved.join(', ')}` : '',
+        area.signsObserved.length ? `Signs: ${signLabels(area.signsObserved, area.signLevels).join(', ')}` : '',
         area.latitude !== null && area.longitude !== null ? `GPS: ${area.latitude.toFixed(5)}, ${area.longitude.toFixed(5)}` : '',
         area.photos.length ? `${area.photos.length} photo(s)` : '',
       ].filter(Boolean).join(' | '),
@@ -192,6 +195,7 @@ export function buildPrintableCaseFileSections(payload: PrintableComplaintPayloa
         req.pestecStatus ? `Pestec: ${req.pestecStatus}` : '',
         req.dateActivityObserved ? `Observed: ${req.dateActivityObserved}` : '',
         req.activityLevel ? `Level: ${req.activityLevel}` : '',
+        req.observedRodentActivity.length ? `Signs: ${signLabels(req.observedRodentActivity, req.signLevels).join(', ')}` : '',
       ].filter(Boolean).join(' | '),
     })),
     notes: notes.map(item => ({

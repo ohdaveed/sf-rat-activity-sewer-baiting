@@ -11,6 +11,7 @@ import {
   saveMyWorkPhoneRecord,
   updateBaitingRequestRecord,
 } from './baiting.server';
+import { signLevelsInput } from './sign-levels.server';
 import {
   BAITING_LEVELS,
   BAITING_PESTEC_STATUS_FILTERS,
@@ -46,6 +47,7 @@ const baitingPayloadSchema = z.object({
   dateActivityObserved: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose the date activity was observed.'),
   complaintIdEntered: z.string().max(60).optional(),
   observedRodentActivity: z.array(z.enum(BAITING_SIGNS)).min(1, 'Select at least one observed sign.'),
+  signLevels: signLevelsInput,
   pestsObserved: z.array(z.enum(BAITING_PESTS)).default([]),
   otherActivityNote: z.string().max(1000).optional(),
   cockroachesInCatchBasin: z.boolean().default(false),

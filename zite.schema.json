@@ -553,6 +553,24 @@
             "type": "url",
             "template": {}
           }
+        },
+        {
+          "id": "fatisqAU3tp",
+          "sdkName": "signLevels",
+          "definition": {
+            "name": "Sign Levels",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fhSahpjaNgt",
+          "sdkName": "signLevels",
+          "definition": {
+            "name": "Sign Levels",
+            "type": "long_text",
+            "template": {}
+          }
         }
       ]
     },

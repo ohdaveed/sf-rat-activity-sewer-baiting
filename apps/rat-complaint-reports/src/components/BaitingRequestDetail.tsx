@@ -30,6 +30,7 @@ import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { deleteBaitingRequest } from '../lib/baiting.functions';
+import { signLabels } from '../lib/sign-levels';
 import { sendInspectionToPestec } from '../lib/reports.functions';
 import { formatDay } from '../lib/dates';
 import { requestStatusClass } from '../lib/status';
@@ -60,6 +61,7 @@ function toPestecRequestView(detail: BaitingRequestDetail): RequestView {
     locationOfSewer: detail.locationOfSewer,
     dateActivityObserved: detail.dateActivityObserved,
     observedRodentActivity: detail.observedRodentActivity,
+    signLevels: detail.signLevels,
     pestsObserved: detail.pestsObserved,
     otherActivity: detail.otherActivity,
     treeWellsWithActivity: detail.treeWellsWithActivity,
@@ -313,7 +315,7 @@ export function BaitingRequestDetailView({
                 <p className="text-xs font-medium text-muted-foreground">Observed rodent activity</p>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {detail.observedRodentActivity.length ? (
-                    detail.observedRodentActivity.map(sign => (
+                    signLabels(detail.observedRodentActivity, detail.signLevels).map(sign => (
                       <span key={sign} className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground">
                         {sign}
                       </span>

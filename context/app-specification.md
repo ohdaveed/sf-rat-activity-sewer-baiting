@@ -114,11 +114,11 @@ Plus a visible Pending Sync queue indicator/drawer when offline items are waitin
   - Location mode: Complaint address / Street address / Intersection (required).
   - Location type (required).
   - GPS coordinates (required; "Use my location" button fills GPS; draggable Google Maps pin updates GPS; each area has an "Open in Google Maps" link).
-  - Signs observed (required, multi-select): Burrows, Droppings, Gnawing, Rub Marks, Damaged Toters, Live Rodent, Other.
-  - Activity level (required): Low, Moderate, High.
+  - Signs observed (required, at least one): Burrows, Droppings, Gnawing, Rub Marks, Damaged Toters, Live Rodent, Other. Tapping a sign adds it to a list and asks for its level (Low, Moderate or High). Every sign in the list needs a level before saving.
+  - Activity level: set automatically to the highest level in the list.
   - Details (optional text).
   - Photos (up to 10 photos, 10 MB each). Display reminder: "Avoid photos showing complainant names, unit numbers, or private info."
-- "Request sewer baiting here" button: Opens Sewer Baiting Request prefilled with the area's location, GPS, signs observed, activity level, complaint ID, and Activity Area link; lets the technician select up to 3 of the area's photos (first 3 preselected, swappable via thumbnails). Everything copied can be edited before submitting.
+- "Request sewer baiting here" button: Opens Sewer Baiting Request prefilled with the area's location, GPS, signs observed with their levels, complaint ID, and Activity Area link; lets the technician select up to 3 of the area's photos (first 3 preselected, swappable via thumbnails). Everything copied can be edited before submitting.
 - Activity areas themselves are never emailed to Pestec; only what is copied into a Sewer Baiting Request is sent.
 - Works offline (including adding/editing areas and launching a baiting request directly from an offline-created area).
 
@@ -127,7 +127,7 @@ Plus a visible Pending Sync queue indicator/drawer when offline items are waitin
   1. Location of Sewer (required; address/intersection input + "Use my current location" + draggable map pin).
   2. Date Rodent Activity Was Observed (required, date).
   3. Complaint ID (if applicable) (optional; auto-links to matching complaint if it exists, or saves as typed text for future auto-linking).
-  4. Observed Rodent Activity (required, at least one checkbox): Droppings, Rub Marks, Gnawing, Damaged Toters, Live Rodent, Burrows, Other (checking Other reveals a short text input). Plus optional whole-number counts for Tree wells with activity and Catch basins with activity, and required Activity level (Low / Moderate / High; set manually, not calculated from counts).
+  4. Observed Rodent Activity (required, at least one; tapping a sign adds it to a list and asks for its level, Low / Moderate / High): Droppings, Rub Marks, Gnawing, Damaged Toters, Live Rodent, Burrows, Other (checking Other reveals a short text input). Plus optional whole-number counts for Tree wells with activity and Catch basins with activity. The overall Activity level is set automatically to the highest level in the list, not calculated from counts. Pestec sees each sign with its level, e.g. "Droppings (High), Burrows (Low)".
   5. Food and Garbage Sources (optional; helper text: "Include location, and business or restaurant name if any.").
   6. Harborage Sites Observed (optional; helper text: "e.g. clutter, overgrown vegetation, planter boxes, tree wells with burrows.").
   7. Additional Information (optional; helper text: "Shared with Pestec. Don't include complainant names or contact details.").
@@ -230,7 +230,7 @@ Table 2: Complaint Notes (7 fields)
 - Submission Key (Text)
 - Created At (Created time)
 
-Table 3: Activity Areas (14 fields)
+Table 3: Activity Areas (15 fields)
 - Location (Text)
 - Cross Street (Text)
 - Complaint (Link to Complaints)
@@ -240,19 +240,21 @@ Table 3: Activity Areas (14 fields)
 - ZIP Code (Text)
 - Details (Long text)
 - Signs Observed (Multiple select)
+- Sign Levels (Long text; JSON such as {"Droppings":"High"}, empty on older records)
 - Activity Level (Single select: Low, Moderate, High)
 - Photos (Attachments)
 - Added By (User)
 - Submission Key (Text)
 - Created At (Created time)
 
-Table 4: Sewer Baiting Requests (25 fields)
+Table 4: Sewer Baiting Requests (26 fields)
 - Location of Sewer (Text)
 - Date Activity Observed (Date)
 - Complaint (Link to Complaints)
 - Complaint ID Entered (Text)
 - Activity Area (Link to Activity Areas)
 - Observed Rodent Activity (Multiple select)
+- Sign Levels (Long text; same format as Activity Areas)
 - Other Activity (Text)
 - Tree Wells With Activity (Number)
 - Catch Basins With Activity (Number)

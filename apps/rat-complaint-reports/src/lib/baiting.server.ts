@@ -1,6 +1,8 @@
 import { ZiteError } from 'zitejs/start';
 import { zite } from 'zitejs/db';
 import { isSupervisor } from './access.server';
+import { parseSignLevels, type SignLevelMap } from './sign-levels';
+import { signLevelFields } from './sign-levels.server';
 import { isEmailTestMode, sendOutgoingEmail } from './outgoing-email.server';
 import { loadPestecResponses } from './pestec-staff.server';
 import { ensureRequestNumber, sendInspectionToPestecRecord } from './reports.server';
@@ -344,6 +346,7 @@ export type StandaloneBaitingInput = {
   dateActivityObserved: string;
   complaintIdEntered?: string;
   observedRodentActivity: BaitingSign[];
+  signLevels?: SignLevelMap;
   pestsObserved: BaitingPest[];
   otherActivityNote?: string;
   cockroachesInCatchBasin: boolean;
@@ -359,6 +362,7 @@ export type StandaloneBaitingInput = {
 };
 
 export async function createStandaloneBaitingRequest(input: StandaloneBaitingInput, user: AuthUser) {
+  const levelFields = signLevelFields({ signs: input.observedRodentActivity, signLevels: input.signLevels, activityLevel: input.activityLevel });
   const matchedComplaint = await findMatchingComplaint(input.complaintIdEntered ?? '');
   const otherActivity = encodeCatchBasinNotes({
     cockroachesInCatchBasin: input.cockroachesInCatchBasin,
@@ -387,7 +391,7 @@ export async function createStandaloneBaitingRequest(input: StandaloneBaitingInp
         otherActivity: otherActivity || null,
         treeWellsWithActivity: input.treeWellsWithActivity ?? null,
         catchBasinsWithActivity: input.catchBasinsWithActivity ?? null,
-        activityLevel: input.activityLevel,
+        ...levelFields,
         foodAndGarbageSources: input.foodAndGarbageSources?.trim() || null,
         harborageSitesObserved: input.harborageSitesObserved?.trim() || null,
         additionalInformation: input.additionalInformation?.trim() || null,
@@ -480,6 +484,7 @@ export async function loadBaitingRequestDetail(id: string, user: AuthUser): Prom
     complaintAddress: linkedComplaint?.address ?? '',
     activityAreaId: firstId(record.activityArea),
     observedRodentActivity: record.observedRodentActivity ?? [],
+    signLevels: parseSignLevels(record.signLevels),
     pestsObserved: record.pestsObserved ?? [],
     otherActivity: record.otherActivity ?? '',
     otherActivityNote: catchBasin.otherActivityNote,
@@ -532,6 +537,7 @@ export async function updateBaitingRequestRecord(input: UpdateBaitingInput, user
     throw new ZiteError('FORBIDDEN', 'Only the technician who filed this request or a supervisor can edit it.');
   }
 
+  const levelFields = signLevelFields({ signs: input.observedRodentActivity, signLevels: input.signLevels, activityLevel: input.activityLevel });
   const matchedComplaint = await findMatchingComplaint(input.complaintIdEntered ?? '');
   const otherActivity = encodeCatchBasinNotes({
     cockroachesInCatchBasin: input.cockroachesInCatchBasin,
@@ -561,7 +567,7 @@ export async function updateBaitingRequestRecord(input: UpdateBaitingInput, user
       otherActivity: otherActivity || null,
       treeWellsWithActivity: input.treeWellsWithActivity ?? null,
       catchBasinsWithActivity: input.catchBasinsWithActivity ?? null,
-      activityLevel: input.activityLevel,
+      ...levelFields,
       foodAndGarbageSources: input.foodAndGarbageSources?.trim() || null,
       harborageSitesObserved: input.harborageSitesObserved?.trim() || null,
       additionalInformation: input.additionalInformation?.trim() || null,

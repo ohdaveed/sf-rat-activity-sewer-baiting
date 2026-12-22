@@ -35,6 +35,7 @@ export type OfflineActivityAreaPayload = {
   longitude?: number;
   dateObserved?: string;
   signsObserved: SignOption[];
+  signLevels?: Record<string, ActivityLevelOption>;
   activityLevel?: ActivityLevelOption | null;
   details?: string;
   photos: UploadedPhotoRef[];
@@ -51,6 +52,7 @@ export type OfflineBaitingRequestPayload = {
   noActivityObserved: boolean;
   pestsObserved: PestOption[];
   signsObserved: SignOption[];
+  signLevels?: Record<string, ActivityLevelOption>;
   otherActivity?: string;
   activityLevel?: ActivityLevelOption | null;
   treeWellsWithActivity?: number | null;

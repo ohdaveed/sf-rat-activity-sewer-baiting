@@ -2,6 +2,7 @@ import { ZiteError } from 'zitejs/start';
 import { zite, type SewerBaitingRequestsRecordType } from 'zitejs/db';
 import { sendOutgoingEmail } from './outgoing-email.server';
 import { verifyPestecSignature } from './pestec-link.server';
+import { signLabels } from './sign-levels';
 import {
   FORM_VERSION, OTHER_PRODUCT, RESPONSE_TARGET_DAYS, addDays, mosquitoFound, sfDate, sfToday, submissionSchema,
   type LinkParams, type Submission,
@@ -64,7 +65,7 @@ export function toPublicRequest(request: SewerBaitingRequestsRecordType) {
     latitude: request.latitude ?? null,
     longitude: request.longitude ?? null,
     dateObserved: request.dateActivityObserved ?? '',
-    activityObserved: [...(request.pestsObserved ?? []), ...(request.observedRodentActivity ?? [])],
+    activityObserved: [...(request.pestsObserved ?? []), ...signLabels(request.observedRodentActivity ?? [], request.signLevels)],
     activityLevel: request.activityLevel ?? '',
     sentOn,
     dueBy: sentOn ? addDays(sentOn, RESPONSE_TARGET_DAYS) : '',
