@@ -6,7 +6,9 @@ import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Label } from '@project/components/ui/label';
 import { formatDay } from '../lib/dates';
+import { duplicateLocationIds } from '../lib/locations';
 import { listLocations } from '../lib/locations.functions';
+import { getMyAccess } from '../lib/reports.functions';
 import { fieldInputClass } from './field-controls';
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
@@ -15,6 +17,9 @@ const PAGE = 100;
 /** Every property and street spot, with the ones that have unsent activity first. */
 export function LocationsList() {
   const locations = useQuery({ queryKey: ['locations', 'list'], queryFn: () => listLocations() });
+  const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
+  // Only supervisors can merge locations.
+  const duplicates = useMemo(() => (access.data?.isSupervisor ? duplicateLocationIds(locations.data ?? []) : []), [access.data, locations.data]);
   const [search, setSearch] = useState('');
   const [shown, setShown] = useState(PAGE);
   const found = useMemo(() => {
@@ -31,6 +36,22 @@ export function LocationsList() {
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Locations</h1>
         <p className="mt-1 text-sm text-muted-foreground">Properties and street spots, with their complaints, inspections and baiting requests. New ones are added when activity is logged.</p>
       </header>
+      {duplicates.length > 0 && (
+        <div role="status" className="mb-4 rounded-lg bg-warning p-4 text-sm text-warning-foreground">
+          <p className="font-semibold">Some locations share a Location ID</p>
+          <p className="mt-1">Open the one you don’t want to keep and merge it into the other.</p>
+          <ul className="mt-2">
+            {duplicates.map(group => (
+              <li key={group.locationId} className="flex flex-wrap items-center gap-x-4">
+                <span className="font-medium">{group.locationId}</span>
+                {group.locations.map(location => (
+                  <Link key={location.id} to="/locations/$id" params={{ id: location.id }} className="inline-flex min-h-11 items-center underline underline-offset-2">{location.address || 'No address'}</Link>
+                ))}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <Label htmlFor="location-search" className="mb-1.5 block text-sm font-semibold">Search</Label>
       <Input id="location-search" type="search" className={`${fieldInputClass} mb-4`} placeholder="Location ID, address or block/lot" value={search} onChange={event => { setSearch(event.target.value); setShown(PAGE); }} />
 

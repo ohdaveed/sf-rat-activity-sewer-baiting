@@ -143,3 +143,13 @@ export function batchProblem(location: Point & { address: string }, newSpots: re
   if (!location.address.trim()) return 'This location has no address. Add one on its page first.';
   return '';
 }
+
+/** Locations that share a Location ID with another. Zite can't enforce unique ids, so staff merge any that slip through. */
+export function duplicateLocationIds<T extends Pick<LocationSummary, 'locationId'>>(locations: readonly T[]) {
+  const holders = new Map<string, T[]>();
+  for (const location of locations) {
+    const id = cleanLocationId(location.locationId);
+    if (id) holders.set(id, [...(holders.get(id) ?? []), location]);
+  }
+  return [...holders].filter(([, same]) => same.length > 1).map(([locationId, same]) => ({ locationId, locations: same }));
+}

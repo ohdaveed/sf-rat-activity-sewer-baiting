@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
-  addressKey, appLocationId, batchProblem, groupByDate, inspectionKey, isAppLocationId, isRequestOpen, kindForPin, likelyLocation,
+  addressKey, appLocationId, batchProblem, duplicateLocationIds, groupByDate, inspectionKey, isAppLocationId, isRequestOpen, kindForPin, likelyLocation,
   matchComplaint, nearbyLocations, pointAfterSigns, sameAddress, type LocationSummary,
 } from './locations';
 
@@ -98,5 +98,15 @@ describe('batches', () => {
     assert.equal(isRequestOpen({ sentToPestecAt: '2026-12-01', pestecStatus: 'Awaiting Pestec' }), true);
     assert.equal(isRequestOpen({ sentToPestecAt: '2026-12-01', pestecStatus: 'Treated' }), false);
     assert.equal(isRequestOpen({ sentToPestecAt: '', pestecStatus: '' }), false);
+  });
+});
+
+describe('duplicate Location IDs', () => {
+  it('groups locations that share an ID, ignoring case, spaces and blanks', () => {
+    const found = duplicateLocationIds([
+      place('a', { locationId: 'L-1002' }), place('b', { locationId: ' l-1002 ' }), place('c', { locationId: '123951' }),
+      place('d', { locationId: '' }), place('e', { locationId: '' }),
+    ]);
+    assert.deepEqual(found.map(group => [group.locationId, group.locations.map(location => location.id)]), [['L-1002', ['a', 'b']]]);
   });
 });
