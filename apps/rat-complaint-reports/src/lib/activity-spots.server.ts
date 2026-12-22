@@ -119,6 +119,7 @@ export async function loadReviewSpots(filter?: SpotFilter): Promise<ReviewSpot[]
       catchBasinsWithActivity: num(row.catchBasinsWithActivity),
       details: text(row.details),
       photos: cleanAttachments(list(row.photos) as Parameters<typeof cleanAttachments>[0]).map(({ url, filename }) => ({ url, filename: filename || 'photo' })),
+      technicianId: addedBy ?? '',
       technicianName: names.get(addedBy ?? '') ?? 'Staff member',
       complaintIds: strings(row.complaintIds),
       complaintNumbers: strings(row.complaintNumbers),

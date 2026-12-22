@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { activityState, isRodentActivity, mergeSpots, waitsForReview, type ReviewSpot } from './activity-groups';
+import { activityState, canChangeTreatment, isRodentActivity, mergeSpots, waitsForReview, type ReviewSpot } from './activity-groups';
 import { MOSQUITO_LARVAE_CATCH_BASIN_TAG } from './baiting-logic';
 
 const FOOT = 1 / 364_567; // degrees of latitude per foot, close enough at this scale
@@ -8,7 +8,20 @@ const spot = (id: string, feetNorth: number, extra: Partial<ReviewSpot> = {}): R
   id, groupKey: 'g1', loggedAt: '2026-12-22T18:00:00.000Z', dateObserved: '2026-12-22', location: `${id} St`, crossStreet: '', zipCode: '94110',
   latitude: 37.76 + feetNorth * FOOT, longitude: -122.42, signs: [], signLevels: {}, activityLevel: '', pests: [], otherActivity: '',
   foodAndGarbageSources: '', harborageSitesObserved: '', treeWellsWithActivity: null, catchBasinsWithActivity: null, details: '', photos: [],
-  technicianName: 'Tech', complaintIds: [], complaintNumbers: [], state: 'unsent', requestId: '', requestNumber: '', inspectionId: '', locationRecordId: '', treatmentPoint: '', noActivity: false, ...extra,
+  technicianId: 'u1', technicianName: 'Tech', complaintIds: [], complaintNumbers: [], state: 'unsent', requestId: '', requestNumber: '', inspectionId: '', locationRecordId: '', treatmentPoint: '', noActivity: false, ...extra,
+});
+
+describe('canChangeTreatment', () => {
+  const tech = { id: 'u1', isSupervisor: false };
+  it('lets the technician who logged it change it until it is on a request', () => {
+    assert.equal(canChangeTreatment({ state: 'unsent', technicianId: 'u1' }, tech), true);
+    assert.equal(canChangeTreatment({ state: 'in_request', technicianId: 'u1' }, tech), false);
+    assert.equal(canChangeTreatment({ state: 'unsent', technicianId: 'u2' }, tech), false);
+  });
+  it('lets a supervisor change anyone\'s until Pestec has it', () => {
+    assert.equal(canChangeTreatment({ state: 'in_request', technicianId: 'u2' }, { id: 'u1', isSupervisor: true }), true);
+    assert.equal(canChangeTreatment({ state: 'sent', technicianId: 'u1' }, { id: 'u1', isSupervisor: true }), false);
+  });
 });
 
 describe('waitsForReview', () => {

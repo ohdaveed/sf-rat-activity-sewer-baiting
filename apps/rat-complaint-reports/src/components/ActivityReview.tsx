@@ -13,12 +13,12 @@ import { activityRow, sfTime } from '../lib/activity-row';
 import { listActivityToReview, sendRequestBatch } from '../lib/activity-review.functions';
 import type { ReviewLocation } from '../lib/activity-review.server';
 import { formatDay } from '../lib/dates';
-import { batchProblem, groupByDate, MAX_BATCH_LOCATIONS, MAX_BATCH_PHOTOS, TREATMENT_POINTS, treatmentPointLabel, type TreatmentPoint } from '../lib/locations';
+import { batchProblem, groupByDate, MAX_BATCH_LOCATIONS, MAX_BATCH_PHOTOS, treatmentPointLabel, type TreatmentPoint } from '../lib/locations';
 import { setTreatmentPoint } from '../lib/locations.functions';
 import { activityLevelBadgeClass } from '../lib/map-pins';
 import { getMyAccess, listPestecRecipients } from '../lib/reports.functions';
 import { SIGN_LEVELS, signLabels, type SignLevel } from '../lib/sign-levels';
-import { ActivityTable } from './ActivityTable';
+import { ActivityTable, TreatmentPointSelect } from './ActivityTable';
 import { AssignLocation } from './LocationChoice';
 import { ChoiceChips, Field, fieldInputClass, fieldTextareaClass, nativeSelectClass } from './field-controls';
 
@@ -173,7 +173,7 @@ export function ActivityReview({ areaId }: { areaId?: string }) {
           <div className="mx-auto max-w-3xl">
             {chosen.length > MAX_BATCH_LOCATIONS && <p role="alert" className="mb-2 text-sm font-medium text-destructive">Send up to {MAX_BATCH_LOCATIONS} locations at a time.</p>}
             <Button className="h-12 w-full text-base" disabled={chosen.length > MAX_BATCH_LOCATIONS} onClick={() => { setBatch(chosen); window.scrollTo({ top: 0 }); }}>
-              Add to queue ({plural(chosen.length, 'location')})
+              Check and send ({plural(chosen.length, 'location')})
             </Button>
           </div>
         </div>
@@ -208,7 +208,7 @@ function LocationCard({ item, checked, onToggle }: { item: ReviewLocation; check
             <ul>
               {rows.map(({ spot }) => (
                 <li key={spot.id} className="mt-1 text-sm">
-                  {[sfTime(spot.loggedAt), spotSigns(spot), spot.treatmentPoint && spot.treatmentPoint !== 'None' ? `treat ${treatmentPointLabel(spot.treatmentPoint).toLowerCase()}` : '', spot.photos.length ? plural(spot.photos.length, 'photo') : ''].filter(Boolean).join(' · ')}
+                  {[sfTime(spot.loggedAt), spotSigns(spot), spot.treatmentPoint === 'None' ? 'nothing to treat' : spot.treatmentPoint ? `treat ${treatmentPointLabel(spot.treatmentPoint).toLowerCase()}` : 'choose what to treat', spot.photos.length ? plural(spot.photos.length, 'photo') : ''].filter(Boolean).join(' · ')}
                 </li>
               ))}
             </ul>
@@ -422,10 +422,7 @@ function LocationEditor({ item, edits, maxPhotos, position, problem, onEdit, onP
             );
           }}
           treat={row => (isNew.has(row.id) ? (
-            <select aria-label={`What to treat: ${row.activity}, ${row.address}`} className={`${nativeSelectClass} min-w-[9.5rem]`} value={isNew.get(row.id)?.treatmentPoint ?? ''} onChange={event => void savePoint(row.id, event.target.value as TreatmentPoint)}>
-              <option value="" disabled>Choose…</option>
-              {TREATMENT_POINTS.map(point => <option key={point} value={point}>{point === 'None' ? 'Nothing' : treatmentPointLabel(point)}</option>)}
-            </select>
+            <TreatmentPointSelect label={`What to treat: ${row.activity}, ${row.address}`} value={isNew.get(row.id)?.treatmentPoint ?? ''} onChange={point => void savePoint(row.id, point)} />
           ) : undefined)}
         />
       </fieldset>

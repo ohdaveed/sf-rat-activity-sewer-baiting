@@ -2,7 +2,7 @@ import { zite } from 'zitejs/db';
 import { daysBetween, responsePeriod, responseWeeks, type SentRequest } from './pestec-response';
 import { addDays, pestecTiming, sfDayOf } from './pestec-timing';
 import { HEAVY_TAKE, MOSQUITO_SEEN, UNRATED } from './pestec-dashboard.types';
-import type { AwaitingRow, DashboardRange, FindingRow, PeriodTotals, PestecDashboard, ProductRow, ReviewRow } from './pestec-dashboard.types';
+import type { AwaitingRow, DashboardRange, FindingRow, PeriodTotals, PestecDashboard, ProductRow, ReviewRow, UnfinishedRow } from './pestec-dashboard.types';
 
 // Read-only queries behind the Pestec dashboard. Never reads complainant fields.
 // Periods are San Francisco calendar days; a report belongs to the day Pestec responded (Date Responded).
@@ -40,7 +40,13 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
           r."sentToPestecAt" AS "sentToPestecAt", r."acknowledgedAt" AS "acknowledgedAt", r."emailFirstOpenedAt" AS "emailFirstOpenedAt",
           to_char(MIN(v."dateResponded"), 'YYYY-MM-DD') AS "firstVisitDay", COUNT(DISTINCT v.id) AS "visitCount",
           MIN(c.id::text) AS "complaintRecordId", MIN(c."complaintId") AS "complaintId",
-          COALESCE(r."zipCode", MIN(c."zipCode")) AS "zipCode", r."locationOfSewer" AS "locationOfSewer"
+          COALESCE(r."zipCode", MIN(c."zipCode")) AS "zipCode", r."locationOfSewer" AS "locationOfSewer",
+        EXISTS (
+          SELECT 1 FROM "PestecTreatmentVisitsSewerBaitingRequests" bv
+          JOIN "PestecTreatmentLocationsPestecTreatmentVisits" bl ON bl."pestecTreatmentVisitsId" = bv."pestecTreatmentVisitsId"
+          JOIN "PestecTreatmentLocations" b ON b.id = bl."pestecTreatmentLocationsId"
+          WHERE bv."sewerBaitingRequestsId" = r.id AND b.treated = 'Baited'
+        ) AS "baited"
         FROM "SewerBaitingRequests" r
         LEFT JOIN "PestecTreatmentVisitsSewerBaitingRequests" vl ON vl."sewerBaitingRequestsId" = r.id
         LEFT JOIN "PestecTreatmentVisits" v ON v.id = vl."pestecTreatmentVisitsId"
@@ -147,6 +153,7 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
 
   // Response time and the awaiting list come from the requests.
   const awaiting: AwaitingRow[] = [];
+  const unfinished: UnfinishedRow[] = [];
   const sent: SentRequest[] = [];
   for (const raw of requests.rows) {
     const sentAt = text(raw.sentToPestecAt);
@@ -155,7 +162,18 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
     // Requests closed without a report aren't waiting for anything, so they count nowhere.
     if (!firstVisitDay && text(raw.pestecStatus) === 'Closed') continue;
     sent.push({ sentDay, firstVisitDay });
-    if (firstVisitDay) continue;
+    if (firstVisitDay) {
+      const pestecStatus = text(raw.pestecStatus);
+      if (pestecStatus === 'Responded' || pestecStatus === 'Could not treat') {
+        unfinished.push({
+          requestId: text(raw.requestId), requestNumber: text(raw.requestNumber),
+          complaintRecordId: text(raw.complaintRecordId), complaintId: text(raw.complaintId),
+          zipCode: text(raw.zipCode), locationOfSewer: text(raw.locationOfSewer),
+          sentDay, firstReportDay: firstVisitDay, pestecStatus, baited: Boolean(raw.baited),
+        });
+      }
+      continue;
+    }
     const timing = pestecTiming({
       sentToPestecAt: sentAt, emailFirstOpenedAt: text(raw.emailFirstOpenedAt), acknowledgedAt: text(raw.acknowledgedAt), pestecVisits: [],
     }, now);
@@ -168,6 +186,7 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
     });
   }
   awaiting.sort((a, b) => b.daysWaiting - a.daysWaiting);
+  unfinished.sort((a, b) => a.sentDay.localeCompare(b.sentDay));
 
   const emptyTotals = (): PeriodTotals => ({ visits: 0, locations: 0, rated: 0, heavy: 0, obstructed: 0, missingHardware: 0, sewerProblems: 0, mosquito: 0 });
   const periods = { current: emptyTotals(), previous: emptyTotals() };
@@ -221,6 +240,7 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
     },
     baitWeeks: [...weeks.values()],
     awaiting,
+    unfinished,
     review: reviewRows,
     findings: findingRows,
     products: productRows,

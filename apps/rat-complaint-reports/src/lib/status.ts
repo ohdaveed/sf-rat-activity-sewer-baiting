@@ -23,3 +23,9 @@ export function requestStatusClass(status: string, activityObserved: boolean) {
 
 /** The stored value stays "Inspected"; inspections live in another system, so people see "Activity logged". */
 export const complaintStatusLabel = (status: string) => (status === 'Inspected' ? 'Activity logged' : status);
+
+/** Whether Pestec baited anything on a request so far. */
+export const someBaited = (visits: ReadonlyArray<{ locations: ReadonlyArray<{ treated: string }> }>) => visits.some(visit => visit.locations.some(row => row.treated === 'Baited'));
+
+/** The stored value stays "Responded": Pestec reported, but points are still waiting. */
+export const pestecStatusLabel = (status: string, baited = false) => (status === 'Responded' ? (baited ? 'Partly treated' : 'Not finished') : status);

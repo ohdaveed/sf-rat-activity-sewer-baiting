@@ -279,24 +279,24 @@ function RequestHeader({ request, visits, allVisits, onEditVisit }: { request: P
         <div className="mt-4 text-sm">
           <h2 className="text-xs text-muted-foreground">Activity at this location ({request.spots.length})</h2>
           <div className="mt-1 overflow-x-auto rounded-lg border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" role="region" aria-label="Activity at this location" tabIndex={0}>
-            <table className="w-full min-w-[640px] text-left">
-              <thead className="border-b bg-muted text-xs text-muted-foreground">
+            <table className="block w-full text-left md:table md:min-w-[640px]">
+              <thead className="hidden border-b bg-muted text-xs text-muted-foreground md:table-header-group">
                 <tr>{['Time', 'Activity', 'Severity', 'Treat', 'GPS', 'Address'].map(heading => <th key={heading} scope="col" className="px-3 py-2 font-medium">{heading}</th>)}</tr>
               </thead>
-              {byDate(request.spots).map(([date, spots]) => <tbody key={date} className="divide-y border-b last:border-b-0">
-                <tr><th scope="rowgroup" colSpan={6} className="bg-muted/50 px-3 py-2 text-xs font-semibold">Inspected {date || 'on an unknown date'}</th></tr>
+              {byDate(request.spots).map(([date, spots]) => <tbody key={date} className="block divide-y border-b last:border-b-0 md:table-row-group">
+                <tr className="block md:table-row"><th scope="rowgroup" colSpan={6} className="block bg-muted/50 md:table-cell px-3 py-2 text-xs font-semibold">Inspected {date || 'on an unknown date'}</th></tr>
                 {spots.map((spot, index) => (
-                  <tr key={index} className="align-top">
-                    <td className="whitespace-nowrap px-3 py-2">{spot.time || '—'}</td>
-                    <td className="px-3 py-2">{spot.activity}</td>
-                    <td className="px-3 py-2">{spot.severity || 'Not recorded'}</td>
-                    <td className="whitespace-nowrap px-3 py-2">{spot.sentBefore ? 'Sent before' : spot.treat === 'None' ? 'Nothing to treat' : structureLabel(spot.treat) || '—'}</td>
-                    <td className="whitespace-nowrap px-3 py-2">
+                  <tr key={index} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 p-3 md:table-row md:align-top">
+                    <td className="whitespace-nowrap font-medium md:font-normal md:table-cell md:px-3 md:py-2">{spot.time || '—'}</td>
+                    <td className="order-1 basis-full md:table-cell md:px-3 md:py-2">{spot.activity}</td>
+                    <td className="ml-auto md:table-cell md:px-3 md:py-2"><span className="text-xs text-muted-foreground md:hidden">Severity </span>{spot.severity || 'Not recorded'}</td>
+                    <td className="order-1 basis-full font-medium md:whitespace-nowrap md:font-normal md:table-cell md:px-3 md:py-2"><span className="text-xs font-normal text-muted-foreground md:hidden">Treat </span>{spot.sentBefore ? 'Sent before' : spot.treat === 'None' ? 'Nothing to treat' : structureLabel(spot.treat) || '—'}</td>
+                    <td className="order-3 whitespace-nowrap md:table-cell md:px-3 md:py-2">
                       {spot.latitude !== null && spot.longitude !== null
                         ? <a href={`https://www.google.com/maps/search/?api=1&query=${spot.latitude},${spot.longitude}`} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-4">{spot.latitude.toFixed(5)}, {spot.longitude.toFixed(5)}</a>
                         : '—'}
                     </td>
-                    <td className="px-3 py-2">{spot.address}</td>
+                    <td className="order-2 basis-full md:table-cell md:px-3 md:py-2">{spot.address}</td>
                   </tr>
                 ))}
               </tbody>)}

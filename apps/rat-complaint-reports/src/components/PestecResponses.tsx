@@ -9,12 +9,13 @@ import { formatDay } from '../lib/dates';
 import { treatmentPointLabel } from '../lib/locations';
 import { PESTEC_ACK_BUSINESS_DAYS, PESTEC_RESPONSE_TARGET_DAYS, pestecTiming, sfDayOf } from '../lib/pestec-timing';
 import { isDemoOnly, rowHasMosquitoes } from './complaint-attention';
+import { pestecStatusLabel, someBaited } from '../lib/status';
 import type { PestecLocationView, PestecVisitView, RequestView } from '../lib/reports.types';
 
 const pill = 'shadow-none border-transparent';
 const PESTEC_STATUS_CLASS: Record<string, string> = {
   'Awaiting Pestec': `${pill} bg-accent text-accent-foreground`,
-  Responded: `${pill} bg-primary/10 text-primary`,
+  Responded: `${pill} bg-accent text-accent-foreground`,
   Treated: `${pill} bg-secondary text-secondary-foreground`,
   'Could not treat': `${pill} bg-destructive/10 text-destructive`,
   Closed: `${pill} bg-muted text-muted-foreground`,
@@ -52,7 +53,7 @@ export function PestecResponses({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-sm font-semibold"><Truck className="h-4 w-4 text-primary" />Pestec response</h3>
         <div className="flex flex-wrap items-center gap-2">
-          {request.pestecStatus && <Badge className={pestecStatusClass(request.pestecStatus)}>{request.pestecStatus}</Badge>}
+          {request.pestecStatus && <Badge className={pestecStatusClass(request.pestecStatus)}>{pestecStatusLabel(request.pestecStatus, someBaited(request.pestecVisits))}</Badge>}
           {sent && (
             <AlertDialog>
               <AlertDialogTrigger asChild><Button variant="ghost" size="sm" className="h-11 text-muted-foreground sm:h-9"><Link2Off className="mr-1.5 h-4 w-4" />Revoke link</Button></AlertDialogTrigger>
@@ -71,12 +72,12 @@ export function PestecResponses({
       {sent && request.pestecLinkExpiresAt && !request.needsResend && <p className="mt-1 text-xs text-muted-foreground">Pestec’s link works until {formatDay(request.pestecLinkExpiresAt.slice(0, 10))}.</p>}
       {request.needsResend && <p className="mt-1 text-xs text-accent-foreground">Pestec doesn’t have a working link. A supervisor needs to send this again.</p>}
       {sent && timing.sentDay && (
-        <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="[container-type:inline-size]"><dl className="mt-3 grid grid-cols-2 gap-2 [@container_(min-width:26rem)]:grid-cols-4">
           <DateTile label="Sent" day={timing.sentDay} />
           <DateTile label="Opened" day={timing.openedDay} />
           <DateTile label="Acknowledged" day={timing.acknowledgedDay} late={timing.acknowledgementLate} />
-          <DateTile label="Baited" day={timing.baitedDay} late={timing.overdue} pending={timing.dueBy ? `Due ${formatDay(timing.dueBy)}` : ''} />
-        </dl>
+          <DateTile label="Reported" day={timing.baitedDay} late={timing.overdue} pending={timing.dueBy ? `Due ${formatDay(timing.dueBy)}` : ''} />
+        </dl></div>
       )}
       {sent && (timing.acknowledgementLate || timing.overdue) && (
         <ul className="mt-2 space-y-1">

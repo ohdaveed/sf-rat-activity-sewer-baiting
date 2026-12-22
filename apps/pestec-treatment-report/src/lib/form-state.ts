@@ -1,8 +1,10 @@
 import { emptyLocation, type LocationInput, type VisitInput } from './pestec-form';
 
 // What the page edits. Numbers stay as typed text until submit, so "0." or "1.5" can be typed.
-export type FormLocation = Omit<LocationInput, 'baitPlaced' | 'baitConsumed' | 'latitude' | 'longitude'> & {
+export type FormLocation = Omit<LocationInput, 'baitPlaced' | 'baitConsumed' | 'latitude' | 'longitude' | 'treated'> & {
   key: string;
+  /** Null until they answer: a guess here would report bait nobody placed. */
+  treated: LocationInput['treated'] | null;
   baitPlaced: string;
   baitConsumed: string;
   latitude: string;
@@ -16,7 +18,7 @@ export const newKey = () => (typeof crypto !== 'undefined' && 'randomUUID' in cr
 
 export function newFormLocation(seed: Partial<FormLocation> = {}): FormLocation {
   const base = emptyLocation();
-  return { ...base, key: newKey(), baitPlaced: '', baitConsumed: '', latitude: '', longitude: '', showMosquito: false, ...seed };
+  return { ...base, treated: null, key: newKey(), baitPlaced: '', baitConsumed: '', latitude: '', longitude: '', showMosquito: false, ...seed };
 }
 
 const toNumber = (value: string) => {

@@ -65,6 +65,7 @@ export function toActivityView(area: ActivityAreasRecordType) {
     latitude: area.latitude ?? null,
     longitude: area.longitude ?? null,
     details: area.details ?? '',
+    treatmentPoint: area.treatmentPoint ?? '',
     signsObserved: area.signsObserved ?? [],
     signLevels: parseSignLevels(area.signLevels),
     activityLevel: area.activityLevel ?? '',

@@ -62,6 +62,8 @@ export type BaitingRequestListRow = {
   dateActivityObserved: string;
   status: string;
   pestecStatus: string;
+  /** Pestec has baited at least one point. */
+  baited: boolean;
   sentToPestecAt: string;
   demoSentAt: string;
   lastEditedAt: string;

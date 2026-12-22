@@ -29,6 +29,8 @@ export type ReviewSpot = {
   catchBasinsWithActivity: number | null;
   details: string;
   photos: ReviewPhoto[];
+  /** Who logged it. */
+  technicianId: string;
   technicianName: string;
   complaintIds: string[];
   complaintNumbers: string[];
@@ -42,6 +44,10 @@ export type ReviewSpot = {
   treatmentPoint: string;
   noActivity: boolean;
 };
+
+/** What Pestec treats can change until the activity is on a request: by whoever logged it, or a supervisor. */
+export const canChangeTreatment = (spot: Pick<ReviewSpot, 'state' | 'technicianId'>, user: { id: string; isSupervisor: boolean }) =>
+  (user.isSupervisor ? spot.state !== 'sent' : spot.state === 'unsent' && spot.technicianId === user.id);
 
 /**
  * Activity a supervisor still has to decide on. "Nothing" for Pestec (say, a burrow on private property)

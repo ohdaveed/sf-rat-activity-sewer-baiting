@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { signedInFn, ZiteError } from 'zitejs/start';
 import { zite } from 'zitejs/db';
 import { complaintAccess, isSupervisor, loadVisibleComplaint, requireSupervisor } from './access.server';
+import { canChangeTreatment } from './activity-groups';
 import { loadReviewSpots } from './activity-spots.server';
 import { LOCATION_KINDS, TREATMENT_POINTS } from './locations';
 import { newLocationSchema } from './locations.schema';
@@ -22,7 +23,7 @@ export const getLocation = signedInFn({ method: 'GET', description: 'Loads one l
   .validator(z.object({ id }))
   .handler(async ({ data, context }) => {
     const supervisor = await isSupervisor(context.user.email);
-    return { ...(await loadLocationPage(data.id, supervisor)), isSupervisor: supervisor };
+    return { ...(await loadLocationPage(data.id, supervisor)), isSupervisor: supervisor, userId: context.user.id };
   });
 
 export const updateLocation = signedInFn({ method: 'POST', description: 'Corrects a location’s address, pin or nearby addresses' })
@@ -58,13 +59,15 @@ export const assignActivityLocation = signedInFn({ method: 'POST', description: 
   .validator(z.object({ activityIds: z.array(id).min(1).max(100), locationRecordId: id.optional(), newLocation: newLocationSchema.optional() }))
   .handler(async ({ data, context }) => assignActivityToLocation(data.activityIds, { id: data.locationRecordId, create: data.newLocation }, context.user));
 
-export const setTreatmentPoint = signedInFn({ method: 'POST', description: 'Corrects what Pestec should treat at one logged pin (supervisors only)' })
+export const setTreatmentPoint = signedInFn({ method: 'POST', description: 'Corrects what Pestec should treat at one logged pin (whoever logged it, or a supervisor)' })
   .validator(z.object({ activityId: id, treatmentPoint: z.enum(TREATMENT_POINTS) }))
   .handler(async ({ data, context }) => {
-    await requireSupervisor(context.user, 'change what Pestec treats');
-    const [spot] = await loadReviewSpots({ ids: [data.activityId] });
+    const [[spot], supervisor] = await Promise.all([loadReviewSpots({ ids: [data.activityId] }), isSupervisor(context.user.email)]);
     if (!spot) throw new ZiteError('NOT_FOUND', 'That activity no longer exists. Refresh the page and try again.');
     if (spot.state === 'sent') throw new ZiteError('CONFLICT', 'Pestec already has this activity, so it can’t be changed.');
+    if (!canChangeTreatment(spot, { id: context.user.id, isSupervisor: supervisor })) {
+      throw new ZiteError('FORBIDDEN', 'Only the technician who logged this activity, or a supervisor, can change it.');
+    }
     await zite.activityAreas.update({ id: data.activityId, record: { treatmentPoint: data.treatmentPoint } });
   });
 

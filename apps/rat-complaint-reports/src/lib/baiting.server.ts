@@ -100,6 +100,12 @@ async function loadAllBaitingRows() {
           to_char(r."dateActivityObserved", 'YYYY-MM-DD') AS "dateActivityObserved",
           r.status AS status,
           r."pestecStatus" AS "pestecStatus",
+        EXISTS (
+          SELECT 1 FROM "PestecTreatmentVisitsSewerBaitingRequests" bv
+          JOIN "PestecTreatmentLocationsPestecTreatmentVisits" bl ON bl."pestecTreatmentVisitsId" = bv."pestecTreatmentVisitsId"
+          JOIN "PestecTreatmentLocations" b ON b.id = bl."pestecTreatmentLocationsId"
+          WHERE bv."sewerBaitingRequestsId" = r.id AND b.treated = 'Baited'
+        ) AS "baited",
           r."sentToPestecAt" AS "sentToPestecAt",
           r."demoSentAt" AS "demoSentAt",
           r."lastEditedAt" AS "lastEditedAt",
@@ -147,6 +153,7 @@ async function loadAllBaitingRows() {
       dateActivityObserved: dateObserved,
       status: text(raw.status) || 'Not sent',
       pestecStatus: text(raw.pestecStatus),
+      baited: Boolean(raw.baited),
       sentToPestecAt: text(raw.sentToPestecAt),
       demoSentAt: text(raw.demoSentAt),
       lastEditedAt: text(raw.lastEditedAt),

@@ -2,8 +2,9 @@ import type { ReactNode } from 'react';
 import { Badge } from '@project/components/ui/badge';
 import { gpsText, type ActivityRow } from '../lib/activity-row';
 import { formatDay } from '../lib/dates';
-import { treatmentPointLabel } from '../lib/locations';
+import { TREATMENT_POINTS, treatmentPointLabel, type TreatmentPoint } from '../lib/locations';
 import { activityLevelBadgeClass, googleMapsUrl } from '../lib/map-pins';
+import { nativeSelectClass } from './field-controls';
 
 export type ActivityTableRow = ActivityRow & {
   id: string;
@@ -17,7 +18,19 @@ export type ActivityTableRow = ActivityRow & {
 
 const treatText = (point = '') => (point === 'None' ? 'Nothing' : treatmentPointLabel(point) || '-');
 
-/** Everything technicians logged for a request, one pin per row. */
+/** Lets a supervisor change what Pestec treats at a pin that hasn't been sent. */
+export function TreatmentPointSelect({ label, value, onChange }: { label: string; value: string; onChange: (point: TreatmentPoint) => void }) {
+  return (
+    <select aria-label={label} className={`${nativeSelectClass} md:min-w-[9.5rem]`} value={value} onChange={event => onChange(event.target.value as TreatmentPoint)}>
+      <option value="" disabled>Choose…</option>
+      {TREATMENT_POINTS.map(point => <option key={point} value={point}>{point === 'None' ? 'Nothing' : treatmentPointLabel(point)}</option>)}
+    </select>
+  );
+}
+
+const PhoneLabel = ({ children }: { children: ReactNode }) => <span className="shrink-0 text-xs text-muted-foreground md:hidden">{children}</span>;
+
+/** Everything technicians logged for a request, one pin per row. On phones each pin is a block, so nothing is off screen. */
 export function ActivityTable({ label, rows, include, treat }: {
   label: string;
   rows: ActivityTableRow[];
@@ -25,37 +38,38 @@ export function ActivityTable({ label, rows, include, treat }: {
   /** Replaces the Treat text, for rows where it can be changed. */
   treat?: (row: ActivityTableRow) => ReactNode;
 }) {
+  const cell = 'md:table-cell md:px-3 md:py-2.5';
   return (
     <div className="overflow-x-auto rounded-lg border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" role="region" aria-label={label} tabIndex={0}>
-      <table className="w-full min-w-[720px] text-left text-sm">
-        <thead className="border-b bg-muted text-xs text-muted-foreground">
+      <table className="block w-full text-left text-sm md:table md:min-w-[720px]">
+        <thead className="hidden border-b bg-muted text-xs text-muted-foreground md:table-header-group">
           <tr>
             {include && <th scope="col" className="sticky left-0 bg-muted px-3 py-2 font-medium">Include</th>}
             {['Date', 'Time', 'Activity', 'Severity', 'Treat', 'GPS', 'Address', 'Logged by'].map(heading => <th key={heading} scope="col" className="px-3 py-2 font-medium">{heading}</th>)}
           </tr>
         </thead>
-        <tbody className="divide-y">
+        <tbody className="block divide-y md:table-row-group">
           {rows.map(row => (
-            <tr key={row.id} className="align-top">
-              {include && <td className="sticky left-0 bg-card px-3 py-1">{include(row)}</td>}
-              <td className="whitespace-nowrap px-3 py-2.5">{formatDay(row.date) || '-'}</td>
-              <td className="whitespace-nowrap px-3 py-2.5">{row.time || '-'}</td>
-              <td className="min-w-[10rem] px-3 py-2.5">
+            <tr key={row.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 p-3 md:table-row md:align-top">
+              {include && <td className="empty:hidden md:sticky md:left-0 md:table-cell md:bg-card md:px-3 md:py-1 md:empty:table-cell">{include(row)}</td>}
+              <td className={`whitespace-nowrap font-medium md:font-normal ${cell}`}>{formatDay(row.date) || '-'}</td>
+              <td className={`whitespace-nowrap ${cell}`}>{row.time || '-'}</td>
+              <td className={`order-1 min-w-0 basis-full md:min-w-[10rem] ${cell}`}>
                 {row.activity}
                 {row.staffNote && <span className="mt-1 block whitespace-pre-line text-xs text-muted-foreground">Staff note: {row.staffNote}</span>}
               </td>
-              <td className="px-3 py-2.5">{row.severity ? <Badge className={activityLevelBadgeClass(row.severity)}>{row.severity}</Badge> : <span className="whitespace-nowrap text-muted-foreground">Not recorded</span>}</td>
-              <td className="whitespace-nowrap px-3 py-1.5">{treat?.(row) ?? <span className="inline-block py-1">{treatText(row.treat)}</span>}</td>
-              <td className="whitespace-nowrap px-3 py-2.5 font-mono text-xs">
+              <td className={`ml-auto ${cell}`}>{row.severity ? <Badge className={activityLevelBadgeClass(row.severity)}>{row.severity}</Badge> : <span className="whitespace-nowrap text-muted-foreground">Not recorded</span>}</td>
+              <td className="order-1 flex basis-full items-center gap-2 md:table-cell md:whitespace-nowrap md:px-3 md:py-1.5"><PhoneLabel>Treat</PhoneLabel>{treat?.(row) ?? <span className="inline-block py-1 font-medium md:font-normal">{treatText(row.treat)}</span>}</td>
+              <td className={`order-3 whitespace-nowrap font-mono text-xs ${cell}`}>
                 {row.latitude !== null && row.longitude !== null
-                  ? <a href={googleMapsUrl(row.latitude, row.longitude)} target="_blank" rel="noopener noreferrer" className="text-link underline underline-offset-2">{gpsText(row)}</a>
+                  ? <a href={googleMapsUrl(row.latitude, row.longitude)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-link underline underline-offset-2 md:inline md:min-h-0">{gpsText(row)}</a>
                   : '-'}
               </td>
-              <td className="min-w-[10rem] px-3 py-2.5">
+              <td className={`order-2 min-w-0 basis-full md:min-w-[10rem] ${cell}`}>
                 {row.address}
                 {row.tag && <span className="mt-1 block w-fit whitespace-nowrap rounded-full bg-muted px-2 py-0.5 text-xs">{row.tag}</span>}
               </td>
-              <td className="px-3 py-2.5">{row.technicianName}</td>
+              <td className={`order-3 ml-auto text-xs text-muted-foreground md:text-sm md:text-foreground ${cell}`}>{row.technicianName}</td>
             </tr>
           ))}
         </tbody>

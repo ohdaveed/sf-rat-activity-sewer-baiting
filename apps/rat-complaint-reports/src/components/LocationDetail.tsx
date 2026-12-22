@@ -9,16 +9,17 @@ import { Button } from '@project/components/ui/button';
 import { Checkbox } from '@project/components/ui/checkbox';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
-import { highestLevel } from '../lib/activity-groups';
+import { canChangeTreatment, highestLevel } from '../lib/activity-groups';
 import { activityRow, sfTime } from '../lib/activity-row';
 import { formatDay } from '../lib/dates';
-import { LOCATION_KINDS, treatmentPointLabel, type LocationSummary } from '../lib/locations';
-import { archiveLocation, getLocation, mergeLocation, setInspectionNumber, updateLocation } from '../lib/locations.functions';
+import { LOCATION_KINDS, treatmentPointLabel, type LocationSummary, type TreatmentPoint } from '../lib/locations';
+import { archiveLocation, getLocation, mergeLocation, setInspectionNumber, setTreatmentPoint, updateLocation } from '../lib/locations.functions';
 import { activityLevelBadgeClass, googleMapsUrl } from '../lib/map-pins';
-import { complaintStatusClass, complaintStatusLabel, requestStatusClass } from '../lib/status';
-import { ActivityTable } from './ActivityTable';
+import { complaintStatusClass, complaintStatusLabel, pestecStatusLabel, requestStatusClass, someBaited } from '../lib/status';
+import { ActivityTable, TreatmentPointSelect } from './ActivityTable';
 import { AssignLocation, LocationRadios, nearbyOption } from './LocationChoice';
 import { LocationPicker } from './LocationPicker';
+import { pestecStatusClass } from './PestecResponses';
 import { ChoiceChips, Field, fieldInputClass, fieldTextareaClass } from './field-controls';
 
 type Details = Awaited<ReturnType<typeof getLocation>>;
@@ -105,7 +106,7 @@ export function LocationDetail({ id }: { id: string }) {
         : <Section title={`Related complaints (${data.related.length + data.complaints.length})`} hint="From the nearby addresses."><Complaints items={[...data.complaints, ...data.related]} empty="No complaints at the nearby addresses." /></Section>}
 
       <Section title={`Inspections (${data.inspections.length})`}>
-        {data.inspections.length ? <ol className="space-y-3">{data.inspections.map(inspection => <li key={inspection.id}><Inspection inspection={inspection} /></li>)}</ol> : <Empty>No inspections yet. One is added when activity is logged here.</Empty>}
+        {data.inspections.length ? <ol className="space-y-3">{data.inspections.map(inspection => <li key={inspection.id}><Inspection inspection={inspection} user={{ id: data.userId, isSupervisor: data.isSupervisor }} /></li>)}</ol> : <Empty>No inspections yet. One is added when activity is logged here.</Empty>}
       </Section>
 
       <Section title={`Baiting requests (${data.requests.length})`}>
@@ -115,7 +116,7 @@ export function LocationDetail({ id }: { id: string }) {
               <li key={request.id} className="px-4 py-3 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Link to="/baiting-requests/$id" params={{ id: request.id }} className="inline-flex min-h-11 items-center font-semibold text-link underline underline-offset-2">{request.requestNumber || 'Baiting request'}</Link>
-                  <Badge className={requestStatusClass(request.status, true)}>{request.status === 'Sent to Pestec' && request.pestecStatus ? request.pestecStatus : request.status}</Badge>
+                  <Badge className={request.status === 'Sent to Pestec' && request.pestecStatus ? pestecStatusClass(request.pestecStatus) : requestStatusClass(request.status, true)}>{request.status === 'Sent to Pestec' && request.pestecStatus ? pestecStatusLabel(request.pestecStatus, someBaited(request.visits)) : request.status}</Badge>
                 </div>
                 <p className="text-muted-foreground">{request.sentAt ? `Sent ${formatDay(request.sentAt.slice(0, 10))}` : 'Not sent'}</p>
                 {request.visits.map(visit => (
@@ -162,7 +163,7 @@ function Complaints({ items, empty }: { items: Details['complaints']; empty: str
   );
 }
 
-function Inspection({ inspection }: { inspection: Details['inspections'][number] }) {
+function Inspection({ inspection, user }: { inspection: Details['inspections'][number]; user: { id: string; isSupervisor: boolean } }) {
   const queryClient = useQueryClient();
   const [number, setNumber] = useState(inspection.externalNumber);
   const found = inspection.activity.filter(spot => !spot.noActivity);
@@ -174,6 +175,13 @@ function Inspection({ inspection }: { inspection: Details['inspections'][number]
       await queryClient.invalidateQueries({ queryKey: ['locations', 'detail'] });
       toast.success('Inspection number saved.');
     } catch (error) { toast.error(message(error, 'Could not save the inspection number.')); }
+  };
+  const savePoint = async (activityId: string, treatmentPoint: TreatmentPoint) => {
+    try {
+      await setTreatmentPoint({ data: { activityId, treatmentPoint } });
+      await Promise.all([queryClient.invalidateQueries({ queryKey: ['locations'] }), queryClient.invalidateQueries({ queryKey: ['review'] })]);
+      toast.success('Saved.');
+    } catch (error) { toast.error(message(error, 'Could not save that change.')); }
   };
   const inputId = `inspection-${inspection.id}`;
   return (
@@ -189,6 +197,12 @@ function Inspection({ inspection }: { inspection: Details['inspections'][number]
         <div className="mt-3">
           <ActivityTable
             label={`Activity on ${formatDay(inspection.date)}`}
+            treat={row => {
+              const spot = movable.find(item => item.id === row.id);
+              return spot && canChangeTreatment(spot, user)
+                ? <TreatmentPointSelect label={`What to treat: ${row.activity}, ${row.address}`} value={spot.treatmentPoint} onChange={point => void savePoint(spot.id, point)} />
+                : undefined;
+            }}
             rows={found.map(spot => ({ ...activityRow(spot), id: spot.id, technicianName: spot.technicianName, staffNote: spot.details, treat: spot.treatmentPoint, tag: spot.state === 'sent' ? 'Sent to Pestec' : spot.state === 'in_request' ? 'On a request' : undefined }))}
           />
         </div>

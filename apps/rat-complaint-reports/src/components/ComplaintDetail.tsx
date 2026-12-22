@@ -382,11 +382,11 @@ export function ComplaintDetail({
                     <div className="mt-3 flex flex-wrap gap-2">
                       {!archived && (
                         <>
-                          {access.isSupervisor && area.state === 'unsent' && !area.noActivityObserved && (
+                          {access.isSupervisor && area.state === 'unsent' && !area.noActivityObserved && area.treatmentPoint !== 'None' && (
                             <Button asChild size="sm" className={touch}>
                               <Link to="/review" search={{ area: area.id }}>
                                 <Send className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                                Add to queue
+                                Check and send
                               </Link>
                             </Button>
                           )}

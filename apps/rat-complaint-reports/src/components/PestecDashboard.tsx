@@ -12,11 +12,13 @@ import { BarChart3, Bug, Check, ClipboardList, Download, Search, Truck } from 'l
 import { markPestecVisitReviewed } from '../lib/pestec-staff.functions';
 import { PestecCsvImportDialog } from './PestecCsvImport';
 import { formatDay } from '../lib/dates';
+import { pestecStatusLabel } from '../lib/status';
+import { pestecStatusClass } from './PestecResponses';
 import { PESTEC_ACK_BUSINESS_DAYS, PESTEC_RESPONSE_TARGET_DAYS } from '../lib/pestec-timing';
 import { BAIT_EATEN_ORDER, UNRATED } from '../lib/pestec-dashboard.types';
-import type { AwaitingRow, DashboardRange, FindingRow, PestecDashboard as Dashboard, ProductRow, ReviewRow } from '../lib/pestec-dashboard.types';
+import type { AwaitingRow, DashboardRange, FindingRow, PestecDashboard as Dashboard, ProductRow, ReviewRow, UnfinishedRow } from '../lib/pestec-dashboard.types';
 
-export const DASHBOARD_TABS = ['awaiting', 'review', 'sewer', 'mosquito', 'bait'] as const;
+export const DASHBOARD_TABS = ['awaiting', 'unfinished', 'review', 'sewer', 'mosquito', 'bait'] as const;
 export type DashboardTab = (typeof DASHBOARD_TABS)[number];
 
 const RANGE_LABELS: Record<DashboardRange, string> = { 30: '30 days', 90: '90 days', 180: '6 months', 365: '12 months' };
@@ -129,6 +131,7 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
               <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
                 <TabsList className="h-auto w-max gap-1 p-1">
                   <WorkTab value="awaiting" count={data.awaiting.length}>Awaiting Pestec</WorkTab>
+                  <WorkTab value="unfinished" count={data.unfinished.length}>Not finished</WorkTab>
                   <WorkTab value="review" count={data.review.length}>To review</WorkTab>
                   <WorkTab value="sewer" count={sewerRows.length}>Sewer problems</WorkTab>
                   <WorkTab value="mosquito" count={mosquitoRows.length}>Mosquitoes</WorkTab>
@@ -136,6 +139,7 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
                 </TabsList>
               </div>
               <TabsContent value="awaiting" className="mt-4"><AwaitingList rows={data.awaiting} /></TabsContent>
+              <TabsContent value="unfinished" className="mt-4"><UnfinishedList rows={data.unfinished} /></TabsContent>
               <TabsContent value="review" className="mt-4"><ReviewList rows={data.review} /></TabsContent>
               <TabsContent value="sewer" className="mt-4"><SewerList rows={sewerRows} rangeLabel={rangeLabel} /></TabsContent>
               <TabsContent value="mosquito" className="mt-4"><MosquitoList rows={mosquitoRows} rangeLabel={rangeLabel} /></TabsContent>
@@ -423,6 +427,36 @@ function AwaitingFlags({ row }: { row: AwaitingRow }) {
       {row.acknowledgementLate && <Flag tone="late">Not confirmed in {PESTEC_ACK_BUSINESS_DAYS} business days</Flag>}
       {!row.overdue && !row.acknowledgementLate && (row.acknowledged ? <Flag tone="ok">Receipt confirmed</Flag> : <Flag tone="muted">Waiting</Flag>)}
     </span>
+  );
+}
+
+function UnfinishedList({ rows }: { rows: UnfinishedRow[] }) {
+  const label = (row: UnfinishedRow) => pestecStatusLabel(row.pestecStatus, row.baited);
+  const status = (row: UnfinishedRow) => <Badge className={`${pestecStatusClass(row.pestecStatus)} whitespace-nowrap`}>{label(row)}</Badge>;
+  return (
+    <WorkList
+      rows={rows} rowKey={row => row.requestId} csvName="pestec-not-finished"
+      empty="Pestec has finished every request they reported on."
+      searchText={row => [row.requestNumber, row.complaintId, row.zipCode, row.locationOfSewer].join(' ')}
+      columns={[
+        { header: 'Request', cell: row => <RequestLinks row={row} />, csv: row => row.requestNumber },
+        { header: 'Complaint', csv: row => row.complaintId, csvOnly: true },
+        { header: 'Location', cell: row => <><span className="block">{row.locationOfSewer || '—'}</span>{row.zipCode && <span className="text-xs text-muted-foreground">ZIP {row.zipCode}</span>}</>, csv: row => row.locationOfSewer },
+        { header: 'Sent', cell: row => formatDay(row.sentDay), csv: row => row.sentDay, className: 'whitespace-nowrap' },
+        { header: 'First report', cell: row => formatDay(row.firstReportDay), csv: row => row.firstReportDay, className: 'whitespace-nowrap' },
+        { header: 'Status', cell: status, csv: label },
+      ]}
+      card={row => (
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 space-y-1">
+            <RequestLinks row={row} />
+            <p className="break-words text-sm">{row.locationOfSewer || '—'}</p>
+            <p className="text-xs text-muted-foreground">Sent {formatDay(row.sentDay)} · first report {formatDay(row.firstReportDay)}</p>
+          </div>
+          {status(row)}
+        </div>
+      )}
+    />
   );
 }
 
