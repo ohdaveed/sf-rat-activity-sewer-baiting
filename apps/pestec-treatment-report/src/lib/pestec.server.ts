@@ -3,6 +3,7 @@ import { zite, type SewerBaitingRequestsRecordType } from 'zitejs/db';
 import { sendOutgoingEmail } from './outgoing-email.server';
 import { verifyPestecSignature } from './pestec-link.server';
 import { signLabels } from './sign-levels';
+
 import {
   FORM_VERSION, OTHER_PRODUCT, RESPONSE_TARGET_DAYS, addDays, mosquitoFound, sfDate, sfToday, submissionSchema,
   type LinkParams, type Submission,
@@ -73,13 +74,19 @@ export function toPublicRequest(request: SewerBaitingRequestsRecordType) {
   };
 }
 
-/** Address, date and signs for each logged pin on the request. Staff notes, photos and complaints stay out. */
+const SF_TIME = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit' });
+
+/** What was logged at each pin on the request. Staff notes, photos, technician names and complaints stay out. */
 export async function listRequestSpots(request: SewerBaitingRequestsRecordType) {
   const areas = await Promise.all([request.activityArea ?? []].flat().map(id => zite.activityAreas.findOne({ id })));
   return areas.flatMap(area => (area ? [{
-    address: [area.location, area.crossStreet ? `near ${area.crossStreet}` : '', area.zipCode].filter(Boolean).join(', '),
     date: area.dateObserved ? String(area.dateObserved).slice(0, 10) : '',
-    signs: [...(area.pestsObserved ?? []), ...signLabels(area.signsObserved ?? [], area.signLevels)].join(', ') || 'Rodent activity',
+    time: area.loggedAt ? SF_TIME.format(new Date(area.loggedAt)) : '',
+    activity: [...(area.pestsObserved ?? []), ...signLabels(area.signsObserved ?? [], area.signLevels)].join(', ') || 'Rodent activity',
+    severity: area.activityLevel ?? '',
+    latitude: area.latitude ?? null,
+    longitude: area.longitude ?? null,
+    address: [area.location, area.crossStreet ? `near ${area.crossStreet}` : '', area.zipCode].filter(Boolean).join(', '),
   }] : []));
 }
 

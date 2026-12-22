@@ -1,3 +1,4 @@
+import type { ActivityRow } from './activity-row';
 import type { AttachmentRef, PestecVisitView } from './reports.types';
 import type { SignLevelMap } from './sign-levels';
 
@@ -118,7 +119,7 @@ export type BaitingRequestDetail = {
   canManage: boolean;
   /** Only supervisors send to Pestec. */
   canSend: boolean;
-  activity: Array<{ id: string; address: string; date: string; signs: string; technicianName: string }>;
+  activity: Array<ActivityRow & { id: string; technicianName: string }>;
 };
 
 export type DuplicateBaitingMatch = {
