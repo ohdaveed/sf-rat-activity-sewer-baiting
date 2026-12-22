@@ -4,6 +4,7 @@ import { APP_ID } from './app-id';
 import { sfDayOf } from './pestec-timing';
 import { cleanAttachments } from './reports.server';
 import { parseSignLevels } from './sign-levels';
+import { PAGE_SIZE, readAllPages, uuidsOnly } from './sql-pages';
 
 // Logged activity as supervisors review it, with its inspection, location and request.
 
@@ -20,19 +21,18 @@ const parsed = (value: unknown): unknown => {
 const list = (value: unknown): unknown[] => { const items = parsed(value); return Array.isArray(items) ? items.filter(Boolean) : []; };
 const strings = (value: unknown) => list(value).map(String);
 
-const PAGE_SIZE = 1000;
-
 /** Activity by id or by location, whatever its state. "None found" records are left out unless asked for. */
 export type SpotFilter = { ids: readonly string[] } | { locationIds: readonly string[]; includeNone?: boolean };
 
 /** Activity not yet sent to Pestec, or everything that matches a filter. */
 export async function loadReviewSpots(filter?: SpotFilter): Promise<ReviewSpot[]> {
-  const values = !filter ? [] : 'ids' in filter ? filter.ids : filter.locationIds;
+  const values = !filter ? [] : uuidsOnly('ids' in filter ? filter.ids : filter.locationIds);
   if (filter && !values.length) return [];
   const includeNone = Boolean(filter && 'includeNone' in filter && filter.includeNone);
   const column = filter && 'ids' in filter ? 'a.id' : 'il."locationsId"';
-  const only = filter ? `WHERE ${column}::text IN (${values.map((_, index) => `$${index + 1}`).join(', ')})` : '';
-  const readPage = (offset: number) => zite.sql({
+  const only = filter ? `AND ${column} = ANY(ARRAY(SELECT jsonb_array_elements_text($2::jsonb)::uuid))` : '';
+  // Every page is read: a pin missing here would never reach Pestec.
+  const readPage = async (afterId: string) => (await zite.sql({
       query: `
         SELECT a.id::text AS id,
           a."groupKey" AS "groupKey",
@@ -72,28 +72,21 @@ export async function loadReviewSpots(filter?: SpotFilter): Promise<ReviewSpot[]
         LEFT JOIN "SewerBaitingRequests" r ON r.id = ar."sewerBaitingRequestsId"
         LEFT JOIN "ActivityAreasInspections" ai ON ai."activityAreasId" = a.id
         LEFT JOIN "InspectionsLocations" il ON il."inspectionsId" = ai."inspectionsId"
-        ${only}
+        WHERE a.id > $1::uuid ${only}
         GROUP BY a.id
         HAVING NOT COALESCE(BOOL_OR(COALESCE(c."archived", false)), false)
           ${filter ? '' : 'AND COUNT(r.id) FILTER (WHERE r."sentToPestecAt" IS NOT NULL) = 0 AND NOT COALESCE(a."noActivityObserved", false)'}
-        ORDER BY a.created_at DESC, a.id
-        LIMIT ${PAGE_SIZE} OFFSET ${offset}
+        ORDER BY a.id
+        LIMIT ${PAGE_SIZE}
       `,
-      params: [...values],
-    });
-  // Read every page: a pin missing here would never reach Pestec.
-  const readAll = async () => {
-    const all: Array<Record<string, unknown>> = [];
-    for (;;) {
-      const { rows } = await readPage(all.length);
-      all.push(...(rows as Array<Record<string, unknown>>));
-      if (rows.length < PAGE_SIZE) return all;
-    }
-  };
+      params: filter ? [afterId, JSON.stringify(values)] : [afterId],
+    })).rows as Array<Record<string, unknown>>;
   const [rows, users] = await Promise.all([
-    readAll(),
+    readAllPages(readPage),
     zite.auth.findAllUsers({ appIds: [APP_ID], limit: 200 }),
   ]);
+  // Newest first.
+  rows.sort((a, b) => iso(b.createdAt).localeCompare(iso(a.createdAt)) || text(a.id).localeCompare(text(b.id)));
   const names = new Map(users.records.map(user => [user.id, user.name?.trim() || user.email]));
 
   return rows.flatMap((row): ReviewSpot[] => {

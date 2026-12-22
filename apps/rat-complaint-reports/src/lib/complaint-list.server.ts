@@ -119,7 +119,7 @@ export async function findQueuePage(query: QueueQuery) {
   const { rows } = await zite.sql({
     query: `SELECT c.id::text AS id, COUNT(*) OVER () AS total FROM "Complaints" c
       WHERE ${MATCH_SQL}
-        AND ($7::jsonb IS NULL OR c.id::text IN (SELECT jsonb_array_elements_text($7::jsonb)))
+        AND ($7::jsonb IS NULL OR c.id = ANY(ARRAY(SELECT jsonb_array_elements_text($7::jsonb)::uuid)))
       ORDER BY
         CASE WHEN $8::text IS NOT NULL AND c."assignedInspector" @> jsonb_build_array($8::text) THEN 0 ELSE 1 END,
         ${orderBySql},
@@ -131,7 +131,7 @@ export async function findQueuePage(query: QueueQuery) {
     // Past the last page (for example after a filter change): still report the real total.
     const count = await zite.sql({
       query: `SELECT COUNT(*) AS total FROM "Complaints" c WHERE ${MATCH_SQL}
-        AND ($7::jsonb IS NULL OR c.id::text IN (SELECT jsonb_array_elements_text($7::jsonb)))`,
+        AND ($7::jsonb IS NULL OR c.id = ANY(ARRAY(SELECT jsonb_array_elements_text($7::jsonb)::uuid)))`,
       params: [...matchParams, onlyIds ? JSON.stringify(onlyIds) : null],
     });
     return { ids: [] as string[], total: Number(count.rows[0]?.total ?? 0) };
@@ -155,7 +155,7 @@ export async function findAllQueueIds(query: Omit<QueueQuery, 'page'>, maxRows =
     const { rows } = await zite.sql({
       query: `SELECT c.id::text AS id FROM "Complaints" c
         WHERE ${MATCH_SQL}
-          AND ($7::jsonb IS NULL OR c.id::text IN (SELECT jsonb_array_elements_text($7::jsonb)))
+          AND ($7::jsonb IS NULL OR c.id = ANY(ARRAY(SELECT jsonb_array_elements_text($7::jsonb)::uuid)))
         ORDER BY
           CASE WHEN $8::text IS NOT NULL AND c."assignedInspector" @> jsonb_build_array($8::text) THEN 0 ELSE 1 END,
           ${orderBySql},
