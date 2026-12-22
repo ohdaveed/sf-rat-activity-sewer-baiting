@@ -192,11 +192,12 @@ export function mainPoint(location: SourcePoint | null, newSpots: ReadonlyArray<
   7. Number it and call `sendRequestsToPestec([id], user.id)`. Treat `already_sent` as sent.
 - [x] **Step 5: List unsent placed-source requests in Review.** `loadReviewBoard` builds `saved` from activity on a request, and these have none. Also add requests that have a `sourceType` and no `sentToPestecAt`, with `pins: 0`, and have the row read "Source placed on the map" when `pins` is 0.
 - [x] **Step 6: Add `supportingIds` (max 100, optional) to the batch validator and `sendBatch`,** with the same `supportProblem` check measured from the request's point.
-- [ ] **Step 7: Run the tests and type check. Then ask David for a yes to copy this branch to Zite for a preview and to create and delete test records.** Say whether the preview uses the live database. That yes covers the preview checks in Tasks 4 to 7 only.
-- [ ] **Step 8: Test in the preview** in test-email mode. Expected results:
+- [x] **Step 7: Run the tests and type check. Then ask David for a yes to copy this branch to Zite for a preview and to create and delete test records.** Say whether the preview uses the live database. That yes covers the preview checks in Tasks 4 to 7 only.
+- [x] **Step 8: Test in the preview** in test-email mode. Expected results:
   - Same key sent twice: one request, one email, supporting activity still in Review, test send listed under "Requests not sent yet".
   - Catch basin filed under a location with a different pin: the request has the catch basin's coordinates.
   - Deleted supporting activity: the "moved or removed" message and no new request.
+  - **Result (2026-12-22, Zite commit `57589fe`, server code run against the live database, test records deleted):** all as expected. One request held three supporting activities, and one activity supported two requests. After Pestec reported "Could not treat", covered activity went back to Review. A repeated send in test mode makes a second test email, so "one email" can only be seen on a real send.
 - [x] **Step 9: Commit** `feat(requests): send Pestec one request for a source or area`
 
 ### Task 5: What Pestec sees
@@ -213,6 +214,7 @@ export function mainPoint(location: SourcePoint | null, newSpots: ReadonlyArray<
 - [x] **Step 2: Run them (FAIL where new), implement, append `placedSource` in `listRequestSpots`, and show `areaInstruction` above the cards. Run again (PASS).**
 - [x] **Step 3: Update the staff app to match.** `loadRequestedPoints` adds a placed source, but nothing for an area. `prepareRequest` accepts a request with a `sourceType` and no activity. The email gains "Where exactly" (per activity and for a placed source), the area instruction under "Apply pesticide at", and a "Supporting activity" row with `supportSummary(...)`. Leave out the activity table when it has no rows. Complaint notes and staff Notes stay out.
 - [ ] **Step 4: Run both test suites and the type check. In the preview, open the test email and Pestec link** for a placed catch basin and an area. Expected: no supporting addresses, names, notes or complaint numbers, and each request reads Treated once one point is reported as baited.
+  - **Result (2026-12-22):** the email and the data behind Pestec's form were checked for a placed source, an area and a logged source, and none of the supporting details were in them. Treated and Could not treat came out right. Still open: nobody has looked at the form in a browser, because the email link opens the published form. The trial covers that.
 - [x] **Step 5: Commit** `feat(pestec): placed sources, areas and exact spots`
 
 ### Task 6: Request screen, opened from the map
@@ -277,6 +279,7 @@ export async function setCovered(input: { requestId: string; activityIds: string
 - [x] **Step 1: Add to `CONTEXT.md`:** **Source**: the catch basin, manhole, tree well burrow or area a baiting request asks Pestec to treat. **Supporting Activity**: activity near a source that shows why it needs treatment; the request does not treat it. **Covered**: supporting activity a supervisor has cleared from Review because a baiting request deals with it. Change **Baiting Request** to "A request for Pestec to treat one location, source or area".
 - [x] **Step 2: Update the other docs,** then run both test suites and the type check, review the branch, push and open a pull request.
 - [ ] **Step 3: Trial, with emails going to a test address:** one technician logs the activity, one supervisor sends an area request, and David fills in Pestec's form from the email.
+- [ ] **Step 3a: Before the trial and go-live, save Pestec's email address and the bait products in Zite.** On 2026-12-22 there was no Pestec recipient, so nothing can be sent, and "Other" was the only bait product. Use a test address for the trial and Pestec's real one at go-live.
 - [ ] **Step 3b: Before go-live, delete the demo's requests and activity.** A test send counts as sent when activity is marked as covered, so one left behind could keep real activity off Review.
 - [ ] **Step 4: Ask David before merging, before the final copy to Zite, and before publishing.** After publishing, check the live map and one test request.
 
