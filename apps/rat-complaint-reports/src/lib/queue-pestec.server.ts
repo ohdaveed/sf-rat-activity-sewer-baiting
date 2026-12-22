@@ -47,7 +47,7 @@ export async function loadQueuePestecSummaries(complaintIds: string[], now = new
       JOIN "SewerBaitingRequests" r ON r.id = l."sewerBaitingRequestsId"
       LEFT JOIN "PestecTreatmentVisitsSewerBaitingRequests" vl ON vl."sewerBaitingRequestsId" = r.id
       LEFT JOIN "PestecTreatmentVisits" v ON v.id = vl."pestecTreatmentVisitsId"
-      WHERE l."complaintsId"::text IN (SELECT jsonb_array_elements_text($1::jsonb))
+      WHERE l."complaintsId" = ANY(ARRAY(SELECT jsonb_array_elements_text($1::jsonb)::uuid))
       GROUP BY l."complaintsId", r.id
     `,
     params: [JSON.stringify(complaintIds)],

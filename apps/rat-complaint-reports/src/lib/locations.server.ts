@@ -10,12 +10,12 @@ import {
 } from './locations';
 import { loadPestecResponses } from './pestec-staff.server';
 import { sfDayOf } from './pestec-timing';
+import { PAGE_SIZE, readAllPages } from './sql-pages';
 
 // Locations tie complaints, inspections, activity, requests and treatments together. Activity belongs to an
 // inspection and an inspection to a location, so moving an inspection moves its activity with it.
 
 type User = { id: string; email: string };
-const LOCATION_LIMIT = 5000;
 const text = (value: unknown) => (value === null || value === undefined ? '' : value instanceof Date ? value.toISOString() : String(value));
 const num = (value: unknown) => (value === null || value === undefined || value === '' || !Number.isFinite(Number(value)) ? null : Number(value));
 const firstId = (value: string | string[] | null | undefined) => [value ?? []].flat()[0] ?? '';
@@ -35,24 +35,24 @@ export const toLocationSummary = (record: LocationsRecordType): LocationSummary 
 
 /** Every location that isn't archived. */
 export async function loadLocations(): Promise<LocationSummary[]> {
-  const { rows } = await zite.sql({
+  const rows = await readAllPages(async afterId => (await zite.sql({
     query: `SELECT id::text AS id, "locationId", kind, address, "crossStreet", "zipCode", "blockLot", latitude, longitude
-      FROM "Locations" WHERE NOT COALESCE(archived, false) ORDER BY address, id LIMIT ${LOCATION_LIMIT}`,
-    params: [],
-  });
+      FROM "Locations" WHERE id > $1::uuid AND NOT COALESCE(archived, false) ORDER BY id LIMIT ${PAGE_SIZE}`,
+    params: [afterId],
+  })).rows as Array<Record<string, unknown>>);
   return rows.map(row => ({
     id: text(row.id), locationId: text(row.locationId), kind: kindOf(row.kind), address: text(row.address), crossStreet: text(row.crossStreet),
     zipCode: text(row.zipCode), blockLot: text(row.blockLot), latitude: num(row.latitude), longitude: num(row.longitude),
-  }));
+  })).sort((a, b) => a.address.localeCompare(b.address) || a.id.localeCompare(b.id));
 }
 
 export type LocationListItem = LocationSummary & { complaints: number; inspections: number; unsent: number; lastInspected: string };
 
 /** The Locations list: each location with what has happened there. */
 export async function listLocationsWithCounts(): Promise<LocationListItem[]> {
-  const [locations, { rows }, spots] = await Promise.all([
+  const [locations, rows, spots] = await Promise.all([
     loadLocations(),
-    zite.sql({
+    readAllPages(async afterId => (await zite.sql({
       query: `SELECT l.id::text AS id,
           COUNT(DISTINCT c.id) AS complaints,
           COUNT(DISTINCT i.id) AS inspections,
@@ -62,10 +62,10 @@ export async function listLocationsWithCounts(): Promise<LocationListItem[]> {
         LEFT JOIN "Complaints" c ON c.id = cl."complaintsId" AND NOT COALESCE(c.archived, false)
         LEFT JOIN "InspectionsLocations" il ON il."locationsId" = l.id
         LEFT JOIN "Inspections" i ON i.id = il."inspectionsId"
-        WHERE NOT COALESCE(l.archived, false)
-        GROUP BY l.id LIMIT ${LOCATION_LIMIT}`,
-      params: [],
-    }),
+        WHERE l.id > $1::uuid AND NOT COALESCE(l.archived, false)
+        GROUP BY l.id ORDER BY l.id LIMIT ${PAGE_SIZE}`,
+      params: [afterId],
+    })).rows as Array<Record<string, unknown>>),
     loadReviewSpots(),
   ]);
   const counts = new Map(rows.map(row => [text(row.id), row]));
@@ -306,8 +306,8 @@ export async function createLocationForComplaint(complaint: ComplaintsRecordType
 /** Ids linked to a location in either direction. Only the street spot stores the link. */
 async function nearbyIds(id: string) {
   const { rows } = await zite.sql({
-    query: `SELECT "targetLocationsId"::text AS id FROM "LocationsLocations" WHERE "sourceLocationsId"::text = $1
-      UNION SELECT "sourceLocationsId"::text AS id FROM "LocationsLocations" WHERE "targetLocationsId"::text = $1`,
+    query: `SELECT "targetLocationsId"::text AS id FROM "LocationsLocations" WHERE "sourceLocationsId" = $1::uuid
+      UNION SELECT "sourceLocationsId"::text AS id FROM "LocationsLocations" WHERE "targetLocationsId" = $1::uuid`,
     params: [id],
   });
   return rows.map(row => text(row.id)).filter(other => other && other !== id);
@@ -415,7 +415,7 @@ export async function mergeLocations(fromId: string, intoId: string) {
   await move(() => zite.complaints.findAll({ ...at, fields: ['complaintId'] }), id => zite.complaints.update({ id, record }));
   await move(() => zite.inspections.findAll(at), id => zite.inspections.update({ id, record }));
   await move(() => zite.sewerBaitingRequests.findAll(at), id => zite.sewerBaitingRequests.update({ id, record }));
-  const { rows } = await zite.sql({ query: `SELECT "sourceLocationsId"::text AS id FROM "LocationsLocations" WHERE "targetLocationsId"::text = $1`, params: [from.id] });
+  const { rows } = await zite.sql({ query: `SELECT "sourceLocationsId"::text AS id FROM "LocationsLocations" WHERE "targetLocationsId" = $1::uuid`, params: [from.id] });
   for (const row of rows) {
     const spot = await zite.locations.findOne({ id: text(row.id) });
     if (!spot || spot.id === from.id) continue;

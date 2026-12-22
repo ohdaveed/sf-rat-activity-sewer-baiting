@@ -2,6 +2,7 @@
 
 ## 2026-12-22
 - Locations (both apps)
+  - Supervisors see a notice on the Locations list when two locations share a Location ID. Review and Locations now load every record, however many there are, and look records up by ID faster.
   - Every property or street spot is a location with one Location ID: the one on the PDF, or a new one like L-1002. Its page lists all its complaints, inspections, activity and baiting requests. Street spots can be linked to nearby addresses.
   - Logging activity asks which location the pin belongs to (nearest first, within 500 feet) and what Pestec should treat there: burrow, catch basin, sewer manhole or nothing. Each visit to a location is saved as one inspection.
   - Review lists locations with new activity. Tick several and send them as one batch (BATCH-2026-0001): one email, with a request number and report link for each location, and activity grouped by inspection date. This replaces grouping by 500 feet.
