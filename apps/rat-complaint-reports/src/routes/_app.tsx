@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { createFileRoute, Link, Outlet, redirect, useRouterState } from '@tanstack/react-router';
 import { loginHref } from 'zitejs/start';
-import { Activity, BarChart3, ClipboardList, FilePlus2, FlaskConical, Map as MapIcon, Settings2 } from 'lucide-react';
+import { Activity, BarChart3, ClipboardList, FilePlus2, FlaskConical, Map as MapIcon, PlusCircle, Send, Settings2 } from 'lucide-react';
 import { useDemoMode } from '../components/queue-pestec';
 import sfSeal from '../assets/sf-seal-white.webp';
 
@@ -16,22 +16,49 @@ export const Route = createFileRoute('/_app')({
   component: AppLayout,
 });
 
-type NavTarget = '/' | '/map' | '/complaints/new' | '/pestec' | '/settings';
-type Section = 'complaints' | 'map' | 'new' | 'pestec' | 'settings';
-const NAV_ITEMS: Array<{ to: NavTarget; section: Section; label: string; shortLabel?: string; icon: ReactNode }> = [
-  { to: '/', section: 'complaints', label: 'Complaints', icon: <ClipboardList className="h-5 w-5 sm:h-4 sm:w-4" aria-hidden="true" /> },
-  { to: '/map', section: 'map', label: 'Map', icon: <MapIcon className="h-5 w-5 sm:h-4 sm:w-4" aria-hidden="true" /> },
-  { to: '/complaints/new', section: 'new', label: 'New complaint', shortLabel: 'New', icon: <FilePlus2 className="h-5 w-5 sm:h-4 sm:w-4" aria-hidden="true" /> },
-  { to: '/pestec', section: 'pestec', label: 'Pestec', icon: <BarChart3 className="h-5 w-5 sm:h-4 sm:w-4" aria-hidden="true" /> },
-  { to: '/settings', section: 'settings', label: 'Settings', icon: <Settings2 className="h-5 w-5 sm:h-4 sm:w-4" aria-hidden="true" /> },
+type NavTarget = '/' | '/map' | '/complaints/new' | '/baiting-requests' | '/baiting-requests/new' | '/pestec' | '/settings';
+type Section = 'complaints' | 'map' | 'new' | 'baiting' | 'baiting-new' | 'pestec' | 'settings';
+
+const DESKTOP_NAV_ITEMS: Array<{ to: NavTarget; section: Section; label: string; icon: ReactNode }> = [
+  { to: '/', section: 'complaints', label: 'Complaints', icon: <ClipboardList className="h-4 w-4" aria-hidden="true" /> },
+  { to: '/map', section: 'map', label: 'Map', icon: <MapIcon className="h-4 w-4" aria-hidden="true" /> },
+  { to: '/complaints/new', section: 'new', label: 'New complaint', icon: <FilePlus2 className="h-4 w-4" aria-hidden="true" /> },
+  { to: '/baiting-requests', section: 'baiting', label: 'Baiting', icon: <Send className="h-4 w-4" aria-hidden="true" /> },
+  { to: '/baiting-requests/new', section: 'baiting-new', label: '+ Request', icon: <PlusCircle className="h-4 w-4" aria-hidden="true" /> },
+  { to: '/pestec', section: 'pestec', label: 'Pestec', icon: <BarChart3 className="h-4 w-4" aria-hidden="true" /> },
+  { to: '/settings', section: 'settings', label: 'Settings', icon: <Settings2 className="h-4 w-4" aria-hidden="true" /> },
+];
+
+const MOBILE_NAV_ITEMS: Array<{ to: NavTarget; section: Section; label: string; icon: ReactNode }> = [
+  { to: '/', section: 'complaints', label: 'Complaints', icon: <ClipboardList className="h-5 w-5" aria-hidden="true" /> },
+  { to: '/map', section: 'map', label: 'Map', icon: <MapIcon className="h-5 w-5" aria-hidden="true" /> },
+  { to: '/baiting-requests', section: 'baiting', label: 'Baiting', icon: <Send className="h-5 w-5" aria-hidden="true" /> },
+  { to: '/pestec', section: 'pestec', label: 'Pestec', icon: <BarChart3 className="h-5 w-5" aria-hidden="true" /> },
+  { to: '/settings', section: 'settings', label: 'Settings', icon: <Settings2 className="h-5 w-5" aria-hidden="true" /> },
 ];
 
 /** Form pages have their own sticky save bar, so the phone bottom nav steps aside there. */
-const hidesBottomNav = (pathname: string) => pathname === '/complaints/new' || /^\/complaints\/[^/]+\/inspect\/?$/.test(pathname);
+const hidesBottomNav = (pathname: string) =>
+  pathname === '/complaints/new'
+  || pathname === '/baiting-requests/new'
+  || /^\/complaints\/[^/]+\/inspect\/?$/.test(pathname);
 
 function AppLayout() {
   const pathname = useRouterState({ select: state => state.location.pathname });
-  const section: Section = pathname === '/complaints/new' ? 'new' : pathname.startsWith('/map') ? 'map' : pathname.startsWith('/settings') ? 'settings' : pathname.startsWith('/pestec') ? 'pestec' : 'complaints';
+  const section: Section =
+    pathname === '/complaints/new'
+      ? 'new'
+      : pathname.startsWith('/map')
+        ? 'map'
+        : pathname === '/baiting-requests/new'
+          ? 'baiting-new'
+          : pathname.startsWith('/baiting-requests')
+            ? 'baiting'
+            : pathname.startsWith('/settings')
+              ? 'settings'
+              : pathname.startsWith('/pestec')
+                ? 'pestec'
+                : 'complaints';
   const showBottomNav = !hidesBottomNav(pathname);
   const { demoMode } = useDemoMode();
   // Contract for other pages: --bottom-nav-h is the height the phone bottom nav covers (0px at sm+ and when hidden).
@@ -53,7 +80,7 @@ function AppLayout() {
               </Link>
             )}
             <nav className="hidden items-center gap-1 rounded-xl bg-brand-foreground/10 p-1 sm:flex" aria-label="Primary">
-              {NAV_ITEMS.map(item => <TopNavLink key={item.to} to={item.to} active={section === item.section} icon={item.icon}>{item.label}</TopNavLink>)}
+              {DESKTOP_NAV_ITEMS.map(item => <TopNavLink key={item.to} to={item.to} active={section === item.section} icon={item.icon}>{item.label}</TopNavLink>)}
             </nav>
           </div>
         </div>
@@ -65,11 +92,11 @@ function AppLayout() {
       {showBottomNav && (
         <nav className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur supports-[backdrop-filter]:bg-card/90 sm:hidden" aria-label="Mobile">
           <ul className="grid h-16 grid-cols-5">
-            {NAV_ITEMS.map(item => (
+            {MOBILE_NAV_ITEMS.map(item => (
               <li key={item.to} className="flex">
                 <Link to={item.to} aria-current={section === item.section ? 'page' : undefined} className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors active:bg-muted/60 ${section === item.section ? 'text-primary' : 'text-muted-foreground'}`}>
                   <span className={`grid h-7 w-11 place-items-center rounded-full ${section === item.section ? 'bg-primary/10' : ''}`}>{item.icon}</span>
-                  {item.shortLabel ?? item.label}
+                  {item.label}
                 </Link>
               </li>
             ))}

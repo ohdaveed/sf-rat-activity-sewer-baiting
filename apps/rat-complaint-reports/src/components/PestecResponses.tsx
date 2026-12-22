@@ -23,9 +23,18 @@ export const pestecStatusClass = (status: string) => PESTEC_STATUS_CLASS[status]
 const mosquito = rowHasMosquitoes;
 
 /** Pestec's treatment reports for one baiting request, newest visit first, plus the link controls. */
-export function PestecResponses({ request, complaintId }: { request: RequestView; complaintId: string }) {
+export function PestecResponses({
+  request,
+  complaintId,
+  onChanged,
+}: {
+  request: RequestView;
+  complaintId: string;
+  onChanged?: () => Promise<unknown>;
+}) {
   const queryClient = useQueryClient();
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['complaints', 'detail', complaintId] });
+  const refresh = () =>
+    onChanged ? onChanged() : queryClient.invalidateQueries({ queryKey: ['complaints', 'detail', complaintId] });
   const revoke = useMutation({
     mutationFn: () => revokePestecLink({ data: { requestId: request.id } }),
     onSuccess: async () => { await refresh(); toast.success('Link revoked. Send to Pestec again to give them a new one.'); },
