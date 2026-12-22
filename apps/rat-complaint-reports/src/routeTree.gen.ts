@@ -14,6 +14,7 @@ import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppMapRouteImport } from './routes/_app/map'
 import { Route as AppPestecRouteImport } from './routes/_app/pestec'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
+import { Route as AppComplaintsImportRouteImport } from './routes/_app/complaints/import'
 import { Route as AppComplaintsNewRouteImport } from './routes/_app/complaints/new'
 import { Route as AppComplaintsIdIndexRouteImport } from './routes/_app/complaints/$id/index'
 import { Route as AppComplaintsIdInspectRouteImport } from './routes/_app/complaints/$id/inspect'
@@ -42,6 +43,11 @@ const AppSettingsRoute = AppSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AppRoute,
 } as any)
+const AppComplaintsImportRoute = AppComplaintsImportRouteImport.update({
+  id: '/complaints/import',
+  path: '/complaints/import',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppComplaintsNewRoute = AppComplaintsNewRouteImport.update({
   id: '/complaints/new',
   path: '/complaints/new',
@@ -63,6 +69,7 @@ export interface FileRoutesByFullPath {
   '/map': typeof AppMapRoute
   '/pestec': typeof AppPestecRoute
   '/settings': typeof AppSettingsRoute
+  '/complaints/import': typeof AppComplaintsImportRoute
   '/complaints/new': typeof AppComplaintsNewRoute
   '/complaints/$id/inspect': typeof AppComplaintsIdInspectRoute
   '/complaints/$id/': typeof AppComplaintsIdIndexRoute
@@ -72,6 +79,7 @@ export interface FileRoutesByTo {
   '/pestec': typeof AppPestecRoute
   '/settings': typeof AppSettingsRoute
   '/': typeof AppIndexRoute
+  '/complaints/import': typeof AppComplaintsImportRoute
   '/complaints/new': typeof AppComplaintsNewRoute
   '/complaints/$id/inspect': typeof AppComplaintsIdInspectRoute
   '/complaints/$id': typeof AppComplaintsIdIndexRoute
@@ -83,6 +91,7 @@ export interface FileRoutesById {
   '/_app/pestec': typeof AppPestecRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/complaints/import': typeof AppComplaintsImportRoute
   '/_app/complaints/new': typeof AppComplaintsNewRoute
   '/_app/complaints/$id/inspect': typeof AppComplaintsIdInspectRoute
   '/_app/complaints/$id/': typeof AppComplaintsIdIndexRoute
@@ -94,6 +103,7 @@ export interface FileRouteTypes {
     | '/map'
     | '/pestec'
     | '/settings'
+    | '/complaints/import'
     | '/complaints/new'
     | '/complaints/$id/inspect'
     | '/complaints/$id/'
@@ -103,6 +113,7 @@ export interface FileRouteTypes {
     | '/pestec'
     | '/settings'
     | '/'
+    | '/complaints/import'
     | '/complaints/new'
     | '/complaints/$id/inspect'
     | '/complaints/$id'
@@ -113,6 +124,7 @@ export interface FileRouteTypes {
     | '/_app/pestec'
     | '/_app/settings'
     | '/_app/'
+    | '/_app/complaints/import'
     | '/_app/complaints/new'
     | '/_app/complaints/$id/inspect'
     | '/_app/complaints/$id/'
@@ -159,6 +171,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/complaints/import': {
+      id: '/_app/complaints/import'
+      path: '/complaints/import'
+      fullPath: '/complaints/import'
+      preLoaderRoute: typeof AppComplaintsImportRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/complaints/new': {
       id: '/_app/complaints/new'
       path: '/complaints/new'
@@ -188,6 +207,7 @@ interface AppRouteChildren {
   AppPestecRoute: typeof AppPestecRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppComplaintsImportRoute: typeof AppComplaintsImportRoute
   AppComplaintsNewRoute: typeof AppComplaintsNewRoute
   AppComplaintsIdInspectRoute: typeof AppComplaintsIdInspectRoute
   AppComplaintsIdIndexRoute: typeof AppComplaintsIdIndexRoute
@@ -198,6 +218,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppPestecRoute: AppPestecRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppIndexRoute: AppIndexRoute,
+  AppComplaintsImportRoute: AppComplaintsImportRoute,
   AppComplaintsNewRoute: AppComplaintsNewRoute,
   AppComplaintsIdInspectRoute: AppComplaintsIdInspectRoute,
   AppComplaintsIdIndexRoute: AppComplaintsIdIndexRoute,

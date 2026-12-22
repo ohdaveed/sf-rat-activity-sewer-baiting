@@ -70,3 +70,41 @@ export async function findQueuePage(query: QueueQuery) {
   }
   return { ids: rows.map(row => String(row.id)), total: Number(rows[0]?.total ?? 0) };
 }
+
+/**
+ * Every matching complaint id in queue order across pages (capped at 5,000 rows),
+ * used by privacy-safe CSV export so "Export current view" matches all filtered rows.
+ */
+export async function findAllQueueIds(query: Omit<QueueQuery, 'page'>, maxRows = 5_000): Promise<string[]> {
+  const term = query.q.trim();
+  const rowStatus = (ROW_STATUSES as readonly string[]).includes(query.status) ? query.status : null;
+  const matchParams = [
+    query.status === 'Archived',
+    rowStatus,
+    query.who === 'mine' ? query.userId : null,
+    term ? likePattern(term) : null,
+  ];
+  const onlyIds = query.status === 'Needs attention' ? await needsAttentionIds(matchParams) : null;
+  if (onlyIds && !onlyIds.length) return [];
+
+  const chunkSize = 1_000;
+  const allIds: string[] = [];
+  for (let offset = 0; offset < maxRows; offset += chunkSize) {
+    const limit = Math.min(chunkSize, maxRows - offset);
+    const { rows } = await zite.sql({
+      query: `SELECT c.id::text AS id FROM "Complaints" c
+        WHERE ${MATCH_SQL}
+          AND ($5::jsonb IS NULL OR c.id::text IN (SELECT jsonb_array_elements_text($5::jsonb)))
+        ORDER BY
+          CASE WHEN c."assignedInspector" @> jsonb_build_array($6::text) THEN 0 ELSE 1 END,
+          CASE WHEN $7::text = 'oldest' THEN c."dateReceived" END ASC NULLS LAST,
+          CASE WHEN $7::text <> 'oldest' THEN c."dateReceived" END DESC NULLS LAST,
+          c.created_at DESC, c.id
+        LIMIT ${limit} OFFSET $8::int`,
+      params: [...matchParams, onlyIds ? JSON.stringify(onlyIds) : null, query.userId, query.sort, offset],
+    });
+    for (const row of rows) allIds.push(String(row.id));
+    if (rows.length < limit) break;
+  }
+  return allIds;
+}
