@@ -72,4 +72,6 @@ export type PestecDashboard = {
   products: ProductRow[];
   /** A list hit its row limit, so it shows the newest rows only. */
   truncated: boolean;
+  /** True when the signed-in user is a Supervisor (controls CSV import access). */
+  isSupervisor?: boolean;
 };

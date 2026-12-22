@@ -130,7 +130,137 @@ function nextPestecStatus(current: string | null | undefined, submission: Submis
   return current === 'Treated' ? 'Treated' : 'Could not treat';
 }
 
-export type RecordResult = { visitId: string; requestNumber: string; mosquitoAlert: boolean; duplicate: boolean };
+export async function updatePestecTreatmentVisit(input: {
+  request: SewerBaitingRequestsRecordType;
+  visitId: string;
+  submission: unknown;
+  submissionKey: string;
+}) {
+  const { request, visitId, submissionKey } = input;
+  const parsed = submissionSchema.safeParse(input.submission);
+  if (!parsed.success) {
+    const first = parsed.error.issues[0];
+    throw new ZiteError('BAD_REQUEST', first ? `${first.path.join('.')}: ${first.message}` : 'Check the form and try again.');
+  }
+  const submission = parsed.data;
+  const { visit, locations } = submission;
+
+  const today = sfToday();
+  const sentOn = request.sentToPestecAt ? sfDate(String(request.sentToPestecAt)) : '';
+  if (visit.dateResponded > today) throw new ZiteError('BAD_REQUEST', 'The date baited cannot be in the future.');
+  if (sentOn && visit.dateResponded < sentOn) throw new ZiteError('BAD_REQUEST', `The date baited cannot be before ${sentOn}, when DPH sent the request.`);
+
+  const allPhotos = [...visit.photos, ...locations.flatMap(row => row.photos)];
+  if (allPhotos.some(photo => !isOurUpload(photo.url))) throw new ZiteError('BAD_REQUEST', 'Photos must be uploaded through this form.');
+
+  const existingVisit = await zite.pestecTreatmentVisits.findOne({ id: visitId });
+  if (!existingVisit) throw new ZiteError('NOT_FOUND', 'Visit not found.');
+  if ([existingVisit.baitingRequest ?? []].flat()[0] !== request.id) throw new ZiteError('FORBIDDEN', 'Visit belongs to another request.');
+
+  const now = new Date().toISOString();
+  const number = requestLabel(request);
+
+  await zite.pestecTreatmentVisits.update({
+    id: existingVisit.id,
+    record: {
+      visitLabel: `${number} · ${visit.visitType} · ${visit.dateResponded}`,
+      visitType: visit.visitType,
+      dateResponded: visit.dateResponded,
+      pestecTechnician: visit.pestecTechnician,
+      overallNotes: visit.overallNotes || null,
+      photos: visit.photos,
+      formVersion: FORM_VERSION,
+      submissionKey,
+      lastEditedAt: now,
+    },
+  });
+
+  const existingLocations = await zite.pestecTreatmentLocations.findAll({
+    filters: { visit: existingVisit.id },
+    limit: 200,
+  });
+
+  const newRows = new Map(locations.map((loc, idx) => [`${submissionKey}:${idx}`, { loc, idx }]));
+  const currentRows = new Map(existingLocations.records.map(loc => [loc.rowKey ?? '', loc]));
+
+  const creates: any[] = [];
+  const updates: Array<{ id: string; record: any }> = [];
+
+  for (const [rowKey, { loc, idx }] of newRows.entries()) {
+    const existing = currentRows.get(rowKey);
+    const mapped = {
+      location: loc.location,
+      structureType: loc.structureType,
+      structureId: loc.structureId || null,
+      latitude: loc.latitude,
+      longitude: loc.longitude,
+      treated: loc.treated,
+      baitProduct: loc.treated === 'Baited' ? (loc.baitProduct === OTHER_PRODUCT ? `Other: ${loc.baitProductOther}` : loc.baitProduct) : null,
+      baitPlaced: loc.treated === 'Baited' ? loc.baitPlaced : null,
+      baitConsumed: loc.treated === 'Baited' ? loc.baitConsumed : null,
+      baitUnit: loc.treated === 'Baited' ? loc.baitUnit : null,
+      baitEaten: loc.treated === 'Baited' ? loc.baitEaten : null,
+      evidenceOfActivity: loc.evidence,
+      obstructed: loc.obstructed,
+      obstructionTypes: loc.obstructed ? loc.obstructionTypes : [],
+      obstructionNotes: loc.obstructed ? loc.obstructionNotes || null : null,
+      missingHardware: loc.missingHardware,
+      hardwareReplaced: loc.hardwareReplaced,
+      standingWater: loc.standingWater,
+      mosquitoesSeen: loc.mosquitoesSeen,
+      mosquitoLevel: mosquitoFound(loc) ? loc.mosquitoLevel : null,
+      photos: loc.photos,
+      notes: loc.notes || null,
+      sortOrder: idx + 1,
+      rowKey,
+    };
+    if (existing) {
+      updates.push({ id: existing.id, record: mapped });
+    } else {
+      creates.push({ ...mapped, visit: [existingVisit.id], baitingRequest: [request.id] });
+    }
+  }
+
+  if (creates.length) {
+    await zite.pestecTreatmentLocations.bulkCreate({ records: creates, matchOn: ['rowKey'] });
+  }
+  for (const update of updates) {
+    await zite.pestecTreatmentLocations.update(update);
+  }
+
+  const deletedKeys = [...currentRows.keys()].filter(k => !newRows.has(k));
+  for (const key of deletedKeys) {
+    const existing = currentRows.get(key);
+    if (existing) await zite.pestecTreatmentLocations.delete({ id: existing.id });
+  }
+
+  await zite.sewerBaitingRequests.update({
+    id: request.id,
+    record: {
+      pestecStatus: nextPestecStatus(request.pestecStatus, submission),
+      lastEditedAt: now,
+    },
+  });
+
+  const complaintId = [request.complaint ?? []].flat()[0];
+  if (complaintId) {
+    const baited = locations.filter(row => row.treated === 'Baited').length;
+    const noteText = [
+      `Pestec updated their ${visit.visitType.toLowerCase()} visit from ${visit.dateResponded} on ${number}.`,
+      `${locations.length} location${locations.length === 1 ? '' : 's'} checked, ${baited} baited.`,
+      locations.some(mosquitoFound) ? 'Mosquito activity reported.' : '',
+      `Technician: ${visit.pestecTechnician}.`,
+    ].filter(Boolean).join(' ');
+    await zite.complaintNotes.bulkCreate({
+      records: [{ noteDate: today, note: noteText, complaint: [complaintId], noteType: 'Pestec', submissionKey: `pestec-edit-${submissionKey}` }],
+      matchOn: ['submissionKey'],
+    });
+  }
+
+  const mosquitoAlert = locations.some(mosquitoFound);
+
+  return { visitId: existingVisit.id, requestNumber: number, mosquitoAlert, duplicate: false };
+}
 
 /**
  * The one write path for Pestec treatment data. The link form calls it today; CSV import,
@@ -141,7 +271,7 @@ export async function recordPestecVisit(input: {
   submission: unknown;
   submissionKey: string;
   source: 'Link form' | 'CSV import' | 'Staff entry' | 'Webhook';
-}): Promise<RecordResult> {
+}) {
   const { request, submissionKey, source } = input;
   const parsed = submissionSchema.safeParse(input.submission);
   if (!parsed.success) {

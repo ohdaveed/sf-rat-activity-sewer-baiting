@@ -1,7 +1,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_MAP_FILTERS, cutoffDayForRange, filterMapData, hasValidCoordinates } from './map-filters';
-import type { ActivityMapPayload } from './activity-map.types';
+import { MAP_COLORS, PIN_SVG_PATHS, layerLabel, pinFillColor } from './map-pins';
+import type { ActivityMapPayload, MapPestecLocationItem } from './activity-map.types';
 
 function makePayload(): ActivityMapPayload {
   return {
@@ -238,5 +239,124 @@ describe('filterMapData', () => {
     assert.equal(result.kpis.openComplaints, 0);
     assert.equal(result.kpis.baitingRequestsLast30Days, 2);
     assert.equal(result.kpis.requestsNotSent, 1);
+  });
+
+  it('supports optional 4th Pestec layer with status colors, distinct pin silhouette, and filtering', () => {
+    const pestecItems: MapPestecLocationItem[] = [
+      {
+        id: 'p1',
+        kind: 'pestec',
+        visitId: 'v1',
+        requestId: 'r1',
+        requestNumber: 'SBR-2026-00011',
+        complaintRecordId: 'c1',
+        complaintId: '420151',
+        location: 'Market St & 2nd St',
+        crossStreet: '2nd St',
+        zipCode: '94105',
+        latitude: 37.7897,
+        longitude: -122.4014,
+        structureType: 'Sewer manhole',
+        structureId: 'MH-12',
+        treated: 'Baited',
+        baitProduct: 'FirstStrike',
+        baitEaten: '51-75%',
+        obstructed: false,
+        obstructionTypes: [],
+        missingHardware: [],
+        hardwareReplaced: false,
+        standingWater: 'No',
+        mosquitoesSeen: 'None',
+        mosquitoLevel: '',
+        visitType: 'Initial baiting',
+        pestecTechnician: 'Sam Tech',
+        technicianId: 'u1',
+        technicianName: 'Alex Rivera',
+        dateDay: '2026-12-21',
+      },
+      {
+        id: 'p2',
+        kind: 'pestec',
+        visitId: 'v2',
+        requestId: 'r2',
+        requestNumber: 'SBR-2026-00012',
+        complaintRecordId: 'c2',
+        complaintId: '420152',
+        location: 'Valencia St & 16th St',
+        crossStreet: '16th St',
+        zipCode: '94103',
+        latitude: 37.7652,
+        longitude: -122.4219,
+        structureType: 'Catch basin',
+        structureId: '',
+        treated: 'Not baited',
+        baitProduct: '',
+        baitEaten: '',
+        obstructed: true,
+        obstructionTypes: ['Parked vehicle'],
+        missingHardware: [],
+        hardwareReplaced: false,
+        standingWater: 'Yes',
+        mosquitoesSeen: 'Larvae',
+        mosquitoLevel: 'Moderate',
+        visitType: 'Initial baiting',
+        pestecTechnician: 'Sam Tech',
+        technicianId: 'u2',
+        technicianName: 'Jordan Lee',
+        dateDay: '2026-12-18',
+      },
+      {
+        id: 'p3',
+        kind: 'pestec',
+        visitId: 'v3',
+        requestId: 'r3',
+        requestNumber: 'SBR-2026-00001',
+        complaintRecordId: 'c3',
+        complaintId: '420153',
+        location: 'Irving St & 9th Ave',
+        crossStreet: '9th Ave',
+        zipCode: '94122',
+        latitude: 37.7641,
+        longitude: -122.4662,
+        structureType: 'Sewer manhole',
+        structureId: '',
+        treated: 'Not baited',
+        baitProduct: '',
+        baitEaten: '',
+        obstructed: true,
+        obstructionTypes: ['Debris or trash'],
+        missingHardware: [],
+        hardwareReplaced: false,
+        standingWater: 'No',
+        mosquitoesSeen: 'None',
+        mosquitoLevel: '',
+        visitType: 'Inspection only',
+        pestecTechnician: 'Sam Tech',
+        technicianId: 'u1',
+        technicianName: 'Alex Rivera',
+        dateDay: '2026-10-08',
+      },
+    ];
+
+    const payload: ActivityMapPayload = { ...makePayload(), pestec: pestecItems, truncated: { complaints: false, areas: false, requests: false, pestec: false } };
+
+    // Default 3-layer view keeps Pestec off until toggled, while still computing layerCounts.pestec.
+    const defaultView = filterMapData(payload, DEFAULT_MAP_FILTERS);
+    assert.equal(defaultView.pestec.length, 0);
+    assert.equal(defaultView.layerCounts.pestec.mapped, 2); // p3 is from October
+
+    // Enabling the 4th layer surfaces matching Pestec pins.
+    const pestecOnly = filterMapData(payload, { ...DEFAULT_MAP_FILTERS, layers: ['pestec'] });
+    assert.deepEqual(pestecOnly.pestec.map(item => item.id), ['p1', 'p2']);
+    assert.equal(pestecOnly.visibleMapped.length, 2);
+
+    // Pin styling uses distinct hexagon silhouette and status colors (treated=low, obstructed=moderate, mosquito=high).
+    assert.notEqual(PIN_SVG_PATHS.pestec.mapPath, PIN_SVG_PATHS.complaints.mapPath);
+    assert.notEqual(PIN_SVG_PATHS.pestec.mapPath, PIN_SVG_PATHS.areas.mapPath);
+    assert.notEqual(PIN_SVG_PATHS.pestec.mapPath, PIN_SVG_PATHS.requests.mapPath);
+    assert.equal(layerLabel('pestec'), 'Pestec treatment');
+    assert.equal(pinFillColor(pestecItems[0]), MAP_COLORS.low);
+    assert.equal(pinFillColor(pestecItems[1]), MAP_COLORS.high);
+    assert.equal(pinFillColor(pestecItems[2]), MAP_COLORS.moderate);
   });
 });

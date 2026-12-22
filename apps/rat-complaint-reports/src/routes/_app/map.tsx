@@ -16,18 +16,23 @@ const activityMapQuery = () =>
 const VALID_LAYERS = new Set<string>(MAP_LAYERS);
 
 function parseLayers(raw: string | undefined): MapLayer[] {
-  if (raw === undefined) return [...MAP_LAYERS];
+  if (raw === undefined) return [...DEFAULT_MAP_FILTERS.layers];
   if (raw === 'none') return [];
   const parsed = raw
     .split(',')
     .map(item => item.trim())
     .filter((item): item is MapLayer => VALID_LAYERS.has(item));
-  return parsed.length ? MAP_LAYERS.filter(layer => parsed.includes(layer)) : [...MAP_LAYERS];
+  return parsed.length ? MAP_LAYERS.filter(layer => parsed.includes(layer)) : [...DEFAULT_MAP_FILTERS.layers];
 }
 
 function serializeLayers(layers: MapLayer[]): string | undefined {
   if (layers.length === 0) return 'none';
-  if (layers.length === MAP_LAYERS.length && MAP_LAYERS.every(layer => layers.includes(layer))) return undefined;
+  if (
+    layers.length === DEFAULT_MAP_FILTERS.layers.length
+    && DEFAULT_MAP_FILTERS.layers.every(layer => layers.includes(layer))
+  ) {
+    return undefined;
+  }
   return MAP_LAYERS.filter(layer => layers.includes(layer)).join(',');
 }
 

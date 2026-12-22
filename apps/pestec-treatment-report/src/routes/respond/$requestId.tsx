@@ -76,7 +76,7 @@ function LoadedForm({ link, confirm }: { link: LinkParams; confirm: boolean }) {
         </section>
       )}
       {confirm && opened.isError && <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">Your receipt could not be recorded. Try the Confirm receipt button again, or reply to the email.</p>}
-      <TreatmentForm link={link} request={data.request} baitProducts={data.baitProducts} visits={data.visits} />
+      <TreatmentForm link={link} request={data.request} baitProducts={data.baitProducts} visits={data.visits} allVisits={data.allVisits} />
     </div>
   );
 }

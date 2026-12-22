@@ -36,6 +36,12 @@ export const PIN_SVG_PATHS: Record<MapLayer, { mapPath: string; anchor: [number,
     anchor: [0, 0],
     legendPath: 'M5 5h14v14H5V5Z',
   },
+  // Hexagon badge for Pestec Treatment Locations
+  pestec: {
+    mapPath: 'M 0,-9 L 8,-4.5 L 8,4.5 L 0,9 L -8,4.5 L -8,-4.5 Z',
+    anchor: [0, 0],
+    legendPath: 'M12 2.5L20 7v10l-8 4.5L4 17V7l8-4.5Z',
+  },
 };
 
 export function activityLevelColor(level: string): string {
@@ -64,8 +70,20 @@ export function activityLevelBadgeClass(level: string): string {
   }
 }
 
+export function pestecStatusColor(record: {
+  treated: string;
+  obstructed: boolean;
+  mosquitoesSeen: string;
+}): string {
+  if (record.mosquitoesSeen && record.mosquitoesSeen !== 'None') return MAP_COLORS.high;
+  if (record.obstructed || record.treated === 'Not baited') return MAP_COLORS.moderate;
+  if (record.treated === 'Baited') return MAP_COLORS.low;
+  return MAP_COLORS.unset;
+}
+
 export function pinFillColor(record: MapRecord): string {
   if (record.kind === 'complaints') return MAP_COLORS.complaint;
+  if (record.kind === 'pestec') return pestecStatusColor(record);
   return activityLevelColor(record.activityLevel);
 }
 
@@ -77,6 +95,8 @@ export function layerLabel(kind: MapLayer): string {
       return 'Activity area';
     case 'requests':
       return 'Baiting request';
+    case 'pestec':
+      return 'Pestec treatment';
   }
 }
 

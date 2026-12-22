@@ -1,5 +1,5 @@
 import { addDays } from './pestec-timing';
-import { MAP_LAYERS } from './activity-map.types';
+import { DEFAULT_MAP_LAYERS } from './activity-map.types';
 import type {
   ActivityMapPayload,
   FilteredMapResult,
@@ -10,7 +10,7 @@ import type {
 } from './activity-map.types';
 
 export const DEFAULT_MAP_FILTERS: MapFilterState = {
-  layers: [...MAP_LAYERS],
+  layers: [...DEFAULT_MAP_LAYERS],
   sign: '',
   level: '',
   tech: '',
@@ -61,16 +61,21 @@ export function filterMapData(payload: ActivityMapPayload, filters: MapFilterSta
   // When a sign or level filter is active, keep only complaints linked to a matching activity area or baiting request
   // in the active date window (without requiring the area/request author to match the complaint's assigned inspector).
   let matchingComplaintIds: Set<string> | null = null;
+  let matchingRequestIds: Set<string> | null = null;
   if (hasActivityFilter) {
     matchingComplaintIds = new Set<string>();
+    matchingRequestIds = new Set<string>();
     for (const area of payload.areas) {
       if (area.complaintRecordId && matchesDate(area.dateDay, cutoff) && matchesSignAndLevel(area.signsObserved, area.activityLevel, filters.sign, filters.level)) {
         matchingComplaintIds.add(area.complaintRecordId);
       }
     }
     for (const request of payload.requests) {
-      if (request.complaintRecordId && matchesDate(request.dateDay, cutoff) && matchesSignAndLevel(request.signsObserved, request.activityLevel, filters.sign, filters.level)) {
-        matchingComplaintIds.add(request.complaintRecordId);
+      if (matchesDate(request.dateDay, cutoff) && matchesSignAndLevel(request.signsObserved, request.activityLevel, filters.sign, filters.level)) {
+        matchingRequestIds.add(request.id);
+        if (request.complaintRecordId) {
+          matchingComplaintIds.add(request.complaintRecordId);
+        }
       }
     }
   }
@@ -82,11 +87,24 @@ export function filterMapData(payload: ActivityMapPayload, filters: MapFilterSta
       && (!matchingComplaintIds || matchingComplaintIds.has(complaint.id)),
   );
 
+  const pestec = (payload.pestec ?? []).filter(
+    loc =>
+      matchesDate(loc.dateDay, cutoff)
+      && (!filters.tech || loc.technicianId === filters.tech)
+      && (!matchingRequestIds || (loc.requestId && matchingRequestIds.has(loc.requestId))),
+  );
+
   const visibleComplaints = activeLayers.has('complaints') ? complaints : [];
   const visibleAreas = activeLayers.has('areas') ? areas : [];
   const visibleRequests = activeLayers.has('requests') ? requests : [];
+  const visiblePestec = activeLayers.has('pestec') ? pestec : [];
 
-  const visibleRecords: MapRecord[] = [...visibleComplaints, ...visibleAreas, ...visibleRequests];
+  const visibleRecords: MapRecord[] = [
+    ...visibleComplaints,
+    ...visibleAreas,
+    ...visibleRequests,
+    ...visiblePestec,
+  ];
   const visibleMapped: MapRecord[] = [];
   let visibleUnmappedCount = 0;
 
@@ -110,6 +128,10 @@ export function filterMapData(payload: ActivityMapPayload, filters: MapFilterSta
     requests: {
       total: requests.length,
       mapped: requests.filter(item => hasValidCoordinates(item.latitude, item.longitude)).length,
+    },
+    pestec: {
+      total: pestec.length,
+      mapped: pestec.filter(item => hasValidCoordinates(item.latitude, item.longitude)).length,
     },
   };
 
@@ -145,6 +167,7 @@ export function filterMapData(payload: ActivityMapPayload, filters: MapFilterSta
     complaints: visibleComplaints,
     areas: visibleAreas,
     requests: visibleRequests,
+    pestec: visiblePestec,
     visibleRecords,
     visibleMapped,
     visibleUnmappedCount,
@@ -161,8 +184,8 @@ export function filterMapData(payload: ActivityMapPayload, filters: MapFilterSta
 
 export function isDefaultMapFilters(filters: MapFilterState): boolean {
   return (
-    filters.layers.length === MAP_LAYERS.length
-    && MAP_LAYERS.every(layer => filters.layers.includes(layer))
+    filters.layers.length === DEFAULT_MAP_LAYERS.length
+    && DEFAULT_MAP_LAYERS.every(layer => filters.layers.includes(layer))
     && !filters.sign
     && !filters.level
     && !filters.tech

@@ -1,0 +1,65 @@
+import { z } from 'zod';
+import { signedInFn } from 'zitejs/start';
+import {
+  PESTEC_BAIT_EATEN_VALUES,
+  PESTEC_BAIT_UNITS,
+  PESTEC_MOSQUITO_LEVELS,
+  PESTEC_MOSQUITOES_SEEN_VALUES,
+  PESTEC_OBSTRUCTION_TYPES,
+  PESTEC_STANDING_WATER_VALUES,
+  PESTEC_STRUCTURE_TYPES,
+  PESTEC_TREATED_VALUES,
+  PESTEC_VISIT_TYPES,
+} from './pestec-csv';
+import {
+  importPestecVisitsBatchServer,
+  loadPestecCsvImportContext,
+} from './pestec-csv.server';
+
+const pestecLocationImportSchema = z.object({
+  rowNumber: z.number().int().min(1),
+  location: z.string().trim().min(1).max(300),
+  structureType: z.enum(PESTEC_STRUCTURE_TYPES),
+  structureId: z.string().max(100).default(''),
+  treated: z.enum(PESTEC_TREATED_VALUES),
+  baitProduct: z.string().max(120).default(''),
+  baitPlaced: z.number().finite().min(0).max(100_000).nullable(),
+  baitConsumed: z.number().finite().min(0).max(100_000).nullable(),
+  baitUnit: z.enum(PESTEC_BAIT_UNITS).nullable(),
+  baitEaten: z.enum(PESTEC_BAIT_EATEN_VALUES).nullable(),
+  obstructed: z.boolean(),
+  obstructionTypes: z.array(z.enum(PESTEC_OBSTRUCTION_TYPES)).max(PESTEC_OBSTRUCTION_TYPES.length).default([]),
+  standingWater: z.enum(PESTEC_STANDING_WATER_VALUES),
+  mosquitoesSeen: z.enum(PESTEC_MOSQUITOES_SEEN_VALUES),
+  mosquitoLevel: z.enum(PESTEC_MOSQUITO_LEVELS).nullable(),
+  notes: z.string().max(2000).default(''),
+  latitude: z.number().finite().nullable(),
+  longitude: z.number().finite().nullable(),
+});
+
+const pestecVisitImportSchema = z.object({
+  submissionKey: z.string().trim().min(4).max(120),
+  requestNumber: z.string().trim().min(1).max(60),
+  dateResponded: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  visitType: z.enum(PESTEC_VISIT_TYPES),
+  pestecTechnician: z.string().trim().min(1).max(120),
+  overallNotes: z.string().max(2000).default(''),
+  locations: z.array(pestecLocationImportSchema).min(1).max(25),
+  rowNumbers: z.array(z.number().int().min(1)).default([]),
+});
+
+export const getPestecCsvImportContext = signedInFn({
+  method: 'GET',
+  description: 'Loads known Request Numbers and existing Pestec visit submission keys for Supervisor CSV import',
+}).handler(async ({ context }) => loadPestecCsvImportContext(context.user));
+
+export const importPestecVisitsBatch = signedInFn({
+  method: 'POST',
+  description: 'Imports a validated batch of Pestec treatment visits and locations from CSV (Supervisors only)',
+})
+  .validator(
+    z.object({
+      visits: z.array(pestecVisitImportSchema).min(1).max(25),
+    }),
+  )
+  .handler(async ({ data, context }) => importPestecVisitsBatchServer(context.user, data.visits));

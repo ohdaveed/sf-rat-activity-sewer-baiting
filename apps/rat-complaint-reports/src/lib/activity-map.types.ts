@@ -1,5 +1,7 @@
-export const MAP_LAYERS = ['complaints', 'areas', 'requests'] as const;
+export const MAP_LAYERS = ['complaints', 'areas', 'requests', 'pestec'] as const;
 export type MapLayer = (typeof MAP_LAYERS)[number];
+
+export const DEFAULT_MAP_LAYERS = ['complaints', 'areas', 'requests'] as const;
 
 export const MAP_SIGNS = [
   'Droppings',
@@ -80,18 +82,56 @@ export type MapBaitingRequestItem = {
   isTestSendOnly: boolean;
 };
 
-export type MapRecord = MapComplaintItem | MapActivityAreaItem | MapBaitingRequestItem;
+export type MapPestecLocationItem = {
+  id: string;
+  kind: 'pestec';
+  visitId: string;
+  requestId: string;
+  requestNumber: string;
+  complaintRecordId: string;
+  complaintId: string;
+  location: string;
+  crossStreet: string;
+  zipCode: string;
+  latitude: number | null;
+  longitude: number | null;
+  structureType: string;
+  structureId: string;
+  treated: string;
+  baitProduct: string;
+  baitEaten: string;
+  obstructed: boolean;
+  obstructionTypes: string[];
+  missingHardware: string[];
+  hardwareReplaced: boolean;
+  standingWater: string;
+  mosquitoesSeen: string;
+  mosquitoLevel: string;
+  visitType: string;
+  pestecTechnician: string;
+  technicianId: string;
+  technicianName: string;
+  dateDay: string;
+};
+
+export type MapRecord =
+  | MapComplaintItem
+  | MapActivityAreaItem
+  | MapBaitingRequestItem
+  | MapPestecLocationItem;
 
 export type ActivityMapPayload = {
   today: string;
   complaints: MapComplaintItem[];
   areas: MapActivityAreaItem[];
   requests: MapBaitingRequestItem[];
+  pestec?: MapPestecLocationItem[];
   staff: MapStaffMember[];
   truncated: {
     complaints: boolean;
     areas: boolean;
     requests: boolean;
+    pestec?: boolean;
   };
 };
 
@@ -115,6 +155,7 @@ export type FilteredMapResult = {
   complaints: MapComplaintItem[];
   areas: MapActivityAreaItem[];
   requests: MapBaitingRequestItem[];
+  pestec: MapPestecLocationItem[];
   visibleRecords: MapRecord[];
   visibleMapped: MapRecord[];
   visibleUnmappedCount: number;

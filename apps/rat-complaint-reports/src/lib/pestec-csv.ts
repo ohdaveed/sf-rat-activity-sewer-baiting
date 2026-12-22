@@ -1,0 +1,883 @@
+// Pure RFC-4180 CSV parser, header auto-matcher, field normalizers, and visit validator
+// for Supervisor-only Pestec CSV/XLSX imports (zero external dependencies).
+
+export const PESTEC_IMPORT_FIELD_KEYS = [
+  'requestNumber',
+  'dateResponded',
+  'visitType',
+  'pestecTechnician',
+  'location',
+  'structureType',
+  'structureId',
+  'treated',
+  'baitProduct',
+  'baitPlaced',
+  'baitConsumed',
+  'baitUnit',
+  'baitEaten',
+  'obstructed',
+  'obstructionTypes',
+  'standingWater',
+  'mosquitoesSeen',
+  'mosquitoLevel',
+  'notes',
+  'latitude',
+  'longitude',
+] as const;
+
+export type PestecImportFieldKey = (typeof PESTEC_IMPORT_FIELD_KEYS)[number];
+export type PestecColumnTarget = PestecImportFieldKey | 'ignore' | 'pii_blocked';
+
+export const PESTEC_IMPORT_FIELD_LABELS: Record<PestecImportFieldKey, string> = {
+  requestNumber: 'Request Number (required)',
+  dateResponded: 'Date Responded (required)',
+  visitType: 'Visit Type',
+  pestecTechnician: 'Pestec Technician',
+  location: 'Location (required)',
+  structureType: 'Structure Type',
+  structureId: 'Structure ID',
+  treated: 'Treated',
+  baitProduct: 'Bait Product',
+  baitPlaced: 'Bait Placed',
+  baitConsumed: 'Bait Consumed',
+  baitUnit: 'Bait Unit',
+  baitEaten: 'Bait Eaten',
+  obstructed: 'Obstructed',
+  obstructionTypes: 'Obstruction Types',
+  standingWater: 'Standing Water',
+  mosquitoesSeen: 'Mosquitoes Seen',
+  mosquitoLevel: 'Mosquito Level',
+  notes: 'Notes',
+  latitude: 'Latitude',
+  longitude: 'Longitude',
+};
+
+export const PESTEC_VISIT_TYPES = ['Initial baiting', 'Pulse baiting', 'Inspection only', 'Other'] as const;
+export type PestecVisitType = (typeof PESTEC_VISIT_TYPES)[number];
+
+export const PESTEC_STRUCTURE_TYPES = ['Sewer manhole', 'Catch basin', 'Other'] as const;
+export type PestecStructureType = (typeof PESTEC_STRUCTURE_TYPES)[number];
+
+export const PESTEC_TREATED_VALUES = ['Baited', 'Not baited'] as const;
+export type PestecTreatedValue = (typeof PESTEC_TREATED_VALUES)[number];
+
+export const PESTEC_BAIT_UNITS = ['Blocks', 'oz', 'lb'] as const;
+export type PestecBaitUnit = (typeof PESTEC_BAIT_UNITS)[number];
+
+export const PESTEC_BAIT_EATEN_VALUES = [
+  'None eaten',
+  '1-25%',
+  '26-50%',
+  '51-75%',
+  '76-100%',
+  'All gone - station empty',
+  'Not eaten - bait spoiled',
+  'Bait missing - station damaged or removed',
+  'Could not check',
+] as const;
+export type PestecBaitEatenValue = (typeof PESTEC_BAIT_EATEN_VALUES)[number];
+
+export const PESTEC_OBSTRUCTION_TYPES = [
+  'Parked vehicle',
+  'Paved or sealed over',
+  'Debris or trash',
+  'Lid stuck or rusted',
+  'Flooded or high water',
+  'Unsafe traffic',
+  'Other',
+] as const;
+export type PestecObstructionType = (typeof PESTEC_OBSTRUCTION_TYPES)[number];
+
+export const PESTEC_STANDING_WATER_VALUES = ['Yes', 'No', 'Not checked'] as const;
+export type PestecStandingWaterValue = (typeof PESTEC_STANDING_WATER_VALUES)[number];
+
+export const PESTEC_MOSQUITOES_SEEN_VALUES = ['None', 'Larvae', 'Adults', 'Larvae and adults'] as const;
+export type PestecMosquitoesSeenValue = (typeof PESTEC_MOSQUITOES_SEEN_VALUES)[number];
+
+export const PESTEC_MOSQUITO_LEVELS = ['Low', 'Moderate', 'High'] as const;
+export type PestecMosquitoLevel = (typeof PESTEC_MOSQUITO_LEVELS)[number];
+
+export const SF_COORDINATE_BOUNDS = {
+  minLat: 37.70,
+  maxLat: 37.84,
+  minLng: -122.52,
+  maxLng: -122.35,
+} as const;
+
+export type NormalizedPestecLocationImport = {
+  rowNumber: number;
+  location: string;
+  structureType: PestecStructureType;
+  structureId: string;
+  treated: PestecTreatedValue;
+  baitProduct: string;
+  baitPlaced: number | null;
+  baitConsumed: number | null;
+  baitUnit: PestecBaitUnit | null;
+  baitEaten: PestecBaitEatenValue | null;
+  obstructed: boolean;
+  obstructionTypes: PestecObstructionType[];
+  standingWater: PestecStandingWaterValue;
+  mosquitoesSeen: PestecMosquitoesSeenValue;
+  mosquitoLevel: PestecMosquitoLevel | null;
+  notes: string;
+  latitude: number | null;
+  longitude: number | null;
+};
+
+export type NormalizedPestecVisitImport = {
+  submissionKey: string;
+  requestNumber: string;
+  dateResponded: string;
+  visitType: PestecVisitType;
+  pestecTechnician: string;
+  overallNotes: string;
+  locations: NormalizedPestecLocationImport[];
+  rowNumbers: number[];
+};
+
+export type PestecImportProblemRow = {
+  rowNumber: number;
+  requestNumber: string;
+  reasons: string[];
+  rawRow: string[];
+};
+
+export type PestecValidationResult = {
+  readyVisits: NormalizedPestecVisitImport[];
+  skippedDuplicateVisits: NormalizedPestecVisitImport[];
+  readyLocationCount: number;
+  skippedLocationCount: number;
+  problems: PestecImportProblemRow[];
+  blankRowsIgnored: number;
+};
+
+function normHeader(header: string): string {
+  return header
+    .replace(/^\uFEFF/, '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+const PII_BLOCKED_HEADERS = new Set<string>([
+  'first name',
+  'last name',
+  'phone',
+  'email',
+  'complainant name',
+  'complainant first name',
+  'complainant last name',
+  'complainant phone',
+  'complainant email',
+  'complainant address',
+  'caller name',
+  'caller phone',
+  'caller email',
+  'resident name',
+  'resident phone',
+  'resident email',
+  'owner phone',
+  'owner email',
+  'owner address',
+]);
+
+export function isPestecPiiBlockedHeader(header: string): boolean {
+  return PII_BLOCKED_HEADERS.has(normHeader(header));
+}
+
+const HEADER_ALIASES: Record<string, PestecImportFieldKey> = {
+  'request number': 'requestNumber',
+  'request no': 'requestNumber',
+  'request num': 'requestNumber',
+  'request': 'requestNumber',
+  'sbr': 'requestNumber',
+  'sbr number': 'requestNumber',
+  'sbr no': 'requestNumber',
+  'baiting request': 'requestNumber',
+  'baiting request number': 'requestNumber',
+
+  'date responded': 'dateResponded',
+  'response date': 'dateResponded',
+  'date baited': 'dateResponded',
+  'baited date': 'dateResponded',
+  'visit date': 'dateResponded',
+  'service date': 'dateResponded',
+  'treatment date': 'dateResponded',
+  'date': 'dateResponded',
+
+  'visit type': 'visitType',
+  'service type': 'visitType',
+  'treatment type': 'visitType',
+
+  'pestec technician': 'pestecTechnician',
+  'pestec tech': 'pestecTechnician',
+  'technician': 'pestecTechnician',
+  'tech': 'pestecTechnician',
+  'tech name': 'pestecTechnician',
+  'technician name': 'pestecTechnician',
+
+  'location': 'location',
+  'sewer location': 'location',
+  'structure location': 'location',
+  'address': 'location',
+  'intersection': 'location',
+
+  'structure type': 'structureType',
+  'structure': 'structureType',
+
+  'structure id': 'structureId',
+  'manhole id': 'structureId',
+  'basin id': 'structureId',
+  'asset id': 'structureId',
+
+  'treated': 'treated',
+  'baited': 'treated',
+  'treatment status': 'treated',
+
+  'bait product': 'baitProduct',
+  'product': 'baitProduct',
+  'rodenticide': 'baitProduct',
+
+  'bait placed': 'baitPlaced',
+  'placed': 'baitPlaced',
+  'amount placed': 'baitPlaced',
+
+  'bait consumed': 'baitConsumed',
+  'consumed': 'baitConsumed',
+  'amount consumed': 'baitConsumed',
+
+  'bait unit': 'baitUnit',
+  'unit': 'baitUnit',
+  'units': 'baitUnit',
+
+  'bait eaten': 'baitEaten',
+  'eaten': 'baitEaten',
+  'bait take': 'baitEaten',
+  'consumption band': 'baitEaten',
+
+  'obstructed': 'obstructed',
+  'blocked': 'obstructed',
+  'is obstructed': 'obstructed',
+
+  'obstruction types': 'obstructionTypes',
+  'obstruction type': 'obstructionTypes',
+  'obstruction': 'obstructionTypes',
+
+  'standing water': 'standingWater',
+  'water': 'standingWater',
+
+  'mosquitoes seen': 'mosquitoesSeen',
+  'mosquitoes': 'mosquitoesSeen',
+  'mosquito seen': 'mosquitoesSeen',
+  'mosquito': 'mosquitoesSeen',
+
+  'mosquito level': 'mosquitoLevel',
+  'mosquito amount': 'mosquitoLevel',
+  'mosquito density': 'mosquitoLevel',
+
+  'notes': 'notes',
+  'note': 'notes',
+  'comments': 'notes',
+  'treatment notes': 'notes',
+  'location notes': 'notes',
+
+  'latitude': 'latitude',
+  'lat': 'latitude',
+
+  'longitude': 'longitude',
+  'lng': 'longitude',
+  'lon': 'longitude',
+  'long': 'longitude',
+};
+
+/** Automatically maps spreadsheet headers to Pestec fields while blocking complainant PII columns. */
+export function autoMapPestecHeaders(headers: string[]): PestecColumnTarget[] {
+  const used = new Set<PestecImportFieldKey>();
+  return headers.map(header => {
+    if (isPestecPiiBlockedHeader(header)) return 'pii_blocked';
+    const key = HEADER_ALIASES[normHeader(header)];
+    if (key && !used.has(key)) {
+      used.add(key);
+      return key;
+    }
+    return 'ignore';
+  });
+}
+
+/** RFC-4180 CSV parser supporting quoted commas, escaped quotes, multiline cells, CRLF/LF, and UTF-8 BOM. */
+export function parsePestecCsvText(rawText: string): string[][] {
+  const text = rawText.replace(/^\uFEFF/, '');
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i] ?? '';
+    if (inQuotes) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') {
+          cell += '"';
+          i += 1;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        cell += ch;
+      }
+      continue;
+    }
+
+    if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ',') {
+      row.push(cell);
+      cell = '';
+    } else if (ch === '\r') {
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = '';
+      if (text[i + 1] === '\n') i += 1;
+    } else if (ch === '\n') {
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = '';
+    } else {
+      cell += ch;
+    }
+  }
+
+  if (cell.length > 0 || row.length > 0) {
+    row.push(cell);
+    rows.push(row);
+  }
+
+  return rows;
+}
+
+export function cleanCellText(value: string): string {
+  return value
+    .replace(/_x000[dD]_\r?\n?/g, '\n')
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n')
+    .trim();
+}
+
+export function normalizeRequestNumber(raw: string): string {
+  return cleanCellText(raw).toUpperCase().replace(/\s+/g, '');
+}
+
+function isValidCalendarDate(year: number, month: number, day: number): boolean {
+  if (year < 2000 || year > 2100 || month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const dt = new Date(Date.UTC(year, month - 1, day));
+  return dt.getUTCFullYear() === year && dt.getUTCMonth() === month - 1 && dt.getUTCDate() === day;
+}
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+/** Parses ISO, US slash/dash, timestamp, or Excel serial dates into YYYY-MM-DD (or null if invalid). */
+export function normalizePestecDate(raw: string): string | null {
+  const cleaned = cleanCellText(raw);
+  if (!cleaned) return null;
+
+  // YYYY-MM-DD or YYYY/MM/DD (optionally with timestamp)
+  const isoMatch = cleaned.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T\s].*)?$/);
+  if (isoMatch) {
+    const year = Number(isoMatch[1]);
+    const month = Number(isoMatch[2]);
+    const day = Number(isoMatch[3]);
+    return isValidCalendarDate(year, month, day) ? `${year}-${pad2(month)}-${pad2(day)}` : null;
+  }
+
+  // M/D/YYYY or M-D-YY
+  const usMatch = cleaned.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{2}|\d{4})(?:\s+.*)?$/);
+  if (usMatch) {
+    const month = Number(usMatch[1]);
+    const day = Number(usMatch[2]);
+    let year = Number(usMatch[3]);
+    if (year < 100) year += year >= 70 ? 1900 : 2000;
+    return isValidCalendarDate(year, month, day) ? `${year}-${pad2(month)}-${pad2(day)}` : null;
+  }
+
+  // Excel serial date (days since 1899-12-30)
+  if (/^\d{5}(?:\.\d+)?$/.test(cleaned)) {
+    const serial = Math.floor(Number(cleaned));
+    if (serial >= 36526 && serial <= 73050) {
+      const ms = Date.UTC(1899, 11, 30) + serial * 86_400_000;
+      const dt = new Date(ms);
+      return `${dt.getUTCFullYear()}-${pad2(dt.getUTCMonth() + 1)}-${pad2(dt.getUTCDate())}`;
+    }
+  }
+
+  return null;
+}
+
+export function normalizeVisitType(raw: string): PestecVisitType | null {
+  const cleaned = cleanCellText(raw);
+  if (!cleaned) return 'Initial baiting';
+  const low = cleaned.toLowerCase();
+  if (low.includes('initial')) return 'Initial baiting';
+  if (low.includes('pulse') || low.includes('follow')) return 'Pulse baiting';
+  if (low.includes('inspect')) return 'Inspection only';
+  if (low === 'other') return 'Other';
+  return null;
+}
+
+export function normalizeStructureType(raw: string): PestecStructureType | null {
+  const cleaned = cleanCellText(raw);
+  if (!cleaned) return 'Sewer manhole';
+  const low = cleaned.toLowerCase();
+  if (low.includes('manhole') || low === 'mh' || low === 'sewer') return 'Sewer manhole';
+  if (low.includes('catch') || low.includes('basin') || low === 'cb') return 'Catch basin';
+  if (low === 'other') return 'Other';
+  return null;
+}
+
+export function normalizeTreated(raw: string, hasBaitDetails: boolean, obstructed: boolean): PestecTreatedValue | null {
+  const cleaned = cleanCellText(raw);
+  if (!cleaned) {
+    if (hasBaitDetails) return 'Baited';
+    if (obstructed) return 'Not baited';
+    return 'Baited';
+  }
+  const low = cleaned.toLowerCase();
+  if (['baited', 'treated', 'yes', 'y', 'true', '1'].includes(low)) return 'Baited';
+  if (['not baited', 'not treated', 'unbaited', 'no', 'n', 'false', '0'].includes(low)) return 'Not baited';
+  return null;
+}
+
+export function normalizeBaitUnit(raw: string): PestecBaitUnit | null {
+  const cleaned = cleanCellText(raw);
+  if (!cleaned) return null;
+  const low = cleaned.toLowerCase();
+  if (low === 'block' || low === 'blocks' || low === 'blk') return 'Blocks';
+  if (low === 'oz' || low === 'ounce' || low === 'ounces') return 'oz';
+  if (low === 'lb' || low === 'lbs' || low === 'pound' || low === 'pounds') return 'lb';
+  return null;
+}
+
+export function normalizeBaitEaten(raw: string): PestecBaitEatenValue | null {
+  const cleaned = cleanCellText(raw);
+  if (!cleaned) return null;
+  const low = cleaned.toLowerCase().replace(/[\u2013\u2014]/g, '-');
+  for (const option of PESTEC_BAIT_EATEN_VALUES) {
+    if (option.toLowerCase() === low) return option;
+  }
+  if (low === 'none' || low === '0%' || low === '0' || low === 'no take') return 'None eaten';
+  if (low.includes('1-25') || low.includes('1 to 25')) return '1-25%';
+  if (low.includes('26-50') || low.includes('26 to 50')) return '26-50%';
+  if (low.includes('51-75') || low.includes('51 to 75')) return '51-75%';
+  if (low.includes('76-100') || low.includes('76 to 100')) return '76-100%';
+  if (low.includes('all gone') || low.includes('empty') || low === '100%') return 'All gone - station empty';
+  if (low.includes('spoiled') || low.includes('mold')) return 'Not eaten - bait spoiled';
+  if (low.includes('missing') || low.includes('damaged') || low.includes('removed')) return 'Bait missing - station damaged or removed';
+  if (low.includes('could not check') || low.includes('unable')) return 'Could not check';
+  return null;
+}
+
+export function normalizeBooleanFlag(raw: string): boolean | null {
+  const cleaned = cleanCellText(raw);
+  if (!cleaned) return false;
+  const low = cleaned.toLowerCase();
+  if (['yes', 'y', 'true', '1', 'obstructed', 'blocked'].includes(low)) return true;
+  if (['no', 'n', 'false', '0', 'none', 'clear'].includes(low)) return false;
+  return null;
+}
+
+export function normalizeObstructionTypes(raw: string): PestecObstructionType[] {
+  const cleaned = cleanCellText(raw);
+  if (!cleaned) return [];
+  const parts = cleaned.split(/[;,|]+/).map(part => part.trim().toLowerCase()).filter(Boolean);
+  const found = new Set<PestecObstructionType>();
+  for (const part of parts) {
+    if (part.includes('park') || part.includes('car') || part.includes('vehicle')) found.add('Parked vehicle');
+    else if (part.includes('pav') || part.includes('seal') || part.includes('asphalt')) found.add('Paved or sealed over');
+    else if (part.includes('debris') || part.includes('trash') || part.includes('dirt')) found.add('Debris or trash');
+    else if (part.includes('lid') || part.includes('stuck') || part.includes('rust')) found.add('Lid stuck or rusted');
+    else if (part.includes('flood') || part.includes('water')) found.add('Flooded or high water');
+    else if (part.includes('traffic') || part.includes('unsafe')) found.add('Unsafe traffic');
+    else found.add('Other');
+  }
+  return [...found];
+}
+
+export function normalizeStandingWater(raw: string): PestecStandingWaterValue | null {
+  const cleaned = cleanCellText(raw);
+  if (!cleaned) return 'Not checked';
+  const low = cleaned.toLowerCase();
+  if (['yes', 'y', 'true', '1'].includes(low)) return 'Yes';
+  if (['no', 'n', 'false', '0'].includes(low)) return 'No';
+  if (['not checked', 'unchecked', 'n/a', 'na', 'unknown'].includes(low)) return 'Not checked';
+  return null;
+}
+
+export function normalizeMosquitoesSeen(raw: string): PestecMosquitoesSeenValue | null {
+  const cleaned = cleanCellText(raw);
+  if (!cleaned) return 'None';
+  const low = cleaned.toLowerCase();
+  if (['none', 'no', 'n', '0', 'false', 'none seen'].includes(low)) return 'None';
+  const hasLarvae = low.includes('larva');
+  const hasAdults = low.includes('adult');
+  if ((hasLarvae && hasAdults) || low === 'both') return 'Larvae and adults';
+  if (hasLarvae) return 'Larvae';
+  if (hasAdults) return 'Adults';
+  return null;
+}
+
+export function normalizeMosquitoLevel(raw: string): PestecMosquitoLevel | null {
+  const cleaned = cleanCellText(raw);
+  if (!cleaned) return null;
+  const low = cleaned.toLowerCase();
+  if (low === 'low' || low === 'l') return 'Low';
+  if (low === 'moderate' || low === 'med' || low === 'medium' || low === 'm') return 'Moderate';
+  if (low === 'high' || low === 'h') return 'High';
+  return null;
+}
+
+export function parseNonNegativeNumber(raw: string): { ok: true; value: number | null } | { ok: false } {
+  const cleaned = cleanCellText(raw);
+  if (!cleaned) return { ok: true, value: null };
+  // Strip optional trailing unit text like "4 blocks" -> "4"
+  const numericToken = cleaned.match(/^(-?\d+(?:\.\d+)?)/)?.[1];
+  if (!numericToken) return { ok: false };
+  const num = Number(numericToken);
+  if (!Number.isFinite(num) || num < 0 || num > 100_000) return { ok: false };
+  return { ok: true, value: num };
+}
+
+function inferUnitFromAmountText(raw: string): PestecBaitUnit | null {
+  const cleaned = cleanCellText(raw).toLowerCase();
+  if (/\bblocks?\b/.test(cleaned)) return 'Blocks';
+  if (/\b(?:oz|ounces?)\b/.test(cleaned)) return 'oz';
+  if (/\b(?:lbs?|pounds?)\b/.test(cleaned)) return 'lb';
+  return null;
+}
+
+function parseCoordinate(raw: string): { ok: true; value: number | null } | { ok: false } {
+  const cleaned = cleanCellText(raw);
+  if (!cleaned) return { ok: true, value: null };
+  const num = Number(cleaned);
+  if (!Number.isFinite(num)) return { ok: false };
+  return { ok: true, value: num };
+}
+
+/** Deterministic 32-bit FNV-1a hash in hex (zero dependencies, identical in browser and Node/Bun). */
+function fnv1aHex(input: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < input.length; i += 1) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(16).padStart(8, '0');
+}
+
+/** Deterministic submissionKey for a CSV-imported visit so re-uploading the same file never duplicates visits. */
+export function buildPestecCsvSubmissionKey(parts: {
+  requestNumber: string;
+  dateResponded: string;
+  visitType: string;
+  pestecTechnician: string;
+}): string {
+  const req = normalizeRequestNumber(parts.requestNumber);
+  const day = parts.dateResponded.trim();
+  const typeSlug = parts.visitType.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const techNorm = parts.pestecTechnician.trim().toLowerCase().replace(/\s+/g, ' ');
+  const fingerprint = `${req}|${day}|${typeSlug}|${techNorm}`;
+  return `csv-${req}-${day}-${typeSlug}-${fnv1aHex(fingerprint)}`;
+}
+
+export function isBlankRow(row: string[]): boolean {
+  return row.every(cell => cleanCellText(cell) === '');
+}
+
+export function validatePestecImportRows(params: {
+  rows: string[][];
+  mapping: PestecColumnTarget[];
+  knownRequestNumbers: Iterable<string>;
+  existingSubmissionKeys: Iterable<string>;
+  todayIso: string;
+}): PestecValidationResult {
+  const { rows, mapping, todayIso } = params;
+  const knownRequests = new Set<string>();
+  for (const num of params.knownRequestNumbers) {
+    const norm = normalizeRequestNumber(num);
+    if (norm) knownRequests.add(norm);
+  }
+  const existingKeys = new Set<string>();
+  for (const key of params.existingSubmissionKeys) {
+    const trimmed = key.trim();
+    if (trimmed) existingKeys.add(trimmed);
+  }
+
+  const colIndex = new Map<PestecImportFieldKey, number>();
+  mapping.forEach((target, idx) => {
+    if (target !== 'ignore' && target !== 'pii_blocked' && !colIndex.has(target)) {
+      colIndex.set(target, idx);
+    }
+  });
+
+  const cellOf = (row: string[], field: PestecImportFieldKey): string => {
+    const idx = colIndex.get(field);
+    if (idx === undefined) return '';
+    return cleanCellText(row[idx] ?? '');
+  };
+
+  let blankRowsIgnored = 0;
+  const problems: PestecImportProblemRow[] = [];
+  const grouped = new Map<string, NormalizedPestecVisitImport>();
+
+  for (let i = 0; i < rows.length; i += 1) {
+    const rawRow = rows[i] ?? [];
+    const rowNumber = i + 2; // 1-based including header row
+    if (isBlankRow(rawRow)) {
+      blankRowsIgnored += 1;
+      continue;
+    }
+
+    const reasons: string[] = [];
+    const requestNumber = normalizeRequestNumber(cellOf(rawRow, 'requestNumber'));
+    if (!requestNumber) {
+      reasons.push('Missing Request Number');
+    } else if (knownRequests.size > 0 && !knownRequests.has(requestNumber)) {
+      reasons.push(`Unknown Request Number (${requestNumber}): no matching sewer baiting request`);
+    }
+
+    const rawDate = cellOf(rawRow, 'dateResponded');
+    const dateResponded = normalizePestecDate(rawDate);
+    if (!rawDate) {
+      reasons.push('Missing Date Responded');
+    } else if (!dateResponded) {
+      reasons.push(`Invalid Date Responded (${rawDate})`);
+    } else if (todayIso && dateResponded > todayIso) {
+      reasons.push(`Date Responded (${dateResponded}) is in the future`);
+    }
+
+    const rawVisitType = cellOf(rawRow, 'visitType');
+    const visitType = normalizeVisitType(rawVisitType);
+    if (!visitType) {
+      reasons.push(`Unrecognized Visit Type (${rawVisitType})`);
+    }
+
+    const pestecTechnician = cellOf(rawRow, 'pestecTechnician') || 'Pestec (CSV import)';
+    const location = cellOf(rawRow, 'location');
+    if (!location) {
+      reasons.push('Missing Location');
+    }
+
+    const rawStructureType = cellOf(rawRow, 'structureType');
+    const structureType = normalizeStructureType(rawStructureType);
+    if (!structureType) {
+      reasons.push(`Unrecognized Structure Type (${rawStructureType})`);
+    }
+
+    const structureId = cellOf(rawRow, 'structureId').slice(0, 100);
+
+    const rawObstructed = cellOf(rawRow, 'obstructed');
+    const obstructed = normalizeBooleanFlag(rawObstructed);
+    if (obstructed === null) {
+      reasons.push(`Unrecognized Obstructed value (${rawObstructed})`);
+    }
+
+    const baitProduct = cellOf(rawRow, 'baitProduct').slice(0, 120);
+    const rawBaitPlaced = cellOf(rawRow, 'baitPlaced');
+    const rawBaitConsumed = cellOf(rawRow, 'baitConsumed');
+    const placedRes = parseNonNegativeNumber(rawBaitPlaced);
+    const consumedRes = parseNonNegativeNumber(rawBaitConsumed);
+    if (!placedRes.ok) reasons.push(`Invalid Bait Placed (${rawBaitPlaced})`);
+    if (!consumedRes.ok) reasons.push(`Invalid Bait Consumed (${rawBaitConsumed})`);
+
+    const baitPlaced = placedRes.ok ? placedRes.value : null;
+    const baitConsumed = consumedRes.ok ? consumedRes.value : null;
+    if (baitPlaced !== null && baitConsumed !== null && baitConsumed > baitPlaced) {
+      reasons.push('Bait Consumed cannot be greater than Bait Placed');
+    }
+
+    const rawBaitUnit = cellOf(rawRow, 'baitUnit');
+    let baitUnit = normalizeBaitUnit(rawBaitUnit);
+    if (rawBaitUnit && !baitUnit) {
+      reasons.push(`Unrecognized Bait Unit (${rawBaitUnit})`);
+    }
+    if (!baitUnit) {
+      baitUnit = inferUnitFromAmountText(rawBaitPlaced) ?? inferUnitFromAmountText(rawBaitConsumed);
+    }
+
+    const rawBaitEaten = cellOf(rawRow, 'baitEaten');
+    const baitEaten = normalizeBaitEaten(rawBaitEaten);
+    if (rawBaitEaten && !baitEaten) {
+      reasons.push(`Unrecognized Bait Eaten (${rawBaitEaten})`);
+    }
+
+    const hasBaitDetails = Boolean(baitProduct || baitPlaced !== null || baitConsumed !== null || baitEaten);
+    const rawTreated = cellOf(rawRow, 'treated');
+    const treated = normalizeTreated(rawTreated, hasBaitDetails, Boolean(obstructed));
+    if (!treated) {
+      reasons.push(`Unrecognized Treated value (${rawTreated})`);
+    }
+
+    const rawStandingWater = cellOf(rawRow, 'standingWater');
+    const standingWater = normalizeStandingWater(rawStandingWater);
+    if (!standingWater) {
+      reasons.push(`Unrecognized Standing Water (${rawStandingWater})`);
+    }
+
+    const rawMosquitoesSeen = cellOf(rawRow, 'mosquitoesSeen');
+    const mosquitoesSeen = normalizeMosquitoesSeen(rawMosquitoesSeen);
+    if (!mosquitoesSeen) {
+      reasons.push(`Unrecognized Mosquitoes Seen (${rawMosquitoesSeen})`);
+    }
+
+    const rawMosquitoLevel = cellOf(rawRow, 'mosquitoLevel');
+    let mosquitoLevel = normalizeMosquitoLevel(rawMosquitoLevel);
+    if (rawMosquitoLevel && !mosquitoLevel) {
+      reasons.push(`Unrecognized Mosquito Level (${rawMosquitoLevel})`);
+    }
+    if (mosquitoesSeen && mosquitoesSeen !== 'None' && !mosquitoLevel) {
+      mosquitoLevel = 'Low';
+    }
+
+    const rawLat = cellOf(rawRow, 'latitude');
+    const rawLng = cellOf(rawRow, 'longitude');
+    const latRes = parseCoordinate(rawLat);
+    const lngRes = parseCoordinate(rawLng);
+    if (!latRes.ok) reasons.push(`Invalid Latitude (${rawLat})`);
+    if (!lngRes.ok) reasons.push(`Invalid Longitude (${rawLng})`);
+    const latitude = latRes.ok ? latRes.value : null;
+    const longitude = lngRes.ok ? lngRes.value : null;
+    if ((latitude === null) !== (longitude === null)) {
+      reasons.push('Provide both Latitude and Longitude, or leave both blank');
+    } else if (latitude !== null && longitude !== null) {
+      if (
+        latitude < SF_COORDINATE_BOUNDS.minLat
+        || latitude > SF_COORDINATE_BOUNDS.maxLat
+        || longitude < SF_COORDINATE_BOUNDS.minLng
+        || longitude > SF_COORDINATE_BOUNDS.maxLng
+      ) {
+        reasons.push(`Coordinates (${latitude}, ${longitude}) are outside San Francisco`);
+      }
+    }
+
+    if (reasons.length > 0) {
+      problems.push({ rowNumber, requestNumber, reasons, rawRow });
+      continue;
+    }
+
+    const validVisitType = visitType as PestecVisitType;
+    const validDate = dateResponded as string;
+    const validStructureType = structureType as PestecStructureType;
+    const validTreated = treated as PestecTreatedValue;
+    const validStandingWater = standingWater as PestecStandingWaterValue;
+    const validMosquitoesSeen = mosquitoesSeen as PestecMosquitoesSeenValue;
+    const validObstructed = Boolean(obstructed);
+    const obstructionTypes = validObstructed ? normalizeObstructionTypes(cellOf(rawRow, 'obstructionTypes')) : [];
+    const notes = cellOf(rawRow, 'notes').slice(0, 2000);
+
+    const submissionKey = buildPestecCsvSubmissionKey({
+      requestNumber,
+      dateResponded: validDate,
+      visitType: validVisitType,
+      pestecTechnician,
+    });
+
+    const locationEntry: NormalizedPestecLocationImport = {
+      rowNumber,
+      location: location.slice(0, 300),
+      structureType: validStructureType,
+      structureId,
+      treated: validTreated,
+      baitProduct: validTreated === 'Baited' ? baitProduct : '',
+      baitPlaced: validTreated === 'Baited' ? baitPlaced : null,
+      baitConsumed: validTreated === 'Baited' ? baitConsumed : null,
+      baitUnit: validTreated === 'Baited' ? baitUnit : null,
+      baitEaten: validTreated === 'Baited' ? baitEaten : null,
+      obstructed: validObstructed,
+      obstructionTypes: validObstructed ? (obstructionTypes.length ? obstructionTypes : ['Other']) : [],
+      standingWater: validStandingWater,
+      mosquitoesSeen: validMosquitoesSeen,
+      mosquitoLevel: validMosquitoesSeen !== 'None' ? mosquitoLevel : null,
+      notes,
+      latitude,
+      longitude,
+    };
+
+    const existingGroup = grouped.get(submissionKey);
+    if (existingGroup) {
+      existingGroup.locations.push(locationEntry);
+      existingGroup.rowNumbers.push(rowNumber);
+    } else {
+      grouped.set(submissionKey, {
+        submissionKey,
+        requestNumber,
+        dateResponded: validDate,
+        visitType: validVisitType,
+        pestecTechnician: pestecTechnician.slice(0, 120),
+        overallNotes: '',
+        locations: [locationEntry],
+        rowNumbers: [rowNumber],
+      });
+    }
+  }
+
+  const readyVisits: NormalizedPestecVisitImport[] = [];
+  const skippedDuplicateVisits: NormalizedPestecVisitImport[] = [];
+  let readyLocationCount = 0;
+  let skippedLocationCount = 0;
+
+  for (const visit of grouped.values()) {
+    if (existingKeys.has(visit.submissionKey)) {
+      skippedDuplicateVisits.push(visit);
+      skippedLocationCount += visit.locations.length;
+    } else {
+      readyVisits.push(visit);
+      readyLocationCount += visit.locations.length;
+    }
+  }
+
+  return {
+    readyVisits,
+    skippedDuplicateVisits,
+    readyLocationCount,
+    skippedLocationCount,
+    problems,
+    blankRowsIgnored,
+  };
+}
+
+/** Neutralize spreadsheet formula injection and RFC-4180 quote any CSV cell. */
+function safeCsvCell(value: unknown): string {
+  const raw = String(value ?? '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  const safe = /^[=+\-@\t]/.test(raw) ? `'${raw}` : raw;
+  if (/[",\n]/.test(safe)) {
+    return `"${safe.replace(/"/g, '""')}"`;
+  }
+  return safe;
+}
+
+/** Builds a privacy-safe CSV download of rows that failed validation, excluding any PII-blocked columns. */
+export function buildPestecProblemRowsCsv(
+  headers: string[],
+  mapping: PestecColumnTarget[],
+  problems: PestecImportProblemRow[],
+): string {
+  const keptIndices: number[] = [];
+  const outHeaders = ['Row Number', 'Validation Problems'];
+  for (let i = 0; i < headers.length; i += 1) {
+    if (mapping[i] === 'pii_blocked' || isPestecPiiBlockedHeader(headers[i] ?? '')) continue;
+    keptIndices.push(i);
+    outHeaders.push(headers[i] || `Column ${i + 1}`);
+  }
+
+  const lines = [outHeaders.map(safeCsvCell).join(',')];
+  for (const problem of problems) {
+    const values = [
+      String(problem.rowNumber),
+      problem.reasons.join('; '),
+      ...keptIndices.map(idx => problem.rawRow[idx] ?? ''),
+    ];
+    lines.push(values.map(safeCsvCell).join(','));
+  }
+  return `\uFEFF${lines.join('\r\n')}\r\n`;
+}

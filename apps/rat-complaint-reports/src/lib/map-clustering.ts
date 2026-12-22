@@ -48,6 +48,7 @@ const LAYER_ORDER: Record<MapLayer, number> = {
   complaints: 0,
   areas: 1,
   requests: 2,
+  pestec: 3,
 };
 
 /** Coordinate key rounded to 5 decimals (~1.1 m) to group records sharing exact GPS pins. */

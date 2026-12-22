@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { publicFn } from 'zitejs/start';
 import { linkSchema } from './pestec-form';
-import { checkLink, listBaitProducts, listVisitsForRequest, recordLinkOpened, recordPestecVisit, requireLink, toPublicRequest } from './pestec.server';
+import { checkLink, listBaitProducts, listVisitsForRequest, recordLinkOpened, recordPestecVisit, requireLink, toPublicRequest, updatePestecTreatmentVisit } from './pestec.server';
+import { loadPestecResponses } from '../../../rat-complaint-reports/src/lib/pestec-staff.server';
 
 // There is no list or search here: every function takes one request id plus its signature,
 // and checks the signature before it reads anything.
@@ -11,8 +12,8 @@ export const getPestecRequest = publicFn({ method: 'GET', description: 'Loads th
   .handler(async ({ data }) => {
     const check = await checkLink(data);
     if (!check.ok) return { status: check.reason === 'expired' ? 'expired' as const : 'invalid' as const };
-    const [baitProducts, visits] = await Promise.all([listBaitProducts(), listVisitsForRequest(check.request.id)]);
-    return { status: 'ok' as const, request: toPublicRequest(check.request), baitProducts, visits };
+    const [baitProducts, visits, allVisits] = await Promise.all([listBaitProducts(), listVisitsForRequest(check.request.id), loadPestecResponses([check.request.id])]);
+    return { status: 'ok' as const, request: toPublicRequest(check.request), baitProducts, visits, allVisits };
   });
 
 export const submitPestecVisit = publicFn({ method: 'POST', description: 'Saves a Pestec treatment visit for the request a signed link names' })
@@ -22,6 +23,7 @@ export const submitPestecVisit = publicFn({ method: 'POST', description: 'Saves 
     // Hidden field people never see; bots fill it in.
     website: z.string().max(500).optional().default(''),
     submission: z.unknown(),
+    updateVisitId: z.string().optional(),
   }))
   .handler(async ({ data }) => {
     const request = await requireLink(data.link);
@@ -29,7 +31,9 @@ export const submitPestecVisit = publicFn({ method: 'POST', description: 'Saves 
       console.warn('Pestec form honeypot filled; submission discarded.');
       return { requestNumber: toPublicRequest(request).requestNumber, mosquitoAlert: false };
     }
-    const result = await recordPestecVisit({ request, submission: data.submission, submissionKey: data.submissionKey, source: 'Link form' });
+    const result = data.updateVisitId
+      ? await updatePestecTreatmentVisit({ request, visitId: data.updateVisitId, submission: data.submission, submissionKey: data.submissionKey })
+      : await recordPestecVisit({ request, submission: data.submission, submissionKey: data.submissionKey, source: 'Link form' });
     return { requestNumber: result.requestNumber, mosquitoAlert: result.mosquitoAlert };
   });
 
