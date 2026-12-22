@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-21
+- Rat Complaint Reports
+  - Supervisor role: supervisors (listed in Settings, @sfdph.org only, the last one can't be removed) archive and restore complaints, see archived complaints and change Settings. Technicians change status, inspector and dates only on complaints assigned to them (#26).
+  - Complaint queue searches, filters and pages on the server, 25 per page with Previous/Next, so every complaint is reachable. Archived view for supervisors only (#26).
+  - New complaints get an assigned inspector (defaults to the person entering it) and today's date assigned (#26).
+  - Status rules: inspections and Pestec sends no longer reopen a Closed complaint; closing sets Date closed to today, reopening clears it (#26).
+  - Note dates and the year in SBR request numbers use San Francisco time, not UTC (#26).
+- Pestec Treatment Report: resending a report (same submission) now finishes any steps a failed first try missed instead of reporting a duplicate, without sending emails twice (#26).
+- Repo tooling only, no app change: `.agents/environment.json` sets up agent environments (#27).
+
 ## 2026-12-20
 - Rat Complaint Reports: new Pestec dashboard at `/pestec` ("Pestec" in the nav). For a chosen period it shows how many requests are waiting on Pestec, how fast Pestec responds against the 14-day target, how much bait is being eaten, sewer problems and mosquito findings, with weekly charts and work lists for follow-up (#20).
 - Repo tooling only, no app change: added the modern-web-guidance Claude skill and the chrome-devtools MCP server for Claude sessions (#22).
