@@ -50,22 +50,21 @@ export function NoteComposer({ count, value, onChange, onSave, saving, disabled,
   );
 }
 
-/** Saved notes, newest first, under year headings. Long gaps between notes are pointed out. */
+/** Saved notes, newest first, under year headings. */
 export function NoteTimeline({ notes }: { notes: NoteView[] }) {
   return (
     <div className="space-y-6">
-      {buildNoteTimeline(notes).map(({ year, entries }) => (
+      {buildNoteTimeline(notes).map(({ year, notes: yearNotes }) => (
         <section key={year} aria-label={`Notes, ${year}`}>
           <h3 className="mb-3 text-sm font-semibold text-muted-foreground">{year}</h3>
           <ol className="ml-1 border-l border-border">
-            {entries.map(({ note, quietMonths }) => (
+            {yearNotes.map(note => (
               <li key={note.id} className="pb-6 last:pb-0">
                 <div className="relative grid gap-1 pl-5 sm:grid-cols-[4rem_minmax(0,1fr)] sm:gap-4">
                   <span className="absolute -left-[5px] top-[7px] h-[9px] w-[9px] rounded-full bg-primary ring-4 ring-card" aria-hidden="true" />
                   <time dateTime={note.noteDate || undefined} className="text-sm font-semibold leading-6">{monthDay(note.noteDate)}</time>
                   <NoteBody note={note} />
                 </div>
-                {quietMonths > 0 && <p className="mt-6 pl-5 text-xs text-muted-foreground"><span className="rounded-full bg-muted px-2.5 py-1">{quietMonths} months with no notes</span></p>}
               </li>
             ))}
           </ol>
