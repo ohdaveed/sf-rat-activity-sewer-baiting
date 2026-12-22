@@ -1,0 +1,123 @@
+export const MAP_LAYERS = ['complaints', 'areas', 'requests'] as const;
+export type MapLayer = (typeof MAP_LAYERS)[number];
+
+export const MAP_SIGNS = [
+  'Droppings',
+  'Rub Marks',
+  'Gnawing',
+  'Damaged Toters',
+  'Live Rodent',
+  'Burrows',
+  'Other',
+] as const;
+export type MapSign = (typeof MAP_SIGNS)[number];
+
+export const MAP_LEVELS = ['Low', 'Moderate', 'High'] as const;
+export type MapLevel = (typeof MAP_LEVELS)[number];
+
+export const MAP_RANGES = ['30', '90', '180', '365', 'all'] as const;
+export type MapRange = (typeof MAP_RANGES)[number];
+
+export type MapStaffMember = {
+  id: string;
+  name: string;
+};
+
+export type MapComplaintItem = {
+  id: string;
+  kind: 'complaints';
+  complaintId: string;
+  caseNumber311: string;
+  address: string;
+  crossStreet: string;
+  zipCode: string;
+  latitude: number | null;
+  longitude: number | null;
+  status: string;
+  locationType: string;
+  technicianId: string;
+  technicianName: string;
+  dateDay: string;
+};
+
+export type MapActivityAreaItem = {
+  id: string;
+  kind: 'areas';
+  complaintRecordId: string;
+  complaintId: string;
+  location: string;
+  crossStreet: string;
+  zipCode: string;
+  latitude: number | null;
+  longitude: number | null;
+  locationType: string;
+  signsObserved: string[];
+  activityLevel: string;
+  technicianId: string;
+  technicianName: string;
+  dateDay: string;
+};
+
+export type MapBaitingRequestItem = {
+  id: string;
+  kind: 'requests';
+  requestNumber: string;
+  complaintRecordId: string;
+  complaintId: string;
+  location: string;
+  crossStreet: string;
+  zipCode: string;
+  latitude: number | null;
+  longitude: number | null;
+  signsObserved: string[];
+  activityLevel: string;
+  technicianId: string;
+  technicianName: string;
+  dateDay: string;
+  status: string;
+  pestecStatus: string;
+  sentToPestecAt: string;
+  isTestSendOnly: boolean;
+};
+
+export type MapRecord = MapComplaintItem | MapActivityAreaItem | MapBaitingRequestItem;
+
+export type ActivityMapPayload = {
+  today: string;
+  complaints: MapComplaintItem[];
+  areas: MapActivityAreaItem[];
+  requests: MapBaitingRequestItem[];
+  staff: MapStaffMember[];
+  truncated: {
+    complaints: boolean;
+    areas: boolean;
+    requests: boolean;
+  };
+};
+
+export type MapFilterState = {
+  layers: MapLayer[];
+  sign: string;
+  level: string;
+  tech: string;
+  range: MapRange;
+};
+
+export type MapKpis = {
+  openComplaints: number;
+  strictlyOpenComplaints: number;
+  baitingRequestsLast30Days: number;
+  requestsNotSent: number;
+  topZip: { zip: string; count: number } | null;
+};
+
+export type FilteredMapResult = {
+  complaints: MapComplaintItem[];
+  areas: MapActivityAreaItem[];
+  requests: MapBaitingRequestItem[];
+  visibleRecords: MapRecord[];
+  visibleMapped: MapRecord[];
+  visibleUnmappedCount: number;
+  layerCounts: Record<MapLayer, { total: number; mapped: number }>;
+  kpis: MapKpis;
+};

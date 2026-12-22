@@ -1,0 +1,171 @@
+import { addDays } from './pestec-timing';
+import { MAP_LAYERS } from './activity-map.types';
+import type {
+  ActivityMapPayload,
+  FilteredMapResult,
+  MapFilterState,
+  MapLayer,
+  MapRange,
+  MapRecord,
+} from './activity-map.types';
+
+export const DEFAULT_MAP_FILTERS: MapFilterState = {
+  layers: [...MAP_LAYERS],
+  sign: '',
+  level: '',
+  tech: '',
+  range: '30',
+};
+
+/** Non-zero finite coordinates suitable for placing a map pin. */
+export function hasValidCoordinates(lat: number | null | undefined, lng: number | null | undefined): boolean {
+  if (typeof lat !== 'number' || typeof lng !== 'number') return false;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return false;
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return false;
+  return !(lat === 0 && lng === 0);
+}
+
+/** Inclusive SF calendar day cutoff for a range preset, or null for all time. */
+export function cutoffDayForRange(today: string, range: MapRange): string | null {
+  if (range === 'all') return null;
+  const days = Number(range);
+  if (!Number.isFinite(days) || days <= 0) return null;
+  return addDays(today, -(days - 1));
+}
+
+const matchesDate = (day: string, cutoff: string | null) => !cutoff || (Boolean(day) && day >= cutoff);
+
+const matchesSignAndLevel = (signsObserved: string[], activityLevel: string, sign: string, level: string) =>
+  (!sign || signsObserved.includes(sign)) && (!level || activityLevel === level);
+
+export function filterMapData(payload: ActivityMapPayload, filters: MapFilterState): FilteredMapResult {
+  const activeLayers = new Set<MapLayer>(filters.layers);
+  const cutoff = cutoffDayForRange(payload.today, filters.range);
+  const last30Cutoff = addDays(payload.today, -29);
+  const hasActivityFilter = Boolean(filters.sign || filters.level);
+
+  const areas = payload.areas.filter(
+    area =>
+      matchesDate(area.dateDay, cutoff)
+      && (!filters.tech || area.technicianId === filters.tech)
+      && matchesSignAndLevel(area.signsObserved, area.activityLevel, filters.sign, filters.level),
+  );
+
+  const requests = payload.requests.filter(
+    request =>
+      matchesDate(request.dateDay, cutoff)
+      && (!filters.tech || request.technicianId === filters.tech)
+      && matchesSignAndLevel(request.signsObserved, request.activityLevel, filters.sign, filters.level),
+  );
+
+  // When a sign or level filter is active, keep only complaints linked to a matching activity area or baiting request
+  // in the active date window (without requiring the area/request author to match the complaint's assigned inspector).
+  let matchingComplaintIds: Set<string> | null = null;
+  if (hasActivityFilter) {
+    matchingComplaintIds = new Set<string>();
+    for (const area of payload.areas) {
+      if (area.complaintRecordId && matchesDate(area.dateDay, cutoff) && matchesSignAndLevel(area.signsObserved, area.activityLevel, filters.sign, filters.level)) {
+        matchingComplaintIds.add(area.complaintRecordId);
+      }
+    }
+    for (const request of payload.requests) {
+      if (request.complaintRecordId && matchesDate(request.dateDay, cutoff) && matchesSignAndLevel(request.signsObserved, request.activityLevel, filters.sign, filters.level)) {
+        matchingComplaintIds.add(request.complaintRecordId);
+      }
+    }
+  }
+
+  const complaints = payload.complaints.filter(
+    complaint =>
+      matchesDate(complaint.dateDay, cutoff)
+      && (!filters.tech || complaint.technicianId === filters.tech)
+      && (!matchingComplaintIds || matchingComplaintIds.has(complaint.id)),
+  );
+
+  const visibleComplaints = activeLayers.has('complaints') ? complaints : [];
+  const visibleAreas = activeLayers.has('areas') ? areas : [];
+  const visibleRequests = activeLayers.has('requests') ? requests : [];
+
+  const visibleRecords: MapRecord[] = [...visibleComplaints, ...visibleAreas, ...visibleRequests];
+  const visibleMapped: MapRecord[] = [];
+  let visibleUnmappedCount = 0;
+
+  for (const record of visibleRecords) {
+    if (hasValidCoordinates(record.latitude, record.longitude)) {
+      visibleMapped.push(record);
+    } else {
+      visibleUnmappedCount += 1;
+    }
+  }
+
+  const layerCounts: Record<MapLayer, { total: number; mapped: number }> = {
+    complaints: {
+      total: complaints.length,
+      mapped: complaints.filter(item => hasValidCoordinates(item.latitude, item.longitude)).length,
+    },
+    areas: {
+      total: areas.length,
+      mapped: areas.filter(item => hasValidCoordinates(item.latitude, item.longitude)).length,
+    },
+    requests: {
+      total: requests.length,
+      mapped: requests.filter(item => hasValidCoordinates(item.latitude, item.longitude)).length,
+    },
+  };
+
+  // KPIs reflect active filters (layer, sign, level, technician, and date window).
+  const openComplaints = visibleComplaints.filter(item => item.status !== 'Closed').length;
+  const strictlyOpenComplaints = visibleComplaints.filter(item => item.status === 'Open').length;
+
+  const baitingRequestsLast30Days = activeLayers.has('requests')
+    ? payload.requests.filter(
+        request =>
+          matchesDate(request.dateDay, last30Cutoff)
+          && (!filters.tech || request.technicianId === filters.tech)
+          && matchesSignAndLevel(request.signsObserved, request.activityLevel, filters.sign, filters.level),
+      ).length
+    : 0;
+
+  const requestsNotSent = visibleRequests.filter(item => item.status !== 'Sent to Pestec').length;
+
+  const zipCounts = new Map<string, number>();
+  for (const record of visibleRecords) {
+    const zip = record.zipCode.trim();
+    if (!zip) continue;
+    zipCounts.set(zip, (zipCounts.get(zip) ?? 0) + 1);
+  }
+  let topZip: { zip: string; count: number } | null = null;
+  for (const [zip, count] of zipCounts.entries()) {
+    if (!topZip || count > topZip.count || (count === topZip.count && zip < topZip.zip)) {
+      topZip = { zip, count };
+    }
+  }
+
+  return {
+    complaints: visibleComplaints,
+    areas: visibleAreas,
+    requests: visibleRequests,
+    visibleRecords,
+    visibleMapped,
+    visibleUnmappedCount,
+    layerCounts,
+    kpis: {
+      openComplaints,
+      strictlyOpenComplaints,
+      baitingRequestsLast30Days,
+      requestsNotSent,
+      topZip,
+    },
+  };
+}
+
+export function isDefaultMapFilters(filters: MapFilterState): boolean {
+  return (
+    filters.layers.length === MAP_LAYERS.length
+    && MAP_LAYERS.every(layer => filters.layers.includes(layer))
+    && !filters.sign
+    && !filters.level
+    && !filters.tech
+    && filters.range === DEFAULT_MAP_FILTERS.range
+  );
+}
