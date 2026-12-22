@@ -1,0 +1,168 @@
+import { z } from 'zod';
+import { signedInFn, ZiteError } from 'zitejs/start';
+import { zite } from 'zitejs/db';
+import { complaintAccess, loadVisibleComplaint } from './access.server';
+import { toActivityView, toComplaintSummary } from './reports.server';
+import {
+  ACTIVITY_LEVELS,
+  ACTIVITY_SIGNS,
+  COMPLAINT_TYPES,
+  LOCATION_TYPES,
+  METHODS_RECEIVED,
+  geocodeStatusForCoords,
+} from './case-file-logic';
+
+const SAFE_COMPLAINT_FIELDS = [
+  'complaintId', '_311CaseNumber', 'locationId', 'dateReceived', 'locationType',
+  'address', 'crossStreet', 'unitNumber', 'blockLot', 'zipCode', 'latitude', 'longitude',
+  'complaintType', 'methodReceived', 'facilityName', 'facilityWebsite', 'facilityOwnership',
+  'facilityContactName', 'facilityContactPhone', 'facilityContactEmail', 'assignedProgram',
+  'assignedInspector', 'dateAssigned', 'complaintDetails', 'status', 'dateClosed',
+  'geocodeStatus', 'sourceDocuments', 'archived', 'createdAt', 'censusTract',
+] as const;
+
+const attachmentSchema = z.array(z.object({
+  url: z.string().url(),
+  filename: z.string().min(1),
+})).max(10);
+
+const editComplaintSchema = z.object({
+  id: z.string().min(1),
+  caseNumber: z.string().max(120).optional(),
+  locationId: z.string().max(80).optional(),
+  dateReceived: z.string().max(20).optional(),
+  locationType: z.enum(LOCATION_TYPES),
+  complaintType: z.enum(['', ...COMPLAINT_TYPES]).optional(),
+  methodReceived: z.enum(['', ...METHODS_RECEIVED]).optional(),
+  address: z.string().trim().min(1, 'Enter an address or intersection.').max(300),
+  crossStreet: z.string().max(200).optional(),
+  unitNumber: z.string().max(60).optional(),
+  blockLot: z.string().max(60).optional(),
+  zipCode: z.string().max(20).optional(),
+  censusTract: z.string().max(40).optional(),
+  latitude: z.number().finite().nullable().optional(),
+  longitude: z.number().finite().nullable().optional(),
+  facilityName: z.string().max(200).optional(),
+  facilityWebsite: z.string().url().or(z.literal('')).optional(),
+  facilityOwnership: z.string().max(200).optional(),
+  facilityContactName: z.string().max(200).optional(),
+  facilityContactPhone: z.string().max(120).optional(),
+  facilityContactEmail: z.string().email().or(z.literal('')).optional(),
+  complaintDetails: z.string().trim().min(1, 'Enter complaint details.').max(20_000),
+});
+
+export const editComplaintDetails = signedInFn({
+  method: 'POST',
+  description: 'Edits non-PII complaint details and map pin coordinates (assigned inspector or supervisor only)',
+})
+  .validator(editComplaintSchema)
+  .handler(async ({ data, context }) => {
+    const existing = await loadVisibleComplaint(context.user, await zite.complaints.findOne({ id: data.id }));
+    const { canEdit } = await complaintAccess(context.user, existing);
+    if (!canEdit) {
+      throw new ZiteError(
+        'FORBIDDEN',
+        existing.archived
+          ? 'Restore this complaint before editing it.'
+          : 'Only the assigned inspector or a supervisor can edit this complaint.',
+      );
+    }
+
+    const lat = data.latitude ?? null;
+    const lng = data.longitude ?? null;
+    const geocodeStatus = geocodeStatusForCoords(lat, lng);
+
+    await zite.complaints.update({
+      id: data.id,
+      record: {
+        _311CaseNumber: data.caseNumber?.trim() || null,
+        locationId: data.locationId?.trim() || null,
+        dateReceived: data.dateReceived?.trim() || null,
+        locationType: data.locationType,
+        complaintType: data.complaintType ? data.complaintType : null,
+        methodReceived: data.methodReceived ? data.methodReceived : null,
+        address: data.address.trim(),
+        crossStreet: data.crossStreet?.trim() || null,
+        unitNumber: data.unitNumber?.trim() || null,
+        blockLot: data.blockLot?.trim() || null,
+        zipCode: data.zipCode?.trim() || null,
+        censusTract: data.censusTract?.trim() || null,
+        latitude: lat,
+        longitude: lng,
+        geocodeStatus,
+        facilityName: data.facilityName?.trim() || null,
+        facilityWebsite: data.facilityWebsite?.trim() || null,
+        facilityOwnership: data.facilityOwnership?.trim() || null,
+        facilityContactName: data.facilityContactName?.trim() || null,
+        facilityContactPhone: data.facilityContactPhone?.trim() || null,
+        facilityContactEmail: data.facilityContactEmail?.trim() || null,
+        complaintDetails: data.complaintDetails.trim(),
+      },
+    });
+
+    const updated = await zite.complaints.findOne({ id: data.id, fields: [...SAFE_COMPLAINT_FIELDS] });
+    if (!updated) throw new ZiteError('NOT_FOUND', 'No such complaint report');
+    return toComplaintSummary(updated);
+  });
+
+const saveActivityAreaSchema = z.object({
+  complaintId: z.string().min(1),
+  areaId: z.string().min(1).optional(),
+  location: z.string().trim().min(1, 'Enter the activity area location.').max(300),
+  crossStreet: z.string().max(200).optional(),
+  locationType: z.enum(LOCATION_TYPES),
+  zipCode: z.string().max(20).optional(),
+  latitude: z.number().finite(),
+  longitude: z.number().finite(),
+  signsObserved: z.array(z.enum(ACTIVITY_SIGNS)).min(1, 'Select at least one observed sign.'),
+  activityLevel: z.enum(ACTIVITY_LEVELS),
+  details: z.string().max(10_000).optional(),
+  photos: attachmentSchema.default([]),
+});
+
+export const saveActivityArea = signedInFn({
+  method: 'POST',
+  description: 'Creates or updates a rodent activity area linked to an active complaint',
+})
+  .validator(saveActivityAreaSchema)
+  .handler(async ({ data, context }) => {
+    const complaint = await loadVisibleComplaint(context.user, await zite.complaints.findOne({ id: data.complaintId }));
+    if (complaint.archived) {
+      throw new ZiteError('BAD_REQUEST', 'Restore this complaint before editing activity areas.');
+    }
+
+    const record = {
+      location: data.location.trim(),
+      crossStreet: data.crossStreet?.trim() || null,
+      locationType: data.locationType,
+      zipCode: data.zipCode?.trim() || complaint.zipCode || null,
+      latitude: data.latitude,
+      longitude: data.longitude,
+      signsObserved: data.signsObserved,
+      activityLevel: data.activityLevel,
+      details: data.details?.trim() || null,
+      photos: data.photos,
+    };
+
+    if (data.areaId) {
+      const existingArea = await zite.activityAreas.findOne({ id: data.areaId });
+      const linkedIds = [existingArea?.complaint ?? []].flat();
+      if (!existingArea || !linkedIds.includes(complaint.id)) {
+        throw new ZiteError('NOT_FOUND', 'Activity area not found on this complaint.');
+      }
+      await zite.activityAreas.update({ id: data.areaId, record });
+      const refreshed = await zite.activityAreas.findOne({ id: data.areaId });
+      if (!refreshed) throw new ZiteError('NOT_FOUND', 'Activity area not found.');
+      return toActivityView(refreshed);
+    }
+
+    const created = await zite.activityAreas.create({
+      record: {
+        ...record,
+        complaint: [complaint.id],
+        addedBy: [context.user.id],
+        submissionKey: crypto.randomUUID(),
+      },
+    });
+    return toActivityView(created);
+  });

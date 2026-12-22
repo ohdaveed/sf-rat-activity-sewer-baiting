@@ -1,0 +1,141 @@
+import type { AttachmentRef, PestecVisitView } from './reports.types';
+
+export const BAITING_SIGNS = [
+  'Droppings',
+  'Rub Marks',
+  'Gnawing',
+  'Damaged Toters',
+  'Live Rodent',
+  'Burrows',
+  'Other',
+] as const;
+export type BaitingSign = (typeof BAITING_SIGNS)[number];
+
+export const BAITING_PESTS = ['Rats', 'Mice', 'Cockroaches', 'Other pest'] as const;
+export type BaitingPest = (typeof BAITING_PESTS)[number];
+
+export const BAITING_LEVELS = ['Low', 'Moderate', 'High'] as const;
+export type BaitingLevel = (typeof BAITING_LEVELS)[number];
+
+export const BAITING_STATUS_FILTERS = ['All', 'Sent to Pestec', 'Not sent', 'Needs resend'] as const;
+export type BaitingStatusFilter = (typeof BAITING_STATUS_FILTERS)[number];
+
+export const BAITING_PESTEC_STATUS_FILTERS = [
+  'All',
+  'Awaiting Pestec',
+  'Responded',
+  'Treated',
+  'Could not treat',
+  'Closed',
+] as const;
+export type BaitingPestecStatusFilter = (typeof BAITING_PESTEC_STATUS_FILTERS)[number];
+
+export const BAITING_RANGES = ['all', '30', '90', '180', '365'] as const;
+export type BaitingRange = (typeof BAITING_RANGES)[number];
+
+export const BAITING_SORT_FIELDS = ['dateObserved', 'location', 'activityLevel', 'status', 'requestedBy'] as const;
+export type BaitingSortField = (typeof BAITING_SORT_FIELDS)[number];
+export type BaitingSortDir = 'asc' | 'desc';
+
+export type BaitingRequestListRow = {
+  id: string;
+  requestNumber: string;
+  locationOfSewer: string;
+  crossStreet: string;
+  zipCode: string;
+  complaintRecordId: string;
+  complaintId: string;
+  complaintIdEntered: string;
+  observedRodentActivity: string[];
+  pestsObserved: string[];
+  otherActivity: string;
+  otherActivityNote: string;
+  cockroachesInCatchBasin: boolean;
+  mosquitoLarvaeInCatchBasin: boolean;
+  activityLevel: string;
+  treeWellsWithActivity: number | null;
+  catchBasinsWithActivity: number | null;
+  requestedById: string;
+  requestedByName: string;
+  dateActivityObserved: string;
+  status: string;
+  pestecStatus: string;
+  sentToPestecAt: string;
+  demoSentAt: string;
+  lastEditedAt: string;
+  needsResend: boolean;
+  latitude: number | null;
+  longitude: number | null;
+  createdAt: string;
+};
+
+export type BaitingRequestDetail = {
+  id: string;
+  requestNumber: string;
+  locationOfSewer: string;
+  crossStreet: string;
+  zipCode: string;
+  latitude: number | null;
+  longitude: number | null;
+  dateActivityObserved: string;
+  complaintRecordId: string;
+  complaintId: string;
+  complaintIdEntered: string;
+  complaintAddress: string;
+  activityAreaId: string;
+  observedRodentActivity: string[];
+  pestsObserved: string[];
+  otherActivity: string;
+  otherActivityNote: string;
+  cockroachesInCatchBasin: boolean;
+  mosquitoLarvaeInCatchBasin: boolean;
+  activityLevel: string;
+  treeWellsWithActivity: number | null;
+  catchBasinsWithActivity: number | null;
+  foodAndGarbageSources: string;
+  harborageSitesObserved: string;
+  additionalInformation: string;
+  photosOrMaps: AttachmentRef[];
+  requestedById: string;
+  requestedByName: string;
+  status: string;
+  pestecStatus: string;
+  sentToPestecAt: string;
+  demoSentAt: string;
+  lastEditedAt: string;
+  needsResend: boolean;
+  resendCount: number;
+  pestecLinkVersion: number;
+  pestecLinkExpiresAt: string;
+  firstPestecResponseAt: string;
+  lastPestecVisitAt: string;
+  emailFirstOpenedAt: string;
+  acknowledgedAt: string;
+  createdAt: string;
+  pestecVisits: PestecVisitView[];
+  canManage: boolean;
+};
+
+export type DuplicateBaitingMatch = {
+  id: string;
+  requestNumber: string;
+  location: string;
+  dateObserved: string;
+  requestedByName: string;
+  reason: 'distance' | 'complaint_id' | 'intersection';
+  distanceFeet: number | null;
+};
+
+export type BaitingListFilters = {
+  who: 'mine' | 'all';
+  q: string;
+  status: BaitingStatusFilter;
+  pestecStatus: BaitingPestecStatusFilter;
+  sign: string;
+  level: string;
+  tech: string;
+  range: BaitingRange;
+  sortBy: BaitingSortField;
+  sortDir: BaitingSortDir;
+  page: number;
+};

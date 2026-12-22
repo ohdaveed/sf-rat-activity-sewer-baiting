@@ -1,25 +1,86 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import { keepPreviousData, queryOptions, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@project/components/ui/alert-dialog';
 import { Button } from '@project/components/ui/button';
 import { Badge } from '@project/components/ui/badge';
+import { Checkbox } from '@project/components/ui/checkbox';
 import { Input } from '@project/components/ui/input';
 import { Skeleton } from '@project/components/ui/skeleton';
-import { ChevronDown, ChevronLeft, ChevronRight, ClipboardList, Download, FilePlus2, FlaskConical, Loader2, Mail, Search, Upload, UserRound } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardList,
+  Download,
+  FilePlus2,
+  FlaskConical,
+  Loader2,
+  Mail,
+  MapPin,
+  Search,
+  Upload,
+  UserCheck,
+  UserRound,
+  X,
+} from 'lucide-react';
 import { toast } from 'sonner';
-import { getMyAccess, listComplaints, listTechnicians } from '../../lib/reports.functions';
+import { bulkReassignComplaints, getMyAccess, listComplaints, listTechnicians } from '../../lib/reports.functions';
 import { exportFilteredComplaintsCsv } from '../../lib/complaints-csv.functions';
+import {
+  ariaSortForColumn,
+  complaintNeedsPin,
+  hasActiveQueueFilters,
+  nextColumnSort,
+  pruneSelectionToPage,
+  QUEUE_DATE_RANGE_LABELS,
+  QUEUE_DATE_RANGES,
+  QUEUE_LEGACY_SORTS,
+  QUEUE_SORT_DIRS,
+  QUEUE_SORT_FIELDS,
+  resolveQueueSort,
+  toggleSelectAllOnPage,
+  toggleSelectedId,
+  type QueueDateRange,
+  type QueueLegacySort,
+  type QueueSortDir,
+  type QueueSortField,
+  type ResolvedQueueSort,
+} from '../../lib/queue-triage';
 import { complaintStatusClass } from '../../lib/status';
 import { formatDay } from '../../lib/dates';
 import { QueuePestecBadges, useDemoMode } from '../../components/queue-pestec';
-import type { ComplaintSummary } from '../../lib/reports.types';
+import type { ComplaintSummary, TeamMember } from '../../lib/reports.types';
 
 type Who = 'mine' | 'all';
-type Sort = 'newest' | 'oldest';
 const STATUS_OPTIONS = ['Active', 'Needs attention', 'Open', 'Inspected', 'No Activity', 'Request Sent', 'Closed', 'Archived'] as const;
 type Status = (typeof STATUS_OPTIONS)[number];
-type ListInput = { who: Who; q: string; status: Status; sort: Sort; page: number };
+
+type ListInput = {
+  who: Who;
+  q: string;
+  status: Status;
+  sort: QueueLegacySort;
+  sortBy?: QueueSortField;
+  sortDir?: QueueSortDir;
+  inspectorId?: string;
+  dateRange: QueueDateRange;
+  needsPinOnly: boolean;
+  page: number;
+};
 
 // Search, filters and paging run on the server, so every complaint is reachable, not just the first page.
 const reportsQuery = (input: ListInput) => queryOptions({
@@ -28,18 +89,51 @@ const reportsQuery = (input: ListInput) => queryOptions({
 });
 export const myAccessQuery = queryOptions({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
 
-// Filters live in the address (e.g. /?who=all&status=Open&q=mission&page=2), so Back and shared links keep them.
+const needsPinSearchSchema = z
+  .union([z.boolean(), z.enum(['true', 'false', '1', '0'])])
+  .transform(value => (value === true || value === 'true' || value === '1' ? true : undefined))
+  .optional()
+  .catch(undefined);
+
+// Filters live in the address (e.g. /?who=all&status=Open&dateRange=30&needsPin=true), so Back and shared links keep them.
 const searchSchema = z.object({
   q: z.string().max(100).optional().catch(undefined),
   status: z.enum(STATUS_OPTIONS).optional().catch(undefined),
-  sort: z.enum(['newest', 'oldest']).optional().catch(undefined),
+  sort: z.enum(QUEUE_LEGACY_SORTS).optional().catch(undefined),
+  sortBy: z.enum(QUEUE_SORT_FIELDS).optional().catch(undefined),
+  sortDir: z.enum(QUEUE_SORT_DIRS).optional().catch(undefined),
   who: z.enum(['mine', 'all']).optional().catch(undefined),
+  inspectorId: z.string().max(80).optional().catch(undefined),
+  dateRange: z.enum(QUEUE_DATE_RANGES).optional().catch(undefined),
+  needsPin: needsPinSearchSchema,
   page: z.coerce.number().int().min(1).optional().catch(undefined),
 });
 
-const toInput = (search: z.infer<typeof searchSchema>): ListInput => ({
-  who: search.who ?? 'mine', q: search.q?.trim() ?? '', status: search.status ?? 'Active', sort: search.sort ?? 'newest', page: (search.page ?? 1) - 1,
+type QueueSearch = z.infer<typeof searchSchema>;
+
+const toInput = (search: QueueSearch): ListInput => ({
+  who: search.who ?? 'mine',
+  q: search.q?.trim() ?? '',
+  status: search.status ?? 'Active',
+  sort: search.sort ?? 'newest',
+  sortBy: search.sortBy,
+  sortDir: search.sortDir,
+  inspectorId: search.inspectorId?.trim() || undefined,
+  dateRange: search.dateRange ?? 'all',
+  needsPinOnly: Boolean(search.needsPin),
+  page: (search.page ?? 1) - 1,
 });
+
+const SORT_DROPDOWN_OPTIONS: Array<{ value: string; label: string; sortBy: QueueSortField; sortDir: QueueSortDir }> = [
+  { value: 'dateReceived:desc', label: 'Received: Newest first', sortBy: 'dateReceived', sortDir: 'desc' },
+  { value: 'dateReceived:asc', label: 'Received: Oldest first', sortBy: 'dateReceived', sortDir: 'asc' },
+  { value: 'complaintId:asc', label: 'Complaint ID (A to Z)', sortBy: 'complaintId', sortDir: 'asc' },
+  { value: 'complaintId:desc', label: 'Complaint ID (Z to A)', sortBy: 'complaintId', sortDir: 'desc' },
+  { value: 'address:asc', label: 'Location (A to Z)', sortBy: 'address', sortDir: 'asc' },
+  { value: 'address:desc', label: 'Location (Z to A)', sortBy: 'address', sortDir: 'desc' },
+  { value: 'status:asc', label: 'Status (A to Z)', sortBy: 'status', sortDir: 'asc' },
+  { value: 'status:desc', label: 'Status (Z to A)', sortBy: 'status', sortDir: 'desc' },
+];
 
 export const Route = createFileRoute('/_app/')({
   validateSearch: search => searchSchema.parse(search),
@@ -56,15 +150,19 @@ function LoadingPage() {
 
 function ComplaintsPage() {
   const navigate = useNavigate({ from: Route.fullPath });
+  const queryClient = useQueryClient();
   const { user } = Route.useRouteContext();
   const search = Route.useSearch();
   const input = toInput(search);
+  const activeSort = resolveQueueSort({ sort: input.sort, sortBy: input.sortBy, sortDir: input.sortDir });
+
   // Keeps the current rows on screen while the next search or page loads.
   const list = useQuery({ ...reportsQuery(input), placeholderData: keepPreviousData });
   const access = useQuery(myAccessQuery);
-  const technicians = useQuery({ queryKey: ['staff', 'technicians'], queryFn: () => listTechnicians() });
+  const techniciansQuery = useQuery({ queryKey: ['staff', 'technicians'], queryFn: () => listTechnicians() });
+  const technicians = techniciansQuery.data ?? [];
   const { recipients, demoMode } = useDemoMode();
-  const inspectorNames = useMemo(() => new Map((technicians.data ?? []).map(member => [member.id, member.name || member.email])), [technicians.data]);
+  const inspectorNames = useMemo(() => new Map(technicians.map(member => [member.id, member.name || member.email])), [technicians]);
   const deliveryOff = recipients.isSuccess && recipients.data.length === 0;
   const isSupervisor = Boolean(access.data?.isSupervisor);
   const statusOptions = STATUS_OPTIONS.filter(option => option !== 'Archived' || isSupervisor || input.status === 'Archived');
@@ -79,8 +177,64 @@ function ComplaintsPage() {
   }, [draft]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Defaults are left out of the address to keep links short; filter changes go back to page 1 and replace the history entry.
-  const setFilters = (patch: z.infer<typeof searchSchema>) => navigate({ search: prev => ({ ...prev, page: undefined, ...patch }), replace: true });
+  const setFilters = (patch: Partial<QueueSearch>) => navigate({ search: prev => ({ ...prev, page: undefined, ...patch }), replace: true });
   const setPage = (page: number) => { navigate({ search: prev => ({ ...prev, page: page > 0 ? page + 1 : undefined }) }); window.scrollTo({ top: 0 }); };
+
+  const applySort = (next: ResolvedQueueSort) => {
+    if (next.sortBy === 'dateReceived' && next.sortDir === 'desc') {
+      setFilters({ sort: undefined, sortBy: undefined, sortDir: undefined });
+      return;
+    }
+    setFilters({ sort: undefined, sortBy: next.sortBy, sortDir: next.sortDir });
+  };
+
+  const reports = list.data?.records ?? [];
+  const canBulkReassign = isSupervisor && input.status !== 'Archived';
+  const selectablePageIds = useMemo(
+    () => (canBulkReassign ? reports.filter(report => !report.archived).map(report => report.id) : []),
+    [canBulkReassign, reports],
+  );
+
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [targetInspectorId, setTargetInspectorId] = useState('');
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
+  // Drop selections for complaints no longer visible on the current page.
+  useEffect(() => {
+    setSelectedIds(prev => {
+      const pruned = pruneSelectionToPage(prev, selectablePageIds);
+      return pruned.size === prev.size ? prev : pruned;
+    });
+  }, [selectablePageIds]);
+
+  const bulkReassign = useMutation({
+    mutationFn: (payload: { complaintIds: string[]; assignedInspectorId: string }) =>
+      bulkReassignComplaints({ data: payload }),
+    onSuccess: async (result, variables) => {
+      const targetName = inspectorNames.get(variables.assignedInspectorId) ?? 'selected inspector';
+      setSelectedIds(new Set());
+      setTargetInspectorId('');
+      setConfirmOpen(false);
+      await queryClient.invalidateQueries({ queryKey: ['complaints'] });
+      if (result.updatedCount === 0 && result.skippedArchivedCount > 0) {
+        toast.info(
+          `Skipped ${result.skippedArchivedCount} archived complaint${result.skippedArchivedCount === 1 ? '' : 's'}. No active complaints were reassigned.`,
+        );
+      } else if (result.skippedArchivedCount > 0) {
+        toast.success(
+          `Reassigned ${result.updatedCount} complaint${result.updatedCount === 1 ? '' : 's'} to ${targetName}. Skipped ${result.skippedArchivedCount} archived.`,
+        );
+      } else {
+        toast.success(
+          `Reassigned ${result.updatedCount} complaint${result.updatedCount === 1 ? '' : 's'} to ${targetName}.`,
+        );
+      }
+    },
+    onError: error => {
+      setConfirmOpen(false);
+      toast.error(error instanceof Error ? error.message : 'Could not reassign selected complaints.');
+    },
+  });
 
   const [exportingCsv, setExportingCsv] = useState(false);
 
@@ -88,7 +242,17 @@ function ComplaintsPage() {
     setExportingCsv(true);
     try {
       const res = await exportFilteredComplaintsCsv({
-        data: { who: input.who, q: input.q, status: input.status, sort: input.sort },
+        data: {
+          who: input.who,
+          q: input.q,
+          status: input.status,
+          sort: input.sort,
+          sortBy: input.sortBy,
+          sortDir: input.sortDir,
+          inspectorId: input.inspectorId,
+          dateRange: input.dateRange,
+          needsPinOnly: input.needsPinOnly,
+        },
       });
       if (!res.count) {
         toast.info('No complaints match the current filters.');
@@ -116,47 +280,250 @@ function ComplaintsPage() {
     }
   };
 
-  return <ReportsPage reports={list.data?.records ?? []} total={list.data?.total ?? 0} page={input.page} pageSize={list.data?.pageSize ?? 25} loading={list.isPending} refreshing={list.isPlaceholderData}
-    error={list.isError ? list.error.message : ''} search={draft} status={input.status} statusOptions={statusOptions} sort={input.sort} who={input.who} userId={user.id}
-    inspectorNames={inspectorNames} deliveryOff={deliveryOff} demoMode={demoMode} exportingCsv={exportingCsv}
-    onSettings={() => navigate({ to: '/settings' })}
-    onExportCsv={() => void handleExportCsv()}
-    onImportCsv={() => navigate({ to: '/complaints/import' })}
-    setSearch={setDraft}
-    setStatus={value => setFilters({ status: value === 'Active' ? undefined : value })}
-    setSort={value => setFilters({ sort: value === 'newest' ? undefined : value })}
-    setWho={value => setFilters({ who: value === 'mine' ? undefined : value })}
-    clearFilters={() => { setDraft(''); setFilters({ q: undefined, status: undefined }); }}
-    setPage={setPage}
-    onOpen={id => navigate({ to: '/complaints/$id', params: { id } })}
-    onNew={() => navigate({ to: '/complaints/new' })} />;
+  return (
+    <>
+      <ReportsPage
+        reports={reports}
+        total={list.data?.total ?? 0}
+        page={input.page}
+        pageSize={list.data?.pageSize ?? 25}
+        loading={list.isPending}
+        refreshing={list.isPlaceholderData}
+        error={list.isError ? list.error.message : ''}
+        search={draft}
+        status={input.status}
+        statusOptions={statusOptions}
+        activeSort={activeSort}
+        who={input.who}
+        inspectorId={input.inspectorId ?? ''}
+        dateRange={input.dateRange}
+        needsPinOnly={input.needsPinOnly}
+        userId={user.id}
+        technicians={technicians}
+        inspectorNames={inspectorNames}
+        canBulkReassign={canBulkReassign}
+        selectablePageIds={selectablePageIds}
+        selectedIds={selectedIds}
+        targetInspectorId={targetInspectorId}
+        reassigning={bulkReassign.isPending}
+        deliveryOff={deliveryOff}
+        demoMode={demoMode}
+        exportingCsv={exportingCsv}
+        onSettings={() => navigate({ to: '/settings' })}
+        onExportCsv={() => void handleExportCsv()}
+        onImportCsv={() => navigate({ to: '/complaints/import' })}
+        setSearch={setDraft}
+        setStatus={value => setFilters({ status: value === 'Active' ? undefined : value })}
+        onSortChange={applySort}
+        onSortColumn={column => applySort(nextColumnSort(activeSort, column))}
+        setWho={value => setFilters({
+          who: value === 'mine' ? undefined : value,
+          inspectorId: undefined,
+        })}
+        setInspectorId={value => setFilters({
+          inspectorId: value || undefined,
+          who: value ? 'all' : input.who === 'mine' ? undefined : input.who,
+        })}
+        setDateRange={value => setFilters({ dateRange: value === 'all' ? undefined : value })}
+        setNeedsPinOnly={value => setFilters({ needsPin: value ? true : undefined })}
+        clearFilters={() => {
+          setDraft('');
+          setFilters({
+            q: undefined,
+            status: undefined,
+            inspectorId: undefined,
+            dateRange: undefined,
+            needsPin: undefined,
+          });
+        }}
+        setPage={setPage}
+        onToggleRow={id => setSelectedIds(prev => toggleSelectedId(prev, id))}
+        onToggleAll={() => setSelectedIds(prev => toggleSelectAllOnPage(prev, selectablePageIds))}
+        onClearSelection={() => setSelectedIds(new Set())}
+        setTargetInspectorId={setTargetInspectorId}
+        onRequestBulkReassign={() => setConfirmOpen(true)}
+        onOpen={id => navigate({ to: '/complaints/$id', params: { id } })}
+        onNew={() => navigate({ to: '/complaints/new' })}
+      />
+
+      <AlertDialog open={confirmOpen} onOpenChange={open => { if (!bulkReassign.isPending) setConfirmOpen(open); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Reassign {selectedIds.size} complaint{selectedIds.size === 1 ? '' : 's'}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Assign {selectedIds.size} selected complaint{selectedIds.size === 1 ? '' : 's'} to{' '}
+              {inspectorNames.get(targetInspectorId) ?? 'the selected inspector'} and set Date Assigned to today. Archived complaints are skipped automatically.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2 sm:gap-0">
+            <AlertDialogCancel className="h-11" disabled={bulkReassign.isPending}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="h-11"
+              disabled={bulkReassign.isPending || !targetInspectorId || selectedIds.size === 0}
+              onClick={event => {
+                event.preventDefault();
+                if (!targetInspectorId || selectedIds.size === 0) return;
+                bulkReassign.mutate({
+                  complaintIds: [...selectedIds],
+                  assignedInspectorId: targetInspectorId,
+                });
+              }}
+            >
+              {bulkReassign.isPending ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                  Reassigning...
+                </>
+              ) : (
+                `Reassign ${selectedIds.size} complaint${selectedIds.size === 1 ? '' : 's'}`
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
 }
 
-function ReportsPage({ reports, total, page, pageSize, loading, refreshing, error, search, status, statusOptions, sort, who, userId, inspectorNames, deliveryOff, demoMode, exportingCsv, onSettings, onExportCsv, onImportCsv, setSearch, setStatus, setSort, setWho, clearFilters, setPage, onOpen, onNew }: {
-  reports: ComplaintSummary[]; total: number; page: number; pageSize: number; loading: boolean; refreshing: boolean; error: string;
-  search: string; status: Status; statusOptions: readonly Status[]; sort: Sort; who: Who; userId: string;
-  inspectorNames: Map<string, string>; deliveryOff: boolean; demoMode: boolean; exportingCsv: boolean;
-  onSettings: () => void; onExportCsv: () => void; onImportCsv: () => void;
-  setSearch: (value: string) => void; setStatus: (value: Status) => void; setSort: (value: Sort) => void; setWho: (value: Who) => void;
-  clearFilters: () => void; setPage: (page: number) => void; onOpen: (id: string) => void; onNew: () => void;
+function ReportsPage({
+  reports,
+  total,
+  page,
+  pageSize,
+  loading,
+  refreshing,
+  error,
+  search,
+  status,
+  statusOptions,
+  activeSort,
+  who,
+  inspectorId,
+  dateRange,
+  needsPinOnly,
+  userId,
+  technicians,
+  inspectorNames,
+  canBulkReassign,
+  selectablePageIds,
+  selectedIds,
+  targetInspectorId,
+  reassigning,
+  deliveryOff,
+  demoMode,
+  exportingCsv,
+  onSettings,
+  onExportCsv,
+  onImportCsv,
+  setSearch,
+  setStatus,
+  onSortChange,
+  onSortColumn,
+  setWho,
+  setInspectorId,
+  setDateRange,
+  setNeedsPinOnly,
+  clearFilters,
+  setPage,
+  onToggleRow,
+  onToggleAll,
+  onClearSelection,
+  setTargetInspectorId,
+  onRequestBulkReassign,
+  onOpen,
+  onNew,
+}: {
+  reports: ComplaintSummary[];
+  total: number;
+  page: number;
+  pageSize: number;
+  loading: boolean;
+  refreshing: boolean;
+  error: string;
+  search: string;
+  status: Status;
+  statusOptions: readonly Status[];
+  activeSort: ResolvedQueueSort;
+  who: Who;
+  inspectorId: string;
+  dateRange: QueueDateRange;
+  needsPinOnly: boolean;
+  userId: string;
+  technicians: TeamMember[];
+  inspectorNames: Map<string, string>;
+  canBulkReassign: boolean;
+  selectablePageIds: string[];
+  selectedIds: Set<string>;
+  targetInspectorId: string;
+  reassigning: boolean;
+  deliveryOff: boolean;
+  demoMode: boolean;
+  exportingCsv: boolean;
+  onSettings: () => void;
+  onExportCsv: () => void;
+  onImportCsv: () => void;
+  setSearch: (value: string) => void;
+  setStatus: (value: Status) => void;
+  onSortChange: (value: ResolvedQueueSort) => void;
+  onSortColumn: (column: QueueSortField) => void;
+  setWho: (value: Who) => void;
+  setInspectorId: (value: string) => void;
+  setDateRange: (value: QueueDateRange) => void;
+  setNeedsPinOnly: (value: boolean) => void;
+  clearFilters: () => void;
+  setPage: (page: number) => void;
+  onToggleRow: (id: string) => void;
+  onToggleAll: () => void;
+  onClearSelection: () => void;
+  setTargetInspectorId: (value: string) => void;
+  onRequestBulkReassign: () => void;
+  onOpen: (id: string) => void;
+  onNew: () => void;
 }) {
-  const hasFilters = Boolean(search.trim()) || status !== 'Active';
+  const hasFilters = hasActiveQueueFilters({ q: search, status, inspectorId, dateRange, needsPinOnly });
   const first = total ? page * pageSize + 1 : 0;
   const last = Math.min(total, page * pageSize + reports.length);
   const lastPage = Math.max(0, Math.ceil(total / pageSize) - 1);
-  const selectClass = 'h-11 w-full appearance-none rounded-md border border-input bg-background px-3 pr-8 text-sm sm:h-10';
+  const selectClass = 'h-11 w-full appearance-none rounded-md border border-input bg-background px-3 pr-9 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:text-sm';
+  const activeSortValue = `${activeSort.sortBy}:${activeSort.sortDir}`;
+
+  const selectedCount = selectedIds.size;
+  const allOnPageSelected = selectablePageIds.length > 0 && selectablePageIds.every(id => selectedIds.has(id));
+  const someOnPageSelected = selectablePageIds.some(id => selectedIds.has(id));
+
+  const headingText = inspectorId
+    ? inspectorId === userId
+      ? 'Assigned to you'
+      : `Assigned to ${inspectorNames.get(inspectorId) ?? 'selected inspector'}`
+    : who === 'mine'
+      ? 'Assigned to you'
+      : 'All complaints';
+
+  const summarySuffix = inspectorId
+    ? inspectorId === userId
+      ? ' assigned to you'
+      : ` assigned to ${inspectorNames.get(inspectorId) ?? 'selected inspector'}`
+    : who === 'mine'
+      ? ' assigned to you'
+      : '';
+
   return (
     <div className="space-y-4 sm:space-y-7">
       {demoMode && (
         <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent bg-accent/60 p-3 text-sm text-accent-foreground sm:p-4">
-          <p className="flex items-start gap-2.5 font-medium"><FlaskConical className="mt-0.5 h-4 w-4 shrink-0" />Test mode: referral emails go to a Mailtrap test inbox, not to Pestec.</p>
+          <p className="flex items-start gap-2.5 font-medium"><FlaskConical className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />Test mode: referral emails go to a Mailtrap test inbox, not to Pestec.</p>
           <Button asChild variant="outline" size="sm" className="h-11 bg-card sm:h-9"><Link to="/settings">Open Settings</Link></Button>
         </div>
       )}
       <div className="flex items-center justify-between gap-3 sm:flex-wrap sm:items-end sm:gap-4">
-        <div className="min-w-0"><h1 className="truncate text-2xl font-bold tracking-tight sm:text-4xl">Complaint queue</h1><p className="mt-2 hidden max-w-xl text-sm text-muted-foreground sm:block">Capture incoming HHP complaints, assign an investigation, and keep Pestec activity reports connected.</p></div>
+        <div className="min-w-0">
+          <h1 className="truncate text-2xl font-semibold tracking-tight sm:text-3xl">Complaint queue</h1>
+          <p className="mt-2 hidden max-w-xl text-sm text-muted-foreground sm:block">Capture incoming HHP complaints, assign an investigation, and keep Pestec activity reports connected.</p>
+        </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2 sm:gap-3">
-          <WhoToggle who={who} setWho={setWho} />
+          <WhoToggle who={inspectorId ? 'all' : who} setWho={setWho} />
           <Button variant="outline" onClick={onImportCsv} className="h-11">
             <Upload className="mr-2 h-4 w-4" aria-hidden="true" />
             Import CSV
@@ -172,13 +539,184 @@ function ReportsPage({ reports, total, page, pageSize, loading, refreshing, erro
           <Button onClick={onNew} className="hidden h-11 sm:inline-flex"><FilePlus2 className="mr-2 h-4 w-4" aria-hidden="true" />New complaint</Button>
         </div>
       </div>
-      <section className="grid grid-cols-2 gap-2 rounded-2xl border bg-card p-3 shadow-sm sm:grid-cols-[minmax(220px,1fr)_200px_180px] sm:gap-3 sm:p-5">
-        <label className="relative col-span-2 sm:col-span-1"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input className="h-11 pl-9 sm:h-10" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search ID, address, ZIP, facility…" aria-label="Search complaints" /></label>
-        <label className="relative"><span className="sr-only">Status</span><select value={status} onChange={event => setStatus(event.target.value as Status)} className={selectClass}>{statusOptions.map(option => <option key={option}>{option}</option>)}</select><ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /></label>
-        <label className="relative"><span className="sr-only">Sort</span><select value={sort} onChange={event => setSort(event.target.value as Sort)} className={selectClass}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select><ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /></label>
+
+      <section aria-label="Filter complaints" className="space-y-3 rounded-2xl border bg-card p-3 shadow-sm sm:p-5">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          <label className="relative min-w-[220px] flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <Input
+              className="h-11 pl-9 text-base sm:text-sm"
+              value={search}
+              onChange={event => setSearch(event.target.value)}
+              placeholder="Search ID, address, ZIP, facility..."
+              aria-label="Search complaints"
+            />
+          </label>
+          <button
+            type="button"
+            aria-pressed={needsPinOnly}
+            onClick={() => setNeedsPinOnly(!needsPinOnly)}
+            className={`inline-flex h-11 items-center gap-2 rounded-md border px-3.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+              needsPinOnly
+                ? 'border-primary bg-secondary text-secondary-foreground'
+                : 'border-input bg-background text-foreground hover:bg-muted/60'
+            }`}
+          >
+            <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Needs Pin only</span>
+          </button>
+          {hasFilters && (
+            <Button type="button" variant="ghost" onClick={clearFilters} className="h-11 px-3 text-muted-foreground hover:text-foreground">
+              <X className="mr-1.5 h-4 w-4" aria-hidden="true" />
+              Clear filters
+            </Button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4 sm:gap-3">
+          <label className="relative block">
+            <span className="sr-only">Status</span>
+            <select
+              aria-label="Status"
+              value={status}
+              onChange={event => setStatus(event.target.value as Status)}
+              className={selectClass}
+            >
+              {statusOptions.map(option => <option key={option} value={option}>{option}</option>)}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          </label>
+
+          <label className="relative block">
+            <span className="sr-only">Inspector</span>
+            <select
+              aria-label="Inspector"
+              value={inspectorId}
+              onChange={event => setInspectorId(event.target.value)}
+              className={selectClass}
+            >
+              <option value="">All inspectors</option>
+              {technicians.map(member => (
+                <option key={member.id} value={member.id}>
+                  {(member.name || member.email)}{member.id === userId ? ' (You)' : ''}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          </label>
+
+          <label className="relative block">
+            <span className="sr-only">Date received</span>
+            <select
+              aria-label="Date received"
+              value={dateRange}
+              onChange={event => setDateRange(event.target.value as QueueDateRange)}
+              className={selectClass}
+            >
+              {QUEUE_DATE_RANGES.map(range => (
+                <option key={range} value={range}>{QUEUE_DATE_RANGE_LABELS[range]}</option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          </label>
+
+          <label className="relative block">
+            <span className="sr-only">Sort order</span>
+            <select
+              aria-label="Sort order"
+              value={activeSortValue}
+              onChange={event => {
+                const matched = SORT_DROPDOWN_OPTIONS.find(option => option.value === event.target.value);
+                if (matched) onSortChange({ sortBy: matched.sortBy, sortDir: matched.sortDir });
+              }}
+              className={selectClass}
+            >
+              {SORT_DROPDOWN_OPTIONS.map(option => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          </label>
+        </div>
       </section>
+
       <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3 sm:px-5 sm:py-4"><div><h2 className="hidden font-semibold sm:block">{who === 'mine' ? 'Assigned to you' : 'All complaints'}</h2><p aria-live="polite" className="text-xs text-muted-foreground sm:mt-0.5">{refreshing ? 'Updating…' : `${total} complaint${total === 1 ? '' : 's'}${who === 'mine' ? ' assigned to you' : ''}${total > pageSize ? ` · showing ${first}–${last}` : ''}`}</p></div><Badge variant="secondary">{status === 'Active' ? 'Active' : status}</Badge></div>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3 sm:px-5 sm:py-4">
+          <div>
+            <h2 className="hidden font-semibold sm:block">{headingText}</h2>
+            <p aria-live="polite" className="text-xs text-muted-foreground sm:mt-0.5">
+              {refreshing
+                ? 'Updating...'
+                : `${total} complaint${total === 1 ? '' : 's'}${summarySuffix}${total > pageSize ? ` · showing ${first} to ${last}` : ''}`}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {dateRange !== 'all' && <Badge variant="secondary">{QUEUE_DATE_RANGE_LABELS[dateRange]}</Badge>}
+            {needsPinOnly && <Badge className="bg-accent text-accent-foreground hover:bg-accent">Needs Pin</Badge>}
+            <Badge variant="secondary">{status === 'Active' ? 'Active' : status}</Badge>
+          </div>
+        </div>
+
+        {canBulkReassign && selectedCount > 0 && (
+          <div
+            role="region"
+            aria-label="Bulk reassign complaints"
+            className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b bg-secondary px-4 py-3 text-secondary-foreground shadow-sm sm:px-5"
+          >
+            <div className="flex items-center gap-3">
+              <p aria-live="polite" className="flex items-center gap-2 text-sm font-semibold">
+                <UserCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{selectedCount} complaint{selectedCount === 1 ? '' : 's'} selected</span>
+              </p>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={onClearSelection}
+                disabled={reassigning}
+                className="h-11 px-3 text-secondary-foreground hover:bg-background/60"
+              >
+                Clear
+              </Button>
+            </div>
+            <div className="flex flex-1 flex-wrap items-center justify-end gap-2 sm:flex-none">
+              <label className="relative min-w-[200px] flex-1 sm:w-56 sm:flex-none">
+                <span className="sr-only">Target inspector for bulk reassign</span>
+                <select
+                  aria-label="Target inspector for bulk reassign"
+                  value={targetInspectorId}
+                  onChange={event => setTargetInspectorId(event.target.value)}
+                  disabled={reassigning}
+                  className={selectClass}
+                >
+                  <option value="">Choose inspector...</option>
+                  {technicians.map(member => (
+                    <option key={member.id} value={member.id}>
+                      {(member.name || member.email)}{member.id === userId ? ' (You)' : ''}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+              </label>
+              <Button
+                type="button"
+                className="h-11"
+                disabled={!targetInspectorId || reassigning}
+                onClick={onRequestBulkReassign}
+              >
+                {reassigning ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                    Reassigning...
+                  </>
+                ) : (
+                  `Reassign ${selectedCount} complaint${selectedCount === 1 ? '' : 's'}`
+                )}
+              </Button>
+            </div>
+          </div>
+        )}
+
         {error ? (
           <EmptyState title="Could not load complaints" body={error} action={<Button className="mt-5 h-11" variant="outline" onClick={() => window.location.reload()}>Try again</Button>} />
         ) : loading ? (
@@ -187,48 +725,183 @@ function ReportsPage({ reports, total, page, pageSize, loading, refreshing, erro
           who === 'mine' && !hasFilters
             ? <EmptyState title="Nothing assigned to you" body="Complaints assigned to you show up here." action={<Button className="mt-5 h-11" onClick={() => setWho('all')}>Show all complaints</Button>} />
             : hasFilters
-              ? <EmptyState title="No matching complaints" body="Try changing the search or status filter." action={<div className="mt-5 flex flex-wrap justify-center gap-2"><Button className="h-11" variant="outline" onClick={clearFilters}>Clear filters</Button>{who === 'mine' && <Button className="h-11" variant="outline" onClick={() => setWho('all')}>Show all complaints</Button>}</div>} />
+              ? <EmptyState title="No matching complaints" body="Try changing the search, inspector, date range, or status filters." action={<div className="mt-5 flex flex-wrap justify-center gap-2"><Button className="h-11" variant="outline" onClick={clearFilters}>Clear filters</Button>{who === 'mine' && <Button className="h-11" variant="outline" onClick={() => setWho('all')}>Show all complaints</Button>}</div>} />
               : who === 'mine'
                 ? <EmptyState title="No active complaints assigned to you" body="Your assigned complaints are archived." action={<Button className="mt-5 h-11" onClick={() => setWho('all')}>Show all complaints</Button>} />
-                : <EmptyState title="No active complaints yet" body="Enter an HHP complaint to start the queue. A technician can then add field observations and send activity to Pestec." action={<Button className="mt-5 h-11" onClick={onNew}><FilePlus2 className="mr-2 h-4 w-4" />Create first complaint</Button>} />
+                : <EmptyState title="No active complaints yet" body="Enter an HHP complaint to start the queue. A technician can then add field observations and send activity to Pestec." action={<Button className="mt-5 h-11" onClick={onNew}><FilePlus2 className="mr-2 h-4 w-4" aria-hidden="true" />Create first complaint</Button>} />
         ) : (
           <div className={`overflow-x-auto transition-opacity ${refreshing ? 'opacity-60' : ''}`}>
-            <table className="hidden w-full min-w-[900px] text-left text-sm sm:table">
-              <thead><tr className="bg-muted/40 text-xs text-muted-foreground"><th className="px-5 py-3 font-semibold">Complaint</th><th className="px-5 py-3 font-semibold">Location</th><th className="px-5 py-3 font-semibold">Received</th><th className="px-5 py-3 font-semibold">Type</th><th className="px-5 py-3 font-semibold">Status</th><th className="px-5 py-3 font-semibold">Pestec</th><th className="px-5 py-3 font-semibold">Inspector</th></tr></thead>
-              <tbody className="divide-y">{reports.map(report => (
-                <tr key={report.id} className="group cursor-pointer transition-colors hover:bg-muted/35" onClick={() => onOpen(report.id)}>
-                  <td className="px-5 py-4"><Link to="/complaints/$id" params={{ id: report.id }} className="block text-left" onClick={event => event.stopPropagation()}><span className="block font-mono text-xs font-semibold text-primary">{report.complaintId}</span><span className="mt-1 block text-xs text-muted-foreground">311 {report.caseNumber || '—'}</span></Link></td>
-                  <td className="px-5 py-4"><span className="block max-w-[260px] truncate font-medium">{report.address || 'Location pending'}</span><span className="mt-1 block text-xs text-muted-foreground">{[report.crossStreet, report.zipCode].filter(Boolean).join(' · ') || report.locationType}</span></td>
-                  <td className="whitespace-nowrap px-5 py-4">{formatDay(report.dateReceived) || '—'}</td>
-                  <td className="px-5 py-4">{report.complaintType.split('/').at(-1)?.trim() || '—'}</td>
-                  <td className="px-5 py-4"><StatusBadge report={report} /></td>
-                  <td className="px-5 py-4"><QueuePestecBadges pestec={report.pestec} empty={<span className="text-muted-foreground">—</span>} /></td>
-                  <td className="px-5 py-4"><InspectorName report={report} names={inspectorNames} userId={userId} /></td>
+            <table className="hidden w-full min-w-[940px] text-left text-sm sm:table">
+              <caption className="sr-only">
+                Complaint queue showing {total} matching complaint{total === 1 ? '' : 's'}
+              </caption>
+              <thead>
+                <tr className="bg-muted/40 text-xs text-muted-foreground">
+                  {canBulkReassign && (
+                    <th scope="col" className="w-14 px-3 py-2">
+                      <label className="inline-flex h-11 w-11 cursor-pointer items-center justify-center">
+                        <Checkbox
+                          checked={allOnPageSelected ? true : someOnPageSelected ? 'indeterminate' : false}
+                          onCheckedChange={() => onToggleAll()}
+                          disabled={selectablePageIds.length === 0}
+                          aria-label="Select all complaints on this page"
+                        />
+                      </label>
+                    </th>
+                  )}
+                  <SortableHeader label="Complaint" column="complaintId" activeSort={activeSort} onSort={onSortColumn} />
+                  <SortableHeader label="Location" column="address" activeSort={activeSort} onSort={onSortColumn} />
+                  <SortableHeader label="Received" column="dateReceived" activeSort={activeSort} onSort={onSortColumn} />
+                  <th scope="col" className="px-5 py-3 font-semibold">Type</th>
+                  <SortableHeader label="Status" column="status" activeSort={activeSort} onSort={onSortColumn} />
+                  <th scope="col" className="px-5 py-3 font-semibold">Pestec</th>
+                  <th scope="col" className="px-5 py-3 font-semibold">Inspector</th>
                 </tr>
-              ))}</tbody>
+              </thead>
+              <tbody className="divide-y">
+                {reports.map(report => {
+                  const isSelected = selectedIds.has(report.id);
+                  const needsPin = complaintNeedsPin(report);
+                  return (
+                    <tr
+                      key={report.id}
+                      className={`group cursor-pointer transition-colors hover:bg-muted/35 ${isSelected ? 'bg-secondary/50' : ''}`}
+                      onClick={() => onOpen(report.id)}
+                    >
+                      {canBulkReassign && (
+                        <td className="px-3 py-2" onClick={event => event.stopPropagation()}>
+                          <label className="inline-flex h-11 w-11 cursor-pointer items-center justify-center">
+                            <Checkbox
+                              checked={isSelected}
+                              disabled={report.archived}
+                              onCheckedChange={() => onToggleRow(report.id)}
+                              aria-label={`Select complaint ${report.complaintId}`}
+                            />
+                          </label>
+                        </td>
+                      )}
+                      <td className="px-5 py-4">
+                        <Link to="/complaints/$id" params={{ id: report.id }} className="block text-left" onClick={event => event.stopPropagation()}>
+                          <span className="block font-mono text-xs font-semibold text-primary underline-offset-2 group-hover:underline">{report.complaintId}</span>
+                          <span className="mt-1 block text-xs text-muted-foreground">311 {report.caseNumber || '-'}</span>
+                        </Link>
+                      </td>
+                      <td className="px-5 py-4">
+                        <span className="block max-w-[260px] truncate font-medium">{report.address || 'Location pending'}</span>
+                        <span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                          <span>{[report.crossStreet, report.zipCode].filter(Boolean).join(' · ') || report.locationType}</span>
+                          {needsPin && (
+                            <span className="inline-flex items-center gap-1 rounded bg-accent px-1.5 py-0.5 text-[11px] font-medium text-accent-foreground">
+                              <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
+                              Needs pin
+                            </span>
+                          )}
+                        </span>
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-4">{formatDay(report.dateReceived) || '-'}</td>
+                      <td className="px-5 py-4">{report.complaintType.split('/').at(-1)?.trim() || '-'}</td>
+                      <td className="px-5 py-4"><StatusBadge report={report} /></td>
+                      <td className="px-5 py-4"><QueuePestecBadges pestec={report.pestec} empty={<span className="text-muted-foreground">-</span>} /></td>
+                      <td className="px-5 py-4"><InspectorName report={report} names={inspectorNames} userId={userId} /></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
             </table>
-            <ul className="divide-y sm:hidden">{reports.map(report => (
-              <li key={report.id}>
-                <Link to="/complaints/$id" params={{ id: report.id }} className="block w-full px-4 py-3.5 text-left transition-colors hover:bg-muted/35 active:bg-muted/50">
-                  <span className="flex items-center justify-between gap-3"><span className="font-mono text-xs font-semibold text-primary">{report.complaintId}</span><StatusBadge report={report} /></span>
-                  <span className="mt-1 block font-medium leading-snug">{report.address || 'Location pending'}</span>
-                  <span className="mt-1 flex flex-wrap gap-x-2 text-xs text-muted-foreground"><span>{formatDay(report.dateReceived) || 'No date'}</span><span aria-hidden>·</span><InspectorName report={report} names={inspectorNames} userId={userId} /></span>
-                  {report.pestec && (report.pestec.state || report.pestec.unreviewed > 0) && <span className="mt-2 block"><QueuePestecBadges pestec={report.pestec} /></span>}
-                </Link>
-              </li>
-            ))}</ul>
+
+            <ul className="divide-y sm:hidden">
+              {reports.map(report => {
+                const isSelected = selectedIds.has(report.id);
+                const needsPin = complaintNeedsPin(report);
+                return (
+                  <li key={report.id} className={`flex items-stretch ${isSelected ? 'bg-secondary/50' : ''}`}>
+                    {canBulkReassign && (
+                      <label className="flex w-12 shrink-0 cursor-pointer items-center justify-center pl-2">
+                        <Checkbox
+                          checked={isSelected}
+                          disabled={report.archived}
+                          onCheckedChange={() => onToggleRow(report.id)}
+                          aria-label={`Select complaint ${report.complaintId}`}
+                        />
+                      </label>
+                    )}
+                    <Link to="/complaints/$id" params={{ id: report.id }} className="block min-w-0 flex-1 px-4 py-3.5 text-left transition-colors hover:bg-muted/35 active:bg-muted/50">
+                      <span className="flex items-center justify-between gap-3">
+                        <span className="font-mono text-xs font-semibold text-primary">{report.complaintId}</span>
+                        <StatusBadge report={report} />
+                      </span>
+                      <span className="mt-1 block font-medium leading-snug">{report.address || 'Location pending'}</span>
+                      <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                        <span>{formatDay(report.dateReceived) || 'No date'}</span>
+                        <span aria-hidden="true">·</span>
+                        <InspectorName report={report} names={inspectorNames} userId={userId} />
+                        {needsPin && (
+                          <span className="inline-flex items-center gap-1 rounded bg-accent px-1.5 py-0.5 text-[11px] font-medium text-accent-foreground">
+                            <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
+                            Needs pin
+                          </span>
+                        )}
+                      </span>
+                      {report.pestec && (report.pestec.state || report.pestec.unreviewed > 0) && (
+                        <span className="mt-2 block"><QueuePestecBadges pestec={report.pestec} /></span>
+                      )}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         )}
         {total > pageSize && (
           <nav aria-label="Complaint pages" className="flex items-center justify-between gap-3 border-t px-4 py-3 sm:px-5">
-            <Button variant="outline" className="h-11 sm:h-10" onClick={() => setPage(page - 1)} disabled={page <= 0 || refreshing}><ChevronLeft className="mr-1 h-4 w-4" />Previous</Button>
+            <Button variant="outline" className="h-11" onClick={() => setPage(page - 1)} disabled={page <= 0 || refreshing}><ChevronLeft className="mr-1 h-4 w-4" aria-hidden="true" />Previous</Button>
             <p className="text-sm text-muted-foreground">Page {page + 1} of {lastPage + 1}</p>
-            <Button variant="outline" className="h-11 sm:h-10" onClick={() => setPage(page + 1)} disabled={page >= lastPage || refreshing}>Next<ChevronRight className="ml-1 h-4 w-4" /></Button>
+            <Button variant="outline" className="h-11" onClick={() => setPage(page + 1)} disabled={page >= lastPage || refreshing}>Next<ChevronRight className="ml-1 h-4 w-4" aria-hidden="true" /></Button>
           </nav>
         )}
       </section>
-      {deliveryOff && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/80 bg-accent/35 p-4 text-sm text-accent-foreground"><p className="flex items-start gap-3"><Mail className="mt-0.5 h-4 w-4 shrink-0" />Inspection reports aren't being emailed to Pestec yet. Add a Pestec address in Settings to turn delivery on.</p><Button variant="outline" size="sm" className="h-11 sm:h-9" onClick={onSettings}>Open Settings</Button></div>}
+      {deliveryOff && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/80 bg-accent/35 p-4 text-sm text-accent-foreground">
+          <p className="flex items-start gap-3"><Mail className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />Inspection reports aren't being emailed to Pestec yet. Add a Pestec address in Settings to turn delivery on.</p>
+          <Button variant="outline" size="sm" className="h-11 sm:h-9" onClick={onSettings}>Open Settings</Button>
+        </div>
+      )}
     </div>
+  );
+}
+
+function SortableHeader({
+  label,
+  column,
+  activeSort,
+  onSort,
+}: {
+  label: string;
+  column: QueueSortField;
+  activeSort: ResolvedQueueSort;
+  onSort: (column: QueueSortField) => void;
+}) {
+  const sortState = ariaSortForColumn(activeSort, column);
+  const isActive = sortState !== 'none';
+  return (
+    <th scope="col" aria-sort={sortState} className="px-5 py-1.5 font-semibold">
+      <button
+        type="button"
+        onClick={() => onSort(column)}
+        className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-sm font-semibold transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+          isActive ? 'text-foreground' : 'text-muted-foreground'
+        }`}
+      >
+        <span>{label}</span>
+        {sortState === 'ascending' ? (
+          <ArrowUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        ) : sortState === 'descending' ? (
+          <ArrowDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        ) : (
+          <ArrowUpDown className="h-3.5 w-3.5 shrink-0 opacity-60" aria-hidden="true" />
+        )}
+      </button>
+    </th>
   );
 }
 
@@ -239,7 +912,7 @@ function WhoToggle({ who, setWho }: { who: Who; setWho: (value: Who) => void }) 
     <div role="group" aria-label="Whose complaints" className="inline-flex rounded-xl bg-muted/70 p-1">
       {options.map(option => (
         <button key={option.value} type="button" aria-pressed={who === option.value} onClick={() => setWho(option.value)}
-          className={`h-11 min-w-[3.75rem] rounded-lg px-3 text-sm font-semibold transition sm:h-9 ${who === option.value ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
+          className={`h-11 min-w-[3.75rem] rounded-lg px-3 text-sm font-semibold transition ${who === option.value ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
           {option.label}
         </button>
       ))}
@@ -248,7 +921,7 @@ function WhoToggle({ who, setWho }: { who: Who; setWho: (value: Who) => void }) 
 }
 
 function EmptyState({ title, body, action }: { title: string; body: string; action: ReactNode }) {
-  return <div className="px-6 py-12 text-center sm:py-16"><span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-primary/10 text-primary"><ClipboardList className="h-7 w-7" /></span><h3 className="mt-4 text-lg font-semibold">{title}</h3><p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">{body}</p>{action}</div>;
+  return <div className="px-6 py-12 text-center sm:py-16"><span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-primary/10 text-primary"><ClipboardList className="h-7 w-7" aria-hidden="true" /></span><h3 className="mt-4 text-lg font-semibold">{title}</h3><p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">{body}</p>{action}</div>;
 }
 
 function StatusBadge({ report }: { report: ComplaintSummary }) {
@@ -258,6 +931,6 @@ function StatusBadge({ report }: { report: ComplaintSummary }) {
 function InspectorName({ report, names, userId }: { report: ComplaintSummary; names: Map<string, string>; userId: string }) {
   const id = report.assignedInspector[0];
   if (!id) return <span className="text-muted-foreground">Unassigned</span>;
-  if (id === userId) return <span className="inline-flex items-center gap-1 font-medium text-foreground"><UserRound className="h-3 w-3" />You</span>;
+  if (id === userId) return <span className="inline-flex items-center gap-1 font-medium text-foreground"><UserRound className="h-3 w-3" aria-hidden="true" />You</span>;
   return <span>{names.get(id) ?? 'Assigned'}</span>;
 }
