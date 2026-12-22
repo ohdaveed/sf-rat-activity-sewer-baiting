@@ -19,7 +19,8 @@ import {
 } from '../lib/offline-queue';
 import { createInspectionReport } from '../lib/reports.functions';
 import { lookupCrossStreet } from '../lib/location.functions';
-import type { ComplaintSummary } from '../lib/reports.types';
+import { buildBaitingPrefillFromArea, toggleAreaPhotoSelection } from '../lib/case-file-logic';
+import type { ActivityView, ComplaintSummary } from '../lib/reports.types';
 import { LocationPicker } from './LocationPicker';
 import { useOfflineSync } from './PendingSyncDrawer';
 import { ChoiceChips, Field, MultiChips, ToggleRow, fieldInputClass, fieldTextareaClass } from './field-controls';
@@ -47,12 +48,36 @@ const schema = z.object({
 });
 
 type Values = z.infer<typeof schema>;
-const initial = (complaint: ComplaintSummary): Values => ({
-  dateObserved: localDate(), location: complaint.address, noActivityObserved: false, pestsObserved: [], signsObserved: [], activityLevel: '',
-  otherActivity: '', treeWellsWithActivity: '', catchBasinsWithActivity: '', foodAndGarbageSources: '', harborageSitesObserved: '',
-  additionalInformation: '', zipCode: complaint.zipCode, crossStreet: complaint.crossStreet, latitude: complaint.latitude ?? undefined,
-  longitude: complaint.longitude ?? undefined, photosOrMaps: [],
-});
+const initial = (complaint: ComplaintSummary, prefillArea?: ActivityView): Values => {
+  if (prefillArea) {
+    const prefill = buildBaitingPrefillFromArea(prefillArea, complaint);
+    return {
+      dateObserved: localDate(),
+      location: prefill.location,
+      noActivityObserved: false,
+      pestsObserved: [],
+      signsObserved: prefill.signsObserved,
+      activityLevel: prefill.activityLevel,
+      otherActivity: '',
+      treeWellsWithActivity: '',
+      catchBasinsWithActivity: '',
+      foodAndGarbageSources: '',
+      harborageSitesObserved: '',
+      additionalInformation: prefill.additionalInformation,
+      zipCode: prefill.zipCode,
+      crossStreet: prefill.crossStreet,
+      latitude: prefill.latitude,
+      longitude: prefill.longitude,
+      photosOrMaps: prefill.selectedPhotos.map(p => ({ url: p.url, filename: p.filename || 'area-photo.jpg' })),
+    };
+  }
+  return {
+    dateObserved: localDate(), location: complaint.address, noActivityObserved: false, pestsObserved: [], signsObserved: [], activityLevel: '',
+    otherActivity: '', treeWellsWithActivity: '', catchBasinsWithActivity: '', foodAndGarbageSources: '', harborageSitesObserved: '',
+    additionalInformation: '', zipCode: complaint.zipCode, crossStreet: complaint.crossStreet, latitude: complaint.latitude ?? undefined,
+    longitude: complaint.longitude ?? undefined, photosOrMaps: [],
+  };
+};
 
 const draftKey = (complaintId: string) => `inspection-draft:${complaintId}`;
 const textKeys = ['dateObserved', 'location', 'otherActivity', 'treeWellsWithActivity', 'catchBasinsWithActivity', 'foodAndGarbageSources', 'harborageSitesObserved', 'additionalInformation', 'zipCode', 'crossStreet'] as const;
@@ -81,10 +106,20 @@ function readDraft(raw: unknown, base: Values): Values | null {
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
-export function InspectionForm({ complaint, onCancel, onCreated }: { complaint: ComplaintSummary; onCancel: () => void; onCreated: () => void }) {
+export function InspectionForm({
+  complaint,
+  prefillArea,
+  onCancel,
+  onCreated,
+}: {
+  complaint: ComplaintSummary;
+  prefillArea?: ActivityView;
+  onCancel: () => void;
+  onCreated: () => void;
+}) {
   const { isOnline, enqueueBaitingRequest } = useOfflineSync();
   const { locating, capture: captureGps } = useCurrentGps();
-  const [start] = useState<Values>(() => initial(complaint));
+  const [start] = useState<Values>(() => initial(complaint, prefillArea));
   const [form, setForm] = useState<Values>(start);
   const [queuedFiles, setQueuedFiles] = useState<QueuedPhotoFile[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -96,7 +131,8 @@ export function InspectionForm({ complaint, onCancel, onCreated }: { complaint: 
   const { upload, isUploading } = useUpload();
   const crossLookup = useRef(0);
   const crossStreetEdited = useRef(false);
-  const key = draftKey(complaint.id);
+  const key = prefillArea ? `${draftKey(complaint.id)}:area:${prefillArea.id}` : draftKey(complaint.id);
+  const areaPhotos = prefillArea?.photos.filter(p => Boolean(p.url)) ?? [];
 
   // Keep a draft on this phone, so a closed tab or dropped signal doesn't lose the inspection.
   useEffect(() => {
@@ -246,7 +282,7 @@ export function InspectionForm({ complaint, onCancel, onCreated }: { complaint: 
       }
       const payload = buildPayload(values, uploadedPhotos);
       const result = await createInspectionReport({
-        data: { ...payload, submissionKey },
+        data: { ...payload, submissionKey, existingActivityAreaId: prefillArea?.id },
       });
       saved.current = true;
       submissionKeyRef.current = generateSubmissionKey();
@@ -287,7 +323,15 @@ export function InspectionForm({ complaint, onCancel, onCreated }: { complaint: 
   return (
     <div className="mx-auto w-full max-w-4xl pb-10">
       <Button variant="ghost" className="mb-4 -ml-3 h-11" onClick={onCancel}><ArrowLeft className="mr-2 h-4 w-4" />Back to complaint</Button>
-      <div className="mb-5"><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Record field activity</h1><p className="mt-2 text-sm text-muted-foreground">Complaint <span className="font-mono text-foreground">{complaint.complaintId}</span> · {complaint.address}</p></div>
+      <div className="mb-5">
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+          {prefillArea ? 'Request sewer baiting from activity area' : 'Record field activity'}
+        </h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Complaint <span className="font-mono text-foreground">{complaint.complaintId}</span> · {complaint.address}
+          {prefillArea ? ` · Prefilled from ${prefillArea.location}` : ''}
+        </p>
+      </div>
       {!isOnline && (
         <div role="status" aria-live="polite" className="mb-5 flex items-start gap-2.5 rounded border border-border bg-warning px-4 py-3 text-sm text-warning-foreground">
           <WifiOff className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
@@ -345,6 +389,41 @@ export function InspectionForm({ complaint, onCancel, onCreated }: { complaint: 
         <Field label="Additional inspection information" htmlFor="additionalInformation"><Textarea id="additionalInformation" rows={3} className={fieldTextareaClass} placeholder="Record observed conditions only. Do not include complainant identity or contact details." value={form.additionalInformation} onChange={event => set('additionalInformation', event.target.value)} /></Field>
         <section className="space-y-3 rounded-xl border border-dashed p-4">
           <div><p className="text-sm font-semibold">Inspection photos or maps</p><p className="field-help">Attach field evidence only; avoid personal information.</p></div>
+          {areaPhotos.length > 0 && (
+            <div className="space-y-2 rounded-lg border bg-background p-3">
+              <p className="text-xs font-semibold text-foreground">
+                Activity area photos (choose up to 3 to include with Pestec referral)
+              </p>
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+                {areaPhotos.map((photo, idx) => {
+                  const selected = form.photosOrMaps.some(item => item.url === photo.url);
+                  return (
+                    <button
+                      key={`${photo.url}-${idx}`}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => {
+                        const res = toggleAreaPhotoSelection(form.photosOrMaps, photo, 3);
+                        if (res.atLimit) {
+                          toast.info('Deselect one photo first (up to 3 area photos can be copied to Pestec).');
+                          return;
+                        }
+                        set('photosOrMaps', res.next.map(p => ({ url: p.url, filename: p.filename || `photo-${idx + 1}.jpg` })));
+                      }}
+                      className={`relative overflow-hidden rounded-lg border-2 text-left transition ${
+                        selected ? 'border-primary ring-2 ring-primary/30' : 'border-transparent opacity-75 hover:opacity-100'
+                      }`}
+                    >
+                      <img src={photo.url} alt={photo.filename || `Area photo ${idx + 1}`} className="h-16 w-full object-cover" />
+                      <span className={`block truncate px-1.5 py-0.5 text-[11px] font-medium ${selected ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
+                        {selected ? 'Selected' : 'Tap to use'}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
           <label htmlFor="inspectionPhotos" className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-lg bg-muted/60 px-4 py-4 text-sm font-medium hover:bg-muted">{isUploading ? <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" /> : <Upload className="h-4 w-4 text-primary" aria-hidden="true" />}{isUploading ? 'Uploading...' : 'Add photos or maps'}</label>
           <input id="inspectionPhotos" type="file" multiple accept="image/*,.pdf" disabled={isUploading} className="sr-only" onChange={event => { void fileUpload(event.target.files); event.currentTarget.value = ''; }} />
           {form.photosOrMaps.map((file, index) => <div key={`${file.url}-${index}`} className="flex items-center gap-2 text-sm"><Paperclip className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" /><span className="min-w-0 flex-1 truncate">{file.filename}</span><Button type="button" size="icon" variant="ghost" className="h-11 w-11 shrink-0" aria-label={`Remove ${file.filename}`} onClick={() => set('photosOrMaps', form.photosOrMaps.filter((_, itemIndex) => itemIndex !== index))}><X className="h-4 w-4" aria-hidden="true" /></Button></div>)}

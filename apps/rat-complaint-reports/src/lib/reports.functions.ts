@@ -319,7 +319,7 @@ export const addActivityArea = signedInFn({ method: 'POST', description: 'Record
   });
 
 const inspectionInput = z.object({
-  complaintId: z.string(), submissionKey: submissionKeySchema.optional(), dateObserved: z.string().min(1), location: z.string().min(1),
+  complaintId: z.string(), submissionKey: submissionKeySchema.optional(), existingActivityAreaId: z.string().min(1).optional(), dateObserved: z.string().min(1), location: z.string().min(1),
   crossStreet: z.string().optional(), zipCode: z.string().optional(), latitude: z.number().finite().optional(), longitude: z.number().finite().optional(),
   noActivityObserved: z.boolean(), pestsObserved: z.array(z.enum(['Rats', 'Mice', 'Cockroaches', 'Other pest'])),
   signsObserved: z.array(areaSignsEnum),
@@ -348,8 +348,18 @@ export const createInspectionReport = signedInFn({ method: 'POST', description: 
     }
 
     const photos = data.photosOrMaps ?? [];
-    const existingAreaId = await findExistingRecordIdBySubmissionKey('ActivityAreas', submissionKey);
-    let areaId = existingAreaId ?? '';
+    let areaId = '';
+    if (data.existingActivityAreaId) {
+      const existingArea = await zite.activityAreas.findOne({ id: data.existingActivityAreaId });
+      const linked = [existingArea?.complaint ?? []].flat();
+      if (existingArea && linked.includes(complaint.id)) {
+        areaId = existingArea.id;
+      }
+    }
+    if (!areaId) {
+      const existingAreaId = await findExistingRecordIdBySubmissionKey('ActivityAreas', submissionKey);
+      areaId = existingAreaId ?? '';
+    }
     if (!areaId) {
       const areaResult = await zite.activityAreas.bulkCreate({
         records: [{

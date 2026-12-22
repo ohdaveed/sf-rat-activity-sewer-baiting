@@ -15,8 +15,14 @@ import { NeedsAttention, isDemoOnly, requestAnchor } from './complaint-attention
 import { CollapsibleSection } from './complaint-section';
 import { useOfflineSync } from './PendingSyncDrawer';
 import type { ComplaintSummary, RequestView, TeamMember } from '../lib/reports.types';
-import { ArrowLeft, Archive, ArchiveRestore, ClipboardList, Clock, ExternalLink, FileText, Loader2, Lock, MapPin, MessageSquare, Navigation, Send, UserRound } from 'lucide-react';
+import { ArrowLeft, Archive, ArchiveRestore, ClipboardList, Clock, ExternalLink, FileText, Loader2, Lock, MapPin, MessageSquare, Navigation, Pencil, Plus, Printer, Send, UserRound } from 'lucide-react';
 import { toast } from 'sonner';
+import { activityLevelBadgeClass } from '../lib/map-pins';
+import { complaintNeedsPin } from '../lib/case-file-logic';
+import { generateComplaintFormPdf } from '../lib/complaint-print-pdf';
+import { ComplaintMiniMap } from './ComplaintMiniMap';
+import { ActivityAreaDialog } from './ActivityAreaDialog';
+import type { ActivityView } from '../lib/reports.types';
 
 const toDate = (value: string) => value ? new Date(`${value}T12:00:00`) : undefined;
 const dateValue = (value?: Date) => value ? `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}` : '';
@@ -36,10 +42,27 @@ function directionsUrl(complaint: ComplaintSummary) {
 
 const hasActivity = (request: RequestView) => request.pestsObserved.length > 0 || request.observedRodentActivity.length > 0;
 
-export function ComplaintDetail({ id, onBack, onInspect, onArchived }: { id: string; onBack: () => void; onInspect: () => void; onArchived: () => void }) {
+export function ComplaintDetail({
+  id,
+  onBack,
+  onEdit,
+  onInspect,
+  onRequestBaitingForArea,
+  onArchived,
+}: {
+  id: string;
+  onBack: () => void;
+  onEdit: () => void;
+  onInspect: () => void;
+  onRequestBaitingForArea: (areaId: string) => void;
+  onArchived: () => void;
+}) {
   const queryClient = useQueryClient();
   const { isOnline, enqueueNote, pendingForComplaint, setDrawerOpen } = useOfflineSync();
   const [note, setNote] = useState('');
+  const [printing, setPrinting] = useState(false);
+  const [areaDialogOpen, setAreaDialogOpen] = useState(false);
+  const [editingArea, setEditingArea] = useState<ActivityView | null>(null);
   const [savingNote, setSavingNote] = useState(false);
   const noteSubmissionKeyRef = useRef<string | null>(null);
   const details = useQuery(complaintDetailQuery(id));
@@ -119,6 +142,34 @@ export function ComplaintDetail({ id, onBack, onInspect, onArchived }: { id: str
     try { await restoreComplaint({ data: { id: complaint.id } }); toast.success('Complaint restored to the active queue.'); await invalidate(); }
     catch (error) { toast.error(error instanceof Error ? error.message : 'Could not restore the complaint.'); }
   };
+  const printForm = async () => {
+    if (!complaint || !details.data) return;
+    setPrinting(true);
+    try {
+      const inspectorMember = (team.data ?? []).find((member: TeamMember) => member.id === complaint.assignedInspector[0]);
+      const pdfBytes = await generateComplaintFormPdf({
+        complaint,
+        inspectorName: inspectorMember?.name || inspectorMember?.email || 'Unassigned',
+        notes: details.data.notes,
+        activityAreas: details.data.activityAreas,
+        requests: details.data.requests,
+      });
+      const blob = new Blob([pdfBytes as unknown as BlobPart], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `eh-complaint-${complaint.complaintId || complaint.id}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      toast.success('EH Complaint Form PDF downloaded (zero complainant PII).');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not generate printable PDF.');
+    } finally {
+      setPrinting(false);
+    }
+  };
 
   if (details.isPending) return (
     <div className="mx-auto max-w-6xl animate-pulse space-y-4">
@@ -146,8 +197,9 @@ export function ComplaintDetail({ id, onBack, onInspect, onArchived }: { id: str
   const inspector = (team.data ?? []).find((member: TeamMember) => member.id === complaint.assignedInspector[0]);
   const assignmentSummary = [complaint.status, complaint.assignedInspector[0] ? (inspector?.name || inspector?.email || 'Assigned') : 'Unassigned'].join(' · ');
   const recordSummary = [complaint.complaintType.split('/').at(-1)?.trim(), complaint.caseNumber && `311 #${complaint.caseNumber}`].filter(Boolean).join(' · ');
-  const { requests, notes, access } = details.data;
+  const { requests, notes, access, activityAreas } = details.data;
   const archived = complaint.archived;
+  const needsPin = complaintNeedsPin(complaint);
   const pendingItems = pendingForComplaint(id);
   const pendingNotes = pendingItems.filter(item => item.kind === 'complaint_note');
   const pendingActivity = pendingItems.filter(item => item.kind !== 'complaint_note');
@@ -187,12 +239,37 @@ export function ComplaintDetail({ id, onBack, onInspect, onArchived }: { id: str
         </p>
         <div className="mt-5 grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
           {directions
-            ? <Button asChild variant="outline" className="h-12 sm:h-9"><a href={directions} target="_blank" rel="noreferrer"><Navigation className="mr-2 h-4 w-4" />Directions</a></Button>
-            : <Button variant="outline" className="h-12 sm:h-9" disabled><Navigation className="mr-2 h-4 w-4" />No address</Button>}
+            ? <Button asChild variant="outline" className="h-12 sm:h-9"><a href={directions} target="_blank" rel="noreferrer"><Navigation className="mr-2 h-4 w-4" aria-hidden="true" />Directions</a></Button>
+            : <Button variant="outline" className="h-12 sm:h-9" disabled><Navigation className="mr-2 h-4 w-4" aria-hidden="true" />No address</Button>}
+          <Button variant="outline" className="h-12 sm:h-9" onClick={() => void printForm()} disabled={printing}>
+            {printing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Printer className="mr-2 h-4 w-4" aria-hidden="true" />}
+            {printing ? 'Building PDF...' : 'Print form'}
+          </Button>
+          {access.canEdit && (
+            <Button variant="outline" className="h-12 sm:h-9" onClick={onEdit}>
+              <Pencil className="mr-2 h-4 w-4" aria-hidden="true" />
+              Edit
+            </Button>
+          )}
           {/* On phones the fixed bottom bar carries Record inspection, so the header keeps one full-width button. */}
-          <Button className="hidden h-9 sm:inline-flex" onClick={onInspect} disabled={archived}><ClipboardList className="mr-2 h-4 w-4" />Record inspection</Button>
+          <Button className="hidden h-9 sm:inline-flex" onClick={onInspect} disabled={archived}><ClipboardList className="mr-2 h-4 w-4" aria-hidden="true" />Record inspection</Button>
         </div>
       </section>
+
+      {needsPin && !archived && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/50 bg-warning/15 p-4 text-sm">
+          <p className="flex items-start gap-2 font-medium">
+            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-warning-foreground" aria-hidden="true" />
+            <span>This complaint is marked <strong>Needs Pin</strong> and will not appear on the San Francisco Activity Map until a pin is placed.</span>
+          </p>
+          {access.canEdit && (
+            <Button variant="outline" className={`bg-card ${touch}`} onClick={onEdit}>
+              <MapPin className="mr-2 h-4 w-4" aria-hidden="true" />
+              Place pin on map
+            </Button>
+          )}
+        </div>
+      )}
 
       <NeedsAttention requests={requests} />
 
@@ -229,7 +306,126 @@ export function ComplaintDetail({ id, onBack, onInspect, onArchived }: { id: str
                 <Button variant="outline" className={`mt-4 ${touch}`} onClick={onInspect} disabled={archived}><ClipboardList className="mr-2 h-4 w-4" aria-hidden="true" />Record inspection</Button>
               </div>
             )}
-            {details.data.activityAreas.length > 0 && <p className="text-xs text-muted-foreground">{details.data.activityAreas.length} linked activity-area record{details.data.activityAreas.length === 1 ? '' : 's'} saved.</p>}
+          </section>
+
+          <section className="space-y-3 rounded-2xl border bg-card p-5 shadow-sm sm:p-6" aria-labelledby="activity-areas-heading">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 id="activity-areas-heading" className="font-semibold">
+                  Areas with rodent activity ({activityAreas.length})
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  Activity areas stay internal until you copy one into a Pestec sewer baiting request.
+                </p>
+              </div>
+              {!archived && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className={touch}
+                  onClick={() => {
+                    setEditingArea(null);
+                    setAreaDialogOpen(true);
+                  }}
+                >
+                  <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                  Add area
+                </Button>
+              )}
+            </div>
+
+            {activityAreas.length === 0 ? (
+              <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
+                No rodent activity areas recorded yet. Add one to pin a burrow, tree well, or harborage spot and launch a prefilled sewer baiting request.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {activityAreas.map(area => (
+                  <article key={area.id} className="rounded-xl border bg-background p-4">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="break-words font-semibold text-foreground">{area.location || complaint.address}</p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          {[area.locationType, area.crossStreet ? `Cross: ${area.crossStreet}` : '', area.zipCode].filter(Boolean).join(' · ') || 'San Francisco'}
+                        </p>
+                      </div>
+                      {area.activityLevel && (
+                        <Badge className={activityLevelBadgeClass(area.activityLevel)}>{area.activityLevel}</Badge>
+                      )}
+                    </div>
+                    {area.signsObserved.length > 0 && (
+                      <p className="mt-2 text-xs text-foreground">
+                        <span className="font-semibold text-muted-foreground">Signs: </span>
+                        {area.signsObserved.join(', ')}
+                      </p>
+                    )}
+                    {area.details && (
+                      <p className="mt-1.5 whitespace-pre-wrap text-sm text-muted-foreground">{area.details}</p>
+                    )}
+                    {area.photos.length > 0 && (
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {area.photos.slice(0, 6).map((photo, idx) => (
+                          <a
+                            key={`${photo.url}-${idx}`}
+                            href={photo.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="block overflow-hidden rounded-lg border"
+                          >
+                            <img src={photo.url} alt={photo.filename || `Area photo ${idx + 1}`} className="h-14 w-14 object-cover" />
+                          </a>
+                        ))}
+                        {area.photos.length > 6 && (
+                          <span className="inline-flex h-14 items-center rounded-lg border px-2.5 text-xs text-muted-foreground">
+                            +{area.photos.length - 6} more
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {!archived && (
+                        <>
+                          <Button
+                            type="button"
+                            size="sm"
+                            className={touch}
+                            onClick={() => onRequestBaitingForArea(area.id)}
+                          >
+                            <Send className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                            Request sewer baiting here
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className={touch}
+                            onClick={() => {
+                              setEditingArea(area);
+                              setAreaDialogOpen(true);
+                            }}
+                          >
+                            <Pencil className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                            Edit area
+                          </Button>
+                        </>
+                      )}
+                      {area.latitude !== null && area.longitude !== null && (
+                        <Button asChild variant="ghost" size="sm" className={touch}>
+                          <a
+                            href={`https://www.google.com/maps/search/?api=1&query=${area.latitude},${area.longitude}`}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            <ExternalLink className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                            Map pin
+                          </a>
+                        </Button>
+                      )}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
           </section>
 
           <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
@@ -262,6 +458,13 @@ export function ComplaintDetail({ id, onBack, onInspect, onArchived }: { id: str
         </div>
 
         <aside className="min-w-0 space-y-4 sm:space-y-6">
+          <ComplaintMiniMap
+            complaint={complaint}
+            activityAreas={activityAreas}
+            canEdit={access.canEdit}
+            onPlacePin={onEdit}
+          />
+
           <CollapsibleSection title="Assignment" icon={<UserRound />} summary={assignmentSummary}>
             {!access.canEdit && !archived && <p className="mb-4 flex items-start gap-2 rounded-lg bg-muted/60 p-3 text-sm text-muted-foreground"><Lock className="mt-0.5 h-4 w-4 shrink-0" />Only the assigned inspector or a supervisor can change these.</p>}
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
@@ -288,8 +491,19 @@ export function ComplaintDetail({ id, onBack, onInspect, onArchived }: { id: str
 
       {/* Phones: keep the main action in reach. Sits above the layout's bottom nav when there is one. */}
       <div className="fixed inset-x-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-card/95 px-4 pt-3 backdrop-blur supports-[backdrop-filter]:bg-card/85 sm:hidden" style={{ paddingBottom: 'calc(0.75rem + max(0px, env(safe-area-inset-bottom) - var(--bottom-nav-h, 0px)))' }}>
-        <Button className="h-12 w-full" onClick={onInspect} disabled={archived}><ClipboardList className="mr-2 h-4 w-4" />Record inspection</Button>
+        <Button className="h-12 w-full" onClick={onInspect} disabled={archived}><ClipboardList className="mr-2 h-4 w-4" aria-hidden="true" />Record inspection</Button>
       </div>
+
+      <ActivityAreaDialog
+        open={areaDialogOpen}
+        onOpenChange={setAreaDialogOpen}
+        complaint={complaint}
+        area={editingArea}
+        onSaved={async () => {
+          await queryClient.invalidateQueries({ queryKey: ['complaints', 'detail', id] });
+          await queryClient.invalidateQueries({ queryKey: ['complaints'] });
+        }}
+      />
     </div>
   );
 }
