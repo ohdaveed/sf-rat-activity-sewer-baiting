@@ -3,7 +3,7 @@ import { queryOptions, useQuery } from '@tanstack/react-query';
 import { Badge } from '@project/components/ui/badge';
 import { listPestecRecipients } from '../lib/reports.functions';
 import { getEmailTestMode } from '../lib/pestec-staff.functions';
-import { isDemoInbox } from '../lib/pestec-recipients';
+import { isTestRecipient } from '../lib/pestec-recipients';
 import { pestecStatusClass } from './PestecResponses';
 import type { QueuePestecSummary } from '../lib/reports.types';
 
@@ -15,12 +15,12 @@ export const emailTestModeQuery = queryOptions({ queryKey: ['pestec', 'email-mod
 
 /**
  * True while referral emails can't reach Pestec: Mailtrap email test mode is on (workspace Secrets),
- * or Settings lists a Mailtrap demo inbox. Sends then go only to a test inbox and never count as sent.
+ * or Settings lists a test address. Sends then go only to test addresses and never count as sent.
  */
 export function useDemoMode() {
   const recipients = useQuery(pestecRecipientsQuery);
   const emailMode = useQuery(emailTestModeQuery);
-  const demoMode = Boolean(emailMode.data?.testMode) || (recipients.data ?? []).some(recipient => isDemoInbox(recipient.email));
+  const demoMode = Boolean(emailMode.data?.testMode) || (recipients.data ?? []).some(recipient => isTestRecipient(recipient.email));
   return { recipients, demoMode };
 }
 
@@ -36,7 +36,7 @@ const STATE_TITLE: Record<string, string> = {
   Overdue: 'No Pestec treatment report 14 days after the referral was sent',
   'Not acknowledged': 'Pestec has not confirmed receipt within 2 business days',
   'Awaiting Pestec': 'Referral sent; waiting for Pestec',
-  'Test send': 'Sent to a Mailtrap test inbox only, not to Pestec',
+  'Test send': 'Sent to a test address only, not to Pestec',
 };
 
 /** Pestec state of a complaint's baiting requests, plus a count of Pestec reports nobody has reviewed. */

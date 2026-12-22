@@ -202,6 +202,11 @@ export function ComplaintDetail({
   const needsPin = complaintNeedsPin(complaint);
   const pendingItems = pendingForComplaint(id);
   const pendingNotes = pendingItems.filter(item => item.kind === 'complaint_note');
+  const notesSummary = [
+    notes.length ? `${notes.length} ${notes.length === 1 ? 'note' : 'notes'}` : 'No notes',
+    pendingNotes.length && `${pendingNotes.length} not synced`,
+    note.trim() && 'Unsaved draft',
+  ].filter(Boolean).join(' · ');
   const pendingActivity = pendingItems.filter(item => item.kind !== 'complaint_note');
 
   return (
@@ -428,8 +433,7 @@ export function ComplaintDetail({
             )}
           </section>
 
-          <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
-            <div className="mb-4 flex items-center gap-2"><MessageSquare className="h-4 w-4 text-primary" aria-hidden="true" /><h2 className="font-semibold">Inspector notes</h2></div>
+          <CollapsibleSection title="Inspector notes" icon={<MessageSquare />} summary={notesSummary} defaultOpen>
             <div className="flex flex-col gap-2 sm:flex-row">
               <Textarea value={note} onChange={event => { setNote(event.target.value); if (!event.target.value.trim()) noteSubmissionKeyRef.current = null; }} rows={2} disabled={archived || savingNote} className="text-base sm:text-sm" placeholder="Add an internal field note. Do not enter complainant contact details." />
               <Button onClick={() => void addNote()} disabled={archived || savingNote || !note.trim()} className={`sm:self-end ${touch}`}>
@@ -454,7 +458,7 @@ export function ComplaintDetail({
               ))}
               {notes.length ? notes.map(item => <article key={item.id} className="border-l-2 border-primary/25 pl-4"><p className="whitespace-pre-wrap text-sm leading-6">{item.note}</p><p className="mt-1 text-xs text-muted-foreground">{formatDay(item.noteDate)} · {item.noteType}</p></article>) : (!pendingNotes.length && <p className="text-sm text-muted-foreground">No inspector notes yet.</p>)}
             </div>
-          </section>
+          </CollapsibleSection>
         </div>
 
         <aside className="min-w-0 space-y-4 sm:space-y-6">
