@@ -66,11 +66,9 @@ Each app folder has an `OVERVIEW.md` with its screens and how it works.
 
 ## Working with Zite
 
-- **Merging to `main` goes live.** GitHub runs the tests, copies the changed files to Zite, waits for the builds, and publishes the apps that changed (`.github/workflows/publish.yml`). If any step fails, it stops and the Actions tab says why.
-- **Edits made in Zite come back here first.** The copy stops if Zite has edits this repo lacks, and names the files. Copy them into a pull request and merge it; the next run carries on.
-- **Not copied:** database tables and fields, integrations, secrets, and the `zite.*` and `.zite/` files. Change those in Zite, and add new tables or fields before merging code that uses them.
-- **To undo a release,** revert the pull request on GitHub and merge the revert. Restoring an old version in Zite is faster, but the next merge will stop until this repo matches.
-- **Setup:** the repository secret `ZITE_API_KEY` holds a key from Zite's Developer settings. It acts as the person who made it.
+- **GitHub and Zite don't sync on their own.** Copy changes made in Zite into this repo as a pull request, and copy merged changes into Zite.
+- **Publishing is a separate step.** Apps go live only when someone presses Publish in Zite.
+- **Tests:** GitHub runs the unit tests and type check on every pull request and every merge to `main` (`.github/workflows/test.yml`).
 - **Integrations:** Google Maps (address search and maps), Zite email (no-reply sender), and Gemini (reads redacted complaint PDFs).
 - **Secrets** are set in Zite under workspace Secrets, never in code or in this repo:
   - `ZITE_PESTEC_LINK_SECRET` signs the Pestec form links (needed for the email buttons to work).
