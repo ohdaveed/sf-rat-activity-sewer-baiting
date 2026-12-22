@@ -41,6 +41,7 @@ import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { formatGpsCoords } from '../lib/device-gps';
 import {
+  activityAreaRequest,
   countQueueByStatus,
   createIndexedDbQueueStore,
   createOfflineQueueManager,
@@ -139,34 +140,7 @@ function createBrowserQueueManager(isOnlineRef: { current: boolean }): OfflineQu
         });
       },
       submitActivityArea: async input => {
-        await addActivityArea({
-          data: {
-            complaintId: input.complaintId || undefined,
-            submissionKey: input.submissionKey,
-            location: input.location,
-            crossStreet: input.crossStreet,
-            zipCode: input.zipCode,
-            locationType: input.locationType,
-            latitude: input.latitude,
-            longitude: input.longitude,
-            dateObserved: input.dateObserved,
-            signsObserved: input.signsObserved,
-            signLevels: input.signLevels,
-            activityLevel: input.activityLevel,
-            details: input.details,
-            photos: input.photos,
-            groupKey: input.groupKey,
-            loggedAt: input.loggedAt,
-            noActivityObserved: input.noActivityObserved,
-            pestsObserved: input.pestsObserved,
-            cockroachesInCatchBasin: input.cockroachesInCatchBasin,
-            mosquitoLarvaeInCatchBasin: input.mosquitoLarvaeInCatchBasin,
-            foodAndGarbageSources: input.foodAndGarbageSources,
-            harborageSitesObserved: input.harborageSitesObserved,
-            treeWellsWithActivity: input.treeWellsWithActivity,
-            catchBasinsWithActivity: input.catchBasinsWithActivity,
-          },
-        });
+        await addActivityArea({ data: activityAreaRequest(input) });
       },
       submitBaitingRequest: async input => {
         const outcome = await createInspectionReport({
@@ -223,6 +197,7 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
           queryClient.invalidateQueries({ queryKey: ['complaints'] }),
           queryClient.invalidateQueries({ queryKey: ['activityMap'] }),
           queryClient.invalidateQueries({ queryKey: ['review'] }),
+          queryClient.invalidateQueries({ queryKey: ['locations'] }),
           ...result.affectedComplaintIds.map(complaintId =>
             queryClient.invalidateQueries({ queryKey: ['complaints', 'detail', complaintId] }),
           ),

@@ -1,11 +1,13 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  activityAreaRequest,
   countQueueByStatus,
   createMemoryQueueStore,
   createOfflineQueueManager,
   createQueuedPhotoFile,
   isOfflineOrNetworkError,
+  type OfflineActivityAreaPayload,
   type OfflineSyncHandlers,
   type UploadedPhotoRef,
 } from './offline-queue';
@@ -341,6 +343,29 @@ describe('OfflineQueueManager', () => {
     });
     const loaded = await manager.load();
     assert.equal(loaded[0]?.status, 'queued');
+  });
+});
+
+describe('activityAreaRequest', () => {
+  // Required<> makes typecheck fail here when a field is added to the payload without a value to test.
+  const payload: Required<OfflineActivityAreaPayload> = {
+    complaintId: 'complaint-1', groupKey: 'group-0001', loggedAt: '2026-12-22T18:00:00.000Z', noActivityObserved: false,
+    pestsObserved: ['Rats'], cockroachesInCatchBasin: true, mosquitoLarvaeInCatchBasin: true,
+    foodAndGarbageSources: 'Open toters', harborageSitesObserved: 'Ivy', treeWellsWithActivity: 2, catchBasinsWithActivity: 1,
+    location: '100 Test St', crossStreet: 'Example Ave', zipCode: '94103', locationType: 'Street / Sidewalk',
+    latitude: 37.77, longitude: -122.41, dateObserved: '2026-12-22', signsObserved: ['Burrows'], signLevels: { Burrows: 'High' },
+    activityLevel: 'High', details: 'Two burrows', photos: [{ url: 'https://uploads.example.test/a.jpg', filename: 'a.jpg' }],
+    treatmentPoint: 'Burrow', locationRecordId: 'location-1',
+    newLocation: { key: 'pin-00001', kind: 'Street spot', address: '100 Test St', latitude: 37.77, longitude: -122.41 },
+  };
+
+  it('sends every field the technician filled in', () => {
+    const input = { ...payload, submissionKey: 'submission-1' };
+    assert.deepEqual(activityAreaRequest(input), input);
+  });
+
+  it('leaves out an empty complaint ID', () => {
+    assert.equal(activityAreaRequest({ ...payload, complaintId: '', submissionKey: 'submission-1' }).complaintId, undefined);
   });
 });
 

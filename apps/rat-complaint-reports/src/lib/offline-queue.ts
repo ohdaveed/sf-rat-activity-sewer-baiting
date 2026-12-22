@@ -305,6 +305,11 @@ export function createOfflineQueueItem(input: EnqueueItemInput, now = new Date()
   };
 }
 
+/** What a queued activity pin sends to the server. Passes everything on, so a new field can't be left behind. */
+export function activityAreaRequest(input: OfflineActivityAreaPayload & { submissionKey: string }) {
+  return { ...input, complaintId: input.complaintId || undefined };
+}
+
 export function sortQueueItems(items: readonly OfflineQueueItem[]): OfflineQueueItem[] {
   return [...items].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.submissionKey.localeCompare(b.submissionKey));
 }
