@@ -21,6 +21,7 @@ import { Route as AppBaitingRequestsIdRouteImport } from './routes/_app/baiting-
 import { Route as AppBaitingRequestsNewRouteImport } from './routes/_app/baiting-requests/new'
 import { Route as AppComplaintsImportRouteImport } from './routes/_app/complaints/import'
 import { Route as AppComplaintsNewRouteImport } from './routes/_app/complaints/new'
+import { Route as AppMapHistoryRouteImport } from './routes/_app/map_.history'
 import { Route as AppComplaintsIdIndexRouteImport } from './routes/_app/complaints/$id/index'
 import { Route as AppComplaintsIdEditRouteImport } from './routes/_app/complaints/$id/edit'
 import { Route as AppComplaintsIdInspectRouteImport } from './routes/_app/complaints/$id/inspect'
@@ -84,6 +85,11 @@ const AppComplaintsNewRoute = AppComplaintsNewRouteImport.update({
   path: '/complaints/new',
   getParentRoute: () => AppRoute,
 } as any)
+const AppMapHistoryRoute = AppMapHistoryRouteImport.update({
+  id: '/map_/history',
+  path: '/map/history',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppComplaintsIdIndexRoute = AppComplaintsIdIndexRouteImport.update({
   id: '/complaints/$id/',
   path: '/complaints/$id/',
@@ -111,6 +117,7 @@ export interface FileRoutesByFullPath {
   '/baiting-requests/new': typeof AppBaitingRequestsNewRoute
   '/complaints/import': typeof AppComplaintsImportRoute
   '/complaints/new': typeof AppComplaintsNewRoute
+  '/map/history': typeof AppMapHistoryRoute
   '/baiting-requests/': typeof AppBaitingRequestsIndexRoute
   '/complaints/$id/edit': typeof AppComplaintsIdEditRoute
   '/complaints/$id/inspect': typeof AppComplaintsIdInspectRoute
@@ -127,6 +134,7 @@ export interface FileRoutesByTo {
   '/baiting-requests/new': typeof AppBaitingRequestsNewRoute
   '/complaints/import': typeof AppComplaintsImportRoute
   '/complaints/new': typeof AppComplaintsNewRoute
+  '/map/history': typeof AppMapHistoryRoute
   '/baiting-requests': typeof AppBaitingRequestsIndexRoute
   '/complaints/$id/edit': typeof AppComplaintsIdEditRoute
   '/complaints/$id/inspect': typeof AppComplaintsIdInspectRoute
@@ -145,6 +153,7 @@ export interface FileRoutesById {
   '/_app/baiting-requests/new': typeof AppBaitingRequestsNewRoute
   '/_app/complaints/import': typeof AppComplaintsImportRoute
   '/_app/complaints/new': typeof AppComplaintsNewRoute
+  '/_app/map_/history': typeof AppMapHistoryRoute
   '/_app/baiting-requests/': typeof AppBaitingRequestsIndexRoute
   '/_app/complaints/$id/edit': typeof AppComplaintsIdEditRoute
   '/_app/complaints/$id/inspect': typeof AppComplaintsIdInspectRoute
@@ -163,6 +172,7 @@ export interface FileRouteTypes {
     | '/baiting-requests/new'
     | '/complaints/import'
     | '/complaints/new'
+    | '/map/history'
     | '/baiting-requests/'
     | '/complaints/$id/edit'
     | '/complaints/$id/inspect'
@@ -179,6 +189,7 @@ export interface FileRouteTypes {
     | '/baiting-requests/new'
     | '/complaints/import'
     | '/complaints/new'
+    | '/map/history'
     | '/baiting-requests'
     | '/complaints/$id/edit'
     | '/complaints/$id/inspect'
@@ -196,6 +207,7 @@ export interface FileRouteTypes {
     | '/_app/baiting-requests/new'
     | '/_app/complaints/import'
     | '/_app/complaints/new'
+    | '/_app/map_/history'
     | '/_app/baiting-requests/'
     | '/_app/complaints/$id/edit'
     | '/_app/complaints/$id/inspect'
@@ -292,6 +304,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppComplaintsNewRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/map_/history': {
+      id: '/_app/map_/history'
+      path: '/map/history'
+      fullPath: '/map/history'
+      preLoaderRoute: typeof AppMapHistoryRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/complaints/$id/': {
       id: '/_app/complaints/$id/'
       path: '/complaints/$id'
@@ -327,6 +346,7 @@ interface AppRouteChildren {
   AppBaitingRequestsNewRoute: typeof AppBaitingRequestsNewRoute
   AppComplaintsImportRoute: typeof AppComplaintsImportRoute
   AppComplaintsNewRoute: typeof AppComplaintsNewRoute
+  AppMapHistoryRoute: typeof AppMapHistoryRoute
   AppBaitingRequestsIndexRoute: typeof AppBaitingRequestsIndexRoute
   AppComplaintsIdEditRoute: typeof AppComplaintsIdEditRoute
   AppComplaintsIdInspectRoute: typeof AppComplaintsIdInspectRoute
@@ -344,6 +364,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppBaitingRequestsNewRoute: AppBaitingRequestsNewRoute,
   AppComplaintsImportRoute: AppComplaintsImportRoute,
   AppComplaintsNewRoute: AppComplaintsNewRoute,
+  AppMapHistoryRoute: AppMapHistoryRoute,
   AppBaitingRequestsIndexRoute: AppBaitingRequestsIndexRoute,
   AppComplaintsIdEditRoute: AppComplaintsIdEditRoute,
   AppComplaintsIdInspectRoute: AppComplaintsIdInspectRoute,

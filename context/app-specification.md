@@ -143,6 +143,7 @@ Plus a visible Pending Sync queue indicator/drawer when offline items are waitin
 - On submit: Emails Pestec, sets Status = Sent to Pestec (or Not sent if delivery fails), stamps Sent To Pestec At, and adds an auto-logged System note on the linked complaint (if any).
 
 4.8 Map (San Francisco Activity Map)
+- Area history (`/map/history`, supervisors only, checked on the server): everything recorded within 500 ft (default), ¼ mile or ½ mile of a chosen point, newest first by year. Solid pins are from the last 90 days, hollow pins are older. Only records with a map pin; archived complaints are left out.
 - Summary KPI cards (dynamically updated by active filters): Open complaints, Baiting requests last 30 days, Requests not sent, Top ZIP.
 - Filters: Layer (Complaints / Activity areas / Baiting requests), Activity sign, Activity level (Low / Moderate / High), Requested by / Technician, Date range (e.g., Last 30 days).
 - Pin styling & readability:
