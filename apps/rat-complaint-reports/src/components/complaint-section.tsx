@@ -1,9 +1,23 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@project/components/ui/collapsible';
 
 // Matches Tailwind's `sm` breakpoint. The app shell renders on the client only, so this is safe on first render.
 const isWide = () => typeof window !== 'undefined' && window.matchMedia('(min-width: 640px)').matches;
+
+/** True while the screen is at least `px` wide. Follows resizes and rotation. */
+export function useMinWidth(px: number) {
+  const query = `(min-width: ${px}px)`;
+  const [matches, setMatches] = useState(() => typeof window !== 'undefined' && window.matchMedia(query).matches);
+  useEffect(() => {
+    const list = window.matchMedia(query);
+    const update = () => setMatches(list.matches);
+    update();
+    list.addEventListener('change', update);
+    return () => list.removeEventListener('change', update);
+  }, [query]);
+  return matches;
+}
 
 /** A card that folds away. Starts open on wider screens and closed on phones, unless `defaultOpen` is set. */
 export function CollapsibleSection({ title, icon, summary, defaultOpen, children }: { title: string; icon: ReactNode; summary?: string; defaultOpen?: boolean; children: ReactNode }) {

@@ -5,7 +5,8 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Textarea } from '@project/components/ui/textarea';
-import { AlertTriangle, Bug, Check, CircleSlash, FileText, FlaskConical, Link2Off, MapPin, Truck } from 'lucide-react';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@project/components/ui/collapsible';
+import { AlertTriangle, Bug, Check, ChevronDown, CircleSlash, FileText, FlaskConical, Link2Off, MapPin, Truck } from 'lucide-react';
 import { closeBaitingRequest, markPestecVisitReviewed, revokePestecLink } from '../lib/pestec-staff.functions';
 import { formatDay } from '../lib/dates';
 import { isRequestOpen, treatmentPointLabel } from '../lib/locations';
@@ -53,6 +54,8 @@ export function PestecResponses({
   const demoOnly = isDemoOnly(request);
   if (!sent && !demoOnly && !request.pestecVisits.length) return null;
   const timing = pestecTiming(request);
+  // Each visit folds to one line. Only the newest one nobody has reviewed starts open.
+  const openVisitId = newestUnreviewed(request.pestecVisits)?.id;
 
   return (
     <div className="mt-5 border-t pt-4">
@@ -95,7 +98,7 @@ export function PestecResponses({
       )}
       {request.pestecVisits.length === 0
         ? !demoOnly && <p className="mt-3 rounded-lg bg-muted/50 px-3 py-3 text-sm text-muted-foreground">No treatment report from Pestec yet.</p>
-        : <div className="mt-3 space-y-3">{request.pestecVisits.map(visit => <VisitCard key={visit.id} visit={visit} onChanged={refresh} />)}</div>}
+        : <div className="mt-3 space-y-3">{request.pestecVisits.map(visit => <VisitCard key={visit.id} visit={visit} onChanged={refresh} defaultOpen={visit.id === openVisitId} />)}</div>}
     </div>
   );
 }
@@ -139,7 +142,12 @@ function DateTile({ label, day, late = false, pending = '' }: { label: string; d
   );
 }
 
-function VisitCard({ visit, onChanged }: { visit: PestecVisitView; onChanged: () => Promise<unknown> }) {
+function newestUnreviewed(visits: PestecVisitView[]) {
+  return visits.filter(visit => visit.reviewStatus !== 'Reviewed').sort((a, b) => b.dateResponded.localeCompare(a.dateResponded))[0];
+}
+
+function VisitCard({ visit, onChanged, defaultOpen = false }: { visit: PestecVisitView; onChanged: () => Promise<unknown>; defaultOpen?: boolean }) {
+  const [open, setOpen] = useState(defaultOpen);
   const review = useMutation({
     mutationFn: (status: 'Reviewed' | 'New') => markPestecVisitReviewed({ data: { visitId: visit.id, status } }),
     onSuccess: async () => { await onChanged(); },
@@ -149,28 +157,33 @@ function VisitCard({ visit, onChanged }: { visit: PestecVisitView; onChanged: ()
   const hasMosquito = visit.locations.some(mosquito);
   const reviewed = visit.reviewStatus === 'Reviewed';
   return (
-    <article className="rounded-xl border bg-background p-3 sm:p-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-sm font-semibold">{visit.visitType} · {formatDay(visit.dateResponded)}</p>
-          <p className="mt-0.5 text-xs text-muted-foreground">{visit.pestecTechnician || 'Pestec'} · {visit.locations.length} location{visit.locations.length === 1 ? '' : 's'}, {baited} baited</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          {hasMosquito && <Badge className={`${pill} bg-destructive/10 text-destructive`}><Bug className="mr-1 h-3 w-3" />Mosquitoes</Badge>}
-          <Badge className={reviewed ? `${pill} bg-muted text-muted-foreground` : `${pill} bg-accent text-accent-foreground`}>{reviewed ? 'Reviewed' : 'Unreviewed'}</Badge>
-        </div>
-      </div>
-      <ul className="mt-3 divide-y rounded-lg border">
-        {visit.locations.map(row => <LocationRow key={row.id} row={row} />)}
-      </ul>
-      {visit.overallNotes && <p className="mt-3 whitespace-pre-wrap text-sm"><span className="text-xs font-medium text-muted-foreground">Notes: </span>{visit.overallNotes}</p>}
-      {visit.photos.length > 0 && <Photos photos={visit.photos} />}
-      <div className="mt-3 flex justify-end">
-        <Button variant={reviewed ? 'ghost' : 'outline'} size="sm" className="h-11 w-full sm:h-9 sm:w-auto" disabled={review.isPending} onClick={() => review.mutate(reviewed ? 'New' : 'Reviewed')}>
-          <Check className="mr-1.5 h-4 w-4" />{reviewed ? 'Mark unreviewed' : 'Mark reviewed'}
-        </Button>
-      </div>
-    </article>
+    <Collapsible open={open} onOpenChange={setOpen} asChild>
+      <article className="rounded-xl border bg-background">
+        <CollapsibleTrigger className="flex min-h-14 w-full flex-wrap items-start justify-between gap-2 rounded-xl p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-4">
+          <span className="min-w-0 flex-[1_1_14rem]">
+            <span className="block text-sm font-semibold">{visit.visitType} · {formatDay(visit.dateResponded)}</span>
+            <span className="mt-0.5 block text-xs text-muted-foreground">{visit.pestecTechnician || 'Pestec'} · {visit.locations.length} location{visit.locations.length === 1 ? '' : 's'}, {baited} baited</span>
+          </span>
+          <span className="flex flex-wrap items-center gap-1.5">
+            {hasMosquito && <Badge className={`${pill} bg-destructive/10 text-destructive`}><Bug className="mr-1 h-3 w-3" />Mosquitoes</Badge>}
+            <Badge className={reviewed ? `${pill} bg-muted text-muted-foreground` : `${pill} bg-accent text-accent-foreground`}>{reviewed ? 'Reviewed' : 'Unreviewed'}</Badge>
+            <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+          </span>
+        </CollapsibleTrigger>
+        <CollapsibleContent className="px-3 pb-3 sm:px-4 sm:pb-4">
+          <ul className="divide-y rounded-lg border">
+            {visit.locations.map(row => <LocationRow key={row.id} row={row} />)}
+          </ul>
+          {visit.overallNotes && <p className="mt-3 whitespace-pre-wrap text-sm"><span className="text-xs font-medium text-muted-foreground">Notes: </span>{visit.overallNotes}</p>}
+          {visit.photos.length > 0 && <Photos photos={visit.photos} />}
+          <div className="mt-3 flex justify-end">
+            <Button variant={reviewed ? 'ghost' : 'outline'} size="sm" className="h-11 w-full sm:h-9 sm:w-auto" disabled={review.isPending} onClick={() => review.mutate(reviewed ? 'New' : 'Reviewed')}>
+              <Check className="mr-1.5 h-4 w-4" />{reviewed ? 'Mark unreviewed' : 'Mark reviewed'}
+            </Button>
+          </div>
+        </CollapsibleContent>
+      </article>
+    </Collapsible>
   );
 }
 

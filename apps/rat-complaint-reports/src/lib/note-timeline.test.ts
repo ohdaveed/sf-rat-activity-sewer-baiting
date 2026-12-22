@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildNoteTimeline, isLongNote, noteParagraphs } from './note-timeline';
+import { buildNoteTimeline, isLongNote, latestNoteLine, noteParagraphs } from './note-timeline';
 
 const note = (id: string, noteDate: string, createdAt = '') => ({ id, noteDate, note: id, noteType: 'Field Note', createdAt });
 
@@ -27,5 +27,16 @@ describe('note text', () => {
     assert.equal(isLongNote('Emailed owner.'), false);
     assert.equal(isLongNote('x'.repeat(281)), true);
     assert.equal(isLongNote('a\nb\nc\nd\ne'), true);
+  });
+});
+
+describe('latestNoteLine', () => {
+  it('shows the newest note on one line with its date', () => {
+    const notes = [{ ...note('a', '2026-03-26'), note: 'Old note' }, { ...note('b', '2026-12-21'), note: 'Fresh burrows\n\nat the wall' }];
+    assert.equal(latestNoteLine(notes), 'Dec 21: Fresh burrows at the wall');
+  });
+  it('is empty when there are no notes, and drops the date when a note has none', () => {
+    assert.equal(latestNoteLine([]), '');
+    assert.equal(latestNoteLine([{ ...note('a', ''), note: 'No date' }]), 'No date');
   });
 });

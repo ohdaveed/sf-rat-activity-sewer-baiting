@@ -312,7 +312,7 @@ export function BaitingRequestsListView({
               tabIndex={0}
               role="region"
               aria-label="Sewer baiting requests table"
-              className="hidden overflow-x-auto md:block"
+              className="hidden overflow-x-auto lg:block"
             >
               <table className="w-full text-left text-sm">
                 <caption className="sr-only">Sewer baiting requests</caption>
@@ -410,7 +410,7 @@ export function BaitingRequestsListView({
             </div>
 
             {/* Mobile stacked rows */}
-            <ul className="divide-y md:hidden">
+            <ul className="divide-y lg:hidden">
               {data.records.map(row => (
                 <li key={row.id}>
                   <Link
