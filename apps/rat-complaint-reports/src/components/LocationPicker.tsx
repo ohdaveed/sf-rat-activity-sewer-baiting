@@ -89,6 +89,11 @@ export function LocationPicker({ value, onChange }: Props) {
       setError('Google Maps is not available for this app.');
       return;
     }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setLoading(false);
+      setError('Offline mode: map tiles need a connection. Use phone GPS or enter the location below.');
+      return;
+    }
     let mounted = true;
     let selectionSequence = 0;
     const loader = new Loader({ apiKey, version: 'weekly' });

@@ -5,6 +5,12 @@ import { getComplaintDetails } from './reports.functions';
 export const complaintDetailQuery = (id: string) => queryOptions({
   queryKey: ['complaints', 'detail', id],
   queryFn: () => getComplaintDetails({ data: { id } }),
-  // A missing complaint won't appear on retry, so show the error at once.
-  retry: (failureCount, error) => !error.message.includes('No such complaint') && failureCount < 2,
+  staleTime: 30_000,
+  gcTime: 24 * 60 * 60 * 1000,
+  networkMode: 'offlineFirst',
+  // A missing complaint won't appear on retry, and offline checks should fall back immediately.
+  retry: (failureCount, error) => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
+    return !error.message.includes('No such complaint') && failureCount < 2;
+  },
 });
