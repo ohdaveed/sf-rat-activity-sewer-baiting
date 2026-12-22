@@ -35,7 +35,14 @@ const TAKE_SERIES = [
 ] as const;
 
 const percent = (part: number, whole: number) => (whole ? Math.round((part / whole) * 100) : null);
+/** Below this many, a percentage hides how little it stands on, so cards show the count instead. */
+const FEW = 5;
+const share = (part: number, whole: number) => (whole && whole < FEW ? `${part} of ${whole}` : whole ? `${percent(part, whole)}%` : '—');
 const plural = (count: number, word: string) => `${count.toLocaleString()} ${word}${count === 1 ? '' : 's'}`;
+
+/** Compares two shares, unless either one is too small to compare as a percentage. */
+const versusShare = (part: number, whole: number, previousPart: number, previousWhole: number, rangeLabel: string) =>
+  whole < FEW || previousWhole < FEW ? '' : versus(percent(part, whole), percent(previousPart, previousWhole), '%', rangeLabel);
 
 /** Compares a number with the period before, in words, e.g. "up from 12 in the 90 days before". */
 function versus(current: number | null, previous: number | null, unit: string, rangeLabel: string) {
@@ -51,7 +58,7 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
 }) {
   const rangeLabel = RANGE_LABELS[range];
   const response = data.response.current;
-  const answered = percent(response.withinTarget, response.due);
+  const previous = data.response.previous;
   const sewerRows = useMemo(() => data.findings.filter(row => row.obstructed || (row.missingHardware.length > 0 && !row.hardwareReplaced)), [data.findings]);
   const mosquitoRows = useMemo(() => data.findings.filter(row => row.mosquitoesSeen && row.mosquitoesSeen !== 'None'), [data.findings]);
   const openList = (next: DashboardTab) => () => {
@@ -86,12 +93,12 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
               onClick={openList('awaiting')}
             />
             <Stat
-              label={`Answered within ${PESTEC_RESPONSE_TARGET_DAYS} days`} value={answered === null ? '—' : `${answered}%`} unit=""
+              label={`Answered within ${PESTEC_RESPONSE_TARGET_DAYS} days`} value={share(response.withinTarget, response.due)} unit=""
               note={response.due
                 ? `${response.withinTarget} of ${plural(response.due, 'request')} sent and now due${response.unanswered ? ` · ${response.unanswered} still unanswered` : ''}`
                 : `No request sent in this period is past ${PESTEC_RESPONSE_TARGET_DAYS} days yet`}
               detail={response.medianDays === null ? '' : `Answers took a median of ${plural(response.medianDays, 'day')}`}
-              compare={versus(answered, percent(data.response.previous.withinTarget, data.response.previous.due), '%', rangeLabel)}
+              compare={versusShare(response.withinTarget, response.due, previous.withinTarget, previous.due, rangeLabel)}
             />
             <Stat
               label="Locations reported" value={data.current.locations.toLocaleString()} unit=""
@@ -99,9 +106,9 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
               compare={versus(data.current.locations, data.previous.locations, '', rangeLabel)}
             />
             <Stat
-              label="Heavy bait take" value={percent(data.current.heavy, data.current.rated) === null ? '—' : `${percent(data.current.heavy, data.current.rated)}%`} unit=""
+              label="Heavy bait take" value={share(data.current.heavy, data.current.rated)} unit=""
               note={data.current.rated ? `${data.current.heavy} of ${plural(data.current.rated, 'rated location')} over half eaten` : 'No bait readings yet'}
-              compare={versus(percent(data.current.heavy, data.current.rated), percent(data.previous.heavy, data.previous.rated), '%', rangeLabel)}
+              compare={versusShare(data.current.heavy, data.current.rated, data.previous.heavy, data.previous.rated, rangeLabel)}
             />
             <Stat
               label="Sewer problems" value={data.current.sewerProblems.toLocaleString()} unit="locations"
