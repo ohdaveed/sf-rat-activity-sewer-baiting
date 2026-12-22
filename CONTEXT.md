@@ -24,8 +24,20 @@ The official inspection record, which is kept in a separate system.
 _Avoid_: Using it for a visit
 
 **Baiting Request**:
-A request for Pestec to treat one location, sent by a supervisor. It is finished when the treatment is completed, separately from any complaint.
+A request for Pestec to treat one location, source or area, sent by a supervisor. It is finished when the treatment is completed, separately from any complaint.
 _Avoid_: Sewer Baiting Request, referral
+
+**Source**:
+The catch basin, manhole, tree well burrow or area a baiting request asks Pestec to treat.
+_Avoid_: Target, sewer entrance
+
+**Supporting Activity**:
+Activity near a source that shows why it needs treatment. The request does not treat it.
+_Avoid_: Evidence, linked activity
+
+**Covered**:
+Supporting activity a supervisor has cleared from Review because a baiting request deals with it. It goes back to Review if that request fails.
+_Avoid_: Sent, treated
 
 **Treatment Visit**:
 Pestec's trip to carry out a baiting request.

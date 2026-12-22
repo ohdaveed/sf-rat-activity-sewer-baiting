@@ -274,7 +274,7 @@ export async function setCovered(input: { requestId: string; activityIds: string
 
 **Files:** Modify `CONTEXT.md`, `README.md`, `CHANGELOG.md`, `context/app-specification.md`, both apps' `OVERVIEW.md`
 
-- [ ] **Step 1: Add to `CONTEXT.md`:** **Source**: the catch basin, manhole, tree well burrow or area a baiting request asks Pestec to treat. **Supporting Activity**: activity near a source that shows why it needs treatment; the request does not treat it. **Covered**: supporting activity a supervisor has cleared from Review because a baiting request deals with it. Change **Baiting Request** to "A request for Pestec to treat one location, source or area".
+- [x] **Step 1: Add to `CONTEXT.md`:** **Source**: the catch basin, manhole, tree well burrow or area a baiting request asks Pestec to treat. **Supporting Activity**: activity near a source that shows why it needs treatment; the request does not treat it. **Covered**: supporting activity a supervisor has cleared from Review because a baiting request deals with it. Change **Baiting Request** to "A request for Pestec to treat one location, source or area".
 - [ ] **Step 2: Update the other docs,** then run both test suites and the type check, review the branch, push and open a pull request.
 - [ ] **Step 3: Trial, with emails going to a test address:** one technician logs the activity, one supervisor sends an area request, and David fills in Pestec's form from the email.
 - [ ] **Step 4: Ask David before merging, before the final copy to Zite, and before publishing.** After publishing, check the live map and one test request.

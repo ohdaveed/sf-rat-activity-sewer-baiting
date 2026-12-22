@@ -1,6 +1,13 @@
 # Changelog
 
 ## 2026-12-22
+- Baiting requests for one source or area
+  - Supervisors can choose **Request sewer baiting here** on the map. They pick a catch basin or manhole technicians logged, place a new source on the map, or ask Pestec to search up to 500 feet around an intersection.
+  - They tick the nearby activity that backs the request. Pestec sees how many there are and the highest level, not the addresses. That activity stays in Review.
+  - The request page lists the supporting activity. **Mark as covered** takes it off Review, and it comes back if Pestec couldn't treat the source. Tree well burrows are marked one at a time.
+  - Requests made in Review can have supporting activity too. Both screens warn when Pestec baited the same place in the last 30 days.
+  - Supervisors can read complaint notes while they write to Pestec. The notes are never sent.
+- Technicians now say where exactly a source is, such as "NW corner", and add a photo or say they couldn't take one. Pestec sees where exactly in the email and on the form.
 - GitHub now runs the unit tests and type check on every pull request.
 - Fixed: activity saved without signal now keeps what Pestec should treat and the chosen location when it syncs.
 - Fixed: photos added without signal are kept with their pin if the page closes before Send.
