@@ -14,7 +14,7 @@ Branch `feat/source-baiting-requests`, from `main` at `1b0d49b`. The go-live pla
 
 ## Global Constraints
 
-- Zite is the source of truth and its database is live. Adding fields, copying to Zite, merging and publishing each need a separate yes from David.
+- Zite is the source of truth and its database is live. Adding fields, copying code to Zite (including for a preview), creating test records, merging and publishing each need a separate yes from David.
 - Use the words in `CONTEXT.md`: Activity, Visit, Baiting Request. Never "inspection" for a visit.
 - Stored `Burrow` is always shown with `treatmentPointLabel` ("Tree well burrow").
 - Only supervisors can create these requests. The server reads activity from the database and never trusts signs or levels from the browser.
@@ -30,6 +30,8 @@ Branch `feat/source-baiting-requests`, from `main` at `1b0d49b`. The go-live pla
 3. A pin dropped where a street spot already exists: reuse that location instead of adding a second one. (Task 1)
 4. A source with no logged activity: Pestec's form must list it, and reporting it as baited must finish the request. (Task 4)
 5. Supporting activity deleted or archived while the supervisor is choosing: a clear message, with nothing saved. (Task 3)
+6. A logged catch basin filed under a property down the block: the map link and marker must point at the catch basin. (Task 3)
+7. A dropped-pin request that was saved but not emailed: it must be listed in Review under "Requests not sent yet", or it blocks that location with no visible reason. (Task 3)
 
 ---
 
@@ -131,17 +133,20 @@ export function supportProblem(requestedIds: readonly string[], found: ReadonlyA
 
 - [ ] **Step 1: Write the failing tests for `supportProblem`:** all found within 1,320 feet returns `''`; a missing id or a `noActivity` record returns `'Some of the supporting activity was moved or removed. Go back and check it again.'`; one farther away returns `'Some of the supporting activity is too far from the source.'`; more than 100 ids returns `'Choose up to 100 supporting activities.'`
 - [ ] **Step 2: Run them (FAIL), implement `supportProblem`, run again (PASS).**
-- [ ] **Step 3: Extend `saveRequest`.** `RequestPlan` gains `supporting: ReviewSpot[]` and `sourceType: SourceType | null`. Save them as `supportingActivity` and `sourceType`. When `newSpots` is empty, take only signs, sign levels, activity level and date from `mergeSpots(supporting)`. Complaints, photos, pests and catch basin notes always come from `newSpots`, so nothing about supporting properties reaches Pestec. Export `saveRequest`, `requestsAt`, `reviewLocation` and `takenEarlier`.
+- [ ] **Step 3: Extend `saveRequest`.** `RequestPlan` gains `supporting: ReviewSpot[]`, `sourceType: SourceType | null` and `place: { latitude: number; longitude: number; address: string; crossStreet: string; zipCode: string } | null`. Save the first two as `supportingActivity` and `sourceType`. When `place` is set, it replaces the location's coordinates, address, cross street and ZIP code on the request; `locationRecord` still links the location. `sendBatch` passes `null`, so Review requests don't change. When `newSpots` is empty, take only signs, sign levels, activity level and date from `mergeSpots(supporting)`. Complaints, photos, pests and catch basin notes always come from `newSpots`, so nothing about supporting properties reaches Pestec. Export `saveRequest`, `requestsAt`, `reviewLocation` and `takenEarlier`.
 - [ ] **Step 4: Implement `sendSourceRequest`** in this order:
-  1. If a request already has this `submissionKey`, skip to sending it.
-  2. Load the supporting spots with `loadReviewSpots({ ids })`. Run `sourceProblem` and `supportProblem`.
-  3. Find the location. Logged source: it must be unsent, need treatment and have a location, or throw `CONFLICT` asking the supervisor to refresh or choose its location in Review. Dropped pin: use `streetSpotAt`, or else `createLocation` with kind `Street spot` and key `source:${submissionKey}`.
-  4. Block if that location has an unsent request. If it has an open one and `confirmOpen` is false, throw the same message `sendBatch` uses.
-  5. Save. A logged source sends only that activity in `newSpots`; other activity there stays in Review. Run `takenEarlier`, and delete the new request if it returns true.
-  6. Number it and call `sendRequestsToPestec([id], user.id)`. Treat `already_sent` as sent.
-- [ ] **Step 5: Add `supportingIds` (max 100, optional) to the batch validator and `sendBatch`,** with the same `supportProblem` check measured from the location's pin.
-- [ ] **Step 6: Run the unit tests and type check, then test against Zite's preview** in test-email mode: send one dropped-pin request, then repeat the call with the same key. Expected: one request, one email, and the supporting activity still in Review. Repeat with a deleted supporting activity. Expected: the "moved or removed" message and no new request. Delete the test records.
-- [ ] **Step 7: Commit** `feat(requests): send Pestec one request for a source`
+  1. If a request already has this `submissionKey`, skip to step 7.
+  2. Load the source. Logged: `loadReviewSpots({ ids: [activityId] })`; it must be unsent, need treatment, and have a pin and a location, or throw `CONFLICT` asking the supervisor to refresh or choose its location in Review. Dropped: use the point sent.
+  3. Load the supporting spots with `loadReviewSpots({ ids })`. Run `sourceProblem`, then `supportProblem` measured from the source's own point.
+  4. Find the location. Logged: the one it is filed under. Dropped: `streetSpotAt`, or none yet.
+  5. If there is a location, block when it has an unsent request. If it has an open one and `confirmOpen` is false, throw the same message `sendBatch` uses.
+  6. Only now create a missing location, with `createLocation`, kind `Street spot` and key `source:${submissionKey}`. Save the request with `place` set to the source's own point and address, `newSpots` holding only the logged source (or empty), and `sentSpots: []`, so Pestec gets one source and no older activity. Other activity at that location stays in Review. For a logged source, run `takenEarlier` and delete the new request if it returns true.
+  7. Number it and call `sendRequestsToPestec([id], user.id)`. Treat `already_sent` as sent.
+- [ ] **Step 5: List unsent dropped-pin requests in Review.** `loadReviewBoard` builds `saved` from activity on a request, and these have none. Also add requests that have a `sourceType` and no `sentToPestecAt`, with `pins: 0`, and have the row read "Source placed on the map" when `pins` is 0.
+- [ ] **Step 6: Add `supportingIds` (max 100, optional) to the batch validator and `sendBatch`,** with the same `supportProblem` check measured from the location's pin.
+- [ ] **Step 7: Run the unit tests and type check. Then ask David for a yes to copy this branch to Zite for a preview and to create and delete test records.** Tell them whether the preview uses the live database. That yes covers the preview checks in Tasks 3 to 6 only.
+- [ ] **Step 8: Test in the preview** in test-email mode: send one dropped-pin request, then repeat the call with the same key. Expected: one request, one email, the supporting activity still in Review, and the test send listed under "Requests not sent yet". Send one for a catch basin filed under a location with a different pin. Expected: the request has the catch basin's coordinates. Repeat with a deleted supporting activity. Expected: the "moved or removed" message and no new request. Delete the test records.
+- [ ] **Step 9: Commit** `feat(requests): send Pestec one request for a source`
 
 ### Task 4: What Pestec sees
 
@@ -155,7 +160,7 @@ export function supportProblem(requestedIds: readonly string[], found: ReadonlyA
 
 - [ ] **Step 1: Write the failing tests:** `placedSource({ sourceType: null })` is `null`. With `sourceType: 'Catch basin'` and an address and pin, `structuresToTreat([placedSource(request)!])` has one entry with `structureType` `'Catch basin'`. Its `activity` reads `'Activity nearby'`, `sentBefore` is `false`, and `time` and `severity` are `''`.
 - [ ] **Step 2: Run them (FAIL), implement `placedSource`, and append it in `listRequestSpots`. Run again (PASS).** Both places that work out Pestec's status already read that list.
-- [ ] **Step 3: Update the staff app to match.** `loadRequestedPoints` adds the same source point, so CSV imports reach the same status. `prepareRequest` accepts a request with a `sourceType` and no activity, counts the source in "Apply pesticide at", and adds a `Supporting activity` row holding `supportSummary(...)`. It shows no activity table when there are no rows.
+- [ ] **Step 3: Update the staff app to match.** `loadRequestedPoints` adds the same source point, so CSV imports reach the same status. `prepareRequest` accepts a request with a `sourceType` and no activity, counts the source in "Apply pesticide at", and adds a `Supporting activity` row holding `supportSummary(...)`. It shows no activity table when there are no rows. Get the summary's locations from `loadReviewSpots({ ids })`. That file already imports `cleanAttachments` from `reports.server.ts`, so first move `cleanAttachments` to `lib/attachments.ts` to avoid a circular import.
 - [ ] **Step 4: Run both test suites and the type check. In preview, open the test email and Pestec link for a dropped-pin source.** Expected: one catch basin card, no supporting addresses, and the request reads Treated after it is reported as baited.
 - [ ] **Step 5: Commit** `feat(pestec): include sources with no logged activity`
 
@@ -171,7 +176,7 @@ export function supportProblem(requestedIds: readonly string[], found: ReadonlyA
 
 - [ ] **Step 1: Build the picker.** Distance and date selects, then a checkbox row per activity: address, signs, level, date, feet away, and "Already sent" where true. Changing distance or dates keeps what is ticked and shows ticked rows even when they fall outside the filter. Empty text: "No other activity within {feet} feet."
 - [ ] **Step 2: Build the screen as one page:** What to treat, Supporting activity, Check and send. Suggested sources are radio options, with "Somewhere else" opening `LocationPicker`, the type choice and an address field. Show `sourceProblem` beside Send. Show the open-request tick box after the server reports a conflict. Keep one `crypto.randomUUID()` key while the page is open. Afterward, link to the request and refresh the same queries `BatchDraft` does. If map data was truncated, say that older activity may be missing.
-- [ ] **Step 3: Add "Request sewer baiting here"** to the map's activity details for supervisors, passing `area`, `lat` and `lng`. Keep "Check and send". Non-supervisors opening the route see the same message Review shows them.
+- [ ] **Step 3: Add "Request sewer baiting here"** for supervisors to the map sheet, both for one activity (passing `area`, `lat`, `lng`) and for a stack of pins at one spot (passing `lat`, `lng`). A wider cluster still zooms in when tapped, so also add the button beside **Area history**, passing the map's center. Keep "Check and send". Non-supervisors opening the route see the same message Review shows them.
 - [ ] **Step 4: Run the type check, then check at 390px and 1280px** with a clean console: a logged source, a dropped pin, no nearby activity, and an open request at the source.
 - [ ] **Step 5: Commit** `feat(map): request sewer baiting for one source`
 
