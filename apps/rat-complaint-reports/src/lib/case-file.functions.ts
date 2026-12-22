@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { signedInFn, ZiteError } from 'zitejs/start';
 import { zite } from 'zitejs/db';
 import { complaintAccess, loadVisibleComplaint } from './access.server';
+import { autoLinkComplaint } from './locations.server';
 import { signLevelFields, signLevelsInput } from './sign-levels.server';
 import { toActivityView, toComplaintSummary } from './reports.server';
 import {
@@ -19,7 +20,7 @@ const SAFE_COMPLAINT_FIELDS = [
   'complaintType', 'methodReceived', 'facilityName', 'facilityWebsite', 'facilityOwnership',
   'facilityContactName', 'facilityContactPhone', 'facilityContactEmail', 'assignedProgram',
   'assignedInspector', 'dateAssigned', 'complaintDetails', 'status', 'dateClosed',
-  'geocodeStatus', 'sourceDocuments', 'archived', 'createdAt', 'censusTract',
+  'geocodeStatus', 'sourceDocuments', 'archived', 'createdAt', 'censusTract', 'locationRecord',
 ] as const;
 
 const attachmentSchema = z.array(z.object({
@@ -103,6 +104,7 @@ export const editComplaintDetails = signedInFn({
 
     const updated = await zite.complaints.findOne({ id: data.id, fields: [...SAFE_COMPLAINT_FIELDS] });
     if (!updated) throw new ZiteError('NOT_FOUND', 'No such complaint report');
+    await autoLinkComplaint(updated);
     return toComplaintSummary(updated);
   });
 

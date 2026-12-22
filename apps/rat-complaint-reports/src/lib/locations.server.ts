@@ -1,0 +1,429 @@
+import { ZiteError } from 'zitejs/start';
+import { zite, type ActivityAreasRecordType, type ComplaintsRecordType, type LocationsRecordType } from 'zitejs/db';
+import { APP_ID } from './app-id';
+import { loadReviewSpots } from './activity-spots.server';
+import { sfToday } from './complaint-status.server';
+import {
+  appLocationId, cleanLocationId, feetBetween, inspectionKey, isAppLocationId, matchComplaint, nearbyLocations, NEARBY_FEET, sameAddress,
+  type LocationKind, type LocationSummary,
+} from './locations';
+import { loadPestecResponses } from './pestec-staff.server';
+import { sfDayOf } from './pestec-timing';
+
+// Locations tie complaints, inspections, activity, requests and treatments together. Activity belongs to an
+// inspection and an inspection to a location, so moving an inspection moves its activity with it.
+
+type User = { id: string; email: string };
+const LOCATION_LIMIT = 5000;
+const text = (value: unknown) => (value === null || value === undefined ? '' : value instanceof Date ? value.toISOString() : String(value));
+const num = (value: unknown) => (value === null || value === undefined || value === '' || !Number.isFinite(Number(value)) ? null : Number(value));
+const firstId = (value: string | string[] | null | undefined) => [value ?? []].flat()[0] ?? '';
+const kindOf = (value: unknown): LocationKind => (value === 'Street spot' ? 'Street spot' : 'Property');
+
+export const toLocationSummary = (record: LocationsRecordType): LocationSummary => ({
+  id: record.id,
+  locationId: record.locationId ?? '',
+  kind: kindOf(record.kind),
+  address: record.address ?? '',
+  crossStreet: record.crossStreet ?? '',
+  zipCode: record.zipCode ?? '',
+  blockLot: record.blockLot ?? '',
+  latitude: record.latitude ?? null,
+  longitude: record.longitude ?? null,
+});
+
+/** Every location that isn't archived. */
+export async function loadLocations(): Promise<LocationSummary[]> {
+  const { rows } = await zite.sql({
+    query: `SELECT id::text AS id, "locationId", kind, address, "crossStreet", "zipCode", "blockLot", latitude, longitude
+      FROM "Locations" WHERE NOT COALESCE(archived, false) ORDER BY address, id LIMIT ${LOCATION_LIMIT}`,
+    params: [],
+  });
+  return rows.map(row => ({
+    id: text(row.id), locationId: text(row.locationId), kind: kindOf(row.kind), address: text(row.address), crossStreet: text(row.crossStreet),
+    zipCode: text(row.zipCode), blockLot: text(row.blockLot), latitude: num(row.latitude), longitude: num(row.longitude),
+  }));
+}
+
+export type LocationListItem = LocationSummary & { complaints: number; inspections: number; unsent: number; lastInspected: string };
+
+/** The Locations list: each location with what has happened there. */
+export async function listLocationsWithCounts(): Promise<LocationListItem[]> {
+  const [locations, { rows }, spots] = await Promise.all([
+    loadLocations(),
+    zite.sql({
+      query: `SELECT l.id::text AS id,
+          COUNT(DISTINCT c.id) AS complaints,
+          COUNT(DISTINCT i.id) AS inspections,
+          to_char(MAX(i."dateObserved"), 'YYYY-MM-DD') AS "lastInspected"
+        FROM "Locations" l
+        LEFT JOIN "ComplaintsLocations" cl ON cl."locationsId" = l.id
+        LEFT JOIN "Complaints" c ON c.id = cl."complaintsId" AND NOT COALESCE(c.archived, false)
+        LEFT JOIN "InspectionsLocations" il ON il."locationsId" = l.id
+        LEFT JOIN "Inspections" i ON i.id = il."inspectionsId"
+        WHERE NOT COALESCE(l.archived, false)
+        GROUP BY l.id LIMIT ${LOCATION_LIMIT}`,
+      params: [],
+    }),
+    loadReviewSpots(),
+  ]);
+  const counts = new Map(rows.map(row => [text(row.id), row]));
+  const unsent = new Map<string, number>();
+  for (const spot of spots) if (spot.state === 'unsent') unsent.set(spot.locationRecordId, (unsent.get(spot.locationRecordId) ?? 0) + 1);
+  return locations
+    .map(location => {
+      const row = counts.get(location.id);
+      return { ...location, complaints: Number(row?.complaints ?? 0), inspections: Number(row?.inspections ?? 0), unsent: unsent.get(location.id) ?? 0, lastInspected: text(row?.lastInspected) };
+    })
+    .sort((a, b) => Number(b.unsent > 0) - Number(a.unsent > 0) || b.lastInspected.localeCompare(a.lastInspected) || a.address.localeCompare(b.address));
+}
+
+/** The location itself, or the one it was merged into. */
+export async function resolveLocation(id: string): Promise<LocationsRecordType | null> {
+  let record = await zite.locations.findOne({ id });
+  for (let hops = 0; record?.mergedIntoId && hops < 10; hops += 1) record = await zite.locations.findOne({ id: record.mergedIntoId });
+  return record ?? null;
+}
+
+async function requireLocation(id: string) {
+  const record = await resolveLocation(id);
+  if (!record) throw new ZiteError('NOT_FOUND', 'That location no longer exists. Refresh the page and try again.');
+  return record;
+}
+
+/** Locations holding this ID, archived and merged ones included, oldest first. */
+async function holdersOf(locationId: string) {
+  const { rows } = await zite.sql({
+    query: `SELECT id::text AS id FROM "Locations" WHERE UPPER(TRIM("locationId")) = $1 ORDER BY created_at, id LIMIT 5`,
+    params: [cleanLocationId(locationId)],
+  });
+  return rows.map(row => text(row.id));
+}
+
+export type NewLocation = {
+  /** Makes a retry return the same location instead of a second one. */
+  key: string;
+  kind: LocationKind;
+  address: string;
+  crossStreet?: string;
+  zipCode?: string;
+  blockLot?: string;
+  latitude?: number | null;
+  longitude?: number | null;
+};
+
+const idTaken = (locationId: string) => `Location ID ${locationId} is already used. Choose that location instead.`;
+
+/** Creates a location with the ID from the complaint PDF, or the next L- number when there isn't one. */
+export async function createLocation(input: NewLocation, user: User, pdfId = ''): Promise<LocationsRecordType> {
+  const [existing] = (await zite.locations.findAll({ filters: { submissionKey: input.key }, limit: 1 })).records;
+  const number = isAppLocationId(pdfId) ? '' : cleanLocationId(pdfId);
+  if (!existing && number && (await holdersOf(number)).length) throw new ZiteError('CONFLICT', idTaken(number));
+  const created = existing ?? (await zite.locations.bulkCreate({
+    records: [{
+      locationId: number || null,
+      kind: input.kind,
+      address: input.address.trim(),
+      crossStreet: input.crossStreet?.trim() || null,
+      zipCode: input.zipCode?.trim() || null,
+      blockLot: input.blockLot?.trim() || null,
+      latitude: input.latitude ?? null,
+      longitude: input.longitude ?? null,
+      archived: false,
+      addedBy: [user.id],
+      submissionKey: input.key,
+    }],
+    matchOn: ['submissionKey'],
+  })).records[0];
+  if (!created) throw new ZiteError('CONFLICT', 'The location could not be saved. Try again.');
+  if (existing?.mergedIntoId) return requireLocation(existing.id);
+
+  if (created.locationId?.trim()) {
+    // Zite can't enforce unique IDs, so two saves can both pass the check above. The earliest one keeps the ID.
+    const [owner] = number ? await holdersOf(number) : [];
+    if (!owner || owner === created.id) return created;
+  }
+  const { rows } = await zite.sql({ query: `SELECT autonumber_id FROM "Locations" WHERE id = $1`, params: [created.id] });
+  const locationId = appLocationId(Number(rows[0]?.autonumber_id));
+  if (!rows[0]) throw new Error('Location not found when numbering it');
+  await zite.locations.update({ id: created.id, record: { locationId } });
+  return { ...created, locationId };
+}
+
+/** The inspection for pins sent together at one location on one day. Made once, then reused. */
+async function ensureInspection(input: { groupKey: string; location: LocationsRecordType; day: string; at: string; technicianId: string }) {
+  const submissionKey = inspectionKey(input.groupKey, input.location.id, input.day);
+  const found = await zite.inspections.findOne({ filters: { submissionKey } });
+  if (found) return found.id;
+  const { records } = await zite.inspections.bulkCreate({
+    records: [{
+      inspectionLabel: `${input.location.locationId ?? 'Location'} · ${input.day}`,
+      locationRecord: [input.location.id],
+      inspectedAt: input.at,
+      dateObserved: input.day,
+      technician: input.technicianId ? [input.technicianId] : null,
+      submissionKey,
+    }],
+    matchOn: ['submissionKey'],
+  });
+  if (!records[0]) throw new ZiteError('CONFLICT', 'The inspection could not be saved. Try again.');
+  return records[0].id;
+}
+
+/** Which location a new pin goes under, making it if the technician asked for a new one. Null means "decide later". */
+export async function locationForActivity(
+  input: { locationRecordId?: string; newLocation?: NewLocation; latitude?: number | null; longitude?: number | null },
+  complaint: ComplaintsRecordType | undefined,
+  user: User,
+): Promise<LocationsRecordType | null> {
+  const linkedId = firstId(complaint?.locationRecord);
+  let location: LocationsRecordType | null = null;
+  if (input.locationRecordId) location = await resolveLocation(input.locationRecordId);
+  else if (input.newLocation) {
+    const forComplaint = Boolean(complaint && !linkedId && input.newLocation.kind === 'Property' && sameAddress(input.newLocation.address, complaint.address ?? ''));
+    const draft = forComplaint ? { ...input.newLocation, blockLot: input.newLocation.blockLot || complaint?.blockLot || '' } : input.newLocation;
+    // A PDF ID someone else took must not strand the pin, so it falls back to a new number.
+    const pdfId = forComplaint ? complaint?.locationId ?? '' : '';
+    location = await createLocation(draft, user, pdfId && (await holdersOf(pdfId)).length ? '' : pdfId);
+  } else if (linkedId) {
+    // Nobody chose a location. Use the complaint's own, unless the pin is somewhere else.
+    const own = await resolveLocation(linkedId);
+    const feet = own && feetBetween({ latitude: input.latitude ?? null, longitude: input.longitude ?? null }, toLocationSummary(own));
+    return typeof feet === 'number' && feet > NEARBY_FEET ? null : own;
+  }
+
+  // Choosing the complaint's own address settles where the complaint belongs too.
+  if (location && complaint && !linkedId && location.kind === 'Property' && sameAddress(location.address ?? '', complaint.address ?? '')) {
+    await zite.complaints.update({ id: complaint.id, record: { locationRecord: [location.id] } });
+  }
+  return location;
+}
+
+export async function inspectionForActivity(location: LocationsRecordType, activity: { groupKey: string; day: string; at: string }, user: User) {
+  return ensureInspection({ groupKey: activity.groupKey, location, day: activity.day, at: activity.at, technicianId: user.id });
+}
+
+const activityDay = (area: ActivityAreasRecordType) => (area.dateObserved ? text(area.dateObserved).slice(0, 10) : area.createdAt ? sfDayOf(text(area.createdAt)) : sfToday());
+
+async function fileActivity(area: ActivityAreasRecordType, location: LocationsRecordType) {
+  const day = activityDay(area);
+  const inspection = await ensureInspection({
+    groupKey: area.groupKey?.trim() || area.id, location, day,
+    at: new Date(text(area.loggedAt) || text(area.createdAt) || `${day}T12:00:00-08:00`).toISOString(),
+    technicianId: firstId(area.addedBy),
+  });
+  await zite.activityAreas.update({ id: area.id, record: { inspection: [inspection] } });
+}
+
+/** Files activity under a location, or moves it there. Activity already on a request stays where it is. */
+export async function assignActivityToLocation(activityIds: readonly string[], target: { id?: string; create?: NewLocation }, user: User) {
+  const areas = await Promise.all([...new Set(activityIds)].map(id => zite.activityAreas.findOne({ id })));
+  const found = areas.filter((area): area is ActivityAreasRecordType => Boolean(area));
+  if (!found.length || found.length !== areas.length) throw new ZiteError('NOT_FOUND', 'Some of this activity no longer exists. Refresh the page and try again.');
+  const spots = await loadReviewSpots({ ids: found.map(area => area.id) });
+  if (spots.some(spot => spot.state !== 'unsent' && spot.locationRecordId)) throw new ZiteError('CONFLICT', 'This activity is already on a baiting request, so it can’t be moved.');
+  const location = target.id ? await requireLocation(target.id) : target.create ? await createLocation(target.create, user) : null;
+  if (!location) throw new ZiteError('BAD_REQUEST', 'Choose a location.');
+  const before = new Set(found.map(area => firstId(area.inspection)).filter(Boolean));
+  for (const area of found) await fileActivity(area, location);
+  // An inspection that lost all its activity was filed in the wrong place. Keep it only if staff gave it a number.
+  for (const id of before) {
+    const [inspection, left] = await Promise.all([zite.inspections.findOne({ id }), zite.activityAreas.findAll({ filters: { inspection: id }, limit: 1 })]);
+    if (inspection && !left.records.length && !inspection.externalInspectionNumber) await zite.inspections.delete({ id });
+  }
+  return toLocationSummary(location);
+}
+
+export async function linkComplaintToLocation(complaint: ComplaintsRecordType, location: LocationsRecordType) {
+  await zite.complaints.update({ id: complaint.id, record: { locationRecord: [location.id] } });
+  // Activity logged before the complaint had a location comes along, unless its pin is somewhere else.
+  const { records } = await zite.activityAreas.findAll({ filters: { complaint: complaint.id }, limit: 500 });
+  for (const area of records) {
+    if (firstId(area.inspection)) continue;
+    const feet = feetBetween({ latitude: area.latitude ?? null, longitude: area.longitude ?? null }, toLocationSummary(location));
+    if (feet === null ? area.noActivityObserved : feet <= NEARBY_FEET) await fileActivity(area, location);
+  }
+}
+
+/** Links a complaint by itself only when its Location ID and address both match. Never blocks saving the complaint. */
+export async function autoLinkComplaint(complaint: ComplaintsRecordType) {
+  if (firstId(complaint.locationRecord) || !cleanLocationId(complaint.locationId)) return false;
+  try {
+    const [holder] = await holdersOf(complaint.locationId ?? '');
+    const location = holder ? await resolveLocation(holder) : null;
+    if (!location || location.archived) return false;
+    // A merged location keeps its old number, so compare against the number the complaint carries.
+    const match = matchComplaint(
+      { locationId: complaint.locationId ?? '', address: complaint.address ?? '', blockLot: '' },
+      [{ ...toLocationSummary(location), locationId: cleanLocationId(complaint.locationId) }],
+    );
+    if (match.type !== 'link') return false;
+    await linkComplaintToLocation(complaint, location);
+    return true;
+  } catch (error) {
+    console.error(`Complaint ${complaint.id} was saved, but its location was not linked.`, error);
+    return false;
+  }
+}
+
+export type LocationSuggestion = LocationSummary & { reason: 'different_address' | 'block_lot' | 'address' | 'nearby'; feet: number | null };
+
+/** What a complaint could belong to, best match first. */
+export async function suggestForComplaint(complaint: ComplaintsRecordType): Promise<LocationSuggestion[]> {
+  const locations = await loadLocations();
+  const match = matchComplaint({ locationId: complaint.locationId ?? '', address: complaint.address ?? '', blockLot: complaint.blockLot ?? '' }, locations);
+  const point = { latitude: complaint.latitude ?? null, longitude: complaint.longitude ?? null };
+  const matched = match.type === 'none' ? [] : match.type === 'link' ? [match.id] : match.ids;
+  const reason = match.type === 'ask' ? match.reason : 'address';
+  const properties = locations.filter(location => location.kind === 'Property' && !matched.includes(location.id));
+  return [
+    ...locations.filter(location => matched.includes(location.id)).map(location => ({ ...location, reason, feet: feetBetween(point, location) })),
+    ...nearbyLocations(point, properties).slice(0, 5).map(location => ({ ...location, reason: 'nearby' as const })),
+  ];
+}
+
+export async function createLocationForComplaint(complaint: ComplaintsRecordType, user: User) {
+  const taken = complaint.locationId ? (await holdersOf(complaint.locationId)).length > 0 : false;
+  const location = await createLocation({
+    key: `complaint-location:${complaint.id}`,
+    kind: 'Property',
+    address: complaint.address ?? '',
+    crossStreet: complaint.crossStreet ?? '',
+    zipCode: complaint.zipCode ?? '',
+    blockLot: complaint.blockLot ?? '',
+    latitude: complaint.latitude ?? null,
+    longitude: complaint.longitude ?? null,
+  }, user, taken ? '' : complaint.locationId ?? '');
+  await linkComplaintToLocation(complaint, location);
+  return toLocationSummary(location);
+}
+
+/** Ids linked to a location in either direction. Only the street spot stores the link. */
+async function nearbyIds(id: string) {
+  const { rows } = await zite.sql({
+    query: `SELECT "targetLocationsId"::text AS id FROM "LocationsLocations" WHERE "sourceLocationsId"::text = $1
+      UNION SELECT "sourceLocationsId"::text AS id FROM "LocationsLocations" WHERE "targetLocationsId"::text = $1`,
+    params: [id],
+  });
+  return rows.map(row => text(row.id)).filter(other => other && other !== id);
+}
+
+/** Everything known about one location. */
+export async function loadLocationPage(id: string, supervisor: boolean) {
+  const record = await requireLocation(id);
+  const location = toLocationSummary(record);
+  const [locations, linkedIds, spots, requestRows, inspectionRows, users] = await Promise.all([
+    loadLocations(),
+    nearbyIds(record.id),
+    loadReviewSpots({ locationIds: [record.id], includeNone: true }),
+    zite.sewerBaitingRequests.findAll({ filters: { locationRecord: record.id }, limit: 200, sort: [{ field: 'createdAt', direction: 'desc' }] }),
+    zite.inspections.findAll({ filters: { locationRecord: record.id }, limit: 500, sort: [{ field: 'inspectedAt', direction: 'desc' }] }),
+    zite.auth.findAllUsers({ appIds: [APP_ID], limit: 200 }),
+  ]);
+  const names = new Map(users.records.map(user => [user.id, user.name?.trim() || user.email]));
+  const linked = locations.filter(item => linkedIds.includes(item.id));
+  // A street spot has no complaints of its own. The ones at its linked addresses are shown as related.
+  const relatedFrom = record.kind === 'Street spot' ? linked.filter(item => item.kind === 'Property').map(item => item.id) : [];
+  const complaintsAt = async (locationIds: string[]) => {
+    if (!locationIds.length) return [];
+    const { records } = await zite.complaints.findAll({
+      filters: { locationRecord: locationIds.length === 1 ? locationIds[0]! : { in: locationIds } },
+      fields: ['complaintId', 'status', 'dateReceived', 'unitNumber', 'complaintType', 'address', 'archived'],
+      limit: 200,
+      sort: [{ field: 'dateReceived', direction: 'desc' }],
+    });
+    return records.filter(item => supervisor || !item.archived).map(item => ({
+      id: item.id, complaintId: item.complaintId ?? '', status: item.status ?? 'Open', dateReceived: item.dateReceived ?? '',
+      unitNumber: item.unitNumber ?? '', complaintType: item.complaintType ?? '', address: item.address ?? '', archived: Boolean(item.archived),
+    }));
+  };
+  const [complaints, related, visits] = await Promise.all([
+    complaintsAt([record.id]), complaintsAt(relatedFrom), loadPestecResponses(requestRows.records.map(request => request.id)),
+  ]);
+  return {
+    location,
+    archived: Boolean(record.archived),
+    otherNearbyAddresses: record.otherNearbyAddresses ?? '',
+    linked,
+    suggested: nearbyLocations(location, locations.filter(item => item.id !== record.id && item.kind === 'Property' && !linkedIds.includes(item.id))).slice(0, 20),
+    /** Every other location close by, for merging duplicates. */
+    nearby: nearbyLocations(location, locations.filter(item => item.id !== record.id)).slice(0, 20),
+    complaints,
+    related,
+    inspections: inspectionRows.records.map(inspection => ({
+      id: inspection.id,
+      date: inspection.dateObserved ? text(inspection.dateObserved).slice(0, 10) : '',
+      at: inspection.inspectedAt ? new Date(inspection.inspectedAt).toISOString() : '',
+      technicianName: names.get(firstId(inspection.technician)) ?? 'Staff member',
+      externalNumber: inspection.externalInspectionNumber ?? '',
+      activity: spots.filter(spot => spot.inspectionId === inspection.id),
+    })),
+    requests: requestRows.records.map(request => ({
+      id: request.id, requestNumber: request.requestNumber ?? '', status: request.status ?? 'Not sent', pestecStatus: request.pestecStatus ?? '',
+      sentAt: request.sentToPestecAt ? text(request.sentToPestecAt) : '', visits: visits.filter(visit => visit.requestId === request.id),
+    })),
+  };
+}
+
+export type LocationEdit = {
+  id: string; kind: LocationKind; address: string; crossStreet?: string; zipCode?: string; blockLot?: string;
+  latitude: number | null; longitude: number | null; nearbyIds: string[]; otherNearbyAddresses?: string;
+};
+
+export async function updateLocationRecord(input: LocationEdit) {
+  const record = await requireLocation(input.id);
+  await zite.locations.update({
+    id: record.id,
+    record: {
+      kind: input.kind,
+      address: input.address.trim(),
+      crossStreet: input.crossStreet?.trim() || null,
+      zipCode: input.zipCode?.trim() || null,
+      blockLot: input.blockLot?.trim() || null,
+      latitude: input.latitude,
+      longitude: input.longitude,
+      nearbyLocations: input.kind === 'Street spot' ? input.nearbyIds.filter(id => id !== record.id) : [],
+      otherNearbyAddresses: input.kind === 'Street spot' ? input.otherNearbyAddresses?.trim() || null : null,
+    },
+  });
+}
+
+/** Moves everything from one location to another. The old ID keeps working and leads to the new location. */
+export async function mergeLocations(fromId: string, intoId: string) {
+  const [from, into] = await Promise.all([requireLocation(fromId), requireLocation(intoId)]);
+  if (from.id === into.id) throw new ZiteError('BAD_REQUEST', 'Choose a different location to merge into.');
+  if (into.archived) throw new ZiteError('BAD_REQUEST', 'Restore the other location before merging into it.');
+  const move = async (find: () => Promise<{ records: Array<{ id: string }> }>, update: (id: string) => Promise<unknown>) => {
+    // Moved records drop out of the search, so keep reading the first page until it is empty.
+    for (let round = 0; round < 100; round += 1) {
+      const { records } = await find();
+      if (!records.length) return;
+      for (const { id } of records) await update(id);
+    }
+    throw new ZiteError('CONFLICT', 'This location has too much history to move at once. Merge it again to finish.');
+  };
+  const at = { filters: { locationRecord: from.id }, limit: 100 };
+  const record = { locationRecord: [into.id] };
+  await move(() => zite.complaints.findAll({ ...at, fields: ['complaintId'] }), id => zite.complaints.update({ id, record }));
+  await move(() => zite.inspections.findAll(at), id => zite.inspections.update({ id, record }));
+  await move(() => zite.sewerBaitingRequests.findAll(at), id => zite.sewerBaitingRequests.update({ id, record }));
+  const { rows } = await zite.sql({ query: `SELECT "sourceLocationsId"::text AS id FROM "LocationsLocations" WHERE "targetLocationsId"::text = $1`, params: [from.id] });
+  for (const row of rows) {
+    const spot = await zite.locations.findOne({ id: text(row.id) });
+    if (!spot || spot.id === from.id) continue;
+    const next = [...new Set([spot.nearbyLocations ?? []].flat().map(id => (id === from.id ? into.id : id)))].filter(id => id !== spot.id);
+    await zite.locations.update({ id: spot.id, record: { nearbyLocations: next } });
+  }
+  // Last, so a merge that stops halfway can be run again.
+  await zite.locations.update({ id: from.id, record: { archived: true, mergedIntoId: into.id } });
+  return toLocationSummary(into);
+}
+
+export async function setLocationArchived(id: string, archived: boolean) {
+  const record = await requireLocation(id);
+  if (archived && (await loadReviewSpots({ locationIds: [record.id] })).some(spot => spot.state !== 'sent')) {
+    throw new ZiteError('CONFLICT', 'This location has activity that hasn’t been sent to Pestec. Send or move it first.');
+  }
+  await zite.locations.update({ id: record.id, record: { archived } });
+}
+

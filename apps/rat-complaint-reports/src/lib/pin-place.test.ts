@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { newPin, pinPayload, readActivityDraft, type DraftPin } from './activity-draft';
+import type { LocationSummary } from './locations';
+import { placePayload, placePins } from './pin-place';
+
+const pin = (id: string, over: Partial<DraftPin> = {}): DraftPin => ({ ...newPin(id, { latitude: 37.79, longitude: -122.39 }, new Date('2026-12-22T18:00:00Z')), location: '100 Main St', ...over });
+const known: LocationSummary = { id: 'loc1', locationId: '123951', kind: 'Property', address: '100 Main Street', crossStreet: '', zipCode: '', blockLot: '', latitude: 37.7901, longitude: -122.39 };
+const choices = (...args: Parameters<typeof placePins>) => [...placePins(...args).values()].map(place => place.choice);
+
+describe('placePins', () => {
+  it('uses the location that has the address', () => {
+    assert.deepEqual(choices([pin('pin-one-1')], [known]), ['id:loc1']);
+  });
+  it('makes one new location for pins at the same new address', () => {
+    assert.deepEqual(choices([pin('pin-one-1'), pin('pin-two-2')], []), ['new:pin-one-1', 'new:pin-one-1']);
+  });
+  it('asks when something is close by but nothing matches', () => {
+    assert.deepEqual(choices([pin('pin-one-1', { location: '5 Elm St' })], [known]), ['']);
+  });
+  it('asks about a catch basin even at a known address', () => {
+    assert.deepEqual(choices([pin('pin-one-1', { treatmentPoint: 'Catch basin' })], [known]), ['']);
+  });
+  it('leaves it for a supervisor when the list could not load', () => {
+    assert.deepEqual(choices([pin('pin-one-1')], undefined), ['later']);
+  });
+  it('keeps the technician’s choice until the pin moves away from it', () => {
+    const picked = pin('pin-one-1', { location: '5 Elm St', place: 'id:loc1' });
+    assert.deepEqual(choices([picked], [known]), ['id:loc1']);
+    assert.deepEqual(choices([{ ...picked, latitude: 37.75 }], [known]), ['new:pin-one-1']);
+  });
+  it('drops a shared new location when its first pin is removed', () => {
+    const second = pin('pin-two-2', { place: 'new:pin-one-1' });
+    assert.deepEqual(choices([pin('pin-one-1', { place: 'new:pin-one-1' }), second], []), ['new:pin-one-1', 'new:pin-one-1']);
+    assert.deepEqual(choices([second], []), ['new:pin-two-2']);
+  });
+  it('still knows the new location after its first pin was sent', () => {
+    const first = pin('pin-one-1');
+    const place = placePayload('new:pin-one-1', [first]).newLocation!;
+    const second = pin('pin-two-2', { place: 'new:pin-one-1' });
+    assert.deepEqual(choices([second], [], '', { 'pin-one-1': place }), ['new:pin-one-1']);
+    assert.equal(placePayload('new:pin-one-1', [second], { 'pin-one-1': place }).newLocation?.key, 'pin-one-1');
+  });
+});
+
+describe('saving the location with a pin', () => {
+  it('sends an existing location, a new one, or neither', () => {
+    const one = pin('pin-one-1', { treatmentPoint: 'Burrow' });
+    assert.equal(pinPayload(one, 'group-key', undefined, placePayload('id:loc1', [one])).locationRecordId, 'loc1');
+    const made = pinPayload(one, 'group-key', undefined, placePayload('new:pin-one-1', [one]));
+    assert.equal(made.newLocation?.address, '100 Main St');
+    assert.equal(made.newLocation?.kind, 'Property');
+    assert.equal(made.treatmentPoint, 'Burrow');
+    const later = pinPayload(one, 'group-key', undefined, placePayload('later', [one]));
+    assert.equal(later.locationRecordId ?? later.newLocation, undefined);
+  });
+  it('survives closing the tab', () => {
+    const one = pin('pin-one-1', { treatmentPoint: 'Catch basin', place: 'new:pin-one-1' });
+    const places = { 'pin-zero-0': { ...placePayload('new:pin-one-1', [one]).newLocation!, key: 'pin-zero-0' } };
+    const back = readActivityDraft(JSON.stringify({ groupKey: 'group-key', pins: [one], places }));
+    assert.equal(back?.pins[0]?.treatmentPoint, 'Catch basin');
+    assert.equal(back?.pins[0]?.place, 'new:pin-one-1');
+    assert.equal(back?.places?.['pin-zero-0']?.address, '100 Main St');
+    assert.equal(readActivityDraft(JSON.stringify({ groupKey: 'group-key', pins: [one], places: { bad: { address: 4 } } }))?.places, undefined);
+  });
+});

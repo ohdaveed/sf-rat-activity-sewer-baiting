@@ -21,6 +21,8 @@ import { Route as AppBaitingRequestsIdRouteImport } from './routes/_app/baiting-
 import { Route as AppBaitingRequestsNewRouteImport } from './routes/_app/baiting-requests/new'
 import { Route as AppComplaintsImportRouteImport } from './routes/_app/complaints/import'
 import { Route as AppComplaintsNewRouteImport } from './routes/_app/complaints/new'
+import { Route as AppLocationsIndexRouteImport } from './routes/_app/locations/index'
+import { Route as AppLocationsIdRouteImport } from './routes/_app/locations/$id'
 import { Route as AppMapHistoryRouteImport } from './routes/_app/map_.history'
 import { Route as AppComplaintsIdIndexRouteImport } from './routes/_app/complaints/$id/index'
 import { Route as AppComplaintsIdEditRouteImport } from './routes/_app/complaints/$id/edit'
@@ -85,6 +87,16 @@ const AppComplaintsNewRoute = AppComplaintsNewRouteImport.update({
   path: '/complaints/new',
   getParentRoute: () => AppRoute,
 } as any)
+const AppLocationsIndexRoute = AppLocationsIndexRouteImport.update({
+  id: '/locations/',
+  path: '/locations/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppLocationsIdRoute = AppLocationsIdRouteImport.update({
+  id: '/locations/$id',
+  path: '/locations/$id',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppMapHistoryRoute = AppMapHistoryRouteImport.update({
   id: '/map_/history',
   path: '/map/history',
@@ -117,8 +129,10 @@ export interface FileRoutesByFullPath {
   '/baiting-requests/new': typeof AppBaitingRequestsNewRoute
   '/complaints/import': typeof AppComplaintsImportRoute
   '/complaints/new': typeof AppComplaintsNewRoute
+  '/locations/$id': typeof AppLocationsIdRoute
   '/map/history': typeof AppMapHistoryRoute
   '/baiting-requests/': typeof AppBaitingRequestsIndexRoute
+  '/locations/': typeof AppLocationsIndexRoute
   '/complaints/$id/edit': typeof AppComplaintsIdEditRoute
   '/complaints/$id/inspect': typeof AppComplaintsIdInspectRoute
   '/complaints/$id/': typeof AppComplaintsIdIndexRoute
@@ -134,8 +148,10 @@ export interface FileRoutesByTo {
   '/baiting-requests/new': typeof AppBaitingRequestsNewRoute
   '/complaints/import': typeof AppComplaintsImportRoute
   '/complaints/new': typeof AppComplaintsNewRoute
+  '/locations/$id': typeof AppLocationsIdRoute
   '/map/history': typeof AppMapHistoryRoute
   '/baiting-requests': typeof AppBaitingRequestsIndexRoute
+  '/locations': typeof AppLocationsIndexRoute
   '/complaints/$id/edit': typeof AppComplaintsIdEditRoute
   '/complaints/$id/inspect': typeof AppComplaintsIdInspectRoute
   '/complaints/$id': typeof AppComplaintsIdIndexRoute
@@ -153,8 +169,10 @@ export interface FileRoutesById {
   '/_app/baiting-requests/new': typeof AppBaitingRequestsNewRoute
   '/_app/complaints/import': typeof AppComplaintsImportRoute
   '/_app/complaints/new': typeof AppComplaintsNewRoute
+  '/_app/locations/$id': typeof AppLocationsIdRoute
   '/_app/map_/history': typeof AppMapHistoryRoute
   '/_app/baiting-requests/': typeof AppBaitingRequestsIndexRoute
+  '/_app/locations/': typeof AppLocationsIndexRoute
   '/_app/complaints/$id/edit': typeof AppComplaintsIdEditRoute
   '/_app/complaints/$id/inspect': typeof AppComplaintsIdInspectRoute
   '/_app/complaints/$id/': typeof AppComplaintsIdIndexRoute
@@ -172,8 +190,10 @@ export interface FileRouteTypes {
     | '/baiting-requests/new'
     | '/complaints/import'
     | '/complaints/new'
+    | '/locations/$id'
     | '/map/history'
     | '/baiting-requests/'
+    | '/locations/'
     | '/complaints/$id/edit'
     | '/complaints/$id/inspect'
     | '/complaints/$id/'
@@ -189,8 +209,10 @@ export interface FileRouteTypes {
     | '/baiting-requests/new'
     | '/complaints/import'
     | '/complaints/new'
+    | '/locations/$id'
     | '/map/history'
     | '/baiting-requests'
+    | '/locations'
     | '/complaints/$id/edit'
     | '/complaints/$id/inspect'
     | '/complaints/$id'
@@ -207,8 +229,10 @@ export interface FileRouteTypes {
     | '/_app/baiting-requests/new'
     | '/_app/complaints/import'
     | '/_app/complaints/new'
+    | '/_app/locations/$id'
     | '/_app/map_/history'
     | '/_app/baiting-requests/'
+    | '/_app/locations/'
     | '/_app/complaints/$id/edit'
     | '/_app/complaints/$id/inspect'
     | '/_app/complaints/$id/'
@@ -304,6 +328,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppComplaintsNewRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/locations/': {
+      id: '/_app/locations/'
+      path: '/locations'
+      fullPath: '/locations/'
+      preLoaderRoute: typeof AppLocationsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/locations/$id': {
+      id: '/_app/locations/$id'
+      path: '/locations/$id'
+      fullPath: '/locations/$id'
+      preLoaderRoute: typeof AppLocationsIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/map_/history': {
       id: '/_app/map_/history'
       path: '/map/history'
@@ -346,8 +384,10 @@ interface AppRouteChildren {
   AppBaitingRequestsNewRoute: typeof AppBaitingRequestsNewRoute
   AppComplaintsImportRoute: typeof AppComplaintsImportRoute
   AppComplaintsNewRoute: typeof AppComplaintsNewRoute
+  AppLocationsIdRoute: typeof AppLocationsIdRoute
   AppMapHistoryRoute: typeof AppMapHistoryRoute
   AppBaitingRequestsIndexRoute: typeof AppBaitingRequestsIndexRoute
+  AppLocationsIndexRoute: typeof AppLocationsIndexRoute
   AppComplaintsIdEditRoute: typeof AppComplaintsIdEditRoute
   AppComplaintsIdInspectRoute: typeof AppComplaintsIdInspectRoute
   AppComplaintsIdIndexRoute: typeof AppComplaintsIdIndexRoute
@@ -364,8 +404,10 @@ const AppRouteChildren: AppRouteChildren = {
   AppBaitingRequestsNewRoute: AppBaitingRequestsNewRoute,
   AppComplaintsImportRoute: AppComplaintsImportRoute,
   AppComplaintsNewRoute: AppComplaintsNewRoute,
+  AppLocationsIdRoute: AppLocationsIdRoute,
   AppMapHistoryRoute: AppMapHistoryRoute,
   AppBaitingRequestsIndexRoute: AppBaitingRequestsIndexRoute,
+  AppLocationsIndexRoute: AppLocationsIndexRoute,
   AppComplaintsIdEditRoute: AppComplaintsIdEditRoute,
   AppComplaintsIdInspectRoute: AppComplaintsIdInspectRoute,
   AppComplaintsIdIndexRoute: AppComplaintsIdIndexRoute,

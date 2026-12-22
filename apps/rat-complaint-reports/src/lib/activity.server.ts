@@ -4,6 +4,7 @@ import { loadVisibleComplaint } from './access.server';
 import { encodeCatchBasinNotes } from './baiting-logic';
 import { sendTechnicianMosquitoAlert } from './baiting.server';
 import { sfToday, statusAfterInspection } from './complaint-status.server';
+import { inspectionForActivity, locationForActivity, type NewLocation } from './locations.server';
 import { findExistingRecordIdBySubmissionKey } from './offline-sync.server';
 import type { SignLevelMap, SignLevel } from './sign-levels';
 import { signLevelFields } from './sign-levels.server';
@@ -36,6 +37,10 @@ export type SaveActivityInput = {
   catchBasinsWithActivity?: number | null;
   details?: string;
   photos?: Array<{ url: string; filename: string }>;
+  treatmentPoint?: string;
+  /** An existing location, or a new one to make. Neither means a supervisor files it later. */
+  locationRecordId?: string;
+  newLocation?: NewLocation;
 };
 
 /** A phone's clock can be ahead; never store a time in the future. */
@@ -68,6 +73,11 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
     mosquitoLarvaeInCatchBasin: !noActivity && Boolean(input.mosquitoLarvaeInCatchBasin),
   };
   const photos = input.photos ?? [];
+  const groupKey = input.groupKey?.trim() || input.submissionKey;
+  const loggedAt = loggedTime(input.loggedAt);
+  const dateObserved = input.dateObserved ?? sfToday();
+  const location = await locationForActivity(input, complaint, user);
+  const inspection = location ? await inspectionForActivity(location, { groupKey, day: dateObserved, at: loggedAt }, user) : null;
   const { records } = await zite.activityAreas.bulkCreate({
     records: [{
       location: input.location.trim(),
@@ -77,7 +87,7 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
       latitude: input.latitude ?? null,
       longitude: input.longitude ?? null,
       zipCode: input.zipCode?.trim() || complaint?.zipCode || null,
-      dateObserved: input.dateObserved ?? sfToday(),
+      dateObserved,
       details: input.details?.trim() || null,
       signsObserved: noActivity ? [] : input.signsObserved,
       ...levels,
@@ -88,8 +98,10 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
       treeWellsWithActivity: input.treeWellsWithActivity ?? null,
       catchBasinsWithActivity: input.catchBasinsWithActivity ?? null,
       noActivityObserved: noActivity,
-      groupKey: input.groupKey?.trim() || input.submissionKey,
-      loggedAt: loggedTime(input.loggedAt),
+      groupKey,
+      loggedAt,
+      inspection: inspection ? [inspection] : null,
+      treatmentPoint: noActivity ? null : input.treatmentPoint || null,
       photos,
       addedBy: [user.id],
       submissionKey: input.submissionKey,
@@ -116,7 +128,7 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
       zipCode: input.zipCode?.trim() || '',
       latitude: input.latitude ?? null,
       longitude: input.longitude ?? null,
-      dateObserved: input.dateObserved ?? sfToday(),
+      dateObserved,
       requesterName: user.name?.trim() || '',
       requesterEmail: user.email,
       photos,

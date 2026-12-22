@@ -18,7 +18,6 @@ import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { formatDay } from '../lib/dates';
-import { SAME_LOCATION_METERS, withinSameLocation } from '../lib/activity-groups';
 import { getMyAccess } from '../lib/reports.functions';
 import { complaintStatusClass, complaintStatusLabel, requestStatusClass } from '../lib/status';
 import { DEFAULT_MAP_FILTERS, awaitsRequest, filterMapData, isDefaultMapFilters } from '../lib/map-filters';
@@ -204,26 +203,6 @@ export function ActivityMapView({
       mapRef.current = null;
     };
   }, [apiKey]);
-
-  // Circle the 500 ft around tapped activity that has no request yet: that is what one request would cover.
-  const circled = selected?.stack.items.find(item => item.kind === 'areas' && item.state === 'unsent' && !item.noActivityObserved
-    && (selected.focusedId === null || selected.focusedId === `areas:${item.id}`));
-  const circleLat = circled ? circled.latitude : null;
-  const circleLng = circled ? circled.longitude : null;
-  useEffect(() => {
-    if (!mapReady || !mapRef.current || circleLat === null || circleLng === null) return;
-    const circle = new google.maps.Circle({
-      map: mapRef.current,
-      center: { lat: circleLat, lng: circleLng },
-      radius: SAME_LOCATION_METERS,
-      clickable: false,
-      strokeColor: MAP_COLORS.selectedStroke,
-      strokeWeight: 2,
-      fillColor: MAP_COLORS.brand,
-      fillOpacity: 0.08,
-    });
-    return () => circle.setMap(null);
-  }, [mapReady, circleLat, circleLng]);
 
   // Render clustered markers whenever nodes or selection change.
   useEffect(() => {
@@ -852,8 +831,8 @@ function areaStateLabel(area: MapArea): string {
 function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: number; lng: number; areas: ActivityMapPayload['areas'] }) {
   const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
   const needsRequest = record.kind === 'areas' && record.state === 'unsent' && !record.noActivityObserved;
-  const nearby = needsRequest
-    ? areas.filter(area => area.id !== record.id && area.state === 'unsent' && !area.noActivityObserved && withinSameLocation(record, area)).length
+  const alsoHere = needsRequest
+    ? areas.filter(area => area.id !== record.id && area.state === 'unsent' && !area.noActivityObserved && record.locationRecordId !== '' && area.locationRecordId === record.locationRecordId).length
     : 0;
   const complaintLinkId = record.kind === 'complaints' ? record.id : record.complaintRecordId;
   const subLocation = [record.crossStreet ? `Cross: ${record.crossStreet}` : '', record.zipCode].filter(Boolean).join(' · ');
@@ -897,8 +876,12 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
           <Link to="/review" search={{ area: record.id }}>Add to queue<ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" /></Link>
         </Button>
       )}
-      {needsRequest && nearby > 0 && (
-        <p className="text-xs text-muted-foreground">{nearby} more {nearby === 1 ? 'pin' : 'pins'} without a request within 500 feet.</p>
+      {needsRequest && alsoHere > 0 && (
+        <p className="text-xs text-muted-foreground">{alsoHere} more {alsoHere === 1 ? 'pin' : 'pins'} without a request at this location.</p>
+      )}
+
+      {record.kind === 'areas' && record.locationRecordId && (
+        <Link to="/locations/$id" params={{ id: record.locationRecordId }} className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-2">Location {record.locationId}</Link>
       )}
 
       <dl className="grid grid-cols-2 gap-x-3 gap-y-2 rounded-md border bg-muted/35 p-3 text-xs">

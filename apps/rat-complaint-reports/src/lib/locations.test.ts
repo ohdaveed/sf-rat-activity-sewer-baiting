@@ -1,0 +1,102 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import {
+  addressKey, appLocationId, batchProblem, groupByDate, inspectionKey, isAppLocationId, isRequestOpen, kindForPin, likelyLocation,
+  matchComplaint, nearbyLocations, pointAfterSigns, sameAddress, type LocationSummary,
+} from './locations';
+
+const place = (id: string, over: Partial<LocationSummary> = {}): LocationSummary => ({
+  id, locationId: id.toUpperCase(), kind: 'Property', address: '100 Main St', crossStreet: '', zipCode: '94105', blockLot: '', latitude: 37.79, longitude: -122.39, ...over,
+});
+
+describe('location IDs', () => {
+  it('starts app IDs with a letter so they never match a PDF number', () => {
+    assert.equal(appLocationId(1), 'L-1001');
+    assert.equal(isAppLocationId(' l-1001 '), true);
+    assert.equal(isAppLocationId('123951'), false);
+  });
+});
+
+describe('addresses', () => {
+  it('ignores units, city, case and suffix spelling', () => {
+    assert.equal(addressKey('0100 Main Street, San Francisco, CA'), addressKey('100 MAIN ST'));
+    assert.equal(sameAddress('100 Main St Apt 4', '100 main street #7'), true);
+    assert.equal(sameAddress('100 Main St', '102 Main St'), false);
+    assert.equal(sameAddress('', ''), false);
+  });
+});
+
+describe('matchComplaint', () => {
+  const known = [place('a', { locationId: '123951', blockLot: '0123/045' }), place('b', { address: '200 Oak St', blockLot: '0200-010' })];
+  it('links the same ID at the same address', () => {
+    assert.deepEqual(matchComplaint({ locationId: '123951', address: '100 Main Street', blockLot: '' }, known), { type: 'link', id: 'a' });
+  });
+  it('asks when the same ID has a different address', () => {
+    assert.deepEqual(matchComplaint({ locationId: '123951', address: '9 Elm St', blockLot: '' }, known), { type: 'ask', reason: 'different_address', ids: ['a'] });
+  });
+  it('suggests by block and lot, then by address, and never links those by itself', () => {
+    assert.deepEqual(matchComplaint({ locationId: '', address: '9 Elm St', blockLot: '123045' }, known), { type: 'ask', reason: 'block_lot', ids: ['a'] });
+    assert.deepEqual(matchComplaint({ locationId: '777', address: '200 Oak Street', blockLot: '' }, known), { type: 'ask', reason: 'address', ids: ['b'] });
+  });
+  it('never suggests a street spot by address', () => {
+    assert.deepEqual(matchComplaint({ locationId: '', address: '100 Main St', blockLot: '' }, [place('s', { kind: 'Street spot' })]), { type: 'none' });
+  });
+});
+
+describe('choosing a location for a pin', () => {
+  it('offers locations within 500 feet, nearest first', () => {
+    const near = place('near', { latitude: 37.7902 });
+    const far = place('far', { latitude: 37.7912 });
+    const outside = place('outside', { latitude: 37.795 });
+    const found = nearbyLocations({ latitude: 37.79, longitude: -122.39 }, [outside, far, near, place('nopin', { latitude: null })]);
+    assert.deepEqual(found.map(item => item.id), ['near', 'far']);
+  });
+  it('prefers the complaint location, then a matching address, and otherwise leaves it to staff', () => {
+    const point = { latitude: 37.79, longitude: -122.39, location: '100 Main St' };
+    const found = nearbyLocations(point, [place('a', { address: '5 Other St' }), place('b', { latitude: 37.7903 })]);
+    assert.equal(likelyLocation(point, found), 'b');
+    assert.equal(likelyLocation(point, found, 'a'), 'a');
+    assert.equal(likelyLocation({ ...point, location: '1 Nowhere St' }, found), null);
+  });
+  it('makes drains, manholes and corners street spots', () => {
+    assert.equal(kindForPin({ location: '100 Main St', locationType: 'Residential', treatmentPoint: 'Burrow' }), 'Property');
+    assert.equal(kindForPin({ location: '100 Main St', locationType: 'Residential', treatmentPoint: 'Catch basin' }), 'Street spot');
+    assert.equal(kindForPin({ location: '24th St', locationType: 'Residential', treatmentPoint: '' }), 'Street spot');
+  });
+});
+
+describe('treatment points', () => {
+  it('fills in Burrow with the Burrows sign and keeps a choice the technician made', () => {
+    assert.equal(pointAfterSigns(['Burrows'], '', []), 'Burrow');
+    assert.equal(pointAfterSigns(['Burrows'], 'Catch basin', []), 'Catch basin');
+    assert.equal(pointAfterSigns([], 'Burrow', ['Burrows']), '');
+    assert.equal(pointAfterSigns(['Droppings'], 'Burrow', []), 'Burrow');
+  });
+});
+
+describe('inspections', () => {
+  it('splits one outing by location and by day', () => {
+    assert.notEqual(inspectionKey('g', 'a', '2026-12-01'), inspectionKey('g', 'b', '2026-12-01'));
+    assert.notEqual(inspectionKey('g', 'a', '2026-12-01'), inspectionKey('g', 'a', '2026-12-02'));
+  });
+  it('groups activity by date, newest first', () => {
+    const groups = groupByDate([{ date: '2026-12-01', id: 1 }, { date: '2026-12-03', id: 2 }, { date: '2026-12-01', id: 3 }]);
+    assert.deepEqual(groups.map(group => [group.date, group.rows.map(row => row.id)]), [['2026-12-03', [2]], ['2026-12-01', [1, 3]]]);
+  });
+});
+
+describe('batches', () => {
+  const at = { latitude: 37.79, longitude: -122.39, address: '100 Main St' };
+  it('needs new activity with something to treat, a pin and an address', () => {
+    assert.equal(batchProblem(at, [{ treatmentPoint: 'Burrow' }], false), '');
+    assert.match(batchProblem(at, [], false), /no new activity/);
+    assert.match(batchProblem(at, [{ treatmentPoint: 'None' }, { treatmentPoint: '' }], false), /at least one/);
+    assert.match(batchProblem({ ...at, latitude: null }, [{ treatmentPoint: 'Burrow' }], false), /no pin/);
+    assert.match(batchProblem(at, [{ treatmentPoint: 'Burrow' }], true), /not sent/);
+  });
+  it('treats a request as open until Pestec treats it or it is closed', () => {
+    assert.equal(isRequestOpen({ sentToPestecAt: '2026-12-01', pestecStatus: 'Awaiting Pestec' }), true);
+    assert.equal(isRequestOpen({ sentToPestecAt: '2026-12-01', pestecStatus: 'Treated' }), false);
+    assert.equal(isRequestOpen({ sentToPestecAt: '', pestecStatus: '' }), false);
+  });
+});

@@ -567,24 +567,6 @@
               "inverseFieldId": "fcxmun6hGxR"
             }
           }
-        },
-        {
-          "id": "fatisqAU3tp",
-          "sdkName": "signLevels",
-          "definition": {
-            "name": "Sign Levels",
-            "type": "long_text",
-            "template": {}
-          }
-        },
-        {
-          "id": "fhSahpjaNgt",
-          "sdkName": "signLevels",
-          "definition": {
-            "name": "Sign Levels",
-            "type": "long_text",
-            "template": {}
-          }
         }
       ]
     },
@@ -956,6 +938,15 @@
             "template": {
               "dateFormat": "us"
             }
+          }
+        },
+        {
+          "id": "fatisqAU3tp",
+          "sdkName": "signLevels",
+          "definition": {
+            "name": "Sign Levels",
+            "type": "long_text",
+            "template": {}
           }
         },
         {
@@ -1683,6 +1674,15 @@
               "timeFormat": "12h",
               "displayTimeZone": false
             }
+          }
+        },
+        {
+          "id": "fhSahpjaNgt",
+          "sdkName": "signLevels",
+          "definition": {
+            "name": "Sign Levels",
+            "type": "long_text",
+            "template": {}
           }
         },
         {

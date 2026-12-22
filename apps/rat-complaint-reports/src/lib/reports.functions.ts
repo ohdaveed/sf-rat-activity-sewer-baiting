@@ -28,9 +28,12 @@ import {
   type InspectionSubmissionOutcome,
 } from './offline-sync.server';
 import { linkOrphanedBaitingRequests } from './baiting.server';
+import { TREATMENT_POINTS } from './locations';
+import { newLocationSchema } from './locations.schema';
+import { autoLinkComplaint, resolveLocation, toLocationSummary } from './locations.server';
 import { resolveSfLocation } from './sf-location.server';
 
-const complaintFields = ['complaintId', '_311CaseNumber', 'locationId', 'dateReceived', 'locationType', 'address', 'crossStreet', 'unitNumber', 'blockLot', 'zipCode', 'latitude', 'longitude', 'complaintType', 'methodReceived', 'facilityName', 'facilityWebsite', 'facilityOwnership', 'facilityContactName', 'facilityContactPhone', 'facilityContactEmail', 'assignedProgram', 'assignedInspector', 'dateAssigned', 'complaintDetails', 'status', 'dateClosed', 'geocodeStatus', 'sourceDocuments', 'archived', 'createdAt', 'censusTract'] as const;
+const complaintFields = ['complaintId', '_311CaseNumber', 'locationId', 'dateReceived', 'locationType', 'address', 'crossStreet', 'unitNumber', 'blockLot', 'zipCode', 'latitude', 'longitude', 'complaintType', 'methodReceived', 'facilityName', 'facilityWebsite', 'facilityOwnership', 'facilityContactName', 'facilityContactPhone', 'facilityContactEmail', 'assignedProgram', 'assignedInspector', 'dateAssigned', 'complaintDetails', 'status', 'dateClosed', 'geocodeStatus', 'sourceDocuments', 'archived', 'createdAt', 'censusTract', 'locationRecord'] as const;
 const clientComplaint = (record: ComplaintsRecordType) => {
   const summary = toComplaintSummary(record);
   return { ...summary, sourceDocuments: (record.sourceDocuments ?? []).map(file => ({ url: file.url, filename: file.filename || file.originalName || 'attachment' })) };
@@ -89,13 +92,16 @@ export const getComplaintDetails = signedInFn({ method: 'GET', description: 'Loa
       zite.sewerBaitingRequests.findAll({ filters: { complaint: data.id }, limit: 100, sort: [{ field: 'createdAt', direction: 'desc' }] }),
     ]);
     const complaint = await loadVisibleComplaint(context.user, found);
-    const [pestecVisits, access] = await Promise.all([
+    const locationId = [complaint.locationRecord ?? []].flat()[0];
+    const [location, pestecVisits, access] = await Promise.all([
+      locationId ? resolveLocation(locationId) : null,
       loadPestecResponses(requests.records.map(request => request.id)),
       complaintAccess(context.user, complaint),
     ]);
     return {
       access,
       complaint: clientComplaint(complaint),
+      location: location ? toLocationSummary(location) : null,
       notes: notes.records.map(toNoteView),
       activityAreas: areas.records.map(area => ({ ...toActivityView(area), state: areaState(area, requests.records) })),
       requests: requests.records.map(request => ({
@@ -247,6 +253,7 @@ export const createComplaint = signedInFn({ method: 'POST', description: 'Create
     await linkOrphanedBaitingRequests(data.complaintId, created.id, created.status ?? 'Open').catch(err =>
       console.warn('Could not auto-link orphaned baiting requests.', err),
     );
+    await autoLinkComplaint(created);
     return clientComplaint(created);
   });
 
@@ -395,6 +402,9 @@ const activityAreaInput = z.object({
   catchBasinsWithActivity: z.number().int().min(0).max(999).nullable().optional(),
   details: z.string().trim().max(5000).optional(),
   photos: attachmentSchema,
+  treatmentPoint: z.enum(TREATMENT_POINTS).optional(),
+  locationRecordId: z.string().min(1).max(64).optional(),
+  newLocation: newLocationSchema.optional(),
 }).refine(
   // Items queued by the older version have no group and may have no pin.
   value => !value.groupKey || value.noActivityObserved || (value.latitude !== undefined && value.longitude !== undefined),

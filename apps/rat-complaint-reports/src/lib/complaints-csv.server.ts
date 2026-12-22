@@ -1,4 +1,5 @@
 import { zite } from 'zitejs/db';
+import { autoLinkComplaint } from './locations.server';
 import { ZiteError } from 'zitejs/start';
 import { complaintAccess, isSupervisor, requireSupervisor } from './access.server';
 import { findAllQueueIds, type QueueQuery } from './complaint-list.server';
@@ -243,6 +244,8 @@ export async function importComplaintsBatchServer(
 
       const linked = await linkOrphanedBaitingRequestsForImport(row.complaintId, created.id, row.status);
       result.linkedBaitingRequests += linked;
+
+      await autoLinkComplaint(created);
 
       result.created.push({
         id: created.id,

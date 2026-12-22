@@ -8,6 +8,8 @@ import { PESTEC_RESPONSE_TARGET_DAYS, sfDayOf } from './pestec-timing';
 import { isTestRecipient } from './pestec-recipients';
 import { statusAfterPestecSend, sfToday } from './complaint-status.server';
 import { parseCatchBasinNotes } from './baiting-logic';
+import { formatDay } from './dates';
+import { groupByDate } from './locations';
 
 export const cleanAttachments = (files: Array<{ url: string; filename: string; originalName: string; mimeType: string }> = []): AttachmentRef[] => files.map(file => ({ url: file.url, filename: file.filename || file.originalName || 'attachment', mimeType: file.mimeType }));
 
@@ -17,6 +19,7 @@ export function toComplaintSummary(record: ComplaintsRecordType): ComplaintSumma
     complaintId: record.complaintId ?? '',
     caseNumber: record._311CaseNumber ?? '',
     locationId: record.locationId ?? '',
+    locationRecordId: [record.locationRecord ?? []].flat()[0] ?? '',
     dateReceived: record.dateReceived ?? '',
     locationType: record.locationType ?? '',
     address: record.address ?? '',
@@ -201,26 +204,128 @@ async function findRequesterInfo(requestedBy: string | string[] | undefined) {
   }
 }
 
-export async function sendInspectionToPestecRecord(requestId: string) {
-  const request = await zite.sewerBaitingRequests.findOne({ id: requestId });
-  if (!request) return { sent: false, reason: 'missing_report' as const };
-  if (request.status === 'Sent to Pestec' && !request.needsResend) {
-    return { sent: false, reason: 'already_sent' as const };
-  }
+type RequestOutcome = { sent: boolean; reason: 'missing_report' | 'already_sent' | 'no_activity' | 'no_recipient' | 'send_failed' | 'test_inbox' | 'sent' };
+const nothingSent = (reason: Exclude<RequestOutcome['reason'], 'sent'>): RequestOutcome => ({ sent: false, reason });
+
+/** Pins that already went to Pestec on an earlier request. They are listed as history, not as new work. */
+async function earlierActivityIds(request: SewerBaitingRequestsRecordType, areas: ActivityAreasRecordType[]) {
+  const others = [...new Set(areas.flatMap(area => [area.sewerBaitingRequests ?? []].flat()))].filter(id => id !== request.id);
+  if (!others.length) return new Set<string>();
+  const { records } = await zite.sewerBaitingRequests.findAll({ filters: { id: { in: others } }, fields: ['sentToPestecAt'], limit: 500 });
+  const madeAt = Date.parse(String(request.createdAt ?? '')) || Date.now();
+  const earlier = new Set(records.filter(record => record.sentToPestecAt && Date.parse(String(record.sentToPestecAt)) < madeAt).map(record => record.id));
+  return new Set(areas.filter(area => [area.sewerBaitingRequests ?? []].flat().some(id => earlier.has(id))).map(area => area.id));
+}
+
+/** The location behind a request, with the addresses linked to a street spot. */
+export async function loadRequestLocation(request: Pick<SewerBaitingRequestsRecordType, 'locationRecord'>) {
+  const id = [request.locationRecord ?? []].flat()[0];
+  const location = id ? await zite.locations.findOne({ id }) : undefined;
+  if (!location) return null;
+  const linked = await Promise.all([location.nearbyLocations ?? []].flat().map(nearby => zite.locations.findOne({ id: nearby })));
+  const nearbyAddresses = [...linked.map(item => item?.address?.trim()), ...(location.otherNearbyAddresses ?? '').split('\n').map(line => line.trim())];
+  return { id: location.id, locationId: location.locationId ?? '', nearbyAddresses: [...new Set(nearbyAddresses.filter((value): value is string => Boolean(value)))] };
+}
+
+/** How many of each thing there is to treat, such as "1 burrow, 2 catch basins". */
+const treatmentSummary = (points: readonly string[]) => (['Burrow', 'Catch basin', 'Sewer manhole'] as const)
+  .flatMap(point => {
+    const count = points.filter(value => value === point).length;
+    return count ? [`${count} ${point.toLowerCase()}${count === 1 ? '' : 's'}`] : [];
+  })
+  .join(', ');
+
+/** Everything one request adds to the email. */
+async function prepareRequest(request: SewerBaitingRequestsRecordType) {
   // A pin logged without signs still counts as activity. Records without a group predate that rule.
   const activity = (await loadRequestAreas(request)).filter(area => !area.noActivityObserved);
-  if (!(request.pestsObserved?.length || request.observedRodentActivity?.length || activity.some(area => area.groupKey))) {
-    return { sent: false, reason: 'no_activity' as const };
-  }
-
-  const [complaintRecords, recipients, alwaysCopiedRes, requester, replyTo, requestNumber, link] = await Promise.all([
+  if (!(request.pestsObserved?.length || request.observedRodentActivity?.length || activity.some(area => area.groupKey))) return null;
+  const [complaintRecords, requestNumber, link, location, earlier] = await Promise.all([
     Promise.all([...new Set([request.complaint ?? []].flat())].map(id => zite.complaints.findOne({ id }))),
-    zite.emailRecipients.findAll({ filters: { recipientType: 'Pestec' }, limit: 100 }),
-    zite.emailRecipients.findAll({ filters: { recipientType: 'Always copied' }, limit: 100 }),
-    findRequesterInfo(request.requestedBy),
-    pestecReplyTo(),
     ensureRequestNumber(request),
     pestecLinkFor(request),
+    loadRequestLocation(request),
+    earlierActivityIds(request, activity),
+  ]);
+  const treat = treatmentSummary(activity.filter(area => !earlier.has(area.id)).map(area => area.treatmentPoint ?? ''));
+  const catchBasin = parseCatchBasinNotes(request.otherActivity);
+  const lat = request.latitude ?? null;
+  const lng = request.longitude ?? null;
+  const mapUrl = lat !== null && lng !== null ? `https://www.google.com/maps/search/?api=1&query=${lat},${lng}` : '';
+  // Pestec gets the location and its activity. Nothing about complaints belongs in here.
+  const allRows: Array<[string, string | number]> = [
+    ['Request number', requestNumber],
+    ['Location ID', location?.locationId ?? ''],
+    ['Location', [request.locationOfSewer, request.crossStreet ? `Cross street: ${request.crossStreet}` : '', request.zipCode].filter(Boolean).join(' · ')],
+    ['Nearby addresses', location?.nearbyAddresses.join('; ') ?? ''],
+    ['GPS', mapUrl ? `${lat}, ${lng}` : ''],
+    ['Apply pesticide at', treat],
+    ['Date observed', request.dateActivityObserved ?? ''],
+    ['Pests observed', (request.pestsObserved ?? []).join(', ') || 'Not specified'],
+    ['Signs observed', signLabels(request.observedRodentActivity ?? [], parseSignLevels(request.signLevels)).join(', ') || 'None recorded'],
+    ['Catch basin observations', [catchBasin.cockroachesInCatchBasin ? 'Cockroaches in catch basin' : '', catchBasin.mosquitoLarvaeInCatchBasin ? 'Mosquito larvae in catch basin' : ''].filter(Boolean).join(', ')],
+    ['Overall activity level', request.activityLevel ?? ''],
+    ['Tree wells with activity', request.treeWellsWithActivity ?? ''],
+    ['Catch basins with activity', request.catchBasinsWithActivity ?? ''],
+    ['Food or garbage sources', request.foodAndGarbageSources ?? ''],
+    ['Harborage sites', request.harborageSitesObserved ?? ''],
+    ['Other activity', catchBasin.otherActivityNote],
+    ['Additional information', request.additionalInformation ?? ''],
+  ];
+  const cell = (label: string, value: string | number) => (label === 'GPS'
+    ? `${escapeHtml(value)}<br><a href="${escapeHtml(mapUrl)}">Open in Google Maps</a>`
+    : escapeHtml(value));
+  return {
+    request,
+    requestNumber,
+    link,
+    treat,
+    complaints: complaintRecords.filter(complaint => complaint !== undefined),
+    isUpdate: Boolean(request.needsResend && request.sentToPestecAt),
+    details: detailTable(allRows.filter(([, value]) => String(value).trim().length > 0).map(([label, value]) => [label, cell(label, value)])),
+    activity: activityTables(activity.map(area => ({ ...toPestecSpot(area), treat: earlier.has(area.id) ? 'Sent before' : area.treatmentPoint ?? '' }))),
+    attachments: (request.photosOrMaps ?? []).map(file => ({ filename: file.filename || file.originalName || 'activity-photo', url: file.url, contentType: file.mimeType })),
+  };
+}
+type PreparedRequest = NonNullable<Awaited<ReturnType<typeof prepareRequest>>>;
+
+const detailTable = (rows: Array<[string, string]>) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows.map(([label, value]) => `<tr><td style="padding:9px 12px 9px 0;border-bottom:1px solid #e5e7eb;font-size:14px;vertical-align:top;">${escapeHtml(label)}</td><td style="padding:9px 0;border-bottom:1px solid #e5e7eb;font-size:14px;">${value}</td></tr>`).join('')}</table>`;
+
+/** All activity at the location, under the date it was inspected. */
+function activityTables(spots: Array<ReturnType<typeof toPestecSpot> & { treat: string }>) {
+  if (!spots.length) return '';
+  const cellStyle = 'padding:9px 12px 9px 0;border-bottom:1px solid #e5e7eb;font-size:13px;vertical-align:top;text-align:left;';
+  const row = (tag: 'th' | 'td', values: string[]) => `<tr>${values.map(value => `<${tag} style="${cellStyle}">${value}</${tag}>`).join('')}</tr>`;
+  const days = groupByDate(spots).map(({ date, rows }) => `<h4 style="margin:16px 0 4px;font-size:14px;">Inspected ${escapeHtml(formatDay(date) || 'on an unknown date')}</h4><table width="100%" cellpadding="0" cellspacing="0" border="0">${row('th', ['Time', 'Activity', 'Severity', 'Treat', 'GPS', 'Address'])}${rows.map(spot => {
+    const gps = gpsText(spot);
+    return row('td', [
+      ...[spot.time || '-', spot.activity, spot.severity || 'Not recorded', spot.treat === 'None' ? 'Nothing to treat' : spot.treat || '-'].map(escapeHtml),
+      gps ? `<a href="https://www.google.com/maps/search/?api=1&amp;query=${spot.latitude},${spot.longitude}">${gps}</a>` : '-',
+      escapeHtml(spot.address),
+    ]);
+  }).join('')}</table>`);
+  return `<h3 style="margin:24px 0 0;font-size:17px;">Activity at this location (${spots.length})</h3>${days.join('')}`;
+}
+
+/**
+ * Emails Pestec one message covering one or more saved requests. The requests in a batch go out together or not
+ * at all, and each keeps its own number and report link.
+ */
+export async function sendRequestsToPestec(requestIds: readonly string[], batch?: { id: string; number: string }): Promise<RequestOutcome> {
+  const found = await Promise.all(requestIds.map(id => zite.sewerBaitingRequests.findOne({ id })));
+  if (!found.length || found.some(request => !request)) return nothingSent('missing_report');
+  const unsent = found.filter((request): request is SewerBaitingRequestsRecordType => Boolean(request) && !(request!.status === 'Sent to Pestec' && !request!.needsResend));
+  if (!unsent.length) return nothingSent('already_sent');
+  const prepared = await Promise.all(unsent.map(prepareRequest));
+  if (prepared.some(item => !item)) return nothingSent('no_activity');
+  const items = prepared as PreparedRequest[];
+  const first = items[0]!;
+
+  const [recipients, alwaysCopiedRes, requester, replyTo] = await Promise.all([
+    zite.emailRecipients.findAll({ filters: { recipientType: 'Pestec' }, limit: 100 }),
+    zite.emailRecipients.findAll({ filters: { recipientType: 'Always copied' }, limit: 100 }),
+    findRequesterInfo(first.request.requestedBy),
+    pestecReplyTo(),
   ]);
   const saved = recipients.records.map(item => item.email?.trim()).filter((email): email is string => Boolean(email));
   // While a test address is saved, referrals go only there, so a test never reaches Pestec.
@@ -230,7 +335,7 @@ export async function sendInspectionToPestecRecord(requestId: string) {
   // "Not sent", no 14-day clock starts, and it can still be sent to Pestec for real later.
   const testMode = isEmailTestMode();
   const isTestSend = testMode || testRecipients.length > 0;
-  if (!emails.length) return { sent: false, reason: 'no_recipient' as const };
+  if (!emails.length) return nothingSent('no_recipient');
   const toLower = new Set(emails.map(email => email.toLowerCase()));
   const ccSet = new Map<string, string>();
   for (const row of alwaysCopiedRes.records) {
@@ -242,132 +347,86 @@ export async function sendInspectionToPestecRecord(requestId: string) {
   }
   const cc = ccSet.size ? [...ccSet.values()] : undefined;
 
-  const complaints = complaintRecords.filter(complaint => complaint !== undefined);
-  const pests = (request.pestsObserved ?? []).join(', ') || 'Not specified';
-  const signs = signLabels(request.observedRodentActivity ?? [], parseSignLevels(request.signLevels)).join(', ') || 'None recorded';
-  const catchBasin = parseCatchBasinNotes(request.otherActivity);
-  const catchBasinSummary = [
-    catchBasin.cockroachesInCatchBasin ? 'Cockroaches in catch basin' : '',
-    catchBasin.mosquitoLarvaeInCatchBasin ? 'Mosquito larvae in catch basin' : '',
-  ]
-    .filter(Boolean)
-    .join(', ');
-  const requesterLine = [requester.name, requester.email, requester.workPhone].filter(Boolean).join(' · ');
-  const lat = request.latitude ?? null;
-  const lng = request.longitude ?? null;
-  const hasPin = lat !== null && lng !== null;
-  const locationLine = [request.locationOfSewer, request.crossStreet ? `Cross street: ${request.crossStreet}` : '', request.zipCode]
-    .filter(Boolean)
-    .join(' · ');
-  const allRows: Array<[string, string | number]> = [
-    ['Request number', requestNumber],
-    ['Requested by', requesterLine],
-    ['Complaint ID', complaints.map(item => item.complaintId).filter(Boolean).join(', ') || (request.complaintIdEntered ?? '')],
-    ['311 Case #', complaints.map(item => item._311CaseNumber).filter(Boolean).join(', ')],
-    ['Location', locationLine || (request.locationOfSewer ?? '')],
-    ['GPS', hasPin ? `${lat}, ${lng}` : ''],
-    ['Date observed', request.dateActivityObserved ?? ''],
-    ['Pests observed', pests],
-    ['Signs observed', signs],
-    ['Catch basin observations', catchBasinSummary],
-    ['Overall activity level', request.activityLevel ?? ''],
-    ['Tree wells with activity', request.treeWellsWithActivity ?? ''],
-    ['Catch basins with activity', request.catchBasinsWithActivity ?? ''],
-    ['Food or garbage sources', request.foodAndGarbageSources ?? ''],
-    ['Harborage sites', request.harborageSitesObserved ?? ''],
-    ['Other activity', catchBasin.otherActivityNote],
-    ['Additional information', request.additionalInformation ?? ''],
-  ];
-  const rows = allRows.filter(([, value]) => String(value).trim().length > 0);
-  const mapUrl = hasPin ? `https://www.google.com/maps/search/?api=1&query=${lat},${lng}` : '';
-  const cell = (label: string, value: string | number) => label === 'GPS' && mapUrl
-    ? `${escapeHtml(value)}<br><a href="${escapeHtml(mapUrl)}">Open in Google Maps</a>`
-    : escapeHtml(value);
-  const tableRows = rows.map(([label, value]) => `<tr><td style="padding:9px 12px 9px 0;border-bottom:1px solid #e5e7eb;font-size:14px;vertical-align:top;">${escapeHtml(label)}</td><td style="padding:9px 0;border-bottom:1px solid #e5e7eb;font-size:14px;">${cell(label, value)}</td></tr>`).join('');
-  const spotCell = 'padding:9px 12px 9px 0;border-bottom:1px solid #e5e7eb;font-size:13px;vertical-align:top;text-align:left;';
-  const spotRow = (tag: 'th' | 'td', values: string[]) => `<tr>${values.map(value => `<${tag} style="${spotCell}">${value}</${tag}>`).join('')}</tr>`;
-  const spotRows = activity.map(toPestecSpot).map(spot => {
-    const gps = gpsText(spot);
-    return spotRow('td', [
-      ...[spot.date, spot.time || '-', spot.activity, spot.severity || 'Not recorded'].map(escapeHtml),
-      gps ? `<a href="https://www.google.com/maps/search/?api=1&amp;query=${spot.latitude},${spot.longitude}">${gps}</a>` : '-',
-      escapeHtml(spot.address),
-    ]);
-  });
-  const spotTable = activity.length
-    ? `<h2 style="margin:24px 0 6px;font-size:17px;">Activity at this location (${activity.length})</h2><table width="100%" cellpadding="0" cellspacing="0" border="0">${spotRow('th', ['Date', 'Time', 'Activity', 'Severity', 'GPS', 'Address'])}${spotRows.join('')}</table>`
-    : '';
-  const attachments = (request.photosOrMaps ?? []).map(file => ({ filename: file.filename || file.originalName || 'activity-photo', url: file.url, contentType: file.mimeType }));
-  const isUpdateResend = Boolean(request.needsResend && request.sentToPestecAt);
-  const subjectPrefix = `${testRecipients.length && !testMode ? '[Demo] ' : ''}${isUpdateResend ? '[UPDATED] ' : ''}`;
-  const subjectLocation = [request.locationOfSewer, request.zipCode].filter(Boolean).join(', ')
-    || complaints[0]?.complaintId
-    || request.complaintIdEntered?.trim()
-    || 'New report';
+  const requestedBy = escapeHtml([requester.name, requester.email, requester.workPhone].filter(Boolean).join(' · '));
+  const subjectPrefix = `${testRecipients.length && !testMode ? '[Demo] ' : ''}${!batch && first.isUpdate ? '[UPDATED] ' : ''}`;
+  const placeOf = ({ request }: PreparedRequest) => [request.locationOfSewer, request.zipCode].filter(Boolean).join(', ') || 'New report';
+  const subject = batch
+    ? `Sewer baiting request ${batch.number}: ${items.length} location${items.length === 1 ? '' : 's'}`
+    : `Sewer baiting request ${first.requestNumber}: ${placeOf(first)}`;
+  const askToTreat = items.some(item => item.treat)
+    ? 'Rodent activity was found at the places below. Please apply pesticide at each burrow, catch basin or manhole marked in the Treat column.'
+    : 'Rodent and pest activity observed during a field investigation.';
+  const heading = `<h1 style="margin:0 0 10px;font-size:22px;">${!batch && first.isUpdate ? 'Updated sewer baiting request' : 'Sewer baiting request'}</h1><p style="margin:0 0 12px;">${askToTreat}</p>`
+    + detailTable([...(batch ? [['Batch', escapeHtml(batch.number)], ['Locations', String(items.length)]] as Array<[string, string]> : []), ...(requestedBy ? [['Requested by', requestedBy]] as Array<[string, string]> : [])]);
+  const sections = items.map((item, index) => `${batch ? `<h2 style="margin:32px 0 10px;padding-top:16px;border-top:2px solid #1f5f4f;font-size:19px;">${index + 1}. ${escapeHtml(placeOf(item))}</h2>` : '<div style="height:20px;"></div>'}${item.link ? pestecActions(item.link.url, item.link.expiresAt) : ''}${item.details}${item.activity}`);
+  // A resend count in the key lets an updated request go out again while a repeated tap does not.
+  const resends = items.reduce((total, item) => total + (item.request.resendCount ?? 0), 0);
+  const sendKey = batch ? `batch-${batch.id}` : first.request.id;
 
   try {
     const result = await sendOutgoingEmail({
       to: emails,
       cc,
       replyTo,
-      subject: `${subjectPrefix}Sewer baiting request ${requestNumber}: ${subjectLocation}`,
-      html: `<h1 style="margin:0 0 10px;font-size:22px;">${isUpdateResend ? 'Updated sewer baiting request' : 'Sewer baiting request'}</h1><p style="margin:0 0 20px;">Rodent and pest activity observed during a field investigation.</p>${link ? pestecActions(link.url, link.expiresAt) : ''}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${tableRows}</table>${spotTable}<p style="margin:18px 0 0;font-size:13px;">This report contains field activity only. Complainant identity and contact details are not included.</p>`,
-      attachments,
+      subject: `${subjectPrefix}${subject}`,
+      html: `${heading}${sections.join('')}<p style="margin:18px 0 0;font-size:13px;">This report contains field activity only. Complaint details are not included.</p>`,
+      attachments: items.flatMap(item => item.attachments),
       // Test sends get their own key, so a later real send is never taken for a repeat of one.
-      idempotencyKey: isTestSend ? `pestec-test-${request.id}-${Date.now()}` : `pestec-${request.id}-${request.resendCount ?? 0}`,
+      idempotencyKey: isTestSend ? `pestec-test-${sendKey}-${Date.now()}` : `pestec-${sendKey}-${resends}`,
     });
     if (!result.success) {
       console.error('Pestec activity email was not accepted by the sender.', result.warnings ?? []);
-      return { sent: false, reason: 'send_failed' as const };
+      return nothingSent('send_failed');
     }
     if (result.warnings?.length) console.warn('Pestec email warnings:', result.warnings);
-    if (isTestSend) {
-      // A test send is not a Pestec referral: no Sent status, no 14-day clock, no complaint status change.
-      // Record when it went so staff can see it, and keep the link details so the test email's form link works.
-      await zite.sewerBaitingRequests.update({
-        id: request.id,
-        record: {
-          demoSentAt: new Date().toISOString(),
-          ...(link ? { pestecLinkVersion: link.version, pestecLinkExpiresAt: link.expiresAt } : {}),
-        },
-      });
-      return { sent: false, reason: 'test_inbox' as const };
-    }
-    await zite.sewerBaitingRequests.update({
-      id: request.id,
-      record: {
-        status: 'Sent to Pestec', sentToPestecAt: new Date().toISOString(), needsResend: false, resendCount: (request.resendCount ?? 0) + 1,
-        pestecStatus: request.pestecStatus || 'Awaiting Pestec',
-        ...(link ? { pestecLinkVersion: link.version, pestecLinkExpiresAt: link.expiresAt } : {}),
-      },
-    });
-    // Every linked complaint becomes Request Sent, unless it is already Closed (spec 4.5). The email has gone
-    // out by now, so a complaint that fails to update is logged instead of reported as a failed send.
-    const authorId = [request.requestedBy ?? []].flat()[0];
-    await Promise.all(complaints.map(async complaint => {
-      try {
-        const next = statusAfterPestecSend(complaint.status);
-        if (complaint.status !== next) await zite.complaints.update({ id: complaint.id, record: { status: next } });
-        await zite.complaintNotes.create({
-          record: {
-            noteDate: sfToday(),
-            note: isUpdateResend
-              ? `Updated sewer baiting request ${requestNumber} resent to Pestec (${request.locationOfSewer || 'location recorded'}).`
-              : `Sewer baiting request ${requestNumber} emailed to Pestec (${request.locationOfSewer || 'location recorded'}).`,
-            complaint: [complaint.id],
-            author: authorId ? [authorId] : null,
-            noteType: 'System',
-          },
-        });
-      } catch (error) {
-        console.error(`Request ${requestNumber} was sent, but complaint ${complaint.id} was not updated.`, error);
-      }
-    }));
-    return { sent: true, reason: 'sent' as const };
   } catch (error) {
     console.error('Failed to send a Pestec inspection email.', error);
-    return { sent: false, reason: 'send_failed' as const };
+    return nothingSent('send_failed');
   }
+  // The email is out by now, so a record that fails to update is logged, never reported as a failed send.
+  await Promise.all(items.map(item => recordSend(item, isTestSend).catch(error => console.error(`Request ${item.requestNumber} was emailed, but its status was not updated.`, error))));
+  return isTestSend ? nothingSent('test_inbox') : { sent: true, reason: 'sent' };
+}
+
+export const sendInspectionToPestecRecord = (requestId: string) => sendRequestsToPestec([requestId]);
+
+async function recordSend({ request, requestNumber, link, complaints, isUpdate }: PreparedRequest, isTestSend: boolean) {
+  const linkFields = link ? { pestecLinkVersion: link.version, pestecLinkExpiresAt: link.expiresAt } : {};
+  if (isTestSend) {
+    // A test send is not a Pestec referral: no Sent status, no 14-day clock, no complaint status change.
+    // Record when it went so staff can see it, and keep the link details so the test email's form link works.
+    await zite.sewerBaitingRequests.update({ id: request.id, record: { demoSentAt: new Date().toISOString(), ...linkFields } });
+    return;
+  }
+  await zite.sewerBaitingRequests.update({
+    id: request.id,
+    record: {
+      status: 'Sent to Pestec', sentToPestecAt: new Date().toISOString(), needsResend: false, resendCount: (request.resendCount ?? 0) + 1,
+      pestecStatus: request.pestecStatus || 'Awaiting Pestec',
+      ...linkFields,
+    },
+  });
+  // Every linked complaint becomes Request Sent, unless it is already Closed (spec 4.5).
+  const authorId = [request.requestedBy ?? []].flat()[0];
+  await Promise.all(complaints.map(async complaint => {
+    try {
+      const next = statusAfterPestecSend(complaint.status);
+      if (complaint.status !== next) await zite.complaints.update({ id: complaint.id, record: { status: next } });
+      await zite.complaintNotes.create({
+        record: {
+          noteDate: sfToday(),
+          note: isUpdate
+            ? `Updated sewer baiting request ${requestNumber} resent to Pestec (${request.locationOfSewer || 'location recorded'}).`
+            : `Sewer baiting request ${requestNumber} emailed to Pestec (${request.locationOfSewer || 'location recorded'}).`,
+          complaint: [complaint.id],
+          author: authorId ? [authorId] : null,
+          noteType: 'System',
+        },
+      });
+    } catch (error) {
+      console.error(`Request ${requestNumber} was sent, but complaint ${complaint.id} was not updated.`, error);
+    }
+  }));
 }
 
 const sfDay = (iso: string) => new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(iso));

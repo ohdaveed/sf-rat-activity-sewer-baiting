@@ -62,6 +62,8 @@ export type MapActivityAreaItem = {
   state: ActivityState;
   requestId: string;
   requestNumber: string;
+  locationRecordId: string;
+  locationId: string;
   noActivityObserved: boolean;
   dateDay: string;
 };

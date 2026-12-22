@@ -1,0 +1,293 @@
+import { useState } from 'react';
+import { Link } from '@tanstack/react-router';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Archive, ArchiveRestore, ArrowLeft, Pencil } from 'lucide-react';
+import { toast } from 'sonner';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@project/components/ui/alert-dialog';
+import { Badge } from '@project/components/ui/badge';
+import { Button } from '@project/components/ui/button';
+import { Checkbox } from '@project/components/ui/checkbox';
+import { Input } from '@project/components/ui/input';
+import { Textarea } from '@project/components/ui/textarea';
+import { highestLevel } from '../lib/activity-groups';
+import { activityRow, sfTime } from '../lib/activity-row';
+import { formatDay } from '../lib/dates';
+import { LOCATION_KINDS, type LocationSummary } from '../lib/locations';
+import { archiveLocation, getLocation, mergeLocation, setInspectionNumber, updateLocation } from '../lib/locations.functions';
+import { activityLevelBadgeClass, googleMapsUrl } from '../lib/map-pins';
+import { complaintStatusClass, complaintStatusLabel, requestStatusClass } from '../lib/status';
+import { ActivityTable } from './ActivityTable';
+import { AssignLocation, LocationRadios, nearbyOption } from './LocationChoice';
+import { LocationPicker } from './LocationPicker';
+import { ChoiceChips, Field, fieldInputClass, fieldTextareaClass } from './field-controls';
+
+type Details = Awaited<ReturnType<typeof getLocation>>;
+const message = (error: unknown, fallback: string) => (error instanceof Error ? error.message : fallback);
+
+/** Everything known about one property or street spot. */
+export function LocationDetail({ id }: { id: string }) {
+  const queryClient = useQueryClient();
+  const details = useQuery({ queryKey: ['locations', 'detail', id], queryFn: () => getLocation({ data: { id } }) });
+  const [editing, setEditing] = useState(false);
+  const refresh = () => Promise.all(['locations', 'review', 'complaints', 'activityMap'].map(name => queryClient.invalidateQueries({ queryKey: [name] })));
+
+  const back = <Button asChild variant="ghost" className="-ml-3 mb-2 h-11"><Link to="/locations"><ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />All locations</Link></Button>;
+  if (details.isPending) return <div className="mx-auto max-w-4xl">{back}<div className="h-64 animate-pulse rounded-lg bg-muted" aria-label="Loading location" /></div>;
+  if (details.isError) {
+    return (
+      <div className="mx-auto max-w-4xl">
+        {back}
+        <div className="rounded-lg border bg-card p-6 text-center">
+          <p className="font-semibold">Could not load this location.</p>
+          <p className="mt-1 text-sm text-muted-foreground">{message(details.error, '')}</p>
+          <Button variant="outline" className="mt-4 h-11" onClick={() => void details.refetch()}>Try again</Button>
+        </div>
+      </div>
+    );
+  }
+  const { data } = details;
+  const { location } = data;
+  const setArchived = async (archived: boolean) => {
+    try {
+      await archiveLocation({ data: { id: location.id, archived } });
+      await refresh();
+      toast.success(archived ? 'Location archived.' : 'Location restored.');
+    } catch (error) { toast.error(message(error, 'Could not save that change.')); }
+  };
+
+  return (
+    <div className="mx-auto w-full max-w-4xl space-y-6">
+      <div>
+        {back}
+        <header className="rounded-lg border bg-card p-4 sm:p-5">
+          <p className="font-mono text-sm font-semibold text-primary">{location.locationId}{data.archived ? ' · Archived' : ''}</p>
+          <h1 className="mt-1 break-words text-2xl font-semibold tracking-tight">{location.address || 'No address'}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{[location.kind, location.crossStreet ? `near ${location.crossStreet}` : '', location.zipCode, location.blockLot ? `block/lot ${location.blockLot}` : ''].filter(Boolean).join(' · ')}</p>
+          {location.latitude !== null && location.longitude !== null
+            ? <p className="mt-1 text-sm"><a className="text-link underline underline-offset-2" href={googleMapsUrl(location.latitude, location.longitude)} target="_blank" rel="noopener noreferrer">Open in Google Maps</a></p>
+            : <p className="mt-1 text-sm font-medium">No pin yet. Add one before sending a baiting request.</p>}
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button variant="outline" className="h-11" aria-expanded={editing} onClick={() => setEditing(!editing)}><Pencil className="mr-2 h-4 w-4" aria-hidden="true" />{editing ? 'Close editing' : 'Edit location'}</Button>
+            {data.isSupervisor && !data.archived && (
+              <AlertDialog>
+                <AlertDialogTrigger asChild><Button variant="ghost" className="h-11"><Archive className="mr-2 h-4 w-4" aria-hidden="true" />Archive</Button></AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader><AlertDialogTitle>Archive this location?</AlertDialogTitle><AlertDialogDescription>It leaves the Locations list and is no longer offered for new activity. Its history stays, and a supervisor can restore it from this page.</AlertDialogDescription></AlertDialogHeader>
+                  <AlertDialogFooter><AlertDialogCancel className="min-h-11">Keep active</AlertDialogCancel><AlertDialogAction className="min-h-11" onClick={() => void setArchived(true)}>Archive location</AlertDialogAction></AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            )}
+            {data.isSupervisor && data.archived && <Button variant="outline" className="h-11" onClick={() => void setArchived(false)}><ArchiveRestore className="mr-2 h-4 w-4" aria-hidden="true" />Restore</Button>}
+          </div>
+        </header>
+      </div>
+
+      {editing && <EditLocation data={data} onSaved={async () => { await refresh(); setEditing(false); }} />}
+
+      {location.kind === 'Street spot' && (
+        <Section title="Nearby addresses">
+          {data.linked.length || data.otherNearbyAddresses ? (
+            <ul className="divide-y rounded-lg border bg-card">
+              {data.linked.map(item => <li key={item.id}><LocationLink location={item} /></li>)}
+              {data.otherNearbyAddresses.split('\n').filter(line => line.trim()).map(line => <li key={line} className="px-4 py-3 text-sm">{line}</li>)}
+            </ul>
+          ) : <Empty>No addresses linked. Use Edit location to add them.</Empty>}
+        </Section>
+      )}
+      {location.kind === 'Property' && data.linked.length > 0 && (
+        <Section title="Street spots nearby">
+          <ul className="divide-y rounded-lg border bg-card">{data.linked.map(item => <li key={item.id}><LocationLink location={item} /></li>)}</ul>
+        </Section>
+      )}
+
+      {location.kind === 'Property'
+        ? <Section title={`Complaints (${data.complaints.length})`}><Complaints items={data.complaints} empty="No complaints at this location." /></Section>
+        : <Section title={`Related complaints (${data.related.length + data.complaints.length})`} hint="From the nearby addresses."><Complaints items={[...data.complaints, ...data.related]} empty="No complaints at the nearby addresses." /></Section>}
+
+      <Section title={`Inspections (${data.inspections.length})`}>
+        {data.inspections.length ? <ol className="space-y-3">{data.inspections.map(inspection => <li key={inspection.id}><Inspection inspection={inspection} /></li>)}</ol> : <Empty>No inspections yet. One is added when activity is logged here.</Empty>}
+      </Section>
+
+      <Section title={`Baiting requests (${data.requests.length})`}>
+        {data.requests.length ? (
+          <ul className="divide-y rounded-lg border bg-card">
+            {data.requests.map(request => (
+              <li key={request.id} className="px-4 py-3 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Link to="/baiting-requests/$id" params={{ id: request.id }} className="inline-flex min-h-11 items-center font-semibold text-link underline underline-offset-2">{request.requestNumber || 'Baiting request'}</Link>
+                  <Badge className={requestStatusClass(request.status, true)}>{request.status === 'Sent to Pestec' && request.pestecStatus ? request.pestecStatus : request.status}</Badge>
+                </div>
+                <p className="text-muted-foreground">{request.sentAt ? `Sent ${formatDay(request.sentAt.slice(0, 10))}` : 'Not sent'}</p>
+                {request.visits.map(visit => (
+                  <div key={visit.id} className="mt-2 rounded-md bg-muted/50 p-3">
+                    <p className="font-medium">Pestec visit {formatDay(visit.dateResponded)}</p>
+                    <ul className="mt-1 text-muted-foreground">
+                      {visit.locations.map(item => <li key={item.id}>{[[item.structureType, item.structureId].filter(Boolean).join(' '), item.treated, item.baitProduct].filter(Boolean).join(' · ')}</li>)}
+                    </ul>
+                  </div>
+                ))}
+              </li>
+            ))}
+          </ul>
+        ) : <Empty>No baiting requests for this location.</Empty>}
+      </Section>
+
+      {data.isSupervisor && !data.archived && <MergeLocation data={data} onMerged={refresh} />}
+    </div>
+  );
+}
+
+function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+  return <section><h2 className="mb-2 text-lg font-semibold">{title}{hint && <span className="ml-2 text-sm font-normal text-muted-foreground">{hint}</span>}</h2>{children}</section>;
+}
+const Empty = ({ children }: { children: React.ReactNode }) => <p className="rounded-lg border border-dashed bg-card p-4 text-sm text-muted-foreground">{children}</p>;
+
+function LocationLink({ location }: { location: LocationSummary }) {
+  return <Link to="/locations/$id" params={{ id: location.id }} className="flex min-h-12 flex-wrap items-center gap-x-2 px-4 py-2 text-sm hover:bg-muted/60"><span className="font-medium text-link underline underline-offset-2">{location.address || location.locationId}</span><span className="text-muted-foreground">{location.locationId}</span></Link>;
+}
+
+function Complaints({ items, empty }: { items: Details['complaints']; empty: string }) {
+  if (!items.length) return <Empty>{empty}</Empty>;
+  return (
+    <ul className="divide-y rounded-lg border bg-card">
+      {items.map(item => (
+        <li key={item.id}>
+          <Link to="/complaints/$id" params={{ id: item.id }} className="flex min-h-14 items-center justify-between gap-3 px-4 py-2 text-sm hover:bg-muted/60">
+            <span className="min-w-0"><span className="block font-medium text-link underline underline-offset-2">{item.complaintId}</span><span className="block break-words text-muted-foreground">{[item.address, item.unitNumber && `unit ${item.unitNumber}`, formatDay(item.dateReceived)].filter(Boolean).join(' · ')}</span></span>
+            <Badge className={complaintStatusClass(item.status, item.archived)}>{item.archived ? 'Archived' : complaintStatusLabel(item.status)}</Badge>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Inspection({ inspection }: { inspection: Details['inspections'][number] }) {
+  const queryClient = useQueryClient();
+  const [number, setNumber] = useState(inspection.externalNumber);
+  const found = inspection.activity.filter(spot => !spot.noActivity);
+  const level = highestLevel(found.map(spot => spot.activityLevel));
+  const movable = found.filter(spot => spot.state === 'unsent');
+  const saveNumber = async () => {
+    try {
+      await setInspectionNumber({ data: { inspectionId: inspection.id, externalNumber: number.trim() } });
+      await queryClient.invalidateQueries({ queryKey: ['locations', 'detail'] });
+      toast.success('Inspection number saved.');
+    } catch (error) { toast.error(message(error, 'Could not save the inspection number.')); }
+  };
+  const inputId = `inspection-${inspection.id}`;
+  return (
+    <article className="min-w-0 rounded-lg border bg-card p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h3 className="font-semibold">{[formatDay(inspection.date), sfTime(inspection.at)].filter(Boolean).join(', ')}</h3>
+          <p className="text-sm text-muted-foreground">{inspection.technicianName}{found.length ? '' : ' · No activity found'}</p>
+        </div>
+        {level && <Badge className={activityLevelBadgeClass(level)}>{level}</Badge>}
+      </div>
+      {found.length > 0 && (
+        <div className="mt-3">
+          <ActivityTable
+            label={`Activity on ${formatDay(inspection.date)}`}
+            rows={found.map(spot => ({ ...activityRow(spot), id: spot.id, technicianName: spot.technicianName, staffNote: spot.details, treat: spot.treatmentPoint, tag: spot.state === 'sent' ? 'Sent to Pestec' : spot.state === 'in_request' ? 'On a request' : undefined }))}
+          />
+        </div>
+      )}
+      <div className="mt-3 flex flex-wrap items-end gap-2">
+        <Field label="Inspection number (optional)" htmlFor={inputId} hint="From the inspections database."><Input id={inputId} className={fieldInputClass} maxLength={60} value={number} onChange={event => setNumber(event.target.value)} /></Field>
+        {number.trim() !== inspection.externalNumber && <Button className="h-11" onClick={() => void saveNumber()}>Save number</Button>}
+      </div>
+      {movable.length > 0 && (
+        <details className="mt-3 rounded-lg border">
+          <summary className="flex min-h-11 cursor-pointer items-center px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Move activity to another location</summary>
+          <div className="space-y-5 border-t p-3">
+            {movable.map(spot => <div key={spot.id}><p className="mb-2 text-sm text-muted-foreground">{[sfTime(spot.loggedAt), activityRow(spot).activity, spot.location].filter(Boolean).join(' · ')}</p><AssignLocation spot={spot} /></div>)}
+          </div>
+        </details>
+      )}
+    </article>
+  );
+}
+
+function EditLocation({ data, onSaved }: { data: Details; onSaved: () => Promise<void> }) {
+  const [form, setForm] = useState(() => ({
+    kind: data.location.kind, address: data.location.address, crossStreet: data.location.crossStreet, zipCode: data.location.zipCode, blockLot: data.location.blockLot,
+    latitude: data.location.latitude, longitude: data.location.longitude, nearbyIds: data.location.kind === 'Street spot' ? data.linked.map(item => item.id) : [], otherNearbyAddresses: data.otherNearbyAddresses,
+  }));
+  const [saving, setSaving] = useState(false);
+  const change = (next: Partial<typeof form>) => setForm(current => ({ ...current, ...next }));
+  const candidates = [...data.linked.filter(item => item.kind === 'Property'), ...data.suggested];
+  const save = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      await updateLocation({ data: { id: data.location.id, ...form } });
+      await onSaved();
+      toast.success('Location saved.');
+    } catch (error) { toast.error(message(error, 'Could not save this location.')); } finally { setSaving(false); }
+  };
+  return (
+    <form onSubmit={event => void save(event)} className="space-y-4 rounded-lg border bg-card p-4 sm:p-5" aria-label="Edit location">
+      <Field label="Type"><ChoiceChips name="Type" options={LOCATION_KINDS} value={form.kind} onChange={kind => change({ kind })} /></Field>
+      <LocationPicker value={form} hint="Tap the map or drag the pin to correct it." onChange={point => change({ latitude: point.latitude, longitude: point.longitude, address: point.address || form.address, crossStreet: point.crossStreet || form.crossStreet, zipCode: point.zipCode || form.zipCode })} />
+      <Field label="Address" htmlFor="edit-address"><Input id="edit-address" required className={fieldInputClass} maxLength={300} value={form.address} onChange={event => change({ address: event.target.value })} /></Field>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="Cross street" htmlFor="edit-cross"><Input id="edit-cross" className={fieldInputClass} maxLength={200} value={form.crossStreet} onChange={event => change({ crossStreet: event.target.value })} /></Field>
+        <Field label="ZIP code" htmlFor="edit-zip"><Input id="edit-zip" className={fieldInputClass} maxLength={20} value={form.zipCode} onChange={event => change({ zipCode: event.target.value })} /></Field>
+        <Field label="Block/lot" htmlFor="edit-lot"><Input id="edit-lot" className={fieldInputClass} maxLength={60} value={form.blockLot} onChange={event => change({ blockLot: event.target.value })} /></Field>
+      </div>
+      {form.kind === 'Street spot' && (
+        <>
+          <fieldset>
+            <legend className="mb-1.5 text-sm font-semibold">Nearby addresses</legend>
+            <p className="mb-1.5 text-xs text-muted-foreground">Pestec sees these addresses. Complaints there show on this page as related.</p>
+            {candidates.length ? (
+              <ul className="divide-y rounded-lg border">
+                {candidates.map(item => (
+                  <li key={item.id}>
+                    <label className="flex min-h-12 cursor-pointer items-center gap-3 px-3 py-2 text-sm">
+                      <Checkbox className="h-5 w-5" checked={form.nearbyIds.includes(item.id)} onCheckedChange={next => change({ nearbyIds: next === true ? [...form.nearbyIds, item.id] : form.nearbyIds.filter(other => other !== item.id) })} />
+                      <span className="min-w-0 break-words">{item.address} <span className="text-muted-foreground">{item.locationId}</span></span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="text-sm text-muted-foreground">No properties within 500 feet are in the app yet.</p>}
+          </fieldset>
+          <Field label="Other nearby addresses" htmlFor="edit-other" hint="One per line. Pestec sees these. Leave out names and contact details."><Textarea id="edit-other" rows={3} className={fieldTextareaClass} maxLength={2000} value={form.otherNearbyAddresses} onChange={event => change({ otherNearbyAddresses: event.target.value })} /></Field>
+        </>
+      )}
+      <Button type="submit" className="h-11" disabled={saving}>{saving ? 'Saving…' : 'Save location'}</Button>
+    </form>
+  );
+}
+
+/** For two locations that turned out to be the same place. */
+function MergeLocation({ data, onMerged }: { data: Details; onMerged: () => Promise<unknown> }) {
+  const [into, setInto] = useState('');
+  const options = data.nearby.map(nearbyOption);
+  const target = options.find(option => option.value === into);
+  const merge = async () => {
+    try {
+      const result = await mergeLocation({ data: { fromId: data.location.id, intoId: into.slice(3) } });
+      await onMerged();
+      toast.success(`Merged into ${result.locationId}.`);
+    } catch (error) { toast.error(message(error, 'Could not merge these locations.')); }
+  };
+  if (!options.length) return null;
+  return (
+    <details className="rounded-lg border bg-card">
+      <summary className="flex min-h-12 cursor-pointer items-center px-4 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Same place as another location? Merge them</summary>
+      <div className="space-y-3 border-t p-4">
+        <LocationRadios name="merge" legend="Move everything here to" options={options} value={into} onChange={setInto} />
+        <AlertDialog>
+          <AlertDialogTrigger asChild><Button variant="outline" className="h-11" disabled={!target}>Merge</Button></AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader><AlertDialogTitle>Merge into {target?.title}?</AlertDialogTitle><AlertDialogDescription>All complaints, inspections and requests at {data.location.address || data.location.locationId} move to that location. Links to {data.location.locationId} will open it. This can’t be undone.</AlertDialogDescription></AlertDialogHeader>
+            <AlertDialogFooter><AlertDialogCancel className="min-h-11">Cancel</AlertDialogCancel><AlertDialogAction className="min-h-11" onClick={() => void merge()}>Merge locations</AlertDialogAction></AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>
+    </details>
+  );
+}

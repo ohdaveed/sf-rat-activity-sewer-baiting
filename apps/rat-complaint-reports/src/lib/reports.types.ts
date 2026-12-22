@@ -1,3 +1,4 @@
+import type { LocationSummary } from './locations';
 import type { ActivityState } from './activity-groups';
 import type { SignLevelMap } from './sign-levels';
 
@@ -8,6 +9,8 @@ export type ComplaintSummary = {
   complaintId: string;
   caseNumber: string;
   locationId: string;
+  /** The linked location record, or ''. */
+  locationRecordId: string;
   dateReceived: string;
   locationType: string;
   address: string;
@@ -88,7 +91,7 @@ export type PestecVisitView = {
 export type DphContact = { id: string; email: string; name: string; type: string };
 export type BaitProduct = { id: string; label: string; active: boolean };
 export type ComplaintDetails = {
-  complaint: ComplaintSummary; notes: NoteView[]; activityAreas: ActivityView[]; requests: RequestView[];
+  complaint: ComplaintSummary; location: LocationSummary | null; notes: NoteView[]; activityAreas: ActivityView[]; requests: RequestView[];
 };
 export type TeamMember = { id: string; name: string; email: string };
 export type PestecRecipient = { id: string; email: string; name: string };

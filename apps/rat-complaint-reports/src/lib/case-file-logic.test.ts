@@ -14,6 +14,7 @@ const SAMPLE_COMPLAINT: ComplaintSummary = {
   complaintId: '9-200123',
   caseNumber: '101009998888',
   locationId: '51000',
+      locationRecordId: '',
   dateReceived: '2026-12-10',
   locationType: 'Residential',
   address: '525 Market St San Francisco CA 94105',

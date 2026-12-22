@@ -23,6 +23,7 @@ import { signLabels } from '../lib/sign-levels';
 import { complaintNeedsPin } from '../lib/case-file-logic';
 import { generateComplaintFormPdf } from '../lib/complaint-print-pdf';
 import { ComplaintMiniMap } from './ComplaintMiniMap';
+import { ComplaintLocationCard } from './ComplaintLocationCard';
 import { ActivityAreaDialog } from './ActivityAreaDialog';
 import type { ActivityView } from '../lib/reports.types';
 
@@ -199,7 +200,7 @@ export function ComplaintDetail({
   const inspector = (team.data ?? []).find((member: TeamMember) => member.id === complaint.assignedInspector[0]);
   const assignmentSummary = [complaintStatusLabel(complaint.status), complaint.assignedInspector[0] ? (inspector?.name || inspector?.email || 'Assigned') : 'Unassigned'].join(' · ');
   const recordSummary = [complaint.complaintType.split('/').at(-1)?.trim(), complaint.caseNumber && `311 #${complaint.caseNumber}`].filter(Boolean).join(' · ');
-  const { requests, notes, access, activityAreas } = details.data;
+  const { requests, notes, access, activityAreas, location } = details.data;
   const foundAreas = activityAreas.filter(area => !area.noActivityObserved);
   const archived = complaint.archived;
   const needsPin = complaintNeedsPin(complaint);
@@ -457,6 +458,7 @@ export function ComplaintDetail({
         </div>
 
         <aside className="min-w-0 space-y-4 sm:space-y-6">
+          <ComplaintLocationCard complaint={complaint} location={location} canEdit={access.canEdit && !archived} />
           <ComplaintMiniMap
             complaint={complaint}
             activityAreas={activityAreas}
