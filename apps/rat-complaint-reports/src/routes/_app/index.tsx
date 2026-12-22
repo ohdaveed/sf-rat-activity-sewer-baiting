@@ -485,6 +485,9 @@ function ReportsPage({
   onOpen: (id: string) => void;
   onNew: () => void;
 }) {
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  // Search stays in view, so the button counts only what it hides.
+  const foldedCount = [status !== 'Active', inspectorId, dateRange !== 'all', needsPinOnly].filter(Boolean).length;
   const hasFilters = hasActiveQueueFilters({ q: search, status, inspectorId, dateRange, needsPinOnly });
   const first = total ? page * pageSize + 1 : 0;
   const last = Math.min(total, page * pageSize + reports.length);
@@ -549,7 +552,7 @@ function ReportsPage({
 
       <section aria-label="Filter complaints" className="space-y-3 rounded-2xl border bg-card p-3 shadow-sm sm:p-5">
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          <label className="relative min-w-[220px] flex-1">
+          <label className="relative min-w-[160px] flex-1 sm:min-w-[220px]">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <Input
               className="h-11 pl-9 text-base sm:text-sm"
@@ -559,11 +562,15 @@ function ReportsPage({
               aria-label="Search complaints"
             />
           </label>
+          <Button type="button" variant="outline" aria-expanded={filtersOpen} aria-controls="queue-filters" onClick={() => setFiltersOpen(open => !open)} className="h-11 px-3 sm:hidden">
+            Filters{foldedCount > 0 && ` (${foldedCount})`}
+            <ChevronDown className={`ml-1.5 h-4 w-4 ${filtersOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+          </Button>
           <button
             type="button"
             aria-pressed={needsPinOnly}
             onClick={() => setNeedsPinOnly(!needsPinOnly)}
-            className={`inline-flex h-11 items-center gap-2 rounded-md border px-3.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+            className={`${filtersOpen ? 'inline-flex' : 'hidden sm:inline-flex'} h-11 items-center gap-2 rounded-md border px-3.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
               needsPinOnly
                 ? 'border-primary bg-secondary text-secondary-foreground'
                 : 'border-input bg-background text-foreground hover:bg-muted/60'
@@ -580,7 +587,7 @@ function ReportsPage({
           )}
         </div>
 
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4 sm:gap-3">
+        <div id="queue-filters" className={`${filtersOpen ? 'grid' : 'hidden sm:grid'} grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4 sm:gap-3`}>
           <label className="relative block">
             <span className="sr-only">Status</span>
             <select
@@ -792,7 +799,7 @@ function ReportsPage({
                       <td className="px-5 py-4">
                         <Link to="/complaints/$id" params={{ id: report.id }} className="block text-left" onClick={event => event.stopPropagation()}>
                           <span className="block font-mono text-xs font-semibold text-primary underline-offset-2 group-hover:underline">{report.complaintId}</span>
-                          <span className="mt-1 block text-xs text-muted-foreground">311 {report.caseNumber || '-'}</span>
+                          {report.caseNumber && <span className="mt-1 block text-xs text-muted-foreground">311 {report.caseNumber}</span>}
                         </Link>
                       </td>
                       <td className="px-5 py-4">
@@ -827,6 +834,7 @@ function ReportsPage({
                     {canBulkReassign && (
                       <label className="flex w-12 shrink-0 cursor-pointer items-center justify-center pl-2">
                         <Checkbox
+                          className="h-6 w-6"
                           checked={isSelected}
                           disabled={report.archived}
                           onCheckedChange={() => onToggleRow(report.id)}

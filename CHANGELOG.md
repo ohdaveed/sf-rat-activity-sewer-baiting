@@ -11,7 +11,7 @@
   - The Pestec form starts with one card for each burrow, catch basin or manhole to treat. Sewer questions are skipped for burrows.
 - Rat Complaint Reports
   - Sewer Baiting Queue: "Answered within 14 days" replaces the median and counts late requests with no answer. Lists come before the charts, every request number opens its request, wire or PVC that Pestec replaced no longer counts as a problem, and charts can be shown as tables.
-  - Phones: "New complaint" and, for supervisors, "Review" are on the Complaint queue.
+  - Phones: "New complaint" and, for supervisors, "Review" are on the Complaint queue. Filters fold behind one button, and checkboxes are larger.
   - "Log activity" replaces Record inspection, Add area and New baiting request. Drop a pin or use your location; everything else is optional. Pins from one session go to the supervisor together, and it works with no signal.
   - Only supervisors create and send baiting requests, from the new Review page, a map pin or a complaint ("Add to queue"). Activity within 500 feet goes on one request.
   - The map keeps activity that still needs a request, however old, and fades activity already sent. Tapping a pin shows the 500-foot circle.
