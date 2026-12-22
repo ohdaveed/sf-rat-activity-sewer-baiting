@@ -92,8 +92,7 @@ export const saveGeocodedBatch = signedInFn({
       latitude: z.number().finite(),
       longitude: z.number().finite(),
       zipCode: z.string().max(20).optional(),
-      crossStreet: z.string().max(200).optional(),
-    })).min(1).max(50),
+    })).min(1).max(25),
   }))
   .handler(async ({ data, context }) => saveGeocodedBatchServer(context.user, data.updates));
 

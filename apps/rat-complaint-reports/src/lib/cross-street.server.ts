@@ -11,13 +11,13 @@ const streetSuffixes: Record<string, string> = {
 const streetDirections: Record<string, string> = { NORTH: 'N', SOUTH: 'S', EAST: 'E', WEST: 'W' };
 const suffixValues = new Set([...Object.values(streetSuffixes), 'WAY', 'ROW', 'LOOP', 'WALK']);
 
-function streetKey(name: string) {
+export function streetKey(name: string) {
   return name.toUpperCase().replace(/[.,']/g, '').split(/\s+/).filter(Boolean)
     .map(token => streetSuffixes[token] ?? streetDirections[token] ?? token.replace(/^0+(?=\d)/, ''))
     .join(' ');
 }
 
-function streetBaseKey(key: string) {
+export function streetBaseKey(key: string) {
   const tokens = key.split(' ');
   return tokens.length > 1 && suffixValues.has(tokens[tokens.length - 1] ?? '') ? tokens.slice(0, -1).join(' ') : key;
 }
