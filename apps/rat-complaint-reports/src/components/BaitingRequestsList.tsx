@@ -156,11 +156,11 @@ export function BaitingRequestsListView({
         <div className="min-w-0">
           <p className="flex items-center gap-2 text-sm font-medium text-primary">
             <Send className="h-4 w-4" aria-hidden="true" />
-            Pestec referrals
+            Pestec
           </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Sewer baiting requests</h1>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Baiting requests</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Search, filter, export, and track sewer baiting requests sent to Pestec.
+            Search, filter, export, and track baiting requests sent to Pestec.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -207,7 +207,7 @@ export function BaitingRequestsListView({
               className="h-11 pl-9 text-base sm:h-10 sm:text-sm"
               value={searchInput}
               onChange={event => setSearchInput(event.target.value)}
-              placeholder="Search sewer location, ZIP, Complaint ID, or SBR #"
+              placeholder="Search location, ZIP, Complaint ID, or SBR #"
             />
           </label>
 
@@ -302,7 +302,7 @@ export function BaitingRequestsListView({
           <div className="p-10 text-center">
             <p className="text-sm font-medium text-foreground">No baiting requests match these filters.</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Adjust your search or file a new standalone sewer baiting request.
+              Try a different search or filter.
             </p>
           </div>
         ) : (
@@ -311,14 +311,14 @@ export function BaitingRequestsListView({
             <div
               tabIndex={0}
               role="region"
-              aria-label="Sewer baiting requests table"
+              aria-label="Baiting requests table"
               className="hidden overflow-x-auto lg:block"
             >
               <table className="w-full text-left text-sm">
-                <caption className="sr-only">Sewer baiting requests</caption>
+                <caption className="sr-only">Baiting requests</caption>
                 <thead className="border-b bg-muted/40 text-xs font-semibold text-muted-foreground">
                   <tr>
-                    <SortTh field="location" label="Sewer location" current={filters} onSort={toggleSort} />
+                    <SortTh field="location" label="Location" current={filters} onSort={toggleSort} />
                     <th scope="col" className="px-4 py-3">Complaint</th>
                     <th scope="col" className="px-4 py-3">Activity observed</th>
                     <SortTh field="activityLevel" label="Level" current={filters} onSort={toggleSort} />

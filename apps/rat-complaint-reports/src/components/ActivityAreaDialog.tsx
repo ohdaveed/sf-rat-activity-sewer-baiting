@@ -143,7 +143,7 @@ export function ActivityAreaDialog({
     const slots = Math.max(0, MAX_PHOTOS - photos.length);
     const chosen = Array.from(files).slice(0, slots);
     if (!chosen.length) {
-      toast.info(`Maximum ${MAX_PHOTOS} photos per activity area.`);
+      toast.info(`Maximum ${MAX_PHOTOS} photos for each activity.`);
       return;
     }
     try {
@@ -161,7 +161,7 @@ export function ActivityAreaDialog({
     setError('');
 
     if (!location.trim()) {
-      setError('Enter the location for this activity area.');
+      setError('Enter the location for this activity.');
       return;
     }
     if (latitude === undefined || longitude === undefined) {
@@ -199,7 +199,7 @@ export function ActivityAreaDialog({
       await onSaved();
       onOpenChange(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save activity area.');
+      setError(err instanceof Error ? err.message : 'Could not save this activity.');
     } finally {
       setSaving(false);
     }
@@ -211,7 +211,7 @@ export function ActivityAreaDialog({
         <DialogHeader>
           <DialogTitle>Edit activity</DialogTitle>
           <DialogDescription>
-            Record a rodent activity spot linked to complaint {complaint.complaintId}. Activity areas stay internal unless copied into a Pestec baiting request.
+            Record rodent activity linked to complaint {complaint.complaintId}. Activity stays internal unless copied into a Pestec baiting request.
           </DialogDescription>
         </DialogHeader>
 

@@ -169,9 +169,9 @@ export async function generateComplaintFormPdf(payload: PrintableComplaintPayloa
   drawParagraph(sections.details);
   y -= 6;
 
-  drawSectionHeading(`5. Activity Areas (${sections.areas.length})`);
+  drawSectionHeading(`5. Activity (${sections.areas.length})`);
   if (!sections.areas.length) {
-    drawParagraph('No activity areas recorded.');
+    drawParagraph('No activity recorded.');
   } else {
     for (const area of sections.areas) {
       ensureSpace(28);
@@ -190,9 +190,9 @@ export async function generateComplaintFormPdf(payload: PrintableComplaintPayloa
     }
   }
 
-  drawSectionHeading(`6. Linked Sewer Baiting Requests (${sections.requests.length})`);
+  drawSectionHeading(`6. Linked Baiting Requests (${sections.requests.length})`);
   if (!sections.requests.length) {
-    drawParagraph('No sewer baiting requests linked.');
+    drawParagraph('No baiting requests linked.');
   } else {
     for (const req of sections.requests) {
       ensureSpace(26);

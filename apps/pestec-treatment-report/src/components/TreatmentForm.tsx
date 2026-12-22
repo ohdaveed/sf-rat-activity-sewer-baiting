@@ -6,6 +6,7 @@ import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
 import { emptyLocation, MAX_LOCATIONS, MAX_PHOTOS_PER_VISIT, RESPONSE_TARGET_DAYS, VISIT_TYPES, sfToday, structureKey, structureLabel, structuresAddedSince, structuresToTreat, submissionSchema, type LinkParams, type StructureToTreat } from '../lib/pestec-form';
+import { formatDay } from '../lib/dates';
 import { errorMap, newFormLocation, newKey, toSubmission, type FormLocation, type FormState } from '../lib/form-state';
 import { submitPestecVisit } from '../lib/pestec.functions';
 import { ChoiceChips, Field } from './controls';
@@ -116,7 +117,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits }
     const map = checked.success ? {} : errorMap(checked.error.issues);
     if (!state.visit.visitType) map['visit.visitType'] = 'Pick the visit type.';
     if (state.visit.dateResponded > sfToday()) map['visit.dateResponded'] = 'This date is in the future.';
-    if (request.sentOn && state.visit.dateResponded < request.sentOn) map['visit.dateResponded'] = `DPH sent this request on ${request.sentOn}.`;
+    if (request.sentOn && state.visit.dateResponded < request.sentOn) map['visit.dateResponded'] = `DPH sent this request on ${formatDay(request.sentOn)}.`;
     setErrors(map);
     if (Object.keys(map).length) {
       toast.error('Some answers need a fix. They are marked in red.');
@@ -207,7 +208,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits }
             {repeatInitial && <p className="flex items-start gap-1.5 text-xs text-accent-foreground"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />An initial baiting visit is already on file for this request. Pick Pulse baiting if this is a follow-up.</p>}
           </Field>
           <Field label="Date baited" htmlFor="dateResponded" hint="The day you were there. If you didn't bait, the day you checked it." error={errors['visit.dateResponded']}>
-            <Input id="dateResponded" type="date" className="h-11 text-base sm:max-w-xs sm:text-sm" value={state.visit.dateResponded} min={request.sentOn || undefined} max={sfToday()} onChange={event => setVisit({ dateResponded: event.target.value })} />
+            <Input id="dateResponded" type="date" className="h-11 text-base sm:max-w-xs sm:text-sm" value={state.visit.dateResponded} min={formatDay(request.sentOn) || undefined} max={sfToday()} onChange={event => setVisit({ dateResponded: event.target.value })} />
           </Field>
           <Field label="Your name" htmlFor="pestecTechnician" error={errors['visit.pestecTechnician']}>
             <Input id="pestecTechnician" autoComplete="name" className="h-11 text-base sm:text-sm" value={state.visit.pestecTechnician} maxLength={120} onChange={event => setVisit({ pestecTechnician: event.target.value })} />
@@ -266,37 +267,35 @@ function RequestHeader({ request, visits, allVisits, onEditVisit }: { request: P
   return (
     <section className="rounded-2xl border bg-card p-4 shadow-sm sm:p-6">
       <p className="font-mono text-xs font-semibold tracking-wide text-primary">{request.requestNumber}{request.locationId ? ` · Location ${request.locationId}` : ''}</p>
-      <h1 className="mt-1 break-words text-xl font-bold tracking-tight">{request.location || 'Sewer baiting request'}</h1>
+      <h1 className="mt-1 break-words text-xl font-bold tracking-tight">{request.location || 'Baiting request'}</h1>
       <p className="mt-1 text-sm text-muted-foreground">{[request.crossStreet, request.zipCode].filter(Boolean).join(' · ')}</p>
       {request.nearbyAddresses.length > 0 && <p className="mt-1 text-sm"><span className="text-muted-foreground">Nearby addresses: </span>{request.nearbyAddresses.join('; ')}</p>}
       <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
         <div><dt className="text-xs text-muted-foreground">Activity observed</dt><dd className="mt-0.5 font-medium">{request.activityObserved.join(', ') || '—'}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Overall level</dt><dd className="mt-0.5 font-medium">{request.activityLevel || '—'}</dd></div>
-        <div><dt className="flex items-center gap-1 text-xs text-muted-foreground"><CalendarDays className="h-3.5 w-3.5" />Observed</dt><dd className="mt-0.5 font-medium">{request.dateObserved || '—'}</dd></div>
-        <div><dt className="text-xs text-muted-foreground">Sent to Pestec</dt><dd className="mt-0.5 font-medium">{request.sentOn || '—'}</dd></div>
+        <div><dt className="flex items-center gap-1 text-xs text-muted-foreground"><CalendarDays className="h-3.5 w-3.5" />Observed</dt><dd className="mt-0.5 font-medium">{formatDay(request.dateObserved) || '—'}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Sent to Pestec</dt><dd className="mt-0.5 font-medium">{formatDay(request.sentOn) || '—'}</dd></div>
       </dl>
       {request.spots.length > 0 && (
         <div className="mt-4 text-sm">
           <h2 className="text-xs text-muted-foreground">Activity at this location ({request.spots.length})</h2>
           <div className="mt-1 overflow-x-auto rounded-lg border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" role="region" aria-label="Activity at this location" tabIndex={0}>
-            <table className="block w-full text-left md:table md:min-w-[640px]">
+            <table className="block w-full text-left md:table">
               <thead className="hidden border-b bg-muted text-xs text-muted-foreground md:table-header-group">
-                <tr>{['Time', 'Activity', 'Severity', 'Treat', 'GPS', 'Address'].map(heading => <th key={heading} scope="col" className="px-3 py-2 font-medium">{heading}</th>)}</tr>
+                <tr>{['Time', 'Activity', 'Severity', 'Treat', 'Address'].map(heading => <th key={heading} scope="col" className="px-3 py-2 font-medium">{heading}</th>)}</tr>
               </thead>
               {byDate(request.spots).map(([date, spots]) => <tbody key={date} className="block divide-y border-b last:border-b-0 md:table-row-group">
-                <tr className="block md:table-row"><th scope="rowgroup" colSpan={6} className="block bg-muted/50 md:table-cell px-3 py-2 text-xs font-semibold">Inspected {date || 'on an unknown date'}</th></tr>
+                <tr className="block md:table-row"><th scope="rowgroup" colSpan={5} className="block bg-muted/50 md:table-cell px-3 py-2 text-xs font-semibold">Visited {formatDay(date) || 'on an unknown date'}</th></tr>
                 {spots.map((spot, index) => (
                   <tr key={index} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 p-3 md:table-row md:align-top">
                     <td className="whitespace-nowrap font-medium md:font-normal md:table-cell md:px-3 md:py-2">{spot.time || '—'}</td>
                     <td className="order-1 basis-full md:table-cell md:px-3 md:py-2">{spot.activity}</td>
                     <td className="ml-auto md:table-cell md:px-3 md:py-2"><span className="text-xs text-muted-foreground md:hidden">Severity </span>{spot.severity || 'Not recorded'}</td>
-                    <td className="order-1 basis-full font-medium md:whitespace-nowrap md:font-normal md:table-cell md:px-3 md:py-2"><span className="text-xs font-normal text-muted-foreground md:hidden">Treat </span>{spot.sentBefore ? 'Sent before' : spot.treat === 'None' ? 'Nothing to treat' : structureLabel(spot.treat) || '—'}</td>
-                    <td className="order-3 whitespace-nowrap md:table-cell md:px-3 md:py-2">
-                      {spot.latitude !== null && spot.longitude !== null
-                        ? <a href={`https://www.google.com/maps/search/?api=1&query=${spot.latitude},${spot.longitude}`} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-4">{spot.latitude.toFixed(5)}, {spot.longitude.toFixed(5)}</a>
-                        : '—'}
+                    <td className="order-1 basis-full font-medium md:font-normal md:table-cell md:px-3 md:py-2"><span className="text-xs font-normal text-muted-foreground md:hidden">Treat </span>{spot.sentBefore ? 'Sent before' : spot.treat === 'None' ? 'Nothing to treat' : structureLabel(spot.treat) || '—'}</td>
+                    <td className="order-2 basis-full md:table-cell md:px-3 md:py-2">
+                      {spot.address}
+                      {spot.latitude !== null && spot.longitude !== null && <a href={`https://www.google.com/maps/search/?api=1&query=${spot.latitude},${spot.longitude}`} target="_blank" rel="noreferrer" className="flex min-h-11 w-fit items-center whitespace-nowrap text-primary underline underline-offset-4 md:mt-1 md:min-h-0">{spot.latitude.toFixed(5)}, {spot.longitude.toFixed(5)}</a>}
                     </td>
-                    <td className="order-2 basis-full md:table-cell md:px-3 md:py-2">{spot.address}</td>
                   </tr>
                 ))}
               </tbody>)}
@@ -305,7 +304,7 @@ function RequestHeader({ request, visits, allVisits, onEditVisit }: { request: P
         </div>
       )}
       {request.dueBy && visits.length === 0 && (
-        <p className="mt-4 flex items-start gap-2 rounded-lg bg-muted/60 px-3 py-2.5 text-sm"><CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span>DPH asks for treatment within {RESPONSE_TARGET_DAYS} days: <strong className="font-semibold">by {request.dueBy}</strong>.</span></p>
+        <p className="mt-4 flex items-start gap-2 rounded-lg bg-muted/60 px-3 py-2.5 text-sm"><CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span>DPH asks for treatment within {RESPONSE_TARGET_DAYS} days: <strong className="font-semibold">by {formatDay(request.dueBy)}</strong>.</span></p>
       )}
       {mapUrl && <a href={mapUrl} target="_blank" rel="noreferrer" className="mt-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary underline-offset-4 hover:underline"><MapPin className="h-4 w-4" />Open DPH's pin in Google Maps</a>}
       {allVisits && allVisits.length > 0 && (
@@ -315,7 +314,7 @@ function RequestHeader({ request, visits, allVisits, onEditVisit }: { request: P
             {allVisits.map((visit) => (
               <li key={visit.id} className="flex items-center justify-between gap-2 rounded-lg border bg-muted/30 px-3 py-2">
                 <div>
-                  <div className="font-medium">{visit.dateResponded} · {visit.visitType}</div>
+                  <div className="font-medium">{formatDay(visit.dateResponded)} · {visit.visitType}</div>
                   <div className="text-xs text-muted-foreground">{visit.locations.length} location{visit.locations.length === 1 ? '' : 's'}</div>
                 </div>
                 {onEditVisit && (

@@ -74,7 +74,7 @@ export const setTreatmentPoint = signedInFn({ method: 'POST', description: 'Corr
 export const setInspectionNumber = signedInFn({ method: 'POST', description: 'Saves the number an inspection has in the separate inspections database' })
   .validator(z.object({ inspectionId: id, externalNumber: z.string().trim().max(60) }))
   .handler(async ({ data }) => {
-    if (!(await zite.inspections.findOne({ id: data.inspectionId }))) throw new ZiteError('NOT_FOUND', 'That inspection no longer exists.');
+    if (!(await zite.inspections.findOne({ id: data.inspectionId }))) throw new ZiteError('NOT_FOUND', 'That visit no longer exists.');
     await zite.inspections.update({ id: data.inspectionId, record: { externalInspectionNumber: data.externalNumber || null } });
   });
 

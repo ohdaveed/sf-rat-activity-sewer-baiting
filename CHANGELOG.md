@@ -19,6 +19,11 @@
   - Phones: activity tables show each pin as a block, so what to treat is no longer off screen.
   - The Pestec form no longer starts each point as "Baited". Pestec has to answer.
   - Supervisors can close a request Pestec hasn't finished with **Close request**. A reason is required and shows on the request.
+- Wording and layout (both apps)
+  - Screens and emails say activity, visit and baiting request. "Inspection" now means only the record in the separate inspections database. Stored values and CSV column names are unchanged.
+  - The request page says "Request details", "Location" and "Map pin" instead of "Survey answers", "Location of Sewer" and "Sewer pin".
+  - Activity tables fit computer screens without sideways scrolling: time sits under the date, GPS under the address.
+  - The Pestec form shows dates like "Dec 25". Settings buttons and fields are larger on phones.
 - Rat Complaint Reports
   - Sewer Baiting Queue: "Answered within 14 days" replaces the median and counts late requests with no answer. Lists come before the charts, every request number opens its request, wire or PVC that Pestec replaced no longer counts as a problem, and charts can be shown as tables.
   - Phones: "New complaint" and, for supervisors, "Review" are on the Complaint queue. Filters fold behind one button, and checkboxes are larger.

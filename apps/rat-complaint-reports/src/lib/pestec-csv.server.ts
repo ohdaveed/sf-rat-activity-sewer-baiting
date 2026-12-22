@@ -114,7 +114,7 @@ export async function importPestecVisitsBatchServer(
         failed.push({
           requestNumber: visit.requestNumber,
           dateResponded: visit.dateResponded,
-          error: `No sewer baiting request found with Request Number ${visit.requestNumber}.`,
+          error: `No baiting request found with Request Number ${visit.requestNumber}.`,
         });
         continue;
       }

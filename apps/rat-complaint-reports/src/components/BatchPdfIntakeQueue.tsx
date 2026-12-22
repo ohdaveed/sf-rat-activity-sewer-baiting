@@ -1464,7 +1464,7 @@ export function BatchPdfIntakeQueue({
                                   aria-label={`Note ${idx + 1} text`}
                                   value={entry.note}
                                   onChange={event => updateDatedNote(activeItem.id, idx, { note: event.target.value })}
-                                  placeholder="Field inspection or follow-up note"
+                                  placeholder="Visit or follow-up note"
                                   className="text-sm"
                                 />
                               </div>

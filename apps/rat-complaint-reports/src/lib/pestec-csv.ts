@@ -644,7 +644,7 @@ export function validatePestecImportRows(params: {
     if (!requestNumber) {
       reasons.push('Missing Request Number');
     } else if (knownRequests.size > 0 && !knownRequests.has(requestNumber)) {
-      reasons.push(`Unknown Request Number (${requestNumber}): no matching sewer baiting request`);
+      reasons.push(`Unknown Request Number (${requestNumber}): no matching baiting request`);
     }
 
     const rawDate = cellOf(rawRow, 'dateResponded');

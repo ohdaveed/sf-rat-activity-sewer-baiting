@@ -460,7 +460,7 @@ export function OfflineStatusBanner() {
   const message = !isOnline
     ? counts.total > 0
       ? `Offline mode. ${counts.total} ${itemNoun} saved on this device and waiting for signal.`
-      : 'Offline mode. New field notes and inspection reports will save on this device until signal returns.'
+      : 'Offline mode. New field notes and activity will save on this device until signal returns.'
     : isSyncing
       ? `Syncing ${counts.total} offline ${itemNoun} now.`
       : hasFailures
@@ -593,8 +593,8 @@ export function PendingSyncDrawer() {
                 </p>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {isOnline
-                    ? 'When signal drops, new notes, activity areas, and baiting requests appear here until they finish syncing.'
-                    : 'Any field note or inspection report you submit while offline is kept safely on this device and sent once signal returns.'}
+                    ? 'When signal drops, new notes, activity, and baiting requests appear here until they finish syncing.'
+                    : 'Any field note or activity you submit while offline is kept safely on this device and sent once signal returns.'}
                 </p>
               </div>
             ) : (

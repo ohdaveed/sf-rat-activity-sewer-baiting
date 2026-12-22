@@ -1,7 +1,7 @@
-// Pestec response targets, shared by the referral email and the staff view.
+// Pestec response targets, shared by the baiting request email and the staff view.
 // Days are San Francisco calendar days. Business days skip Saturdays and Sundays only (no holidays).
 
-/** DPH asks Pestec to treat within this many days of the referral email. */
+/** DPH asks Pestec to treat within this many days of the baiting request email. */
 export const PESTEC_RESPONSE_TARGET_DAYS = 14;
 /** A request not acknowledged within this many business days of sending is flagged. */
 export const PESTEC_ACK_BUSINESS_DAYS = 2;

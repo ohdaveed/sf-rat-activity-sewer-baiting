@@ -1,6 +1,6 @@
 # Pestec Treatment Report
 
-External (no sign-in) app where Pestec reports what they did at a sewer baiting request. It shares the database with the internal app, Rat Complaint Reports.
+External (no sign-in) app where Pestec reports what they did at a baiting request. It shares the database with the internal app, Rat Complaint Reports.
 
 ## How Pestec gets here
 The Pestec referral email from Rat Complaint Reports carries two buttons on the same signed link: "Confirm receipt" (adds `confirm=1`) and "Report treatment results". Its URL is `/respond/<request id>?v=&exp=&sig=`, signed with HMAC-SHA256 using the workspace secret `ZITE_PESTEC_LINK_SECRET`. Each link works for one request only, expires 120 days after the first send, and stops working when staff press "Revoke link" (which bumps the request's Pestec Link Version).

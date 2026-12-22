@@ -90,7 +90,7 @@ function AppLayout() {
                 <Settings2 className="h-5 w-5" aria-hidden="true" />
               </Link>
               {demoMode && (
-                <Link to="/settings" title="Referral emails go to a test address, not to Pestec" className="inline-flex min-h-11 shrink-0 items-center sm:min-h-0">
+                <Link to="/settings" title="Baiting request emails go to a test address, not to Pestec" className="inline-flex min-h-11 shrink-0 items-center sm:min-h-0">
                   <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-accent-foreground"><FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />Test mode</span>
                 </Link>
               )}

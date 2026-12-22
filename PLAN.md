@@ -13,7 +13,7 @@ Branch `feat/go-live-rules`, from `main` at `c4252bf`. Terms are in `CONTEXT.md`
 - [x] Unit tests, type check, and a look at the changed screens at phone and desktop size.
 
 ## Wording (second pull request)
-- [ ] Screens and emails say Activity, Visit and Baiting Request. Database and code names stay.
+- [x] Screens and emails say Activity, Visit and Baiting Request. Database and code names stay.
 
 ## Decided
 - Closing a request needs a reason, kept in the new Close Reason field on Sewer Baiting Requests. Additional Information is part of the referral, so the reason can't go there.

@@ -12,7 +12,7 @@ const searchSchema = z.object({
   v: z.coerce.number().int().optional().catch(undefined),
   exp: z.coerce.number().int().optional().catch(undefined),
   sig: z.string().optional().catch(undefined),
-  // Set by the referral email's Confirm receipt button. Not signed: it can only acknowledge.
+  // Set by the baiting request email's Confirm receipt button. Not signed: it can only acknowledge.
   confirm: z.coerce.number().int().optional().catch(undefined),
 });
 

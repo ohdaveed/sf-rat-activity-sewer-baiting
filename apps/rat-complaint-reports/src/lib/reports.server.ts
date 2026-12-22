@@ -311,7 +311,7 @@ function activityTables(spots: Array<ReturnType<typeof toPestecSpot> & { treat: 
   if (!spots.length) return '';
   const cellStyle = 'padding:9px 12px 9px 0;border-bottom:1px solid #e5e7eb;font-size:13px;vertical-align:top;text-align:left;';
   const row = (tag: 'th' | 'td', values: string[]) => `<tr>${values.map(value => `<${tag} style="${cellStyle}">${value}</${tag}>`).join('')}</tr>`;
-  const days = groupByDate(spots).map(({ date, rows }) => `<h4 style="margin:16px 0 4px;font-size:14px;">Inspected ${escapeHtml(formatDay(date) || 'on an unknown date')}</h4><table width="100%" cellpadding="0" cellspacing="0" border="0">${row('th', ['Time', 'Activity', 'Severity', 'Treat', 'GPS', 'Address'])}${rows.map(spot => {
+  const days = groupByDate(spots).map(({ date, rows }) => `<h4 style="margin:16px 0 4px;font-size:14px;">Visited ${escapeHtml(formatDay(date) || 'on an unknown date')}</h4><table width="100%" cellpadding="0" cellspacing="0" border="0">${row('th', ['Time', 'Activity', 'Severity', 'Treat', 'GPS', 'Address'])}${rows.map(spot => {
     const gps = gpsText(spot);
     return row('td', [
       ...[spot.time || '-', spot.activity, spot.severity || 'Not recorded', spot.treat === 'None' ? 'Nothing to treat' : treatmentPointLabel(spot.treat) || '-'].map(escapeHtml),
@@ -367,12 +367,12 @@ export async function sendRequestsToPestec(requestIds: readonly string[], sender
   const subjectPrefix = `${testRecipients.length && !testMode ? '[Demo] ' : ''}${!batch && first.isUpdate ? '[UPDATED] ' : ''}`;
   const placeOf = ({ request }: PreparedRequest) => [request.locationOfSewer, request.zipCode].filter(Boolean).join(', ') || 'New report';
   const subject = batch
-    ? `Sewer baiting request ${batch.number}: ${items.length} location${items.length === 1 ? '' : 's'}`
-    : `Sewer baiting request ${first.requestNumber}: ${placeOf(first)}`;
+    ? `Baiting request ${batch.number}: ${items.length} location${items.length === 1 ? '' : 's'}`
+    : `Baiting request ${first.requestNumber}: ${placeOf(first)}`;
   const askToTreat = items.some(item => item.treat)
     ? 'Rodent activity was found at the places below. Please apply pesticide at each burrow, catch basin or manhole marked in the Treat column.'
     : 'Rodent and pest activity observed during a field investigation.';
-  const heading = `<h1 style="margin:0 0 10px;font-size:22px;">${!batch && first.isUpdate ? 'Updated sewer baiting request' : 'Sewer baiting request'}</h1><p style="margin:0 0 12px;">${askToTreat}</p>`
+  const heading = `<h1 style="margin:0 0 10px;font-size:22px;">${!batch && first.isUpdate ? 'Updated baiting request' : 'Baiting request'}</h1><p style="margin:0 0 12px;">${askToTreat}</p>`
     + detailTable([...(batch ? [['Batch', escapeHtml(batch.number)], ['Locations', String(items.length)]] as Array<[string, string]> : []), ...(requestedBy ? [['Requested by', requestedBy]] as Array<[string, string]> : [])]);
   const sections = items.map((item, index) => `${batch ? `<h2 style="margin:32px 0 10px;padding-top:16px;border-top:2px solid #1f5f4f;font-size:19px;">${index + 1}. ${escapeHtml(placeOf(item))}</h2>` : '<div style="height:20px;"></div>'}${item.link ? pestecActions(item.link.url, item.link.expiresAt) : ''}${item.details}${item.activity}`);
   // A resend count in the key lets an updated request go out again while a repeated tap does not.
@@ -441,8 +441,8 @@ async function recordSend({ request, requestNumber, link, complaints, isUpdate }
         record: {
           noteDate: sfToday(),
           note: isUpdate
-            ? `Updated sewer baiting request ${requestNumber} resent to Pestec (${request.locationOfSewer || 'location recorded'}).`
-            : `Sewer baiting request ${requestNumber} emailed to Pestec (${request.locationOfSewer || 'location recorded'}).`,
+            ? `Updated baiting request ${requestNumber} resent to Pestec (${request.locationOfSewer || 'location recorded'}).`
+            : `Baiting request ${requestNumber} emailed to Pestec (${request.locationOfSewer || 'location recorded'}).`,
           complaint: [complaint.id],
           author: authorId ? [authorId] : null,
           noteType: 'System',

@@ -111,7 +111,7 @@ export const editComplaintDetails = signedInFn({
 const saveActivityAreaSchema = z.object({
   complaintId: z.string().min(1),
   areaId: z.string().min(1),
-  location: z.string().trim().min(1, 'Enter the activity area location.').max(300),
+  location: z.string().trim().min(1, 'Enter the activity location.').max(300),
   crossStreet: z.string().max(200).optional(),
   locationType: z.enum(LOCATION_TYPES),
   zipCode: z.string().max(20).optional(),
@@ -132,7 +132,7 @@ export const saveActivityArea = signedInFn({
   .handler(async ({ data, context }) => {
     const complaint = await loadVisibleComplaint(context.user, await zite.complaints.findOne({ id: data.complaintId }));
     if (complaint.archived) {
-      throw new ZiteError('BAD_REQUEST', 'Restore this complaint before editing activity areas.');
+      throw new ZiteError('BAD_REQUEST', 'Restore this complaint before editing activity.');
     }
     const { canEdit } = await complaintAccess(context.user, complaint);
     if (!canEdit) {
@@ -155,7 +155,7 @@ export const saveActivityArea = signedInFn({
     const existingArea = await zite.activityAreas.findOne({ id: data.areaId });
     const linkedIds = [existingArea?.complaint ?? []].flat();
     if (!existingArea || !linkedIds.includes(complaint.id)) {
-      throw new ZiteError('NOT_FOUND', 'Activity area not found on this complaint.');
+      throw new ZiteError('NOT_FOUND', 'Activity not found on this complaint.');
     }
     // Deleted requests can leave their ids behind, so check that one still exists.
     const requests = await Promise.all([existingArea.sewerBaitingRequests ?? []].flat().map(id => zite.sewerBaitingRequests.findOne({ id })));
@@ -164,6 +164,6 @@ export const saveActivityArea = signedInFn({
     }
     await zite.activityAreas.update({ id: data.areaId, record });
     const refreshed = await zite.activityAreas.findOne({ id: data.areaId });
-    if (!refreshed) throw new ZiteError('NOT_FOUND', 'Activity area not found.');
+    if (!refreshed) throw new ZiteError('NOT_FOUND', 'Activity not found.');
     return toActivityView(refreshed);
   });

@@ -15,7 +15,7 @@ export const pestecRecipientsQuery = queryOptions({ queryKey: ['pestec', 'recipi
 export const emailTestModeQuery = queryOptions({ queryKey: ['pestec', 'email-mode'], queryFn: () => getEmailTestMode() });
 
 /**
- * True while referral emails can't reach Pestec: Mailtrap email test mode is on (workspace Secrets),
+ * True while baiting request emails can't reach Pestec: Mailtrap email test mode is on (workspace Secrets),
  * or Settings lists a test address. Sends then go only to test addresses and never count as sent.
  */
 export function useDemoMode() {
@@ -34,9 +34,9 @@ const stateClass = (state: string) =>
   state === 'Overdue' || state === 'Not acknowledged' ? LATE : state === 'Test send' ? DEMO : `${pestecStatusClass(state)} whitespace-nowrap`;
 
 const STATE_TITLE: Record<string, string> = {
-  Overdue: 'No Pestec treatment report 14 days after the referral was sent',
+  Overdue: 'No Pestec treatment report 14 days after the request was sent',
   'Not acknowledged': 'Pestec has not confirmed receipt within 2 business days',
-  'Awaiting Pestec': 'Referral sent; waiting for Pestec',
+  'Awaiting Pestec': 'Request sent; waiting for Pestec',
   Responded: 'Pestec reported, but some points are still waiting',
   'Could not treat': 'Pestec reported every point and baited none',
   'Test send': 'Sent to a test address only, not to Pestec',

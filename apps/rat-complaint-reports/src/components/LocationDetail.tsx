@@ -105,8 +105,8 @@ export function LocationDetail({ id }: { id: string }) {
         ? <Section title={`Complaints (${data.complaints.length})`}><Complaints items={data.complaints} empty="No complaints at this location." /></Section>
         : <Section title={`Related complaints (${data.related.length + data.complaints.length})`} hint="From the nearby addresses."><Complaints items={[...data.complaints, ...data.related]} empty="No complaints at the nearby addresses." /></Section>}
 
-      <Section title={`Inspections (${data.inspections.length})`}>
-        {data.inspections.length ? <ol className="space-y-3">{data.inspections.map(inspection => <li key={inspection.id}><Inspection inspection={inspection} user={{ id: data.userId, isSupervisor: data.isSupervisor }} /></li>)}</ol> : <Empty>No inspections yet. One is added when activity is logged here.</Empty>}
+      <Section title={`Visits (${data.inspections.length})`}>
+        {data.inspections.length ? <ol className="space-y-3">{data.inspections.map(inspection => <li key={inspection.id}><Inspection inspection={inspection} user={{ id: data.userId, isSupervisor: data.isSupervisor }} /></li>)}</ol> : <Empty>No visits yet. One is added when activity is logged here.</Empty>}
       </Section>
 
       <Section title={`Baiting requests (${data.requests.length})`}>
@@ -121,7 +121,7 @@ export function LocationDetail({ id }: { id: string }) {
                 <p className="text-muted-foreground">{request.sentAt ? `Sent ${formatDay(request.sentAt.slice(0, 10))}` : 'Not sent'}</p>
                 {request.visits.map(visit => (
                   <div key={visit.id} className="mt-2 rounded-md bg-muted/50 p-3">
-                    <p className="font-medium">Pestec visit {formatDay(visit.dateResponded)}</p>
+                    <p className="font-medium">Treatment visit {formatDay(visit.dateResponded)}</p>
                     <ul className="mt-1 text-muted-foreground">
                       {visit.locations.map(item => <li key={item.id}>{[[treatmentPointLabel(item.structureType), item.structureId].filter(Boolean).join(' '), item.treated, item.baitProduct].filter(Boolean).join(' · ')}</li>)}
                     </ul>
@@ -297,7 +297,7 @@ function MergeLocation({ data, onMerged }: { data: Details; onMerged: () => Prom
         <AlertDialog>
           <AlertDialogTrigger asChild><Button variant="outline" className="h-11" disabled={!target}>Merge</Button></AlertDialogTrigger>
           <AlertDialogContent>
-            <AlertDialogHeader><AlertDialogTitle>Merge into {target?.title}?</AlertDialogTitle><AlertDialogDescription>All complaints, inspections and requests at {data.location.address || data.location.locationId} move to that location. Links to {data.location.locationId} will open it. This can’t be undone.</AlertDialogDescription></AlertDialogHeader>
+            <AlertDialogHeader><AlertDialogTitle>Merge into {target?.title}?</AlertDialogTitle><AlertDialogDescription>All complaints, visits and requests at {data.location.address || data.location.locationId} move to that location. Links to {data.location.locationId} will open it. This can’t be undone.</AlertDialogDescription></AlertDialogHeader>
             <AlertDialogFooter><AlertDialogCancel className="min-h-11">Cancel</AlertDialogCancel><AlertDialogAction className="min-h-11" onClick={() => void merge()}>Merge locations</AlertDialogAction></AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
