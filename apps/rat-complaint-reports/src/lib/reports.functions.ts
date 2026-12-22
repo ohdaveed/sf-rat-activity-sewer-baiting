@@ -8,6 +8,15 @@ import { isAllowedPestecRecipient, RECIPIENT_RULE } from './pestec-recipients';
 import { complaintAccess, isSupervisor, loadVisibleComplaint, requireSupervisor, requireTeamMember } from './access.server';
 import { findQueuePage, PAGE_SIZE, QUEUE_STATUS_OPTIONS } from './complaint-list.server';
 import { sfToday, statusAfterInspection, statusChange } from './complaint-status.server';
+import {
+  BULK_REASSIGN_MAX,
+  dedupeComplaintIds,
+  planBulkReassign,
+  QUEUE_DATE_RANGES,
+  QUEUE_LEGACY_SORTS,
+  QUEUE_SORT_DIRS,
+  QUEUE_SORT_FIELDS,
+} from './queue-triage';
 
 const complaintFields = ['complaintId', '_311CaseNumber', 'locationId', 'dateReceived', 'locationType', 'address', 'crossStreet', 'unitNumber', 'blockLot', 'zipCode', 'latitude', 'longitude', 'complaintType', 'methodReceived', 'facilityName', 'facilityWebsite', 'facilityOwnership', 'facilityContactName', 'facilityContactPhone', 'facilityContactEmail', 'assignedProgram', 'assignedInspector', 'dateAssigned', 'complaintDetails', 'status', 'dateClosed', 'geocodeStatus', 'sourceDocuments', 'archived', 'createdAt', 'censusTract'] as const;
 const clientComplaint = (record: ComplaintsRecordType) => {
@@ -24,7 +33,12 @@ export const listComplaints = signedInFn({ method: 'GET', description: 'Searches
     who: z.enum(['mine', 'all']).default('mine'),
     q: z.string().max(100).default(''),
     status: z.enum(QUEUE_STATUS_OPTIONS).default('Active'),
-    sort: z.enum(['newest', 'oldest']).default('newest'),
+    sort: z.enum(QUEUE_LEGACY_SORTS).default('newest'),
+    sortBy: z.enum(QUEUE_SORT_FIELDS).optional(),
+    sortDir: z.enum(QUEUE_SORT_DIRS).optional(),
+    inspectorId: z.string().trim().max(80).optional(),
+    dateRange: z.enum(QUEUE_DATE_RANGES).optional(),
+    needsPinOnly: z.boolean().optional(),
   }))
   .handler(async ({ data, context }) => {
     // Only supervisors see archived complaints (spec section 2).
@@ -186,6 +200,38 @@ export const updateComplaint = signedInFn({ method: 'POST', description: 'Update
   });
 
 const isSameInspector = (current: string | string[] | null | undefined, next: string) => [current ?? []].flat().includes(next);
+
+export const bulkReassignComplaints = signedInFn({
+  method: 'POST',
+  description: 'Bulk reassigns active complaints to a team inspector (supervisors only)',
+})
+  .validator(z.object({
+    complaintIds: z.array(z.string().trim().min(1)).min(1).max(BULK_REASSIGN_MAX),
+    assignedInspectorId: z.string().trim().min(1),
+  }))
+  .handler(async ({ data, context }) => {
+    await requireSupervisor(context.user, 'bulk reassign complaints');
+    await requireTeamMember(data.assignedInspectorId);
+    const uniqueIds = dedupeComplaintIds(data.complaintIds);
+    if (!uniqueIds.length) return { updatedCount: 0, skippedArchivedCount: 0 };
+
+    const { records } = await zite.complaints.findAll({
+      filters: { id: { in: uniqueIds } },
+      fields: ['archived', 'assignedInspector'],
+      limit: uniqueIds.length,
+    });
+    const plan = planBulkReassign(uniqueIds, records, data.assignedInspectorId, sfToday());
+
+    for (let index = 0; index < plan.idsToUpdate.length; index += 10) {
+      const batch = plan.idsToUpdate.slice(index, index + 10);
+      await Promise.all(batch.map(id => zite.complaints.update({ id, record: plan.patch })));
+    }
+
+    return {
+      updatedCount: plan.idsToUpdate.length,
+      skippedArchivedCount: plan.skippedArchivedIds.length,
+    };
+  });
 
 export const archiveComplaint = signedInFn({ method: 'POST', description: 'Archives a complaint while preserving its inspection history (supervisors only)' })
   .validator(z.object({ id: z.string() }))
