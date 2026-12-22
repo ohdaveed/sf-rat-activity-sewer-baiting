@@ -15,6 +15,7 @@ import {
   submissionKeySchema,
   type InspectionSubmissionOutcome,
 } from './offline-sync.server';
+import { linkOrphanedBaitingRequests } from './baiting.server';
 
 const complaintFields = ['complaintId', '_311CaseNumber', 'locationId', 'dateReceived', 'locationType', 'address', 'crossStreet', 'unitNumber', 'blockLot', 'zipCode', 'latitude', 'longitude', 'complaintType', 'methodReceived', 'facilityName', 'facilityWebsite', 'facilityOwnership', 'facilityContactName', 'facilityContactPhone', 'facilityContactEmail', 'assignedProgram', 'assignedInspector', 'dateAssigned', 'complaintDetails', 'status', 'dateClosed', 'geocodeStatus', 'sourceDocuments', 'archived', 'createdAt', 'censusTract'] as const;
 const clientComplaint = (record: ComplaintsRecordType) => {
@@ -158,6 +159,9 @@ export const createComplaint = signedInFn({ method: 'POST', description: 'Create
       await zite.complaints.delete({ id: created.id });
       throw new ZiteError('CONFLICT', duplicateIdMessage(data.complaintId));
     }
+    await linkOrphanedBaitingRequests(data.complaintId, created.id, created.status ?? 'Open').catch(err =>
+      console.warn('Could not auto-link orphaned baiting requests.', err),
+    );
     return clientComplaint(created);
   });
 

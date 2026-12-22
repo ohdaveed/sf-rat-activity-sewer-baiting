@@ -6,8 +6,10 @@ import { Button } from '@project/components/ui/button';
 import { Badge } from '@project/components/ui/badge';
 import { Input } from '@project/components/ui/input';
 import { Skeleton } from '@project/components/ui/skeleton';
-import { ChevronDown, ChevronLeft, ChevronRight, ClipboardList, FilePlus2, FlaskConical, Mail, Search, UserRound } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, ClipboardList, Download, FilePlus2, FlaskConical, Loader2, Mail, Search, Upload, UserRound } from 'lucide-react';
+import { toast } from 'sonner';
 import { getMyAccess, listComplaints, listTechnicians } from '../../lib/reports.functions';
+import { exportFilteredComplaintsCsv } from '../../lib/complaints-csv.functions';
 import { complaintStatusClass } from '../../lib/status';
 import { formatDay } from '../../lib/dates';
 import { QueuePestecBadges, useDemoMode } from '../../components/queue-pestec';
@@ -80,10 +82,46 @@ function ComplaintsPage() {
   const setFilters = (patch: z.infer<typeof searchSchema>) => navigate({ search: prev => ({ ...prev, page: undefined, ...patch }), replace: true });
   const setPage = (page: number) => { navigate({ search: prev => ({ ...prev, page: page > 0 ? page + 1 : undefined }) }); window.scrollTo({ top: 0 }); };
 
+  const [exportingCsv, setExportingCsv] = useState(false);
+
+  const handleExportCsv = async () => {
+    setExportingCsv(true);
+    try {
+      const res = await exportFilteredComplaintsCsv({
+        data: { who: input.who, q: input.q, status: input.status, sort: input.sort },
+      });
+      if (!res.count) {
+        toast.info('No complaints match the current filters.');
+        return;
+      }
+      const blob = new Blob([res.csv], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date());
+      link.href = url;
+      link.download = `sf-rodent-complaints-${day}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast.success(
+        res.truncated
+          ? `Exported first ${res.count} filtered complaints (privacy-safe, zero complainant PII).`
+          : `Exported ${res.count} filtered complaint${res.count === 1 ? '' : 's'} (zero complainant PII).`,
+      );
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not export complaints CSV.');
+    } finally {
+      setExportingCsv(false);
+    }
+  };
+
   return <ReportsPage reports={list.data?.records ?? []} total={list.data?.total ?? 0} page={input.page} pageSize={list.data?.pageSize ?? 25} loading={list.isPending} refreshing={list.isPlaceholderData}
     error={list.isError ? list.error.message : ''} search={draft} status={input.status} statusOptions={statusOptions} sort={input.sort} who={input.who} userId={user.id}
-    inspectorNames={inspectorNames} deliveryOff={deliveryOff} demoMode={demoMode}
+    inspectorNames={inspectorNames} deliveryOff={deliveryOff} demoMode={demoMode} exportingCsv={exportingCsv}
     onSettings={() => navigate({ to: '/settings' })}
+    onExportCsv={() => void handleExportCsv()}
+    onImportCsv={() => navigate({ to: '/complaints/import' })}
     setSearch={setDraft}
     setStatus={value => setFilters({ status: value === 'Active' ? undefined : value })}
     setSort={value => setFilters({ sort: value === 'newest' ? undefined : value })}
@@ -94,10 +132,11 @@ function ComplaintsPage() {
     onNew={() => navigate({ to: '/complaints/new' })} />;
 }
 
-function ReportsPage({ reports, total, page, pageSize, loading, refreshing, error, search, status, statusOptions, sort, who, userId, inspectorNames, deliveryOff, demoMode, onSettings, setSearch, setStatus, setSort, setWho, clearFilters, setPage, onOpen, onNew }: {
+function ReportsPage({ reports, total, page, pageSize, loading, refreshing, error, search, status, statusOptions, sort, who, userId, inspectorNames, deliveryOff, demoMode, exportingCsv, onSettings, onExportCsv, onImportCsv, setSearch, setStatus, setSort, setWho, clearFilters, setPage, onOpen, onNew }: {
   reports: ComplaintSummary[]; total: number; page: number; pageSize: number; loading: boolean; refreshing: boolean; error: string;
   search: string; status: Status; statusOptions: readonly Status[]; sort: Sort; who: Who; userId: string;
-  inspectorNames: Map<string, string>; deliveryOff: boolean; demoMode: boolean; onSettings: () => void;
+  inspectorNames: Map<string, string>; deliveryOff: boolean; demoMode: boolean; exportingCsv: boolean;
+  onSettings: () => void; onExportCsv: () => void; onImportCsv: () => void;
   setSearch: (value: string) => void; setStatus: (value: Status) => void; setSort: (value: Sort) => void; setWho: (value: Who) => void;
   clearFilters: () => void; setPage: (page: number) => void; onOpen: (id: string) => void; onNew: () => void;
 }) {
@@ -116,9 +155,21 @@ function ReportsPage({ reports, total, page, pageSize, loading, refreshing, erro
       )}
       <div className="flex items-center justify-between gap-3 sm:flex-wrap sm:items-end sm:gap-4">
         <div className="min-w-0"><h1 className="truncate text-2xl font-bold tracking-tight sm:text-4xl">Complaint queue</h1><p className="mt-2 hidden max-w-xl text-sm text-muted-foreground sm:block">Capture incoming HHP complaints, assign an investigation, and keep Pestec activity reports connected.</p></div>
-        <div className="flex shrink-0 items-center gap-3">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 sm:gap-3">
           <WhoToggle who={who} setWho={setWho} />
-          <Button onClick={onNew} className="hidden h-11 sm:inline-flex"><FilePlus2 className="mr-2 h-4 w-4" />New complaint</Button>
+          <Button variant="outline" onClick={onImportCsv} className="h-11">
+            <Upload className="mr-2 h-4 w-4" aria-hidden="true" />
+            Import CSV
+          </Button>
+          <Button variant="outline" onClick={onExportCsv} disabled={exportingCsv || loading || total === 0} className="h-11">
+            {exportingCsv ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Download className="mr-2 h-4 w-4" aria-hidden="true" />
+            )}
+            Export CSV
+          </Button>
+          <Button onClick={onNew} className="hidden h-11 sm:inline-flex"><FilePlus2 className="mr-2 h-4 w-4" aria-hidden="true" />New complaint</Button>
         </div>
       </div>
       <section className="grid grid-cols-2 gap-2 rounded-2xl border bg-card p-3 shadow-sm sm:grid-cols-[minmax(220px,1fr)_200px_180px] sm:gap-3 sm:p-5">

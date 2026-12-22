@@ -135,15 +135,59 @@
 }
 
 @layer base {
+  html {
+    scroll-padding-top: 4.5rem;
+    scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+  }
   * { @apply border-border outline-ring/50; }
-  body { @apply font-sans antialiased bg-background text-foreground; }
-  h1, h2, h3 { @apply font-heading; }
+  body {
+    @apply font-sans antialiased bg-background text-foreground;
+    overflow-wrap: break-word;
+    accent-color: hsl(var(--primary));
+  }
+  h1, h2, h3 {
+    @apply font-heading;
+    text-wrap: balance;
+  }
+  p, li {
+    text-wrap: pretty;
+  }
+  :where(a, code) {
+    overflow-wrap: anywhere;
+  }
+  :where(a[href], button:not(:disabled), select:not(:disabled), summary) {
+    cursor: pointer;
+  }
+  :where(button:disabled, select:disabled, input:disabled, textarea:disabled) {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+  textarea {
+    field-sizing: content;
+    min-block-size: 4.5lh;
+    max-block-size: 14lh;
+  }
   a:not([class]) { @apply text-link underline underline-offset-2; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 @layer components {
   .field-label { @apply mb-2 block text-sm font-semibold text-foreground; }
   .field-help { @apply mt-1.5 text-xs leading-relaxed text-muted-foreground; }
   .panel-shadow { box-shadow: var(--shadow); }
+  .skip-link {
+    @apply sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-card focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-foreground focus:shadow-md;
+  }
 }
 
