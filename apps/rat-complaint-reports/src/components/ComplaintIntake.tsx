@@ -2,20 +2,18 @@ import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useRouteContext } from '@tanstack/react-router';
 import { z } from 'zod';
-import { ArrowLeft, CheckCircle2, ExternalLink, MapPinned, Paperclip, Upload } from 'lucide-react';
+import { ArrowLeft, ExternalLink, MapPinned, Upload } from 'lucide-react';
 import { DatePicker } from '@project/components/ui/date-picker';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Label } from '@project/components/ui/label';
 import { Textarea } from '@project/components/ui/textarea';
-import { useUpload } from 'zitejs/upload';
 import { toast } from 'sonner';
 import { createComplaint, listTechnicians } from '../lib/reports.functions';
 import { lookupBusinessEmail, lookupCrossStreet, lookupLocationDetails } from '../lib/location.functions';
-import { parseComplaintPdf } from '../lib/complaint-parser.functions';
-import { redactComplaintPdf } from '../lib/redactComplaintPdf';
 import type { ComplaintSummary, AttachmentRef } from '../lib/reports.types';
 import { LocationPicker } from './LocationPicker';
+import { BatchPdfIntakeQueue } from './BatchPdfIntakeQueue';
 
 type IntakeValues = {
   complaintId: string; caseNumber: string; dateReceived: string; locationType: string; complaintType: string;
@@ -26,13 +24,6 @@ type IntakeValues = {
   /** Empty means the person creating the complaint (spec 4.2: required, defaults to the creator). */
   assignedInspectorId: string;
 };
-type ParsedComplaint = {
-  caseNumber: string | null; dateReceived: string | null; locationType: string | null; complaintType: string | null;
-  methodReceived: string | null; address: string | null; crossStreet: string | null; unitNumber: string | null;
-  zipCode: string | null; facilityName: string | null; complaintDetails: string | null;
-};
-type ImportItem = { id: string; filename: string; values: IntakeValues; parseFailed: boolean; saved: boolean };
-const parsedFields = ['caseNumber', 'dateReceived', 'locationType', 'complaintType', 'methodReceived', 'address', 'crossStreet', 'unitNumber', 'zipCode', 'facilityName', 'complaintDetails'] as const satisfies readonly (keyof ParsedComplaint)[];
 const localDate = (date = new Date()) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 /** For complaints that arrive without an ID, such as walk-ins. The server still refuses one that's already used. */
 const generatedComplaintId = () => `HHVC-${localDate().replaceAll('-', '')}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
@@ -60,16 +51,14 @@ const initialValues = (): IntakeValues => ({
   facilityContactName: '', facilityContactPhone: '', facilityContactEmail: '', complaintDetails: '', sourceDocuments: [], assignedInspectorId: '',
 });
 
-export function ComplaintIntake({ onBack, onCreated }: { onBack: () => void; onCreated: (complaint: ComplaintSummary) => void }) {
+export function ComplaintIntake({ onBack, onCreated, onComplaintsCreated }: { onBack: () => void; onCreated: (complaint: ComplaintSummary) => void; onComplaintsCreated: (count: number) => void }) {
+  const [mode, setMode] = useState<'picker' | 'manual' | 'batch'>('picker');
+  const [initialBatchFiles, setInitialBatchFiles] = useState<File[] | null>(null);
+
   const [form, setFormState] = useState<IntakeValues>(initialValues);
   const formRef = useRef(form);
-  const [pendingImports, setPendingImports] = useState<ImportItem[]>([]);
-  const [activeImportId, setActiveImportId] = useState<string | null>(null);
-  const activeImportIdRef = useRef<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
-  const [parsingPdf, setParsingPdf] = useState(false);
-  const { upload, isUploading } = useUpload();
   const { user } = useRouteContext({ from: '/_app' });
   const team = useQuery({ queryKey: ['staff', 'technicians'], queryFn: () => listTechnicians() });
   const manuallyEdited = useRef(new Set<string>());
@@ -77,8 +66,6 @@ export function ComplaintIntake({ onBack, onCreated }: { onBack: () => void; onC
     const next = typeof nextOrUpdater === 'function' ? nextOrUpdater(formRef.current) : nextOrUpdater;
     formRef.current = next;
     setFormState(next);
-    const id = activeImportIdRef.current;
-    if (id) setPendingImports(items => items.map(item => item.id === id ? { ...item, values: next } : item));
   };
   const lookupSequence = useRef(0);
   const emailLookupSequence = useRef(0);
@@ -157,52 +144,7 @@ export function ComplaintIntake({ onBack, onCreated }: { onBack: () => void; onC
       {fieldError(key)}
     </div>
   );
-  const selectImport = (item: ImportItem) => {
-    if (item.saved) return;
-    lookupSequence.current += 1;
-    emailLookupSequence.current += 1;
-    setLocationLookup(false);
-    setCheckingFacilityEmail(false);
-    setLocationMessage('');
-    manuallyEdited.current.clear();
-    activeImportIdRef.current = item.id;
-    setActiveImportId(item.id);
-    setForm(item.values);
-    setErrors({});
-  };
-  const uploadFiles = async (files: FileList | null) => {
-    if (!files?.length) return;
-    const selected = Array.from(files);
-    const pdfs = selected.filter(file => file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf'));
-    if (pdfs.length !== selected.length) toast.error('Only PDF files are accepted. Non-PDF files were skipped.');
-    if (!pdfs.length) return;
-    setParsingPdf(true);
-    try {
-      const results: (ImportItem | null)[] = await Promise.all(pdfs.map(async (file): Promise<ImportItem | null> => {
-        try {
-          const safeFile = await redactComplaintPdf(file);
-          const saved = await upload(safeFile, file.name);
-          const attachment = { ...saved, filename: file.name };
-          let parsed: ParsedComplaint | null = null;
-          let parseFailed = false;
-          try { parsed = await parseComplaintPdf({ data: { url: attachment.url } }); }
-          catch { parseFailed = true; }
-          const values = initialValues();
-          values.sourceDocuments = [attachment];
-          if (parsed) for (const key of parsedFields) if (parsed[key]) values[key] = parsed[key];
-          return { id: crypto.randomUUID(), filename: file.name, values, parseFailed, saved: false };
-        } catch { return null; }
-      }));
-      const imports = results.filter((item): item is ImportItem => item !== null);
-      if (imports.length) {
-        setPendingImports(current => [...current, ...imports]);
-        if (!activeImportIdRef.current) selectImport(imports[0]);
-        toast.success(`${imports.length} PDF${imports.length === 1 ? '' : 's'} added to the review queue.`);
-      }
-      if (imports.length !== pdfs.length) toast.error('Some PDFs could not be safely redacted or uploaded. Those files were not added to the queue.');
-      if (imports.some(item => item.parseFailed)) toast.warning('A redacted PDF was queued, but details could not be read from it. Enter the complaint information manually.');
-    } finally { setParsingPdf(false); }
-  };
+  
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     const checked = schema.safeParse(form);
@@ -218,24 +160,6 @@ export function ComplaintIntake({ onBack, onCreated }: { onBack: () => void; onC
     try {
       const { assignedInspectorId, ...values } = checked.data;
       const created = await createComplaint({ data: { ...values, methodReceived: values.methodReceived || undefined, assignedInspectorId: assignedInspectorId || undefined } });
-      const currentImportId = activeImportIdRef.current;
-      if (currentImportId) {
-        const updatedImports = pendingImports.map(item => item.id === currentImportId ? { ...item, saved: true } : item);
-        setPendingImports(updatedImports);
-        const nextImport = updatedImports.find(item => !item.saved);
-        if (nextImport) {
-          toast.success(`Complaint ${created.complaintId} saved. Next: ${nextImport.filename}`);
-          selectImport(nextImport);
-          return;
-        }
-        toast.success(`Complaint ${created.complaintId} saved. All queued PDFs have been processed.`);
-        activeImportIdRef.current = null;
-        setActiveImportId(null);
-        manuallyEdited.current.clear();
-        setForm(initialValues());
-        onCreated(created);
-        return;
-      }
       toast.success(`Complaint ${created.complaintId} saved.`);
       onCreated(created);
     } catch (error) {
@@ -249,31 +173,77 @@ export function ComplaintIntake({ onBack, onCreated }: { onBack: () => void; onC
     finally { setSaving(false); }
   };
 
+  if (mode === 'picker') {
+    return (
+      <div className="mx-auto w-full max-w-4xl pb-12">
+        <Button variant="ghost" className="mb-5 -ml-3" onClick={onBack}><ArrowLeft className="mr-2 h-4 w-4" />Back to reports</Button>
+        <div className="mb-7 flex items-start gap-4">
+          <div><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">New complaint report</h1><p className="mt-2 max-w-2xl text-sm text-muted-foreground">Choose how you want to enter the HHP complaint details.</p></div>
+        </div>
+        <div className="grid gap-6 sm:grid-cols-2">
+          <button type="button" onClick={() => setMode('manual')} className="flex flex-col items-center justify-center gap-3 rounded-2xl border bg-card p-8 text-center shadow-sm transition-colors hover:bg-muted/50">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <MapPinned className="h-6 w-6" />
+            </div>
+            <div>
+              <h2 className="text-base font-semibold text-foreground">Manual entry</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Type a new complaint directly or search for the location using Google Maps.</p>
+            </div>
+          </button>
+          
+          <div className="relative flex flex-col items-center justify-center gap-3 rounded-2xl border bg-card p-8 text-center shadow-sm transition-colors focus-within:bg-muted/50 hover:bg-muted/50">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <Upload className="h-6 w-6" />
+            </div>
+            <div>
+              <h2 className="text-base font-semibold text-foreground">Import from PDF / camera</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Upload complaint forms or take photos. Extracts fields and redacts identifying info.</p>
+            </div>
+            <input
+              type="file"
+              title="Upload PDFs or photos"
+              className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+              accept="application/pdf,.pdf,image/jpeg,.jpg,.jpeg,image/png,.png,image/webp,.webp"
+              multiple
+              onChange={event => {
+                if (event.target.files?.length) {
+                  setInitialBatchFiles(Array.from(event.target.files));
+                  setMode('batch');
+                }
+                event.currentTarget.value = '';
+              }}
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (mode === 'batch') {
+    return (
+      <div className="mx-auto w-full max-w-[1440px] pb-12">
+        <Button variant="ghost" className="mb-5 -ml-3" onClick={() => {
+          if (confirm('Leave the batch intake queue? Any uncreated files will be discarded.')) setMode('picker');
+        }}><ArrowLeft className="mr-2 h-4 w-4" />Back to options</Button>
+        <BatchPdfIntakeQueue
+          staff={team.data ?? []}
+          currentUser={user}
+          initialFiles={initialBatchFiles}
+          onInitialFilesConsumed={() => setInitialBatchFiles(null)}
+          onComplaintsCreated={onComplaintsCreated}
+          onBack={onBack}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto w-full max-w-4xl pb-12">
-      <Button variant="ghost" className="mb-5 -ml-3" onClick={onBack}><ArrowLeft className="mr-2 h-4 w-4" />Back to reports</Button>
+      <Button variant="ghost" className="mb-5 -ml-3" onClick={() => setMode('picker')}><ArrowLeft className="mr-2 h-4 w-4" />Back to options</Button>
       <div className="mb-7 flex items-start gap-4">
-        <div><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">New complaint report</h1><p className="mt-2 max-w-2xl text-sm text-muted-foreground">Enter the HHP complaint details for technician review. Complainant identity and contact information are intentionally not collected.</p></div>
+        <div><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Manual complaint entry</h1><p className="mt-2 max-w-2xl text-sm text-muted-foreground">Enter the HHP complaint details for technician review. Complainant identity and contact information are intentionally not collected.</p></div>
       </div>
       <form onSubmit={submit} className="space-y-7 rounded-2xl border bg-card p-5 shadow-sm sm:p-8">
-        <section className="space-y-4 rounded-xl border bg-background/70 p-4 sm:p-5">
-          <div>
-            <div className="flex items-center gap-2"><Upload className="h-4 w-4 text-primary" /><h2 className="font-semibold">Health Space Complaint Form Upload</h2></div>
-            <p className="mt-2 text-sm text-muted-foreground">To enter a complaint, start with one of these options:</p>
-            <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
-              <li><strong className="text-foreground">Upload a complaint form PDF.</strong> The form is redacted and details are filled in for your review.</li>
-              <li><strong className="text-foreground">Search Google Maps</strong> for an address or business name.</li>
-              <li><strong className="text-foreground">Drop a pin on the map</strong> at an intersection or the exact location.</li>
-            </ol>
-            <p className="mt-3 text-xs leading-5 text-muted-foreground">Each PDF becomes a separate review-queue item. Review and save each complaint before moving to the next. The queue is cleared when you leave intake.</p>
-          </div>
-          <label htmlFor="complaintPdfUpload" className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-card px-4 py-6 text-center transition-colors hover:bg-muted/60">
-            <Upload className="h-5 w-5 text-primary" /><span className="text-sm font-medium">{isUploading ? 'Uploading redacted PDFs…' : parsingPdf ? 'Redacting and reading PDFs…' : 'Choose complaint PDF files'}</span><span className="text-xs text-muted-foreground">PDF only · Select one or multiple files</span>
-          </label>
-          <input id="complaintPdfUpload" className="sr-only" type="file" accept="application/pdf,.pdf" multiple disabled={isUploading || parsingPdf} onChange={event => { void uploadFiles(event.target.files); event.currentTarget.value = ''; }} />
-          {(isUploading || parsingPdf) && <p aria-live="polite" className="text-xs text-muted-foreground">Preparing and extracting complaint details. Please keep this screen open.</p>}
-          {pendingImports.length > 0 && <div className="space-y-2"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-medium">Import queue</p><p className="text-xs text-muted-foreground">{pendingImports.filter(item => !item.saved).length} remaining · {pendingImports.filter(item => item.saved).length} saved</p></div><ul className="space-y-2">{pendingImports.map((item, index) => <li key={item.id}><button type="button" disabled={item.saved || parsingPdf} onClick={() => selectImport(item)} className={`flex w-full min-w-0 items-center gap-3 rounded-lg border px-3 py-3 text-left transition-colors ${activeImportId === item.id ? 'border-primary bg-primary/5' : 'bg-card'} disabled:cursor-default`}><Paperclip className="h-4 w-4 shrink-0 text-muted-foreground" /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{index + 1}. {item.filename}</span><span className="block text-xs text-muted-foreground">{item.saved ? 'Complaint created' : item.parseFailed ? 'Could not extract; review manually' : activeImportId === item.id ? 'Currently reviewing' : 'Ready to review'}</span></span>{item.saved && <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />}</button></li>)}</ul></div>}
-        </section>
         <section className="space-y-4 rounded-xl border bg-background/70 p-4 sm:p-5">
           <div className="flex items-center gap-2"><MapPinned className="h-4 w-4 text-primary" /><h2 className="font-semibold">Complaint location</h2></div>
           <LocationPicker value={{ latitude: form.latitude, longitude: form.longitude }} onChange={point => { void applyLocation(point); }} />
@@ -308,8 +278,9 @@ export function ComplaintIntake({ onBack, onCreated }: { onBack: () => void; onC
           </div>
         </section>
         <section className="space-y-2"><Label htmlFor="complaintDetails">Complaint narrative</Label><Textarea id="complaintDetails" rows={5} placeholder="Record the complaint description without complainant identity or contact details." value={form.complaintDetails} onChange={event => { manuallyEdited.current.add('complaintDetails'); set('complaintDetails', event.target.value); }} />{fieldError('complaintDetails')}</section>
-        <div className="flex flex-col-reverse justify-end gap-3 border-t pt-5 sm:flex-row"><Button type="button" variant="outline" onClick={onBack}>Cancel</Button><Button type="submit" disabled={saving || isUploading || parsingPdf} className="min-w-44">{saving ? 'Saving complaint…' : activeImportId ? `Save complaint · ${pendingImports.filter(item => !item.saved).length} remaining` : 'Save complaint'}</Button></div>
+        <div className="flex flex-col-reverse justify-end gap-3 border-t pt-5 sm:flex-row"><Button type="button" variant="outline" onClick={onBack}>Cancel</Button><Button type="submit" disabled={saving} className="min-w-44">{saving ? 'Saving complaint…' : 'Save complaint'}</Button></div>
       </form>
     </div>
   );
 }
+
