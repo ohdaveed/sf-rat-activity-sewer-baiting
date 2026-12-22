@@ -317,7 +317,7 @@ export function BaitingRequestForm({
           {`Edit ${existing.requestNumber || 'request'}`}
         </p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">
-          Edit Sewer Baiting Request
+          Edit Baiting Request
         </h1>
         <p className="mt-1.5 text-sm text-muted-foreground">
           Updating a request that was already sent to Pestec marks it for resend with an [UPDATED] subject.
@@ -352,7 +352,7 @@ export function BaitingRequestForm({
                   </li>
                 ))}
               </ul>
-              <p className="text-xs">This warning does not block submission if a new referral is still needed.</p>
+              <p className="text-xs">This warning does not block submission if a new request is still needed.</p>
             </div>
           </div>
         </div>

@@ -30,7 +30,7 @@ export const PIN_SVG_PATHS: Record<MapLayer, { mapPath: string; anchor: [number,
     anchor: [0, 0],
     legendPath: 'M12 3l9 9-9 9-9-9 9-9Z',
   },
-  // Rounded square badge for Sewer Baiting Requests
+  // Rounded square badge for Baiting Requests
   requests: {
     mapPath: 'M -7,-7 L 7,-7 L 7,7 L -7,7 Z',
     anchor: [0, 0],
@@ -92,7 +92,7 @@ export function layerLabel(kind: MapLayer): string {
     case 'complaints':
       return 'Complaint';
     case 'areas':
-      return 'Activity area';
+      return 'Activity';
     case 'requests':
       return 'Baiting request';
     case 'pestec':

@@ -197,7 +197,7 @@ export function BaitingRequestDetailView({
                 <AlertDialogHeader>
                   <AlertDialogTitle>Delete {detail.requestNumber || 'this baiting request'}?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    This permanently deletes the sewer baiting request from the workspace. Linked complaints stay intact.
+                    This permanently deletes the baiting request from the workspace. Linked complaints stay intact.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>

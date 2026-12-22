@@ -96,7 +96,7 @@ export function ComplaintMiniMap({
             new google.maps.Marker({
               map,
               position: pos,
-              title: `Activity area (${area.activityLevel || 'Unrated'}): ${area.location}`,
+              title: `Activity (${area.activityLevel || 'Unrated'}): ${area.location}`,
               zIndex: 20,
               icon: {
                 path: shape.mapPath,
@@ -145,7 +145,7 @@ export function ComplaintMiniMap({
         <div
           ref={containerRef}
           className="mt-3 h-52 w-full overflow-hidden rounded-xl border bg-muted/40"
-          aria-label="Complaint and activity area pin map"
+          aria-label="Complaint and activity map"
         />
       ) : (
         <div className="mt-3 rounded-xl border border-dashed bg-muted/30 p-4 text-center text-xs text-muted-foreground">
@@ -164,7 +164,7 @@ export function ComplaintMiniMap({
           <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" aria-hidden="true">
             <path d={PIN_SVG_PATHS.areas.legendPath} fill={MAP_COLORS.moderate} />
           </svg>
-          Activity area
+          Activity
         </span>
       </div>
 

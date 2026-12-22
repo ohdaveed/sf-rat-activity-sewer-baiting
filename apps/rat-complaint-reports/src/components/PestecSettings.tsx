@@ -58,8 +58,8 @@ function ContactForm({ type, buttonLabel, placeholder }: { type: 'Pestec replies
   };
   return (
     <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row sm:items-end">
-      <div className="min-w-0 flex-1 space-y-2"><Label htmlFor={inputId}>Email address</Label><Input id={inputId} type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder={placeholder} autoComplete="email" />{error && <p className="text-xs text-destructive">{error}</p>}</div>
-      <Button type="submit" disabled={add.isPending}><Plus className="mr-2 h-4 w-4" />{add.isPending ? 'Saving…' : buttonLabel}</Button>
+      <div className="min-w-0 flex-1 space-y-2"><Label htmlFor={inputId}>Email address</Label><Input className="h-11" id={inputId} type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder={placeholder} autoComplete="email" />{error && <p className="text-xs text-destructive">{error}</p>}</div>
+      <Button type="submit" className="h-11" disabled={add.isPending}><Plus className="mr-2 h-4 w-4" />{add.isPending ? 'Saving…' : buttonLabel}</Button>
     </form>
   );
 }
@@ -79,7 +79,7 @@ function ContactList({ items, loading, empty, removable }: { items: DphContact[]
         <li key={item.id} className="flex items-center gap-3 py-3">
           <Mail className="h-4 w-4 shrink-0 text-muted-foreground" />
           <span className="min-w-0 flex-1 truncate text-sm">{item.email}</span>
-          {removable && <Button variant="ghost" size="icon" aria-label={`Remove ${item.email}`} disabled={remove.isPending} onClick={() => remove.mutate(item.id)}><Trash2 className="h-4 w-4" /></Button>}
+          {removable && <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0" aria-label={`Remove ${item.email}`} disabled={remove.isPending} onClick={() => remove.mutate(item.id)}><Trash2 className="h-4 w-4" /></Button>}
         </li>
       ))}
     </ul>
@@ -103,15 +103,15 @@ function BaitProducts({ canEdit }: { canEdit: boolean }) {
   return (
     <Section icon={<Package className="h-5 w-5" />} title="Bait products" description="The products Pestec picks from on the treatment form. “Other” always stays, so Pestec can type a product that isn’t listed.">
       {canEdit && <form onSubmit={event => { event.preventDefault(); if (label.trim()) add.mutate(); }} className="flex flex-col gap-3 sm:flex-row sm:items-end">
-        <div className="min-w-0 flex-1 space-y-2"><Label htmlFor="baitProduct">Product name</Label><Input id="baitProduct" value={label} maxLength={120} onChange={event => setLabel(event.target.value)} placeholder="Product name as Pestec knows it" /></div>
-        <Button type="submit" disabled={add.isPending || !label.trim()}><Plus className="mr-2 h-4 w-4" />Add product</Button>
+        <div className="min-w-0 flex-1 space-y-2"><Label htmlFor="baitProduct">Product name</Label><Input className="h-11" id="baitProduct" value={label} maxLength={120} onChange={event => setLabel(event.target.value)} placeholder="Product name as Pestec knows it" /></div>
+        <Button type="submit" className="h-11" disabled={add.isPending || !label.trim()}><Plus className="mr-2 h-4 w-4" />Add product</Button>
       </form>}
       {products.isPending ? <div className="mt-5 h-12 animate-pulse rounded-lg bg-muted" /> : (
         <ul className="mt-5 divide-y border-t">
           {(products.data ?? []).map((item: BaitProduct) => (
             <li key={item.id} className="flex items-center gap-3 py-3">
               <span className={`min-w-0 flex-1 truncate text-sm ${item.active ? '' : 'text-muted-foreground line-through'}`}>{item.label}</span>
-              {canEdit && item.label !== 'Other' && <Button variant="ghost" size="sm" disabled={toggle.isPending} onClick={() => toggle.mutate(item)}>{item.active ? <><EyeOff className="mr-1.5 h-4 w-4" />Hide</> : <><Eye className="mr-1.5 h-4 w-4" />Show</>}</Button>}
+              {canEdit && item.label !== 'Other' && <Button variant="ghost" size="sm" className="h-11" disabled={toggle.isPending} onClick={() => toggle.mutate(item)}>{item.active ? <><EyeOff className="mr-1.5 h-4 w-4" />Hide</> : <><Eye className="mr-1.5 h-4 w-4" />Show</>}</Button>}
             </li>
           ))}
         </ul>

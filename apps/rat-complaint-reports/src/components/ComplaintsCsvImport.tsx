@@ -427,7 +427,7 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
           </Link>
           <h1 className="text-2xl font-bold tracking-tight sm:text-4xl">Import existing complaints</h1>
           <p className="mt-1.5 max-w-2xl text-sm text-muted-foreground">
-            Upload a CSV or Excel (.xlsx) export to batch-import complaints, split dated notes, link matching sewer baiting requests, and geocode San Francisco locations.
+            Upload a CSV or Excel (.xlsx) export to batch-import complaints, split dated notes, link matching baiting requests, and geocode San Francisco locations.
           </p>
         </div>
         {fileName && (
@@ -689,7 +689,7 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
                   Import {rowsToImport.length} complaint{rowsToImport.length === 1 ? '' : 's'}
                 </Button>
                 <span className="text-xs text-muted-foreground">
-                  Saves in batches of {IMPORT_BATCH_SIZE}, splits dated notes, auto-links matching sewer baiting requests, and then geocodes pins in the background.
+                  Saves in batches of {IMPORT_BATCH_SIZE}, splits dated notes, auto-links matching baiting requests, and then geocodes pins in the background.
                 </span>
               </div>
             )}
@@ -719,7 +719,7 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
                 </div>
                 <p className="text-xs text-muted-foreground">
                   {importProgress.createdCount} complaints created · {importProgress.notesCreated} dated notes added ·{' '}
-                  {importProgress.linkedBaitingRequests} orphaned sewer baiting request{importProgress.linkedBaitingRequests === 1 ? '' : 's'} linked
+                  {importProgress.linkedBaitingRequests} orphaned baiting request{importProgress.linkedBaitingRequests === 1 ? '' : 's'} linked
                   {importProgress.skippedCount > 0 ? ` · ${importProgress.skippedCount} duplicate skipped` : ''}
                   {importProgress.failed.length > 0 ? ` · ${importProgress.failed.length} failed` : ''}
                 </p>

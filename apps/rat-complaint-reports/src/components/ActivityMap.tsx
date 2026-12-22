@@ -331,7 +331,7 @@ export function ActivityMapView({
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Activity map</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Complaints, field activity areas, sewer baiting requests, and Pestec treatments with saved pins.
+            Complaints, activity, baiting requests, and Pestec treatments with saved pins.
           </p>
         </div>
         <div className="flex flex-col gap-2 sm:items-end">
@@ -446,7 +446,7 @@ export function ActivityMapView({
 
         {(filters.sign || filters.level) && filters.layers.includes('complaints') && (
           <p className="text-xs text-muted-foreground">
-            Complaints shown are linked to a matching activity area or baiting request in this period.
+            Complaints shown are linked to matching activity or baiting request in this period.
           </p>
         )}
       </div>
@@ -514,7 +514,7 @@ export function ActivityMapView({
             </span>
             <span className="inline-flex items-center gap-1.5">
               <PinGlyph layer="areas" fill={MAP_COLORS.moderate} />
-              Activity area
+              Activity
             </span>
             <span className="inline-flex items-center gap-1.5">
               <PinGlyph layer="requests" fill={MAP_COLORS.low} />

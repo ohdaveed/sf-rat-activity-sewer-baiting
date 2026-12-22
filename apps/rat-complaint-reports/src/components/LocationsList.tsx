@@ -34,7 +34,7 @@ export function LocationsList() {
     <div className="mx-auto w-full max-w-3xl">
       <header className="mb-4">
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Locations</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Properties and street spots, with their complaints, inspections and baiting requests. New ones are added when activity is logged.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Properties and street spots, with their complaints, visits and baiting requests. New ones are added when activity is logged.</p>
       </header>
       {duplicates.length > 0 && (
         <div role="status" className="mb-4 rounded-lg bg-warning p-4 text-sm text-warning-foreground">
@@ -73,7 +73,7 @@ export function LocationsList() {
                       <span className="block break-words font-semibold">{location.address || 'No address'}</span>
                       <span className="block text-muted-foreground">{location.locationId} · {location.kind}</span>
                       <span className="block text-xs text-muted-foreground">
-                        {[plural(location.complaints, 'complaint'), plural(location.inspections, 'inspection'), location.lastInspected ? `last inspected ${formatDay(location.lastInspected)}` : ''].filter(Boolean).join(' · ')}
+                        {[plural(location.complaints, 'complaint'), plural(location.inspections, 'visit'), location.lastInspected ? `last visited ${formatDay(location.lastInspected)}` : ''].filter(Boolean).join(' · ')}
                       </span>
                     </span>
                     {location.unsent > 0 && <Badge className="shrink-0 border-transparent bg-warning text-warning-foreground shadow-none">{location.unsent} to review</Badge>}

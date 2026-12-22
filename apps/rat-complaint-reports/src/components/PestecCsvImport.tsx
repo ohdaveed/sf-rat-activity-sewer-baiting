@@ -265,7 +265,7 @@ export function PestecCsvImportDialog() {
         <DialogHeader>
           <DialogTitle>Import Pestec treatment data</DialogTitle>
           <DialogDescription>
-            Upload a CSV or Excel (.xlsx) sheet of Pestec treatment rows. Rows match existing Sewer Baiting Requests by Request Number and deduplicate automatically.
+            Upload a CSV or Excel (.xlsx) sheet of Pestec treatment rows. Rows match existing Baiting Requests by Request Number and deduplicate automatically.
           </DialogDescription>
         </DialogHeader>
 
@@ -280,7 +280,7 @@ export function PestecCsvImportDialog() {
           {contextQuery.isLoading && (
             <div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-4 py-6 text-sm text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
-              Loading sewer baiting request numbers...
+              Loading baiting request numbers...
             </div>
           )}
 

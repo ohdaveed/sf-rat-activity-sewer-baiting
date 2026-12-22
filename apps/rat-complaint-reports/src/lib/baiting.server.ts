@@ -256,7 +256,7 @@ async function findMatchingComplaint(complaintIdEntered: string) {
   return { id: text(row.id), complaintId: text(row.complaintId), status: text(row.status) };
 }
 
-/** Auto-links any orphaned Sewer Baiting Requests whose Complaint ID Entered matches a newly created complaint. */
+/** Auto-links any orphaned Baiting Requests whose Complaint ID Entered matches a newly created complaint. */
 export async function linkOrphanedBaitingRequests(complaintId: string, complaintRecordId: string) {
   const cleaned = complaintId.trim();
   if (!cleaned) return 0;

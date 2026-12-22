@@ -167,7 +167,7 @@ async function ensureInspection(input: { groupKey: string; location: LocationsRe
     }],
     matchOn: ['submissionKey'],
   });
-  if (!records[0]) throw new ZiteError('CONFLICT', 'The inspection could not be saved. Try again.');
+  if (!records[0]) throw new ZiteError('CONFLICT', 'The visit could not be saved. Try again.');
   return records[0].id;
 }
 

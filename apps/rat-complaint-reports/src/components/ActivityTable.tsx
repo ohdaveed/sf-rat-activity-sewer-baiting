@@ -41,35 +41,30 @@ export function ActivityTable({ label, rows, include, treat }: {
   const cell = 'md:table-cell md:px-3 md:py-2.5';
   return (
     <div className="overflow-x-auto rounded-lg border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" role="region" aria-label={label} tabIndex={0}>
-      <table className="block w-full text-left text-sm md:table md:min-w-[720px]">
+      <table className="block w-full text-left text-sm md:table">
         <thead className="hidden border-b bg-muted text-xs text-muted-foreground md:table-header-group">
           <tr>
-            {include && <th scope="col" className="sticky left-0 bg-muted px-3 py-2 font-medium">Include</th>}
-            {['Date', 'Time', 'Activity', 'Severity', 'Treat', 'GPS', 'Address', 'Logged by'].map(heading => <th key={heading} scope="col" className="px-3 py-2 font-medium">{heading}</th>)}
+            {include && <th scope="col" className="px-3 py-2 font-medium">Include</th>}
+            {['Date', 'Activity', 'Severity', 'Treat', 'Address'].map(heading => <th key={heading} scope="col" className="px-3 py-2 font-medium">{heading}</th>)}
           </tr>
         </thead>
         <tbody className="block divide-y md:table-row-group">
           {rows.map(row => (
             <tr key={row.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 p-3 md:table-row md:align-top">
-              {include && <td className="empty:hidden md:sticky md:left-0 md:table-cell md:bg-card md:px-3 md:py-1 md:empty:table-cell">{include(row)}</td>}
-              <td className={`whitespace-nowrap font-medium md:font-normal ${cell}`}>{formatDay(row.date) || '-'}</td>
-              <td className={`whitespace-nowrap ${cell}`}>{row.time || '-'}</td>
-              <td className={`order-1 min-w-0 basis-full md:min-w-[10rem] ${cell}`}>
+              {include && <td className="empty:hidden md:table-cell md:px-3 md:py-1 md:empty:table-cell">{include(row)}</td>}
+              <td className={`whitespace-nowrap ${cell}`}><span className="font-medium md:block md:font-normal">{formatDay(row.date) || '-'}</span><span className="ml-3 md:ml-0 md:block md:text-xs md:text-muted-foreground">{row.time}</span></td>
+              <td className={`order-1 min-w-0 basis-full ${cell}`}>
                 {row.activity}
                 {row.staffNote && <span className="mt-1 block whitespace-pre-line text-xs text-muted-foreground">Staff note: {row.staffNote}</span>}
+                {row.technicianName && <span className="mt-1 block text-xs text-muted-foreground">Logged by {row.technicianName}</span>}
               </td>
-              <td className={`ml-auto ${cell}`}>{row.severity ? <Badge className={activityLevelBadgeClass(row.severity)}>{row.severity}</Badge> : <span className="whitespace-nowrap text-muted-foreground">Not recorded</span>}</td>
-              <td className="order-1 flex basis-full items-center gap-2 md:table-cell md:whitespace-nowrap md:px-3 md:py-1.5"><PhoneLabel>Treat</PhoneLabel>{treat?.(row) ?? <span className="inline-block py-1 font-medium md:font-normal">{treatText(row.treat)}</span>}</td>
-              <td className={`order-3 whitespace-nowrap font-mono text-xs ${cell}`}>
-                {row.latitude !== null && row.longitude !== null
-                  ? <a href={googleMapsUrl(row.latitude, row.longitude)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-link underline underline-offset-2 md:inline md:min-h-0">{gpsText(row)}</a>
-                  : '-'}
-              </td>
-              <td className={`order-2 min-w-0 basis-full md:min-w-[10rem] ${cell}`}>
+              <td className={`ml-auto ${cell}`}>{row.severity ? <Badge className={activityLevelBadgeClass(row.severity)}>{row.severity}</Badge> : <span className="text-muted-foreground">Not recorded</span>}</td>
+              <td className="order-1 flex basis-full items-center gap-2 md:table-cell md:px-3 md:py-1.5"><PhoneLabel>Treat</PhoneLabel>{treat?.(row) ?? <span className="inline-block py-1 font-medium md:font-normal">{treatText(row.treat)}</span>}</td>
+              <td className={`order-2 min-w-0 basis-full ${cell}`}>
                 {row.address}
+                {row.latitude !== null && row.longitude !== null && <a href={googleMapsUrl(row.latitude, row.longitude)} target="_blank" rel="noopener noreferrer" className="flex min-h-11 w-fit items-center whitespace-nowrap font-mono text-xs text-link underline underline-offset-2 md:mt-1 md:min-h-0">{gpsText(row)}</a>}
                 {row.tag && <span className="mt-1 block w-fit whitespace-nowrap rounded-full bg-muted px-2 py-0.5 text-xs">{row.tag}</span>}
               </td>
-              <td className={`order-3 ml-auto text-xs text-muted-foreground md:text-sm md:text-foreground ${cell}`}>{row.technicianName}</td>
             </tr>
           ))}
         </tbody>

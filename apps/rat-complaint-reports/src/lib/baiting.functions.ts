@@ -62,21 +62,21 @@ const baitingPayloadSchema = z.object({
 
 export const listBaitingRequests = signedInFn({
   method: 'GET',
-  description: 'Searches, filters, sorts, and pages sewer baiting requests',
+  description: 'Searches, filters, sorts, and pages baiting requests',
 })
   .validator(listFilterSchema)
   .handler(async ({ data, context }) => listBaitingRequestsPage(data, context.user.id));
 
 export const exportBaitingRequestsCsv = signedInFn({
   method: 'GET',
-  description: 'Exports currently filtered sewer baiting requests as privacy-safe CSV',
+  description: 'Exports currently filtered baiting requests as privacy-safe CSV',
 })
   .validator(listFilterSchema.omit({ page: true }))
   .handler(async ({ data, context }) => exportFilteredBaitingCsv(data, context.user.id));
 
 export const checkDuplicateBaitingRequests = signedInFn({
   method: 'GET',
-  description: 'Checks for recent (30-day) sewer baiting requests within 500 ft or matching Complaint ID / intersection',
+  description: 'Checks for recent (30-day) baiting requests within 500 ft or matching Complaint ID / intersection',
 })
   .validator(
     z.object({
@@ -92,21 +92,21 @@ export const checkDuplicateBaitingRequests = signedInFn({
 
 export const getBaitingRequestDetail = signedInFn({
   method: 'GET',
-  description: 'Loads a single sewer baiting request with linked complaint and Pestec responses',
+  description: 'Loads a single baiting request with linked complaint and Pestec responses',
 })
   .validator(z.object({ id: z.string().min(1) }))
   .handler(async ({ data, context }) => loadBaitingRequestDetail(data.id, context.user));
 
 export const updateBaitingRequest = signedInFn({
   method: 'POST',
-  description: 'Updates a sewer baiting request (creator or supervisor only) and flags Needs Resend when previously sent',
+  description: 'Updates a baiting request (creator or supervisor only) and flags Needs Resend when previously sent',
 })
   .validator(baitingPayloadSchema.extend({ id: z.string().min(1) }))
   .handler(async ({ data, context }) => updateBaitingRequestRecord(data, context.user));
 
 export const deleteBaitingRequest = signedInFn({
   method: 'POST',
-  description: 'Deletes a sewer baiting request (creator or supervisor only)',
+  description: 'Deletes a baiting request (creator or supervisor only)',
 })
   .validator(z.object({ id: z.string().min(1) }))
   .handler(async ({ data, context }) => deleteBaitingRequestRecord(data.id, context.user));

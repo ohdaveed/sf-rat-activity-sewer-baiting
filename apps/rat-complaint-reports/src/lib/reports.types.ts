@@ -43,7 +43,7 @@ export type ComplaintSummary = {
   pestec?: QueuePestecSummary | null;
 };
 
-/** Pestec state for one complaint in the queue, from its linked Sewer Baiting Requests. */
+/** Pestec state for one complaint in the queue, from its linked Baiting Requests. */
 export type QueuePestecState = 'Overdue' | 'Not acknowledged' | 'Awaiting Pestec' | 'Could not treat' | 'Responded' | 'Treated' | 'Closed' | 'Test send';
 export type QueuePestecSummary = {
   state: QueuePestecState | null;

@@ -99,7 +99,7 @@ async function complaintsWithId(complaintId: string): Promise<string[]> {
 }
 
 /**
- * Link any existing unlinked Sewer Baiting Requests whose complaintIdEntered matches
+ * Link any existing unlinked Baiting Requests whose complaintIdEntered matches
  * this newly imported complaint (trimmed, case-insensitive). The complaint's status is left alone.
  */
 async function linkOrphanedBaitingRequestsForImport(

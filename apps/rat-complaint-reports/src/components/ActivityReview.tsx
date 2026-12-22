@@ -204,7 +204,7 @@ function LocationCard({ item, checked, onToggle }: { item: ReviewLocation; check
       <div className="border-t px-4 py-2.5">
         {groupByDate(newSpots.map(spot => ({ date: spot.dateObserved.slice(0, 10), spot }))).map(({ date, rows }) => (
           <div key={date} className="py-1.5">
-            <h3 className="text-xs font-semibold text-muted-foreground">Inspected {formatDay(date) || 'on an unknown date'}</h3>
+            <h3 className="text-xs font-semibold text-muted-foreground">Visited {formatDay(date) || 'on an unknown date'}</h3>
             <ul>
               {rows.map(({ spot }) => (
                 <li key={spot.id} className="mt-1 text-sm">
@@ -279,7 +279,7 @@ function BatchDraft({ items, onItems, onBack }: { items: ReviewLocation[]; onIte
         <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />All activity
       </Button>
       <header className="mb-4">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{result ? `Batch ${result.batchNumber}` : 'Sewer baiting request'}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{result ? `Batch ${result.batchNumber}` : 'Baiting request'}</h1>
         {!result && <p className="mt-1 text-sm text-muted-foreground">Check {items.length === 1 ? 'this location' : `these ${items.length} locations`}, then send {items.length === 1 ? 'it' : 'them'} to Pestec in one email.</p>}
       </header>
 
@@ -400,7 +400,7 @@ function LocationEditor({ item, edits, maxPhotos, position, problem, onEdit, onP
 
       <fieldset className="min-w-0">
         <legend className="mb-1 text-sm font-semibold">Activity at this location</legend>
-        <p className="mb-2 text-xs text-muted-foreground">Pestec gets all of it by inspection date, without the staff notes and technician names. Choose what they should treat at each new pin.</p>
+        <p className="mb-2 text-xs text-muted-foreground">Pestec gets all of it by visit date, without the staff notes and technician names. Choose what they should treat at each new pin.</p>
         <ActivityTable
           label={`Activity at ${location.address || location.locationId}`}
           rows={[...newestFirst(item.newSpots), ...newestFirst(item.sentSpots)].map(spot => ({
