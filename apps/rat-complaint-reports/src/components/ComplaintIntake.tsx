@@ -45,7 +45,7 @@ const safeWebsiteUrl = (value: string) => {
   } catch { return ''; }
 };
 const schema = z.object({
-  complaintId: z.string().trim().min(1, 'Enter the Complaint ID.').max(40, 'Use 40 characters or fewer.').regex(/^[A-Za-z0-9][A-Za-z0-9-]*$/, 'Use letters, numbers and hyphens only, e.g. 420151 or 9-112569.'), caseNumber: z.string(), dateReceived: z.string(),
+  complaintId: z.string().trim().min(1, 'Enter the Complaint ID.').max(40, 'Use 40 characters or fewer.').regex(/^[A-Za-z0-9][A-Za-z0-9-]*$/, 'Use letters, numbers and hyphens only, e.g. 420151 or 9-112569.'), caseNumber: z.string(), dateReceived: z.string().min(1, 'Choose the date the complaint was received.'),
   locationType: z.enum(['Residential', 'Business', 'Park', 'City Owned Property', 'Street / Sidewalk', 'Other'], { error: 'Choose a location type.' }),
   complaintType: z.enum(['', 'Rats', 'Mice', 'Other pest']),
   methodReceived: z.enum(['', '311', 'Phone', 'Email', 'Walk-in', 'Referral']), address: z.string().trim().min(1, 'Enter the location address.'),
@@ -246,7 +246,11 @@ export function ComplaintIntake({ onBack, onCreated, onComplaintsCreated }: { on
           initialFiles={initialBatchFiles}
           onInitialFilesConsumed={() => setInitialBatchFiles(null)}
           onComplaintsCreated={onComplaintsCreated}
-          onBack={() => {
+          onBack={unfinished => {
+            if (!unfinished) {
+              onBack();
+              return;
+            }
             setLeaveBatchToComplaints(true);
             setConfirmLeaveBatch(true);
           }}

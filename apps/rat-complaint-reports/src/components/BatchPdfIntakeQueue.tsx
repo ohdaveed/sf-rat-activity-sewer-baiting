@@ -142,7 +142,8 @@ export function BatchPdfIntakeQueue({
   initialFiles?: File[] | null;
   onInitialFilesConsumed?: () => void;
   onComplaintsCreated?: (count: number) => void;
-  onBack: () => void;
+  /** `unfinished` is true while any file is still neither created nor skipped. */
+  onBack: (unfinished: boolean) => void;
 }) {
   const { upload } = useUpload();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -1248,16 +1249,16 @@ export function BatchPdfIntakeQueue({
                                 className="h-11 text-base sm:text-sm"
                               />
                             </div>
-                            <div className="space-y-1.5">
-                              <Label>Date received</Label>
+                            <div role="group" aria-labelledby="batch-date-received" className="space-y-1.5">
+                              <Label id="batch-date-received">Date received</Label>
                               <DatePicker
                                 value={dateFromIso(activeItem.draftFields.dateReceived)}
                                 onChange={date => updateDraftField(activeItem.id, 'dateReceived', isoFromDate(date))}
                                 className="h-11 text-base sm:text-sm"
                               />
                             </div>
-                            <div className="space-y-1.5">
-                              <Label>Date closed (sets Closed)</Label>
+                            <div role="group" aria-labelledby="batch-date-closed" className="space-y-1.5">
+                              <Label id="batch-date-closed">Date closed (sets Closed)</Label>
                               <DatePicker
                                 value={dateFromIso(activeItem.draftFields.dateClosed)}
                                 onChange={date => updateDraftField(activeItem.id, 'dateClosed', isoFromDate(date))}
@@ -1475,7 +1476,7 @@ export function BatchPdfIntakeQueue({
 
                     {/* Item action bar */}
                     <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-                      <Button type="button" variant="outline" className="h-11" onClick={onBack}>
+                      <Button type="button" variant="outline" className="h-11" onClick={() => onBack(items.some(item => item.status !== 'created' && item.status !== 'skipped'))}>
                         Done / Back to complaints
                       </Button>
                       <div className="flex flex-wrap items-center gap-2">
