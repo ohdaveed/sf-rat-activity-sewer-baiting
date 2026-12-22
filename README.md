@@ -27,10 +27,15 @@ Both apps share one database. `apps/sf-rat-activity-survey` is older source code
 - Complaint queue with **Mine** and **All**, search, status filter and a **Needs attention** filter, 25 per page.
 - New complaint with a required Complaint ID (typed by staff, or "Generate ID"). Duplicate IDs are refused. The assigned inspector defaults to the person entering it.
 - Complaint page with notes, Directions, the Pestec response card and a **Needs attention** strip.
-- Inspection form built for phones: large tap targets, Use my location, required activity level and a sticky Save bar.
-- **Pestec dashboard** (`/pestec`): response times, bait eaten, sewer problems, mosquito reports and a review queue.
+- **Log activity** (`/log`): drop a pin or use your location. Signs, levels and photos are optional. Formal inspections are kept in a separate system.
+- **Review** (`/review`, supervisors): pick locations with new activity and send them to Pestec as one batch.
+- **Map** (`/map`) of complaints, activity and baiting requests, with an area history for supervisors.
+- **Locations** (`/locations`) and **Baiting requests** (`/baiting-requests`): lists with a page for each location and request.
+- **Import and export**: import complaints from a CSV file, export the filtered queue to CSV, or read several complaint PDFs at once.
+- **Offline**: activity and complaint notes saved with no signal wait on the phone and sync later.
+- **Sewer Baiting Queue** (`/pestec`): response times, bait eaten, sewer problems, mosquito reports and a review queue.
 - **Settings**: Pestec email recipients, Pestec replies address, Mosquito alerts list, bait products and supervisors.
-- **Supervisor role**: only supervisors archive or restore complaints and change Settings. Technicians change status and assignment only on complaints assigned to them.
+- **Supervisor role**: only supervisors archive or restore complaints, send baiting requests and change Settings. Technicians change status and assignment only on complaints assigned to them.
 
 **Pestec Treatment Report (contractor)**
 - No account needed. Each link works for one request, expires 120 days after the first send, and stops working if staff press **Revoke link**.
@@ -77,12 +82,9 @@ Each app folder has an `OVERVIEW.md` with its screens and how it works.
 
 ## Build plan and status
 
-The full plan is in [`context/app-specification.md`](context/app-specification.md). Not all of it is built yet. Still to come:
+The full plan is in [`context/app-specification.md`](context/app-specification.md). The map, baiting requests list, CSV import and export, and offline sync are now built. The stand-alone baiting request form was replaced by the Review page, so every request starts from logged activity.
 
-- Map of complaints, activity areas and baiting requests
-- Baiting requests list and a stand-alone baiting request form
-- CSV import and export of complaints
-- Working offline with a sync queue
+Being in this repo doesn't mean a feature is live. Check Zite for what has been published.
 
 ## More docs
 
