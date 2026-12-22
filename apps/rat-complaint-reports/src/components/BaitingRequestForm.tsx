@@ -341,9 +341,14 @@ export function BaitingRequestForm({
       });
       setErrors(nextErrors);
       toast.error('Check the highlighted answers before submitting.');
-      requestAnimationFrame(() =>
-        formRef.current?.querySelector('[role="alert"]')?.closest('section, div')?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
-      );
+      // Move keyboard focus to the first invalid control so screen readers announce its error immediately.
+      requestAnimationFrame(() => {
+        const firstAlert = formRef.current?.querySelector('[role="alert"]');
+        const fieldBox = firstAlert?.closest('section, div');
+        fieldBox?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const focusable = fieldBox?.querySelector<HTMLElement>('input, textarea, select, button');
+        focusable?.focus({ preventScroll: true });
+      });
       return;
     }
 
@@ -496,7 +501,7 @@ export function BaitingRequestForm({
                       params={{ id: match.id }}
                       className="font-medium text-link underline underline-offset-2"
                     >
-                      View
+                      View {match.requestNumber || 'request'}
                     </Link>
                   </li>
                 ))}
@@ -548,6 +553,8 @@ export function BaitingRequestForm({
           >
             <Input
               id="baiting-location"
+              required
+              aria-invalid={Boolean(errors.locationOfSewer)}
               className={fieldInputClass}
               value={form.locationOfSewer}
               onChange={event => set('locationOfSewer', event.target.value)}
@@ -716,6 +723,7 @@ export function BaitingRequestForm({
                 id="baiting-tree-wells"
                 inputMode="numeric"
                 pattern="[0-9]*"
+                aria-invalid={Boolean(errors.treeWellsWithActivity)}
                 className={fieldInputClass}
                 value={form.treeWellsWithActivity}
                 onChange={event => set('treeWellsWithActivity', event.target.value)}
@@ -727,6 +735,7 @@ export function BaitingRequestForm({
                 id="baiting-catch-basins"
                 inputMode="numeric"
                 pattern="[0-9]*"
+                aria-invalid={Boolean(errors.catchBasinsWithActivity)}
                 className={fieldInputClass}
                 value={form.catchBasinsWithActivity}
                 onChange={event => set('catchBasinsWithActivity', event.target.value)}

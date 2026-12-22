@@ -180,7 +180,7 @@ export function BaitingRequestsListView({
         </div>
       </header>
 
-      <section aria-label="Search and filter baiting requests" className="space-y-3 rounded-lg border bg-card p-3 panel-shadow sm:p-4">
+      <div className="space-y-3 rounded-lg border bg-card p-3 panel-shadow sm:p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div role="group" aria-label="Show requests" className="inline-flex shrink-0 rounded-md border bg-muted p-1">
             {(['all', 'mine'] as const).map(scope => (
@@ -284,11 +284,11 @@ export function BaitingRequestsListView({
             options={BAITING_RANGES.map(r => ({ value: r, label: RANGE_LABELS[r] }))}
           />
         </div>
-      </section>
+      </div>
 
-      <section aria-label="Baiting requests results" className="overflow-hidden rounded-lg border bg-card panel-shadow">
+      <div className="overflow-hidden rounded-lg border bg-card panel-shadow">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
-          <p className="text-sm font-medium text-foreground">
+          <p className="text-sm font-medium text-foreground" aria-live="polite">
             {data.total.toLocaleString()} request{data.total === 1 ? '' : 's'}
           </p>
           <p className="text-xs text-muted-foreground">
@@ -305,19 +305,25 @@ export function BaitingRequestsListView({
           </div>
         ) : (
           <>
-            {/* Desktop table */}
-            <div className="hidden overflow-x-auto md:block">
+            {/* Desktop table (keyboard-scrollable region per WCAG 1.4.10) */}
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label="Sewer baiting requests table"
+              className="hidden overflow-x-auto md:block"
+            >
               <table className="w-full text-left text-sm">
+                <caption className="sr-only">Sewer baiting requests</caption>
                 <thead className="border-b bg-muted/40 text-xs font-semibold text-muted-foreground">
                   <tr>
                     <SortTh field="location" label="Sewer location" current={filters} onSort={toggleSort} />
-                    <th className="px-4 py-3">Complaint</th>
-                    <th className="px-4 py-3">Activity observed</th>
+                    <th scope="col" className="px-4 py-3">Complaint</th>
+                    <th scope="col" className="px-4 py-3">Activity observed</th>
                     <SortTh field="activityLevel" label="Level" current={filters} onSort={toggleSort} />
                     <SortTh field="requestedBy" label="Requested by" current={filters} onSort={toggleSort} />
                     <SortTh field="dateObserved" label="Observed" current={filters} onSort={toggleSort} />
                     <SortTh field="status" label="Delivery" current={filters} onSort={toggleSort} />
-                    <th className="px-4 py-3">Pestec status</th>
+                    <th scope="col" className="px-4 py-3">Pestec status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
@@ -490,7 +496,7 @@ export function BaitingRequestsListView({
             </Button>
           </div>
         </div>
-      </section>
+      </div>
 
       {data.truncated && (
         <p className="text-xs text-muted-foreground">
@@ -523,8 +529,9 @@ function SortTh({
   onSort: (field: BaitingSortField) => void;
 }) {
   const active = current.sortBy === field;
+  const ariaSort = active ? (current.sortDir === 'asc' ? 'ascending' : 'descending') : 'none';
   return (
-    <th className="px-4 py-3">
+    <th scope="col" aria-sort={ariaSort} className="px-4 py-3">
       <button
         type="button"
         onClick={() => onSort(field)}
