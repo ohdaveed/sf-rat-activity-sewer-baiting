@@ -37,7 +37,8 @@ function handle(method, path, body) {
     git(zite, 'commit', '-qm', body.message); git(zite, 'push', '-q', 'origin', 'HEAD:main');
     return { commitSha: git(zite, 'rev-parse', 'HEAD'), changedApps: APPS.filter(app => files.some(file => file.startsWith(app.dir))).map(app => ({ id: app.id })), ...(state.note ? { note: state.note } : {}) };
   }
-  if (path.endsWith('/deployments')) { state.published.push(path.split('/')[2]); return { published: true, commitSha: git(zite, 'rev-parse', 'HEAD') }; }
+  if (path.endsWith('/deployments')) { state.published.push(path.split('/')[2]); return { published: true, commitSha: state.builtFrom ?? git(zite, 'rev-parse', 'HEAD') }; }
+  if (state.onBuildCheck) { state.onBuildCheck(); state.onBuildCheck = null; }
   return { app: { buildStatus: (state.builds[path.split('/')[2]] ?? ['success']).length > 1 ? state.builds[path.split('/')[2]].shift() : (state.builds[path.split('/')[2]] ?? ['success'])[0], buildError: 'boom' } };
 }
 
@@ -142,6 +143,60 @@ describe('publishing to Zite', () => {
     state.onCommit = () => put(zite, `${STAFF.dir}/src/a.ts`, 'rewritten\n');
     await assert.rejects(start, /doesn't match GitHub/);
     assert.deepEqual(state.published, []);
+  });
+
+  it('stops when Zite was put back to an older version', async () => {
+    const before = git(zite, 'rev-parse', 'HEAD');
+    save(repo, 'bad release', { [`${STAFF.dir}/src/a.ts`]: 'bad\n' });
+    await start();
+    git(zite, 'checkout', '-q', before, '--', '.');
+    git(zite, 'commit', '-qam', 'Restore'); git(zite, 'push', '-q', 'origin', 'HEAD:main');
+    save(repo, 'unrelated', { [`${PESTEC.dir}/src/p.ts`]: '2\n' });
+    state.published = [];
+    await assert.rejects(start, /put back to an older version/);
+    assert.deepEqual(state.published, []);
+    assert.equal(ziteFile(`${STAFF.dir}/src/a.ts`), 'one\n');
+
+    // Once main has the revert too, publishing carries on, including for later merges.
+    save(repo, 'revert', { [`${STAFF.dir}/src/a.ts`]: 'one\n', [`${PESTEC.dir}/src/p.ts`]: 'p\n' });
+    assert.equal((await start()).copied, 0);
+    save(repo, 'next', { [`${STAFF.dir}/src/a.ts`]: 'next\n' });
+    assert.deepEqual((await start()).published, [STAFF.id]);
+  });
+
+  it('carries on after an earlier copy, and still spots new Zite edits', async () => {
+    save(repo, 'one', { [`${STAFF.dir}/src/a.ts`]: '2\n' });
+    await start();
+    save(repo, 'two', { [`${STAFF.dir}/src/a.ts`]: '3\n' });
+    assert.deepEqual((await start()).published, [STAFF.id]);
+    zitePush({ [`${STAFF.dir}/src/a.ts`]: 'edited in Zite\n' });
+    save(repo, 'three', { [`${PESTEC.dir}/src/p.ts`]: '2\n' });
+    await assert.rejects(start, error => /edits that aren't on GitHub/.test(error.message) && error.message.includes('a.ts') && !error.message.includes('p.ts'));
+  });
+
+  it('refuses to copy an older commit over a newer one', async () => {
+    save(repo, 'one', { [`${STAFF.dir}/src/a.ts`]: '2\n' });
+    await start();
+    git(repo, 'reset', '-q', '--hard', 'HEAD^');
+    save(repo, 'other', { [`${STAFF.dir}/src/a.ts`]: '9\n' });
+    await assert.rejects(start, /doesn't include/);
+  });
+
+  it('does not publish when Zite changes while the build runs', async () => {
+    save(repo, 'fix', { [`${STAFF.dir}/src/a.ts`]: '2\n' });
+    const other = join(root, 'other');
+    state.onBuildCheck = () => {
+      git(root, 'clone', '-q', join(root, 'origin.git'), other);
+      save(other, 'late edit', { [`${STAFF.dir}/src/a.ts`]: 'late\n' }); git(other, 'push', '-q', 'origin', 'HEAD:main');
+    };
+    await assert.rejects(start, /Someone changed Zite after/);
+    assert.deepEqual(state.published, []);
+  });
+
+  it('fails when Zite publishes a different version of the app', async () => {
+    state.builtFrom = git(zite, 'rev-parse', 'HEAD');
+    save(repo, 'fix', { [`${STAFF.dir}/src/a.ts`]: '2\n' });
+    await assert.rejects(start, /from a different version/);
   });
 
   it('leaves files Zite manages out of the copy', () => {

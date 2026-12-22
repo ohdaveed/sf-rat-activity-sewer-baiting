@@ -73,9 +73,9 @@ export async function sync({ repo, apiKey, workspaceId, base = 'https://api.zite
   const readZite = async () => parseTree(gunzipSync(Buffer.from(await run('git ls-tree -r -z HEAD | gzip -c | base64 -w0'), 'base64')).toString('utf8'));
   const current = await readZite();
 
-  const publish = async ids => {
-    const live = [];
-    for (const { id, dir } of APPS.filter(app => ids.includes(app.id))) {
+  const publish = async (ids, verified) => {
+    const live = APPS.filter(app => ids.includes(app.id));
+    for (const { id, dir } of live) {
       const started = Date.now();
       for (;;) {
         const { app } = await call('GET', `/apps/${id}`);
@@ -84,33 +84,56 @@ export async function sync({ repo, apiKey, workspaceId, base = 'https://api.zite
         if (Date.now() - started > buildTimeoutMs) throw new SyncStopped(`${dir} is still building in Zite after ${Math.round(buildTimeoutMs / 60_000)} minutes. Run this again later.`);
         await wait(pollMs);
       }
-      live.push({ id, dir });
     }
     // Every build has passed by now, so one broken app never leaves the pair half published.
-    for (const app of live) {
-      const deployment = await call('POST', `/apps/${app.id}/deployments`);
-      if (!deployment.published) throw new SyncStopped(`Zite did not publish ${app.dir}.`);
-      log(`Published ${app.dir} (Zite commit ${String(deployment.commitSha ?? 'unknown').slice(0, 7)}).`);
+    for (const { id, dir } of live) {
+      // Zite always publishes its newest build, so nobody may have committed since the code was checked.
+      const tip = (await run('git fetch -q origin main && git rev-parse origin/main')).trim();
+      if (tip !== verified) throw new SyncStopped(`Someone changed Zite after the copy was checked, so ${dir} was not published.`);
+      const deployment = await call('POST', `/apps/${id}/deployments`);
+      if (!deployment.published) throw new SyncStopped(`Zite did not publish ${dir}.`);
+      // The build can be from an earlier commit, as long as this app was the same in it.
+      const built = String(deployment.commitSha ?? '');
+      const matches = /^[0-9a-f]{7,40}$/.test(built)
+        && (await run(`git diff --quiet ${built} ${verified} -- ${quote(dir)} && echo same || echo different`)).trim() === 'same';
+      if (!matches) throw new SyncStopped(`Zite published ${dir} from a different version (${built || 'unknown'}) than the one checked. Look at the live app now.`);
+      log(`Published ${dir} (Zite commit ${built.slice(0, 7)}).`);
     }
     return live.map(app => app.id);
   };
+  const ziteHead = async () => (await run('git rev-parse HEAD')).trim();
 
   if (isSame(current, target)) {
     log('Zite already has this code. Publishing its latest build.');
-    return { copied: 0, published: await publish(APPS.map(app => app.id)) };
+    return { copied: 0, published: await publish(APPS.map(app => app.id), await ziteHead()) };
   }
 
   const unsaved = (await run('git status --porcelain -z --no-renames | base64 -w0'));
   const pending = Buffer.from(unsaved, 'base64').toString('utf8').split('\0').map(entry => entry.slice(3)).filter(isSynced);
   if (pending.length) throw new SyncStopped(`Zite's workspace has changes nobody committed, so nothing was copied or published:\n${list(pending)}`);
 
-  // Zite has to match an earlier commit that main includes. If it doesn't, someone edited it there.
-  const history = git('rev-list', '--max-count=300', headSha).trim().split('\n').slice(1);
-  const known = history.find(sha => isSame(parseTree(git('ls-tree', '-r', '-z', sha)), current));
-  if (!known) {
-    const previous = history[0] ? parseTree(git('ls-tree', '-r', '-z', `${headSha}^1`)) : new Map();
-    const { write, remove } = difference(previous, current);
-    throw new SyncStopped(`Zite has edits that aren't on GitHub, so nothing was copied or published. Bring these files into GitHub, then run this again:\n${list([...write, ...remove])}`);
+  const matching = range => git('rev-list', ...range).split('\n').filter(Boolean).find(sha => isSame(parseTree(git('ls-tree', '-r', '-z', sha)), current));
+  const stopForEdits = base => {
+    const edits = difference(parseTree(git('ls-tree', '-r', '-z', base)), current);
+    throw new SyncStopped(`Zite has edits that aren't on GitHub, so nothing was copied or published. Bring these files into GitHub, then run this again:\n${list([...edits.write, ...edits.remove])}`);
+  };
+
+  // Each copy names its GitHub commit, so the newest one says what Zite should still hold.
+  const last = /^Copied from GitHub ([0-9a-f]{40})$/m.exec(await run("git log -1 --format=%B --grep='^Copied from GitHub [0-9a-f]\\{40\\}$'"))?.[1];
+  let known;
+  if (!last) {
+    known = matching(['--max-count=300', headSha]);
+    if (!known) stopForEdits(`${headSha}^1`);
+  } else {
+    if (!git('rev-list', headSha).split('\n').includes(last)) throw new SyncStopped(`Zite holds GitHub commit ${last.slice(0, 7)}, which this version of main doesn't include, so nothing was copied or published.`);
+    const newer = `${last}..${headSha}`;
+    known = matching(['--no-walk', last]) ?? matching(['--first-parent', newer]);
+    if (!known) {
+      const older = matching(['--max-count=300', last]);
+      if (older) throw new SyncStopped(`Zite was put back to an older version (${older.slice(0, 7)}), so nothing was copied or published. Merge a revert on GitHub that matches it, or restore the newer version in Zite, then run this again.`);
+      known = matching([newer]);
+    }
+    if (!known) stopForEdits(last);
   }
 
   const { write, remove } = difference(current, target);
@@ -142,7 +165,7 @@ export async function sync({ repo, apiKey, workspaceId, base = 'https://api.zite
   }
   const changed = (committed.changedApps ?? []).map(app => app.id);
   if (!changed.length) log('No app changed, so there is nothing to publish.');
-  return { copied: write.length + remove.length, published: await publish(changed) };
+  return { copied: write.length + remove.length, published: await publish(changed, await ziteHead()) };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
