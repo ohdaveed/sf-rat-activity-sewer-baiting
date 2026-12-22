@@ -425,7 +425,7 @@ export function BaitingRequestsListView({
                             .join(' · ')}
                         </p>
                       </div>
-                      {row.activityLevel && <Badge className={levelClass(row.activityLevel)}>{row.activityLevel}</Badge>}
+                      {row.activityLevel && <Badge className={`shrink-0 whitespace-nowrap ${levelClass(row.activityLevel)}`}>{row.activityLevel}</Badge>}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-1.5">
