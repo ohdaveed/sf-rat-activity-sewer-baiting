@@ -33,7 +33,7 @@ export function ActivityAreaDialog({
   open: boolean;
   onOpenChange: (next: boolean) => void;
   complaint: ComplaintSummary;
-  area: ActivityView | null;
+  area: ActivityView;
   onSaved: () => Promise<void> | void;
 }) {
   const [mode, setMode] = useState<LocationMode>('complaint');
@@ -168,13 +168,9 @@ export function ActivityAreaDialog({
       setError('Drop a pin on the map or tap Use my location so GPS coordinates are saved.');
       return;
     }
-    if (!signsObserved.length) {
-      setError('Select at least one observed rodent activity sign.');
-      return;
-    }
     const activityLevel = highestSignLevel(signsObserved, signLevels);
     const missing = signsMissingLevel(signsObserved, signLevels);
-    if (missing.length || !activityLevel) {
+    if (missing.length) {
       setShowMissing(true);
       setError(`Choose Low, Moderate or High for: ${missing.join(', ')}.`);
       return;
@@ -185,7 +181,7 @@ export function ActivityAreaDialog({
       await saveActivityArea({
         data: {
           complaintId: complaint.id,
-          areaId: area?.id,
+          areaId: area.id,
           location: location.trim(),
           crossStreet: crossStreet.trim(),
           locationType,
@@ -199,7 +195,7 @@ export function ActivityAreaDialog({
           photos: photos.map(p => ({ url: p.url, filename: p.filename || 'photo.jpg' })),
         },
       });
-      toast.success(area ? 'Activity area updated.' : 'Activity area added.');
+      toast.success('Activity updated.');
       await onSaved();
       onOpenChange(false);
     } catch (err) {
@@ -213,7 +209,7 @@ export function ActivityAreaDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90dvh] max-w-2xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{area ? 'Edit activity area' : 'Add activity area'}</DialogTitle>
+          <DialogTitle>Edit activity</DialogTitle>
           <DialogDescription>
             Record a rodent activity spot linked to complaint {complaint.complaintId}. Activity areas stay internal unless copied into a Pestec baiting request.
           </DialogDescription>
@@ -398,7 +394,7 @@ export function ActivityAreaDialog({
             </Button>
             <Button type="submit" className="min-h-11" disabled={saving || isUploading}>
               {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
-              {area ? 'Save changes' : 'Save activity area'}
+              Save changes
             </Button>
           </DialogFooter>
         </form>

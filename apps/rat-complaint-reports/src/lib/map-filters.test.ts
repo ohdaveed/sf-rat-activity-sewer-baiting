@@ -78,6 +78,10 @@ function makePayload(): ActivityMapPayload {
         activityLevel: 'High',
         technicianId: 'u2',
         technicianName: 'Jordan Lee',
+        state: 'sent',
+        requestId: 'r1',
+        requestNumber: 'SBR-1',
+        noActivityObserved: false,
         dateDay: '2026-12-21',
       },
       {
@@ -95,6 +99,10 @@ function makePayload(): ActivityMapPayload {
         activityLevel: 'Low',
         technicianId: 'u2',
         technicianName: 'Jordan Lee',
+        state: 'sent',
+        requestId: 'r1',
+        requestNumber: 'SBR-1',
+        noActivityObserved: false,
         dateDay: '2026-12-12',
       },
     ],
@@ -212,6 +220,18 @@ describe('filterMapData', () => {
     assert.equal(result.kpis.baitingRequestsLast30Days, 1);
     assert.equal(result.kpis.requestsNotSent, 0);
     assert.deepEqual(result.kpis.topZip, { zip: '94105', count: 3 });
+  });
+
+  it('keeps activity that still needs a request on the map however old it is', () => {
+    const payload = makePayload();
+    payload.areas = payload.areas.map(area => ({ ...area, dateDay: '2020-01-01' }));
+    const areasShown = () => filterMapData(payload, DEFAULT_MAP_FILTERS).visibleMapped.filter(item => item.kind === 'areas').map(item => item.id);
+    assert.deepEqual(areasShown(), []);
+    payload.areas[0]!.state = 'unsent';
+    payload.areas[1]!.state = 'in_request';
+    assert.deepEqual(areasShown(), ['a1', 'a2']);
+    payload.areas[0]!.noActivityObserved = true;
+    assert.deepEqual(areasShown(), ['a2']);
   });
 
   it('respects technician filter and all-time range', () => {

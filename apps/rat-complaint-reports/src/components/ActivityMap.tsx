@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
+import { useQuery } from '@tanstack/react-query';
 import { Loader } from '@googlemaps/js-api-loader';
 import {
   AlertTriangle,
@@ -16,8 +17,10 @@ import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { formatDay } from '../lib/dates';
-import { complaintStatusClass, requestStatusClass } from '../lib/status';
-import { DEFAULT_MAP_FILTERS, filterMapData, isDefaultMapFilters } from '../lib/map-filters';
+import { SAME_LOCATION_METERS, withinSameLocation } from '../lib/activity-groups';
+import { getMyAccess } from '../lib/reports.functions';
+import { complaintStatusClass, complaintStatusLabel, requestStatusClass } from '../lib/status';
+import { DEFAULT_MAP_FILTERS, awaitsRequest, filterMapData, isDefaultMapFilters } from '../lib/map-filters';
 import { clusterStacks, groupBySharedGps, type GpsStack, type MapBounds, type MapRenderNode } from '../lib/map-clustering';
 import {
   MAP_COLORS,
@@ -44,7 +47,7 @@ const RANGE_LABELS: Record<MapRange, { full: string; short: string }> = {
 
 const LAYER_META: Record<MapLayer, { plural: string; legendFill: string }> = {
   complaints: { plural: 'Complaints', legendFill: MAP_COLORS.complaint },
-  areas: { plural: 'Activity areas', legendFill: MAP_COLORS.moderate },
+  areas: { plural: 'Rodent activity', legendFill: MAP_COLORS.moderate },
   requests: { plural: 'Baiting requests', legendFill: MAP_COLORS.low },
   pestec: { plural: 'Pestec treatments', legendFill: MAP_COLORS.unset },
 };
@@ -88,10 +91,12 @@ function makeMarkerIcon(node: MapRenderNode, selected: boolean): google.maps.Sym
     };
   }
   const silhouette = PIN_SVG_PATHS[node.item.kind];
+  // Activity that has gone to Pestec fades back, so what still needs a request stands out.
+  const faded = node.item.kind === 'areas' && !awaitsRequest(node.item);
   return {
     path: silhouette.mapPath,
     fillColor: pinFillColor(node.item),
-    fillOpacity: 0.96,
+    fillOpacity: faded ? 0.4 : 0.96,
     strokeColor: selected ? MAP_COLORS.selectedStroke : MAP_COLORS.stroke,
     strokeWeight: selected ? 3 : 2,
     scale: selected ? 1.2 : 1,
@@ -198,6 +203,26 @@ export function ActivityMapView({
     };
   }, [apiKey]);
 
+  // Circle the 500 ft around tapped activity that has no request yet: that is what one request would cover.
+  const circled = selected?.stack.items.find(item => item.kind === 'areas' && item.state === 'unsent' && !item.noActivityObserved
+    && (selected.focusedId === null || selected.focusedId === `areas:${item.id}`));
+  const circleLat = circled ? circled.latitude : null;
+  const circleLng = circled ? circled.longitude : null;
+  useEffect(() => {
+    if (!mapReady || !mapRef.current || circleLat === null || circleLng === null) return;
+    const circle = new google.maps.Circle({
+      map: mapRef.current,
+      center: { lat: circleLat, lng: circleLng },
+      radius: SAME_LOCATION_METERS,
+      clickable: false,
+      strokeColor: MAP_COLORS.selectedStroke,
+      strokeWeight: 2,
+      fillColor: MAP_COLORS.brand,
+      fillOpacity: 0.08,
+    });
+    return () => circle.setMap(null);
+  }, [mapReady, circleLat, circleLng]);
+
   // Render clustered markers whenever nodes or selection change.
   useEffect(() => {
     const map = mapRef.current;
@@ -226,7 +251,7 @@ export function ActivityMapView({
           ? `${node.count} records in this area: click to zoom in`
           : node.type === 'stack'
             ? `${node.count} records at this location: click to choose`
-            : `${layerLabel(node.item.kind)}: ${recordTitle(node.item)}`;
+            : `${layerLabel(node.item.kind)}: ${recordTitle(node.item)}${node.item.kind === 'areas' ? ` (${areaStateLabel(node.item)})` : ''}`;
 
       const marker = new google.maps.Marker({
         map,
@@ -336,7 +361,7 @@ export function ActivityMapView({
           value={filtered.kpis.openComplaints.toLocaleString()}
           note={
             filtered.kpis.openComplaints > 0
-              ? `${filtered.kpis.strictlyOpenComplaints.toLocaleString()} not yet inspected`
+              ? `${filtered.kpis.strictlyOpenComplaints.toLocaleString()} with no activity logged`
               : 'No open complaints in view'
           }
         />
@@ -486,6 +511,7 @@ export function ActivityMapView({
               onFocusItem={focusedId => setSelected(prev => (prev ? { ...prev, focusedId } : null))}
               onBackToList={() => setSelected(prev => (prev ? { ...prev, focusedId: null } : null))}
               onClose={() => setSelected(null)}
+              areas={data.areas}
             />
           )}
         </div>
@@ -678,11 +704,13 @@ function SelectionSheet({
   onFocusItem,
   onBackToList,
   onClose,
+  areas,
 }: {
   selected: SelectedState;
   onFocusItem: (focusedId: string) => void;
   onBackToList: () => void;
   onClose: () => void;
+  areas: ActivityMapPayload['areas'];
 }) {
   const { stack, focusedId } = selected;
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -735,7 +763,7 @@ function SelectionSheet({
 
       <div className="flex-1 overflow-y-auto p-4">
         {focused ? (
-          <RecordDetail record={focused} lat={stack.latitude} lng={stack.longitude} />
+          <RecordDetail record={focused} lat={stack.latitude} lng={stack.longitude} areas={areas} />
         ) : (
           <ul className="divide-y">
             {stack.items.map(item => {
@@ -761,7 +789,7 @@ function SelectionSheet({
                           <Badge className={activityLevelBadgeClass(item.activityLevel)}>{item.activityLevel}</Badge>
                         )}
                         {item.kind === 'complaints' && (
-                          <Badge className={complaintStatusClass(item.status)}>{item.status}</Badge>
+                          <Badge className={complaintStatusClass(item.status)}>{complaintStatusLabel(item.status)}</Badge>
                         )}
                         {item.kind === 'pestec' && item.treated && (
                           <Badge className={pestecTreatedBadgeClass(item.treated)}>{item.treated}</Badge>
@@ -804,7 +832,20 @@ function SelectionSheet({
   );
 }
 
-function RecordDetail({ record, lat, lng }: { record: MapRecord; lat: number; lng: number }) {
+type MapArea = Extract<MapRecord, { kind: 'areas' }>;
+
+function areaStateLabel(area: MapArea): string {
+  if (area.noActivityObserved) return 'No activity found';
+  if (area.state === 'sent') return 'Sent to Pestec';
+  return area.state === 'in_request' ? 'On a request, not sent' : 'Needs a request';
+}
+
+function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: number; lng: number; areas: ActivityMapPayload['areas'] }) {
+  const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
+  const needsRequest = record.kind === 'areas' && record.state === 'unsent' && !record.noActivityObserved;
+  const nearby = needsRequest
+    ? areas.filter(area => area.id !== record.id && area.state === 'unsent' && !area.noActivityObserved && withinSameLocation(record, area)).length
+    : 0;
   const complaintLinkId = record.kind === 'complaints' ? record.id : record.complaintRecordId;
   const subLocation = [record.crossStreet ? `Cross: ${record.crossStreet}` : '', record.zipCode].filter(Boolean).join(' · ');
 
@@ -816,7 +857,7 @@ function RecordDetail({ record, lat, lng }: { record: MapRecord; lat: number; ln
           {layerLabel(record.kind)}
         </span>
         {record.kind === 'complaints' && (
-          <Badge className={complaintStatusClass(record.status)}>{record.status}</Badge>
+          <Badge className={complaintStatusClass(record.status)}>{complaintStatusLabel(record.status)}</Badge>
         )}
         {(record.kind === 'areas' || record.kind === 'requests') && record.activityLevel && (
           <Badge className={activityLevelBadgeClass(record.activityLevel)}>{record.activityLevel} activity</Badge>
@@ -842,6 +883,15 @@ function RecordDetail({ record, lat, lng }: { record: MapRecord; lat: number; ln
 
       {subLocation && <p className="text-xs text-muted-foreground">{subLocation}</p>}
 
+      {needsRequest && access.data?.isSupervisor && (
+        <Button asChild className="h-11 w-full">
+          <Link to="/review" search={{ area: record.id }}>Add to queue<ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" /></Link>
+        </Button>
+      )}
+      {needsRequest && nearby > 0 && (
+        <p className="text-xs text-muted-foreground">{nearby} more {nearby === 1 ? 'pin' : 'pins'} without a request within 500 feet.</p>
+      )}
+
       <dl className="grid grid-cols-2 gap-x-3 gap-y-2 rounded-md border bg-muted/35 p-3 text-xs">
         {record.kind === 'complaints' && (
           <>
@@ -853,6 +903,7 @@ function RecordDetail({ record, lat, lng }: { record: MapRecord; lat: number; ln
         )}
         {record.kind === 'areas' && (
           <>
+            <MetaRow label="Request" value={areaStateLabel(record)} />
             <MetaRow label="Observed" value={formatDay(record.dateDay) || '-'} />
             <MetaRow label="Added by" value={record.technicianName || '-'} />
             <MetaRow label="Complaint ID" value={record.complaintId || '-'} mono />
@@ -915,6 +966,11 @@ function RecordDetail({ record, lat, lng }: { record: MapRecord; lat: number; ln
       )}
 
       <div className="flex flex-wrap items-center gap-2 pt-1">
+        {record.kind === 'areas' && record.requestId && (
+          <Button asChild variant="outline" className="h-11 w-full">
+            <Link to="/baiting-requests/$id" params={{ id: record.requestId }}>Open {record.requestNumber || 'baiting request'}</Link>
+          </Button>
+        )}
         {complaintLinkId && (
           <Link
             to="/complaints/$id"
@@ -930,7 +986,7 @@ function RecordDetail({ record, lat, lng }: { record: MapRecord; lat: number; ln
             to="/pestec"
             className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground transition hover:bg-link sm:min-h-9"
           >
-            Pestec dashboard
+            Sewer Baiting Queue
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         )}

@@ -943,6 +943,122 @@
               "dateFormat": "us"
             }
           }
+        },
+        {
+          "id": "f4hmtAShx6F",
+          "sdkName": "groupKey",
+          "definition": {
+            "name": "Group Key",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fnMwAwbyKF7",
+          "sdkName": "loggedAt",
+          "definition": {
+            "name": "Logged At",
+            "type": "datetime",
+            "template": {
+              "displayTimeZone": false,
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "timezone": ""
+            }
+          }
+        },
+        {
+          "id": "fgexs2wome1",
+          "sdkName": "pestsObserved",
+          "definition": {
+            "name": "Pests Observed",
+            "type": "multiple_select",
+            "template": {
+              "options": [
+                {
+                  "value": "ooQ9",
+                  "label": "Rats",
+                  "color": "red"
+                },
+                {
+                  "value": "jgNx",
+                  "label": "Mice",
+                  "color": "orange"
+                },
+                {
+                  "value": "uEDF",
+                  "label": "Cockroaches",
+                  "color": "yellow"
+                },
+                {
+                  "value": "ix3q",
+                  "label": "Other pest",
+                  "color": "gray"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fso78r2n3vo",
+          "sdkName": "otherActivity",
+          "definition": {
+            "name": "Other Activity",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fbAoXHdpvpV",
+          "sdkName": "foodAndGarbageSources",
+          "definition": {
+            "name": "Food and Garbage Sources",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f86dSPs7zoi",
+          "sdkName": "harborageSitesObserved",
+          "definition": {
+            "name": "Harborage Sites Observed",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "frtNtf4tG5a",
+          "sdkName": "treeWellsWithActivity",
+          "definition": {
+            "name": "Tree Wells With Activity",
+            "type": "number",
+            "template": {
+              "decimalPlaces": 0,
+              "numberFormat": "local"
+            }
+          }
+        },
+        {
+          "id": "fwCJ2pv4ikX",
+          "sdkName": "catchBasinsWithActivity",
+          "definition": {
+            "name": "Catch Basins With Activity",
+            "type": "number",
+            "template": {
+              "decimalPlaces": 0,
+              "numberFormat": "local"
+            }
+          }
+        },
+        {
+          "id": "fn3fa2p8j2B",
+          "sdkName": "noActivityObserved",
+          "definition": {
+            "name": "No Activity Observed",
+            "type": "checkbox",
+            "template": {}
+          }
         }
       ]
     },

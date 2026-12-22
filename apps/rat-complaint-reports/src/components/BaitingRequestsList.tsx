@@ -7,11 +7,12 @@ import {
   Bug,
   Download,
   Droplets,
-  Plus,
+  ListChecks,
   RotateCcw,
   Search,
   Send,
 } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
@@ -19,6 +20,7 @@ import { Input } from '@project/components/ui/input';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { exportBaitingRequestsCsv } from '../lib/baiting.functions';
 import { formatDay } from '../lib/dates';
+import { getMyAccess } from '../lib/reports.functions';
 import { requestStatusClass } from '../lib/status';
 import {
   BAITING_LEVELS,
@@ -76,6 +78,7 @@ export function BaitingRequestsListView({
   filters: BaitingListFilters;
   onFiltersChange: (next: BaitingListFilters) => void;
 }) {
+  const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
   const [searchInput, setSearchInput] = useState(filters.q);
   const [exporting, setExporting] = useState(false);
 
@@ -170,13 +173,11 @@ export function BaitingRequestsListView({
             <Download className="mr-2 h-4 w-4" aria-hidden="true" />
             {exporting ? 'Exporting...' : 'Export CSV'}
           </Button>
-          <Link
-            to="/baiting-requests/new"
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:bg-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:h-10"
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            New baiting request
-          </Link>
+          {access.data?.isSupervisor && (
+            <Button asChild className="h-11 sm:h-10">
+              <Link to="/review"><ListChecks className="mr-2 h-4 w-4" aria-hidden="true" />Review activity</Link>
+            </Button>
+          )}
         </div>
       </header>
 

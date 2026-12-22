@@ -5,7 +5,7 @@ import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { DatePicker } from '@project/components/ui/date-picker';
 import { addComplaintNote, archiveComplaint, listTechnicians, restoreComplaint, sendInspectionToPestec, updateComplaint } from '../lib/reports.functions';
-import { complaintStatusClass, requestStatusClass } from '../lib/status';
+import { complaintStatusClass, complaintStatusLabel, requestStatusClass } from '../lib/status';
 import { complaintDetailQuery } from '../lib/queries';
 import { formatDay } from '../lib/dates';
 import { generateSubmissionKey, isOfflineOrNetworkError, OFFLINE_SAVED_TOAST } from '../lib/offline-queue';
@@ -15,6 +15,7 @@ import { CollapsibleSection } from './complaint-section';
 import { NoteComposer, NoteTimeline } from './NoteTimeline';
 import { useOfflineSync } from './PendingSyncDrawer';
 import type { ComplaintSummary, RequestView, TeamMember } from '../lib/reports.types';
+import { Link } from '@tanstack/react-router';
 import { ArrowLeft, Archive, ArchiveRestore, ClipboardList, Clock, ExternalLink, FileText, Loader2, Lock, MapPin, MessageSquare, Navigation, Pencil, Plus, Printer, Send, UserRound } from 'lucide-react';
 import { toast } from 'sonner';
 import { activityLevelBadgeClass } from '../lib/map-pins';
@@ -41,21 +42,19 @@ function directionsUrl(complaint: ComplaintSummary) {
   return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(place)}`;
 }
 
-const hasActivity = (request: RequestView) => request.pestsObserved.length > 0 || request.observedRodentActivity.length > 0;
+const hasActivity = (request: RequestView) => Boolean(request.hasLoggedActivity) || request.pestsObserved.length > 0 || request.observedRodentActivity.length > 0;
 
 export function ComplaintDetail({
   id,
   onBack,
   onEdit,
   onInspect,
-  onRequestBaitingForArea,
   onArchived,
 }: {
   id: string;
   onBack: () => void;
   onEdit: () => void;
   onInspect: () => void;
-  onRequestBaitingForArea: (areaId: string) => void;
   onArchived: () => void;
 }) {
   const queryClient = useQueryClient();
@@ -128,12 +127,12 @@ export function ComplaintDetail({
   const resend = async (requestId: string) => {
     try {
       const result = await sendInspectionToPestec({ data: { requestId } });
-      if (result.sent) toast.success('Activity report emailed to Pestec.');
+      if (result.sent) toast.success('Baiting request emailed to Pestec.');
       else if (result.reason === 'test_inbox') toast.info('Sent to the test inbox only. Nothing went to Pestec, and the request is still Not sent.');
       else if (result.reason === 'no_recipient') toast.warning('Add a Pestec email in Settings before sending.');
-      else toast.info('This report is already sent or could not be sent.');
+      else toast.info('This request is already sent or could not be sent.');
       await Promise.all([queryClient.invalidateQueries({ queryKey: ['complaints'] }), queryClient.invalidateQueries({ queryKey: ['complaints', 'detail', id] })]);
-    } catch (error) { toast.error(error instanceof Error ? error.message : 'Could not send the activity report.'); }
+    } catch (error) { toast.error(error instanceof Error ? error.message : 'Could not send the baiting request.'); }
   };
   const archive = async () => {
     if (!complaint) return;
@@ -198,9 +197,10 @@ export function ComplaintDetail({
   const hasRecordFields = recordFields.length > 0 || Boolean(complaint.facilityWebsite);
   const directions = directionsUrl(complaint);
   const inspector = (team.data ?? []).find((member: TeamMember) => member.id === complaint.assignedInspector[0]);
-  const assignmentSummary = [complaint.status, complaint.assignedInspector[0] ? (inspector?.name || inspector?.email || 'Assigned') : 'Unassigned'].join(' · ');
+  const assignmentSummary = [complaintStatusLabel(complaint.status), complaint.assignedInspector[0] ? (inspector?.name || inspector?.email || 'Assigned') : 'Unassigned'].join(' · ');
   const recordSummary = [complaint.complaintType.split('/').at(-1)?.trim(), complaint.caseNumber && `311 #${complaint.caseNumber}`].filter(Boolean).join(' · ');
   const { requests, notes, access, activityAreas } = details.data;
+  const foundAreas = activityAreas.filter(area => !area.noActivityObserved);
   const archived = complaint.archived;
   const needsPin = complaintNeedsPin(complaint);
   const pendingItems = pendingForComplaint(id);
@@ -238,7 +238,7 @@ export function ComplaintDetail({
       <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-7">
         <div className="flex items-start justify-between gap-3">
           <p className="font-mono text-xs font-semibold tracking-wide text-primary">{complaint.complaintId}</p>
-          <Badge className={complaintStatusClass(complaint.status, archived)}>{archived ? 'Archived' : complaint.status}</Badge>
+          <Badge className={complaintStatusClass(complaint.status, archived)}>{archived ? 'Archived' : complaintStatusLabel(complaint.status)}</Badge>
         </div>
         <h1 className="mt-1 break-words text-2xl font-bold tracking-tight">{complaint.address || 'Complaint report'}</h1>
         <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
@@ -259,8 +259,8 @@ export function ComplaintDetail({
               Edit
             </Button>
           )}
-          {/* On phones the fixed bottom bar carries Record inspection, so the header keeps one full-width button. */}
-          <Button className="hidden h-9 sm:inline-flex" onClick={onInspect} disabled={archived}><ClipboardList className="mr-2 h-4 w-4" aria-hidden="true" />Record inspection</Button>
+          {/* On phones the fixed bottom bar carries Log activity, so the header keeps one full-width button. */}
+          <Button className="hidden h-9 sm:inline-flex" onClick={onInspect} disabled={archived}><ClipboardList className="mr-2 h-4 w-4" aria-hidden="true" />Log activity</Button>
         </div>
       </section>
 
@@ -307,11 +307,11 @@ export function ComplaintDetail({
                 ))}
               </div>
             )}
-            {requests.length ? requests.map(request => <RequestCard key={request.id} request={request} fallbackAddress={complaint.address} complaintId={id} onSend={() => void resend(request.id)} />) : (
+            {requests.length ? requests.map(request => <RequestCard key={request.id} request={request} fallbackAddress={complaint.address} complaintId={id} isSupervisor={access.isSupervisor} onSend={() => void resend(request.id)} />) : (
               <div className="rounded-2xl border border-dashed bg-card px-5 py-8 text-center">
-                <p className="font-medium">No inspection activity yet</p>
-                <p className="mt-1 text-sm text-muted-foreground">A technician can record rodent or cockroach activity from this complaint.</p>
-                <Button variant="outline" className={`mt-4 ${touch}`} onClick={onInspect} disabled={archived}><ClipboardList className="mr-2 h-4 w-4" aria-hidden="true" />Record inspection</Button>
+                <p className="font-medium">No baiting requests yet</p>
+                <p className="mt-1 text-sm text-muted-foreground">Log the activity you find. A supervisor reviews it and sends the baiting request.</p>
+                <Button variant="outline" className={`mt-4 ${touch}`} onClick={onInspect} disabled={archived}><ClipboardList className="mr-2 h-4 w-4" aria-hidden="true" />Log activity</Button>
               </div>
             )}
           </section>
@@ -320,31 +320,17 @@ export function ComplaintDetail({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 id="activity-areas-heading" className="font-semibold">
-                  Areas with rodent activity ({activityAreas.length})
+                  Rodent activity ({foundAreas.length})
                 </h2>
                 <p className="text-xs text-muted-foreground">
-                  Activity areas stay internal until you copy one into a Pestec sewer baiting request.
+                  A supervisor reviews this and sends it to Pestec.
                 </p>
               </div>
-              {!archived && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className={touch}
-                  onClick={() => {
-                    setEditingArea(null);
-                    setAreaDialogOpen(true);
-                  }}
-                >
-                  <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                  Add area
-                </Button>
-              )}
             </div>
 
             {activityAreas.length === 0 ? (
               <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
-                No rodent activity areas recorded yet. Add one to pin a burrow, tree well, or harborage spot and launch a prefilled sewer baiting request.
+                No rodent activity logged yet.
               </p>
             ) : (
               <div className="space-y-3">
@@ -357,6 +343,8 @@ export function ComplaintDetail({
                           {[area.locationType, area.crossStreet ? `Cross: ${area.crossStreet}` : '', area.zipCode].filter(Boolean).join(' · ') || 'San Francisco'}
                         </p>
                       </div>
+                      {area.state && area.state !== 'unsent' && <Badge variant="secondary" className="shadow-none">{area.state === 'sent' ? 'Sent to Pestec' : 'On a request'}</Badge>}
+                      {area.noActivityObserved && <Badge variant="secondary" className="shadow-none">No activity found</Badge>}
                       {area.activityLevel && (
                         <Badge className={activityLevelBadgeClass(area.activityLevel)}>{area.activityLevel}</Badge>
                       )}
@@ -393,15 +381,15 @@ export function ComplaintDetail({
                     <div className="mt-3 flex flex-wrap gap-2">
                       {!archived && (
                         <>
-                          <Button
-                            type="button"
-                            size="sm"
-                            className={touch}
-                            onClick={() => onRequestBaitingForArea(area.id)}
-                          >
-                            <Send className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                            Request sewer baiting here
-                          </Button>
+                          {access.isSupervisor && area.state === 'unsent' && !area.noActivityObserved && (
+                            <Button asChild size="sm" className={touch}>
+                              <Link to="/review" search={{ area: area.id }}>
+                                <Send className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                                Add to queue
+                              </Link>
+                            </Button>
+                          )}
+                          {area.state === 'unsent' && !area.noActivityObserved && (
                           <Button
                             type="button"
                             variant="outline"
@@ -413,8 +401,9 @@ export function ComplaintDetail({
                             }}
                           >
                             <Pencil className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                            Edit area
+                            Edit
                           </Button>
+                          )}
                         </>
                       )}
                       {area.latitude !== null && area.longitude !== null && (
@@ -501,10 +490,10 @@ export function ComplaintDetail({
 
       {/* Phones: keep the main action in reach. Sits above the layout's bottom nav when there is one. */}
       <div className="fixed inset-x-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-card/95 px-4 pt-3 backdrop-blur supports-[backdrop-filter]:bg-card/85 sm:hidden" style={{ paddingBottom: 'calc(0.75rem + max(0px, env(safe-area-inset-bottom) - var(--bottom-nav-h, 0px)))' }}>
-        <Button className="h-12 w-full" onClick={onInspect} disabled={archived}><ClipboardList className="mr-2 h-4 w-4" aria-hidden="true" />Record inspection</Button>
+        <Button className="h-12 w-full" onClick={onInspect} disabled={archived}><ClipboardList className="mr-2 h-4 w-4" aria-hidden="true" />Log activity</Button>
       </div>
 
-      <ActivityAreaDialog
+      {editingArea && <ActivityAreaDialog
         open={areaDialogOpen}
         onOpenChange={setAreaDialogOpen}
         complaint={complaint}
@@ -513,23 +502,23 @@ export function ComplaintDetail({
           await queryClient.invalidateQueries({ queryKey: ['complaints', 'detail', id] });
           await queryClient.invalidateQueries({ queryKey: ['complaints'] });
         }}
-      />
+      />}
     </div>
   );
 }
 
-function RequestCard({ request, fallbackAddress, complaintId, onSend }: { request: RequestView; fallbackAddress: string; complaintId: string; onSend: () => void }) {
+function RequestCard({ request, fallbackAddress, complaintId, isSupervisor, onSend }: { request: RequestView; fallbackAddress: string; complaintId: string; isSupervisor: boolean; onSend: () => void }) {
   const activity = hasActivity(request);
   const demoOnly = isDemoOnly(request);
   const badge = !activity ? 'No activity observed' : demoOnly ? 'Test send' : request.status;
-  const canSend = activity && (request.status !== 'Sent to Pestec' || request.needsResend);
+  const canSend = isSupervisor && activity && (request.status !== 'Sent to Pestec' || request.needsResend);
   return (
     <article id={requestAnchor(request.id)} className="scroll-mt-24 rounded-2xl border bg-card p-4 shadow-sm sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           {request.requestNumber && <p className="font-mono text-xs font-semibold tracking-wide text-primary">{request.requestNumber}</p>}
           <p className="break-words font-semibold">{request.locationOfSewer || fallbackAddress}</p>
-          <p className="mt-1 text-sm text-muted-foreground">Observed {formatDay(request.dateActivityObserved)} · {[...request.pestsObserved, ...signLabels(request.observedRodentActivity, request.signLevels)].join(', ') || 'No activity recorded'}</p>
+          <p className="mt-1 text-sm text-muted-foreground">Observed {formatDay(request.dateActivityObserved)} · {[...request.pestsObserved, ...signLabels(request.observedRodentActivity, request.signLevels)].join(', ') || (activity ? 'Sign not recorded' : 'No activity recorded')}</p>
         </div>
         <Badge className={requestStatusClass(request.status, activity)}>{badge}</Badge>
       </div>

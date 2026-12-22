@@ -576,7 +576,7 @@ export function normalizeStatus(rawStatus: string, dateClosed: string): Normaliz
   if (lower === 'closed' || lower === 'abated' || lower === 'resolved' || lower === 'completed') return 'Closed';
   if (lower === 'request sent' || lower === 'referred to pestec' || lower === 'baiting requested') return 'Request Sent';
   if (lower === 'no activity' || lower === 'no evidence' || lower === 'unfounded') return 'No Activity';
-  if (lower === 'inspected' || lower === 'in progress' || lower === 'reinspection') return 'Inspected';
+  if (lower === 'inspected' || lower === 'activity logged' || lower === 'in progress' || lower === 'reinspection') return 'Inspected';
   return 'Open';
 }
 

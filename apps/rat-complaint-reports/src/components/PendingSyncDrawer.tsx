@@ -45,7 +45,6 @@ import {
   createIndexedDbQueueStore,
   createOfflineQueueManager,
   type OfflineActivityAreaPayload,
-  type OfflineBaitingRequestPayload,
   type OfflineEntryKind,
   type OfflineNotePayload,
   type OfflineQueueCounts,
@@ -66,18 +65,11 @@ type EnqueueNoteArgs = {
 
 type EnqueueActivityAreaArgs = {
   submissionKey?: string;
+  /** Empty when the activity isn't about a complaint. */
   complaintId: string;
   complaintNumber?: string;
   files?: QueuedPhotoFile[];
   payload: OfflineActivityAreaPayload;
-};
-
-type EnqueueBaitingRequestArgs = {
-  submissionKey?: string;
-  complaintId: string;
-  complaintNumber?: string;
-  files?: QueuedPhotoFile[];
-  payload: OfflineBaitingRequestPayload;
 };
 
 type OfflineSyncContextValue = {
@@ -89,7 +81,6 @@ type OfflineSyncContextValue = {
   setDrawerOpen: (open: boolean) => void;
   enqueueNote: (args: EnqueueNoteArgs) => Promise<OfflineQueueItem>;
   enqueueActivityArea: (args: EnqueueActivityAreaArgs) => Promise<OfflineQueueItem>;
-  enqueueBaitingRequest: (args: EnqueueBaitingRequestArgs) => Promise<OfflineQueueItem>;
   syncNow: () => Promise<OfflineSyncResult>;
   retryItem: (submissionKey: string) => Promise<OfflineSyncResult>;
   removeItem: (submissionKey: string) => Promise<boolean>;
@@ -100,8 +91,8 @@ const OfflineSyncContext = createContext<OfflineSyncContextValue | null>(null);
 
 const KIND_LABELS: Record<OfflineEntryKind, string> = {
   complaint_note: 'Field note',
-  activity_area: 'Activity area',
-  baiting_request: 'Baiting request',
+  activity_area: 'Rodent activity',
+  baiting_request: 'Field report',
 };
 
 const KIND_BADGE_CLASSES: Record<OfflineEntryKind, string> = {
@@ -150,7 +141,7 @@ function createBrowserQueueManager(isOnlineRef: { current: boolean }): OfflineQu
       submitActivityArea: async input => {
         await addActivityArea({
           data: {
-            complaintId: input.complaintId,
+            complaintId: input.complaintId || undefined,
             submissionKey: input.submissionKey,
             location: input.location,
             crossStreet: input.crossStreet,
@@ -164,6 +155,16 @@ function createBrowserQueueManager(isOnlineRef: { current: boolean }): OfflineQu
             activityLevel: input.activityLevel,
             details: input.details,
             photos: input.photos,
+            groupKey: input.groupKey,
+            loggedAt: input.loggedAt,
+            noActivityObserved: input.noActivityObserved,
+            pestsObserved: input.pestsObserved,
+            cockroachesInCatchBasin: input.cockroachesInCatchBasin,
+            mosquitoLarvaeInCatchBasin: input.mosquitoLarvaeInCatchBasin,
+            foodAndGarbageSources: input.foodAndGarbageSources,
+            harborageSitesObserved: input.harborageSitesObserved,
+            treeWellsWithActivity: input.treeWellsWithActivity,
+            catchBasinsWithActivity: input.catchBasinsWithActivity,
           },
         });
       },
@@ -216,10 +217,12 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
 
   const handleSyncResult = useCallback(
     async (result: OfflineSyncResult, source: 'auto' | 'manual') => {
-      if (result.affectedComplaintIds.length > 0) {
+      // Activity without a complaint has no complaint id, so go by what synced.
+      if (result.syncedCount > 0) {
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: ['complaints'] }),
-          queryClient.invalidateQueries({ queryKey: ['activity-map'] }),
+          queryClient.invalidateQueries({ queryKey: ['activityMap'] }),
+          queryClient.invalidateQueries({ queryKey: ['review'] }),
           ...result.affectedComplaintIds.map(complaintId =>
             queryClient.invalidateQueries({ queryKey: ['complaints', 'detail', complaintId] }),
           ),
@@ -228,10 +231,7 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
 
       if (result.syncedCount > 0) {
         const noun = result.syncedCount === 1 ? 'offline item' : 'offline items';
-        const pestecNote = result.pestecSentCount > 0
-          ? ` Pestec email sent for ${result.pestecSentCount === 1 ? '1 request' : `${result.pestecSentCount} requests`}.`
-          : '';
-        toast.success(`Synced ${result.syncedCount} ${noun}.${pestecNote}`, { id: 'offline-sync-complete' });
+        toast.success(`Synced ${result.syncedCount} ${noun}.`, { id: 'offline-sync-complete' });
       }
       if (result.failedCount > 0) {
         const noun = result.failedCount === 1 ? 'item needs' : 'items need';
@@ -314,11 +314,6 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
     return manager.enqueue({ kind: 'activity_area', ...args });
   }, []);
 
-  const enqueueBaitingRequest = useCallback(async (args: EnqueueBaitingRequestArgs) => {
-    const manager = managerRef.current!;
-    return manager.enqueue({ kind: 'baiting_request', ...args });
-  }, []);
-
   const syncNow = useCallback(async () => {
     const manager = managerRef.current!;
     const result = await manager.syncAll({ includeFailed: true });
@@ -360,7 +355,6 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
       setDrawerOpen,
       enqueueNote,
       enqueueActivityArea,
-      enqueueBaitingRequest,
       syncNow,
       retryItem,
       removeItem,
@@ -374,7 +368,6 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
       drawerOpen,
       enqueueNote,
       enqueueActivityArea,
-      enqueueBaitingRequest,
       syncNow,
       retryItem,
       removeItem,
@@ -552,7 +545,7 @@ export function PendingSyncDrawer() {
                 </Badge>
               </div>
               <DialogPrimitive.Description id="pending-sync-description" className="mt-1 text-sm text-muted-foreground">
-                Field entries saved on this device sync automatically when signal returns. Pestec emails send only after reaching the server.
+                Field entries saved on this device sync automatically when signal returns. Nothing is emailed to Pestec until a supervisor sends a baiting request.
               </DialogPrimitive.Description>
             </div>
             <DialogPrimitive.Close asChild>
@@ -648,11 +641,6 @@ function QueueItemCard({
       ? { label: 'Needs retry', className: 'border-transparent bg-destructive-soft text-destructive shadow-none' }
       : { label: 'Waiting for signal', className: 'border-transparent bg-accent text-accent-foreground shadow-none' };
 
-  const willEmailPestec =
-    item.kind === 'baiting_request' &&
-    item.payload.sendToPestec &&
-    !item.payload.noActivityObserved;
-
   return (
     <li className="rounded border bg-card p-4 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -689,10 +677,6 @@ function QueueItemCard({
           </span>
         )}
       </div>
-
-      {willEmailPestec && (
-        <p className="mt-2 text-xs text-muted-foreground">Pestec referral email will send once this item syncs.</p>
-      )}
 
       {item.status === 'failed' && item.lastError && (
         <div role="alert" className="mt-3 rounded bg-destructive-soft px-3 py-2 text-xs text-destructive">

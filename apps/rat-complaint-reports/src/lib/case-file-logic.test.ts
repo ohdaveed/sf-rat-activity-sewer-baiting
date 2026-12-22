@@ -2,11 +2,9 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { PDFDocument } from 'pdf-lib';
 import {
-  buildBaitingPrefillFromArea,
   buildPrintableCaseFileSections,
   complaintNeedsPin,
   geocodeStatusForCoords,
-  toggleAreaPhotoSelection,
 } from './case-file-logic';
 import { generateComplaintFormPdf } from './complaint-print-pdf';
 import type { ActivityView, AttachmentRef, ComplaintSummary, NoteView, RequestView } from './reports.types';
@@ -67,6 +65,8 @@ const SAMPLE_AREA: ActivityView = {
   activityLevel: 'High',
   photos: SAMPLE_PHOTOS,
   createdAt: '2026-12-12T10:00:00Z',
+  loggedAt: '2026-12-12T10:00:00Z',
+  noActivityObserved: false,
 };
 
 describe('Needs Pin & geocodeStatus helpers', () => {
@@ -77,34 +77,6 @@ describe('Needs Pin & geocodeStatus helpers', () => {
     assert.equal(complaintNeedsPin({ latitude: 37.78, longitude: -122.41, geocodeStatus: 'Mapped' }), false);
     assert.equal(geocodeStatusForCoords(37.7897, -122.4014), 'Mapped');
     assert.equal(geocodeStatusForCoords(null, null), 'Needs Pin');
-  });
-});
-
-describe('Activity Area to Baiting Request prefill', () => {
-  it('prefills location, GPS, signs, level, and selects first 3 photos with swappable cap', () => {
-    const prefill = buildBaitingPrefillFromArea(SAMPLE_AREA, SAMPLE_COMPLAINT);
-    assert.equal(prefill.areaId, 'area_1');
-    assert.equal(prefill.location, 'Market St & 1st St (SE tree well)');
-    assert.equal(prefill.latitude, 37.7895);
-    assert.deepEqual(prefill.signsObserved, ['Burrows', 'Droppings']);
-    assert.deepEqual(prefill.signLevels, { Burrows: 'Low', Droppings: 'High' });
-    assert.equal(prefill.activityLevel, 'High');
-    assert.equal(prefill.availablePhotos.length, 4);
-    assert.equal(prefill.selectedPhotos.length, 3);
-
-    // Trying to add 4th photo hits cap until one is deselected.
-    const blocked = toggleAreaPhotoSelection(prefill.selectedPhotos, SAMPLE_PHOTOS[3]!);
-    assert.equal(blocked.atLimit, true);
-    assert.equal(blocked.next.length, 3);
-
-    const removed = toggleAreaPhotoSelection(prefill.selectedPhotos, SAMPLE_PHOTOS[0]!);
-    assert.equal(removed.atLimit, false);
-    assert.equal(removed.next.length, 2);
-
-    const swapped = toggleAreaPhotoSelection(removed.next, SAMPLE_PHOTOS[3]!);
-    assert.equal(swapped.atLimit, false);
-    assert.equal(swapped.next.length, 3);
-    assert.equal(swapped.next[2]?.filename, 'toter.jpg');
   });
 });
 

@@ -1,5 +1,5 @@
-import type { ActivityView, AttachmentRef, ComplaintSummary, NoteView, RequestView } from './reports.types';
-import { pickSignLevels, signLabels, type SignLevelMap } from './sign-levels';
+import type { ActivityView, ComplaintSummary, NoteView, RequestView } from './reports.types';
+import { signLabels } from './sign-levels';
 
 export const LOCATION_TYPES = [
   'Residential',
@@ -64,72 +64,6 @@ export function geocodeStatusForCoords(latitude: number | null | undefined, long
   return 'Needs Pin';
 }
 
-export type BaitingPrefillFromArea = {
-  areaId: string;
-  location: string;
-  crossStreet: string;
-  zipCode: string;
-  latitude?: number;
-  longitude?: number;
-  signsObserved: ActivitySign[];
-  signLevels: SignLevelMap;
-  activityLevel: ActivityLevel | '';
-  additionalInformation: string;
-  availablePhotos: AttachmentRef[];
-  selectedPhotos: AttachmentRef[];
-};
-
-const MAX_PREFILL_PHOTOS = 3;
-
-/**
- * Builds prefilled baiting-request fields from a saved Activity Area (spec §4.6).
- * Selects the first 3 area photos by default while preserving all area photos so
- * the technician can swap thumbnails before sending.
- */
-export function buildBaitingPrefillFromArea(
-  area: ActivityView,
-  complaint: Pick<ComplaintSummary, 'address' | 'crossStreet' | 'zipCode' | 'latitude' | 'longitude'>,
-): BaitingPrefillFromArea {
-  const signs = area.signsObserved.filter((s): s is ActivitySign =>
-    (ACTIVITY_SIGNS as readonly string[]).includes(s),
-  );
-  const level = (ACTIVITY_LEVELS as readonly string[]).includes(area.activityLevel)
-    ? (area.activityLevel as ActivityLevel)
-    : '';
-  const availablePhotos = area.photos.filter(p => Boolean(p.url));
-
-  return {
-    areaId: area.id,
-    location: area.location.trim() || complaint.address.trim(),
-    crossStreet: area.crossStreet.trim() || complaint.crossStreet.trim(),
-    zipCode: area.zipCode.trim() || complaint.zipCode.trim(),
-    latitude: area.latitude ?? complaint.latitude ?? undefined,
-    longitude: area.longitude ?? complaint.longitude ?? undefined,
-    signsObserved: signs,
-    signLevels: pickSignLevels(signs, area.signLevels),
-    activityLevel: level,
-    additionalInformation: area.details.trim(),
-    availablePhotos,
-    selectedPhotos: availablePhotos.slice(0, MAX_PREFILL_PHOTOS),
-  };
-}
-
-/** Toggle a thumbnail in or out of a capped (max 3) photo selection for Pestec handoff. */
-export function toggleAreaPhotoSelection(
-  current: AttachmentRef[],
-  photo: AttachmentRef,
-  maxPhotos = MAX_PREFILL_PHOTOS,
-): { next: AttachmentRef[]; atLimit: boolean } {
-  const exists = current.some(item => item.url === photo.url);
-  if (exists) {
-    return { next: current.filter(item => item.url !== photo.url), atLimit: false };
-  }
-  if (current.length >= maxPhotos) {
-    return { next: current, atLimit: true };
-  }
-  return { next: [...current, photo], atLimit: false };
-}
-
 export type PrintableComplaintPayload = {
   complaint: ComplaintSummary;
   inspectorName: string;
@@ -178,7 +112,7 @@ export function buildPrintableCaseFileSections(payload: PrintableComplaintPayloa
     ] as Array<[string, string]>,
     details: complaint.complaintDetails || 'No complaint narrative recorded.',
     areas: activityAreas.map((area, idx) => ({
-      heading: `Area ${idx + 1}: ${area.location || 'Location not specified'}`,
+      heading: `${area.noActivityObserved ? 'No activity found' : `Activity ${idx + 1}`}: ${area.location || 'Location not specified'}`,
       meta: [
         area.locationType || '',
         area.activityLevel ? `Level: ${area.activityLevel}` : '',

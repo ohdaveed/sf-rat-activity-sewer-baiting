@@ -70,7 +70,7 @@ describe('duplicate baiting detection', () => {
     },
   ];
 
-  it('detects requests within 150 ft and ignores requests older than 30 days', () => {
+  it('detects requests within 500 ft and ignores requests older than 30 days', () => {
     // ~73 ft north of r1
     assert.ok(haversineFeet(37.7897, -122.4014, 37.7899, -122.4014) < 150);
     const matches = findDuplicateBaitingMatches(
@@ -82,6 +82,9 @@ describe('duplicate baiting detection', () => {
     assert.equal(matches[0].id, 'r1');
     assert.equal(matches[0].reason, 'distance');
     assert.ok((matches[0].distanceFeet ?? 999) <= 150);
+    // ~400 ft away is still the same location; ~730 ft is not.
+    assert.equal(findDuplicateBaitingMatches({ latitude: 37.7908, longitude: -122.4014 }, existing, '2026-12-22').length, 1);
+    assert.equal(findDuplicateBaitingMatches({ latitude: 37.7917, longitude: -122.4014 }, existing, '2026-12-22').length, 0);
   });
 
   it('matches same Complaint ID case-insensitively and same intersection regardless of street order', () => {

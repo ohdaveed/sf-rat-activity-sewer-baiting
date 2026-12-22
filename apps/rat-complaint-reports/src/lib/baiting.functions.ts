@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { signedInFn } from 'zitejs/start';
 import {
-  createStandaloneBaitingRequest,
   deleteBaitingRequestRecord,
   exportFilteredBaitingCsv,
   findDuplicateBaiting,
@@ -46,7 +45,7 @@ const baitingPayloadSchema = z.object({
   longitude: z.number().finite().nullable().optional(),
   dateActivityObserved: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose the date activity was observed.'),
   complaintIdEntered: z.string().max(60).optional(),
-  observedRodentActivity: z.array(z.enum(BAITING_SIGNS)).min(1, 'Select at least one observed sign.'),
+  observedRodentActivity: z.array(z.enum(BAITING_SIGNS)),
   signLevels: signLevelsInput,
   pestsObserved: z.array(z.enum(BAITING_PESTS)).default([]),
   otherActivityNote: z.string().max(1000).optional(),
@@ -54,7 +53,7 @@ const baitingPayloadSchema = z.object({
   mosquitoLarvaeInCatchBasin: z.boolean().default(false),
   treeWellsWithActivity: z.number().int().min(0).max(999).nullable().optional(),
   catchBasinsWithActivity: z.number().int().min(0).max(999).nullable().optional(),
-  activityLevel: z.enum(BAITING_LEVELS),
+  activityLevel: z.enum(BAITING_LEVELS).nullable().optional(),
   foodAndGarbageSources: z.string().max(5000).optional(),
   harborageSitesObserved: z.string().max(5000).optional(),
   additionalInformation: z.string().max(5000).optional(),
@@ -77,7 +76,7 @@ export const exportBaitingRequestsCsv = signedInFn({
 
 export const checkDuplicateBaitingRequests = signedInFn({
   method: 'GET',
-  description: 'Checks for recent (30-day) sewer baiting requests within ~150 ft or matching Complaint ID / intersection',
+  description: 'Checks for recent (30-day) sewer baiting requests within 500 ft or matching Complaint ID / intersection',
 })
   .validator(
     z.object({
@@ -97,18 +96,6 @@ export const getBaitingRequestDetail = signedInFn({
 })
   .validator(z.object({ id: z.string().min(1) }))
   .handler(async ({ data, context }) => loadBaitingRequestDetail(data.id, context.user));
-
-export const createBaitingRequest = signedInFn({
-  method: 'POST',
-  description: 'Creates a standalone sewer baiting request, emails Pestec, and alerts Mosquito alerts if larvae are flagged',
-})
-  .validator(
-    baitingPayloadSchema.extend({
-      submissionKey: z.string().uuid(),
-      saveWithoutSending: z.boolean().optional(),
-    }),
-  )
-  .handler(async ({ data, context }) => createStandaloneBaitingRequest(data, context.user));
 
 export const updateBaitingRequest = signedInFn({
   method: 'POST',

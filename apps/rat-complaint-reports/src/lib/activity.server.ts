@@ -1,0 +1,126 @@
+import { ZiteError } from 'zitejs/start';
+import { zite, type ComplaintsRecordType } from 'zitejs/db';
+import { loadVisibleComplaint } from './access.server';
+import { encodeCatchBasinNotes } from './baiting-logic';
+import { sendTechnicianMosquitoAlert } from './baiting.server';
+import { sfToday, statusAfterInspection } from './complaint-status.server';
+import { findExistingRecordIdBySubmissionKey } from './offline-sync.server';
+import type { SignLevelMap, SignLevel } from './sign-levels';
+import { signLevelFields } from './sign-levels.server';
+
+type AuthUser = { id: string; email: string; name?: string | null };
+
+export type SaveActivityInput = {
+  complaintId?: string;
+  submissionKey: string;
+  /** Pins sent together share this. */
+  groupKey?: string;
+  loggedAt?: string;
+  noActivityObserved?: boolean;
+  location: string;
+  crossStreet?: string;
+  zipCode?: string;
+  locationType?: string | null;
+  latitude?: number;
+  longitude?: number;
+  dateObserved?: string;
+  signsObserved: string[];
+  signLevels?: SignLevelMap;
+  activityLevel?: SignLevel | null;
+  pestsObserved?: string[];
+  cockroachesInCatchBasin?: boolean;
+  mosquitoLarvaeInCatchBasin?: boolean;
+  foodAndGarbageSources?: string;
+  harborageSitesObserved?: string;
+  treeWellsWithActivity?: number | null;
+  catchBasinsWithActivity?: number | null;
+  details?: string;
+  photos?: Array<{ url: string; filename: string }>;
+};
+
+/** A phone's clock can be ahead; never store a time in the future. */
+function loggedTime(value: string | undefined) {
+  const time = value ? Date.parse(value) : Number.NaN;
+  return new Date(Number.isFinite(time) ? Math.min(time, Date.now()) : Date.now()).toISOString();
+}
+
+/**
+ * Saves one logged pin. Never emails Pestec: a supervisor sends baiting requests from the review screen.
+ * Repeating a submissionKey returns the saved record, so a retry after a dropped signal changes nothing.
+ */
+export async function saveActivity(input: SaveActivityInput, user: AuthUser): Promise<{ id: string; deduplicated: boolean }> {
+  const existingId = await findExistingRecordIdBySubmissionKey('ActivityAreas', input.submissionKey);
+  if (existingId) return { id: existingId, deduplicated: true };
+
+  let complaint: ComplaintsRecordType | undefined;
+  if (input.complaintId) {
+    complaint = await loadVisibleComplaint(user, await zite.complaints.findOne({ id: input.complaintId }));
+    if (complaint.archived) throw new ZiteError('BAD_REQUEST', 'Restore this complaint before logging activity.');
+  }
+  const noActivity = Boolean(input.noActivityObserved);
+  if (noActivity && !complaint) throw new ZiteError('BAD_REQUEST', '"No activity found" needs a complaint.');
+
+  const levels = noActivity
+    ? { activityLevel: null, signLevels: null }
+    : signLevelFields({ signs: input.signsObserved, signLevels: input.signLevels, activityLevel: input.activityLevel });
+  const catchBasin = {
+    cockroachesInCatchBasin: !noActivity && Boolean(input.cockroachesInCatchBasin),
+    mosquitoLarvaeInCatchBasin: !noActivity && Boolean(input.mosquitoLarvaeInCatchBasin),
+  };
+  const photos = input.photos ?? [];
+  const { records } = await zite.activityAreas.bulkCreate({
+    records: [{
+      location: input.location.trim(),
+      crossStreet: input.crossStreet?.trim() || null,
+      complaint: complaint ? [complaint.id] : null,
+      locationType: input.locationType || complaint?.locationType || null,
+      latitude: input.latitude ?? null,
+      longitude: input.longitude ?? null,
+      zipCode: input.zipCode?.trim() || complaint?.zipCode || null,
+      dateObserved: input.dateObserved ?? sfToday(),
+      details: input.details?.trim() || null,
+      signsObserved: noActivity ? [] : input.signsObserved,
+      ...levels,
+      pestsObserved: noActivity ? [] : input.pestsObserved ?? [],
+      otherActivity: encodeCatchBasinNotes({ ...catchBasin, otherActivityNote: '' }) || null,
+      foodAndGarbageSources: input.foodAndGarbageSources?.trim() || null,
+      harborageSitesObserved: input.harborageSitesObserved?.trim() || null,
+      treeWellsWithActivity: input.treeWellsWithActivity ?? null,
+      catchBasinsWithActivity: input.catchBasinsWithActivity ?? null,
+      noActivityObserved: noActivity,
+      groupKey: input.groupKey?.trim() || input.submissionKey,
+      loggedAt: loggedTime(input.loggedAt),
+      photos,
+      addedBy: [user.id],
+      submissionKey: input.submissionKey,
+    }],
+    matchOn: ['submissionKey'],
+  });
+  const saved = records[0];
+  if (!saved) throw new ZiteError('CONFLICT', 'The activity could not be saved.');
+
+  // The record is saved by now, so a failure below must not make the phone think it wasn't.
+  if (complaint) {
+    const next = statusAfterInspection(complaint.status, noActivity);
+    if (next !== complaint.status) {
+      await zite.complaints.update({ id: complaint.id, record: { status: next } })
+        .catch(error => console.error('Activity was saved, but the complaint status was not updated.', error));
+    }
+  }
+  if (catchBasin.mosquitoLarvaeInCatchBasin) {
+    await sendTechnicianMosquitoAlert({
+      requestId: saved.id,
+      requestNumber: '',
+      location: input.location.trim(),
+      crossStreet: input.crossStreet?.trim() || '',
+      zipCode: input.zipCode?.trim() || '',
+      latitude: input.latitude ?? null,
+      longitude: input.longitude ?? null,
+      dateObserved: input.dateObserved ?? sfToday(),
+      requesterName: user.name?.trim() || '',
+      requesterEmail: user.email,
+      photos,
+    });
+  }
+  return { id: saved.id, deduplicated: false };
+}

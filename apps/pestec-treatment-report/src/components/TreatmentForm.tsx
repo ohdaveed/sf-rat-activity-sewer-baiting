@@ -16,6 +16,7 @@ export type PublicRequest = {
   requestNumber: string; location: string; crossStreet: string; zipCode: string;
   latitude: number | null; longitude: number | null; dateObserved: string;
   activityObserved: string[]; activityLevel: string; sentOn: string; dueBy: string; acknowledged: boolean;
+  spots: Array<{ date: string; time: string; activity: string; severity: string; latitude: number | null; longitude: number | null; address: string }>;
 };
 type PriorVisit = { visitType: string; dateResponded: string; locations: number };
 
@@ -254,6 +255,34 @@ function RequestHeader({ request, visits, allVisits, onEditVisit }: { request: P
         <div><dt className="flex items-center gap-1 text-xs text-muted-foreground"><CalendarDays className="h-3.5 w-3.5" />Observed</dt><dd className="mt-0.5 font-medium">{request.dateObserved || '—'}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Sent to Pestec</dt><dd className="mt-0.5 font-medium">{request.sentOn || '—'}</dd></div>
       </dl>
+      {request.spots.length > 0 && (
+        <div className="mt-4 text-sm">
+          <h2 className="text-xs text-muted-foreground">Activity at this location ({request.spots.length})</h2>
+          <div className="mt-1 overflow-x-auto rounded-lg border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" role="region" aria-label="Activity at this location" tabIndex={0}>
+            <table className="w-full min-w-[640px] text-left">
+              <thead className="border-b bg-muted text-xs text-muted-foreground">
+                <tr>{['Date', 'Time', 'Activity', 'Severity', 'GPS', 'Address'].map(heading => <th key={heading} scope="col" className="px-3 py-2 font-medium">{heading}</th>)}</tr>
+              </thead>
+              <tbody className="divide-y">
+                {request.spots.map((spot, index) => (
+                  <tr key={index} className="align-top">
+                    <td className="whitespace-nowrap px-3 py-2">{spot.date || '—'}</td>
+                    <td className="whitespace-nowrap px-3 py-2">{spot.time || '—'}</td>
+                    <td className="px-3 py-2">{spot.activity}</td>
+                    <td className="px-3 py-2">{spot.severity || 'Not recorded'}</td>
+                    <td className="whitespace-nowrap px-3 py-2">
+                      {spot.latitude !== null && spot.longitude !== null
+                        ? <a href={`https://www.google.com/maps/search/?api=1&query=${spot.latitude},${spot.longitude}`} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-4">{spot.latitude.toFixed(5)}, {spot.longitude.toFixed(5)}</a>
+                        : '—'}
+                    </td>
+                    <td className="px-3 py-2">{spot.address}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
       {request.dueBy && visits.length === 0 && (
         <p className="mt-4 flex items-start gap-2 rounded-lg bg-muted/60 px-3 py-2.5 text-sm"><CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span>DPH asks for treatment within {RESPONSE_TARGET_DAYS} days: <strong className="font-semibold">by {request.dueBy}</strong>.</span></p>
       )}

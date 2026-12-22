@@ -1,3 +1,5 @@
+import type { ActivityState } from './activity-groups';
+
 export const MAP_LAYERS = ['complaints', 'areas', 'requests', 'pestec'] as const;
 export type MapLayer = (typeof MAP_LAYERS)[number];
 
@@ -57,6 +59,10 @@ export type MapActivityAreaItem = {
   activityLevel: string;
   technicianId: string;
   technicianName: string;
+  state: ActivityState;
+  requestId: string;
+  requestNumber: string;
+  noActivityObserved: boolean;
   dateDay: string;
 };
 

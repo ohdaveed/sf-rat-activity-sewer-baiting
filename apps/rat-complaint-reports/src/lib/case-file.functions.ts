@@ -108,23 +108,23 @@ export const editComplaintDetails = signedInFn({
 
 const saveActivityAreaSchema = z.object({
   complaintId: z.string().min(1),
-  areaId: z.string().min(1).optional(),
+  areaId: z.string().min(1),
   location: z.string().trim().min(1, 'Enter the activity area location.').max(300),
   crossStreet: z.string().max(200).optional(),
   locationType: z.enum(LOCATION_TYPES),
   zipCode: z.string().max(20).optional(),
   latitude: z.number().finite(),
   longitude: z.number().finite(),
-  signsObserved: z.array(z.enum(ACTIVITY_SIGNS)).min(1, 'Select at least one observed sign.'),
+  signsObserved: z.array(z.enum(ACTIVITY_SIGNS)),
   signLevels: signLevelsInput,
-  activityLevel: z.enum(ACTIVITY_LEVELS),
+  activityLevel: z.enum(ACTIVITY_LEVELS).nullable(),
   details: z.string().max(10_000).optional(),
   photos: attachmentSchema.default([]),
 });
 
 export const saveActivityArea = signedInFn({
   method: 'POST',
-  description: 'Creates or updates a rodent activity area linked to an active complaint',
+  description: 'Updates logged activity that has not been sent to Pestec',
 })
   .validator(saveActivityAreaSchema)
   .handler(async ({ data, context }) => {
@@ -146,25 +146,18 @@ export const saveActivityArea = signedInFn({
       photos: data.photos,
     };
 
-    if (data.areaId) {
-      const existingArea = await zite.activityAreas.findOne({ id: data.areaId });
-      const linkedIds = [existingArea?.complaint ?? []].flat();
-      if (!existingArea || !linkedIds.includes(complaint.id)) {
-        throw new ZiteError('NOT_FOUND', 'Activity area not found on this complaint.');
-      }
-      await zite.activityAreas.update({ id: data.areaId, record });
-      const refreshed = await zite.activityAreas.findOne({ id: data.areaId });
-      if (!refreshed) throw new ZiteError('NOT_FOUND', 'Activity area not found.');
-      return toActivityView(refreshed);
+    const existingArea = await zite.activityAreas.findOne({ id: data.areaId });
+    const linkedIds = [existingArea?.complaint ?? []].flat();
+    if (!existingArea || !linkedIds.includes(complaint.id)) {
+      throw new ZiteError('NOT_FOUND', 'Activity area not found on this complaint.');
     }
-
-    const created = await zite.activityAreas.create({
-      record: {
-        ...record,
-        complaint: [complaint.id],
-        addedBy: [context.user.id],
-        submissionKey: crypto.randomUUID(),
-      },
-    });
-    return toActivityView(created);
+    // Deleted requests can leave their ids behind, so check that one still exists.
+    const requests = await Promise.all([existingArea.sewerBaitingRequests ?? []].flat().map(id => zite.sewerBaitingRequests.findOne({ id })));
+    if (requests.some(Boolean)) {
+      throw new ZiteError('CONFLICT', 'This activity is already on a baiting request, so it can\'t be changed. Log new activity instead.');
+    }
+    await zite.activityAreas.update({ id: data.areaId, record });
+    const refreshed = await zite.activityAreas.findOne({ id: data.areaId });
+    if (!refreshed) throw new ZiteError('NOT_FOUND', 'Activity area not found.');
+    return toActivityView(refreshed);
   });
