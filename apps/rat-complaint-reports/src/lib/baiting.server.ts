@@ -437,6 +437,7 @@ export async function loadBaitingRequestDetail(id: string, user: AuthUser): Prom
     lastPestecVisitAt: record.lastPestecVisitAt ? String(record.lastPestecVisitAt) : '',
     emailFirstOpenedAt: record.emailFirstOpenedAt ? String(record.emailFirstOpenedAt) : '',
     acknowledgedAt: record.acknowledgedAt ? String(record.acknowledgedAt) : '',
+    closeReason: record.closeReason ?? '',
     createdAt: record.createdAt ?? '',
     pestecVisits,
     canManage: supervisor || requestedById === user.id,

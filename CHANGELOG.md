@@ -13,6 +13,7 @@
   - Pestec only treats burrows in tree wells. The choice now reads "Tree well burrow" and is no longer filled in by the Burrows sign. Activity marked "Nothing" no longer waits on Review.
   - Sending a baiting request no longer changes the complaint's status.
   - A request is Treated only when every requested point has been reported. Partly treated and "Could not treat" requests stay open and need attention.
+  - Supervisors can close a request Pestec hasn't finished with **Close request**. A reason is required and shows on the request.
 - Rat Complaint Reports
   - Sewer Baiting Queue: "Answered within 14 days" replaces the median and counts late requests with no answer. Lists come before the charts, every request number opens its request, wire or PVC that Pestec replaced no longer counts as a problem, and charts can be shown as tables.
   - Phones: "New complaint" and, for supervisors, "Review" are on the Complaint queue. Filters fold behind one button, and checkboxes are larger.

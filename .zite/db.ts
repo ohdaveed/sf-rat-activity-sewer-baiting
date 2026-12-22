@@ -372,6 +372,7 @@ export type SewerBaitingRequestsRecordType = {
   locationRecord?: string | string[];
   /** Links to requestBatches ("Request Batches"). Single record only. "Request Batch" */
   requestBatch?: string | string[];
+  closeReason?: string;
 };
 
 /** What you may write when creating or updating a record in the "Sewer Baiting Requests" table. */
@@ -416,6 +417,7 @@ export type SewerBaitingRequestsRecordInput = {
   signLevels: string | null;
   locationRecord: string | string[] | null;
   requestBatch: string | string[] | null;
+  closeReason: string | null;
 };
 
 /** A record in the "Supervisors" table, as it is read back. */

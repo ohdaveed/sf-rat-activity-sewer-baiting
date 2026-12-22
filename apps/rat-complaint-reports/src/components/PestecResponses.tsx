@@ -1,12 +1,14 @@
+import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@project/components/ui/alert-dialog';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
-import { AlertTriangle, Bug, Check, FileText, FlaskConical, Link2Off, MapPin, Truck } from 'lucide-react';
-import { markPestecVisitReviewed, revokePestecLink } from '../lib/pestec-staff.functions';
+import { Textarea } from '@project/components/ui/textarea';
+import { AlertTriangle, Bug, Check, CircleSlash, FileText, FlaskConical, Link2Off, MapPin, Truck } from 'lucide-react';
+import { closeBaitingRequest, markPestecVisitReviewed, revokePestecLink } from '../lib/pestec-staff.functions';
 import { formatDay } from '../lib/dates';
-import { treatmentPointLabel } from '../lib/locations';
+import { isRequestOpen, treatmentPointLabel } from '../lib/locations';
 import { PESTEC_ACK_BUSINESS_DAYS, PESTEC_RESPONSE_TARGET_DAYS, pestecTiming, sfDayOf } from '../lib/pestec-timing';
 import { isDemoOnly, rowHasMosquitoes } from './complaint-attention';
 import type { PestecLocationView, PestecVisitView, RequestView } from '../lib/reports.types';
@@ -27,10 +29,13 @@ const mosquito = rowHasMosquitoes;
 export function PestecResponses({
   request,
   complaintId,
+  canClose = false,
   onChanged,
 }: {
   request: RequestView;
   complaintId: string;
+  /** Supervisors close requests Pestec hasn't finished. The server checks again. */
+  canClose?: boolean;
   onChanged?: () => Promise<unknown>;
 }) {
   const queryClient = useQueryClient();
@@ -42,6 +47,7 @@ export function PestecResponses({
     onError: error => toast.error(error.message),
   });
   const sent = request.status === 'Sent to Pestec' || Boolean(request.sentToPestecAt);
+  const closable = canClose && isRequestOpen(request);
   // A test-only send went to a Mailtrap test inbox, never to Pestec: no tiles, no due clock.
   const demoOnly = isDemoOnly(request);
   if (!sent && !demoOnly && !request.pestecVisits.length) return null;
@@ -53,6 +59,7 @@ export function PestecResponses({
         <h3 className="flex items-center gap-2 text-sm font-semibold"><Truck className="h-4 w-4 text-primary" />Pestec response</h3>
         <div className="flex flex-wrap items-center gap-2">
           {request.pestecStatus && <Badge className={pestecStatusClass(request.pestecStatus)}>{request.pestecStatus}</Badge>}
+          {closable && <CloseRequestButton request={request} onClosed={refresh} />}
           {sent && (
             <AlertDialog>
               <AlertDialogTrigger asChild><Button variant="ghost" size="sm" className="h-11 text-muted-foreground sm:h-9"><Link2Off className="mr-1.5 h-4 w-4" />Revoke link</Button></AlertDialogTrigger>
@@ -67,6 +74,7 @@ export function PestecResponses({
           )}
         </div>
       </div>
+      {request.pestecStatus === 'Closed' && request.closeReason && <p className="mt-3 whitespace-pre-wrap rounded-lg bg-muted/60 px-3 py-2.5 text-sm"><span className="font-medium">Closed by a supervisor: </span>{request.closeReason}</p>}
       {demoOnly && <p className="mt-3 flex items-start gap-2 rounded-lg bg-accent px-3 py-2.5 text-sm font-medium text-accent-foreground"><FlaskConical className="mt-0.5 h-4 w-4 shrink-0" />Sent to the test inbox on {formatDay(sfDayOf(request.demoSentAt))}. Not sent to Pestec.</p>}
       {sent && request.pestecLinkExpiresAt && !request.needsResend && <p className="mt-1 text-xs text-muted-foreground">Pestec’s link works until {formatDay(request.pestecLinkExpiresAt.slice(0, 10))}.</p>}
       {request.needsResend && <p className="mt-1 text-xs text-accent-foreground">Pestec doesn’t have a working link. A supervisor needs to send this again.</p>}
@@ -88,6 +96,36 @@ export function PestecResponses({
         ? !demoOnly && <p className="mt-3 rounded-lg bg-muted/50 px-3 py-3 text-sm text-muted-foreground">No treatment report from Pestec yet.</p>
         : <div className="mt-3 space-y-3">{request.pestecVisits.map(visit => <VisitCard key={visit.id} visit={visit} onChanged={refresh} />)}</div>}
     </div>
+  );
+}
+
+function CloseRequestButton({ request, onClosed }: { request: RequestView; onClosed: () => Promise<unknown> }) {
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState('');
+  const close = useMutation({
+    mutationFn: () => closeBaitingRequest({ data: { requestId: request.id, reason: reason.trim() } }),
+    onSuccess: async () => { await onClosed(); setOpen(false); setReason(''); toast.success(`${request.requestNumber || 'Request'} closed.`); },
+    onError: error => toast.error(error.message),
+  });
+  const reasonId = `close-reason-${request.id}`;
+  return (
+    <AlertDialog open={open} onOpenChange={next => { if (!close.isPending) setOpen(next); }}>
+      <AlertDialogTrigger asChild><Button variant="outline" size="sm" className="h-11 sm:h-9"><CircleSlash className="mr-1.5 h-4 w-4" />Close request</Button></AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Close {request.requestNumber || 'this request'}?</AlertDialogTitle>
+          <AlertDialogDescription>It stops counting as unfinished. Reports Pestec sends later are still saved, but the request stays closed. Pestec isn’t told.</AlertDialogDescription>
+        </AlertDialogHeader>
+        <div className="space-y-1.5">
+          <label htmlFor={reasonId} className="text-sm font-semibold">Why are you closing it?</label>
+          <Textarea id={reasonId} value={reason} maxLength={1000} required onChange={event => setReason(event.target.value)} placeholder="For example: tree well paved over, nothing left to treat." />
+        </div>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={close.isPending}>Keep it open</AlertDialogCancel>
+          <Button disabled={!reason.trim() || close.isPending} onClick={() => close.mutate()}>{close.isPending ? 'Closing…' : 'Close request'}</Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
 

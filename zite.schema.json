@@ -1712,6 +1712,15 @@
               "inverseFieldId": "fw5mJrHSwbE"
             }
           }
+        },
+        {
+          "id": "fwUVg31ZNd5",
+          "sdkName": "closeReason",
+          "definition": {
+            "name": "Close Reason",
+            "type": "long_text",
+            "template": {}
+          }
         }
       ]
     },

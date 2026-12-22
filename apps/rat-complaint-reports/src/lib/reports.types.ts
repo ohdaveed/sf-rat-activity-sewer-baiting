@@ -73,6 +73,8 @@ export type RequestView = {
   requestNumber: string; pestecStatus: string; pestecLinkVersion: number; pestecLinkExpiresAt: string;
   firstPestecResponseAt: string; lastPestecVisitAt: string; emailFirstOpenedAt: string; acknowledgedAt: string;
   pestecVisits: PestecVisitView[];
+  /** Why a supervisor closed the request, when pestecStatus is Closed. */
+  closeReason?: string;
   /** Made from logged pins, which may have no signs recorded. */
   hasLoggedActivity?: boolean;
 };
