@@ -17,6 +17,10 @@
     "gemini": {
       "type": "gemini",
       "connectionId": "svc_603454"
+    },
+    "notion": {
+      "type": "notion",
+      "connectionId": "svc_605046"
     }
   },
   "envVars": {
