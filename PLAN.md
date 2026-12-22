@@ -52,4 +52,4 @@ Approved 2026-12-22. Supervisors only. Do not merge or publish without asking.
 - [x] Server: everything inside the circle, not just the newest 2,000 records
 - [x] Page with map, area size, counts and history list; links from the map
 - [x] Typecheck, tests and browser check with a stand-in map
-- [ ] Pull request
+- [x] Pull request (#43)
