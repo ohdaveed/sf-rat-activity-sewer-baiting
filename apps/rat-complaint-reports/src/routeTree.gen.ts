@@ -11,11 +11,13 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppMapRouteImport } from './routes/_app/map'
 import { Route as AppPestecRouteImport } from './routes/_app/pestec'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppBaitingRequestsIndexRouteImport } from './routes/_app/baiting-requests/index'
 import { Route as AppBaitingRequestsIdRouteImport } from './routes/_app/baiting-requests/$id'
 import { Route as AppBaitingRequestsNewRouteImport } from './routes/_app/baiting-requests/new'
+import { Route as AppComplaintsImportRouteImport } from './routes/_app/complaints/import'
 import { Route as AppComplaintsNewRouteImport } from './routes/_app/complaints/new'
 import { Route as AppComplaintsIdIndexRouteImport } from './routes/_app/complaints/$id/index'
 import { Route as AppComplaintsIdInspectRouteImport } from './routes/_app/complaints/$id/inspect'
@@ -27,6 +29,11 @@ const AppRoute = AppRouteImport.update({
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMapRoute = AppMapRouteImport.update({
+  id: '/map',
+  path: '/map',
   getParentRoute: () => AppRoute,
 } as any)
 const AppPestecRoute = AppPestecRouteImport.update({
@@ -54,6 +61,11 @@ const AppBaitingRequestsNewRoute = AppBaitingRequestsNewRouteImport.update({
   path: '/baiting-requests/new',
   getParentRoute: () => AppRoute,
 } as any)
+const AppComplaintsImportRoute = AppComplaintsImportRouteImport.update({
+  id: '/complaints/import',
+  path: '/complaints/import',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppComplaintsNewRoute = AppComplaintsNewRouteImport.update({
   id: '/complaints/new',
   path: '/complaints/new',
@@ -72,21 +84,25 @@ const AppComplaintsIdInspectRoute = AppComplaintsIdInspectRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
+  '/map': typeof AppMapRoute
   '/pestec': typeof AppPestecRoute
   '/settings': typeof AppSettingsRoute
   '/baiting-requests/$id': typeof AppBaitingRequestsIdRoute
   '/baiting-requests/new': typeof AppBaitingRequestsNewRoute
+  '/complaints/import': typeof AppComplaintsImportRoute
   '/complaints/new': typeof AppComplaintsNewRoute
   '/baiting-requests/': typeof AppBaitingRequestsIndexRoute
   '/complaints/$id/inspect': typeof AppComplaintsIdInspectRoute
   '/complaints/$id/': typeof AppComplaintsIdIndexRoute
 }
 export interface FileRoutesByTo {
+  '/map': typeof AppMapRoute
   '/pestec': typeof AppPestecRoute
   '/settings': typeof AppSettingsRoute
   '/': typeof AppIndexRoute
   '/baiting-requests/$id': typeof AppBaitingRequestsIdRoute
   '/baiting-requests/new': typeof AppBaitingRequestsNewRoute
+  '/complaints/import': typeof AppComplaintsImportRoute
   '/complaints/new': typeof AppComplaintsNewRoute
   '/baiting-requests': typeof AppBaitingRequestsIndexRoute
   '/complaints/$id/inspect': typeof AppComplaintsIdInspectRoute
@@ -95,11 +111,13 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
+  '/_app/map': typeof AppMapRoute
   '/_app/pestec': typeof AppPestecRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_app/': typeof AppIndexRoute
   '/_app/baiting-requests/$id': typeof AppBaitingRequestsIdRoute
   '/_app/baiting-requests/new': typeof AppBaitingRequestsNewRoute
+  '/_app/complaints/import': typeof AppComplaintsImportRoute
   '/_app/complaints/new': typeof AppComplaintsNewRoute
   '/_app/baiting-requests/': typeof AppBaitingRequestsIndexRoute
   '/_app/complaints/$id/inspect': typeof AppComplaintsIdInspectRoute
@@ -109,21 +127,25 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/map'
     | '/pestec'
     | '/settings'
     | '/baiting-requests/$id'
     | '/baiting-requests/new'
+    | '/complaints/import'
     | '/complaints/new'
     | '/baiting-requests/'
     | '/complaints/$id/inspect'
     | '/complaints/$id/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/map'
     | '/pestec'
     | '/settings'
     | '/'
     | '/baiting-requests/$id'
     | '/baiting-requests/new'
+    | '/complaints/import'
     | '/complaints/new'
     | '/baiting-requests'
     | '/complaints/$id/inspect'
@@ -131,11 +153,13 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_app'
+    | '/_app/map'
     | '/_app/pestec'
     | '/_app/settings'
     | '/_app/'
     | '/_app/baiting-requests/$id'
     | '/_app/baiting-requests/new'
+    | '/_app/complaints/import'
     | '/_app/complaints/new'
     | '/_app/baiting-requests/'
     | '/_app/complaints/$id/inspect'
@@ -160,6 +184,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/map': {
+      id: '/_app/map'
+      path: '/map'
+      fullPath: '/map'
+      preLoaderRoute: typeof AppMapRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/pestec': {
@@ -197,6 +228,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppBaitingRequestsNewRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/complaints/import': {
+      id: '/_app/complaints/import'
+      path: '/complaints/import'
+      fullPath: '/complaints/import'
+      preLoaderRoute: typeof AppComplaintsImportRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/complaints/new': {
       id: '/_app/complaints/new'
       path: '/complaints/new'
@@ -222,11 +260,13 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppMapRoute: typeof AppMapRoute
   AppPestecRoute: typeof AppPestecRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppIndexRoute: typeof AppIndexRoute
   AppBaitingRequestsIdRoute: typeof AppBaitingRequestsIdRoute
   AppBaitingRequestsNewRoute: typeof AppBaitingRequestsNewRoute
+  AppComplaintsImportRoute: typeof AppComplaintsImportRoute
   AppComplaintsNewRoute: typeof AppComplaintsNewRoute
   AppBaitingRequestsIndexRoute: typeof AppBaitingRequestsIndexRoute
   AppComplaintsIdInspectRoute: typeof AppComplaintsIdInspectRoute
@@ -234,11 +274,13 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppMapRoute: AppMapRoute,
   AppPestecRoute: AppPestecRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppIndexRoute: AppIndexRoute,
   AppBaitingRequestsIdRoute: AppBaitingRequestsIdRoute,
   AppBaitingRequestsNewRoute: AppBaitingRequestsNewRoute,
+  AppComplaintsImportRoute: AppComplaintsImportRoute,
   AppComplaintsNewRoute: AppComplaintsNewRoute,
   AppBaitingRequestsIndexRoute: AppBaitingRequestsIndexRoute,
   AppComplaintsIdInspectRoute: AppComplaintsIdInspectRoute,

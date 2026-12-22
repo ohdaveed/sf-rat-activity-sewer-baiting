@@ -1,0 +1,887 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from '@tanstack/react-router';
+import { Loader } from '@googlemaps/js-api-loader';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  ExternalLink,
+  LocateFixed,
+  Map as MapIcon,
+  MapPin,
+  RotateCcw,
+  X,
+} from 'lucide-react';
+import { Badge } from '@project/components/ui/badge';
+import { Button } from '@project/components/ui/button';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { formatDay } from '../lib/dates';
+import { complaintStatusClass, requestStatusClass } from '../lib/status';
+import { DEFAULT_MAP_FILTERS, filterMapData, isDefaultMapFilters } from '../lib/map-filters';
+import { clusterStacks, groupBySharedGps, type GpsStack, type MapBounds, type MapRenderNode } from '../lib/map-clustering';
+import {
+  MAP_COLORS,
+  PIN_SVG_PATHS,
+  activityLevelBadgeClass,
+  googleMapsUrl,
+  layerLabel,
+  pinFillColor,
+  recordTitle,
+} from '../lib/map-pins';
+import { MAP_LAYERS, MAP_LEVELS, MAP_RANGES, MAP_SIGNS } from '../lib/activity-map.types';
+import type { ActivityMapPayload, MapFilterState, MapLayer, MapRange, MapRecord } from '../lib/activity-map.types';
+
+const SF_CENTER = { lat: 37.7749, lng: -122.4194 };
+const SF_DEFAULT_ZOOM = 12;
+
+const RANGE_LABELS: Record<MapRange, { full: string; short: string }> = {
+  '30': { full: '30 days', short: '30d' },
+  '90': { full: '90 days', short: '90d' },
+  '180': { full: '6 months', short: '6m' },
+  '365': { full: '12 months', short: '12m' },
+  all: { full: 'All time', short: 'All' },
+};
+
+const LAYER_META: Record<MapLayer, { plural: string; legendFill: string }> = {
+  complaints: { plural: 'Complaints', legendFill: MAP_COLORS.complaint },
+  areas: { plural: 'Activity areas', legendFill: MAP_COLORS.moderate },
+  requests: { plural: 'Baiting requests', legendFill: MAP_COLORS.low },
+};
+
+type SelectedState = {
+  stack: GpsStack;
+  focusedId: string | null;
+};
+
+type GoogleMapInstance = google.maps.Map;
+type GoogleMarkerInstance = google.maps.Marker;
+
+function readBounds(map: GoogleMapInstance): MapBounds | null {
+  const bounds = map.getBounds();
+  if (!bounds) return null;
+  const ne = bounds.getNorthEast();
+  const sw = bounds.getSouthWest();
+  return { north: ne.lat(), south: sw.lat(), east: ne.lng(), west: sw.lng() };
+}
+
+function makeMarkerIcon(node: MapRenderNode, selected: boolean): google.maps.Symbol {
+  if (node.type === 'cluster') {
+    const scale = node.count >= 100 ? 20 : node.count >= 10 ? 17 : 15;
+    return {
+      path: google.maps.SymbolPath.CIRCLE,
+      fillColor: MAP_COLORS.brand,
+      fillOpacity: 0.94,
+      strokeColor: MAP_COLORS.stroke,
+      strokeWeight: 2.5,
+      scale,
+    };
+  }
+  if (node.type === 'stack') {
+    return {
+      path: google.maps.SymbolPath.CIRCLE,
+      fillColor: MAP_COLORS.complaint,
+      fillOpacity: 0.96,
+      strokeColor: selected ? MAP_COLORS.selectedStroke : MAP_COLORS.stroke,
+      strokeWeight: selected ? 3.5 : 2.5,
+      scale: 13,
+    };
+  }
+  const silhouette = PIN_SVG_PATHS[node.item.kind];
+  return {
+    path: silhouette.mapPath,
+    fillColor: pinFillColor(node.item),
+    fillOpacity: 0.96,
+    strokeColor: selected ? MAP_COLORS.selectedStroke : MAP_COLORS.stroke,
+    strokeWeight: selected ? 3 : 2,
+    scale: selected ? 1.2 : 1,
+    anchor: new google.maps.Point(silhouette.anchor[0], silhouette.anchor[1]),
+  };
+}
+
+export function ActivityMapView({
+  data,
+  filters,
+  onFiltersChange,
+}: {
+  data: ActivityMapPayload;
+  filters: MapFilterState;
+  onFiltersChange: (next: MapFilterState) => void;
+}) {
+  const mapElement = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<GoogleMapInstance | null>(null);
+  const markersRef = useRef<GoogleMarkerInstance[]>([]);
+
+  const [mapReady, setMapReady] = useState(false);
+  const [mapError, setMapError] = useState('');
+  const [viewport, setViewport] = useState<{ zoom: number; bounds: MapBounds | null }>({
+    zoom: SF_DEFAULT_ZOOM,
+    bounds: null,
+  });
+  const [selected, setSelected] = useState<SelectedState | null>(null);
+
+  const apiKey = import.meta.env.VITE_GOOGLEMAPS_API_KEY;
+
+  const filtered = useMemo(() => filterMapData(data, filters), [data, filters]);
+  const stacks = useMemo(() => groupBySharedGps(filtered.visibleMapped), [filtered.visibleMapped]);
+  const nodes = useMemo(
+    () => clusterStacks(stacks, viewport.zoom, viewport.bounds),
+    [stacks, viewport.zoom, viewport.bounds],
+  );
+
+  // Keep selected stack in sync with active filters (close sheet if filtered out).
+  useEffect(() => {
+    setSelected(prev => {
+      if (!prev) return null;
+      const updated = stacks.find(stack => stack.key === prev.stack.key);
+      if (!updated) return null;
+      const stillFocused = prev.focusedId && updated.items.some(item => `${item.kind}:${item.id}` === prev.focusedId);
+      return {
+        stack: updated,
+        focusedId: updated.items.length === 1 ? `${updated.items[0].kind}:${updated.items[0].id}` : stillFocused ? prev.focusedId : null,
+      };
+    });
+  }, [stacks]);
+
+  // Close selection sheet on Escape for keyboard accessibility.
+  useEffect(() => {
+    if (!selected) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSelected(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selected]);
+
+  // Load Google Maps once.
+  useEffect(() => {
+    if (!apiKey || !mapElement.current) {
+      setMapError('Google Maps is not connected for this app. Summary metrics and filters are still available above.');
+      return;
+    }
+    let mounted = true;
+    const loader = new Loader({ apiKey, version: 'weekly' });
+    loader
+      .importLibrary('maps')
+      .then(({ Map }) => {
+        if (!mounted || !mapElement.current) return;
+        const instance = new Map(mapElement.current, {
+          center: SF_CENTER,
+          zoom: SF_DEFAULT_ZOOM,
+          mapTypeControl: false,
+          streetViewControl: false,
+          fullscreenControl: true,
+          clickableIcons: false,
+          gestureHandling: 'greedy',
+        });
+        mapRef.current = instance;
+        instance.addListener('idle', () => {
+          if (!mounted) return;
+          const zoom = instance.getZoom() ?? SF_DEFAULT_ZOOM;
+          setViewport({ zoom, bounds: readBounds(instance) });
+        });
+        instance.addListener('click', () => {
+          if (mounted) setSelected(null);
+        });
+        setMapReady(true);
+      })
+      .catch(error => {
+        console.error('Google Maps failed to load.', error);
+        if (mounted) setMapError('Could not load Google Maps. Check your connection and reload the page.');
+      });
+
+    return () => {
+      mounted = false;
+      markersRef.current.forEach(marker => marker.setMap(null));
+      markersRef.current = [];
+      mapRef.current = null;
+    };
+  }, [apiKey]);
+
+  // Render clustered markers whenever nodes or selection change.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!mapReady || !map) return;
+
+    markersRef.current.forEach(marker => marker.setMap(null));
+    markersRef.current = nodes.map(node => {
+      const isSelected = Boolean(
+        selected
+        && ((node.type === 'single' && node.stack.key === selected.stack.key)
+          || (node.type === 'stack' && node.stack.key === selected.stack.key)),
+      );
+
+      const label: google.maps.MarkerLabel | undefined =
+        node.type === 'cluster' || node.type === 'stack'
+          ? {
+              text: String(node.count),
+              color: MAP_COLORS.stroke,
+              fontSize: node.count >= 100 ? '11px' : '12px',
+              fontWeight: '600',
+            }
+          : undefined;
+
+      const title =
+        node.type === 'cluster'
+          ? `${node.count} records in this area: click to zoom in`
+          : node.type === 'stack'
+            ? `${node.count} records at this location: click to choose`
+            : `${layerLabel(node.item.kind)}: ${recordTitle(node.item)}`;
+
+      const marker = new google.maps.Marker({
+        map,
+        position: { lat: node.latitude, lng: node.longitude },
+        title,
+        icon: makeMarkerIcon(node, isSelected),
+        label,
+        zIndex: isSelected ? 2000 : node.type === 'cluster' ? 1000 : node.type === 'stack' ? 900 : 100,
+      });
+
+      marker.addListener('click', () => {
+        if (node.type === 'cluster') {
+          const samePoint =
+            Math.abs(node.bounds.north - node.bounds.south) < 0.00002
+            && Math.abs(node.bounds.east - node.bounds.west) < 0.00002;
+          if (samePoint) {
+            setSelected({
+              stack: {
+                id: node.id,
+                key: `${node.latitude.toFixed(5)},${node.longitude.toFixed(5)}`,
+                latitude: node.latitude,
+                longitude: node.longitude,
+                items: node.items,
+              },
+              focusedId: null,
+            });
+            return;
+          }
+          const bounds = new google.maps.LatLngBounds(
+            { lat: node.bounds.south, lng: node.bounds.west },
+            { lat: node.bounds.north, lng: node.bounds.east },
+          );
+          google.maps.event.addListenerOnce(map, 'bounds_changed', () => {
+            const nextZoom = map.getZoom();
+            if (typeof nextZoom === 'number' && nextZoom > 17) map.setZoom(17);
+          });
+          map.fitBounds(bounds, 64);
+          return;
+        }
+
+        if (node.type === 'stack') {
+          setSelected({ stack: node.stack, focusedId: null });
+          return;
+        }
+
+        setSelected({ stack: node.stack, focusedId: `${node.item.kind}:${node.item.id}` });
+      });
+
+      return marker;
+    });
+  }, [mapReady, nodes, selected]);
+
+  const toggleLayer = (layer: MapLayer) => {
+    const exists = filters.layers.includes(layer);
+    const nextLayers = exists
+      ? filters.layers.filter(item => item !== layer)
+      : MAP_LAYERS.filter(item => item === layer || filters.layers.includes(item));
+    onFiltersChange({ ...filters, layers: nextLayers });
+  };
+
+  const fitResults = () => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (!stacks.length) {
+      map.setCenter(SF_CENTER);
+      map.setZoom(SF_DEFAULT_ZOOM);
+      return;
+    }
+    if (stacks.length === 1) {
+      map.setCenter({ lat: stacks[0].latitude, lng: stacks[0].longitude });
+      map.setZoom(16);
+      return;
+    }
+    const bounds = new google.maps.LatLngBounds();
+    for (const stack of stacks) {
+      bounds.extend({ lat: stack.latitude, lng: stack.longitude });
+    }
+    map.fitBounds(bounds, 48);
+  };
+
+  const anyTruncated = data.truncated.complaints || data.truncated.areas || data.truncated.requests;
+  const hasFiltersActive = !isDefaultMapFilters(filters);
+
+  return (
+    <div className="space-y-4 sm:space-y-6">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <p className="flex items-center gap-2 text-sm font-medium text-primary">
+            <MapIcon className="h-4 w-4" aria-hidden="true" />
+            San Francisco · Citywide view
+          </p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Activity map</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Complaints, field activity areas, and Pestec sewer baiting requests with saved pins.
+          </p>
+        </div>
+        <RangePicker value={filters.range} onChange={range => onFiltersChange({ ...filters, range })} />
+      </header>
+
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <KpiCard
+          label="Open complaints"
+          value={filtered.kpis.openComplaints.toLocaleString()}
+          note={
+            filtered.kpis.openComplaints > 0
+              ? `${filtered.kpis.strictlyOpenComplaints.toLocaleString()} not yet inspected`
+              : 'No open complaints in view'
+          }
+        />
+        <KpiCard
+          label="Baiting requests (30 days)"
+          value={filtered.kpis.baitingRequestsLast30Days.toLocaleString()}
+          note="Observed in the last 30 days"
+        />
+        <KpiCard
+          label="Requests not sent"
+          value={filtered.kpis.requestsNotSent.toLocaleString()}
+          note={filtered.kpis.requestsNotSent > 0 ? 'Waiting to send to Pestec' : 'All matching requests sent'}
+          alert={filtered.kpis.requestsNotSent > 0}
+        />
+        <KpiCard
+          label="Top ZIP"
+          value={filtered.kpis.topZip ? filtered.kpis.topZip.zip : 'None'}
+          mono={Boolean(filtered.kpis.topZip)}
+          note={
+            filtered.kpis.topZip
+              ? `${filtered.kpis.topZip.count.toLocaleString()} matching record${filtered.kpis.topZip.count === 1 ? '' : 's'}`
+              : 'No ZIP codes in view'
+          }
+        />
+      </div>
+
+      <div className="space-y-3 rounded-lg border bg-card p-3 panel-shadow sm:p-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="mr-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Layers</span>
+          {MAP_LAYERS.map(layer => {
+            const active = filters.layers.includes(layer);
+            const count = filtered.layerCounts[layer].mapped;
+            return (
+              <button
+                key={layer}
+                type="button"
+                aria-pressed={active}
+                onClick={() => toggleLayer(layer)}
+                className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:min-h-9 ${
+                  active
+                    ? 'border-primary bg-secondary text-secondary-foreground'
+                    : 'border-border bg-card text-muted-foreground hover:bg-muted/60'
+                }`}
+              >
+                <PinGlyph layer={layer} fill={LAYER_META[layer].legendFill} muted={!active} />
+                <span>{LAYER_META[layer].plural}</span>
+                <span className="rounded-full bg-background/80 px-1.5 py-0.5 text-xs font-mono text-foreground">
+                  {count.toLocaleString()}
+                </span>
+              </button>
+            );
+          })}
+          {hasFiltersActive && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => onFiltersChange(DEFAULT_MAP_FILTERS)}
+              className="ml-auto min-h-11 gap-1.5 text-link hover:text-link sm:min-h-9"
+            >
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              Reset filters
+            </Button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+          <FilterSelect
+            id="map-filter-sign"
+            label="Activity sign"
+            value={filters.sign}
+            onChange={sign => onFiltersChange({ ...filters, sign })}
+            emptyLabel="All signs"
+            options={MAP_SIGNS.map(sign => ({ value: sign, label: sign }))}
+          />
+          <FilterSelect
+            id="map-filter-level"
+            label="Activity level"
+            value={filters.level}
+            onChange={level => onFiltersChange({ ...filters, level })}
+            emptyLabel="All levels"
+            options={MAP_LEVELS.map(level => ({ value: level, label: level }))}
+          />
+          <FilterSelect
+            id="map-filter-tech"
+            label="Technician"
+            value={filters.tech}
+            onChange={tech => onFiltersChange({ ...filters, tech })}
+            emptyLabel="All technicians"
+            options={data.staff.map(member => ({ value: member.id, label: member.name }))}
+          />
+        </div>
+
+        {(filters.sign || filters.level) && filters.layers.includes('complaints') && (
+          <p className="text-xs text-muted-foreground">
+            Complaints shown are linked to a matching activity area or baiting request in this period.
+          </p>
+        )}
+      </div>
+
+      <div className="space-y-3">
+        <div className="relative h-[min(66dvh,660px)] min-h-[420px] overflow-hidden rounded-2xl border bg-muted">
+          <div ref={mapElement} className="h-full w-full" />
+
+          {!mapReady && !mapError && (
+            <div className="absolute inset-0 grid place-items-center bg-background/80 text-sm text-muted-foreground">
+              Loading San Francisco map…
+            </div>
+          )}
+
+          {mapError && (
+            <div role="alert" className="absolute inset-x-3 top-3 flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive-soft p-3 text-sm text-destructive shadow-md">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{mapError}</span>
+            </div>
+          )}
+
+          {mapReady && (
+            <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={fitResults}
+                className="pointer-events-auto inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md border bg-card/95 px-3 text-sm font-medium text-foreground shadow-md transition hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:min-h-9"
+              >
+                <LocateFixed className="h-4 w-4 text-primary" aria-hidden="true" />
+                {stacks.length ? 'Fit pins' : 'Reset SF view'}
+              </button>
+            </div>
+          )}
+
+          {mapReady && !mapError && filtered.visibleMapped.length === 0 && (
+            <div className="pointer-events-none absolute inset-x-4 bottom-4 flex justify-center">
+              <div className="pointer-events-auto flex items-center gap-2 rounded-lg border bg-card/95 px-4 py-2.5 text-sm text-muted-foreground shadow-md">
+                <MapPin className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                <span>
+                  {filters.layers.length === 0
+                    ? 'Select at least one layer above to display pins.'
+                    : 'No mapped records match these filters.'}
+                </span>
+              </div>
+            </div>
+          )}
+
+          {selected && (
+            <SelectionSheet
+              selected={selected}
+              onFocusItem={focusedId => setSelected(prev => (prev ? { ...prev, focusedId } : null))}
+              onBackToList={() => setSelected(prev => (prev ? { ...prev, focusedId: null } : null))}
+              onClose={() => setSelected(null)}
+            />
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-3 py-2.5 text-xs text-muted-foreground sm:px-4">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <span className="font-semibold text-foreground">Legend:</span>
+            <span className="inline-flex items-center gap-1.5">
+              <PinGlyph layer="complaints" fill={MAP_COLORS.complaint} />
+              Complaint
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <PinGlyph layer="areas" fill={MAP_COLORS.moderate} />
+              Activity area
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <PinGlyph layer="requests" fill={MAP_COLORS.low} />
+              Baiting request
+            </span>
+            <span className="hidden text-border sm:inline" aria-hidden="true">|</span>
+            <span className="inline-flex items-center gap-2">
+              <span>Activity level:</span>
+              <Swatch color={MAP_COLORS.low} label="Low" />
+              <Swatch color={MAP_COLORS.moderate} label="Moderate" />
+              <Swatch color={MAP_COLORS.high} label="High" />
+            </span>
+            <span className="hidden text-border sm:inline" aria-hidden="true">|</span>
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className="inline-grid h-4 w-4 place-items-center rounded-full text-[10px] font-semibold text-white"
+                style={{ backgroundColor: MAP_COLORS.brand }}
+                aria-hidden="true"
+              >
+                5
+              </span>
+              Cluster / shared GPS
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 font-medium text-foreground" aria-live="polite">
+            <span>{filtered.visibleMapped.length.toLocaleString()} mapped</span>
+            {filtered.visibleUnmappedCount > 0 && (
+              <span className="text-muted-foreground">
+                {filtered.visibleUnmappedCount.toLocaleString()} without pin
+              </span>
+            )}
+          </div>
+        </div>
+
+        {anyTruncated && (
+          <p className="text-xs text-muted-foreground">
+            Showing the newest 2,000 records per layer. Narrow the date range or technician filter to inspect older items.
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function ActivityMapLoading() {
+  return (
+    <div className="space-y-4 sm:space-y-6">
+      <Skeleton className="h-16 w-72 sm:h-20 sm:w-96" />
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {Array.from({ length: 4 }, (_, index) => (
+          <Skeleton key={index} className="h-24 rounded-lg" />
+        ))}
+      </div>
+      <Skeleton className="h-28 rounded-lg" />
+      <Skeleton className="h-[min(66dvh,660px)] min-h-[420px] rounded-2xl" />
+    </div>
+  );
+}
+
+function RangePicker({ value, onChange }: { value: MapRange; onChange: (range: MapRange) => void }) {
+  return (
+    <div role="group" aria-label="Date range" className="grid shrink-0 grid-cols-5 rounded-lg border bg-card p-1 panel-shadow">
+      {MAP_RANGES.map(option => {
+        const active = option === value;
+        return (
+          <button
+            key={option}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onChange(option)}
+            className={`min-h-11 cursor-pointer rounded-md px-2 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:min-h-9 sm:px-3 sm:text-sm ${
+              active ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground'
+            }`}
+          >
+            <span className="sm:hidden">{RANGE_LABELS[option].short}</span>
+            <span className="hidden sm:inline">{RANGE_LABELS[option].full}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function KpiCard({
+  label,
+  value,
+  note,
+  alert = false,
+  mono = false,
+}: {
+  label: string;
+  value: string;
+  note: string;
+  alert?: boolean;
+  mono?: boolean;
+}) {
+  return (
+    <div
+      className={`rounded-lg border p-3.5 panel-shadow sm:p-4 ${
+        alert ? 'border-accent bg-accent/35' : 'bg-card'
+      }`}
+    >
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+      <p className={`mt-1.5 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl ${mono ? 'font-mono' : ''}`}>
+        {value}
+      </p>
+      <p className="mt-1 text-xs text-muted-foreground">{note}</p>
+    </div>
+  );
+}
+
+function FilterSelect({
+  id,
+  label,
+  value,
+  onChange,
+  emptyLabel,
+  options,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (next: string) => void;
+  emptyLabel: string;
+  options: Array<{ value: string; label: string }>;
+}) {
+  return (
+    <label htmlFor={id} className="block">
+      <span className="mb-1 block text-xs font-medium text-muted-foreground">{label}</span>
+      <select
+        id={id}
+        value={value}
+        onChange={event => onChange(event.target.value)}
+        className="h-11 w-full cursor-pointer rounded-md border border-input bg-card px-3 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:h-10 sm:text-sm"
+      >
+        <option value="">{emptyLabel}</option>
+        {options.map(option => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function PinGlyph({ layer, fill, muted = false }: { layer: MapLayer; fill: string; muted?: boolean }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" className="shrink-0" aria-hidden="true">
+      <path
+        d={PIN_SVG_PATHS[layer].legendPath}
+        fill={muted ? 'currentColor' : fill}
+        fillOpacity={muted ? 0.25 : 1}
+        stroke={muted ? 'currentColor' : '#FFFFFF'}
+        strokeWidth="1.5"
+      />
+    </svg>
+  );
+}
+
+function Swatch({ color, label }: { color: string; label: string }) {
+  return (
+    <span className="inline-flex items-center gap-1">
+      <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
+      <span>{label}</span>
+    </span>
+  );
+}
+
+function SelectionSheet({
+  selected,
+  onFocusItem,
+  onBackToList,
+  onClose,
+}: {
+  selected: SelectedState;
+  onFocusItem: (focusedId: string) => void;
+  onBackToList: () => void;
+  onClose: () => void;
+}) {
+  const { stack, focusedId } = selected;
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const focused = focusedId
+    ? stack.items.find(item => `${item.kind}:${item.id}` === focusedId) ?? null
+    : stack.items.length === 1
+      ? stack.items[0]
+      : null;
+
+  // Move focus to the sheet heading whenever the selected location or focused record changes.
+  useEffect(() => {
+    headingRef.current?.focus({ preventScroll: true });
+  }, [stack.key, focusedId]);
+
+  return (
+    <aside
+      aria-label={focused ? `${layerLabel(focused.kind)} details` : `${stack.items.length} records at this location`}
+      className="absolute inset-x-2 bottom-2 z-10 flex max-h-[60%] flex-col overflow-hidden rounded-xl border bg-card shadow-md sm:inset-auto sm:right-3 sm:top-3 sm:w-[380px] sm:max-h-[calc(100%-1.5rem)]"
+    >
+      <div className="flex items-start justify-between gap-2 border-b px-4 py-3">
+        <div className="min-w-0">
+          {focused && stack.items.length > 1 && (
+            <button
+              type="button"
+              onClick={onBackToList}
+              className="mb-1 inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-link underline underline-offset-2"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              All {stack.items.length} records here
+            </button>
+          )}
+          <h2 ref={headingRef} tabIndex={-1} className="truncate text-base font-semibold text-foreground focus:outline-none">
+            {focused ? recordTitle(focused) : `${stack.items.length} records at this location`}
+          </h2>
+          {!focused && (
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Select a record to view details or open its complaint.
+            </p>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close map details"
+          className="-mr-1.5 -mt-1.5 inline-grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:h-9 sm:w-9"
+        >
+          <X className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
+
+      <div className="flex-1 overflow-y-auto p-4">
+        {focused ? (
+          <RecordDetail record={focused} lat={stack.latitude} lng={stack.longitude} />
+        ) : (
+          <ul className="divide-y">
+            {stack.items.map(item => {
+              const key = `${item.kind}:${item.id}`;
+              return (
+                <li key={key}>
+                  <button
+                    type="button"
+                    onClick={() => onFocusItem(key)}
+                    className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 py-2.5 text-left transition hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <PinGlyph layer={item.kind} fill={pinFillColor(item)} />
+                        <span className="text-xs font-semibold text-foreground">{layerLabel(item.kind)}</span>
+                        {item.kind === 'complaints' && item.complaintId && (
+                          <span className="font-mono text-xs text-muted-foreground">#{item.complaintId}</span>
+                        )}
+                        {item.kind === 'requests' && item.requestNumber && (
+                          <span className="font-mono text-xs text-muted-foreground">{item.requestNumber}</span>
+                        )}
+                        {item.kind !== 'complaints' && item.activityLevel && (
+                          <Badge className={activityLevelBadgeClass(item.activityLevel)}>{item.activityLevel}</Badge>
+                        )}
+                        {item.kind === 'complaints' && (
+                          <Badge className={complaintStatusClass(item.status)}>{item.status}</Badge>
+                        )}
+                      </div>
+                      <p className="truncate text-sm text-foreground">{recordTitle(item)}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {[formatDay(item.dateDay), item.technicianName].filter(Boolean).join(' · ') || 'No date recorded'}
+                      </p>
+                    </div>
+                    <ArrowRight className="h-4 w-4 shrink-0 text-link" aria-hidden="true" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+
+      {!focused && (
+        <div className="border-t bg-muted/40 px-4 py-2.5">
+          <a
+            href={googleMapsUrl(stack.latitude, stack.longitude)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-9 items-center gap-1.5 text-xs font-medium text-link underline underline-offset-2"
+          >
+            Open coordinates in Google Maps
+            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+          </a>
+        </div>
+      )}
+    </aside>
+  );
+}
+
+function RecordDetail({ record, lat, lng }: { record: MapRecord; lat: number; lng: number }) {
+  const complaintLinkId = record.kind === 'complaints' ? record.id : record.complaintRecordId;
+  const subLocation = [record.crossStreet ? `Cross: ${record.crossStreet}` : '', record.zipCode].filter(Boolean).join(' · ');
+
+  return (
+    <div className="space-y-3 text-sm">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-foreground">
+          <PinGlyph layer={record.kind} fill={pinFillColor(record)} />
+          {layerLabel(record.kind)}
+        </span>
+        {record.kind === 'complaints' && (
+          <Badge className={complaintStatusClass(record.status)}>{record.status}</Badge>
+        )}
+        {record.kind !== 'complaints' && record.activityLevel && (
+          <Badge className={activityLevelBadgeClass(record.activityLevel)}>{record.activityLevel} activity</Badge>
+        )}
+        {record.kind === 'requests' && (
+          <Badge className={requestStatusClass(record.status, true)}>
+            {record.isTestSendOnly ? 'Test send' : record.status}
+          </Badge>
+        )}
+      </div>
+
+      {subLocation && <p className="text-xs text-muted-foreground">{subLocation}</p>}
+
+      <dl className="grid grid-cols-2 gap-x-3 gap-y-2 rounded-md border bg-muted/35 p-3 text-xs">
+        {record.kind === 'complaints' && (
+          <>
+            <MetaRow label="Complaint ID" value={record.complaintId || '-'} mono />
+            <MetaRow label="311 Case #" value={record.caseNumber311 || '-'} mono />
+            <MetaRow label="Received" value={formatDay(record.dateDay) || '-'} />
+            <MetaRow label="Inspector" value={record.technicianName || 'Unassigned'} />
+          </>
+        )}
+        {record.kind === 'areas' && (
+          <>
+            <MetaRow label="Observed" value={formatDay(record.dateDay) || '-'} />
+            <MetaRow label="Added by" value={record.technicianName || '-'} />
+            <MetaRow label="Complaint ID" value={record.complaintId || '-'} mono />
+            <MetaRow label="Location type" value={record.locationType || '-'} />
+          </>
+        )}
+        {record.kind === 'requests' && (
+          <>
+            <MetaRow label="Request #" value={record.requestNumber || '-'} mono />
+            <MetaRow label="Observed" value={formatDay(record.dateDay) || '-'} />
+            <MetaRow label="Requested by" value={record.technicianName || '-'} />
+            <MetaRow label="Pestec status" value={record.pestecStatus || '-'} />
+          </>
+        )}
+      </dl>
+
+      {record.kind !== 'complaints' && record.signsObserved.length > 0 && (
+        <div>
+          <p className="mb-1.5 text-xs font-medium text-muted-foreground">Signs observed</p>
+          <div className="flex flex-wrap gap-1.5">
+            {record.signsObserved.map(sign => (
+              <span key={sign} className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground">
+                {sign}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center gap-2 pt-1">
+        {complaintLinkId && (
+          <Link
+            to="/complaints/$id"
+            params={{ id: complaintLinkId }}
+            className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground transition hover:bg-link sm:min-h-9"
+          >
+            Open complaint
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        )}
+        <a
+          href={googleMapsUrl(lat, lng)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border bg-card px-3 text-sm font-medium text-link underline underline-offset-2 transition hover:bg-secondary sm:min-h-9"
+        >
+          Google Maps
+          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+        </a>
+      </div>
+    </div>
+  );
+}
+
+function MetaRow({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-[11px] text-muted-foreground">{label}</dt>
+      <dd className={`truncate font-medium text-foreground ${mono ? 'font-mono' : ''}`}>{value}</dd>
+    </div>
+  );
+}

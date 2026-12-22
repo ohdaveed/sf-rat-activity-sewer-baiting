@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { createFileRoute, Link, Outlet, redirect, useRouterState } from '@tanstack/react-router';
 import { loginHref } from 'zitejs/start';
-import { Activity, BarChart3, ClipboardList, FilePlus2, FlaskConical, PlusCircle, Send, Settings2 } from 'lucide-react';
+import { Activity, BarChart3, ClipboardList, FilePlus2, FlaskConical, Map as MapIcon, PlusCircle, Send, Settings2 } from 'lucide-react';
 import { useDemoMode } from '../components/queue-pestec';
 import sfSeal from '../assets/sf-seal-white.webp';
 
@@ -16,20 +16,23 @@ export const Route = createFileRoute('/_app')({
   component: AppLayout,
 });
 
-type NavTarget = '/' | '/complaints/new' | '/baiting-requests' | '/baiting-requests/new' | '/pestec' | '/settings';
-type Section = 'complaints' | 'new' | 'baiting' | 'baiting-new' | 'pestec' | 'settings';
+type NavTarget = '/' | '/map' | '/complaints/new' | '/baiting-requests' | '/baiting-requests/new' | '/pestec' | '/settings';
+type Section = 'complaints' | 'map' | 'new' | 'baiting' | 'baiting-new' | 'pestec' | 'settings';
+
 const DESKTOP_NAV_ITEMS: Array<{ to: NavTarget; section: Section; label: string; icon: ReactNode }> = [
   { to: '/', section: 'complaints', label: 'Complaints', icon: <ClipboardList className="h-4 w-4" aria-hidden="true" /> },
+  { to: '/map', section: 'map', label: 'Map', icon: <MapIcon className="h-4 w-4" aria-hidden="true" /> },
   { to: '/complaints/new', section: 'new', label: 'New complaint', icon: <FilePlus2 className="h-4 w-4" aria-hidden="true" /> },
   { to: '/baiting-requests', section: 'baiting', label: 'Baiting', icon: <Send className="h-4 w-4" aria-hidden="true" /> },
   { to: '/baiting-requests/new', section: 'baiting-new', label: '+ Request', icon: <PlusCircle className="h-4 w-4" aria-hidden="true" /> },
   { to: '/pestec', section: 'pestec', label: 'Pestec', icon: <BarChart3 className="h-4 w-4" aria-hidden="true" /> },
   { to: '/settings', section: 'settings', label: 'Settings', icon: <Settings2 className="h-4 w-4" aria-hidden="true" /> },
 ];
+
 const MOBILE_NAV_ITEMS: Array<{ to: NavTarget; section: Section; label: string; icon: ReactNode }> = [
   { to: '/', section: 'complaints', label: 'Complaints', icon: <ClipboardList className="h-5 w-5" aria-hidden="true" /> },
+  { to: '/map', section: 'map', label: 'Map', icon: <MapIcon className="h-5 w-5" aria-hidden="true" /> },
   { to: '/baiting-requests', section: 'baiting', label: 'Baiting', icon: <Send className="h-5 w-5" aria-hidden="true" /> },
-  { to: '/baiting-requests/new', section: 'baiting-new', label: '+ Request', icon: <PlusCircle className="h-5 w-5" aria-hidden="true" /> },
   { to: '/pestec', section: 'pestec', label: 'Pestec', icon: <BarChart3 className="h-5 w-5" aria-hidden="true" /> },
   { to: '/settings', section: 'settings', label: 'Settings', icon: <Settings2 className="h-5 w-5" aria-hidden="true" /> },
 ];
@@ -45,15 +48,17 @@ function AppLayout() {
   const section: Section =
     pathname === '/complaints/new'
       ? 'new'
-      : pathname === '/baiting-requests/new'
-        ? 'baiting-new'
-        : pathname.startsWith('/baiting-requests')
-          ? 'baiting'
-          : pathname.startsWith('/settings')
-            ? 'settings'
-            : pathname.startsWith('/pestec')
-              ? 'pestec'
-              : 'complaints';
+      : pathname.startsWith('/map')
+        ? 'map'
+        : pathname === '/baiting-requests/new'
+          ? 'baiting-new'
+          : pathname.startsWith('/baiting-requests')
+            ? 'baiting'
+            : pathname.startsWith('/settings')
+              ? 'settings'
+              : pathname.startsWith('/pestec')
+                ? 'pestec'
+                : 'complaints';
   const showBottomNav = !hidesBottomNav(pathname);
   const { demoMode } = useDemoMode();
   // Contract for other pages: --bottom-nav-h is the height the phone bottom nav covers (0px at sm+ and when hidden).
