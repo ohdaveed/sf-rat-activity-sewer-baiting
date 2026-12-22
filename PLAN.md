@@ -17,6 +17,6 @@ Tapping a sign adds it to a list and asks Low, Moderate or High for that sign. O
 - [x] Show levels on the complaint page, request details, case file, Pestec email and Pestec form
 - [x] Update the spec and app overviews
 - [x] Tests and typecheck pass; forms checked at phone and computer widths
-- [ ] PR open; copied to Zite, not published
+- [x] PR #41 open; copied to Zite, not published
 
 Publishing both apps needs the owner's go-ahead.
