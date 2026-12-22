@@ -20,6 +20,7 @@ import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
 import { DRAFT_PESTS, DRAFT_SIGNS, newPin, pinPayload, pinProblem, pinTitle, readActivityDraft, type ActivityDraft, type DraftPin } from '../lib/activity-draft';
 import { captureDeviceGps } from '../lib/device-gps';
+import { deleteDraftPhotos, loadDraftPhotos, saveDraftPhoto } from '../lib/draft-photos';
 import { lookupCrossStreet } from '../lib/location.functions';
 import { activityLevelBadgeClass } from '../lib/map-pins';
 import { TREATMENT_POINTS, treatmentPointLabel, type TreatmentPoint } from '../lib/locations';
@@ -74,6 +75,14 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
       toast.info(`Restored ${plural(saved.pins.length, 'unsent pin')} from this phone.`, { id: 'activity-draft' });
     }
     setRestored(true);
+    let current = true;
+    loadDraftPhotos(key, saved?.pins.map(pin => pin.id) ?? [])
+      .then(found => {
+        // Photos added while these were loading go after them.
+        if (current) setFiles(added => ({ ...added, ...Object.fromEntries(Object.entries(found).map(([id, photos]) => [id, [...photos, ...(added[id] ?? []).filter(file => !photos.some(photo => photo.id === file.id))]])) }));
+      })
+      .catch(() => { if (current && saved) toast.warning('Could not check this phone for unsent photos. Check each pin before sending.'); });
+    return () => { current = false; };
   }, [key]);
   useEffect(() => {
     if (!restored) return;
@@ -129,7 +138,13 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
 
   const removePin = (id: string) => {
     setDraft(current => ({ ...current, pins: current.pins.filter(pin => pin.id !== id) }));
+    void deleteDraftPhotos((files[id] ?? []).map(file => file.id)).catch(() => {});
     setFiles(({ [id]: _removed, ...rest }) => rest);
+  };
+
+  const removeWaitingPhoto = (pinId: string, fileId: string) => {
+    void deleteDraftPhotos([fileId]).catch(() => {});
+    setFiles(current => ({ ...current, [pinId]: (current[pinId] ?? []).filter(file => file.id !== fileId) }));
   };
 
   const addPhotos = async (pin: DraftPin, chosen: FileList | null) => {
@@ -138,13 +153,18 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
     const valid = picked.filter(file => file.size <= MAX_FILE_BYTES).slice(0, Math.max(0, room));
     if (valid.length < picked.length) toast.error(`Some photos were skipped. The limit is ${MAX_PHOTOS} per pin, 10 MB each.`);
     for (const file of valid) {
-      const keep = () => setFiles(current => ({ ...current, [pin.id]: [...(current[pin.id] ?? []), createQueuedPhotoFile(file)] }));
-      if (!isOnline) { keep(); continue; }
+      const keep = async () => {
+        const waiting = createQueuedPhotoFile(file);
+        setFiles(current => ({ ...current, [pin.id]: [...(current[pin.id] ?? []), waiting] }));
+        try { await saveDraftPhoto(key, pin.id, waiting); }
+        catch { toast.warning('This phone could not store the photo. Keep this page open until you send.', { id: 'draft-photo' }); }
+      };
+      if (!isOnline) { await keep(); continue; }
       try {
         const { url } = await upload(file);
         setDraft(current => ({ ...current, pins: current.pins.map(item => (item.id === pin.id ? { ...item, photos: [...item.photos, { url, filename: file.name }] } : item)) }));
       } catch (error) {
-        if (isOfflineOrNetworkError(error, isOnline)) keep();
+        if (isOfflineOrNetworkError(error, isOnline)) await keep();
         else toast.error(error instanceof Error ? error.message : 'Photo upload failed.');
       }
     }
@@ -287,7 +307,7 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
                   onChange={next => change(pin.id, next)}
                   onRemove={() => removePin(pin.id)}
                   onPhotos={chosen => void addPhotos(pin, chosen)}
-                  onRemoveWaitingPhoto={fileId => setFiles(current => ({ ...current, [pin.id]: (current[pin.id] ?? []).filter(file => file.id !== fileId) }))}
+                  onRemoveWaitingPhoto={fileId => removeWaitingPhoto(pin.id, fileId)}
                 />
               </li>
             ))}
