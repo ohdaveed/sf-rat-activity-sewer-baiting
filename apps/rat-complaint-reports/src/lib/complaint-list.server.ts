@@ -1,5 +1,16 @@
 import { zite } from 'zitejs/db';
 import { loadQueuePestecSummaries } from './queue-pestec.server';
+import { sfToday } from './complaint-status.server';
+import {
+  queueDateCutoff,
+  resolveEffectiveInspectorId,
+  resolveQueueSort,
+  shouldPinOwnComplaintsFirst,
+  type QueueDateRange,
+  type QueueLegacySort,
+  type QueueSortDir,
+  type QueueSortField,
+} from './queue-triage';
 
 // The complaint queue is searched, filtered, sorted and paged in the database, so every
 // complaint is reachable however many there are (the browser used to filter only what it had loaded).
@@ -10,7 +21,17 @@ export const QUEUE_STATUS_OPTIONS = ['Active', 'Needs attention', ...ROW_STATUSE
 export type QueueStatus = (typeof QUEUE_STATUS_OPTIONS)[number];
 
 export type QueueQuery = {
-  userId: string; who: 'mine' | 'all'; q: string; status: QueueStatus; sort: 'newest' | 'oldest'; page: number;
+  userId: string;
+  who: 'mine' | 'all';
+  q: string;
+  status: QueueStatus;
+  sort?: QueueLegacySort;
+  sortBy?: QueueSortField;
+  sortDir?: QueueSortDir;
+  inspectorId?: string;
+  dateRange?: QueueDateRange;
+  needsPinOnly?: boolean;
+  page: number;
 };
 
 /** Makes typed text a literal ILIKE pattern: % and _ match themselves. */
@@ -20,7 +41,62 @@ const MATCH_SQL = `
   (CASE WHEN $1::boolean THEN COALESCE(c."archived", false) ELSE NOT COALESCE(c."archived", false) END)
   AND ($2::text IS NULL OR c."status" = $2::text)
   AND ($3::text IS NULL OR c."assignedInspector" @> jsonb_build_array($3::text))
-  AND ($4::text IS NULL OR concat_ws(' ', c."complaintId", c."_311CaseNumber", c."address", c."crossStreet", c."zipCode", c."facilityName") ILIKE $4::text)`;
+  AND ($4::text IS NULL OR concat_ws(' ', c."complaintId", c."_311CaseNumber", c."address", c."crossStreet", c."zipCode", c."facilityName") ILIKE $4::text)
+  AND ($5::date IS NULL OR c."dateReceived" >= $5::date)
+  AND (NOT $6::boolean OR c."latitude" IS NULL OR c."longitude" IS NULL OR c."geocodeStatus" = 'Needs Pin')`;
+
+const ORDER_BY_MAP: Record<QueueSortField, Record<QueueSortDir, string>> = {
+  dateReceived: {
+    asc: 'c."dateReceived" ASC NULLS LAST, c.created_at ASC',
+    desc: 'c."dateReceived" DESC NULLS LAST, c.created_at DESC',
+  },
+  complaintId: {
+    asc: `LOWER(COALESCE(c."complaintId", '')) ASC, c.created_at DESC`,
+    desc: `LOWER(COALESCE(c."complaintId", '')) DESC, c.created_at DESC`,
+  },
+  address: {
+    asc: `LOWER(NULLIF(TRIM(COALESCE(c."address", '')), '')) ASC NULLS LAST, c.created_at DESC`,
+    desc: `LOWER(NULLIF(TRIM(COALESCE(c."address", '')), '')) DESC NULLS LAST, c.created_at DESC`,
+  },
+  status: {
+    asc: `LOWER(COALESCE(c."status", '')) ASC, c."dateReceived" DESC NULLS LAST, c.created_at DESC`,
+    desc: `LOWER(COALESCE(c."status", '')) DESC, c."dateReceived" DESC NULLS LAST, c.created_at DESC`,
+  },
+};
+
+function buildQueueSqlContext(query: Omit<QueueQuery, 'page'>) {
+  const term = query.q.trim();
+  const rowStatus = (ROW_STATUSES as readonly string[]).includes(query.status) ? query.status : null;
+  const effectiveInspectorId = resolveEffectiveInspectorId({
+    who: query.who,
+    userId: query.userId,
+    inspectorId: query.inspectorId,
+  });
+  const dateCutoff = queueDateCutoff(sfToday(), query.dateRange);
+  const resolvedSort = resolveQueueSort({
+    sort: query.sort,
+    sortBy: query.sortBy,
+    sortDir: query.sortDir,
+  });
+  const pinUserId = shouldPinOwnComplaintsFirst({
+    inspectorId: query.inspectorId,
+    sortBy: query.sortBy,
+  })
+    ? query.userId
+    : null;
+
+  const matchParams: unknown[] = [
+    query.status === 'Archived',
+    rowStatus,
+    effectiveInspectorId,
+    term ? likePattern(term) : null,
+    dateCutoff,
+    Boolean(query.needsPinOnly),
+  ];
+
+  const orderBySql = ORDER_BY_MAP[resolvedSort.sortBy][resolvedSort.sortDir];
+  return { matchParams, pinUserId, orderBySql };
+}
 
 /** Complaint ids that need attention (Pestec overdue, not acknowledged, or reports to review), within the other filters. */
 async function needsAttentionIds(params: unknown[]) {
@@ -37,33 +113,25 @@ async function needsAttentionIds(params: unknown[]) {
 
 /** One page of complaint ids in queue order, and how many complaints match in all. */
 export async function findQueuePage(query: QueueQuery) {
-  const term = query.q.trim();
-  const rowStatus = (ROW_STATUSES as readonly string[]).includes(query.status) ? query.status : null;
-  const matchParams = [
-    query.status === 'Archived',
-    rowStatus,
-    query.who === 'mine' ? query.userId : null,
-    term ? likePattern(term) : null,
-  ];
+  const { matchParams, pinUserId, orderBySql } = buildQueueSqlContext(query);
   const onlyIds = query.status === 'Needs attention' ? await needsAttentionIds(matchParams) : null;
   if (onlyIds && !onlyIds.length) return { ids: [] as string[], total: 0 };
   const { rows } = await zite.sql({
     query: `SELECT c.id::text AS id, COUNT(*) OVER () AS total FROM "Complaints" c
       WHERE ${MATCH_SQL}
-        AND ($5::jsonb IS NULL OR c.id::text IN (SELECT jsonb_array_elements_text($5::jsonb)))
+        AND ($7::jsonb IS NULL OR c.id::text IN (SELECT jsonb_array_elements_text($7::jsonb)))
       ORDER BY
-        CASE WHEN c."assignedInspector" @> jsonb_build_array($6::text) THEN 0 ELSE 1 END,
-        CASE WHEN $7::text = 'oldest' THEN COALESCE(c."dateReceived", c.created_at) END ASC,
-        CASE WHEN $7::text <> 'oldest' THEN COALESCE(c."dateReceived", c.created_at) END DESC,
-        c.created_at DESC, c.id
-      LIMIT ${PAGE_SIZE} OFFSET $8::int`,
-    params: [...matchParams, onlyIds ? JSON.stringify(onlyIds) : null, query.userId, query.sort, query.page * PAGE_SIZE],
+        CASE WHEN $8::text IS NOT NULL AND c."assignedInspector" @> jsonb_build_array($8::text) THEN 0 ELSE 1 END,
+        ${orderBySql},
+        c.id
+      LIMIT ${PAGE_SIZE} OFFSET $9::int`,
+    params: [...matchParams, onlyIds ? JSON.stringify(onlyIds) : null, pinUserId, query.page * PAGE_SIZE],
   });
   if (!rows.length && query.page > 0) {
     // Past the last page (for example after a filter change): still report the real total.
     const count = await zite.sql({
       query: `SELECT COUNT(*) AS total FROM "Complaints" c WHERE ${MATCH_SQL}
-        AND ($5::jsonb IS NULL OR c.id::text IN (SELECT jsonb_array_elements_text($5::jsonb)))`,
+        AND ($7::jsonb IS NULL OR c.id::text IN (SELECT jsonb_array_elements_text($7::jsonb)))`,
       params: [...matchParams, onlyIds ? JSON.stringify(onlyIds) : null],
     });
     return { ids: [] as string[], total: Number(count.rows[0]?.total ?? 0) };
@@ -76,14 +144,7 @@ export async function findQueuePage(query: QueueQuery) {
  * used by privacy-safe CSV export so "Export current view" matches all filtered rows.
  */
 export async function findAllQueueIds(query: Omit<QueueQuery, 'page'>, maxRows = 5_000): Promise<string[]> {
-  const term = query.q.trim();
-  const rowStatus = (ROW_STATUSES as readonly string[]).includes(query.status) ? query.status : null;
-  const matchParams = [
-    query.status === 'Archived',
-    rowStatus,
-    query.who === 'mine' ? query.userId : null,
-    term ? likePattern(term) : null,
-  ];
+  const { matchParams, pinUserId, orderBySql } = buildQueueSqlContext(query);
   const onlyIds = query.status === 'Needs attention' ? await needsAttentionIds(matchParams) : null;
   if (onlyIds && !onlyIds.length) return [];
 
@@ -94,14 +155,13 @@ export async function findAllQueueIds(query: Omit<QueueQuery, 'page'>, maxRows =
     const { rows } = await zite.sql({
       query: `SELECT c.id::text AS id FROM "Complaints" c
         WHERE ${MATCH_SQL}
-          AND ($5::jsonb IS NULL OR c.id::text IN (SELECT jsonb_array_elements_text($5::jsonb)))
+          AND ($7::jsonb IS NULL OR c.id::text IN (SELECT jsonb_array_elements_text($7::jsonb)))
         ORDER BY
-          CASE WHEN c."assignedInspector" @> jsonb_build_array($6::text) THEN 0 ELSE 1 END,
-          CASE WHEN $7::text = 'oldest' THEN c."dateReceived" END ASC NULLS LAST,
-          CASE WHEN $7::text <> 'oldest' THEN c."dateReceived" END DESC NULLS LAST,
-          c.created_at DESC, c.id
-        LIMIT ${limit} OFFSET $8::int`,
-      params: [...matchParams, onlyIds ? JSON.stringify(onlyIds) : null, query.userId, query.sort, offset],
+          CASE WHEN $8::text IS NOT NULL AND c."assignedInspector" @> jsonb_build_array($8::text) THEN 0 ELSE 1 END,
+          ${orderBySql},
+          c.id
+        LIMIT ${limit} OFFSET $9::int`,
+      params: [...matchParams, onlyIds ? JSON.stringify(onlyIds) : null, pinUserId, offset],
     });
     for (const row of rows) allIds.push(String(row.id));
     if (rows.length < limit) break;

@@ -1,7 +1,7 @@
 import { zite } from 'zitejs/db';
 import { ZiteError } from 'zitejs/start';
 import { complaintAccess, isSupervisor, requireSupervisor } from './access.server';
-import { findAllQueueIds, type QueueStatus } from './complaint-list.server';
+import { findAllQueueIds, type QueueQuery } from './complaint-list.server';
 import { findCrossStreet } from './cross-street.server';
 import {
   buildComplaintsExportCsv,
@@ -485,7 +485,7 @@ export async function saveGeocodedBatchServer(
 
 export async function exportFilteredComplaintsServer(
   user: { id: string; email: string },
-  query: { who: 'mine' | 'all'; q: string; status: QueueStatus; sort: 'newest' | 'oldest' },
+  query: Omit<QueueQuery, 'userId' | 'page'>,
 ): Promise<{ csv: string; count: number; truncated: boolean }> {
   if (query.status === 'Archived') {
     await requireSupervisor(user, 'export archived complaints');

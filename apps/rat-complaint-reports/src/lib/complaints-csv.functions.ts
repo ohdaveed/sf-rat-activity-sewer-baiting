@@ -2,6 +2,12 @@ import { z } from 'zod';
 import { signedInFn } from 'zitejs/start';
 import { QUEUE_STATUS_OPTIONS } from './complaint-list.server';
 import {
+  QUEUE_DATE_RANGES,
+  QUEUE_LEGACY_SORTS,
+  QUEUE_SORT_DIRS,
+  QUEUE_SORT_FIELDS,
+} from './queue-triage';
+import {
   exportFilteredComplaintsServer,
   geocodeComplaintsBatchServer,
   importComplaintsBatchServer,
@@ -99,6 +105,11 @@ export const exportFilteredComplaintsCsv = signedInFn({
     who: z.enum(['mine', 'all']).default('mine'),
     q: z.string().max(100).default(''),
     status: z.enum(QUEUE_STATUS_OPTIONS).default('Active'),
-    sort: z.enum(['newest', 'oldest']).default('newest'),
+    sort: z.enum(QUEUE_LEGACY_SORTS).default('newest'),
+    sortBy: z.enum(QUEUE_SORT_FIELDS).optional(),
+    sortDir: z.enum(QUEUE_SORT_DIRS).optional(),
+    inspectorId: z.string().trim().max(80).optional(),
+    dateRange: z.enum(QUEUE_DATE_RANGES).optional(),
+    needsPinOnly: z.boolean().optional(),
   }))
   .handler(async ({ data, context }) => exportFilteredComplaintsServer(context.user, data));
