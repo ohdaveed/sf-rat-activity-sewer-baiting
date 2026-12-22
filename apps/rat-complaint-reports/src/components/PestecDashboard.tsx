@@ -50,7 +50,9 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
   onRangeChange: (range: DashboardRange) => void; onTabChange: (tab: DashboardTab) => void;
 }) {
   const rangeLabel = RANGE_LABELS[range];
-  const sewerRows = useMemo(() => data.findings.filter(row => row.obstructed || row.missingHardware.length > 0), [data.findings]);
+  const response = data.response.current;
+  const answered = percent(response.withinTarget, response.due);
+  const sewerRows = useMemo(() => data.findings.filter(row => row.obstructed || (row.missingHardware.length > 0 && !row.hardwareReplaced)), [data.findings]);
   const mosquitoRows = useMemo(() => data.findings.filter(row => row.mosquitoesSeen && row.mosquitoesSeen !== 'None'), [data.findings]);
   const openList = (next: DashboardTab) => () => {
     onTabChange(next);
@@ -63,7 +65,7 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
         <div className="min-w-0">
           <p className="flex items-center gap-2 text-sm font-semibold text-primary"><BarChart3 className="h-4 w-4" />Pestec work and results</p>
           <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">Sewer Baiting Queue</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Pestec reports from {formatDay(data.range.from)} to {formatDay(data.range.to)}, by the day Pestec responded.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Results from {formatDay(data.range.from)} to {formatDay(data.range.to)}. Awaiting Pestec and To review always show everything outstanding.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:justify-end">
           {data.isSupervisor && <PestecCsvImportDialog />}
@@ -75,7 +77,7 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
         <>
           <section aria-label="Key numbers" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-6">
             <Stat
-              label="Awaiting Pestec" value={data.awaiting.length.toLocaleString()} unit="requests"
+              label="Awaiting Pestec now" value={data.awaiting.length.toLocaleString()} unit={data.awaiting.length === 1 ? 'request' : 'requests'}
               note={data.awaiting.length ? [
                 data.awaiting.filter(row => row.overdue).length ? `${data.awaiting.filter(row => row.overdue).length} past ${PESTEC_RESPONSE_TARGET_DAYS} days` : '',
                 data.awaiting.filter(row => row.acknowledgementLate).length ? `${data.awaiting.filter(row => row.acknowledgementLate).length} not confirmed` : '',
@@ -84,9 +86,12 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
               onClick={openList('awaiting')}
             />
             <Stat
-              label="Median days to respond" value={data.response.medianDays === null ? '—' : String(data.response.medianDays)} unit={data.response.medianDays === null ? '' : 'days'}
-              note={data.response.responded ? `${data.response.withinTarget} of ${data.response.responded} within ${PESTEC_RESPONSE_TARGET_DAYS} days` : 'No requests answered yet'}
-              compare={versus(data.response.medianDays, data.response.previousMedianDays, ' days', rangeLabel)}
+              label={`Answered within ${PESTEC_RESPONSE_TARGET_DAYS} days`} value={answered === null ? '—' : `${answered}%`} unit=""
+              note={response.due
+                ? `${response.withinTarget} of ${plural(response.due, 'request')} sent and now due${response.unanswered ? ` · ${response.unanswered} still unanswered` : ''}`
+                : `No request sent in this period is past ${PESTEC_RESPONSE_TARGET_DAYS} days yet`}
+              detail={response.medianDays === null ? '' : `Answers took a median of ${plural(response.medianDays, 'day')}`}
+              compare={versus(answered, percent(data.response.previous.withinTarget, data.response.previous.due), '%', rangeLabel)}
             />
             <Stat
               label="Locations reported" value={data.current.locations.toLocaleString()} unit=""
@@ -100,7 +105,7 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
             />
             <Stat
               label="Sewer problems" value={data.current.sewerProblems.toLocaleString()} unit="locations"
-              note={`${data.current.obstructed} obstructed · ${data.current.missingHardware} missing wire or PVC`}
+              note={`${data.current.obstructed} obstructed · ${data.current.missingHardware} missing wire or PVC, not replaced`}
               alert={data.current.sewerProblems > 0}
               onClick={openList('sewer')}
             />
@@ -110,15 +115,6 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
               alert={data.current.mosquito > 0}
               onClick={openList('mosquito')}
             />
-          </section>
-
-          <section aria-label="Charts" className="grid gap-4 lg:grid-cols-2 lg:gap-6">
-            <ChartCard title="Days to respond" subtitle={`Median by the week the request was sent. Target: ${PESTEC_RESPONSE_TARGET_DAYS} days.`}>
-              {data.response.weeks.length ? <ResponseChart weeks={data.response.weeks} /> : <ChartEmpty>No request sent in this period has a Pestec report yet.</ChartEmpty>}
-            </ChartCard>
-            <ChartCard title="Bait eaten" subtitle="Share of locations by how much bait was gone, by week.">
-              {data.baitWeeks.length ? <BaitChart weeks={data.baitWeeks} /> : <ChartEmpty>No bait readings in this period.</ChartEmpty>}
-            </ChartCard>
           </section>
 
           <section id="pestec-work-lists" aria-label="Work lists" className="scroll-mt-24">
@@ -140,6 +136,15 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
             </Tabs>
             {data.truncated && <p className="mt-3 text-xs text-muted-foreground">Some lists are long, so they show the newest 500 rows.</p>}
           </section>
+
+          <section aria-label="Charts" className="grid gap-4 lg:grid-cols-2 lg:gap-6">
+            <ChartCard title="Days to respond" subtitle={`Median for answered requests, by the week sent.${data.response.weeks.some(week => week.waiting) ? ' Hollow dots: some requests from that week are still waiting.' : ''}`} table={responseTable(data.response.weeks)}>
+              {data.response.weeks.some(week => week.answered) ? <ResponseChart weeks={data.response.weeks} /> : <ChartEmpty>No request sent in this period has a Pestec report yet.</ChartEmpty>}
+            </ChartCard>
+            <ChartCard title="Bait eaten" subtitle="Share of locations by how much bait was gone, by the week Pestec responded." table={baitTable(data.baitWeeks)}>
+              {data.baitWeeks.length ? <BaitChart weeks={data.baitWeeks} /> : <ChartEmpty>No bait readings in this period.</ChartEmpty>}
+            </ChartCard>
+          </section>
         </>
       )}
     </div>
@@ -159,11 +164,11 @@ export function PestecDashboardLoading() {
 
 function RangePicker({ value, onChange }: { value: DashboardRange; onChange: (range: DashboardRange) => void }) {
   return (
-    <div role="group" aria-label="Period" className="grid shrink-0 grid-cols-4 rounded-lg border bg-card p-1 shadow-sm">
+    <div role="group" aria-label="Period" className="grid w-full shrink-0 grid-cols-4 rounded-lg border bg-card p-1 shadow-sm sm:w-auto">
       {([30, 90, 180, 365] as DashboardRange[]).map(option => (
         <button
           key={option} type="button" aria-pressed={value === option} onClick={() => onChange(option)}
-          className={`min-h-11 whitespace-nowrap rounded-md px-3 text-sm font-semibold transition-colors sm:min-h-9 ${value === option ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
+          className={`min-h-11 whitespace-nowrap rounded-md px-1 text-sm font-semibold transition-colors sm:min-h-9 sm:px-3 ${value === option ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
         >{RANGE_LABELS[option]}</button>
       ))}
     </div>
@@ -183,8 +188,8 @@ function FirstUse() {
   );
 }
 
-function Stat({ label, value, unit, note, compare, alert, onClick }: {
-  label: string; value: string; unit: string; note: string; compare?: string; alert?: boolean; onClick?: () => void;
+function Stat({ label, value, unit, note, detail, compare, alert, onClick }: {
+  label: string; value: string; unit: string; note: string; detail?: string; compare?: string; alert?: boolean; onClick?: () => void;
 }) {
   const body = (
     <>
@@ -194,6 +199,7 @@ function Stat({ label, value, unit, note, compare, alert, onClick }: {
         {unit && <span className="text-sm text-muted-foreground">{unit}</span>}
       </span>
       <span className="mt-1 block text-xs text-muted-foreground">{note}</span>
+      {detail && <span className="mt-1 block text-xs text-muted-foreground">{detail}</span>}
       {compare && <span className="mt-1 block text-xs text-muted-foreground">{compare}</span>}
     </>
   );
@@ -204,43 +210,76 @@ function Stat({ label, value, unit, note, compare, alert, onClick }: {
     : <div className={box}>{body}</div>;
 }
 
-function ChartCard({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
+type ChartTable = { headers: string[]; rows: string[][] };
+
+function ChartCard({ title, subtitle, table, children }: { title: string; subtitle: string; table: ChartTable; children: ReactNode }) {
   return (
-    <div className="rounded-lg border bg-card p-4 shadow-sm sm:p-6">
+    <div className="min-w-0 rounded-lg border bg-card p-4 shadow-sm sm:p-6">
       <h2 className="text-lg font-semibold">{title}</h2>
       <p className="text-sm text-muted-foreground">{subtitle}</p>
-      <div className="mt-4 h-64">
+      <div className="mt-4 h-64" {...(table.rows.length ? { role: 'img', 'aria-label': `${title} chart. The table below has the same numbers.` } : {})}>
         <ClientOnly fallback={<Skeleton className="h-full w-full" />}>{children}</ClientOnly>
       </div>
+      {table.rows.length > 0 && (
+        <details className="mt-3 border-t pt-1">
+          <summary className="flex min-h-11 w-fit cursor-pointer items-center rounded-sm text-sm font-semibold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Show as table<span className="sr-only">: {title}</span></summary>
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`${title} table`}>
+            <table className="w-full text-sm">
+              <thead><tr className="border-b">{table.headers.map((header, index) => <th key={header} scope="col" className={`whitespace-nowrap py-2 pr-3 font-semibold ${index ? 'text-right' : 'text-left'}`}>{header}</th>)}</tr></thead>
+              <tbody>
+                {table.rows.map(([week, ...cells]) => (
+                  <tr key={week} className="border-b last:border-0">
+                    <th scope="row" className="whitespace-nowrap py-2 pr-3 text-left font-normal">{week}</th>
+                    {cells.map((cell, index) => <td key={table.headers[index + 1]} className="whitespace-nowrap py-2 pr-3 text-right tabular-nums">{cell}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
     </div>
   );
 }
+
+const responseTable = (weeks: Dashboard['response']['weeks']): ChartTable => ({
+  headers: ['Week sent', 'Median days', 'Answered', 'Waiting'],
+  rows: weeks.map(week => [formatDay(week.week), week.medianDays === null ? '—' : String(week.medianDays), String(week.answered), String(week.waiting)]),
+});
+const baitTable = (weeks: Dashboard['baitWeeks']): ChartTable => ({
+  headers: ['Week', ...TAKE_SERIES.map(series => series.label)],
+  rows: baitRows(weeks).map(row => [formatDay(String(row.week)), ...TAKE_SERIES.map(series => String(row[series.key]))]),
+});
 
 const ChartEmpty = ({ children }: { children: ReactNode }) => <div className="grid h-full place-items-center rounded-md bg-muted/40 px-6 text-center text-sm text-muted-foreground">{children}</div>;
 
 const axisProps = { tick: { fontSize: 12, fill: '#4A5261' }, tickLine: false, axisLine: false } as const;
 
 function ResponseChart({ weeks }: { weeks: Dashboard['response']['weeks'] }) {
-  const max = Math.max(PESTEC_RESPONSE_TARGET_DAYS + 2, ...weeks.map(week => week.medianDays));
+  const max = Math.max(PESTEC_RESPONSE_TARGET_DAYS + 2, ...weeks.map(week => week.medianDays ?? 0));
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <LineChart data={weeks} margin={{ top: 8, right: 12, bottom: 0, left: -16 }}>
+      <LineChart data={weeks} accessibilityLayer={false} margin={{ top: 8, right: 12, bottom: 0, left: -16 }}>
         <CartesianGrid vertical={false} stroke="#D3DAE4" />
         <XAxis dataKey="week" tickFormatter={formatDay} {...axisProps} minTickGap={24} />
         <YAxis domain={[0, Math.ceil(max)]} allowDecimals={false} {...axisProps} />
         <ReferenceLine y={PESTEC_RESPONSE_TARGET_DAYS} stroke="#9B3921" strokeDasharray="4 4" label={{ value: `${PESTEC_RESPONSE_TARGET_DAYS}-day target`, position: 'insideTopRight', fontSize: 12, fill: '#9B3921' }} />
         <Tooltip
           labelFormatter={week => `Week of ${formatDay(String(week))}`}
-          formatter={(value, _name, item) => [`${value} days (${plural(Number(item.payload.requests), 'request')})`, 'Median']}
+          formatter={(value, _name, item) => [`${value} days (${plural(Number(item.payload.answered), 'request')} answered${item.payload.waiting ? `, ${item.payload.waiting} waiting` : ''})`, 'Median']}
         />
-        <Line type="linear" dataKey="medianDays" stroke="#2A60AF" strokeWidth={2} dot={{ r: 3, fill: '#2A60AF' }} isAnimationActive={false} />
+        <Line
+          type="linear" dataKey="medianDays" stroke="#2A60AF" strokeWidth={2} isAnimationActive={false}
+          dot={({ key, cx, cy, payload }) => (cy === null || cy === undefined ? <g key={key} /> : <circle key={key} cx={cx} cy={cy} r={payload.waiting ? 4 : 3} fill={payload.waiting ? '#FFFFFF' : '#2A60AF'} stroke="#2A60AF" strokeWidth={payload.waiting ? 2 : 0} />)}
+        />
       </LineChart>
     </ResponsiveContainer>
   );
 }
 
-function BaitChart({ weeks }: { weeks: Dashboard['baitWeeks'] }) {
-  const rows = weeks.map(week => {
+/** Each week's bait answers, one number for each part of the bar. */
+function baitRows(weeks: Dashboard['baitWeeks']) {
+  return weeks.map(week => {
     const row: Record<string, string | number> = { week: week.week, total: week.total };
     for (const series of TAKE_SERIES) row[series.key] = 0;
     for (const [answer, count] of Object.entries(week.counts)) {
@@ -249,9 +288,13 @@ function BaitChart({ weeks }: { weeks: Dashboard['baitWeeks'] }) {
     }
     return row;
   });
+}
+
+function BaitChart({ weeks }: { weeks: Dashboard['baitWeeks'] }) {
+  const rows = baitRows(weeks);
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <BarChart data={rows} stackOffset="expand" margin={{ top: 8, right: 4, bottom: 0, left: -16 }}>
+      <BarChart data={rows} accessibilityLayer={false} stackOffset="expand" margin={{ top: 8, right: 4, bottom: 0, left: -16 }}>
         <CartesianGrid vertical={false} stroke="#D3DAE4" />
         <XAxis dataKey="week" tickFormatter={formatDay} {...axisProps} minTickGap={16} />
         <YAxis tickFormatter={value => `${Math.round(Number(value) * 100)}%`} {...axisProps} />
@@ -344,9 +387,21 @@ function downloadCsv<T>(name: string, columns: Column<T>[], rows: T[]) {
   URL.revokeObjectURL(url);
 }
 
-function ComplaintLink({ recordId, complaintId, requestNumber }: { recordId: string; complaintId: string; requestNumber: string }) {
-  const label = <><span className="block font-mono text-xs font-semibold text-primary">{requestNumber || 'No request number'}</span>{complaintId && <span className="mt-0.5 block text-xs text-muted-foreground">Complaint {complaintId}</span>}</>;
-  return recordId ? <Link to="/complaints/$id" params={{ id: recordId }} className="inline-block rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{label}</Link> : <span>{label}</span>;
+const linkClass = 'inline-block rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+
+/** The request number opens the request; the complaint number, if there is one, opens the complaint. */
+function RequestLinks({ row }: { row: { requestId: string; requestNumber: string; complaintRecordId: string; complaintId: string } }) {
+  const number = row.requestNumber || 'No request number';
+  return (
+    <span className="block">
+      {row.requestId
+        ? <Link to="/baiting-requests/$id" params={{ id: row.requestId }} className={`${linkClass} font-mono text-xs font-semibold text-primary`}>{number}</Link>
+        : <span className="font-mono text-xs font-semibold">{number}</span>}
+      {row.complaintRecordId && row.complaintId && (
+        <span className="mt-0.5 block"><Link to="/complaints/$id" params={{ id: row.complaintRecordId }} className={`${linkClass} text-xs text-muted-foreground`}>Complaint {row.complaintId}</Link></span>
+      )}
+    </span>
+  );
 }
 
 const Flag = ({ tone, children }: { tone: 'late' | 'warn' | 'ok' | 'muted'; children: ReactNode }) => {
@@ -371,7 +426,7 @@ function AwaitingList({ rows }: { rows: AwaitingRow[] }) {
       empty="Every request sent to Pestec has a report back."
       searchText={row => [row.requestNumber, row.complaintId, row.zipCode, row.locationOfSewer].join(' ')}
       columns={[
-        { header: 'Request', cell: row => <ComplaintLink recordId={row.complaintRecordId} complaintId={row.complaintId} requestNumber={row.requestNumber} />, csv: row => row.requestNumber },
+        { header: 'Request', cell: row => <RequestLinks row={row} />, csv: row => row.requestNumber },
         { header: 'Complaint', csv: row => row.complaintId, csvOnly: true },
         { header: 'Location', cell: row => <><span className="block">{row.locationOfSewer || '—'}</span>{row.zipCode && <span className="text-xs text-muted-foreground">ZIP {row.zipCode}</span>}</>, csv: row => [row.locationOfSewer, row.zipCode].filter(Boolean).join(' ') },
         { header: 'Sent', cell: row => formatDay(row.sentDay), csv: row => row.sentDay, className: 'whitespace-nowrap' },
@@ -382,7 +437,7 @@ function AwaitingList({ rows }: { rows: AwaitingRow[] }) {
       card={row => (
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 space-y-1">
-            <ComplaintLink recordId={row.complaintRecordId} complaintId={row.complaintId} requestNumber={row.requestNumber} />
+            <RequestLinks row={row} />
             <p className="text-sm">{row.locationOfSewer || 'No location'}{row.zipCode ? ` · ${row.zipCode}` : ''}</p>
             <p className="text-xs text-muted-foreground">Sent {formatDay(row.sentDay)} · due {formatDay(row.dueBy)}</p>
             <AwaitingFlags row={row} />
@@ -424,7 +479,7 @@ function ReviewList({ rows }: { rows: ReviewRow[] }) {
       empty="All Pestec reports have been reviewed."
       searchText={row => [row.requestNumber, row.complaintId, row.technician, row.visitType, row.reviewStatus].join(' ')}
       columns={[
-        { header: 'Request', cell: row => <ComplaintLink recordId={row.complaintRecordId} complaintId={row.complaintId} requestNumber={row.requestNumber} />, csv: row => row.requestNumber },
+        { header: 'Request', cell: row => <RequestLinks row={row} />, csv: row => row.requestNumber },
         { header: 'Complaint', csv: row => row.complaintId, csvOnly: true },
         { header: 'Responded', cell: row => formatDay(row.dateResponded), csv: row => row.dateResponded, className: 'whitespace-nowrap' },
         { header: 'Visit', cell: row => <><span className="block">{row.visitType || '—'}</span>{row.technician && <span className="text-xs text-muted-foreground">{row.technician}</span>}</>, csv: row => [row.visitType, row.technician].filter(Boolean).join(' · ') },
@@ -435,7 +490,7 @@ function ReviewList({ rows }: { rows: ReviewRow[] }) {
       card={row => (
         <div className="space-y-2">
           <div className="flex items-start justify-between gap-3">
-            <ComplaintLink recordId={row.complaintRecordId} complaintId={row.complaintId} requestNumber={row.requestNumber} />
+            <RequestLinks row={row} />
             {row.reviewStatus === 'Needs follow-up' && <Flag tone="warn">Needs follow-up</Flag>}
           </div>
           <p className="text-sm">{row.visitType || 'Visit'} · responded {formatDay(row.dateResponded) || '—'} · {plural(row.locations, 'location')}</p>
@@ -449,7 +504,7 @@ function ReviewList({ rows }: { rows: ReviewRow[] }) {
 }
 
 const findingColumns = (extra: Column<FindingRow>[]): Column<FindingRow>[] => [
-  { header: 'Request', cell: row => <ComplaintLink recordId={row.complaintRecordId} complaintId={row.complaintId} requestNumber={row.requestNumber} />, csv: row => row.requestNumber },
+  { header: 'Request', cell: row => <RequestLinks row={row} />, csv: row => row.requestNumber },
   { header: 'Complaint', csv: row => row.complaintId, csvOnly: true },
   { header: 'Responded', cell: row => formatDay(row.dateResponded), csv: row => row.dateResponded, className: 'whitespace-nowrap' },
   { header: 'Structure', cell: row => row.structure || '—', csv: row => row.structure },
@@ -470,7 +525,7 @@ function SewerList({ rows, rangeLabel }: { rows: FindingRow[]; rangeLabel: strin
       ])}
       card={row => (
         <div className="space-y-1.5">
-          <div className="flex items-start justify-between gap-3"><ComplaintLink recordId={row.complaintRecordId} complaintId={row.complaintId} requestNumber={row.requestNumber} /><span className="shrink-0 text-xs text-muted-foreground">{formatDay(row.dateResponded)}</span></div>
+          <div className="flex items-start justify-between gap-3"><RequestLinks row={row} /><span className="shrink-0 text-xs text-muted-foreground">{formatDay(row.dateResponded)}</span></div>
           <p className="text-sm font-medium">{row.structure || 'Location'}</p>
           {obstruction(row) && <p className="text-sm text-muted-foreground">Obstructed: {obstruction(row)}</p>}
           {hardware(row) && <Flag tone={row.hardwareReplaced ? 'ok' : 'warn'}>{hardware(row)}</Flag>}
@@ -494,7 +549,7 @@ function MosquitoList({ rows, rangeLabel }: { rows: FindingRow[]; rangeLabel: st
       ])}
       card={row => (
         <div className="space-y-1.5">
-          <div className="flex items-start justify-between gap-3"><ComplaintLink recordId={row.complaintRecordId} complaintId={row.complaintId} requestNumber={row.requestNumber} /><span className="shrink-0 text-xs text-muted-foreground">{formatDay(row.dateResponded)}</span></div>
+          <div className="flex items-start justify-between gap-3"><RequestLinks row={row} /><span className="shrink-0 text-xs text-muted-foreground">{formatDay(row.dateResponded)}</span></div>
           <p className="text-sm font-medium">{row.structure || 'Location'}</p>
           <p className="flex flex-wrap items-center gap-2 text-sm"><Bug className="h-4 w-4 text-destructive" />{row.mosquitoesSeen}{row.mosquitoLevel && <Flag tone={levelTone(row.mosquitoLevel)}>{row.mosquitoLevel}</Flag>}</p>
           {row.standingWater && <p className="text-xs text-muted-foreground">Standing water: {row.standingWater}</p>}

@@ -301,6 +301,7 @@ function ComplaintsPage() {
         userId={user.id}
         technicians={technicians}
         inspectorNames={inspectorNames}
+        isSupervisor={isSupervisor}
         canBulkReassign={canBulkReassign}
         selectablePageIds={selectablePageIds}
         selectedIds={selectedIds}
@@ -406,6 +407,7 @@ function ReportsPage({
   userId,
   technicians,
   inspectorNames,
+  isSupervisor,
   canBulkReassign,
   selectablePageIds,
   selectedIds,
@@ -453,6 +455,7 @@ function ReportsPage({
   userId: string;
   technicians: TeamMember[];
   inspectorNames: Map<string, string>;
+  isSupervisor: boolean;
   canBulkReassign: boolean;
   selectablePageIds: string[];
   selectedIds: Set<string>;
@@ -524,7 +527,9 @@ function ReportsPage({
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:gap-3">
           <WhoToggle who={inspectorId ? 'all' : who} setWho={setWho} />
-          {/* The phone nav has no room for Locations. */}
+          {/* The phone nav has no room for these. */}
+          <Button onClick={onNew} className="h-11 sm:hidden"><FilePlus2 className="mr-2 h-4 w-4" aria-hidden="true" />New complaint</Button>
+          {isSupervisor && <Button asChild variant="outline" className="h-11 sm:hidden"><Link to="/review">Review</Link></Button>}
           <Button asChild variant="outline" className="h-11 sm:hidden"><Link to="/locations">Locations</Link></Button>
           <Button variant="outline" onClick={onImportCsv} className="h-11">
             <Upload className="mr-2 h-4 w-4" aria-hidden="true" />
@@ -649,6 +654,8 @@ function ReportsPage({
             <p aria-live="polite" className="text-xs text-muted-foreground sm:mt-0.5">
               {refreshing
                 ? 'Updating...'
+                : loading ? 'Loading complaints...'
+                : error ? 'Complaints did not load'
                 : `${total} complaint${total === 1 ? '' : 's'}${summarySuffix}${total > pageSize ? ` · showing ${first} to ${last}` : ''}`}
             </p>
           </div>
