@@ -21,7 +21,9 @@ export type StreetSide = (typeof STREET_SIDES)[number];
 export const joinPlaces = (places: readonly string[], other: string) =>
   places.map(place => (place === 'Other' && other.trim() ? `Other: ${other.trim()}` : place)).join(', ');
 
-export const sideAndNote = (side: string, note: string) => [side, note.trim()].filter(Boolean).join(', ');
+/** Every corner or side picked, in the listed order, then the description. */
+export const sidesAndNote = (sides: readonly StreetSide[], note: string) =>
+  [...STREET_SIDES.filter(side => sides.includes(side)), note.trim()].filter(Boolean).join(', ');
 
 export type PestDetails = {
   mosquitoReportType: string;

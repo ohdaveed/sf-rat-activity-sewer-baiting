@@ -18,7 +18,7 @@ import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
-import { COUNT_LABELS, COUNTED_SIGNS, DRAFT_PESTS, DRAFT_SIGNS, DRAFT_TREATMENT_POINTS, isFailedBasin, isToTreat, needsSpot, newPin, pinPayload, pinProblem, pinTitle, readActivityDraft, suggestReportType, type ActivityDraft, type DraftPin } from '../lib/activity-draft';
+import { COUNT_LABELS, COUNTED_SIGNS, DRAFT_PESTS, DRAFT_SIGNS, DRAFT_TREATMENT_POINTS, isFailedBasin, isToTreat, needsSpot, newPin, pickSides, pinPayload, pinProblem, pinTitle, readActivityDraft, suggestReportType, type ActivityDraft, type DraftPin } from '../lib/activity-draft';
 import { captureDeviceGps } from '../lib/device-gps';
 import { deleteDraftPhotos, loadDraftPhotos, saveDraftPhoto } from '../lib/draft-photos';
 import { lookupCrossStreet } from '../lib/location.functions';
@@ -390,8 +390,8 @@ function PestSection({ title, note, children }: { title: string; note?: string; 
 
 function SpotField({ pin, onChange }: { pin: DraftPin; onChange: (next: Partial<DraftPin>) => void }) {
   return (
-    <Field label="Where exactly?" hint="Pestec sees this. Choose the corner at an intersection, or the side of the street mid-block.">
-      <ChoiceChips name="Corner or side of the street" options={STREET_SIDES} value={pin.side || null} onChange={side => onChange({ side: pin.side === side ? '' : side })} />
+    <Field label="Where exactly?" hint="Pestec sees this. Choose every corner that applies at an intersection, or the side of the street mid-block.">
+      <MultiChips name="Corner or side of the street" options={STREET_SIDES} value={pin.sides} onChange={sides => onChange(pickSides(pin, sides))} />
       <Input aria-label="Describe the spot" className={fieldInputClass} value={pin.exactSpot} maxLength={200} placeholder="Example: in front of the bus stop" onChange={event => onChange({ exactSpot: event.target.value })} />
     </Field>
   );
@@ -490,7 +490,7 @@ function PinCard({ pin, number, open, problem, place, pins, places, waitingPhoto
               {pin.pesticideApplied === 'Yes' && (
                 <>
                   <Field label="Which did you apply?" hint="Choose both if you used both.">
-                    <MultiChips name="Which did you apply?" options={PESTICIDE_CHOICES} value={pin.pesticides.map(item => item.product)} onChange={next => onChange({ pesticides: PESTICIDE_CHOICES.filter(item => next.includes(item)).map(item => pin.pesticides.find(used => used.product === item) ?? newPesticide(item, pin.waterSources)) })} />
+                    <MultiChips name="Which did you apply?" options={PESTICIDE_CHOICES} value={pin.pesticides.map(item => item.product)} onChange={next => onChange({ pesticides: PESTICIDE_CHOICES.filter(item => next.includes(item)).map(item => pin.pesticides.find(used => used.product === item) ?? newPesticide(item, pin.waterSources, pin.sides.length)) })} />
                   </Field>
                   {pin.pesticides.map(item => <PesticideFields key={item.product} item={item} id={id(`pesticide-${PESTICIDE_CHOICES.indexOf(item.product)}`)} onChange={next => onChange({ pesticides: pin.pesticides.map(used => (used.product === item.product ? { ...used, ...next } : used)) })} />)}
                   {pin.reportType === 'Backdated report' && (

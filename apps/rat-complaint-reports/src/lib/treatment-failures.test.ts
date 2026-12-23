@@ -28,7 +28,7 @@ describe('treatment failures', () => {
   it('tells Pestec the place and finding, never a name or a staff note', () => {
     const rows = noticeRows(failure, '2026-12-29');
     const said = rows.flat().join('|');
-    for (const part of ['100 Test St, near Mission St, 94103', 'NW corner', 'Mosquito larvae, pupae in a catch basin', 'High', 'FourStar Briquet, 1 Briquets', '1 attached']) assert.ok(said.includes(part), part);
+    for (const part of ['100 Test St, near Mission St, 94103', 'NW corner', 'Mosquito larvae, pupae in catch basin water', 'High', 'FourStar Briquet, 1 Briquets', '1 attached']) assert.ok(said.includes(part), part);
     assert.ok(!said.includes('Technician') && !said.includes('Staff only'));
   });
   it('puts the oldest waiting and the soonest due first', () => {

@@ -14,9 +14,9 @@ export const PESTICIDE_CHOICES = [...(Object.keys(PESTICIDES) as ListedPesticide
 export type PesticideAnswer = { product: ListedPesticide | 'Other'; amount: string; name?: string; registration?: string; unit?: PesticideUnit };
 export type PesticideRecord = { product: string; registration: string; amount: number; unit: PesticideUnit };
 
-/** Supervisors' instruction: one briquet per catch basin. The technician can change it. */
-export const newPesticide = (product: PesticideAnswer['product'], waterSources: readonly string[]): PesticideAnswer => ({
-  product, amount: product === 'FourStar Briquet' && waterSources.length === 1 && waterSources[0] === 'Catch basin' ? '1' : '',
+/** Supervisors' instruction: one briquet per catch basin, so one for each corner picked. The technician can change it. */
+export const newPesticide = (product: PesticideAnswer['product'], waterSources: readonly string[], corners = 1): PesticideAnswer => ({
+  product, amount: product === 'FourStar Briquet' && waterSources.length === 1 && waterSources[0] === 'Catch basin' ? String(Math.max(corners, 1)) : '',
 });
 
 const amountOf = (value: string) => (/^\d{1,5}(\.\d{1,2})?$/.test(value.trim()) && Number(value) > 0 ? Number(value) : null);

@@ -34,6 +34,7 @@ describe('pesticide a technician applied', () => {
 describe('newPesticide', () => {
   it('starts FourStar at one briquet for a catch basin, as supervisors instruct', () => {
     assert.deepEqual(newPesticide('FourStar Briquet', ['Catch basin']), { product: 'FourStar Briquet', amount: '1' });
+    assert.equal(newPesticide('FourStar Briquet', ['Catch basin'], 4).amount, '4');
     assert.equal(newPesticide('FourStar Briquet', ['Bucket']).amount, '');
     assert.equal(newPesticide('FourStar Briquet', ['Catch basin', 'Bucket']).amount, '');
     assert.equal(newPesticide('CocoBear Oil', ['Catch basin']).amount, '');

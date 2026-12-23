@@ -97,7 +97,7 @@ export async function sendFailureNotice(activityId: string, user: Supervisor): P
       cc: copy(user.email),
       replyTo,
       subject: `${isTestSend && !testMode ? '[Demo] ' : ''}Treatment failure ${failure.noticeNumber}: ${[failure.location, failure.zipCode].filter(Boolean).join(', ')}`,
-      html: `<h1 style="margin:0 0 10px;font-size:22px;">Treatment failure notice</h1><p style="margin:0 0 12px;">We found live mosquito larvae or pupae in a catch basin that is on your monthly treatment. Please treat it again by ${escapeHtml(rows.find(([label]) => label === 'Please re-treat by')?.[1])} and reply to this email when it is done.</p>${detailTable(rows)}`,
+      html: `<h1 style="margin:0 0 10px;font-size:22px;">Treatment failure notice</h1><p style="margin:0 0 12px;">We found live mosquito larvae or pupae in catch basins on your monthly treatment. Please treat every catch basin listed under Where exactly again by ${escapeHtml(rows.find(([label]) => label === 'Please re-treat by')?.[1])} and reply to this email when it is done.</p>${detailTable(rows)}`,
       attachments: failure.photos,
       idempotencyKey: isTestSend ? `treatment-failure-test-${activityId}-${Date.now()}` : `treatment-failure-${activityId}`,
     });

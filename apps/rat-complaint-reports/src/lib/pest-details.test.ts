@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { staffPestDetails } from './baiting-logic';
-import { hasRats, isOtherPestsOnly, joinPlaces, pestDetails, readPestDetails, sideAndNote } from './pest-details';
+import { hasRats, isOtherPestsOnly, joinPlaces, pestDetails, readPestDetails, sidesAndNote } from './pest-details';
 
 const none = { mosquitoReportType: '', mosquitoStandingWater: '', standingWaterSource: '', mosquitoLifeStage: [], mosquitoLevel: '', pesticide: '', cockroachLocation: '', otherPest: '' };
 
@@ -13,11 +13,12 @@ describe('joinPlaces', () => {
   });
 });
 
-describe('sideAndNote', () => {
+describe('sidesAndNote', () => {
   it('puts the corner first', () => {
-    assert.equal(sideAndNote('NW corner', ' by the bus stop '), 'NW corner, by the bus stop');
-    assert.equal(sideAndNote('NW corner', ''), 'NW corner');
-    assert.equal(sideAndNote('', 'Mid-street'), 'Mid-street');
+    assert.equal(sidesAndNote(['NW corner'], ' by the bus stop '), 'NW corner, by the bus stop');
+    assert.equal(sidesAndNote(['NW corner'], ''), 'NW corner');
+    assert.equal(sidesAndNote([], 'Mid-street'), 'Mid-street');
+    assert.equal(sidesAndNote(['SE corner', 'NW corner'], ''), 'NW corner, SE corner');
   });
 });
 

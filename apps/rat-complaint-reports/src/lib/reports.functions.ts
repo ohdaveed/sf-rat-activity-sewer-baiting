@@ -428,7 +428,8 @@ const activityAreaInput = z.object({
   photos: attachmentSchema,
   treatmentPoint: z.enum(TREATMENT_POINTS).optional(),
   // The side of the street, then up to 200 characters.
-  exactSpot: z.string().trim().max(220).optional(),
+  /** Every corner and side, plus a 200 character description. */
+  exactSpot: z.string().trim().max(320).optional(),
   photoSkipped: z.boolean().optional(),
   locationRecordId: z.string().min(1).max(64).optional(),
   newLocation: newLocationSchema.optional(),

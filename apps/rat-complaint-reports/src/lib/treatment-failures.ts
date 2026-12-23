@@ -64,7 +64,7 @@ export function noticeRows(failure: Omit<TreatmentFailure, 'technicianName'>, du
     ['Location', [failure.location, failure.crossStreet && `near ${failure.crossStreet}`, failure.zipCode].filter(Boolean).join(', ')],
     ['Where exactly', failure.exactSpot],
     ['Seen on', formatDay(failure.dateObserved)],
-    ['Found', `Mosquito ${failure.lifeStages.join(', ').toLowerCase() || 'larvae'} in a catch basin`],
+    ['Found', `Mosquito ${failure.lifeStages.join(', ').toLowerCase() || 'larvae'} in catch basin water`],
     ['How many', failure.level],
     ['Pesticide we applied', failure.pesticide || 'None'],
     ['Photos', failure.photos.length ? `${failure.photos.length} attached` : 'None taken'],
