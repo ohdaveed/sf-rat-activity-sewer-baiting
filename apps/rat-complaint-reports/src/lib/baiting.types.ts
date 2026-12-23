@@ -128,7 +128,7 @@ export type BaitingRequestDetail = {
   canManage: boolean;
   /** Only supervisors send to Pestec. */
   canSend: boolean;
-  activity: Array<ActivityRow & { id: string; technicianName: string }>;
+  activity: Array<ActivityRow & { id: string; technicianName: string; pestDetails: string[] }>;
   /** Set when the source was placed on the map: what it is, how far to look, and where exactly. */
   sourceType: string;
   areaFeet: number | null;

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, ExternalLink, Send } from 'lucide-react';
 import { toast } from 'sonner';
@@ -25,6 +25,11 @@ export const treatmentFailuresQuery = queryOptions({ queryKey: ['review', 'failu
 
 export function TreatmentFailures() {
   const failures = useQuery(treatmentFailuresQuery);
+  const loaded = Boolean(failures.data?.length);
+  // The heading isn't there until this loads, so a link to it from another page can't scroll by itself.
+  useEffect(() => {
+    if (loaded && window.location.hash === '#treatment-failures') document.getElementById('treatment-failures')?.scrollIntoView();
+  }, [loaded]);
   if (failures.isError) {
     return (
       <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4 text-sm">
