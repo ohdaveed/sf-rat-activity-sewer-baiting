@@ -56,16 +56,20 @@ export function sortFailures(failures: readonly TreatmentFailure[]) {
 export const stagesFound = (failure: Pick<TreatmentFailure, 'lifeStages'>) => failure.lifeStages.join(' and ').toLowerCase() || 'larvae';
 
 /** The notice is only for Pestec's information. It never asks them to treat again or gives a date. */
-export const noticeMessage = (failure: Pick<TreatmentFailure, 'lifeStages' | 'location' | 'zipCode' | 'exactSpot' | 'noticeNumber'>) => ({
-  subject: `For your information: mosquito ${stagesFound(failure)} at ${[failure.location, failure.zipCode].filter(Boolean).join(', ')} (${failure.noticeNumber})`,
-  heading: 'Mosquito activity in a catch basin',
-  paragraphs: [
-    'Hello Pestec team,',
-    `We would like to let you know that our staff found live mosquito ${stagesFound(failure)} on your monthly treatment route, in ${basinPlace(failure.exactSpot, failure.location)}. The details are below for your reference.`,
-    'This notice is for your information only, and no reply is needed. If you have any questions, we would be glad to help.',
-  ],
-  closing: 'Thank you for your partnership in controlling mosquitoes in San Francisco.',
-});
+export function noticeMessage(failure: Pick<TreatmentFailure, 'lifeStages' | 'location' | 'zipCode' | 'exactSpot' | 'dateObserved' | 'noticeNumber'>) {
+  const place = basinPlace(failure.exactSpot, failure.location);
+  const day = formatFullDay(failure.dateObserved);
+  return {
+    subject: `For your information: mosquito ${stagesFound(failure)} at ${[failure.location, failure.zipCode].filter(Boolean).join(', ')} (${failure.noticeNumber})`,
+    heading: 'Mosquito activity in a catch basin',
+    paragraphs: [
+      'Hello Pestec team,',
+      `Our staff found live mosquito ${stagesFound(failure)} in ${place}${day ? ` on ${day}` : ''}. ${place.startsWith('catch basins') ? 'These catch basins are' : 'This catch basin is'} on your monthly treatment route.`,
+      'This is for your records, and no reply is needed. If you have questions, reply to this email.',
+    ],
+    closing: 'Thank you,',
+  };
+}
 
 /** Everything Pestec is told. Built from named fields, so staff notes, names and complaints can't slip in. */
 export function noticeRows(failure: Omit<TreatmentFailure, 'technicianName'>, repeats: readonly string[] = []): Array<[string, string]> {

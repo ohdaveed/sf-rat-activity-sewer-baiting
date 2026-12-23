@@ -400,10 +400,10 @@ export async function sendRequestsToPestec(requestIds: readonly string[], sender
     : `${first.isUpdate ? 'Updated baiting request' : 'Baiting request'} ${first.requestNumber}: ${placeOf(first)}`;
   // A source placed on the map has no activity cards, so there is no Treat line to point to.
   const askToTreat = items.some(item => item.treat && !item.activity)
-    ? 'Rodent activity was found nearby. Please treat the place described below.'
+    ? 'We found rodent activity nearby. Please treat the place described below.'
     : items.some(item => item.treat)
-    ? 'Rodent activity was found at the places below. Please apply pesticide at each burrow, catch basin or PG&E vault listed next to “Treat” below.'
-    : 'Rodent activity was observed during a field investigation. The details are below.';
+    ? 'We found rodent activity at the places below. Please apply pesticide at each burrow, catch basin or PG&E vault listed next to “Treat” below.'
+    : 'We found rodent activity during a field investigation.';
   const title = !batch && first.isUpdate ? 'Updated baiting request' : 'Baiting request';
   const gap = '<div style="height:20px;line-height:20px;">&nbsp;</div>';
   const sections = items.map((item, index) => (batch ? locationTitle(`${index + 1}. ${placeOf(item)}`) : '')
@@ -424,7 +424,7 @@ export async function sendRequestsToPestec(requestIds: readonly string[], sender
       + paragraph(askToTreat)
       + (batch ? factRows([['Batch', batch.number], ['Locations', String(items.length)]]) : '')
       + sections.join('')
-      + gap + paragraph('Thank you for your help. If you have any questions, please reply to this email.') + EMAIL_SIGNATURE,
+      + gap + paragraph('Thank you. If you have questions, reply to this email.') + EMAIL_SIGNATURE,
     note: 'This report contains field activity only. Complaint details are not included.',
   });
   // A resend count in the key lets an updated request go out again while a repeated tap does not.

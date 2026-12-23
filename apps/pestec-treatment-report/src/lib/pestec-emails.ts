@@ -50,7 +50,7 @@ export function treatmentReportEmail(request: EmailRequest, number: string, { vi
     preview: `${headline} on ${formatFullDay(visit.dateResponded)} for ${number}.`,
     title: 'Pestec treatment report',
     body: paragraph('Hello,')
-      + paragraph(`Pestec has sent a treatment report for ${number}. Please open it in the app to review it.`)
+      + paragraph(`Pestec sent a treatment report for ${number}${request.locationOfSewer ? ` at ${request.locationOfSewer}` : ''}. Please open the request to review it. It stays marked Unreviewed until someone does.`)
       + keyPanel({
         label: `${visit.visitType} visit on ${formatFullDay(visit.dateResponded)}`,
         headline,
@@ -67,7 +67,6 @@ export function treatmentReportEmail(request: EmailRequest, number: string, { vi
         ['Photos', photoCount ? `${photoCount} attached in the app` : ''],
       ])
       + `<div style="height:16px;line-height:16px;">&nbsp;</div>${paragraph('Thank you.')}`,
-    note: 'The visit is marked Unreviewed until DPH staff check it.',
   });
 }
 
@@ -78,7 +77,7 @@ export function pestecMosquitoEmail(request: EmailRequest, number: string, { vis
     preview: `Pestec saw mosquitoes at ${count(found.length, 'location')} on ${day}.`,
     title: 'Mosquito activity reported by Pestec',
     body: paragraph('Hello,')
-      + paragraph(`${visit.pestecTechnician} from Pestec reported mosquito activity during a visit for ${number}. The details are below for your information.`)
+      + paragraph(`${visit.pestecTechnician} from Pestec found mosquito activity during a visit on ${day}, for ${number}.`)
       + keyPanel({
         label: `Seen on ${day}`,
         headline: `Mosquitoes at ${count(found.length, 'location')}`,

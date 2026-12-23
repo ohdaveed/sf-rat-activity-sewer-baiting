@@ -314,7 +314,7 @@ export async function sendTechnicianMosquitoAlert(args: {
       preview: `${headline} at ${args.location} on ${formatFullDay(args.dateObserved)}.`,
       title,
       body: paragraph('Hello,')
-        + paragraph(`A Healthy Housing and Vector Control technician reported ${stages ? 'mosquito activity' : 'mosquito larvae'}${inBasin ? ` in ${basinPlace(args.exactSpot, args.location)}` : ''}. The details are below for your information.`)
+        + paragraph(`One of our technicians found ${stages ? 'mosquito activity' : 'mosquito larvae'} ${inBasin ? `in ${basinPlace(args.exactSpot, args.location)}` : `near ${args.location}`}${args.dateObserved ? ` on ${formatFullDay(args.dateObserved)}` : ''}.`)
         + keyPanel({ label: `Seen on ${formatFullDay(args.dateObserved)}`, headline, lines: [repeats && `Repeat catch basin. ${repeats}`, placeLines(args)] })
         + emailButton(`${APP_URL}/mosquito-reports`, 'Open in the app')
         + sectionTitle('What our technician found')

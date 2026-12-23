@@ -101,10 +101,10 @@ export async function sendFailureNotice(activityId: string, user: Supervisor): P
   const [reference, ...facts] = noticeRows(failure, repeatLines(await loadRepeatBasins(), activityId));
   const headline = `Mosquito ${stagesFound(failure)} found`;
   const html = emailPage({
-    preview: `${headline} at ${failure.location} on ${formatFullDay(failure.dateObserved)}. No reply is needed.`,
+    preview: `${headline} at ${failure.location}${failure.dateObserved ? ` on ${formatFullDay(failure.dateObserved)}` : ''}. No reply is needed.`,
     title: message.heading,
     body: message.paragraphs.map(paragraph).join('')
-      + keyPanel({ label: `Seen on ${formatFullDay(failure.dateObserved)}`, headline, lines: [placeLines(failure)] })
+      + keyPanel({ label: failure.dateObserved ? `Seen on ${formatFullDay(failure.dateObserved)}` : 'Date not recorded', headline, lines: [placeLines(failure)] })
       + sectionTitle('Details')
       + factRows([reference!, ...placeFacts(failure), ...facts])
       + `<div style="height:20px;line-height:20px;">&nbsp;</div>${paragraph(message.closing)}${EMAIL_SIGNATURE}`,

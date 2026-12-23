@@ -23,8 +23,10 @@ describe('treatment failures', () => {
     const { subject, heading, paragraphs, closing } = noticeMessage(failure);
     assert.equal(subject, 'For your information: mosquito larvae and pupae at 100 Test St, 94103 (TF-261222-CDEF01)');
     const said = [subject, heading, ...paragraphs, closing, ...noticeRows(failure).flat()].join('|');
-    assert.ok(said.includes('for your information only'));
-    assert.ok(said.includes('in a catch basin at the northwest corner near 100 Test St.'));
+    assert.ok(said.includes('for your records, and no reply is needed'));
+    assert.ok(said.includes('in a catch basin at the northwest corner near 100 Test St on Dec 22, 2026. This catch basin is on your monthly treatment route.'));
+    assert.ok(noticeMessage({ ...failure, exactSpot: '', dateObserved: '', lifeStages: ['Pupae'] }).paragraphs[1]!.startsWith('Our staff found live mosquito pupae in a catch basin near 100 Test St. This'));
+    assert.ok(noticeMessage({ ...failure, exactSpot: 'NW corner, NE corner' }).paragraphs[1]!.includes('These catch basins are on'));
     assert.doesNotMatch(said, /re-?treat|please|again|due|failure/i);
   });
   it('tells Pestec the place and finding, never a name or a staff note', () => {
