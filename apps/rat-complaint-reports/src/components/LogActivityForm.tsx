@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ChevronDown, Crosshair, Loader2, Paperclip, Send, Trash2, WifiOff, X } from 'lucide-react';
-import { useUpload } from 'zitejs/upload';
+import { uploadFile } from 'zitejs/upload';
 import { toast } from 'sonner';
 import {
   AlertDialog,
@@ -44,6 +44,9 @@ const PEST_LABELS = { 'Other pest': 'Other' };
 /** Now, in the form a datetime-local input takes. */
 const localNow = () => { const now = new Date(); return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 16); };
 const draftKey = (complaintId?: string) => `activity-draft:${complaintId ?? 'general'}`;
+/** How long Send waits for the server, plus extra time for each photo. */
+const SEND_WAIT_MS = 20_000;
+const PHOTO_WAIT_MS = 30_000;
 const emptyDraft = (): ActivityDraft => ({ groupKey: generateSubmissionKey(), pins: [] });
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 const timeOf = (iso: string) => new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
@@ -52,10 +55,9 @@ const timeOf = (iso: string) => new Intl.DateTimeFormat('en-US', { hour: 'numeri
  * Logs what a technician saw: tap "Use my location" or the map for each spot, then send the pins
  * as one group. Each pest opens its own questions. Nothing here emails Pestec, but mosquitoes email the DPH alert list.
  */
-export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: ComplaintSummary; onCancel: () => void; onDone: () => void }) {
+export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: ComplaintSummary; onCancel: () => void; onDone: (waiting: boolean) => void }) {
   const queryClient = useQueryClient();
-  const { isOnline, enqueueActivityArea } = useOfflineSync();
-  const { upload, isUploading } = useUpload();
+  const { isOnline, enqueueActivityArea, sendNow } = useOfflineSync();
   const [draft, setDraft] = useState<ActivityDraft>(emptyDraft);
   const [openPin, setOpenPin] = useState('');
   const [files, setFiles] = useState<Record<string, QueuedPhotoFile[]>>({});
@@ -166,35 +168,30 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
     const picked = Array.from(chosen ?? []);
     const valid = picked.filter(file => file.size <= MAX_FILE_BYTES).slice(0, Math.max(0, room));
     if (valid.length < picked.length) toast.error(`Some photos were skipped. The limit is ${MAX_PHOTOS} per pin, 10 MB each.`);
+    // Photos stay on the phone until Send, so a weak signal or a reload can't lose one.
     for (const file of valid) {
-      const keep = async () => {
-        const waiting = createQueuedPhotoFile(file);
-        setFiles(current => ({ ...current, [pin.id]: [...(current[pin.id] ?? []), waiting] }));
-        try { await saveDraftPhoto(key, pin.id, waiting); }
-        catch { toast.warning('This phone could not store the photo. Keep this page open until you send.', { id: 'draft-photo' }); }
-      };
-      if (!isOnline) { await keep(); continue; }
-      try {
-        const { url } = await upload(file);
-        setDraft(current => ({ ...current, pins: current.pins.map(item => (item.id === pin.id ? { ...item, photos: [...item.photos, { url, filename: file.name }] } : item)) }));
-      } catch (error) {
-        if (isOfflineOrNetworkError(error, isOnline)) await keep();
-        else toast.error(error instanceof Error ? error.message : 'Photo upload failed.');
-      }
+      const waiting = createQueuedPhotoFile(file);
+      setFiles(current => ({ ...current, [pin.id]: [...(current[pin.id] ?? []), waiting] }));
+      try { await saveDraftPhoto(key, pin.id, waiting); }
+      catch { toast.warning('This phone could not store the photo. Keep this page open until you send.', { id: 'draft-photo' }); }
     }
   };
 
   /** Saves now, or keeps it to sync later: on the phone, or only in this tab if the phone won't store it. */
-  const saveOrQueue = async (submissionKey: string, payload: OfflineActivityAreaPayload, waiting: QueuedPhotoFile[]) => {
+  const saveOrQueue = async (submissionKey: string, payload: OfflineActivityAreaPayload, waiting: QueuedPhotoFile[], weakSignal = false) => {
     const queue = async () => {
       const stored = await enqueueActivityArea({ submissionKey, complaintId: complaint?.id ?? '', complaintNumber: complaint?.complaintId, files: waiting, payload });
       return stored ? 'on phone' as const : 'in tab' as const;
     };
-    if (!isOnline) return queue();
+    if (!isOnline || weakSignal) return queue();
     try {
       const photos = [...payload.photos];
-      for (const file of waiting) photos.push({ url: (await upload(file.blob, file.filename)).url, filename: file.filename });
-      await addActivityArea({ data: { ...payload, photos, submissionKey } });
+      const save = async () => {
+        for (const file of waiting) photos.push({ url: (await uploadFile({ data: file.blob, filename: file.filename })).fileUrl, filename: file.filename });
+        await addActivityArea({ data: { ...payload, photos, submissionKey } });
+      };
+      // With a weak signal this can hang, so it waits on the phone instead.
+      await sendNow(submissionKey, save, SEND_WAIT_MS + waiting.length * PHOTO_WAIT_MS);
       return 'sent' as const;
     } catch (error) {
       if (isOfflineOrNetworkError(error, isOnline)) return queue();
@@ -227,7 +224,8 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
     let saved = 0;
     try {
       for (const pin of pins) {
-        const waited = await saveOrQueue(pin.id, pinPayload(pin, draft.groupKey, complaint?.id, locations.get(pin.id), files[pin.id]?.length ?? 0), files[pin.id] ?? []);
+        // Once one has to wait, the rest do too, instead of each timing out in turn.
+        const waited = await saveOrQueue(pin.id, pinPayload(pin, draft.groupKey, complaint?.id, locations.get(pin.id), files[pin.id]?.length ?? 0), files[pin.id] ?? [], queued > 0);
         if (waited !== 'sent') queued += 1;
         else saved += 1;
         if (waited === 'in tab') onlyInTab = true;
@@ -237,7 +235,9 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
       // The offline provider shows its own warning when they're only in this tab.
       if (queued && !onlyInTab) toast.info(`${plural(queued, 'pin')} saved on this phone. ${queued === 1 ? 'It sends' : 'They send'} when signal returns.`);
       else if (!queued) toast.success(`${plural(saved, 'pin')} sent.`);
-      onDone();
+      // The next pins are a new group. Any added while these were sending stay.
+      setDraft(current => ({ ...current, groupKey: generateSubmissionKey() }));
+      onDone(queued > 0);
     } catch (error) {
       const left = pins.length - saved - queued;
       toast.error(`${saved + queued ? `${plural(saved + queued, 'pin')} ${onlyInTab ? 'sent or waiting in this tab' : 'saved'}, ${left} left. ` : ''}${error instanceof Error ? error.message : 'Could not save this activity.'}`);
@@ -259,7 +259,8 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
         ...(hasPin ? { latitude, longitude } : {}), signsObserved: [], photos: [],
       }, []);
       if (waited !== 'in tab') toast.success(waited === 'on phone' ? 'Saved on this phone. It syncs when signal returns.' : 'Recorded: no activity found.');
-      onDone();
+      noActivityKey.current = generateSubmissionKey();
+      onDone(waited !== 'sent');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not save this.');
     } finally {
@@ -367,9 +368,9 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
             {complaint?.status === 'Open' && pins.every(pin => pin.pests.length && !pin.pests.includes('Rats')) && (
               <p role="status" className="mb-2 text-sm font-medium">No rats logged. This complaint will be marked No Activity.</p>
             )}
-            <Button type="button" className="h-12 w-full text-base" onClick={() => void send()} disabled={sending || isUploading}>
-              {sending || isUploading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="mr-2 h-4 w-4" aria-hidden="true" />}
-              {sending ? 'Sending…' : isUploading ? 'Uploading photo…' : `Send ${plural(pins.length, 'pin')}`}
+            <Button type="button" className="h-12 w-full text-base" onClick={() => void send()} disabled={sending}>
+              {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="mr-2 h-4 w-4" aria-hidden="true" />}
+              {sending ? 'Sending…' : `Send ${plural(pins.length, 'pin')}`}
             </Button>
           </div>
         </div>

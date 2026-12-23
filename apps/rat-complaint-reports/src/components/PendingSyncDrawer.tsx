@@ -56,6 +56,8 @@ import {
   type QueuedPhotoFile,
 } from '../lib/offline-queue';
 import { createSyncRetry } from '../lib/sync-retry';
+import { useOfflineOpen, type OfflineOpen } from '../lib/offline-open';
+import { loginHref } from 'zitejs/start';
 import { addActivityArea, addComplaintNote, createInspectionReport } from '../lib/reports.functions';
 
 type EnqueueNoteArgs = {
@@ -84,9 +86,13 @@ type OfflineSyncContextValue = {
   setDrawerOpen: (open: boolean) => void;
   /** False when waiting items are only in this tab. */
   savesToDevice: boolean;
+  /** Waiting items can't send until this person signs in again. */
+  needsSignIn: boolean;
   /** Both return whether the item was stored on the phone, not just in this tab. */
   enqueueNote: (args: EnqueueNoteArgs) => Promise<boolean>;
   enqueueActivityArea: (args: EnqueueActivityAreaArgs) => Promise<boolean>;
+  /** Sends now. See sendNow in offline-queue.ts. */
+  sendNow: OfflineQueueManager['sendNow'];
   syncNow: () => Promise<OfflineSyncResult>;
   retryItem: (submissionKey: string) => Promise<OfflineSyncResult>;
   removeItem: (submissionKey: string) => Promise<boolean>;
@@ -125,10 +131,22 @@ function itemPhotoCount(item: OfflineQueueItem): number {
   return localCount;
 }
 
+/** Asks the server directly, without trusting what the phone says about its connection. */
+async function askServer(): Promise<'signed in' | 'signed out' | 'no answer'> {
+  try {
+    const response = await fetch('/log', { method: 'HEAD', cache: 'no-store', redirect: 'manual', headers: { accept: 'application/json' }, signal: AbortSignal.timeout(10_000) });
+    return response.status === 401 || response.type === 'opaqueredirect' ? 'signed out' : 'signed in';
+  } catch {
+    return 'no answer';
+  }
+}
+
 function createBrowserQueueManager(isOnlineRef: { current: boolean }): OfflineQueueManager {
   return createOfflineQueueManager({
     store: createIndexedDbQueueStore(),
     isOnline: () => isOnlineRef.current,
+    // With no answer, sending finds out what's wrong.
+    isSignedIn: async () => (await askServer()) !== 'signed out',
     handlers: {
       uploadPhoto: async (blob, filename) => {
         const result = await uploadFile({ data: blob, filename });
@@ -185,6 +203,7 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<OfflineQueueItem[]>([]);
   const [isSyncing, setIsSyncing] = useState(false);
   const [savesToDevice, setSavesToDevice] = useState(true);
+  const [needsSignIn, setNeedsSignIn] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const isOnlineRef = useRef(isOnline);
@@ -241,8 +260,8 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
     if (!manager) return;
 
     const retry = createSyncRetry(async () => {
-      // Ask the browser again, in case its "online" event never came.
-      if (navigator.onLine === false) return;
+      // The "online" event may never come, and a phone can say it's offline when it isn't.
+      if (navigator.onLine === false && (await askServer()) === 'no answer') return;
       isOnlineRef.current = true;
       setIsOnline(true);
       await runAutoSync();
@@ -251,6 +270,7 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
       setItems(snapshot.items);
       setIsSyncing(snapshot.syncing);
       setSavesToDevice(snapshot.savesToDevice);
+      setNeedsSignIn(snapshot.needsSignIn);
       retry.update({ pending: snapshot.items.filter(item => item.status !== 'failed').length, syncing: snapshot.syncing });
     });
 
@@ -324,6 +344,8 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
     return manager.getSnapshot().savesToDevice;
   }, []);
 
+  const sendNow = useCallback<OfflineQueueManager['sendNow']>((...args) => managerRef.current!.sendNow(...args), []);
+
   const syncNow = useCallback(async () => {
     const manager = managerRef.current!;
     const result = await manager.syncAll({ includeFailed: true });
@@ -362,10 +384,12 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
       isOnline,
       isSyncing,
       savesToDevice,
+      needsSignIn,
       drawerOpen,
       setDrawerOpen,
       enqueueNote,
       enqueueActivityArea,
+      sendNow,
       syncNow,
       retryItem,
       removeItem,
@@ -377,9 +401,11 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
       isOnline,
       isSyncing,
       savesToDevice,
+      needsSignIn,
       drawerOpen,
       enqueueNote,
       enqueueActivityArea,
+      sendNow,
       syncNow,
       retryItem,
       removeItem,
@@ -455,7 +481,7 @@ export function PendingSyncHeaderButton() {
 
 /** Persistent status banner directly below the app header when offline or when items are waiting/failed. */
 export function OfflineStatusBanner() {
-  const { counts, isOnline, isSyncing, savesToDevice, setDrawerOpen, syncNow } = useOfflineSync();
+  const { counts, isOnline, isSyncing, savesToDevice, needsSignIn, setDrawerOpen, syncNow } = useOfflineSync();
 
   if (isOnline && counts.total === 0) return null;
 
@@ -475,6 +501,8 @@ export function OfflineStatusBanner() {
       : `Offline mode. New field notes and activity will ${savesToDevice ? 'save on this device' : 'wait in this tab, so keep it open'} until signal returns.`
     : isSyncing
       ? `Syncing ${counts.total} offline ${itemNoun} now.`
+      : needsSignIn
+      ? `Sign in again to send ${counts.total} waiting ${itemNoun}. ${savesToDevice ? 'Nothing is lost.' : 'They are only in this tab.'}`
       : hasFailures
         ? `${counts.failed} offline ${failedNoun} retry. Review Pending Sync to retry or remove.`
         : `${counts.total} offline ${itemNoun} ready to sync now.`;
@@ -501,11 +529,11 @@ export function OfflineStatusBanner() {
               size="sm"
               variant="outline"
               disabled={isSyncing}
-              onClick={() => void syncNow()}
+              onClick={() => { if (needsSignIn) window.location.assign(loginHref(window.location.href)); else void syncNow(); }}
               className="min-h-11 border-current/25 bg-card text-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
               <RefreshCw className={`mr-2 h-4 w-4 ${isSyncing ? 'animate-spin' : ''}`} aria-hidden="true" />
-              {hasFailures ? 'Retry all' : 'Sync now'}
+              {needsSignIn ? 'Sign in' : hasFailures ? 'Retry all' : 'Sync now'}
             </Button>
           )}
           <Button
@@ -524,8 +552,16 @@ export function OfflineStatusBanner() {
 }
 
 /** Accessible slide-over drawer listing queued offline notes, activity areas, and baiting requests. */
+const OFFLINE_OPEN_TEXT: Record<OfflineOpen, string> = {
+  checking: '',
+  ready: 'Ready: the Log activity page opens on this device with no signal, for 14 days after your last visit with signal.',
+  'not ready': 'Not ready to open with no signal yet. Stay connected with this page open for a minute.',
+  framed: 'To open the app with no signal, use its own address instead of the Zite page.',
+};
+
 export function PendingSyncDrawer() {
   const { items, counts, isOnline, isSyncing, savesToDevice, drawerOpen, setDrawerOpen, syncNow, retryItem, removeItem } = useOfflineSync();
+  const offlineOpen = useOfflineOpen(drawerOpen);
 
   return (
     <DialogPrimitive.Root open={drawerOpen} onOpenChange={setDrawerOpen}>
@@ -559,6 +595,7 @@ export function PendingSyncDrawer() {
               <DialogPrimitive.Description id="pending-sync-description" className="mt-1 text-sm text-muted-foreground">
                 {savesToDevice ? 'Field entries saved on this device sync automatically when signal returns.' : "This phone can't store entries. Keep this tab open until they're sent, or they will be lost."} Nothing is emailed to Pestec until a supervisor sends a baiting request.
               </DialogPrimitive.Description>
+              {OFFLINE_OPEN_TEXT[offlineOpen] && <p className="mt-1 text-sm text-muted-foreground">{OFFLINE_OPEN_TEXT[offlineOpen]}</p>}
             </div>
             <DialogPrimitive.Close asChild>
               <button

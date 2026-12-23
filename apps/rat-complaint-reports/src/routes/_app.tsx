@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { createFileRoute, Link, Outlet, redirect, useRouterState } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@project/components/ui/dropdown-menu';
@@ -6,6 +6,7 @@ import { loginHref } from 'zitejs/start';
 import { Activity, BarChart3, Bug, ClipboardList, FlaskConical, ListChecks, Map as MapIcon, MapPin, MoreHorizontal, PlusCircle, Send, Settings2 } from 'lucide-react';
 import { useDemoMode } from '../components/queue-pestec';
 import { OfflineStatusBanner, OfflineSyncProvider, PendingSyncHeaderButton } from '../components/PendingSyncDrawer';
+import { startOfflineOpen } from '../lib/offline-open';
 import { getMyAccess } from '../lib/reports.functions';
 import sfSeal from '../assets/sf-seal-white.webp';
 
@@ -53,6 +54,7 @@ const hidesBottomNav = (pathname: string) =>
   || /^\/complaints\/[^/]+\/inspect\/?$/.test(pathname);
 
 function AppLayout() {
+  useEffect(startOfflineOpen, []);
   const pathname = useRouterState({ select: state => state.location.pathname });
   const section: Section =
     pathname.startsWith('/map')
