@@ -294,7 +294,14 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
             lookupRef={lookupRef}
             pins={pins.map((pin, index) => ({ id: pin.id, label: String(index + 1), latitude: pin.latitude, longitude: pin.longitude }))}
             onPinAdd={(latitude, longitude) => addPin({ latitude, longitude })}
-            onPinMove={(id, latitude, longitude) => change(id, { latitude, longitude, location: '', crossStreet: '', zipCode: '' })}
+            onPinMove={(id, latitude, longitude) => {
+              const pin = pins.find(item => item.id === id);
+              if (!pin) return;
+              // A field visit was true of the old spot, so it is worked out again. Backdated stays, with its time.
+              const moved = { latitude, longitude, location: '', crossStreet: '', zipCode: '', reportType: pin.reportType === 'Field visit' ? '' as const : pin.reportType };
+              change(id, moved);
+              if (pin.pests.includes('Mosquitoes') && !moved.reportType) void suggestVisit({ ...pin, ...moved });
+            }}
             onPinDescribe={describe}
             hint="Or tap the map to drop a pin. Drag a pin to move it."
           />

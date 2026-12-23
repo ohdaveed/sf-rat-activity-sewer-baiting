@@ -329,4 +329,4 @@ David approved this on 2026-12-22: one form, one set of fields, on this branch o
 - On phones the reports page opens from the map, so the bottom bar keeps five items.
 
 - [x] 6a. Form, saving, alert, staff summary and reports page, with tests.
-- [ ] 6b. Browser check, docs, fresh review, CI.
+- [x] 6b. Browser check, docs, fresh review, CI.

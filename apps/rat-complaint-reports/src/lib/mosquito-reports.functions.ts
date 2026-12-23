@@ -50,8 +50,8 @@ export const listMosquitoReports = signedInFn({ method: 'GET', description: 'Sea
         reportType: text(row.mosquitoReportType),
         observedAt: text(row.mosquitoObservedAt),
         level: text(row.mosquitoLevel),
-        // The page shows the level and report type as badges.
-        summary: staffPestDetails({ ...row, mosquitoLevel: '', mosquitoReportType: '', mosquitoLifeStage: stringList(row.mosquitoLifeStage) }, stringList(row.pestsObserved), '').find(line => line.startsWith('Mosquitoes: '))?.slice('Mosquitoes: '.length) ?? '',
+        // The page shows the level and report type as badges. Phones with the older form only say larvae in a catch basin.
+        summary: staffPestDetails({ ...row, mosquitoLevel: '', mosquitoReportType: '', mosquitoLifeStage: stringList(row.mosquitoLifeStage) }, stringList(row.pestsObserved), '').find(line => line.startsWith('Mosquitoes: '))?.slice('Mosquitoes: '.length) ?? 'Larvae in a catch basin',
         notes: text(row.details),
         technicianName: text(row.technicianName),
       })),

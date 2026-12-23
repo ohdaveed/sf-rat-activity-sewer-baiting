@@ -94,9 +94,11 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
   const groupKey = input.groupKey?.trim() || input.submissionKey;
   const loggedAt = loggedTime(input.loggedAt);
   const dateObserved = input.dateObserved ?? sfToday();
-  const mosquitoSeenAt = pests.includes('Mosquitoes') ? loggedTime(input.mosquitoObservedAt ?? input.loggedAt) : null;
+  // Phones with the older form send only the catch basin switch.
+  const mosquitoes = pests.includes('Mosquitoes') || catchBasin.mosquitoLarvaeInCatchBasin;
+  const mosquitoSeenAt = mosquitoes ? loggedTime(input.mosquitoObservedAt ?? input.loggedAt) : null;
   const location = await locationForActivity(input, complaint, user);
-  const inspection = location ? await inspectionForActivity(location, { groupKey, day: dateObserved, at: loggedAt }, user) : null;
+  const inspection = location ? await inspectionForActivity(location, { groupKey, day: dateObserved, at: mosquitoSeenAt && sfDayOf(mosquitoSeenAt) === dateObserved ? mosquitoSeenAt : loggedAt }, user) : null;
   const { records } = await zite.activityAreas.bulkCreate({
     records: [{
       location: input.location.trim(),
@@ -111,7 +113,8 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
       signsObserved: noActivity ? [] : input.signsObserved,
       ...levels,
       pestsObserved: pests,
-      mosquitoReportType: pestAnswers.mosquitoReportType || null,
+      // Every mosquito report has one: the Mosquito reports page lists records by it.
+      mosquitoReportType: mosquitoes ? pestAnswers.mosquitoReportType || 'Field visit' : null,
       mosquitoObservedAt: mosquitoSeenAt,
       mosquitoStandingWater: pestAnswers.mosquitoStandingWater || null,
       standingWaterSource: pestAnswers.standingWaterSource || null,
@@ -150,8 +153,7 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
         .catch(error => console.error('Activity was saved, but the complaint status was not updated.', error));
     }
   }
-  // Phones with the older form send only the catch basin switch.
-  if (pests.includes('Mosquitoes') || catchBasin.mosquitoLarvaeInCatchBasin) {
+  if (mosquitoes) {
     await sendTechnicianMosquitoAlert({
       requestId: saved.id,
       requestNumber: '',

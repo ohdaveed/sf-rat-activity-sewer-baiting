@@ -93,11 +93,12 @@ const amountOf = (value: string) => (/^\d{1,5}(\.\d{1,2})?$/.test(value.trim()) 
 /** How close the phone must be for a pin dropped on the map to count as a visit. */
 const VISIT_FEET = 100;
 
-/** Without a GPS reading nobody can tell, so the technician chooses. */
-export function suggestReportType(pin: Pick<DraftPin, 'latitude' | 'longitude'>, phone: { latitude: number; longitude: number } | null): ReportType | '' {
+/** Without a GPS reading, or with one too rough to rule out a visit, the technician chooses. `accuracy` is in metres. */
+export function suggestReportType(pin: Pick<DraftPin, 'latitude' | 'longitude'>, phone: { latitude: number; longitude: number; accuracy?: number | null } | null): ReportType | '' {
   const feet = phone && feetBetween(pin, phone);
   if (feet === null) return '';
-  return feet <= VISIT_FEET ? 'Field visit' : 'Backdated report';
+  if (feet <= VISIT_FEET) return 'Field visit';
+  return feet - ((phone?.accuracy ?? 0) * 3.281) > VISIT_FEET ? 'Backdated report' : '';
 }
 
 const seenTime = (pin: DraftPin) => Date.parse(pin.seenAt);

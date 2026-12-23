@@ -40,6 +40,9 @@ describe('logging a pin', () => {
     assert.equal(suggestReportType(point, point), 'Field visit');
     assert.equal(suggestReportType(point, { ...point, latitude: 37.77 }), 'Backdated report');
     assert.equal(suggestReportType(point, null), '');
+    // A reading this rough could still be at the pin.
+    assert.equal(suggestReportType(point, { ...point, latitude: 37.761, accuracy: 500 }), '');
+    assert.equal(suggestReportType(point, { ...point, latitude: 37.761, accuracy: 10 }), 'Backdated report');
   });
   it('starts with what the technician saw', () => {
     assert.equal(pinProblem(pin()), 'Choose what you saw.');
