@@ -6,6 +6,7 @@ type Row = Record<string, unknown>;
 let tables: Record<string, Row[]> = {};
 let sent: Array<{ subject: string; html: string; idempotencyKey: string }> = [];
 let mailDown = false;
+let placesDown = false;
 
 const matches = (row: Row, filters: Row = {}) => Object.entries(filters).every(([key, value]) => (typeof value === 'object' ? true : ([row[key]].flat() as unknown[]).includes(value)));
 const table = (name: string) => {
@@ -15,6 +16,7 @@ const table = (name: string) => {
     findAll: async ({ filters }: { filters?: Row } = {}) => ({ records: structuredClone(rows().filter(row => matches(row, filters))) }),
     bulkCreate: async ({ records, matchOn }: { records: Row[]; matchOn: string[] }) => ({
       records: records.map(record => {
+        if (placesDown && name === 'pestecTreatmentLocations') throw new Error('database is down');
         const found = rows().find(row => matchOn.every(key => row[key] === record[key]));
         if (found) return Object.assign(found, record);
         const made = { id: crypto.randomUUID(), ...record };
@@ -51,6 +53,7 @@ const subjects = () => sent.map(email => email.subject);
 beforeEach(() => {
   sent = [];
   mailDown = false;
+  placesDown = false;
   tables = { sewerBaitingRequests: [{ id: 'r1', requestNumber: 'SBR-1', createdAt: '2026-12-10T18:00:00Z', sentToPestecAt: '2026-12-22T18:00:00Z', complaint: ['c1'] }] };
 });
 
@@ -119,6 +122,30 @@ describe('a correction to a sent visit', () => {
     expect(await updatePestecTreatmentVisit({ ...late, basedOn: '2026-12-20T11:00:00.000Z' })).not.toHaveProperty('conflict');
     await updatePestecTreatmentVisit({ ...late, submission: report({ overallNotes: 'anyway' }) });
     expect(visits()[0]!.overallNotes).toBe('anyway');
+  });
+
+  it('can be sent again after stopping halfway', async () => {
+    await send(report());
+    const late = { request: request(), visitId: String(visits()[0]!.id), submission: report({ overallNotes: 'fixed' }, place(larvae)), basedOn: String(visits()[0]!.lastEditedAt) };
+    placesDown = true;
+    await expect(updatePestecTreatmentVisit(late)).rejects.toThrow('database is down');
+    placesDown = false;
+    expect(await updatePestecTreatmentVisit(late)).toHaveProperty('mosquitoAlert', true);
+    expect(places()[0]!.mosquitoesSeen).toBe('Larvae');
+  });
+
+  it('is not undone by an old retry while email is down, and its email still goes out as an update', async () => {
+    const first = report({}, place(), place({ location: '200 Main St' }));
+    mailDown = true;
+    await send(first);
+    await new Promise(resolve => setTimeout(resolve, 2));
+    await correct(report());
+    expect(await send(first)).toHaveProperty('conflict');
+    expect(places()).toHaveLength(1);
+    mailDown = false;
+    await send(report());
+    expect(subjects()).toEqual(['Updated Pestec pulse baiting report: SBR-1']);
+    expect(sent[0]!.idempotencyKey).not.toBe(`pestec-summary-${visits()[0]!.id}`);
   });
 
   it('refuses a visit from another request', async () => {

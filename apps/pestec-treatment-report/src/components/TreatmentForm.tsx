@@ -74,6 +74,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
   /** The sent visit being corrected. Null for a new report. */
   const [editing, setEditing] = useState<{ id: string; label: string } | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
+  const [locatingCards, setLocatingCards] = useState<string[]>([]);
   const [conflict, setConflict] = useState<Conflict | null>(null);
   const [photoStatus, setPhotoStatus] = useState<Record<string, PhotoStatus>>({});
   /** What DPH had when the cards, or the correction, on screen were made. */
@@ -149,8 +150,8 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
   const repeatInitial = !editing && state.visit.visitType === 'Initial baiting' && visits.some(visit => visit.visitType === 'Initial baiting');
 
   const setVisit = (patch: Partial<FormState['visit']>) => setState(current => ({ ...current, visit: { ...current.visit, ...patch } }));
-  const setLocation = (index: number, patch: Partial<FormLocation>) => setState(current => ({ ...current, locations: current.locations.map((row, i) => (i === index ? { ...row, ...patch } : row)) }));
-  // An upload can finish after cards were added or removed, so photos go by card and never by position.
+  // By card and never by position: a phone's location or an upload can arrive after cards were added or removed.
+  const setLocation = (cardKey: string, patch: Partial<FormLocation>) => setState(current => ({ ...current, locations: current.locations.map(row => (row.key === cardKey ? { ...row, ...patch } : row)) }));
   const addPhoto = (cardKey: string | null, photo: Photo) => setState(current => (cardKey === null
     ? { ...current, visit: { ...current.visit, photos: [...current.visit.photos, photo] } }
     : { ...current, locations: current.locations.map(row => (row.key === cardKey ? { ...row, photos: [...row.photos, photo] } : row)) }));
@@ -196,6 +197,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
   const locked = submit.isPending || opening !== null;
   const send = (as: SendAs) => {
     if (locked) return;
+    if (locatingCards.length) { toast.warning('Wait for your location, then send.'); return; }
     if (uploading) { toast.warning('Wait for your photos to finish uploading, then send.'); return; }
     if (failedPhotos) {
       toast.error(`${failedPhotos === 1 ? 'A photo' : `${failedPhotos} photos`} didn’t upload. Tap Retry or remove ${failedPhotos === 1 ? 'it' : 'them'}, then send.`);
@@ -235,6 +237,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
   const startAnother = () => { showReport(); setDone(null); };
 
   const editVisit = async (id: string) => {
+    if (locatingCards.length) { toast.warning('Wait for your location first.'); return; }
     if (uploading || failedPhotos) { toast.warning('Finish or remove the photos that haven’t uploaded first.'); return; }
     setOpening(id);
     try {
@@ -309,7 +312,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
       {errors.locations && <p role="alert" className="px-1 text-sm font-medium text-destructive">{errors.locations}</p>}
       {state.locations.map((row, index) => (
         <LocationCard key={row.key} index={index} value={row} baitProducts={baitProducts} errors={errors} photosRemaining={photosRemaining} onAddPhoto={photo => addPhoto(row.key, photo)} onPhotoStatus={status => notePhotos(row.key, status)}
-          onChange={patch => setLocation(index, patch)} onRemove={state.locations.length > 1 ? () => removeLocation(index) : undefined} />
+          onLocating={on => setLocatingCards(current => [...current.filter(key => key !== row.key), ...(on ? [row.key] : [])])} onChange={patch => setLocation(row.key, patch)} onRemove={state.locations.length > 1 ? () => removeLocation(index) : undefined} />
       ))}
       {state.locations.length < MAX_LOCATIONS && (
         <Button type="button" variant="outline" className="h-12 w-full border-dashed" onClick={addLocation}><Plus className="mr-2 h-4 w-4" />Add another burrow, catch basin or PG&amp;E vault</Button>
@@ -321,7 +324,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
             <Textarea id="overallNotes" rows={3} className="text-base sm:text-sm" value={state.visit.overallNotes ?? ''} maxLength={2000} onChange={event => setVisit({ overallNotes: event.target.value })} />
           </Field>
           <Field label="Visit photos (optional)" hint={`Up to ${MAX_PHOTOS_PER_VISIT} photos per visit, 10 MB each.`} error={errors['visit.photos']}>
-            <PhotoPicker key={submissionKey} photos={state.visit.photos} remaining={photosRemaining} onAdd={photo => addPhoto(null, photo)} onRemove={at => setVisit({ photos: state.visit.photos.filter((_, i) => i !== at) })} onStatus={status => notePhotos('visit', status)} />
+            <PhotoPicker key={editing?.id ?? 'report'} photos={state.visit.photos} remaining={photosRemaining} onAdd={photo => addPhoto(null, photo)} onRemove={at => setVisit({ photos: state.visit.photos.filter((_, i) => i !== at) })} onStatus={status => notePhotos('visit', status)} />
           </Field>
         </div>
       </section>

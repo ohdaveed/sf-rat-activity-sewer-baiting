@@ -304,9 +304,12 @@ async function saveVisit({ request, submission, existing, submissionKey, source,
   const sameSoFar = Boolean(existing) && sameAnswers(existing!, visitFields(visit)) && savedRows.length + missing === rows.length
     && rows.every((fresh, index) => { const saved = savedByKey.get(fresh.rowKey); return !saved || sameAnswers(saved, locationFields(locations[index]!)); });
   const changed = Boolean(existing) && !(sameSoFar && missing === 0);
+  const corrected = Boolean(existing) && timeOf(existing?.lastEditedAt) !== timeOf(existing?.submittedAt);
+  // Anything after the first version goes out as an update, also when a plain retry sends it.
+  const update = correction || corrected;
   if (existing && changed) {
     // A first try that stopped before every place was saved isn't a conflict: this one finishes it.
-    const unfinished = sameSoFar && !existing.summaryEmailedAt;
+    const unfinished = sameSoFar && !existing.summaryEmailedAt && !corrected;
     const editedSince = basedOn !== undefined && timeOf(basedOn) !== timeOf(existing.lastEditedAt);
     if (correction ? editedSince : !unfinished) return { conflict: true as const, visitId: existing.id, visitDate: String(existing.dateResponded ?? '').slice(0, 10) };
   }
@@ -320,7 +323,6 @@ async function saveVisit({ request, submission, existing, submissionKey, source,
     if (correction && changed) {
       record.summaryEmailedAt = null;
       summaryDue = true;
-      record.lastEditedAt = now;
       // Staff checked the earlier version. "Needs follow-up" stays: it is still on their list.
       if (existing.reviewStatus === 'Reviewed') Object.assign(record, { reviewStatus: 'New', reviewedBy: null, reviewedAt: null });
     }
@@ -338,6 +340,8 @@ async function saveVisit({ request, submission, existing, submissionKey, source,
   await zite.pestecTreatmentLocations.bulkCreate({ records: rows.map(fresh => ({ ...fresh, visit: [visitId], baitingRequest: [request.id] })), matchOn: ['rowKey'] });
   const kept = new Set(rows.map(fresh => fresh.rowKey));
   for (const saved of savedRows) if (!kept.has(saved.rowKey ?? '')) await zite.pestecTreatmentLocations.delete({ id: saved.id });
+  // Last, so a correction that stopped halfway can be sent again without looking like someone else's change.
+  if (correction && summaryDue) await zite.pestecTreatmentVisits.update({ id: visitId, record: { lastEditedAt: now } });
 
   await zite.sewerBaitingRequests.update({
     id: request.id,
@@ -374,8 +378,8 @@ async function saveVisit({ request, submission, existing, submissionKey, source,
   const found = locations.some(mosquitoFound);
   // Emails never block the save: the data is in, and DPH staff see it in the app either way.
   const [, alerted] = await Promise.all([
-    summaryDue ? sendSummaryEmail(request, visitId, submission, correction).catch(error => console.error('Pestec summary email failed.', error)) : undefined,
-    found && alertDue ? sendMosquitoAlert(request, visitId, submission, correction).then(() => true, error => { console.error('Mosquito alert email failed.', error); return false; }) : found,
+    summaryDue ? sendSummaryEmail(request, visitId, submission, update).catch(error => console.error('Pestec summary email failed.', error)) : undefined,
+    found && alertDue ? sendMosquitoAlert(request, visitId, submission, update).then(() => true, error => { console.error('Mosquito alert email failed.', error); return false; }) : found,
   ]);
 
   return { visitId, requestNumber: number, mosquitoAlert: alerted, duplicate: Boolean(existing) };

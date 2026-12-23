@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Bug, Crosshair, Droplets, Loader2, MapPin, Trash2 } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
@@ -21,9 +21,11 @@ type Props = {
   photosRemaining: number;
   onAddPhoto: (photo: Photo) => void;
   onPhotoStatus: (status: PhotoStatus | null) => void;
+  /** True while the phone looks up its location. Send waits for it. */
+  onLocating: (locating: boolean) => void;
 };
 
-export function LocationCard({ index, value, onChange, onRemove, baitProducts, errors, photosRemaining, onAddPhoto, onPhotoStatus }: Props) {
+export function LocationCard({ index, value, onChange, onRemove, baitProducts, errors, photosRemaining, onAddPhoto, onPhotoStatus, onLocating }: Props) {
   const err = (field: string) => errors[`locations.${index}.${field}`];
   const id = (field: string) => `loc-${value.key}-${field}`;
   const [locating, setLocating] = useState(false);
@@ -37,12 +39,29 @@ export function LocationCard({ index, value, onChange, onRemove, baitProducts, e
   const useMyLocation = () => {
     if (!('geolocation' in navigator)) return;
     setLocating(true);
+    onLocating(true);
+    let waiting = true;
+    const finish = () => {
+      if (!waiting) return false;
+      waiting = false;
+      clearTimeout(timer);
+      stopLocating.current = () => {};
+      onLocating(false);
+      setLocating(false);
+      return true;
+    };
+    // The browser's own timeout doesn't run while its permission question is open.
+    const timer = setTimeout(finish, 20_000);
+    stopLocating.current = finish;
     navigator.geolocation.getCurrentPosition(
-      position => { onChange({ latitude: position.coords.latitude.toFixed(6), longitude: position.coords.longitude.toFixed(6) }); setLocating(false); },
-      () => setLocating(false),
+      position => { if (finish()) onChange({ latitude: position.coords.latitude.toFixed(6), longitude: position.coords.longitude.toFixed(6) }); },
+      finish,
       { enableHighAccuracy: true, timeout: 15000 },
     );
   };
+  // A card that was removed or replaced must not pass on a late answer.
+  const stopLocating = useRef<() => unknown>(() => {});
+  useEffect(() => () => { stopLocating.current(); }, []);
 
   return (
     <section className="rounded-2xl border bg-card p-4 shadow-sm sm:p-6" aria-labelledby={id('title')}>
