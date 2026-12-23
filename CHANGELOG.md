@@ -1,6 +1,13 @@
 # Changelog
 
 ## 2026-12-22
+- Every pesticide application is now its own record: product, registration number, amount, unit, when, where and who.
+  - Under Mosquitoes, technicians tap FourStar Briquets, CocoBear or both, each with its own amount. A catch basin starts at 1 briquet.
+  - The technician who logged it or a supervisor can correct a record on the Mosquito reports page. The old value, reason, name and time are kept.
+  - Archiving a complaint doesn't remove its pesticide records.
+- Larvae or pupae in a catch basin mean Pestec's monthly treatment failed. These show at the top of Review, where a supervisor sends Pestec a notice due in 7 days and marks it resolved.
+- Egg raft is a life stage. It is a mosquito report, not a treatment failure.
+- A complaint where the technician saw other pests but no rats becomes No Activity. The form says so before sending.
 - The staff app is now called SF Vector Activity and Treatment Tracker.
 - Log activity starts with what the technician saw: rats, mosquitoes, cockroaches or something else. Only the questions for those pests show.
   - Live rodents and burrows ask how many. Where to treat asks for the corner or the side of the street.
