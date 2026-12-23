@@ -1,12 +1,18 @@
 import { z } from 'zod';
 import { signedInFn } from 'zitejs/start';
 import { requireSupervisor } from './access.server';
-import { loadTreatmentFailures, sendFailureNotice, settleFailure } from './treatment-failures.server';
+import { loadRepeatBasins, loadTreatmentFailures, sendFailureNotice, settleFailure } from './treatment-failures.server';
 
 export const listTreatmentFailures = signedInFn({ method: 'GET', description: 'Lists catch basins where Pestec’s treatment failed (supervisors only)' })
   .handler(async ({ context }) => {
     await requireSupervisor(context.user, 'review treatment failures');
     return loadTreatmentFailures();
+  });
+
+export const listRepeatBasins = signedInFn({ method: 'GET', description: 'Lists catch basins where Pestec’s treatment keeps failing (supervisors only)' })
+  .handler(async ({ context }) => {
+    await requireSupervisor(context.user, 'review repeat catch basins');
+    return loadRepeatBasins();
   });
 
 export const sendTreatmentFailureNotice = signedInFn({ method: 'POST', description: 'Emails Pestec a treatment failure notice (supervisors only)' })

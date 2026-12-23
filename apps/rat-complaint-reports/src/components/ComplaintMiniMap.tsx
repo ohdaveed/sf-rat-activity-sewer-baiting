@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Loader } from '@googlemaps/js-api-loader';
-import { ExternalLink, MapPin } from 'lucide-react';
+import { ExternalLink, MapPin, Navigation } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
-import { MAP_COLORS, PIN_SVG_PATHS, activityLevelColor } from '../lib/map-pins';
+import { MAP_COLORS, PIN_SVG_PATHS, activityLevelColor, complaintDirectionsUrl } from '../lib/map-pins';
 import { complaintNeedsPin } from '../lib/case-file-logic';
 import type { ActivityView, ComplaintSummary } from '../lib/reports.types';
 
@@ -168,17 +168,25 @@ export function ComplaintMiniMap({
         </span>
       </div>
 
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="mt-3 grid gap-2">
         {mapsUrl && (
-          <Button asChild variant="outline" size="sm" className="min-h-11 flex-1 sm:min-h-9">
+          <Button asChild variant="outline" size="sm" className="min-h-11 sm:min-h-9">
             <a href={mapsUrl} target="_blank" rel="noreferrer">
               <ExternalLink className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
               Open in Google Maps
             </a>
           </Button>
         )}
+        {mapsUrl && (
+          <Button asChild variant="outline" size="sm" className="min-h-11 sm:min-h-9">
+            <a href={complaintDirectionsUrl(complaint)} target="_blank" rel="noreferrer">
+              <Navigation className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+              Get directions
+            </a>
+          </Button>
+        )}
         {needsPin && canEdit && (
-          <Button type="button" size="sm" className="min-h-11 flex-1 sm:min-h-9" onClick={onPlacePin}>
+          <Button type="button" size="sm" className="min-h-11 sm:min-h-9" onClick={onPlacePin}>
             <MapPin className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
             Place pin
           </Button>

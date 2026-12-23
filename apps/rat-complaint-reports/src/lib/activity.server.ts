@@ -3,6 +3,8 @@ import { zite, type ComplaintsRecordType } from 'zitejs/db';
 import { loadVisibleComplaint } from './access.server';
 import { encodeCatchBasinNotes } from './baiting-logic';
 import { sendTechnicianMosquitoAlert } from './baiting.server';
+import { repeatLines } from './repeat-basins';
+import { loadRepeatBasins } from './treatment-failures.server';
 import { sfToday, statusAfterInspection } from './complaint-status.server';
 import { inspectionForActivity, locationForActivity, type NewLocation } from './locations.server';
 import { findExistingRecordIdBySubmissionKey } from './offline-sync.server';
@@ -111,7 +113,13 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
       }
     }
     if (mosquitoes) {
+      // The alert still goes out if the history can't be read.
+      const repeats = await loadRepeatBasins().then(basins => repeatLines(basins, activityId)).catch(error => {
+        console.error('Earlier findings at this catch basin could not be checked.', error);
+        return [];
+      });
       await sendTechnicianMosquitoAlert({
+        repeats,
         requestId: activityId,
         requestNumber: '',
         found: pestAnswers,

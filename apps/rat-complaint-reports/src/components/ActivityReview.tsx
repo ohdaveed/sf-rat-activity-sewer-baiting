@@ -26,6 +26,7 @@ import { AssignLocation } from './LocationChoice';
 import { ChoiceChips, Field, fieldInputClass, fieldTextareaClass, nativeSelectClass } from './field-controls';
 import { RequestLink } from './RequestSupport';
 import { StaffNotes } from './StaffNotes';
+import { RepeatBasins } from './RepeatBasins';
 import { TreatmentFailures } from './TreatmentFailures';
 import { SupportingActivityPicker } from './SupportingActivityPicker';
 
@@ -133,6 +134,7 @@ export function ActivityReview({ areaId }: { areaId?: string }) {
       </header>
 
       <TreatmentFailures />
+      <RepeatBasins />
 
       {needsLocation.length > 0 && (
         <section className="mb-6" aria-labelledby="needs-location">

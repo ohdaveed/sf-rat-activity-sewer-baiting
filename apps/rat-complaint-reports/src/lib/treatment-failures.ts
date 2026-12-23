@@ -58,13 +58,14 @@ export function sortFailures(failures: readonly TreatmentFailure[]) {
 }
 
 /** Everything Pestec is told. Built from named fields, so staff notes, names and complaints can't slip in. */
-export function noticeRows(failure: Omit<TreatmentFailure, 'technicianName'>, dueDate: string): Array<[string, string]> {
+export function noticeRows(failure: Omit<TreatmentFailure, 'technicianName'>, dueDate: string, repeats: readonly string[] = []): Array<[string, string]> {
   const rows: Array<[string, string]> = [
     ['Notice', failure.noticeNumber],
     ['Location', [failure.location, failure.crossStreet && `near ${failure.crossStreet}`, failure.zipCode].filter(Boolean).join(', ')],
     ['Where exactly', failure.exactSpot],
     ['Seen on', formatDay(failure.dateObserved)],
     ['Found', `Mosquito ${failure.lifeStages.join(', ').toLowerCase() || 'larvae'} in catch basin water`],
+    ['Repeat catch basin', repeats.join('. ')],
     ['How many', failure.level],
     ['Pesticide we applied', failure.pesticide || 'None'],
     ['Photos', failure.photos.length ? `${failure.photos.length} attached` : 'None taken'],

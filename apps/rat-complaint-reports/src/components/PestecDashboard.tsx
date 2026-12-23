@@ -11,6 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@project/components/ui
 import { BarChart3, Bug, Check, ClipboardList, Download, Search, Truck } from 'lucide-react';
 import { markPestecVisitReviewed } from '../lib/pestec-staff.functions';
 import { PestecCsvImportDialog } from './PestecCsvImport';
+import { downloadCsv } from '../lib/download-csv';
 import { formatDay } from '../lib/dates';
 import { pestecStatusLabel } from '../lib/status';
 import { pestecStatusClass } from './PestecResponses';
@@ -379,23 +380,6 @@ function WorkList<T>({ rows, columns, rowKey, card, searchText, empty, csvName }
       )}
     </div>
   );
-}
-
-/** Spreadsheet-safe CSV: quotes every cell and defuses cells that start like a formula (Pestec typed some of this text). */
-function downloadCsv<T>(name: string, columns: Column<T>[], rows: T[]) {
-  const cell = (value: string | number) => {
-    let text = String(value ?? '');
-    if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
-    return `"${text.replace(/"/g, '""')}"`;
-  };
-  const lines = [columns.map(column => cell(column.header)).join(','), ...rows.map(row => columns.map(column => cell(column.csv(row))).join(','))];
-  const blob = new Blob([`\uFEFF${lines.join('\r\n')}`], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = `${name}-${new Date().toISOString().slice(0, 10)}.csv`;
-  anchor.click();
-  URL.revokeObjectURL(url);
 }
 
 const linkClass = 'inline-block rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';

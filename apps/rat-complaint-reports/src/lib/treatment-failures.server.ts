@@ -7,12 +7,15 @@ import { sendOutgoingEmail } from './outgoing-email.server';
 import { isTreatmentFailure } from './pesticide';
 import { PESTICIDE_LINE_SQL } from './pesticide.server';
 import { sfDayOf } from './pestec-timing';
+import { findRepeatBasins, REPEAT_DAYS, repeatLines, type RepeatBasin } from './repeat-basins';
 import { detailTable, escapeHtml, pestecAddresses } from './reports.server';
 import { addDays, calendarDay, FAILURE_DUE_DAYS, FAILURE_STATUSES, noticeNumberFor, noticeRows, type TreatmentFailure } from './treatment-failures';
 
 type Supervisor = { id: string; email: string };
 
 const LIMIT = 500;
+/** A year of failures, for finding repeats. */
+const YEAR_LIMIT = 5000;
 const MAX_PHOTOS = 10;
 /** Phones with the older form only ticked "larvae in a catch basin", which is saved as a tag. */
 const OLDER_FORM = `COALESCE(a."otherActivity", '') LIKE '%${MOSQUITO_LARVAE_CATCH_BASIN_TAG}%'`;
@@ -24,7 +27,7 @@ const sfDay = (value: unknown) => (value ? sfDayOf(value as string | Date) : '')
  * Failures come from the logged activity itself, so logging one saves nothing extra. A record is added only when a
  * supervisor acts on it. Archiving the complaint doesn't hide a failure, because Pestec still has to be told.
  */
-export async function loadTreatmentFailures(activityId?: string): Promise<TreatmentFailure[]> {
+export async function loadTreatmentFailures({ activityId, since }: { activityId?: string; since?: string } = {}): Promise<TreatmentFailure[]> {
   const { rows } = await zite.sql({
     query: `
       SELECT a.id::text AS id, a.location AS location, a."crossStreet" AS "crossStreet", a."zipCode" AS "zipCode", a."exactSpot" AS "exactSpot",
@@ -37,10 +40,10 @@ export async function loadTreatmentFailures(activityId?: string): Promise<Treatm
       LEFT JOIN "ziteUsers" u ON u.id = a."addedBy"->>0
       LEFT JOIN "ActivityAreasTreatmentFailures" af ON af."activityAreasId" = a.id
       LEFT JOIN "TreatmentFailures" f ON f.id = af."treatmentFailuresId"
-      WHERE ${activityId ? 'a.id = $1::uuid AND ' : ''}(${OLDER_FORM} OR a."standingWaterSource" LIKE '%Catch basin%')
+      WHERE ${activityId ? 'a.id = $1::uuid AND ' : since ? '(a."mosquitoObservedAt" >= $1::date OR a."dateObserved" >= $1::date) AND ' : ''}(${OLDER_FORM} OR a."standingWaterSource" LIKE '%Catch basin%')
       ORDER BY (COALESCE(f.status, 'Waiting') IN ('Waiting', 'Sent')) DESC, a."loggedAt" DESC
-      LIMIT ${LIMIT}`,
-    params: activityId ? [activityId] : [],
+      LIMIT ${since ? YEAR_LIMIT : LIMIT}`,
+    params: activityId ? [activityId] : since ? [since] : [],
   });
   return rows
     .filter(row => (stringList(row.mosquitoLifeStage).length ? isTreatmentFailure(text(row.standingWaterSource), stringList(row.mosquitoLifeStage)) : row.olderForm === true))
@@ -72,8 +75,15 @@ export async function loadTreatmentFailures(activityId?: string): Promise<Treatm
     });
 }
 
+export async function loadRepeatBasins(): Promise<RepeatBasin[]> {
+  const today = sfToday();
+  const failures = await loadTreatmentFailures({ since: addDays(today, -REPEAT_DAYS - 1) });
+  // Photos, names and staff notes aren't needed, so they aren't passed on.
+  return findRepeatBasins(failures.map(({ photos: _photos, photoSkipped: _skipped, technicianName: _name, resolutionNote: _note, ...sighting }) => sighting), today);
+}
+
 async function findFailure(activityId: string) {
-  const [failure] = await loadTreatmentFailures(activityId);
+  const [failure] = await loadTreatmentFailures({ activityId });
   if (!failure) throw new ZiteError('NOT_FOUND', 'This treatment failure no longer exists.');
   return failure;
 }
@@ -86,7 +96,7 @@ export async function sendFailureNotice(activityId: string, user: Supervisor): P
   const { emails, replyTo, testMode, isTestSend, copy } = await pestecAddresses();
   if (!emails.length) return 'no_recipient';
   const dueDate = addDays(sfToday(), FAILURE_DUE_DAYS);
-  const rows = noticeRows(failure, dueDate).map(([label, value]): [string, string] => [label, escapeHtml(value)]);
+  const rows = noticeRows(failure, dueDate, repeatLines(await loadRepeatBasins(), activityId)).map(([label, value]): [string, string] => [label, escapeHtml(value)]);
   if (failure.latitude !== null && failure.longitude !== null) {
     const pin = `${failure.latitude},${failure.longitude}`;
     rows.push(['Map', `<a href="https://www.google.com/maps/search/?api=1&amp;query=${pin}">Open the pin (${pin})</a>`]);

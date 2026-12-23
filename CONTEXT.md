@@ -24,6 +24,10 @@ _Avoid_: Empty mosquito report
 Mosquito larvae or pupae in a public catch basin. Pestec treats every public catch basin monthly, so finding them means the treatment did not work, and Pestec must be told. An egg raft or adults alone are a mosquito report, not a failure.
 _Avoid_: Using it for a baiting request Pestec could not complete
 
+**Repeat Catch Basin**:
+A public catch basin with treatment failures on 2 or more days in 12 months. It is the same catch basin when the corner matches and the pins are within about 100 feet.
+_Avoid_: Hot spot, chronic site
+
 **Complaint**:
 A report from the public about rodents at a property or street spot. It is finished when the technician finishes the inspection, whether or not a baiting request is still open.
 

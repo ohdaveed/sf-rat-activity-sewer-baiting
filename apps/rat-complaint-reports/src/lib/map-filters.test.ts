@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_MAP_FILTERS, cutoffDayForRange, filterMapData, hasValidCoordinates } from './map-filters';
-import { MAP_COLORS, PIN_SVG_PATHS, isMosquitoPin, layerLabel, mosquitoPinUrl, pinFillColor } from './map-pins';
+import { MAP_COLORS, PIN_SVG_PATHS, layerLabel, pestPinUrl, pinFillColor, pinPest } from './map-pins';
 import type { ActivityMapPayload, MapPestecLocationItem, MapRecord } from './activity-map.types';
 
 function makePayload(): ActivityMapPayload {
@@ -87,6 +87,7 @@ function makePayload(): ActivityMapPayload {
         pests: [],
         pestDetails: [],
         otherPestsOnly: false,
+        repeatCount: 0,
         treatmentPoint: '',
         supports: [],
         coveredBy: null,
@@ -116,6 +117,7 @@ function makePayload(): ActivityMapPayload {
         pests: [],
         pestDetails: [],
         otherPestsOnly: false,
+        repeatCount: 0,
         treatmentPoint: '',
         supports: [],
         coveredBy: null,
@@ -203,15 +205,16 @@ describe('hasValidCoordinates', () => {
   });
 });
 
-describe('isMosquitoPin', () => {
-  it('is for mosquitoes without rats, whose severity colors the diamonds', () => {
+describe('pinPest', () => {
+  it('pictures the pest when there are no rats, mosquitoes first', () => {
     const area = (pests: string[], signsObserved: string[] = []) => ({ kind: 'areas', pests, signsObserved }) as unknown as MapRecord;
-    assert.equal(isMosquitoPin(area(['Mosquitoes'])), true);
-    assert.equal(isMosquitoPin(area(['Mosquitoes', 'Cockroaches'])), true);
-    assert.equal(isMosquitoPin(area(['Rats', 'Mosquitoes'], ['Droppings'])), false);
-    assert.equal(isMosquitoPin(area(['Cockroaches'])), false);
-    assert.equal(isMosquitoPin({ kind: 'requests' } as unknown as MapRecord), false);
-    assert.ok(mosquitoPinUrl().startsWith('data:image/svg+xml,'));
+    assert.equal(pinPest(area(['Mosquitoes', 'Cockroaches'])), 'Mosquitoes');
+    assert.equal(pinPest(area(['Cockroaches'])), 'Cockroaches');
+    assert.equal(pinPest(area(['Rats', 'Mosquitoes'], ['Droppings'])), null);
+    assert.equal(pinPest(area(['Other'])), null);
+    assert.equal(pinPest({ kind: 'requests' } as unknown as MapRecord), null);
+    assert.ok(decodeURIComponent(pestPinUrl('Mosquitoes', { count: 12 })).includes('>9+<'));
+    assert.ok(!pestPinUrl('Cockroaches').includes('text'));
   });
 });
 
@@ -223,6 +226,14 @@ describe('cutoffDayForRange', () => {
 });
 
 describe('filterMapData', () => {
+  it('shows only repeat catch basins, even ones older than the range', () => {
+    const payload = makePayload();
+    const [area] = payload.areas;
+    const old = { ...area, id: 'repeat', repeatCount: 3, dateDay: '2026-03-01', otherPestsOnly: true };
+    const result = filterMapData({ ...payload, areas: [...payload.areas, old] }, { ...DEFAULT_MAP_FILTERS, repeats: true });
+    assert.deepEqual(result.visibleMapped.map(item => item.id), ['repeat']);
+  });
+
   it('applies default 30-day filter and computes all 4 KPIs including unmapped records', () => {
     const result = filterMapData(makePayload(), DEFAULT_MAP_FILTERS);
     assert.equal(result.complaints.length, 2); // c3 is from October

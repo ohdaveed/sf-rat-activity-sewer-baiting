@@ -7,7 +7,12 @@
   - The technician who logged it or a supervisor can correct a record on the Mosquito reports page. The old value, reason, name and time are kept.
   - Archiving a complaint doesn't remove its pesticide records.
 - Larvae or pupae in a catch basin mean Pestec's monthly treatment failed. These show at the top of Review, where a supervisor sends Pestec a notice due in 7 days and marks it resolved.
-- On the map, activity with mosquitoes and no rats has its own pin: a white mosquito in a dark circle. It no longer fades.
+- Repeat catch basins: larvae or pupae in the same catch basin on 2 or more days in 12 months.
+  - Review lists them, worst first, with a spreadsheet download. If a corner is missing, it shows as a possible repeat to check.
+  - The map gives them a red ring and a count, and can show only them.
+  - Pestec's notice and the SFDPH mosquito alert both say when a catch basin is a repeat.
+- "Get directions" sits under the Google Maps link on complaints, activity, locations, mosquito reports and the map.
+- On the map, activity without rats shows the pest: a mosquito in a dark circle or a cockroach in a brown one. Neither fades.
 - Egg raft is a life stage. It is a mosquito report, not a treatment failure.
 - A complaint where the technician saw other pests but no rats becomes No Activity. The form says so before sending.
 - The staff app is now called SF Vector Activity and Treatment Tracker.

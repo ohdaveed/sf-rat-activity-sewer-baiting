@@ -15,6 +15,8 @@ import type {
 } from './activity-map.types';
 import { staffPestDetails } from './baiting-logic';
 import { isOtherPestsOnly } from './pest-details';
+import { repeatCounts } from './repeat-basins';
+import { loadRepeatBasins } from './treatment-failures.server';
 
 // Read-only SQL behind the San Francisco Activity Map (§4.8).
 // Never selects complainant identity or contact columns.
@@ -62,7 +64,7 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
   const params = box ? [box.south, box.north, box.west, box.east] : [];
   const inBox = (latitude: string, longitude: string) => (box ? `${latitude} BETWEEN $1::numeric AND $2::numeric AND ${longitude} BETWEEN $3::numeric AND $4::numeric` : 'true');
   const limit = box ? AREA_LIMIT : LAYER_LIMIT;
-  const [complaintsRes, areasRes, requestsRes, pestecRes, staffRes, links] = await Promise.all([
+  const [complaintsRes, areasRes, requestsRes, pestecRes, staffRes, links, repeatBasins] = await Promise.all([
     zite.sql({
       query: `
         SELECT c.id::text AS id,
@@ -217,7 +219,9 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
     }),
     zite.auth.findAllUsers({ appIds: [APP_ID], limit: 200, sort: [{ field: 'name', direction: 'asc' }] }),
     loadSupportLinks(),
+    loadRepeatBasins(),
   ]);
+  const repeats = repeatCounts(repeatBasins);
   const support = supportByActivity(links);
   const supportingIds = new Map(links.map(link => [link.id, link.supportingIds]));
 
@@ -277,6 +281,7 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
       }),
       pests,
       pestDetails: staffPestDetails({ ...raw, pesticide: raw.pesticide, mosquitoLifeStage: stringList(raw.mosquitoLifeStage) }, pests, text(raw.otherActivity)),
+      repeatCount: repeats.get(text(raw.id)) ?? 0,
       otherPestsOnly: isOtherPestsOnly({ pests, signs, treatmentPoint: text(raw.treatmentPoint) }),
       treatmentPoint: text(raw.treatmentPoint),
       supports: support.get(text(raw.id))?.supports ?? [],

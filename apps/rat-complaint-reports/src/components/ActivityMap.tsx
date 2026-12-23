@@ -13,6 +13,7 @@ import { Bug,
   LocateFixed,
   Map as MapIcon,
   MapPin,
+  Navigation,
   RotateCcw,
   X,
   Target,
@@ -29,11 +30,14 @@ import { DEFAULT_MAP_FILTERS, awaitsRequest, filterMapData, isDefaultMapFilters 
 import { clusterStacks, groupBySharedGps, type GpsStack, type MapBounds, type MapRenderNode } from '../lib/map-clustering';
 import {
   MAP_COLORS,
-  isMosquitoPin,
-  mosquitoPinUrl,
+  pestPinUrl,
+  pinPest,
+  repeatCountOf,
+  type PinPest,
   recordLabel,
   PIN_SVG_PATHS,
   activityLevelBadgeClass,
+  directionsUrl,
   googleMapsUrl,
   layerLabel,
   pinFillColor,
@@ -78,13 +82,15 @@ function readBounds(map: GoogleMapInstance): MapBounds | null {
 
 /** `outlined` marks the activity that backs the chosen request. */
 function makeMarkerIcon(node: MapRenderNode, selected: boolean, outlined: boolean): google.maps.Symbol | google.maps.Icon {
+  const items = node.type === 'single' ? [node.item] : node.type === 'stack' ? node.stack.items : node.items;
+  const plainStroke = items.some(repeatCountOf) ? MAP_COLORS.repeat : MAP_COLORS.stroke;
   if (node.type === 'cluster') {
     const scale = node.count >= 100 ? 20 : node.count >= 10 ? 17 : 15;
     return {
       path: google.maps.SymbolPath.CIRCLE,
       fillColor: MAP_COLORS.brand,
       fillOpacity: 0.94,
-      strokeColor: outlined ? MAP_COLORS.selectedStroke : MAP_COLORS.stroke,
+      strokeColor: outlined ? MAP_COLORS.selectedStroke : plainStroke,
       strokeWeight: outlined ? 3.5 : 2.5,
       scale,
     };
@@ -94,15 +100,16 @@ function makeMarkerIcon(node: MapRenderNode, selected: boolean, outlined: boolea
       path: google.maps.SymbolPath.CIRCLE,
       fillColor: MAP_COLORS.complaint,
       fillOpacity: 0.96,
-      strokeColor: selected || outlined ? MAP_COLORS.selectedStroke : MAP_COLORS.stroke,
+      strokeColor: selected || outlined ? MAP_COLORS.selectedStroke : plainStroke,
       strokeWeight: selected || outlined ? 3.5 : 2.5,
       scale: 13,
     };
   }
-  if (isMosquitoPin(node.item)) {
+  const pest = pinPest(node.item);
+  if (pest) {
     const size = selected ? 40 : 32;
     return {
-      url: mosquitoPinUrl({ ring: selected || outlined ? MAP_COLORS.selectedStroke : undefined }),
+      url: pestPinUrl(pest, { ring: selected || outlined ? MAP_COLORS.selectedStroke : undefined, count: repeatCountOf(node.item) }),
       scaledSize: new google.maps.Size(size, size),
       anchor: new google.maps.Point(size / 2, size / 2),
     };
@@ -114,7 +121,7 @@ function makeMarkerIcon(node: MapRenderNode, selected: boolean, outlined: boolea
     path: silhouette.mapPath,
     fillColor: pinFillColor(node.item),
     fillOpacity: faded ? 0.4 : 0.96,
-    strokeColor: selected || outlined ? MAP_COLORS.selectedStroke : MAP_COLORS.stroke,
+    strokeColor: selected || outlined ? MAP_COLORS.selectedStroke : plainStroke,
     strokeWeight: selected || outlined ? 3 : 2,
     scale: selected ? 1.2 : 1,
     anchor: new google.maps.Point(silhouette.anchor[0], silhouette.anchor[1]),
@@ -350,6 +357,8 @@ export function ActivityMapView({
     || data.truncated.requests
     || Boolean(data.truncated.pestec);
   const hasFiltersActive = !isDefaultMapFilters(filters);
+  // Turning it on also shows the activity layer, or nothing would appear.
+  const toggleRepeats = () => onFiltersChange({ ...filters, repeats: !filters.repeats, layers: MAP_LAYERS.filter(item => item === 'areas' || filters.layers.includes(item)) });
   const foldedFilterCount = [filters.sign, filters.level, filters.tech].filter(Boolean).length;
   const kpiTiles = (
     <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
@@ -445,6 +454,15 @@ export function ActivityMapView({
               </button>
             );
           })}
+          <button
+            type="button"
+            aria-pressed={filters.repeats}
+            onClick={toggleRepeats}
+            className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${filters.repeats ? 'border-primary bg-secondary text-secondary-foreground' : 'border-border bg-card text-muted-foreground hover:bg-muted/60'}`}
+          >
+            <PestGlyph pest="Mosquitoes" count={2} />
+            Only repeat catch basins
+          </button>
           <Button type="button" variant="outline" aria-expanded={filtersOpen} aria-controls="map-filters" onClick={() => setFiltersOpen(open => !open)} className="h-11 px-3 sm:hidden">
             Filters{foldedFilterCount > 0 && ` (${foldedFilterCount})`}
             <ChevronDown className={`ml-1.5 h-4 w-4 ${filtersOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
@@ -563,8 +581,16 @@ export function ActivityMapView({
               Activity
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <MosquitoGlyph />
+              <PestGlyph pest="Mosquitoes" />
               Mosquito activity
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <PestGlyph pest="Cockroaches" />
+              Cockroach activity
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <PestGlyph pest="Mosquitoes" count={2} />
+              Repeat catch basin
             </span>
             <span className="inline-flex items-center gap-1.5">
               <PinGlyph layer="requests" fill={MAP_COLORS.low} />
@@ -731,11 +757,13 @@ export function PinGlyph({ layer, fill, muted = false }: { layer: MapLayer; fill
   );
 }
 
-export const MosquitoGlyph = () => <img src={mosquitoPinUrl()} alt="" width={20} height={20} className="shrink-0" />;
+export const PestGlyph = ({ pest, count }: { pest: PinPest; count?: number }) => <img src={pestPinUrl(pest, { count })} alt="" width={20} height={20} className="shrink-0" />;
 
 /** The same picture as the record's pin on the map. */
-export const RecordGlyph = ({ record }: { record: MapRecord }) =>
-  (isMosquitoPin(record) ? <MosquitoGlyph /> : <PinGlyph layer={record.kind} fill={pinFillColor(record)} />);
+export function RecordGlyph({ record }: { record: MapRecord }) {
+  const pest = pinPest(record);
+  return pest ? <PestGlyph pest={pest} count={repeatCountOf(record)} /> : <PinGlyph layer={record.kind} fill={pinFillColor(record)} />;
+}
 
 function Swatch({ color, label }: { color: string; label: string }) {
   return (
@@ -879,6 +907,15 @@ function SelectionSheet({
             Open coordinates in Google Maps
             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
+          <a
+            href={directionsUrl(stack.latitude, stack.longitude)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex min-h-9 w-fit items-center gap-1.5 text-xs font-medium text-link underline underline-offset-2"
+          >
+            Get directions
+            <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
+          </a>
         </div>
       )}
     </aside>
@@ -923,6 +960,7 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
             {record.isTestSendOnly ? 'Test send' : record.status}
           </Badge>
         )}
+        {repeatCountOf(record) > 0 && <Badge variant="destructive">Repeat catch basin: {repeatCountOf(record)} times in 12 months</Badge>}
         {record.kind === 'pestec' && record.treated && (
           <Badge className={pestecTreatedBadgeClass(record.treated)}>{record.treated}</Badge>
         )}
@@ -1081,6 +1119,15 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
         >
           Google Maps
           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+        </a>
+        <a
+          href={directionsUrl(lat, lng)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border bg-card px-3 text-sm font-medium text-link underline underline-offset-2 transition hover:bg-secondary sm:min-h-9"
+        >
+          Get directions
+          <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
         </a>
       </div>
     </div>

@@ -292,6 +292,8 @@ export async function sendTechnicianMosquitoAlert(args: {
   requestNumber: string;
   /** What the technician recorded. Left out when only the catch basin switch was used. */
   found?: Omit<PestDetails, 'otherPest' | 'cockroachLocation'>;
+  /** Set when larvae or pupae keep coming back to this catch basin. */
+  repeats?: string[];
   location: string;
   crossStreet: string;
   zipCode: string;
@@ -317,6 +319,7 @@ export async function sendTechnicianMosquitoAlert(args: {
       ['Location', locationLine || args.location],
       ['Date observed', args.dateObserved],
       ['Finding', stages ? `Mosquito ${stages} observed (technician field report)` : 'Mosquito larvae observed in catch basin (technician field report)'],
+      ['Repeat catch basin', args.repeats?.join('. ') ?? ''],
       ['Level', args.found?.mosquitoLevel ?? ''],
       ['Report type', args.found?.mosquitoReportType ?? ''],
       ['Standing water', args.found?.mosquitoStandingWater ?? ''],
@@ -338,7 +341,7 @@ export async function sendTechnicianMosquitoAlert(args: {
 
     const result = await sendOutgoingEmail({
       to: recipients,
-      subject: `Mosquito alert${args.requestNumber ? ` (${args.requestNumber})` : ''}: ${args.location}`,
+      subject: `${args.repeats?.length ? 'Repeat catch basin' : 'Mosquito alert'}${args.requestNumber ? ` (${args.requestNumber})` : ''}: ${args.location}`,
       html: `<h1 style="margin:0 0 10px;font-size:20px;">${stages ? 'Mosquitoes reported' : 'Mosquito larvae reported in catch basin'}</h1><p style="margin:0 0 16px;">An HHVC technician reported ${stages ? 'mosquitoes' : 'mosquito larvae'} while logging activity.</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${htmlRows}</table><p style="margin:16px 0 0;font-size:13px;">Field location only. Complainant details are never included.</p>`,
       attachments: args.photos.map(file => ({ filename: file.filename, url: file.url })),
       idempotencyKey: isEmailTestMode()

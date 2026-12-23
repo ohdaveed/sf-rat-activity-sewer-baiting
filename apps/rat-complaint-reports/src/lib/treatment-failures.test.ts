@@ -31,6 +31,10 @@ describe('treatment failures', () => {
     for (const part of ['100 Test St, near Mission St, 94103', 'NW corner', 'Mosquito larvae, pupae in catch basin water', 'High', 'FourStar Briquet, 1 Briquets', '1 attached']) assert.ok(said.includes(part), part);
     assert.ok(!said.includes('Technician') && !said.includes('Staff only'));
   });
+  it('tells Pestec when a catch basin is a repeat', () => {
+    assert.ok(!noticeRows(failure, '2026-12-29').some(([label]) => label === 'Repeat catch basin'));
+    assert.deepEqual(noticeRows(failure, '2026-12-29', ['NW corner: found 2 times']).find(([label]) => label === 'Repeat catch basin'), ['Repeat catch basin', 'NW corner: found 2 times']);
+  });
   it('puts the oldest waiting and the soonest due first', () => {
     const make = (activityId: string, extra: Partial<TreatmentFailure>) => ({ ...failure, activityId, ...extra });
     const sorted = sortFailures([make('a', {}), make('b', { dateObserved: '2026-12-01' }), make('c', { status: 'Sent', dueDate: '2026-12-30' }), make('d', { status: 'Sent', dueDate: '2026-12-25' }), make('e', { status: 'Not a failure' })]);
