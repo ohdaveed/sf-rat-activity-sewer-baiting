@@ -18,10 +18,11 @@ describe('the corner in an email', () => {
     expect(spotInWords('NW corner, by the bus stop')).toBe('Northwest corner, by the bus stop');
     expect(spotInWords('in front of the bus stop')).toBe('In front of the bus stop');
   });
-  it('puts it in the sentence, and leaves it out when none was recorded', () => {
+  it('puts it in the sentence, and still says where when none was recorded', () => {
     expect(basinPlace('SE corner', '20th St and Valencia St')).toBe('a catch basin at the southeast corner of 20th St and Valencia St');
     expect(basinPlace('NW corner, NE corner', '100 Test St')).toBe('catch basins at the northwest corner and the northeast corner near 100 Test St');
     expect(basinPlace('East side', '100 Test St')).toBe('a catch basin at the east side near 100 Test St');
-    expect(basinPlace('', '100 Test St')).toBe('a catch basin');
+    expect(basinPlace('', '100 Test St')).toBe('a catch basin near 100 Test St');
+    expect(basinPlace('', '')).toBe('a catch basin');
   });
 });

@@ -17,7 +17,7 @@ Both apps share one database. `apps/sf-rat-activity-survey` is older source code
 
 1. **Log the complaint.** Staff enter a complaint by hand or upload the EH Complaint Form PDF. The PDF is redacted on the phone or computer first, so the complainant's name, phone, email and address are blacked out before anything is saved. The app then reads the rest of the form and fills in the fields for review.
 2. **Log activity.** A technician drops a map pin (the app fills the nearest cross street), adds the signs and their levels, and picks the location the pin belongs to. Each location has one Location ID that ties together its complaints, inspections, activity and requests. A draft stays on the phone until it is sent. New complaints also get the parcel (block/lot) and census tract from the pin.
-3. **Refer to Pestec.** A supervisor picks one or more locations and sends them as one batch. Each location gets its own Sewer Baiting Request with a number like `SBR-2026-00012`. From the map, a supervisor can instead ask for one catch basin, PG&E vault or tree well burrow, or a small area, backed by activity nearby. For each location, the email has a 14-day treat-by date, a Google Maps link, and two buttons: **Confirm receipt** and **Report treatment results**.
+3. **Refer to Pestec.** A supervisor picks one or more locations and sends them at once, with one email for each location. Each location gets its own Sewer Baiting Request with a number like `SBR-2026-00012`. From the map, a supervisor can instead ask for one catch basin, PG&E vault or tree well burrow, or a small area, backed by activity nearby. For each location, the email has a 14-day treat-by date, a Google Maps link, and two buttons: **Confirm receipt** and **Report treatment results**.
 4. **Pestec reports back.** The button opens the Pestec Treatment Report form for that one request. Pestec fills in one card per burrow, catch basin or PG&E vault: bait placed and eaten, rodent signs, blockages, missing hardware, mosquito check and photos.
 5. **Staff follow up.** The report shows on the complaint page, adds a note to the complaint, and emails the "Pestec replies" address. Mosquito findings email the "Mosquito alerts" list. The complaint flags a request that has no receipt after 2 business days or no report after 14 days.
 
@@ -28,7 +28,7 @@ Both apps share one database. `apps/sf-rat-activity-survey` is older source code
 - New complaint with a required Complaint ID (typed by staff, or "Generate ID"). Duplicate IDs are refused. The assigned inspector defaults to the person entering it.
 - Complaint page with notes, Directions, the Pestec response card and a **Needs attention** strip.
 - **Log activity** (`/log`): drop a pin or use your location. A place for Pestec to treat needs a sign or pest, a photo, and where exactly it is. Formal inspections are kept in a separate system.
-- **Review** (`/review`, supervisors): pick locations with new activity and send them to Pestec as one batch.
+- **Review** (`/review`, supervisors): pick locations with new activity and send them to Pestec, one email for each location.
 - **Map** (`/map`) of complaints, activity and baiting requests, with an area history for supervisors.
 - **Request sewer baiting here** (`/map/request`, supervisors): ask Pestec to treat one source or search a small area, and tick the nearby activity that backs it. That activity stays in Review until a supervisor marks it as covered.
 - **Locations** (`/locations`) and **Baiting requests** (`/baiting-requests`): lists with a page for each location and request.
