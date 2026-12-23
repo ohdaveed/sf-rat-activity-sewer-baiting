@@ -1,6 +1,6 @@
 # Mosquito Corrections Implementation Plan
 
-**Goal:** Staff can correct mosquito answers after sending, and every outgoing email reads as professional and polite.
+**Goal:** Staff can correct mosquito answers after sending.
 
 **Architecture:** Pure rules in `lib/mosquito-correction.ts`, the save in `lib/mosquito-correction.server.ts`, and a dialog on the Mosquito reports page. Failures are still worked out from the activity when read.
 
@@ -25,5 +25,5 @@
 - [x] 2. Save and tests: `lib/mosquito-correction.server.ts`, `lib/mosquito-correction.functions.ts`
 - [x] 3. Failures and repeats: `lib/treatment-failures*.ts`, `lib/repeat-basins.ts`, `components/TreatmentFailures.tsx`
 - [x] 4. Screen: `components/MosquitoCorrection.tsx`, `routes/_app/mosquito-reports.tsx`, `lib/mosquito-reports.functions.ts`
-- [x] 5. Email wording in both live apps, with tests
+- [x] 5. Email wording: moved to #85
 - [x] 6. Add the database field after David's yes and export the schema

@@ -12,7 +12,7 @@ Mosquito answers can't be changed after a report is sent. "Adults" logged for "L
 - Review, the map and repeat catch basins read the corrected answers. A new failure appears in Review as waiting.
 - A notice already sent stays on the list, marked "Corrected after sending". If the answers no longer show a failure, it leaves the repeat counts and a supervisor closes it.
 - A correction sends no email.
-- Every email from the two live apps is professional and polite: a greeting, plain sentences, "please" with each request, and a thank-you.
+- Email wording was in this work at first. #85 covers it now, so this change leaves the emails alone.
 
 ## Not included
 Rat answers, moving a pin, corrections with no signal, turning a report into "no mosquitoes", and the older survey app, which isn't live.
