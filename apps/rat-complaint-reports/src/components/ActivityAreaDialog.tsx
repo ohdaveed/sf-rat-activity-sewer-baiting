@@ -265,7 +265,7 @@ export function ActivityAreaDialog({
                 id="area-location-type"
                 value={locationType}
                 onChange={e => setLocationType(e.target.value as (typeof LOCATION_TYPES)[number])}
-                className="h-11 w-full rounded-md border border-input bg-background px-3 text-base sm:h-10 sm:text-sm"
+                className="h-11 w-full rounded-md border border-input bg-background px-3 text-base sm:text-sm"
               >
                 {LOCATION_TYPES.map(opt => (
                   <option key={opt} value={opt}>{opt}</option>
@@ -298,7 +298,7 @@ export function ActivityAreaDialog({
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-sm font-semibold">GPS pin (required)</span>
-              <Button type="button" variant="outline" size="sm" className="min-h-11 sm:min-h-9" onClick={locateMe} disabled={locating}>
+              <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={locateMe} disabled={locating}>
                 {locating ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Crosshair className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />}
                 Use my location
               </Button>
@@ -363,7 +363,7 @@ export function ActivityAreaDialog({
                   Avoid photos showing complainant names, unit numbers, or private info.
                 </p>
               </div>
-              <label className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md border border-input bg-background px-3 text-sm font-medium hover:bg-muted sm:min-h-9">
+              <label className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md border border-input bg-background px-3 text-sm font-medium hover:bg-muted">
                 {isUploading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Upload className="h-4 w-4" aria-hidden="true" />}
                 {isUploading ? 'Uploading...' : 'Add photos'}
                 <input

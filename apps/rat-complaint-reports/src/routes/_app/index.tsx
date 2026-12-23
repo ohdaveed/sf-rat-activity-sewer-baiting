@@ -510,7 +510,7 @@ function ReportsPage({
   const first = total ? page * pageSize + 1 : 0;
   const last = Math.min(total, page * pageSize + reports.length);
   const lastPage = Math.max(0, Math.ceil(total / pageSize) - 1);
-  const selectClass = 'h-11 w-full appearance-none rounded-md border border-input bg-background px-3 pr-9 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:text-sm';
+  const selectClass = 'h-11 w-full rounded-md border border-input bg-background px-3 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:text-sm';
   const activeSortValue = `${activeSort.sortBy}:${activeSort.sortDir}`;
 
   const selectedCount = selectedIds.size;
@@ -533,49 +533,47 @@ function ReportsPage({
       ? ' assigned to you'
       : '';
 
+  const viewToggle = <Toggle label="View" options={VIEW_OPTIONS} value={mapFilters ? 'map' : 'list'} onChange={value => setMapView(value === 'map')} />;
+
   return (
     <div className="space-y-4 sm:space-y-7">
       {/* Phones show only the Test mode pill in the header. */}
       {demoMode && (
         <div role="status" className="hidden flex-wrap items-center justify-between gap-3 rounded-xl border border-accent bg-accent/60 p-4 text-sm text-accent-foreground sm:flex">
           <p className="flex items-start gap-2.5 font-medium"><FlaskConical className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />Test mode: baiting request emails go to a test address, not to Pestec.</p>
-          <Button asChild variant="outline" size="sm" className="h-11 bg-card sm:h-9"><Link to="/settings">Open Settings</Link></Button>
+          <Button asChild variant="outline" size="sm" className="h-11 bg-card"><Link to="/settings">Open Settings</Link></Button>
         </div>
       )}
       <div className="flex flex-col gap-3 max-sm:!mt-0 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-4">
         <div className="min-w-0">
           <h1 className="truncate text-2xl font-semibold tracking-tight sm:text-3xl">Complaint queue</h1>
-          <p className="mt-2 hidden max-w-xl text-sm text-muted-foreground sm:block">Capture incoming HHP complaints, assign an investigation, and keep Pestec activity reports connected.</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <Toggle label="Whose complaints" options={WHO_OPTIONS} value={inspectorId ? 'all' : who} onChange={setWho} />
-          <Toggle label="View" options={VIEW_OPTIONS} value={mapFilters ? 'map' : 'list'} onChange={value => setMapView(value === 'map')} />
-          {/* The phone nav has no room for these. */}
-          <Button onClick={onNew} className="h-11 sm:hidden"><FilePlus2 className="mr-2 h-4 w-4" aria-hidden="true" />New complaint</Button>
-          {isSupervisor && <Button asChild variant="outline" className="h-11 sm:hidden"><Link to="/review">Review</Link></Button>}
+          <div className="hidden sm:block">{viewToggle}</div>
+          <Button onClick={onNew} className="h-11 sm:hidden"><FilePlus2 aria-hidden="true" />New complaint</Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" className="h-11 sm:hidden"><MoreHorizontal className="mr-2 h-4 w-4" aria-hidden="true" />More</Button>
+              <Button variant="outline" size="icon" className="h-11 w-11 sm:hidden" aria-label="Import or export"><MoreHorizontal aria-hidden="true" /></Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-48">
-              <DropdownMenuItem asChild className="min-h-11 px-3"><Link to="/locations"><MapPin aria-hidden="true" />Locations</Link></DropdownMenuItem>
-              <DropdownMenuItem className="min-h-11 px-3" onSelect={onImportCsv}><Upload aria-hidden="true" />Import CSV</DropdownMenuItem>
-              <DropdownMenuItem className="min-h-11 px-3" disabled={exportingCsv || loading || total === 0} onSelect={onExportCsv}><Download aria-hidden="true" />{exportingCsv ? 'Exporting…' : 'Export CSV'}</DropdownMenuItem>
+              <DropdownMenuItem className="min-h-11 px-3 focus:bg-muted focus:text-foreground" onSelect={onImportCsv}><Upload aria-hidden="true" />Import CSV</DropdownMenuItem>
+              <DropdownMenuItem className="min-h-11 px-3 focus:bg-muted focus:text-foreground" disabled={exportingCsv || loading || total === 0} onSelect={onExportCsv}><Download aria-hidden="true" />{exportingCsv ? 'Exporting…' : 'Export CSV'}</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
           <Button variant="outline" onClick={onImportCsv} className="hidden h-11 sm:inline-flex">
-            <Upload className="mr-2 h-4 w-4" aria-hidden="true" />
+            <Upload aria-hidden="true" />
             Import CSV
           </Button>
           <Button variant="outline" onClick={onExportCsv} disabled={exportingCsv || loading || total === 0} className="hidden h-11 sm:inline-flex">
             {exportingCsv ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+              <Loader2 className="animate-spin" aria-hidden="true" />
             ) : (
-              <Download className="mr-2 h-4 w-4" aria-hidden="true" />
+              <Download aria-hidden="true" />
             )}
             Export CSV
           </Button>
-          <Button onClick={onNew} className="hidden h-11 sm:inline-flex"><FilePlus2 className="mr-2 h-4 w-4" aria-hidden="true" />New complaint</Button>
+          <Button onClick={onNew} className="hidden h-11 sm:inline-flex"><FilePlus2 aria-hidden="true" />New complaint</Button>
         </div>
       </div>
 
@@ -617,23 +615,20 @@ function ReportsPage({
         </div>
 
         <div id="queue-filters" className={`${filtersOpen ? 'grid' : 'hidden sm:grid'} grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4 sm:gap-3`}>
-          <label className="relative block">
-            <span className="sr-only">Status</span>
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-muted-foreground">Status</span>
             <select
-              aria-label="Status"
               value={status}
               onChange={event => setStatus(event.target.value as Status)}
               className={selectClass}
             >
-              {statusOptions.map(option => <option key={option} value={option}>{option}</option>)}
+              {statusOptions.map(option => <option key={option} value={option}>{complaintStatusLabel(option)}</option>)}
             </select>
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           </label>
 
-          <label className="relative block">
-            <span className="sr-only">Inspector</span>
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-muted-foreground">Inspector</span>
             <select
-              aria-label="Inspector"
               value={inspectorId}
               onChange={event => setInspectorId(event.target.value)}
               className={selectClass}
@@ -645,13 +640,11 @@ function ReportsPage({
                 </option>
               ))}
             </select>
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           </label>
 
-          <label className="relative block">
-            <span className="sr-only">Date received</span>
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-muted-foreground">Date received</span>
             <select
-              aria-label="Date received"
               value={dateRange}
               onChange={event => setDateRange(event.target.value as QueueDateRange)}
               className={selectClass}
@@ -660,13 +653,11 @@ function ReportsPage({
                 <option key={range} value={range}>{QUEUE_DATE_RANGE_LABELS[range]}</option>
               ))}
             </select>
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           </label>
 
-          <label className="relative block">
-            <span className="sr-only">Sort order</span>
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-muted-foreground">Sort order</span>
             <select
-              aria-label="Sort order"
               value={activeSortValue}
               onChange={event => {
                 const matched = SORT_DROPDOWN_OPTIONS.find(option => option.value === event.target.value);
@@ -678,14 +669,13 @@ function ReportsPage({
                 <option key={option.value} value={option.value}>{option.label}</option>
               ))}
             </select>
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           </label>
         </div>
       </section>
 
       <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3 sm:px-5 sm:py-4">
-          <div>
+        <div className="flex items-center justify-between gap-3 border-b px-4 py-2 sm:px-5 sm:py-4">
+          <div className="min-w-0">
             <h2 className="hidden font-semibold sm:block">{headingText}</h2>
             <p aria-live="polite" className="text-xs text-muted-foreground sm:mt-0.5">
               {refreshing
@@ -695,10 +685,11 @@ function ReportsPage({
                 : `${total} complaint${total === 1 ? '' : 's'}${summarySuffix}${total > pageSize && !mapFilters ? ` · showing ${first} to ${last}` : ''}`}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             {dateRange !== 'all' && <Badge variant="secondary">{QUEUE_DATE_RANGE_LABELS[dateRange]}</Badge>}
             {needsPinOnly && <Badge className="bg-accent text-accent-foreground hover:bg-accent">Needs Pin</Badge>}
-            <Badge variant="secondary">{status === 'Active' ? 'Active' : status}</Badge>
+            <Badge variant="secondary" className={status === 'Active' ? 'hidden sm:inline-flex' : ''}>{complaintStatusLabel(status)}</Badge>
+            <div className="sm:hidden">{viewToggle}</div>
           </div>
         </div>
 
@@ -741,7 +732,6 @@ function ReportsPage({
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
               </label>
               <Button
                 type="button"
@@ -911,7 +901,7 @@ function ReportsPage({
       {deliveryOff && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/80 bg-accent/35 p-4 text-sm text-accent-foreground">
           <p className="flex items-start gap-3"><Mail className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />Baiting requests can't be emailed to Pestec yet. Add a Pestec address in Settings to turn delivery on.</p>
-          <Button variant="outline" size="sm" className="h-11 sm:h-9" onClick={onSettings}>Open Settings</Button>
+          <Button variant="outline" size="sm" className="h-11" onClick={onSettings}>Open Settings</Button>
         </div>
       )}
     </div>

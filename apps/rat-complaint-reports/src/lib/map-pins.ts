@@ -66,7 +66,7 @@ export function activityLevelBadgeClass(level: string): string {
     case 'Low':
       return 'border-transparent bg-success-soft text-success shadow-none';
     case 'Moderate':
-      return 'border-transparent bg-accent text-accent-foreground shadow-none';
+      return 'border-transparent bg-muted text-foreground shadow-none';
     case 'High':
       return 'border-transparent bg-destructive-soft text-destructive shadow-none';
     default:

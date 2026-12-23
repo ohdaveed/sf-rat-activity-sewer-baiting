@@ -11,6 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@project/components/ui
 import { BarChart3, Bug, Check, ClipboardList, Download, Search, Truck } from 'lucide-react';
 import { markPestecVisitReviewed } from '../lib/pestec-staff.functions';
 import { PestecCsvImportDialog } from './PestecCsvImport';
+import { useMinWidth } from './complaint-section';
 import { downloadCsv } from '../lib/download-csv';
 import { formatDay } from '../lib/dates';
 import { pestecStatusLabel } from '../lib/status';
@@ -59,6 +60,7 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
   data: Dashboard; range: DashboardRange; tab: DashboardTab;
   onRangeChange: (range: DashboardRange) => void; onTabChange: (tab: DashboardTab) => void;
 }) {
+  const wide = useMinWidth(640);
   const rangeLabel = RANGE_LABELS[range];
   const response = data.response.current;
   const previous = data.response.previous;
@@ -69,12 +71,57 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
     document.getElementById('pestec-work-lists')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  // Phones show the lists first: they are the work, and the numbers are background.
+  const keyNumbers = (
+    <section aria-label="Key numbers" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-6">
+      <Stat
+        label="Awaiting Pestec now" value={data.awaiting.length.toLocaleString()} unit={data.awaiting.length === 1 ? 'request' : 'requests'}
+        note={data.awaiting.length ? [
+          data.awaiting.filter(row => row.overdue).length ? `${data.awaiting.filter(row => row.overdue).length} past ${PESTEC_RESPONSE_TARGET_DAYS} days` : '',
+          data.awaiting.filter(row => row.acknowledgementLate).length ? `${data.awaiting.filter(row => row.acknowledgementLate).length} not confirmed` : '',
+        ].filter(Boolean).join(' · ') || 'None late' : 'Nothing outstanding'}
+        alert={data.awaiting.some(row => row.overdue || row.acknowledgementLate)}
+        onClick={openList('awaiting')}
+      />
+      <Stat
+        label={`Answered within ${PESTEC_RESPONSE_TARGET_DAYS} days`} value={share(response.withinTarget, response.due)} unit=""
+        note={response.due
+          ? `${response.withinTarget} of ${plural(response.due, 'request')} sent and now due${response.unanswered ? ` · ${response.unanswered} still unanswered` : ''}`
+          : `No request sent in this period is past ${PESTEC_RESPONSE_TARGET_DAYS} days yet`}
+        detail={response.medianDays === null ? '' : `Answers took a median of ${plural(response.medianDays, 'day')}`}
+        compare={versusShare(response.withinTarget, response.due, previous.withinTarget, previous.due, rangeLabel)}
+      />
+      <Stat
+        label="Locations reported" value={data.current.locations.toLocaleString()} unit=""
+        note={plural(data.current.visits, 'visit')}
+        compare={versus(data.current.locations, data.previous.locations, '', rangeLabel)}
+      />
+      <Stat
+        label="Heavy bait take" value={share(data.current.heavy, data.current.rated)} unit=""
+        note={data.current.rated ? `${data.current.heavy} of ${plural(data.current.rated, 'rated location')} over half eaten` : 'No bait readings yet'}
+        compare={versusShare(data.current.heavy, data.current.rated, data.previous.heavy, data.previous.rated, rangeLabel)}
+      />
+      <Stat
+        label="Sewer problems" value={data.current.sewerProblems.toLocaleString()} unit="locations"
+        note={`${data.current.obstructed} obstructed · ${data.current.missingHardware} missing wire or PVC, not replaced`}
+        alert={data.current.sewerProblems > 0}
+        onClick={openList('sewer')}
+      />
+      <Stat
+        label="Mosquito reports" value={data.current.mosquito.toLocaleString()} unit="locations"
+        note={data.current.mosquito ? 'Larvae or adults seen' : 'None reported'}
+        alert={data.current.mosquito > 0}
+        onClick={openList('mosquito')}
+      />
+    </section>
+  );
+
   return (
     <div className="space-y-5 sm:space-y-8">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <p className="flex items-center gap-2 text-sm font-semibold text-primary"><BarChart3 className="h-4 w-4" aria-hidden="true" />Sewer baiting</p>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">Pestec results</h1>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Pestec results</h1>
           <p className="mt-1 text-sm text-muted-foreground">Results from {formatDay(data.range.from)} to {formatDay(data.range.to)}. Awaiting Pestec, Not finished and To review always show everything outstanding.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:justify-end">
@@ -85,47 +132,7 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
 
       {!data.hasAnyData ? <FirstUse /> : (
         <>
-          <section aria-label="Key numbers" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-6">
-            <Stat
-              label="Awaiting Pestec now" value={data.awaiting.length.toLocaleString()} unit={data.awaiting.length === 1 ? 'request' : 'requests'}
-              note={data.awaiting.length ? [
-                data.awaiting.filter(row => row.overdue).length ? `${data.awaiting.filter(row => row.overdue).length} past ${PESTEC_RESPONSE_TARGET_DAYS} days` : '',
-                data.awaiting.filter(row => row.acknowledgementLate).length ? `${data.awaiting.filter(row => row.acknowledgementLate).length} not confirmed` : '',
-              ].filter(Boolean).join(' · ') || 'None late' : 'Nothing outstanding'}
-              alert={data.awaiting.some(row => row.overdue || row.acknowledgementLate)}
-              onClick={openList('awaiting')}
-            />
-            <Stat
-              label={`Answered within ${PESTEC_RESPONSE_TARGET_DAYS} days`} value={share(response.withinTarget, response.due)} unit=""
-              note={response.due
-                ? `${response.withinTarget} of ${plural(response.due, 'request')} sent and now due${response.unanswered ? ` · ${response.unanswered} still unanswered` : ''}`
-                : `No request sent in this period is past ${PESTEC_RESPONSE_TARGET_DAYS} days yet`}
-              detail={response.medianDays === null ? '' : `Answers took a median of ${plural(response.medianDays, 'day')}`}
-              compare={versusShare(response.withinTarget, response.due, previous.withinTarget, previous.due, rangeLabel)}
-            />
-            <Stat
-              label="Locations reported" value={data.current.locations.toLocaleString()} unit=""
-              note={plural(data.current.visits, 'visit')}
-              compare={versus(data.current.locations, data.previous.locations, '', rangeLabel)}
-            />
-            <Stat
-              label="Heavy bait take" value={share(data.current.heavy, data.current.rated)} unit=""
-              note={data.current.rated ? `${data.current.heavy} of ${plural(data.current.rated, 'rated location')} over half eaten` : 'No bait readings yet'}
-              compare={versusShare(data.current.heavy, data.current.rated, data.previous.heavy, data.previous.rated, rangeLabel)}
-            />
-            <Stat
-              label="Sewer problems" value={data.current.sewerProblems.toLocaleString()} unit="locations"
-              note={`${data.current.obstructed} obstructed · ${data.current.missingHardware} missing wire or PVC, not replaced`}
-              alert={data.current.sewerProblems > 0}
-              onClick={openList('sewer')}
-            />
-            <Stat
-              label="Mosquito reports" value={data.current.mosquito.toLocaleString()} unit="locations"
-              note={data.current.mosquito ? 'Larvae or adults seen' : 'None reported'}
-              alert={data.current.mosquito > 0}
-              onClick={openList('mosquito')}
-            />
-          </section>
+          {wide && keyNumbers}
 
           <section id="pestec-work-lists" aria-label="Work lists" className="scroll-mt-24">
             <Tabs value={tab} onValueChange={value => onTabChange(value as DashboardTab)}>
@@ -148,6 +155,8 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
             </Tabs>
             {data.truncated && <p className="mt-3 text-xs text-muted-foreground">Some lists are long, so they show the newest 500 rows.</p>}
           </section>
+
+          {!wide && keyNumbers}
 
           <section aria-label="Charts" className="grid gap-4 lg:grid-cols-2 lg:gap-6">
             <ChartCard title="Days to respond" subtitle={`Median for answered requests, by the week sent.${data.response.weeks.some(week => week.waiting) ? ' Hollow dots: some requests from that week are still waiting.' : ''}`} table={responseTable(data.response.weeks)}>
@@ -180,7 +189,7 @@ function RangePicker({ value, onChange }: { value: DashboardRange; onChange: (ra
       {([30, 90, 180, 365] as DashboardRange[]).map(option => (
         <button
           key={option} type="button" aria-pressed={value === option} onClick={() => onChange(option)}
-          className={`min-h-11 whitespace-nowrap rounded-md px-1 text-sm font-semibold transition-colors sm:min-h-9 sm:px-3 ${value === option ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
+          className={`min-h-11 whitespace-nowrap rounded-md px-1 text-sm font-semibold transition-colors sm:px-3 ${value === option ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
         >{RANGE_LABELS[option]}</button>
       ))}
     </div>
@@ -195,7 +204,7 @@ function FirstUse() {
       <p className="mx-auto mt-2 max-w-xl text-sm text-muted-foreground">
         When a baiting request is sent to Pestec it shows here while it waits. Once Pestec reports their treatment, this page fills in response times, bait eaten, sewer problems and mosquitoes.
       </p>
-      <Button asChild className="mt-6 h-11 sm:h-10"><Link to="/"><ClipboardList className="mr-2 h-4 w-4" />Go to complaints</Link></Button>
+      <Button asChild className="mt-6 h-11"><Link to="/"><ClipboardList className="mr-2 h-4 w-4" />Go to complaints</Link></Button>
     </section>
   );
 }
@@ -207,7 +216,7 @@ function Stat({ label, value, unit, note, detail, compare, alert, onClick }: {
     <>
       <span className="block text-sm font-medium text-muted-foreground">{label}</span>
       <span className="mt-2 flex items-baseline gap-1.5">
-        <span className={`text-3xl font-bold tabular-nums tracking-tight ${alert ? 'text-destructive' : ''}`}>{value}</span>
+        <span className={`text-3xl font-semibold tabular-nums tracking-tight ${alert ? 'text-destructive' : ''}`}>{value}</span>
         {unit && <span className="text-sm text-muted-foreground">{unit}</span>}
       </span>
       <span className="mt-1 block text-xs text-muted-foreground">{note}</span>
@@ -355,11 +364,11 @@ function WorkList<T>({ rows, columns, rowKey, card, searchText, empty, csvName }
         <label className="relative block sm:w-80">
           <span className="sr-only">Search this list</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={term} onChange={event => { setTerm(event.target.value); setShown(PAGE); }} placeholder="Search request, complaint, ZIP…" className="h-11 pl-9 sm:h-10" />
+          <Input value={term} onChange={event => { setTerm(event.target.value); setShown(PAGE); }} placeholder="Search request, complaint, ZIP…" className="h-11 pl-9" />
         </label>
         <div className="flex items-center justify-between gap-3">
           <span className="text-xs text-muted-foreground">{filtered.length === rows.length ? plural(rows.length, 'row') : `${filtered.length} of ${rows.length} rows`}</span>
-          <Button variant="outline" className="h-11 sm:h-9" onClick={() => downloadCsv(csvName, columns, filtered)} disabled={!filtered.length}><Download className="mr-2 h-4 w-4" />CSV</Button>
+          <Button variant="outline" className="h-11" onClick={() => downloadCsv(csvName, columns, filtered)} disabled={!filtered.length}><Download className="mr-2 h-4 w-4" />CSV</Button>
         </div>
       </div>
       {!filtered.length ? (
@@ -374,7 +383,7 @@ function WorkList<T>({ rows, columns, rowKey, card, searchText, empty, csvName }
           </div>
           <ul className="divide-y md:hidden">{visible.map(row => <li key={rowKey(row)} className="px-4 py-3.5">{card(row)}</li>)}</ul>
           {filtered.length > shown && (
-            <div className="border-t p-3 text-center"><Button variant="ghost" className="h-11 sm:h-9" onClick={() => setShown(count => count + PAGE)}>Show {Math.min(PAGE, filtered.length - shown)} more</Button></div>
+            <div className="border-t p-3 text-center"><Button variant="ghost" className="h-11" onClick={() => setShown(count => count + PAGE)}>Show {Math.min(PAGE, filtered.length - shown)} more</Button></div>
           )}
         </>
       )}
@@ -382,7 +391,7 @@ function WorkList<T>({ rows, columns, rowKey, card, searchText, empty, csvName }
   );
 }
 
-const linkClass = 'inline-block rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+const linkClass = 'inline-flex min-h-11 items-center rounded-sm sm:min-h-0 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 /** The request number opens the request; the complaint number, if there is one, opens the complaint. */
 function RequestLinks({ row }: { row: { requestId: string; requestNumber: string; complaintRecordId: string; complaintId: string } }) {
@@ -393,7 +402,7 @@ function RequestLinks({ row }: { row: { requestId: string; requestNumber: string
         ? <Link to="/baiting-requests/$id" params={{ id: row.requestId }} className={`${linkClass} font-mono text-xs font-semibold text-primary`}>{number}</Link>
         : <span className="font-mono text-xs font-semibold">{number}</span>}
       {row.complaintRecordId && row.complaintId && (
-        <span className="mt-0.5 block"><Link to="/complaints/$id" params={{ id: row.complaintRecordId }} className={`${linkClass} text-xs text-muted-foreground`}>Complaint {row.complaintId}</Link></span>
+        <span className="block sm:mt-0.5"><Link to="/complaints/$id" params={{ id: row.complaintRecordId }} className={`${linkClass} text-xs text-muted-foreground`}>Complaint {row.complaintId}</Link></span>
       )}
     </span>
   );
@@ -467,7 +476,7 @@ function AwaitingList({ rows }: { rows: AwaitingRow[] }) {
             <p className="text-xs text-muted-foreground">Sent {formatDay(row.sentDay)} · due {formatDay(row.dueBy)}</p>
             <AwaitingFlags row={row} />
           </div>
-          <span className="shrink-0 text-right"><span className="block text-xl font-bold tabular-nums">{row.daysWaiting}</span><span className="text-xs text-muted-foreground">days</span></span>
+          <span className="shrink-0 text-right"><span className="block text-xl font-semibold tabular-nums">{row.daysWaiting}</span><span className="text-xs text-muted-foreground">days</span></span>
         </div>
       )}
     />
@@ -494,7 +503,7 @@ function ReviewButton({ visitId }: { visitId: string }) {
     },
     onError: error => toast.error(error.message),
   });
-  return <Button variant="outline" className="h-11 sm:h-9" disabled={review.isPending} onClick={() => review.mutate()}><Check className="mr-1.5 h-4 w-4" />{review.isPending ? 'Saving…' : 'Mark reviewed'}</Button>;
+  return <Button variant="outline" className="h-11" disabled={review.isPending} onClick={() => review.mutate()}><Check className="mr-1.5 h-4 w-4" />{review.isPending ? 'Saving…' : 'Mark reviewed'}</Button>;
 }
 
 function ReviewList({ rows }: { rows: ReviewRow[] }) {
@@ -561,7 +570,7 @@ function SewerList({ rows, rangeLabel }: { rows: FindingRow[]; rangeLabel: strin
 }
 
 function MosquitoList({ rows, rangeLabel }: { rows: FindingRow[]; rangeLabel: string }) {
-  const levelTone = (level: string) => (level === 'High' ? 'late' : level === 'Moderate' ? 'warn' : 'muted');
+  const levelTone = (level: string) => (level === 'High' ? 'late' : 'muted');
   return (
     <WorkList
       rows={rows} rowKey={row => row.locationId} csvName="pestec-mosquitoes"

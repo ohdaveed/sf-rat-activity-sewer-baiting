@@ -7,6 +7,17 @@
 - The navigation bar is shorter and fits on one row on tablets and computers. "New complaint" is now only on the Complaint queue, and Settings is the icon at the top right.
 - The complaint queue has a List / Map switch. The map opens on your open complaints and shows where you are, with the nearest complaints listed first and directions to each one. The filters work on both.
 - On a phone, Get directions starts turn-by-turn navigation right away.
+- Phone screens show the work first:
+  - A complaint opens with what was reported, right under the address. Print form and Edit are under More.
+  - The Activity map starts at the top. Dates, layers and filters open from the Filters button.
+  - The complaint queue has one row of buttons, so the list starts higher.
+  - Pestec results shows the work lists before the numbers.
+  - More in the bottom bar opens Review, Locations, Pestec results and Mosquito reports.
+- Review lists "Ready to send" first, with links and counts for the other sections.
+- "Activity logged" is the name everywhere. The status filter and menu used to say Inspected.
+- An edited baiting request has one resend button, at the top.
+- Yellow now means staff need to act. Open is white, Awaiting Pestec is blue and a Moderate level is grey.
+- A complaint has one Directions button at the top, plus Open in Google Maps under its map.
 
 ## 2026-12-22
 - Every pesticide application is now its own record: product, registration number, amount, unit, when, where and who.

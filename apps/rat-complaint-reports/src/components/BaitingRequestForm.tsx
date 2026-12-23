@@ -368,7 +368,7 @@ export function BaitingRequestForm({
               type="button"
               aria-pressed={locationMode === 'address'}
               onClick={() => setLocationMode('address')}
-              className={`min-h-10 cursor-pointer rounded px-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8 ${
+              className={`min-h-10 cursor-pointer rounded px-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 locationMode === 'address' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -378,7 +378,7 @@ export function BaitingRequestForm({
               type="button"
               aria-pressed={locationMode === 'intersection'}
               onClick={() => setLocationMode('intersection')}
-              className={`min-h-10 cursor-pointer rounded px-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8 ${
+              className={`min-h-10 cursor-pointer rounded px-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 locationMode === 'intersection' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -663,7 +663,7 @@ export function BaitingRequestForm({
                     type="button"
                     size="icon"
                     variant="ghost"
-                    className="h-11 w-11 shrink-0 cursor-pointer sm:h-8 sm:w-8"
+                    className="h-11 w-11 shrink-0 cursor-pointer"
                     aria-label={`Remove ${file.filename}`}
                     onClick={() => set('photosOrMaps', form.photosOrMaps.filter((_, i) => i !== index))}
                   >
@@ -685,7 +685,7 @@ export function BaitingRequestForm({
           <Button type="button" variant="outline" className="hidden cursor-pointer sm:inline-flex" onClick={onCancel}>
             Cancel
           </Button>
-          <Button type="submit" disabled={busy} className="h-12 w-full cursor-pointer text-base sm:h-10 sm:w-auto sm:min-w-52 sm:text-sm">
+          <Button type="submit" disabled={busy} className="h-12 w-full cursor-pointer text-base sm:h-11 sm:w-auto sm:min-w-52 sm:text-sm">
             {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Check className="mr-2 h-4 w-4" aria-hidden="true" />}
             {saving
               ? 'Saving...'

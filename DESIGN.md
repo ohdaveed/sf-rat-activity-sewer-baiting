@@ -37,13 +37,14 @@ ever switched on.
 | `secondary` | `#E9F1FE` on `#001D4E` text | Secondary buttons, info panels, selected rows |
 | `link` | `#1B519E` | Text links, always underlined |
 | `ring` | `#2A60AF` | Focus ring |
-| `accent` = `warning` | `#F9E3A3` on `#5C4200` text | Needs attention: overdue, awaiting Pestec, test mode (7.4:1) |
+| `accent` = `warning` | `#F9E3A3` on `#5C4200` text | Needs attention: something staff must fix or finish, such as a missing pin, an unfinished Pestec job or test mode (7.4:1) |
 | `success` / `success-soft` | `#1B674D` / `#E9F7EC` | Done, treated, reviewed |
 | `destructive` / `destructive-soft` | `#9B3921` / `#F5E9E5` | Errors, delete, archive |
 | `brand` / `brand-soft` | `#043578` / `#AFCCF7` | Header navy and the highlight used on it |
 | `chart-1`…`chart-5` | `#2A60AF` `#E0A81A` `#1B674D` `#C55236` `#7D61B3` | Map layers and charts. Always pair with a pin shape or label, never color alone |
 
-Rules: one action color (blue). Yellow only means "needs attention", never decoration. Status is
+Rules: one action color (blue). Yellow only means staff need to act, never decoration,
+a normal wait (Awaiting Pestec is blue) or a level (Moderate is grey). Status is
 always text plus color, not color alone. No gradients.
 
 ## Typography
@@ -101,7 +102,7 @@ Line length for reading text: 60–75 characters (`max-w-prose` or `max-w-2xl`).
 - **Header**: SF.gov navy (`brand`) bar with the white City and County of San Francisco seal
   (`src/assets/sf-seal-white.webp`, 96px render of sf.gov's 2026 seal, shown at 36–40px), app name
   and section in white. Desktop nav: its own row under the title, active item `brand-soft`,
-  Settings as an icon at the top right. Phones keep the bottom nav (white,
+  Settings as an icon at the top right. Phones keep the bottom nav, with More for the pages that don't fit (white,
   active item in `primary`).
 - **Map**: layers use `chart-*` colors and distinct pin shapes, with a legend.
 
@@ -113,6 +114,6 @@ Line length for reading text: 60–75 characters (`max-w-prose` or `max-w-2xl`).
 
 ## Not built yet (the tokens alone don't change these)
 
-1. shadcn `Button` and `Input` default to 36px (`h-9`); Settings and New complaint still use it.
+1. shadcn `Button` and `Input` still default to 36px (`h-9`), so pages set `h-11`. Shared outline and
+   ghost buttons also turn yellow on hover.
 2. Emails still use the old teal `#1f5f4f` button border.
-3. Some page titles use `font-bold` (700); SF.gov uses 600.

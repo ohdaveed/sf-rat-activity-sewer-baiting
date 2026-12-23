@@ -73,7 +73,7 @@ export function RequestSupport({ detail }: { detail: BaitingRequestDetail }) {
             ) : (
               <div className="flex min-h-14 flex-wrap items-start gap-3 p-3">
                 {describe(item)}{level(item)}
-                {detail.canCover && item.coveredBy?.id === detail.id && <Button type="button" variant="outline" className="h-11 w-full sm:h-9 sm:w-auto" disabled={saving} onClick={() => void save([item.id], false)}>Put back in Review</Button>}
+                {detail.canCover && item.coveredBy?.id === detail.id && <Button type="button" variant="outline" className="h-11 w-full sm:w-auto" disabled={saving} onClick={() => void save([item.id], false)}>Put back in Review</Button>}
               </div>
             )}
           </li>
@@ -90,7 +90,7 @@ export function RequestSupport({ detail }: { detail: BaitingRequestDetail }) {
             {burrows.map(item => (
               <li key={item.id} className="flex min-h-14 flex-wrap items-start gap-3 p-3">
                 {describe(item)}{level(item)}
-                <Button type="button" variant="outline" className="h-11 w-full sm:h-9 sm:w-auto" disabled={saving} onClick={() => void save([item.id], true)}>Mark as covered</Button>
+                <Button type="button" variant="outline" className="h-11 w-full sm:w-auto" disabled={saving} onClick={() => void save([item.id], true)}>Mark as covered</Button>
               </li>
             ))}
           </ul>
