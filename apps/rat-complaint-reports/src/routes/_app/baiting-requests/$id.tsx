@@ -11,7 +11,7 @@ const baitingDetailQuery = (id: string) =>
   });
 
 export const Route = createFileRoute('/_app/baiting-requests/$id')({
-  head: () => ({ meta: [{ title: 'Baiting request · Rat Complaint Reports' }] }),
+  head: () => ({ meta: [{ title: 'Baiting request · SF Vector Activity and Treatment Tracker' }] }),
   loader: ({ context, params }) => context.queryClient.query(baitingDetailQuery(params.id)),
   pendingComponent: BaitingRequestDetailLoading,
   component: BaitingRequestDetailPage,

@@ -1,0 +1,84 @@
+import { useState } from 'react';
+import { createFileRoute, Link } from '@tanstack/react-router';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { ChevronLeft, ChevronRight, ExternalLink, Search } from 'lucide-react';
+import { useDebounce } from 'use-debounce';
+import { Badge } from '@project/components/ui/badge';
+import { Button } from '@project/components/ui/button';
+import { Input } from '@project/components/ui/input';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { activityLevelBadgeClass, googleMapsUrl } from '../../lib/map-pins';
+import { listMosquitoReports } from '../../lib/mosquito-reports.functions';
+
+export const Route = createFileRoute('/_app/mosquito-reports')({
+  head: () => ({ meta: [{ title: 'Mosquito reports · SF Vector Activity and Treatment Tracker' }] }),
+  component: MosquitoReportsPage,
+});
+
+const dateTime = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Los_Angeles' });
+const showTime = (value: string) => (Number.isFinite(Date.parse(value)) ? dateTime.format(new Date(value)) : 'Time not recorded');
+
+function MosquitoReportsPage() {
+  const [search, setSearch] = useState('');
+  const [query] = useDebounce(search.trim(), 300);
+  const [page, setPage] = useState(0);
+  const reports = useQuery({
+    queryKey: ['mosquitoReports', page, query],
+    queryFn: () => listMosquitoReports({ data: { page, query } }),
+    placeholderData: keepPreviousData,
+  });
+  const data = reports.data;
+  return (
+    <div className="mx-auto w-full max-w-4xl space-y-5">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Mosquito reports</h1>
+        <Button asChild className="h-11"><Link to="/log">Log activity</Link></Button>
+      </header>
+      <div className="relative max-w-xl">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+        <Input type="search" aria-label="Search mosquito reports" value={search} maxLength={100} onChange={event => { setSearch(event.target.value); setPage(0); }} placeholder="Location, complaint, water, product or note" className="h-11 pl-9 text-base sm:text-sm" />
+      </div>
+      {reports.isPending ? (
+        <div role="status" aria-label="Loading mosquito reports" className="space-y-3">{[0, 1, 2].map(row => <Skeleton key={row} className="h-24 w-full" />)}</div>
+      ) : !data ? (
+        <section role="alert" className="rounded-md border bg-card p-6 text-center">
+          <p className="font-semibold">Mosquito reports didn’t load.</p>
+          <Button variant="outline" className="mt-3 h-11" onClick={() => void reports.refetch()}>Try again</Button>
+        </section>
+      ) : data.records.length ? (
+        <>
+          <ul className="space-y-3" aria-label="Mosquito reports">{data.records.map(report => <ReportCard key={report.id} report={report} />)}</ul>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
+            <p className="text-sm text-muted-foreground" aria-live="polite">{page * data.pageSize + 1}–{page * data.pageSize + data.records.length} of {data.total}</p>
+            {data.total > data.pageSize && (
+              <div className="flex gap-2">
+                <Button type="button" variant="outline" className="h-11" disabled={page === 0 || reports.isFetching} onClick={() => setPage(value => value - 1)}><ChevronLeft className="mr-1 h-4 w-4" aria-hidden="true" />Previous</Button>
+                <Button type="button" variant="outline" className="h-11" disabled={(page + 1) * data.pageSize >= data.total || reports.isFetching} onClick={() => setPage(value => value + 1)}>Next<ChevronRight className="ml-1 h-4 w-4" aria-hidden="true" /></Button>
+              </div>
+            )}
+          </div>
+        </>
+      ) : (
+        <p className="rounded-md border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">{query ? 'No reports match that search.' : 'No mosquito reports yet. They appear here when someone picks Mosquitoes in Log activity.'}</p>
+      )}
+    </div>
+  );
+}
+
+function ReportCard({ report }: { report: Awaited<ReturnType<typeof listMosquitoReports>>['records'][number] }) {
+  return (
+    <li className="rounded-md border bg-card p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="min-w-0 break-words text-base font-semibold">{report.location}</h2>
+        {report.level && <Badge className={activityLevelBadgeClass(report.level)}>{report.level}</Badge>}
+        <Badge variant="outline">{report.reportType}</Badge>
+      </div>
+      <p className="mt-1 text-sm text-muted-foreground">{[report.crossStreet && `Near ${report.crossStreet}`, report.zipCode, showTime(report.observedAt), report.technicianName].filter(Boolean).join(' · ')}</p>
+      <p className="mt-2 text-sm first-letter:uppercase">{report.summary}</p>
+      {report.notes && <p className="mt-2 whitespace-pre-wrap break-words text-sm text-muted-foreground">{report.notes}</p>}
+      {report.latitude !== null && report.longitude !== null && (
+        <a href={googleMapsUrl(report.latitude, report.longitude)} target="_blank" rel="noopener noreferrer" aria-label={`Open ${report.location} in Google Maps`} className="mt-1 inline-flex min-h-11 items-center gap-2 text-sm text-link underline underline-offset-2">Open in Google Maps<ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /></a>
+      )}
+    </li>
+  );
+}

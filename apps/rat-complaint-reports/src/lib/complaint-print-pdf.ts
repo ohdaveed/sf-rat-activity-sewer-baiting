@@ -69,7 +69,7 @@ export async function generateComplaintFormPdf(payload: PrintableComplaintPayloa
   const doc = await PDFDocument.create();
   doc.setTitle(pdfSafe(sections.title));
   doc.setSubject('San Francisco Department of Public Health - Healthy Housing and Vector Control');
-  doc.setCreator('Rat Complaint Reports');
+  doc.setCreator('SF Vector Activity and Treatment Tracker');
 
   const regular = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);

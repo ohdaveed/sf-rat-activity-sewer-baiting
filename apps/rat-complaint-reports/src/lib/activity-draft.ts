@@ -1,9 +1,9 @@
 import type { ActivityLevelOption, OfflineActivityAreaPayload, PestOption, SignOption } from './offline-queue';
-import { isTreatmentPoint, needsTreatment, TREATMENT_POINTS, type TreatmentPoint } from './locations';
+import { feetBetween, isTreatmentPoint, needsTreatment, TREATMENT_POINTS, type TreatmentPoint } from './locations';
 import { pinTitle, type NewPlace, type PlaceChoice } from './pin-place';
 import {
-  joinPlaces, LIFE_STAGES, PESTICIDE_UNITS, ROACH_PLACES, sideAndNote, STREET_SIDES, WATER_SOURCES,
-  type LifeStage, type PesticideUnit, type RoachPlace, type StreetSide, type WaterSource,
+  joinPlaces, LIFE_STAGES, PESTICIDE_PRODUCTS, PESTICIDE_UNITS, REPORT_TYPES, ROACH_PLACES, sideAndNote, STANDING_WATER, STREET_SIDES, WATER_SOURCES,
+  type LifeStage, type PesticideProduct, type PesticideUnit, type ReportType, type RoachPlace, type StandingWater, type StreetSide, type WaterSource,
 } from './pest-details';
 import { highestSignLevel, parseSignLevels, pickSignLevels, SIGN_LEVELS, signsMissingLevel, type SignLevel, type SignLevelMap } from './sign-levels';
 
@@ -35,12 +35,18 @@ export type DraftPin = {
   signLevels: SignLevelMap;
   /** What the technician saw. Answers below for a pest that isn't picked stay here but are never sent. */
   pests: DraftPest[];
+  /** Suggested from GPS; the technician can change it. */
+  reportType: ReportType | '';
+  /** When a backdated report's mosquitoes were seen, as the phone's local date and time (YYYY-MM-DDTHH:mm). */
+  seenAt: string;
+  standingWater: StandingWater | '';
   waterSources: WaterSource[];
   waterOther: string;
   lifeStages: LifeStage[];
   mosquitoLevel: SignLevel | '';
   pesticideApplied: 'Yes' | 'No' | '';
-  pesticideProduct: string;
+  pesticideProduct: PesticideProduct | '';
+  pesticideOther: string;
   pesticideAmount: string;
   pesticideUnit: PesticideUnit | '';
   roachPlaces: RoachPlace[];
@@ -69,7 +75,8 @@ export function newPin(id: string, point: { latitude: number; longitude: number 
   return {
     id, loggedAt: now.toISOString(), dateObserved: day, latitude: point.latitude, longitude: point.longitude,
     location: '', crossStreet: '', zipCode: '', locationType: '', signs: [], signLevels: {}, pests: [],
-    waterSources: [], waterOther: '', lifeStages: [], mosquitoLevel: '', pesticideApplied: '', pesticideProduct: '', pesticideAmount: '', pesticideUnit: '',
+    reportType: '', seenAt: '', standingWater: '',
+    waterSources: [], waterOther: '', lifeStages: [], mosquitoLevel: '', pesticideApplied: '', pesticideProduct: '', pesticideOther: '', pesticideAmount: '', pesticideUnit: '',
     roachPlaces: [], roachOther: '', otherPest: '', foodAndGarbageSources: '', harborageSitesObserved: '',
     details: '', photos: [], treatmentPoint: '', side: '', exactSpot: '', photoSkipped: false, place: '',
   };
@@ -83,6 +90,18 @@ export const isToTreat = (pin: DraftPin) => pin.pests.includes('Rats') && needsT
 /** The amount as a number, or null when it can't be used. */
 const amountOf = (value: string) => (/^\d{1,5}(\.\d{1,2})?$/.test(value.trim()) && Number(value) > 0 ? Number(value) : null);
 
+/** How close the phone must be for a pin dropped on the map to count as a visit. */
+const VISIT_FEET = 100;
+
+/** Without a GPS reading nobody can tell, so the technician chooses. */
+export function suggestReportType(pin: Pick<DraftPin, 'latitude' | 'longitude'>, phone: { latitude: number; longitude: number } | null): ReportType | '' {
+  const feet = phone && feetBetween(pin, phone);
+  if (feet === null) return '';
+  return feet <= VISIT_FEET ? 'Field visit' : 'Backdated report';
+}
+
+const seenTime = (pin: DraftPin) => Date.parse(pin.seenAt);
+
 function ratsProblem(pin: DraftPin) {
   if (!pin.signs.length) return 'Add at least one sign of rats.';
   const missing = signsMissingLevel(pin.signs, pin.signLevels);
@@ -91,14 +110,21 @@ function ratsProblem(pin: DraftPin) {
   return isToTreat(pin) && !sideAndNote(pin.side, pin.exactSpot) ? 'Choose a corner or side of the street, or describe the spot.' : '';
 }
 
-function mosquitoProblem(pin: DraftPin) {
-  if (!pin.waterSources.length) return 'Say where the standing water is.';
-  if (pin.waterSources.includes('Other') && !pin.waterOther.trim()) return 'Describe where the water is.';
+function mosquitoProblem(pin: DraftPin, now: number) {
+  if (!pin.reportType) return 'Choose field visit or backdated report.';
+  if (pin.reportType === 'Backdated report') {
+    if (Number.isNaN(seenTime(pin))) return 'Enter when the mosquitoes were seen.';
+    if (seenTime(pin) > now) return 'The time the mosquitoes were seen can’t be in the future.';
+  }
+  if (!pin.standingWater) return 'Say whether there is standing water.';
+  if (pin.standingWater === 'Yes' && !pin.waterSources.length) return 'Say where the standing water is.';
+  if (pin.standingWater === 'Yes' && pin.waterSources.includes('Other') && !pin.waterOther.trim()) return 'Describe where the water is.';
   if (!pin.lifeStages.length) return 'Choose the mosquito life stage.';
   if (!pin.mosquitoLevel) return 'Choose how many mosquitoes there are.';
   if (!pin.pesticideApplied) return 'Say whether you applied pesticide.';
   if (pin.pesticideApplied === 'No') return '';
-  if (!pin.pesticideProduct.trim()) return 'Enter the pesticide product.';
+  if (!pin.pesticideProduct) return 'Choose the pesticide product.';
+  if (pin.pesticideProduct === 'Other' && !pin.pesticideOther.trim()) return 'Enter the pesticide product.';
   if (amountOf(pin.pesticideAmount) === null) return 'Enter how much pesticide you applied, such as 1.5.';
   return pin.pesticideUnit ? '' : 'Choose the pesticide unit.';
 }
@@ -109,10 +135,10 @@ function roachProblem(pin: DraftPin) {
 }
 
 /** What still needs fixing before this pin can be sent. `waitingPhotos` counts photos kept on the phone until there's signal. */
-export function pinProblem(pin: DraftPin, waitingPhotos = 0): string {
+export function pinProblem(pin: DraftPin, waitingPhotos = 0, now = Date.now()): string {
   if (!pin.pests.length) return 'Choose what you saw.';
   return (pin.pests.includes('Rats') && ratsProblem(pin))
-    || (pin.pests.includes('Mosquitoes') && mosquitoProblem(pin))
+    || (pin.pests.includes('Mosquitoes') && mosquitoProblem(pin, now))
     || (pin.pests.includes('Cockroaches') && roachProblem(pin))
     || (pin.pests.includes('Other pest') && !pin.otherPest.trim() && 'Say what the other pest was.')
     || (isToTreat(pin) && !pin.photos.length && !waitingPhotos && !pin.photoSkipped && 'Add a photo, or tick "Couldn’t take a photo".')
@@ -124,12 +150,15 @@ const LOCATION_TYPES = ['Residential', 'Business', 'Park', 'Street / Sidewalk', 
 export function pinPayload(pin: DraftPin, groupKey: string, complaintId?: string, place: Pick<OfflineActivityAreaPayload, 'locationRecordId' | 'newLocation'> = {}, waitingPhotos = 0): OfflineActivityAreaPayload {
   const [rats, mosquitoes, roaches] = [pin.pests.includes('Rats'), pin.pests.includes('Mosquitoes'), pin.pests.includes('Cockroaches')];
   const signs = rats ? pin.signs : [];
+  const backdated = mosquitoes && pin.reportType === 'Backdated report' && !Number.isNaN(seenTime(pin));
+  const water = mosquitoes && pin.standingWater === 'Yes';
   const pesticide = mosquitoes && pin.pesticideApplied === 'Yes';
   return {
     complaintId: complaintId || undefined,
     groupKey,
     loggedAt: pin.loggedAt,
-    dateObserved: pin.dateObserved,
+    // A pin with rats keeps the day the rats were seen.
+    dateObserved: backdated && !rats ? pin.seenAt.slice(0, 10) : pin.dateObserved,
     location: pinTitle(pin),
     crossStreet: pin.crossStreet || undefined,
     zipCode: pin.zipCode || undefined,
@@ -140,17 +169,20 @@ export function pinPayload(pin: DraftPin, groupKey: string, complaintId?: string
     signLevels: signs.length ? pickSignLevels(signs, pin.signLevels) as Record<string, ActivityLevelOption> : undefined,
     activityLevel: highestSignLevel(signs, pin.signLevels),
     pestsObserved: pin.pests,
-    standingWaterSource: mosquitoes ? joinPlaces(pin.waterSources, pin.waterOther) : undefined,
+    mosquitoReportType: (mosquitoes && pin.reportType) || undefined,
+    mosquitoObservedAt: backdated ? new Date(seenTime(pin)).toISOString() : mosquitoes ? pin.loggedAt : undefined,
+    mosquitoStandingWater: (mosquitoes && pin.standingWater) || undefined,
+    standingWaterSource: water ? joinPlaces(pin.waterSources, pin.waterOther) : undefined,
     mosquitoLifeStage: mosquitoes ? pin.lifeStages : undefined,
     mosquitoLevel: (mosquitoes && pin.mosquitoLevel) || undefined,
-    pesticideProduct: pesticide ? pin.pesticideProduct.trim() : undefined,
+    pesticideProduct: (pesticide && (pin.pesticideProduct === 'Other' ? pin.pesticideOther.trim() : pin.pesticideProduct)) || undefined,
     pesticideAmount: pesticide ? amountOf(pin.pesticideAmount) ?? undefined : undefined,
     pesticideUnit: (pesticide && pin.pesticideUnit) || undefined,
     cockroachLocation: roaches ? joinPlaces(pin.roachPlaces, pin.roachOther) : undefined,
     otherPest: pin.pests.includes('Other pest') ? pin.otherPest.trim() : undefined,
     // Baiting requests still carry these two.
     cockroachesInCatchBasin: roaches && pin.roachPlaces.includes('Catch basin'),
-    mosquitoLarvaeInCatchBasin: mosquitoes && pin.waterSources.includes('Catch basin') && pin.lifeStages.includes('Larvae'),
+    mosquitoLarvaeInCatchBasin: water && pin.waterSources.includes('Catch basin') && pin.lifeStages.includes('Larvae'),
     foodAndGarbageSources: pin.foodAndGarbageSources || undefined,
     harborageSitesObserved: pin.harborageSitesObserved || undefined,
     details: pin.details || undefined,
@@ -169,7 +201,7 @@ function carryOver(pin: DraftPin, saved: Record<string, unknown>) {
   if (pin.signs.length || needsTreatment(pin.treatmentPoint)) pests.add('Rats');
   if (Array.isArray(saved.pests) && saved.pests.includes('Mice')) { pests.add('Other pest'); pin.otherPest = 'Mice'; }
   if (saved.cockroachesInCatchBasin === true) { pests.add('Cockroaches'); pin.roachPlaces = ['Catch basin']; }
-  if (saved.mosquitoLarvaeInCatchBasin === true) { pests.add('Mosquitoes'); pin.waterSources = ['Catch basin']; pin.lifeStages = ['Larvae']; }
+  if (saved.mosquitoLarvaeInCatchBasin === true) { pests.add('Mosquitoes'); pin.standingWater = 'Yes'; pin.waterSources = ['Catch basin']; pin.lifeStages = ['Larvae']; }
   pin.pests = DRAFT_PESTS.filter(pest => pests.has(pest));
 }
 
@@ -186,7 +218,7 @@ export function readActivityDraft(raw: string | null): ActivityDraft | null {
     if (typeof id !== 'string' || id.length < 8 || typeof loggedAt !== 'string' || Number.isNaN(Date.parse(loggedAt))) return [];
     if (typeof latitude !== 'number' || typeof longitude !== 'number' || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return [];
     const pin = newPin(id, { latitude, longitude }, new Date(loggedAt));
-    for (const key of ['location', 'crossStreet', 'zipCode', 'locationType', 'foodAndGarbageSources', 'harborageSitesObserved', 'details', 'exactSpot', 'place', 'waterOther', 'pesticideProduct', 'pesticideAmount', 'roachOther', 'otherPest'] as const) {
+    for (const key of ['location', 'crossStreet', 'zipCode', 'locationType', 'foodAndGarbageSources', 'harborageSitesObserved', 'details', 'exactSpot', 'place', 'seenAt', 'waterOther', 'pesticideOther', 'pesticideAmount', 'roachOther', 'otherPest'] as const) {
       if (typeof saved[key] === 'string') pin[key] = saved[key];
     }
     if (Array.isArray(saved.signs)) pin.signs = DRAFT_SIGNS.filter(sign => (saved.signs as unknown[]).includes(sign));
@@ -194,6 +226,9 @@ export function readActivityDraft(raw: string | null): ActivityDraft | null {
     const picked = <T extends string>(options: readonly T[], value: unknown) => options.filter(option => Array.isArray(value) && value.includes(option));
     const one = <T extends string>(options: readonly T[], value: unknown) => options.find(option => option === value) ?? '';
     pin.pests = picked(DRAFT_PESTS, saved.pests);
+    pin.reportType = one(REPORT_TYPES, saved.reportType);
+    pin.standingWater = one(STANDING_WATER, saved.standingWater);
+    pin.pesticideProduct = one(PESTICIDE_PRODUCTS, saved.pesticideProduct);
     pin.waterSources = picked(WATER_SOURCES, saved.waterSources);
     pin.lifeStages = picked(LIFE_STAGES, saved.lifeStages);
     pin.mosquitoLevel = one(SIGN_LEVELS, saved.mosquitoLevel);

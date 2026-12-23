@@ -6,6 +6,7 @@ import { sendTechnicianMosquitoAlert } from './baiting.server';
 import { sfToday, statusAfterInspection } from './complaint-status.server';
 import { inspectionForActivity, locationForActivity, type NewLocation } from './locations.server';
 import { findExistingRecordIdBySubmissionKey } from './offline-sync.server';
+import { sfDayOf } from './pestec-timing';
 import { readPestDetails } from './pest-details';
 import type { SignLevelMap, SignLevel } from './sign-levels';
 import { signLevelFields } from './sign-levels.server';
@@ -30,6 +31,9 @@ export type SaveActivityInput = {
   signLevels?: SignLevelMap;
   activityLevel?: SignLevel | null;
   pestsObserved?: string[];
+  mosquitoReportType?: string;
+  mosquitoObservedAt?: string;
+  mosquitoStandingWater?: string;
   standingWaterSource?: string;
   mosquitoLifeStage?: string[];
   mosquitoLevel?: string;
@@ -90,6 +94,7 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
   const groupKey = input.groupKey?.trim() || input.submissionKey;
   const loggedAt = loggedTime(input.loggedAt);
   const dateObserved = input.dateObserved ?? sfToday();
+  const mosquitoSeenAt = pests.includes('Mosquitoes') ? loggedTime(input.mosquitoObservedAt ?? input.loggedAt) : null;
   const location = await locationForActivity(input, complaint, user);
   const inspection = location ? await inspectionForActivity(location, { groupKey, day: dateObserved, at: loggedAt }, user) : null;
   const { records } = await zite.activityAreas.bulkCreate({
@@ -106,6 +111,9 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
       signsObserved: noActivity ? [] : input.signsObserved,
       ...levels,
       pestsObserved: pests,
+      mosquitoReportType: pestAnswers.mosquitoReportType || null,
+      mosquitoObservedAt: mosquitoSeenAt,
+      mosquitoStandingWater: pestAnswers.mosquitoStandingWater || null,
       standingWaterSource: pestAnswers.standingWaterSource || null,
       mosquitoLifeStage: [...pestAnswers.mosquitoLifeStage],
       mosquitoLevel: pestAnswers.mosquitoLevel || null,
@@ -153,7 +161,7 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
       zipCode: input.zipCode?.trim() || '',
       latitude: input.latitude ?? null,
       longitude: input.longitude ?? null,
-      dateObserved,
+      dateObserved: mosquitoSeenAt ? sfDayOf(mosquitoSeenAt) : dateObserved,
       requesterName: user.name?.trim() || '',
       requesterEmail: user.email,
       photos,

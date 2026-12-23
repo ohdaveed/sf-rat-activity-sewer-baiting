@@ -33,7 +33,7 @@ const maybeNum = (value: unknown): number | null => {
   return Number.isFinite(parsed) ? parsed : null;
 };
 
-const stringList = (value: unknown): string[] => {
+export const stringList = (value: unknown): string[] => {
   if (Array.isArray(value)) return value.map(item => String(item)).filter(Boolean);
   if (typeof value === 'string' && value.trim()) {
     try {
@@ -101,6 +101,8 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
           a."groupKey" AS "groupKey",
           a."pestsObserved" AS "pestsObserved",
           a."otherActivity" AS "otherActivity",
+          a."mosquitoReportType" AS "mosquitoReportType",
+          a."mosquitoStandingWater" AS "mosquitoStandingWater",
           a."standingWaterSource" AS "standingWaterSource",
           a."mosquitoLifeStage" AS "mosquitoLifeStage",
           a."mosquitoLevel" AS "mosquitoLevel",

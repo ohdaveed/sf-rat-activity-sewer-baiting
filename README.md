@@ -8,7 +8,7 @@ The apps are built in [Zite](https://zite.com). This repo is a copy of the Zite 
 
 | App | Who uses it | Sign-in | Folder |
 | --- | --- | --- | --- |
-| **Rat Complaint Reports** | SFDPH technicians and supervisors | Yes, invited staff only | [`apps/rat-complaint-reports`](apps/rat-complaint-reports/OVERVIEW.md) |
+| **SF Vector Activity and Treatment Tracker** | SFDPH technicians and supervisors | Yes, invited staff only | [`apps/rat-complaint-reports`](apps/rat-complaint-reports/OVERVIEW.md) |
 | **Pestec Treatment Report** | Pestec field crews | No. Each request has its own signed email link | [`apps/pestec-treatment-report`](apps/pestec-treatment-report/OVERVIEW.md) |
 
 Both apps share one database. `apps/sf-rat-activity-survey` is older source code with no live app. It is kept for reference only.
@@ -23,7 +23,7 @@ Both apps share one database. `apps/sf-rat-activity-survey` is older source code
 
 ## Features
 
-**Rat Complaint Reports (staff)**
+**SF Vector Activity and Treatment Tracker (staff)**
 - Complaint queue with **Mine** and **All**, search, status filter and a **Needs attention** filter, 25 per page.
 - New complaint with a required Complaint ID (typed by staff, or "Generate ID"). Duplicate IDs are refused. The assigned inspector defaults to the person entering it.
 - Complaint page with notes, Directions, the Pestec response card and a **Needs attention** strip.
@@ -34,6 +34,7 @@ Both apps share one database. `apps/sf-rat-activity-survey` is older source code
 - **Locations** (`/locations`) and **Baiting requests** (`/baiting-requests`): lists with a page for each location and request.
 - **Import and export**: import complaints from a CSV file, export the filtered queue to CSV, or read several complaint PDFs at once.
 - **Offline**: activity and complaint notes saved with no signal wait on the phone and sync later.
+- **Mosquito reports** (`/mosquito-reports`): a searchable list of the mosquitoes staff logged.
 - **Pestec results** (`/pestec`): response times, bait eaten, sewer problems, mosquito reports and a review queue.
 - **Settings**: Pestec email recipients, Pestec replies address, Mosquito alerts list, bait products and supervisors.
 - **Supervisor role**: only supervisors archive or restore complaints, send baiting requests and change Settings. Technicians change status and assignment only on complaints assigned to them.
@@ -92,5 +93,5 @@ Being in this repo doesn't mean a feature is live. Check Zite for what has been 
 
 - [DESIGN.md](DESIGN.md): colors, type, spacing and components
 - [CHANGELOG.md](CHANGELOG.md): changes by date with PR numbers
-- [Rat Complaint Reports overview](apps/rat-complaint-reports/OVERVIEW.md)
+- [SF Vector Activity and Treatment Tracker overview](apps/rat-complaint-reports/OVERVIEW.md)
 - [Pestec Treatment Report overview](apps/pestec-treatment-report/OVERVIEW.md)

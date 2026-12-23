@@ -7,7 +7,7 @@ import { Email } from 'zitejs/email';
  * Delete either secret to turn test mode off. The same file lives in both apps; keep them in step.
  */
 
-const APP_NAME = 'Rat Complaint Reports';
+const APP_NAME = 'SF Vector Activity and Treatment Tracker';
 const MAILTRAP_SEND_URL = 'https://sandbox.api.mailtrap.io/api/send/';
 /** Attachments past this total are listed in the test banner instead of attached. */
 const MAX_TEST_ATTACHMENT_BYTES = 4_000_000;

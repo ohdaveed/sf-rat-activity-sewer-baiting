@@ -58,7 +58,7 @@ const baitingListQuery = (filters: BaitingListFilters) =>
 
 export const Route = createFileRoute('/_app/baiting-requests/')({
   validateSearch: search => searchSchema.parse(search),
-  head: () => ({ meta: [{ title: 'Baiting requests · Rat Complaint Reports' }] }),
+  head: () => ({ meta: [{ title: 'Baiting requests · SF Vector Activity and Treatment Tracker' }] }),
   loaderDeps: ({ search }) => toFilters(search),
   loader: ({ context, deps }) => context.queryClient.query(baitingListQuery(deps)),
   pendingComponent: BaitingRequestsLoading,

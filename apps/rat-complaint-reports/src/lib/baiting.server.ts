@@ -317,6 +317,8 @@ export async function sendTechnicianMosquitoAlert(args: {
       ['Date observed', args.dateObserved],
       ['Finding', stages ? `Mosquito ${stages} observed (technician field report)` : 'Mosquito larvae observed in catch basin (technician field report)'],
       ['Level', args.found?.mosquitoLevel ?? ''],
+      ['Report type', args.found?.mosquitoReportType ?? ''],
+      ['Standing water', args.found?.mosquitoStandingWater ?? ''],
       ['Water in', args.found?.standingWaterSource ?? ''],
       ['Pesticide applied', stages && args.found ? pesticideText(args.found) || 'None' : ''],
       ['Reported by', [args.requesterName, args.requesterEmail].filter(Boolean).join(' · ')],

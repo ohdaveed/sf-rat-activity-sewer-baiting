@@ -463,7 +463,7 @@ async function sendSummaryEmail(request: SewerBaitingRequestsRecordType, visitId
 ${row('Visit type', visit.visitType)}${row('Date baited', visit.dateResponded)}${row('Pestec technician', visit.pestecTechnician)}${visit.overallNotes ? row('Notes', visit.overallNotes) : ''}${photoCount ? row('Photos', `${photoCount} attached in the app`) : ''}
 ${locationRows(submission)}
 </table>
-<p style="margin:16px 0 0;font-size:14px;">Open the baiting request in Rat Complaint Reports to see the full report. This visit is marked Unreviewed until DPH staff check it.</p>`,
+<p style="margin:16px 0 0;font-size:14px;">Open the baiting request in SF Vector Activity and Treatment Tracker to see the full report. This visit is marked Unreviewed until DPH staff check it.</p>`,
     idempotencyKey: `pestec-summary-${visitId}`,
   });
   if (!result.success) throw new Error(`Summary email not accepted: ${(result.warnings ?? []).join('; ')}`);

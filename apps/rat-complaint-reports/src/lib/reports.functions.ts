@@ -5,7 +5,7 @@ import { loadSupportLinks } from './support-links.server';
 import { z } from 'zod';
 import { signedInFn, ZiteError } from 'zitejs/start';
 import { zite, type ActivityAreasRecordType, type ComplaintsRecordType, type SewerBaitingRequestsRecordType } from 'zitejs/db';
-import { LIFE_STAGES, PESTICIDE_UNITS } from './pest-details';
+import { LIFE_STAGES, PESTICIDE_UNITS, REPORT_TYPES, STANDING_WATER } from './pest-details';
 import { sendInspectionToPestecRecord, toActivityView, toComplaintSummary, toNoteView, toRequestView } from './reports.server';
 import { signLevelFields, signLevelsInput } from './sign-levels.server';
 import { loadPestecResponses } from './pestec-staff.server';
@@ -400,6 +400,9 @@ const activityAreaInput = z.object({
   activityLevel: z.enum(['Low', 'Moderate', 'High']).nullable().optional(),
   // Phones with the older form still send Mice.
   pestsObserved: z.array(z.enum(['Rats', 'Mice', 'Cockroaches', 'Mosquitoes', 'Other pest'])).optional(),
+  mosquitoReportType: z.enum(REPORT_TYPES).optional(),
+  mosquitoObservedAt: z.string().datetime().optional(),
+  mosquitoStandingWater: z.enum(STANDING_WATER).optional(),
   standingWaterSource: z.string().trim().max(300).optional(),
   mosquitoLifeStage: z.array(z.enum(LIFE_STAGES)).optional(),
   mosquitoLevel: z.enum(['Low', 'Moderate', 'High']).optional(),

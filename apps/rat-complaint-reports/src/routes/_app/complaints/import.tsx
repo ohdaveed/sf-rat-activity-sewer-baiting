@@ -12,7 +12,7 @@ const csvImportContextQuery = queryOptions({
 export const Route = createFileRoute('/_app/complaints/import')({
   head: () => ({
     meta: [
-      { title: 'Import Complaints (CSV / Excel) · Rat Complaint Reports' },
+      { title: 'Import Complaints (CSV / Excel) · SF Vector Activity and Treatment Tracker' },
       { name: 'description', content: 'Batch-import existing complaints from CSV or Excel without complainant PII' },
     ],
   }),

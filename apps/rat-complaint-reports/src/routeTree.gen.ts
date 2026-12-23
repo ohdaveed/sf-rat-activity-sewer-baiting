@@ -13,6 +13,7 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppLogRouteImport } from './routes/_app/log'
 import { Route as AppMapRouteImport } from './routes/_app/map'
+import { Route as AppMosquitoReportsRouteImport } from './routes/_app/mosquito-reports'
 import { Route as AppPestecRouteImport } from './routes/_app/pestec'
 import { Route as AppReviewRouteImport } from './routes/_app/review'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
@@ -46,6 +47,11 @@ const AppLogRoute = AppLogRouteImport.update({
 const AppMapRoute = AppMapRouteImport.update({
   id: '/map',
   path: '/map',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMosquitoReportsRoute = AppMosquitoReportsRouteImport.update({
+  id: '/mosquito-reports',
+  path: '/mosquito-reports',
   getParentRoute: () => AppRoute,
 } as any)
 const AppPestecRoute = AppPestecRouteImport.update({
@@ -128,6 +134,7 @@ export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/log': typeof AppLogRoute
   '/map': typeof AppMapRoute
+  '/mosquito-reports': typeof AppMosquitoReportsRoute
   '/pestec': typeof AppPestecRoute
   '/review': typeof AppReviewRoute
   '/settings': typeof AppSettingsRoute
@@ -147,6 +154,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/log': typeof AppLogRoute
   '/map': typeof AppMapRoute
+  '/mosquito-reports': typeof AppMosquitoReportsRoute
   '/pestec': typeof AppPestecRoute
   '/review': typeof AppReviewRoute
   '/settings': typeof AppSettingsRoute
@@ -169,6 +177,7 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/_app/log': typeof AppLogRoute
   '/_app/map': typeof AppMapRoute
+  '/_app/mosquito-reports': typeof AppMosquitoReportsRoute
   '/_app/pestec': typeof AppPestecRoute
   '/_app/review': typeof AppReviewRoute
   '/_app/settings': typeof AppSettingsRoute
@@ -192,6 +201,7 @@ export interface FileRouteTypes {
     | '/'
     | '/log'
     | '/map'
+    | '/mosquito-reports'
     | '/pestec'
     | '/review'
     | '/settings'
@@ -211,6 +221,7 @@ export interface FileRouteTypes {
   to:
     | '/log'
     | '/map'
+    | '/mosquito-reports'
     | '/pestec'
     | '/review'
     | '/settings'
@@ -232,6 +243,7 @@ export interface FileRouteTypes {
     | '/_app'
     | '/_app/log'
     | '/_app/map'
+    | '/_app/mosquito-reports'
     | '/_app/pestec'
     | '/_app/review'
     | '/_app/settings'
@@ -282,6 +294,13 @@ declare module '@tanstack/react-router' {
       path: '/map'
       fullPath: '/map'
       preLoaderRoute: typeof AppMapRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/mosquito-reports': {
+      id: '/_app/mosquito-reports'
+      path: '/mosquito-reports'
+      fullPath: '/mosquito-reports'
+      preLoaderRoute: typeof AppMosquitoReportsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/pestec': {
@@ -395,6 +414,7 @@ declare module '@tanstack/react-router' {
 interface AppRouteChildren {
   AppLogRoute: typeof AppLogRoute
   AppMapRoute: typeof AppMapRoute
+  AppMosquitoReportsRoute: typeof AppMosquitoReportsRoute
   AppPestecRoute: typeof AppPestecRoute
   AppReviewRoute: typeof AppReviewRoute
   AppSettingsRoute: typeof AppSettingsRoute
@@ -416,6 +436,7 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppLogRoute: AppLogRoute,
   AppMapRoute: AppMapRoute,
+  AppMosquitoReportsRoute: AppMosquitoReportsRoute,
   AppPestecRoute: AppPestecRoute,
   AppReviewRoute: AppReviewRoute,
   AppSettingsRoute: AppSettingsRoute,

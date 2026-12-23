@@ -10,7 +10,7 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute('/_app/map_/request')({
   validateSearch: search => searchSchema.parse(search),
-  head: () => ({ meta: [{ title: 'Request sewer baiting · Rat Complaint Reports' }] }),
+  head: () => ({ meta: [{ title: 'Request sewer baiting · SF Vector Activity and Treatment Tracker' }] }),
   component: SourceRequestPage,
 });
 

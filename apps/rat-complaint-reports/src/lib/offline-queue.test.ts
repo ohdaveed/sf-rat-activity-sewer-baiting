@@ -350,6 +350,7 @@ describe('activityAreaRequest', () => {
   // Required<> makes typecheck fail here when a field is added to the payload without a value to test.
   const payload: Required<OfflineActivityAreaPayload> = {
     complaintId: 'complaint-1', groupKey: 'group-0001', loggedAt: '2026-12-22T18:00:00.000Z', noActivityObserved: false,
+    mosquitoReportType: 'Field visit', mosquitoObservedAt: '2026-12-22T18:00:00.000Z', mosquitoStandingWater: 'Yes',
     pestsObserved: ['Rats'], standingWaterSource: 'Bucket', mosquitoLifeStage: ['Larvae'], mosquitoLevel: 'High', pesticideProduct: 'XR', pesticideAmount: 1.5,
     pesticideUnit: 'oz', cockroachLocation: 'Catch basin', otherPest: 'Mice', cockroachesInCatchBasin: true, mosquitoLarvaeInCatchBasin: true,
     foodAndGarbageSources: 'Open toters', harborageSitesObserved: 'Ivy', treeWellsWithActivity: 2, catchBasinsWithActivity: 1,

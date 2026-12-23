@@ -9,6 +9,13 @@ export const ROACH_PLACES = ['Catch basin', 'PG&E vault', 'Other'] as const;
 export type RoachPlace = (typeof ROACH_PLACES)[number];
 export const PESTICIDE_UNITS = ['oz', 'fl oz', 'lb', 'g', 'mL', 'Tablets', 'Briquets'] as const;
 export type PesticideUnit = (typeof PESTICIDE_UNITS)[number];
+/** Saved as the product name. "Other" is replaced by what the technician typed. */
+export const PESTICIDE_PRODUCTS = ['BTI Dunk', 'BTI Granules', 'Other'] as const;
+export type PesticideProduct = (typeof PESTICIDE_PRODUCTS)[number];
+export const REPORT_TYPES = ['Field visit', 'Backdated report'] as const;
+export type ReportType = (typeof REPORT_TYPES)[number];
+export const STANDING_WATER = ['Yes', 'No', 'Not checked'] as const;
+export type StandingWater = (typeof STANDING_WATER)[number];
 /** Corners for an intersection, sides for the middle of a block. */
 export const STREET_SIDES = ['NW corner', 'NE corner', 'SW corner', 'SE corner', 'North side', 'South side', 'East side', 'West side'] as const;
 export type StreetSide = (typeof STREET_SIDES)[number];
@@ -20,6 +27,8 @@ export const joinPlaces = (places: readonly string[], other: string) =>
 export const sideAndNote = (side: string, note: string) => [side, note.trim()].filter(Boolean).join(', ');
 
 export type PestDetails = {
+  mosquitoReportType: string;
+  mosquitoStandingWater: string;
   standingWaterSource: string;
   mosquitoLifeStage: readonly string[];
   mosquitoLevel: string;
@@ -39,8 +48,10 @@ export function pestDetails(item: PestDetails & { pests: readonly string[] }): s
   return [
     // Records from before these questions existed have no life stage.
     item.mosquitoLifeStage.length && `Mosquitoes: ${[
-      item.mosquitoLifeStage.join(', ').toLowerCase(), item.mosquitoLevel, item.standingWaterSource && `Water in: ${item.standingWaterSource}`,
+      item.mosquitoLifeStage.join(', ').toLowerCase(), item.mosquitoLevel,
+      item.standingWaterSource ? `Water in: ${item.standingWaterSource}` : item.mosquitoStandingWater && `Standing water: ${item.mosquitoStandingWater.toLowerCase()}`,
       pesticide ? `Pesticide applied: ${pesticide}` : 'No pesticide applied',
+      item.mosquitoReportType === 'Backdated report' && item.mosquitoReportType,
     ].filter(Boolean).join(' · ')}`,
     item.cockroachLocation && `Cockroaches in: ${item.cockroachLocation}`,
     item.otherPest && `Other pest: ${item.otherPest}`,
@@ -54,6 +65,8 @@ export function readPestDetails(record: { [K in keyof Omit<PestDetails, 'otherPe
   const stages = record.mosquitoLifeStage;
   const amount = record.pesticideAmount;
   return {
+    mosquitoReportType: text(record.mosquitoReportType),
+    mosquitoStandingWater: text(record.mosquitoStandingWater),
     standingWaterSource: text(record.standingWaterSource),
     mosquitoLifeStage: Array.isArray(stages) ? stages.map(text).filter(Boolean) : [],
     mosquitoLevel: text(record.mosquitoLevel),

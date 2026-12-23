@@ -3,7 +3,7 @@ import { ComplaintDetail } from '../../../../components/ComplaintDetail';
 import { complaintDetailQuery } from '../../../../lib/queries';
 
 export const Route = createFileRoute('/_app/complaints/$id/')({
-  head: () => ({ meta: [{ title: 'Complaint · Rat Complaint Reports' }] }),
+  head: () => ({ meta: [{ title: 'Complaint · SF Vector Activity and Treatment Tracker' }] }),
   // A missing complaint is shown by the page itself, with a way back.
   loader: ({ context, params }) => context.queryClient.query(complaintDetailQuery(params.id)).catch(() => null),
   component: ComplaintPage,

@@ -1,5 +1,5 @@
 import type { TreatmentPoint } from './locations';
-import type { LifeStage, PesticideUnit } from './pest-details';
+import type { LifeStage, PesticideUnit, ReportType, StandingWater } from './pest-details';
 import type { NewPlace } from './pin-place';
 export type OfflineEntryKind = 'complaint_note' | 'activity_area' | 'baiting_request';
 export type OfflineQueueStatus = 'queued' | 'syncing' | 'failed';
@@ -35,6 +35,9 @@ export type OfflineActivityAreaPayload = {
   loggedAt?: string;
   noActivityObserved?: boolean;
   pestsObserved?: PestOption[];
+  mosquitoReportType?: ReportType;
+  mosquitoObservedAt?: string;
+  mosquitoStandingWater?: StandingWater;
   standingWaterSource?: string;
   mosquitoLifeStage?: LifeStage[];
   mosquitoLevel?: ActivityLevelOption;

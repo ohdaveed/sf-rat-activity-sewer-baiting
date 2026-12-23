@@ -3,7 +3,7 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Loader } from '@googlemaps/js-api-loader';
 import { useMinWidth } from './complaint-section';
-import {
+import { Bug,
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
@@ -389,14 +389,19 @@ export function ActivityMapView({
           </p>
         </div>
         <div className="flex flex-col gap-2 sm:items-end">
-          {access.data?.isSupervisor && (
-            <div className="flex flex-wrap gap-2 sm:justify-end">
+          <div className="flex flex-wrap gap-2 sm:justify-end">
+            {access.data?.isSupervisor && (
+              <>
               <Button type="button" className="h-11 sm:h-10" onClick={requestAtCenter}><Target className="mr-2 h-4 w-4" aria-hidden="true" />Request sewer baiting here</Button>
               <Button asChild variant="outline" className="h-11 bg-card sm:h-10">
                 <Link to="/map/history"><History className="mr-2 h-4 w-4" aria-hidden="true" />Area history</Link>
               </Button>
-            </div>
-          )}
+              </>
+            )}
+            <Button asChild variant="outline" className="h-11 bg-card sm:hidden">
+              <Link to="/mosquito-reports"><Bug className="mr-2 h-4 w-4" aria-hidden="true" />Mosquito reports</Link>
+            </Button>
+          </div>
           <RangePicker value={filters.range} onChange={range => onFiltersChange({ ...filters, range })} />
         </div>
       </header>

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { hasRats, isOtherPestsOnly, joinPlaces, pestDetails, readPestDetails, sideAndNote } from './pest-details';
 
-const none = { standingWaterSource: '', mosquitoLifeStage: [], mosquitoLevel: '', pesticideProduct: '', pesticideAmount: null, pesticideUnit: '', cockroachLocation: '', otherPest: '' };
+const none = { mosquitoReportType: '', mosquitoStandingWater: '', standingWaterSource: '', mosquitoLifeStage: [], mosquitoLevel: '', pesticideProduct: '', pesticideAmount: null, pesticideUnit: '', cockroachLocation: '', otherPest: '' };
 
 describe('joinPlaces', () => {
   it('lists the choices, with the description after Other', () => {

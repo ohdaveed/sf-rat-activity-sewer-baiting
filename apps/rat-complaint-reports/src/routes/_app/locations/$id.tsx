@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { LocationDetail } from '../../../components/LocationDetail';
 
 export const Route = createFileRoute('/_app/locations/$id')({
-  head: () => ({ meta: [{ title: 'Location · Rat Complaint Reports' }] }),
+  head: () => ({ meta: [{ title: 'Location · SF Vector Activity and Treatment Tracker' }] }),
   component: LocationPage,
 });
 

@@ -52,6 +52,8 @@ export async function loadReviewSpots(filter?: SpotFilter): Promise<ReviewSpot[]
           a."activityLevel" AS "activityLevel",
           a."pestsObserved" AS "pestsObserved",
           a."otherActivity" AS "otherActivity",
+          a."mosquitoReportType" AS "mosquitoReportType",
+          a."mosquitoStandingWater" AS "mosquitoStandingWater",
           a."standingWaterSource" AS "standingWaterSource",
           a."mosquitoLifeStage" AS "mosquitoLifeStage",
           a."mosquitoLevel" AS "mosquitoLevel",

@@ -1,8 +1,10 @@
 # Changelog
 
 ## 2026-12-22
+- The staff app is now called SF Vector Activity and Treatment Tracker.
 - Log activity starts with what the technician saw: rats, mosquitoes, cockroaches or something else. Only the questions for those pests show.
   - Live rodents and burrows ask how many. Where to treat asks for the corner or the side of the street.
+  - Mosquito reports say whether they are a field visit or backdated, and staff can search them on a new Mosquito reports page.
   - Mosquitoes can be in any standing water, such as a bucket or a drain. The form records life stage, level and any pesticide applied, and every mosquito report emails the alert list.
   - Pins without rats don't wait in Review.
 - Sewer manholes are now called PG&E vaults on every screen and in emails. Saved records don't change.

@@ -328,5 +328,5 @@ David approved this on 2026-12-22: one form, one set of fields, on this branch o
 - The app suggests field visit or backdated from GPS (100 feet), and the technician can change it.
 - On phones the reports page opens from the map, so the bottom bar keeps five items.
 
-- [ ] 6a. Form, saving, alert, staff summary and reports page, with tests.
+- [x] 6a. Form, saving, alert, staff summary and reports page, with tests.
 - [ ] 6b. Browser check, docs, fresh review, CI.
