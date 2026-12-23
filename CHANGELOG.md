@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-12-23
+- Emails show every date the same way ("Dec 22, 2026"). Baiting requests greet and thank Pestec. The Pestec treatment report puts each result on its own line. Staff emails have an **Open in the app** button.
+- The treatment failure email to Pestec is now a friendly FYI. It no longer asks them to treat again, reply or meet a date, so sent notices show "FYI sent" instead of "Due" or "Late".
 - The Log activity page opens with no signal, for 14 days after your last visit with signal. Open the app from its own address and visit once while connected. **Pending Sync** says when the device is ready.
 - With a weak signal, the Log activity page opens within a few seconds, and a send that hangs waits on the phone instead.
 - After saving with no signal you stay on the Log activity page. Other pages say they need a signal instead of "Something went wrong".

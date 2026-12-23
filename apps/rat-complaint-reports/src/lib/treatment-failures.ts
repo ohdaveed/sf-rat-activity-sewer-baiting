@@ -1,4 +1,4 @@
-import { formatDay } from './dates';
+import { formatFullDay } from './dates';
 
 /** Larvae or pupae in a public catch basin, which Pestec treats every month. */
 export type TreatmentFailure = {
@@ -23,13 +23,11 @@ export type TreatmentFailure = {
   /** Staff only. */
   technicianName: string;
   sentDay: string;
-  dueDate: string;
   resolutionNote: string;
 };
 
 export const FAILURE_STATUSES = ['Waiting', 'Sent', 'Resolved', 'Not a failure'] as const;
 export type FailureStatus = (typeof FAILURE_STATUSES)[number];
-export const FAILURE_DUE_DAYS = 7;
 
 /** A date field comes back as midnight UTC, so its day is read as written. Converting it to San Francisco time gives the day before. */
 export const calendarDay = (value: unknown) => (typeof value === 'string' ? value.match(/^\d{4}-\d{2}-\d{2}/)?.[0] ?? '' : '');
@@ -44,32 +42,42 @@ export const addDays = (day: string, days: number) => {
 export const noticeNumberFor = (activityId: string, dateObserved: string) =>
   `TF-${dateObserved.replace(/\D/g, '').slice(2) || '000000'}-${activityId.replace(/-/g, '').slice(-6).toUpperCase()}`;
 
-export const isOverdue = (failure: Pick<TreatmentFailure, 'status' | 'dueDate'>, today: string) =>
-  failure.status === 'Sent' && Boolean(failure.dueDate) && failure.dueDate < today;
-
-/** Waiting first, then sent with the earliest due date first, then the settled ones. */
+/** Waiting first, then sent with the oldest first, then the settled ones. */
 export function sortFailures(failures: readonly TreatmentFailure[]) {
   const pick = (status: FailureStatus) => failures.filter(item => item.status === status);
   return {
     waiting: pick('Waiting').sort((a, b) => a.dateObserved.localeCompare(b.dateObserved)),
-    sent: pick('Sent').sort((a, b) => a.dueDate.localeCompare(b.dueDate)),
+    sent: pick('Sent').sort((a, b) => a.sentDay.localeCompare(b.sentDay)),
     settled: failures.filter(item => item.status === 'Resolved' || item.status === 'Not a failure').sort((a, b) => b.dateObserved.localeCompare(a.dateObserved)),
   };
 }
 
+const stagesFound = (failure: Pick<TreatmentFailure, 'lifeStages'>) => failure.lifeStages.join(' and ').toLowerCase() || 'larvae';
+
+/** The notice is only for Pestec's information. It never asks them to treat again or gives a date. */
+export const noticeMessage = (failure: Pick<TreatmentFailure, 'lifeStages' | 'location' | 'zipCode' | 'noticeNumber'>) => ({
+  subject: `FYI: mosquito ${stagesFound(failure)} at ${[failure.location, failure.zipCode].filter(Boolean).join(', ')} (${failure.noticeNumber})`,
+  heading: 'A quick FYI about a catch basin',
+  paragraphs: [
+    'Hi Pestec team,',
+    `We wanted to let you know that we saw live mosquito ${stagesFound(failure)} in a catch basin on your monthly treatment route. The details are below in case they’re useful.`,
+    'This is just for your information, so there’s no need to reply. If you have any questions, we’re happy to help.',
+  ],
+  closing: 'Thanks for all you do to keep mosquitoes down in San Francisco!',
+});
+
 /** Everything Pestec is told. Built from named fields, so staff notes, names and complaints can't slip in. */
-export function noticeRows(failure: Omit<TreatmentFailure, 'technicianName'>, dueDate: string, repeats: readonly string[] = []): Array<[string, string]> {
+export function noticeRows(failure: Omit<TreatmentFailure, 'technicianName'>, repeats: readonly string[] = []): Array<[string, string]> {
   const rows: Array<[string, string]> = [
-    ['Notice', failure.noticeNumber],
+    ['Reference', failure.noticeNumber],
     ['Location', [failure.location, failure.crossStreet && `near ${failure.crossStreet}`, failure.zipCode].filter(Boolean).join(', ')],
     ['Where exactly', failure.exactSpot],
-    ['Seen on', formatDay(failure.dateObserved)],
-    ['Found', `Mosquito ${failure.lifeStages.join(', ').toLowerCase() || 'larvae'} in catch basin water`],
+    ['Seen on', formatFullDay(failure.dateObserved)],
+    ['Found', `Mosquito ${stagesFound(failure)} in catch basin water`],
     ['Repeat catch basin', repeats.join('. ')],
     ['How many', failure.level],
     ['Pesticide we applied', failure.pesticide || 'None'],
     ['Photos', failure.photos.length ? `${failure.photos.length} attached` : 'None taken'],
-    ['Please re-treat by', formatDay(dueDate)],
   ];
   return rows.filter(([, value]) => Boolean(value));
 }

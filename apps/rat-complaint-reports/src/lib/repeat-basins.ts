@@ -1,4 +1,4 @@
-import { formatDay } from './dates';
+import { formatFullDay } from './dates';
 import { STREET_SIDES, type StreetSide } from './pest-details';
 import { addDays, type TreatmentFailure } from './treatment-failures';
 
@@ -95,7 +95,7 @@ export function repeatCounts(basins: readonly RepeatBasin[]): Map<string, number
 /** One line for each repeat catch basin in this activity. Pestec reads these, so only corners and dates go in. */
 export const repeatLines = (basins: readonly RepeatBasin[], activityId: string) =>
   basins.filter(basin => basin.confirmed && basin.sightings.some(item => item.activityId === activityId))
-    .map(basin => `${basin.place}: found ${basin.times} times in 12 months (${basin.days.map(formatDay).join('; ')})`);
+    .map(basin => `${basin.place}: found ${basin.times} times in 12 months (${basin.days.map(formatFullDay).join('; ')})`);
 
 export const REPEAT_COLUMNS: Array<{ header: string; csv: (basin: RepeatBasin) => string | number }> = [
   { header: 'Status', csv: basin => (basin.confirmed ? 'Repeat' : 'Possible repeat') },

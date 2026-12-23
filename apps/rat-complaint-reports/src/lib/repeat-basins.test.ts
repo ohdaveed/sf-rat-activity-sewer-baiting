@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { formatDay } from './dates';
 import { cornersOf, findRepeatBasins, repeatCounts, repeatLines, type BasinSighting } from './repeat-basins';
 
 const TODAY = '2026-12-23';
 const seen = (activityId: string, dateObserved: string, extra: Partial<BasinSighting> = {}): BasinSighting => ({
   activityId, dateObserved, recordId: '', noticeNumber: `TF-${activityId}`, status: 'Waiting', location: '100 Test St', crossStreet: '', zipCode: '94103', exactSpot: 'NW corner',
-  latitude: 37.76, longitude: -122.42, lifeStages: ['Larvae'], level: 'High', pesticide: '', sentDay: '', dueDate: '', ...extra,
+  latitude: 37.76, longitude: -122.42, lifeStages: ['Larvae'], level: 'High', pesticide: '', sentDay: '', ...extra,
 });
 const NEAR = 37.7602; // about 73 feet north
 const FAR = 37.7604; // about 145 feet north
@@ -45,7 +44,7 @@ describe('repeat catch basins', () => {
   });
   it('writes the line Pestec sees', () => {
     const [line] = repeatLines(findRepeatBasins([seen('a', '2026-11-01'), seen('b', '2026-12-20')], TODAY), 'b');
-    assert.equal(line, `NW corner: found 2 times in 12 months (${formatDay('2026-11-01')}; ${formatDay('2026-12-20')})`);
+    assert.equal(line, `NW corner: found 2 times in 12 months (Nov 1, 2026; Dec 20, 2026)`);
     assert.deepEqual(cornersOf('nw corner, by the hydrant'), ['NW corner']);
   });
 });
