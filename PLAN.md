@@ -20,7 +20,7 @@ Branch `feat/source-baiting-requests`, from `main` at `1b0d49b`. The go-live pla
 - Only supervisors can create these requests. The server reads activity from the database and never trusts signs or levels from the browser.
 - Pestec never sees complaints, technician names, notes, or addresses and photos of supporting activity.
 - Defaults: 300 feet and 90 days for supporting activity, 150 feet for an area. Nothing ticked in advance.
-- Publish by Saturday 2026-12-26. Go-live is Tuesday 2026-12-29.
+- Go-live is mid-January 2027, on a Monday or Tuesday. David confirmed this on 2026-12-23; the exact day isn't set. It replaces the earlier date of 2026-12-29.
 - Paths below are under `apps/rat-complaint-reports/src/` unless they start with `apps/` or are at the repo root.
 - Unit tests: `cd apps/rat-complaint-reports/src/lib && bun test ./*.test.ts` (179 pass at the start). Pestec app: the same in `apps/pestec-treatment-report/src/lib`. Types: `npm run typecheck` at the repo root.
 
@@ -285,7 +285,7 @@ export async function setCovered(input: { requestId: string; activityIds: string
 
 ## Decided
 
-- Go-live is Tuesday 2026-12-29. Everything here goes in before it. Last day to publish is Saturday 2026-12-26; if it isn't approved by then, go-live happens without it.
+- Go-live is mid-January 2027, on a Monday or Tuesday (exact day not set). Everything here goes in before it. The earlier dates, publish by 2026-12-26 and go-live on 2026-12-29, no longer apply.
 - Only logged activity counts as evidence. Complaints are shown for context.
 - Only supervisors make these requests.
 - Supporting activity can be up to a quarter mile away. Activity already sent can still be used.
@@ -334,7 +334,7 @@ David approved this on 2026-12-22: one form, one set of fields, on this branch o
 
 ## Pesticide records and treatment failures (branch `feat/pesticide-records`)
 
-David approved this design on 2026-12-22, for go-live on 2026-12-29. Changing the live database, copying to Zite, creating test records, merging and publishing each need a new yes. Terms are in `CONTEXT.md`.
+David approved this design on 2026-12-22, for go-live (now mid-January 2027). Changing the live database, copying to Zite, creating test records, merging and publishing each need a new yes. Terms are in `CONTEXT.md`.
 
 **Decisions**
 - The form starts with the pests seen. Pesticide is asked only under Mosquitoes, for any water source. Technicians commonly use FourStar and CocoBear together, and sometimes only one, so they tap one or both and each has its own amount. One missing product never blocks sending.
@@ -369,7 +369,7 @@ David approved this design on 2026-12-22, for go-live on 2026-12-29. Changing th
   - 2026-12-23: copied to the Zite draft (Zite commit 83ba8d5, all 33 files match) and built. Not published.
   - Passed on the live database: two products saved as two records, a retry added none, an older phone's product was saved, both treatment failures were found, and one was marked "Not a failure".
   - The notice for TEST 1 (TF-261223-76F961) was accepted by Mailtrap and still shows as waiting, as a test send should.
-  - Before go-live: replace the Pestec address in Settings. It is now test-pestec@inbox.mailtrap.io, added 2026-12-23 with David's yes. While it is saved, nothing reaches Pestec.
+  - Before go-live: replace the Pestec address in Settings. As of 2026-12-23 it is David's own @sfdph.org address, as a test recipient. While it is saved, nothing reaches Pestec.
   - Still to test: David reads the notice in Mailtrap, correcting a record on screen, and a photo upload with its storage address.
   - Mailtrap refused one mosquito alert when two were sent within about a second (its limit). Leave a few seconds between tests.
   - 2026-12-23: products renamed to FourStar Briquet and CocoBear Oil. Staff app published at David's request (Zite commit a088436). Pull request #68 is not merged yet.
