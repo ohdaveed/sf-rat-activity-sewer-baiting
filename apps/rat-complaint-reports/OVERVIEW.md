@@ -16,7 +16,7 @@ A private workspace for the Healthy Housing and Vector Control team to enter com
 
 Dropping the map pin (new complaint or activity) fills the nearest cross street from the city's intersection list (DataSF), unless staff already typed one. New complaints also get the parcel (block/lot) and census tract.
 
-On phones a bottom bar holds Complaints, Map, Log, Requests and Queue, with Settings in the header. The bar hides on the new complaint and log pages. The header shows a **Test mode** pill while referral emails can't reach Pestec (see below). Styling follows DESIGN.md.
+On wider screens the pages sit in a row under the header, with Settings as an icon at the top right. "New complaint" is only on the complaint queue. On phones a bottom bar holds Complaints, Map, Log, Requests and Queue, with Settings in the header. The bar hides on the new complaint and log pages. The header shows a **Test mode** pill while referral emails can't reach Pestec (see below). Styling follows DESIGN.md.
 
 ## Roles
 - **Supervisors** are listed by email in the Supervisors table (managed in Settings; @sfdph.org addresses only; the last supervisor can't be removed). They archive and restore complaints, see the Archived filter, edit any complaint, change Settings, review activity, and send or resend baiting requests.

@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-23
+- The navigation bar is shorter and fits on one row on tablets and computers. "New complaint" is now only on the Complaint queue, and Settings is the icon at the top right.
+
 ## 2026-12-22
 - Every pesticide application is now its own record: product, registration number, amount, unit, when, where and who.
   - Under Mosquitoes, technicians tap FourStar Briquet, CocoBear Oil or both, each with its own amount. A catch basin starts at 1 briquet.
