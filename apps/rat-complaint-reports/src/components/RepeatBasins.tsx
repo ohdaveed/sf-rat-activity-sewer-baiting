@@ -50,7 +50,7 @@ function BasinCard({ basin }: { basin: RepeatBasin }) {
         {basin.sightings.map(item => (
           <li key={item.activityId} className="break-words py-2">
             <span className="font-medium">{formatDay(item.dateObserved)}</span>
-            <span className="block text-muted-foreground">{[item.lifeStages.join(', ') || 'Larvae', item.level, item.pesticide ? `We applied ${item.pesticide}` : 'No pesticide applied', item.status === 'Waiting' ? 'Pestec not told yet' : `${item.noticeNumber}, ${item.status.toLowerCase()}`].filter(Boolean).join(' · ')}</span>
+            <span className="block text-muted-foreground">{[item.lifeStages.join(', ') || 'Larvae', item.level, item.pesticide ? `We applied ${item.pesticide}` : 'No pesticide applied', item.status === 'Waiting' ? 'Pestec not told yet' : item.status === 'Sent' ? 'Pestec told' : item.status].filter(Boolean).join(' · ')}</span>
           </li>
         ))}
       </ul>

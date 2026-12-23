@@ -4,6 +4,7 @@
 - Mosquito reports can be corrected after sending. The technician who logged one, or a supervisor, taps **Correct this report** on the Mosquito reports page and gives a reason. The old answers, name and time are kept, and no email is sent.
   - Review, the map and repeat catch basins follow the corrected answers.
   - A notice already sent to Pestec stays on the list, marked "Corrected after sending".
+- The internal notice code (such as TF-261222-CDEF01) no longer shows on Treatment failures, repeat catch basins or their download. The download gives each notice's date and status instead.
 - All five emails have a professional, friendly tone: clear subjects, a greeting, polite requests and a thank-you. The treatment failure email is titled "Mosquito activity in a catch basin". Resent requests say "Updated baiting request" instead of "[UPDATED]". Map links say "Open in Google Maps", followed by the street address if there is one and the coordinates. Mosquito emails say which corner the catch basin is at, such as "northwest corner".
 - Emails show every date the same way ("Dec 22, 2026"). Baiting requests greet and thank Pestec. The Pestec treatment report puts each result on its own line. Staff emails have an **Open in the app** button.
 - The treatment failure email to Pestec is now a friendly FYI. It no longer asks them to treat again, reply or meet a date, so sent notices show "FYI sent" instead of "Due" or "Late".
