@@ -368,7 +368,9 @@ David approved this design on 2026-12-22, for go-live on 2026-12-29. Changing th
 - [ ] 8. Ask David, then preview in Zite with labelled test records.
   - 2026-12-23: copied to the Zite draft (Zite commit 83ba8d5, all 33 files match) and built. Not published.
   - Passed on the live database: two products saved as two records, a retry added none, an older phone's product was saved, both treatment failures were found, and one was marked "Not a failure".
-  - Still to test: the notice email (no Pestec address is saved in Settings, so the app refuses to send), correcting a record on screen, and a photo upload with its storage address.
+  - The notice for TEST 1 (TF-261223-76F961) was accepted by Mailtrap and still shows as waiting, as a test send should.
+  - Before go-live: replace the Pestec address in Settings. It is now test-pestec@inbox.mailtrap.io, added 2026-12-23 with David's yes. While it is saved, nothing reaches Pestec.
+  - Still to test: David reads the notice in Mailtrap, correcting a record on screen, and a photo upload with its storage address.
   - Mailtrap refused one mosquito alert when two were sent within about a second (its limit). Leave a few seconds between tests.
   - To delete after testing, with David's yes: activities a6762777-09ed-408f-a403-cdb2a576f961 (TEST 1) and 61950ed9-15ee-4821-9355-6b5ff317b92a (TEST 2), their three pesticide records (keys start TEST-pesticide-20261223), and treatment failure TF-261223-17B92A.
 - [ ] 9. Ask David, then merge and publish.
