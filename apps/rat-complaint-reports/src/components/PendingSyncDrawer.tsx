@@ -45,6 +45,7 @@ import {
   countQueueByStatus,
   createIndexedDbQueueStore,
   createOfflineQueueManager,
+  KEEP_TAB_OPEN,
   type OfflineActivityAreaPayload,
   type OfflineEntryKind,
   type OfflineNotePayload,
@@ -54,6 +55,7 @@ import {
   type OfflineSyncResult,
   type QueuedPhotoFile,
 } from '../lib/offline-queue';
+import { createSyncRetry } from '../lib/sync-retry';
 import { addActivityArea, addComplaintNote, createInspectionReport } from '../lib/reports.functions';
 
 type EnqueueNoteArgs = {
@@ -80,8 +82,11 @@ type OfflineSyncContextValue = {
   isSyncing: boolean;
   drawerOpen: boolean;
   setDrawerOpen: (open: boolean) => void;
-  enqueueNote: (args: EnqueueNoteArgs) => Promise<OfflineQueueItem>;
-  enqueueActivityArea: (args: EnqueueActivityAreaArgs) => Promise<OfflineQueueItem>;
+  /** False when waiting items are only in this tab. */
+  savesToDevice: boolean;
+  /** Both return whether the item was stored on the phone, not just in this tab. */
+  enqueueNote: (args: EnqueueNoteArgs) => Promise<boolean>;
+  enqueueActivityArea: (args: EnqueueActivityAreaArgs) => Promise<boolean>;
   syncNow: () => Promise<OfflineSyncResult>;
   retryItem: (submissionKey: string) => Promise<OfflineSyncResult>;
   removeItem: (submissionKey: string) => Promise<boolean>;
@@ -179,6 +184,7 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
   const [isOnline, setIsOnline] = useState<boolean>(() => (typeof navigator === 'undefined' ? true : navigator.onLine !== false));
   const [items, setItems] = useState<OfflineQueueItem[]>([]);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [savesToDevice, setSavesToDevice] = useState(true);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const isOnlineRef = useRef(isOnline);
@@ -208,6 +214,9 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
         const noun = result.syncedCount === 1 ? 'offline item' : 'offline items';
         toast.success(`Synced ${result.syncedCount} ${noun}.`, { id: 'offline-sync-complete' });
       }
+      if (source === 'manual' && result.busyInAnotherTab) {
+        toast.info('Another open tab is sending these. If they stay here, close that tab and try again.', { id: 'offline-sync-deferred' });
+      }
       if (result.failedCount > 0) {
         const noun = result.failedCount === 1 ? 'item needs' : 'items need';
         toast.error(`${result.failedCount} ${noun} retry in Pending Sync.`, { id: 'offline-sync-failed' });
@@ -231,9 +240,18 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
     const manager = managerRef.current;
     if (!manager) return;
 
+    const retry = createSyncRetry(async () => {
+      // Ask the browser again, in case its "online" event never came.
+      if (navigator.onLine === false) return;
+      isOnlineRef.current = true;
+      setIsOnline(true);
+      await runAutoSync();
+    });
     const unsubscribe = manager.subscribe(snapshot => {
       setItems(snapshot.items);
       setIsSyncing(snapshot.syncing);
+      setSavesToDevice(snapshot.savesToDevice);
+      retry.update({ pending: snapshot.items.filter(item => item.status !== 'failed').length, syncing: snapshot.syncing });
     });
 
     const initialOnline = typeof navigator === 'undefined' ? true : navigator.onLine !== false;
@@ -241,7 +259,7 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
     setIsOnline(initialOnline);
 
     void manager.load().then(loadedItems => {
-      if (isOnlineRef.current && loadedItems.some(item => item.status === 'queued')) {
+      if (isOnlineRef.current && loadedItems.some(item => item.status !== 'failed')) {
         void runAutoSync();
       }
     });
@@ -249,6 +267,7 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
     const handleOnline = () => {
       isOnlineRef.current = true;
       setIsOnline(true);
+      retry.reset();
       void runAutoSync();
     };
 
@@ -261,7 +280,7 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
       if (document.visibilityState === 'visible' && navigator.onLine !== false) {
         isOnlineRef.current = true;
         setIsOnline(true);
-        if (manager.getSnapshot().items.some(item => item.status === 'queued')) {
+        if (manager.getSnapshot().items.some(item => item.status !== 'failed')) {
           void runAutoSync();
         }
       }
@@ -273,20 +292,36 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
 
     return () => {
       unsubscribe();
+      retry.stop();
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
       document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, [runAutoSync]);
 
+  // The browser asks before closing the tab while it holds the only copy.
+  const onlyInThisTab = !savesToDevice && items.length > 0;
+  useEffect(() => {
+    if (!onlyInThisTab) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [onlyInThisTab]);
+  useEffect(() => {
+    if (onlyInThisTab) toast.warning(KEEP_TAB_OPEN, { id: 'offline-keep-tab-open', duration: Infinity });
+    else toast.dismiss('offline-keep-tab-open');
+  }, [onlyInThisTab, items.length]);
+
   const enqueueNote = useCallback(async (args: EnqueueNoteArgs) => {
     const manager = managerRef.current!;
-    return manager.enqueue({ kind: 'complaint_note', ...args });
+    await manager.enqueue({ kind: 'complaint_note', ...args });
+    return manager.getSnapshot().savesToDevice;
   }, []);
 
   const enqueueActivityArea = useCallback(async (args: EnqueueActivityAreaArgs) => {
     const manager = managerRef.current!;
-    return manager.enqueue({ kind: 'activity_area', ...args });
+    await manager.enqueue({ kind: 'activity_area', ...args });
+    return manager.getSnapshot().savesToDevice;
   }, []);
 
   const syncNow = useCallback(async () => {
@@ -326,6 +361,7 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
       counts,
       isOnline,
       isSyncing,
+      savesToDevice,
       drawerOpen,
       setDrawerOpen,
       enqueueNote,
@@ -340,6 +376,7 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
       counts,
       isOnline,
       isSyncing,
+      savesToDevice,
       drawerOpen,
       enqueueNote,
       enqueueActivityArea,
@@ -418,7 +455,7 @@ export function PendingSyncHeaderButton() {
 
 /** Persistent status banner directly below the app header when offline or when items are waiting/failed. */
 export function OfflineStatusBanner() {
-  const { counts, isOnline, isSyncing, setDrawerOpen, syncNow } = useOfflineSync();
+  const { counts, isOnline, isSyncing, savesToDevice, setDrawerOpen, syncNow } = useOfflineSync();
 
   if (isOnline && counts.total === 0) return null;
 
@@ -434,8 +471,8 @@ export function OfflineStatusBanner() {
 
   const message = !isOnline
     ? counts.total > 0
-      ? `Offline mode. ${counts.total} ${itemNoun} saved on this device and waiting for signal.`
-      : 'Offline mode. New field notes and activity will save on this device until signal returns.'
+      ? `Offline mode. ${counts.total} ${itemNoun} ${savesToDevice ? 'saved on this device and waiting for signal' : 'waiting for signal, only in this tab. Keep it open'}.`
+      : `Offline mode. New field notes and activity will ${savesToDevice ? 'save on this device' : 'wait in this tab, so keep it open'} until signal returns.`
     : isSyncing
       ? `Syncing ${counts.total} offline ${itemNoun} now.`
       : hasFailures
@@ -488,7 +525,7 @@ export function OfflineStatusBanner() {
 
 /** Accessible slide-over drawer listing queued offline notes, activity areas, and baiting requests. */
 export function PendingSyncDrawer() {
-  const { items, counts, isOnline, isSyncing, drawerOpen, setDrawerOpen, syncNow, retryItem, removeItem } = useOfflineSync();
+  const { items, counts, isOnline, isSyncing, savesToDevice, drawerOpen, setDrawerOpen, syncNow, retryItem, removeItem } = useOfflineSync();
 
   return (
     <DialogPrimitive.Root open={drawerOpen} onOpenChange={setDrawerOpen}>
@@ -520,7 +557,7 @@ export function PendingSyncDrawer() {
                 </Badge>
               </div>
               <DialogPrimitive.Description id="pending-sync-description" className="mt-1 text-sm text-muted-foreground">
-                Field entries saved on this device sync automatically when signal returns. Nothing is emailed to Pestec until a supervisor sends a baiting request.
+                {savesToDevice ? 'Field entries saved on this device sync automatically when signal returns.' : "This phone can't store entries. Keep this tab open until they're sent, or they will be lost."} Nothing is emailed to Pestec until a supervisor sends a baiting request.
               </DialogPrimitive.Description>
             </div>
             <DialogPrimitive.Close asChild>
@@ -569,7 +606,9 @@ export function PendingSyncDrawer() {
                 <p className="mt-1 text-sm text-muted-foreground">
                   {isOnline
                     ? 'When signal drops, new notes, activity, and baiting requests appear here until they finish syncing.'
-                    : 'Any field note or activity you submit while offline is kept safely on this device and sent once signal returns.'}
+                    : savesToDevice
+                      ? 'Any field note or activity you submit while offline is kept safely on this device and sent once signal returns.'
+                      : 'Any field note or activity you submit while offline waits in this tab and is sent once signal returns.'}
                 </p>
               </div>
             ) : (

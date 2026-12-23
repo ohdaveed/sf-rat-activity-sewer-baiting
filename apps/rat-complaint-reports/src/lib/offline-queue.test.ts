@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   activityAreaRequest,
   countQueueByStatus,
+  createIndexedDbQueueStore,
   createMemoryQueueStore,
   createOfflineQueueManager,
   createQueuedPhotoFile,
@@ -343,6 +344,148 @@ describe('OfflineQueueManager', () => {
     });
     const loaded = await manager.load();
     assert.equal(loaded[0]?.status, 'queued');
+  });
+});
+
+describe('where waiting items are kept', () => {
+  const note = { kind: 'complaint_note' as const, submissionKey: 'note-key-1', complaintId: 'c1', payload: { complaintId: 'c1', note: 'Test', noteDate: '2026-12-23' } };
+
+  it("says so when the phone's storage can't be opened, and still holds the item in the tab", async () => {
+    const original = Object.getOwnPropertyDescriptor(globalThis, 'indexedDB');
+    Object.defineProperty(globalThis, 'indexedDB', {
+      configurable: true,
+      value: { open: () => { const request = { error: new Error('blocked') } as { error: Error; onerror?: () => void }; queueMicrotask(() => request.onerror?.()); return request; } },
+    });
+    try {
+      const manager = createOfflineQueueManager({ store: createIndexedDbQueueStore('blocked'), handlers: makeHandlers(), isOnline: () => false });
+      await manager.enqueue(note);
+      assert.equal(manager.getSnapshot().savesToDevice, false);
+      assert.equal(manager.getSnapshot().items.length, 1);
+    } finally {
+      if (original) Object.defineProperty(globalThis, 'indexedDB', original);
+      else Reflect.deleteProperty(globalThis, 'indexedDB');
+    }
+  });
+
+  it('does not claim an item was saved when the write fails', async () => {
+    const store = { ...createMemoryQueueStore(), put: async () => { throw new Error('QuotaExceededError'); } };
+    const manager = createOfflineQueueManager({ store, handlers: makeHandlers(), isOnline: () => false });
+    await assert.rejects(manager.enqueue(note), /couldn't save it/);
+    assert.equal(manager.getSnapshot().items.length, 0);
+  });
+
+  it('drops items another tab already sent', async () => {
+    const store = createMemoryQueueStore();
+    const manager = createOfflineQueueManager({ store, handlers: makeHandlers(), isOnline: () => true });
+    await manager.enqueue(note);
+    await store.delete(note.submissionKey);
+    await manager.syncAll();
+    assert.equal(manager.getSnapshot().items.length, 0);
+  });
+});
+
+describe('sending from more than one tab', () => {
+  const entry = (submissionKey: string) => ({ kind: 'complaint_note' as const, submissionKey, complaintId: 'c1', payload: { complaintId: 'c1', note: 'Test', noteDate: '2026-12-23' } });
+  const sharedLock = () => {
+    let held = false;
+    return async <T,>(run: () => Promise<T>): Promise<T | null> => {
+      if (held) return null;
+      held = true;
+      try { return await run(); } finally { held = false; }
+    };
+  };
+
+  it('sends a note once when a second tab opens in the middle of sending it', async () => {
+    const store = createMemoryQueueStore();
+    const lock = sharedLock();
+    let finish = () => {};
+    let sent = 0;
+    const handlers = makeHandlers({ submitNote: () => { sent += 1; return new Promise(resolve => { finish = () => resolve({}); }); } });
+    const first = createOfflineQueueManager({ store, handlers, isOnline: () => true, lock });
+    await first.enqueue(entry('n1'));
+    const sending = first.syncAll();
+    while (!sent) await new Promise(resolve => setTimeout(resolve, 0));
+    const second = createOfflineQueueManager({ store, handlers, isOnline: () => true, lock });
+    await second.load();
+    assert.equal((await second.syncAll()).outcomes.length, 0);
+    finish();
+    assert.equal((await sending).syncedCount, 1);
+    assert.equal(sent, 1);
+  });
+
+  it('picks up an item another tab left as syncing', async () => {
+    const store = createMemoryQueueStore();
+    const manager = createOfflineQueueManager({ store, handlers: makeHandlers(), isOnline: () => true });
+    const item = await manager.enqueue(entry('n1'));
+    await store.put({ ...item, status: 'syncing' });
+    assert.equal((await manager.syncAll()).syncedCount, 1);
+  });
+
+  it('still sends when the browser refuses the lock, and runs a failing sync only once', async () => {
+    const original = Object.getOwnPropertyDescriptor(navigator, 'locks');
+    const useLocks = (request: unknown) => Object.defineProperty(navigator, 'locks', { configurable: true, value: { request } });
+    try {
+      useLocks(async () => { throw new DOMException('blocked', 'SecurityError'); });
+      const manager = createOfflineQueueManager({ store: createMemoryQueueStore(), handlers: makeHandlers(), isOnline: () => true });
+      await manager.enqueue(entry('n1'));
+      assert.equal((await manager.syncAll()).syncedCount, 1);
+
+      useLocks((_name: string, _options: unknown, run: (lock: object) => unknown) => run({}));
+      const store = createMemoryQueueStore();
+      let reads = 0;
+      const broken = createOfflineQueueManager({ store: { ...store, getAll: async () => { reads += 1; if (reads > 1) throw new Error('storage'); return []; } }, handlers: makeHandlers(), isOnline: () => true });
+      await assert.rejects(broken.syncAll(), /storage/);
+      assert.equal(reads, 2);
+    } finally {
+      if (original) Object.defineProperty(navigator, 'locks', original);
+      else Reflect.deleteProperty(navigator, 'locks');
+    }
+  });
+
+  it('waits for a slow photo or save instead of sending it again', async () => {
+    let uploads = 0;
+    let submits = 0;
+    let finishUpload = () => {};
+    let finishSave = () => {};
+    const manager = createOfflineQueueManager({
+      store: createMemoryQueueStore(), isOnline: () => true, sendTimeoutMs: 5,
+      handlers: makeHandlers({
+        uploadPhoto: (_blob, filename) => { uploads += 1; return new Promise(resolve => { finishUpload = () => resolve({ url: 'u', filename }); }); },
+        submitActivityArea: () => { submits += 1; return new Promise(resolve => { finishSave = () => resolve({}); }); },
+      }),
+    });
+    const payload = { location: '1 Test St', signsObserved: [], photos: [] } as unknown as OfflineActivityAreaPayload;
+    await manager.enqueue({ kind: 'activity_area', submissionKey: 'a1', complaintId: '', payload, files: [createQueuedPhotoFile(new Blob(['x']), 'a.jpg')] });
+    await manager.syncAll();
+    await manager.syncAll();
+    assert.equal(uploads, 1);
+    finishUpload();
+    await manager.syncAll();
+    await manager.syncAll();
+    assert.deepEqual([uploads, submits], [1, 1]);
+    finishSave();
+    assert.equal((await manager.syncAll()).syncedCount, 1);
+    assert.deepEqual([uploads, submits], [1, 1]);
+  });
+
+  it('says when another tab is already sending', async () => {
+    const manager = createOfflineQueueManager({ store: createMemoryQueueStore(), handlers: makeHandlers(), isOnline: () => true, lock: async () => null });
+    await manager.enqueue(entry('n1'));
+    assert.equal((await manager.syncAll()).busyInAnotherTab, true);
+  });
+
+  it('gets past an item that keeps failing, and one that never answers', async () => {
+    const sent: string[] = [];
+    const manager = createOfflineQueueManager({
+      store: createMemoryQueueStore(), isOnline: () => true, sendTimeoutMs: 5,
+      handlers: makeHandlers({ submitNote: input => { if (input.submissionKey === 'stuck') return new Promise(() => {}); sent.push(input.submissionKey); return Promise.resolve({}); } }),
+    });
+    await manager.enqueue(entry('stuck'));
+    await manager.enqueue(entry('fine'));
+    assert.equal((await manager.syncAll()).deferredCount, 1);
+    await manager.syncAll();
+    assert.deepEqual(sent, ['fine']);
+    assert.deepEqual(manager.getSnapshot().items.map(item => [item.submissionKey, item.status]), [['stuck', 'queued']]);
   });
 });
 

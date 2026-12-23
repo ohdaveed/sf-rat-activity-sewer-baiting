@@ -54,7 +54,7 @@ export function ComplaintDetail({
   onArchived: () => void;
 }) {
   const queryClient = useQueryClient();
-  const { isOnline, enqueueNote, pendingForComplaint, setDrawerOpen } = useOfflineSync();
+  const { isOnline, enqueueNote, pendingForComplaint, savesToDevice, setDrawerOpen } = useOfflineSync();
   const [note, setNote] = useState('');
   const [printing, setPrinting] = useState(false);
   const [areaDialogOpen, setAreaDialogOpen] = useState(false);
@@ -82,40 +82,33 @@ export function ComplaintDetail({
     noteSubmissionKeyRef.current = submissionKey;
     const noteDate = dateValue(new Date());
     setSavingNote(true);
+    const queue = async () => {
+      const stored = await enqueueNote({
+        submissionKey,
+        complaintId: complaint.id,
+        complaintNumber: complaint.complaintId,
+        location: complaint.address,
+        payload: { complaintId: complaint.id, note: trimmed, noteDate },
+      });
+      setNote('');
+      noteSubmissionKeyRef.current = null;
+      if (stored) toast.info(OFFLINE_SAVED_TOAST);
+      return true;
+    };
     try {
-      if (!isOnline) {
-        await enqueueNote({
-          submissionKey,
-          complaintId: complaint.id,
-          complaintNumber: complaint.complaintId,
-          location: complaint.address,
-          payload: { complaintId: complaint.id, note: trimmed, noteDate },
-        });
-        setNote('');
-        noteSubmissionKeyRef.current = null;
-        toast.info(OFFLINE_SAVED_TOAST);
-        return true;
+      if (!isOnline) return await queue();
+      try {
+        await addComplaintNote({ data: { complaintId: complaint.id, note: trimmed, noteDate, submissionKey } });
+      } catch (error) {
+        if (isOfflineOrNetworkError(error, isOnline)) return await queue();
+        throw error;
       }
-      await addComplaintNote({ data: { complaintId: complaint.id, note: trimmed, noteDate, submissionKey } });
       setNote('');
       noteSubmissionKeyRef.current = null;
       await queryClient.invalidateQueries({ queryKey: ['complaints', 'detail', id] });
       toast.success('Field note added.');
       return true;
     } catch (error) {
-      if (isOfflineOrNetworkError(error, isOnline)) {
-        await enqueueNote({
-          submissionKey,
-          complaintId: complaint.id,
-          complaintNumber: complaint.complaintId,
-          location: complaint.address,
-          payload: { complaintId: complaint.id, note: trimmed, noteDate },
-        });
-        setNote('');
-        noteSubmissionKeyRef.current = null;
-        toast.info(OFFLINE_SAVED_TOAST);
-        return true;
-      }
       toast.error(error instanceof Error ? error.message : 'Could not save the note.');
       return false;
     } finally {
@@ -382,7 +375,7 @@ export function ComplaintDetail({
               </Button>
             </div>
             <p className="mt-1 whitespace-pre-wrap text-sm leading-6">{item.payload.note}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{formatDay(item.payload.noteDate)} · Field Note (saved on this device)</p>
+            <p className="mt-1 text-xs text-muted-foreground">{formatDay(item.payload.noteDate)} · Field Note ({savesToDevice ? 'saved on this device' : 'only in this tab'})</p>
           </article>
         ))}
         {notes.length > 0 && <NoteTimeline notes={notes} />}
