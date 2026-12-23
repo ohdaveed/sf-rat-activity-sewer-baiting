@@ -1,4 +1,5 @@
 import { hasValidCoordinates } from './map-filters';
+import { pinPest, type PinPest } from './map-pins';
 import type { MapLayer, MapRecord } from './activity-map.types';
 
 export type MapBounds = {
@@ -31,6 +32,8 @@ export type MapRenderNode =
       latitude: number;
       longitude: number;
       count: number;
+      /** Set when everything here is the same pest, so its picture is shown with the number. */
+      pest: PinPest | null;
       stack: GpsStack;
     }
   | {
@@ -39,6 +42,8 @@ export type MapRenderNode =
       latitude: number;
       longitude: number;
       count: number;
+      /** Mosquito and cockroach reports group by themselves. Null is everything else. */
+      pest: PinPest | null;
       stackCount: number;
       bounds: MapBounds;
       items: MapRecord[];
@@ -105,6 +110,50 @@ function inPaddedBounds(lat: number, lng: number, bounds: MapBounds, padRatio = 
   return lng >= bounds.west - lngPad || lng <= bounds.east + lngPad;
 }
 
+/** The pest pictured for a stack, or null when it holds anything else too. */
+function stackPest(stack: GpsStack): PinPest | null {
+  const pest = pinPest(stack.items[0]);
+  return stack.items.every(item => pinPest(item) === pest) ? pest : null;
+}
+
+/** Room for two icons side by side. */
+const ICON_GAP_PX = 48;
+
+type Point = { x: number; y: number };
+const isNear = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y) < ICON_GAP_PX - 0.5;
+
+/** Groups one pest's stacks by distance on screen. A grid would leave close icons apart, and overlapping, across a grid line. */
+function groupPestStacks(stacks: GpsStack[], zoom: number): GpsStack[][] {
+  const groups: Array<{ at: Point; stacks: GpsStack[] }> = [];
+  for (const stack of stacks) {
+    const at = projectToPixels(stack.latitude, stack.longitude, zoom);
+    const near = groups.find(group => isNear(group.at, at));
+    if (near) near.stacks.push(stack);
+    else groups.push({ at, stacks: [stack] });
+  }
+  return groups.map(group => group.stacks);
+}
+
+/** Moves a pest icon beside whatever it would cover. Everything else stays where it is. */
+function placePestNodes(pestNodes: MapRenderNode[], others: MapRenderNode[], zoom: number): MapRenderNode[] {
+  const taken = others.map(node => projectToPixels(node.latitude, node.longitude, zoom));
+  const degreesPerPx = 360 / (256 * Math.pow(2, zoom));
+  return pestNodes.map(node => {
+    const at = projectToPixels(node.latitude, node.longitude, zoom);
+    const blocker = taken.find(point => isNear(point, at));
+    const spots = blocker
+      ? [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, y]) => ({ x: blocker.x + x * ICON_GAP_PX, y: blocker.y + y * ICON_GAP_PX }))
+      : [];
+    const spot = spots.find(option => !taken.some(point => isNear(point, option))) ?? at;
+    taken.push(spot);
+    return {
+      ...node,
+      longitude: node.longitude + (spot.x - at.x) * degreesPerPx,
+      latitude: node.latitude - (spot.y - at.y) * degreesPerPx * Math.cos((node.latitude * Math.PI) / 180),
+    };
+  });
+}
+
 function stackToNode(stack: GpsStack): MapRenderNode {
   if (stack.items.length === 1) {
     return {
@@ -122,6 +171,7 @@ function stackToNode(stack: GpsStack): MapRenderNode {
     latitude: stack.latitude,
     longitude: stack.longitude,
     count: stack.items.length,
+    pest: stackPest(stack),
     stack,
   };
 }
@@ -129,7 +179,7 @@ function stackToNode(stack: GpsStack): MapRenderNode {
 /**
  * Spatial grid clusterer for smooth rendering of 1,200+ markers with zero dependencies.
  * At zoom >= 16, every shared-GPS stack renders directly; at lower zooms, nearby stacks
- * within `cellSizePx` merge into a cluster bubble.
+ * within `cellSizePx` merge into a cluster bubble. Mosquito and cockroach reports each merge only with their own kind.
  */
 export function clusterStacks(
   stacks: GpsStack[],
@@ -138,12 +188,13 @@ export function clusterStacks(
   cellSizePx = 64,
 ): MapRenderNode[] {
   const visible = bounds ? stacks.filter(stack => inPaddedBounds(stack.latitude, stack.longitude, bounds)) : stacks;
-  if (zoom >= 16 || visible.length <= 1) {
+  if (zoom >= 16) {
     return visible.map(stackToNode);
   }
 
   const buckets = new Map<string, GpsStack[]>();
   for (const stack of visible) {
+    if (stackPest(stack)) continue;
     const px = projectToPixels(stack.latitude, stack.longitude, zoom);
     const cellKey = `${Math.floor(px.x / cellSizePx)}:${Math.floor(px.y / cellSizePx)}`;
     const bucket = buckets.get(cellKey);
@@ -154,45 +205,49 @@ export function clusterStacks(
     }
   }
 
-  const nodes: MapRenderNode[] = [];
-  for (const [cellKey, group] of buckets.entries()) {
-    if (group.length === 1) {
-      nodes.push(stackToNode(group[0]));
-      continue;
-    }
+  // Pest groups use every stack, so a number doesn't change while the map is moved.
+  const onScreen = new Set(visible);
+  const pestGroups = (['Mosquitoes', 'Cockroaches'] as const)
+    .flatMap(pest => groupPestStacks(stacks.filter(stack => stackPest(stack) === pest), zoom))
+    .filter(group => group.some(stack => onScreen.has(stack)));
+  const others = [...buckets].map(([key, group]) => groupToNode(group, `cluster:${zoom}:${key}`));
+  const pests = pestGroups.map(group => groupToNode(group, `cluster:${zoom}:${group[0].key}:${stackPest(group[0])}`));
+  return [...others, ...placePestNodes(pests, others, zoom)];
+}
 
-    let latSum = 0;
-    let lngSum = 0;
-    let totalCount = 0;
-    let north = -90;
-    let south = 90;
-    let east = -180;
-    let west = 180;
-    const items: MapRecord[] = [];
+function groupToNode(group: GpsStack[], id: string): MapRenderNode {
+  if (group.length === 1) return stackToNode(group[0]);
 
-    for (const stack of group) {
-      const weight = stack.items.length;
-      latSum += stack.latitude * weight;
-      lngSum += stack.longitude * weight;
-      totalCount += weight;
-      if (stack.latitude > north) north = stack.latitude;
-      if (stack.latitude < south) south = stack.latitude;
-      if (stack.longitude > east) east = stack.longitude;
-      if (stack.longitude < west) west = stack.longitude;
-      items.push(...stack.items);
-    }
+  let latSum = 0;
+  let lngSum = 0;
+  let totalCount = 0;
+  let north = -90;
+  let south = 90;
+  let east = -180;
+  let west = 180;
+  const items: MapRecord[] = [];
 
-    nodes.push({
-      type: 'cluster',
-      id: `cluster:${zoom}:${cellKey}`,
-      latitude: latSum / totalCount,
-      longitude: lngSum / totalCount,
-      count: totalCount,
-      stackCount: group.length,
-      bounds: { north, south, east, west },
-      items,
-    });
+  for (const stack of group) {
+    const weight = stack.items.length;
+    latSum += stack.latitude * weight;
+    lngSum += stack.longitude * weight;
+    totalCount += weight;
+    if (stack.latitude > north) north = stack.latitude;
+    if (stack.latitude < south) south = stack.latitude;
+    if (stack.longitude > east) east = stack.longitude;
+    if (stack.longitude < west) west = stack.longitude;
+    items.push(...stack.items);
   }
 
-  return nodes;
+  return {
+    type: 'cluster',
+    id,
+    latitude: latSum / totalCount,
+    longitude: lngSum / totalCount,
+    count: totalCount,
+    pest: stackPest(group[0]),
+    stackCount: group.length,
+    bounds: { north, south, east, west },
+    items,
+  };
 }

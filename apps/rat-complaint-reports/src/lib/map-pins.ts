@@ -99,6 +99,9 @@ export function pinPest(record: MapRecord): PinPest | null {
   return record.pests.includes('Mosquitoes') ? 'Mosquitoes' : record.pests.includes('Cockroaches') ? 'Cockroaches' : null;
 }
 
+/** "mosquito reports" */
+export const pestReports = (pest: PinPest) => (pest === 'Mosquitoes' ? 'mosquito reports' : 'cockroach reports');
+
 export const repeatCountOf = (record: MapRecord) => (record.kind === 'areas' ? record.repeatCount : 0);
 
 const PEST_PINS: Record<PinPest, { color: string; label: string; lines: string; shapes: string }> = {
@@ -116,15 +119,19 @@ const PEST_PINS: Record<PinPest, { color: string; label: string; lines: string; 
   },
 };
 
-/** The pest from above, in a circle. `hollow` swaps the colors, for older activity. A repeat catch basin gets a red ring and its count. */
-export function pestPinUrl(pest: PinPest, { ring, hollow = false, count = 0 }: { ring?: string; hollow?: boolean; count?: number } = {}): string {
+/** The pest from above, in a circle. `hollow` swaps the colors, for older activity. A repeat catch basin gets a red ring and its count. `total` is how many reports the pin stands for: a blue number beside it, on a picture 48 wide instead of 32. */
+export function pestPinUrl(pest: PinPest, { ring, hollow = false, count = 0, total = 0 }: { ring?: string; hollow?: boolean; count?: number; total?: number } = {}): string {
   const { color, lines, shapes } = PEST_PINS[pest];
   const [ground, ink] = hollow ? [MAP_COLORS.stroke, color] : [color, MAP_COLORS.stroke];
   const edge = ring ?? (count ? MAP_COLORS.repeat : undefined);
-  const badge = count
+  const number = total > 99 ? '99+' : String(total);
+  const tag = 9 + number.length * 5;
+  const badge = total
+    ? `<rect x="21" y="1" width="${tag}" height="14" rx="7" fill="${MAP_COLORS.brand}" stroke="${MAP_COLORS.stroke}"/><text x="${21 + tag / 2}" y="11.4" text-anchor="middle" font-family="Arial,sans-serif" font-size="9.5" font-weight="700" fill="${MAP_COLORS.stroke}">${number}</text>`
+    : count
     ? `<circle cx="25" cy="7" r="6.5" fill="${MAP_COLORS.repeat}" stroke="${MAP_COLORS.stroke}"/><text x="25" y="10.2" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" font-weight="700" fill="${MAP_COLORS.stroke}">${count > 9 ? '9+' : count}</text>`
     : '';
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="${ground}" stroke="${edge ?? ink}" stroke-width="${edge ? 3 : 2}"/>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${total ? 48 : 32}" height="32" viewBox="0 0 ${total ? 48 : 32} 32"><circle cx="16" cy="16" r="14" fill="${ground}" stroke="${edge ?? ink}" stroke-width="${edge ? 3 : 2}"/>`
     + `<path d="${lines}" fill="none" stroke="${ink}" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><g fill="${ink}">${shapes}</g>${badge}</svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }

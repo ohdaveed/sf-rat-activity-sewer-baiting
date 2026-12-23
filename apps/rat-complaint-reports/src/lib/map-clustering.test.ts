@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { clusterStacks, groupBySharedGps } from './map-clustering';
+import { pestPinUrl } from './map-pins';
 import type { MapComplaintItem, MapRecord } from './activity-map.types';
 
 function makePoint(id: string, lat: number, lng: number, dateDay = '2026-12-20'): MapComplaintItem {
@@ -57,6 +58,33 @@ describe('clusterStacks', () => {
     assert.equal(highZoom.filter(node => node.type === 'cluster').length, 0);
     assert.equal(highZoom.filter(node => node.type === 'stack').length, 1);
     assert.equal(highZoom.filter(node => node.type === 'single').length, 2);
+  });
+
+  it('counts mosquito and cockroach reports by themselves, and splits them as you zoom in', () => {
+    const report = (id: string, pest: string, lat: number, lng: number) => ({ ...makePoint(id, lat, lng), kind: 'areas', pests: [pest], signsObserved: [], repeatCount: 0 }) as unknown as MapRecord;
+    const records = [
+      report('m1', 'Mosquitoes', 37.775, -122.419), report('m2', 'Mosquitoes', 37.7752, -122.4192), report('m3', 'Mosquitoes', 37.781, -122.419),
+      report('r1', 'Cockroaches', 37.7751, -122.4191), report('r2', 'Cockroaches', 37.7753, -122.4189), makePoint('c1', 37.7751, -122.419),
+    ];
+    const at = (zoom: number) => clusterStacks(groupBySharedGps(records), zoom, null);
+    const mosquitoes = (zoom: number) => at(zoom).filter(node => (node.type === 'single' ? node.item.id.startsWith('m') : node.pest === 'Mosquitoes')).map(node => (node.type === 'single' ? 1 : node.count)).sort();
+    assert.deepEqual(mosquitoes(10), [3]);
+    assert.deepEqual(mosquitoes(15), [1, 2]);
+    assert.deepEqual(mosquitoes(16), [1, 1, 1]);
+    assert.ok(at(15).some(node => node.type === 'cluster' && node.pest === 'Cockroaches' && node.count === 2));
+    // The three kinds sit side by side, at least 48 pixels apart.
+    const across = at(10).map(node => (node.longitude * 256 * 2 ** 10) / 360).sort((a, b) => a - b);
+    assert.equal(across.length, 3);
+    assert.ok(across[1] - across[0] > 47.9 && across[2] - across[1] > 47.9);
+    assert.ok(decodeURIComponent(pestPinUrl('Cockroaches', { total: 120 })).includes('>99+<'));
+  });
+
+  it('numbers reports at the same spot, but not when other records share it', () => {
+    const report = (id: string) => ({ ...makePoint(id, 37.775, -122.419), kind: 'areas', pests: ['Mosquitoes'], signsObserved: [], repeatCount: 0 }) as unknown as MapRecord;
+    const [same] = clusterStacks(groupBySharedGps([report('m1'), report('m2')]), 18, null);
+    assert.ok(same.type === 'stack' && same.pest === 'Mosquitoes' && same.count === 2);
+    const [mixed] = clusterStacks(groupBySharedGps([report('m1'), makePoint('c1', 37.775, -122.419)]), 18, null);
+    assert.ok(mixed.type === 'stack' && mixed.pest === null);
   });
 
   it('clusters 1,500 SF points cleanly and quickly', () => {
