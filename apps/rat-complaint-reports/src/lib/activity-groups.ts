@@ -1,6 +1,7 @@
 import { encodeCatchBasinNotes, normalizePestsWithCatchBasin, parseCatchBasinNotes } from './baiting-logic';
-import type { BaitingPest } from './baiting.types';
+import { BAITING_PESTS, type BaitingPest } from './baiting.types';
 import { needsTreatment } from './locations';
+import { isOtherPestsOnly } from './pest-details';
 import type { SupportRef } from './source-request';
 import { highestSignLevel, pickSignLevels, SIGN_LEVELS, type SignLevel, type SignLevelMap } from './sign-levels';
 
@@ -24,6 +25,8 @@ export type ReviewSpot = {
   signLevels: SignLevelMap;
   activityLevel: string;
   pests: string[];
+  /** What was recorded about mosquitoes, cockroaches or another pest. Staff only. */
+  pestDetails: string[];
   otherActivity: string;
   foodAndGarbageSources: string;
   harborageSitesObserved: string;
@@ -61,9 +64,9 @@ export function reportGaps(spot: Pick<ReviewSpot, 'treatmentPoint' | 'photos' | 
   return [!spot.photos.length && spot.photoSkipped && 'No photo: couldn’t take one', missing && `Missing: ${missing}`].filter(Boolean).join('. ');
 }
 
-/** What Pestec treats can change until the activity is on a request: by whoever logged it, or a supervisor. */
-export const canChangeTreatment = (spot: Pick<ReviewSpot, 'state' | 'technicianId'>, user: { id: string; isSupervisor: boolean }) =>
-  (user.isSupervisor ? spot.state !== 'sent' : spot.state === 'unsent' && spot.technicianId === user.id);
+/** What Pestec treats can change until the activity is on a request: by whoever logged it, or a supervisor. Without rats there is nothing to treat. */
+export const canChangeTreatment = (spot: Pick<ReviewSpot, 'state' | 'technicianId' | 'pests' | 'signs' | 'treatmentPoint'>, user: { id: string; isSupervisor: boolean }) =>
+  !isOtherPestsOnly(spot) && (user.isSupervisor ? spot.state !== 'sent' : spot.state === 'unsent' && spot.technicianId === user.id);
 
 /**
  * Activity a supervisor still has to decide on. "Nothing" for Pestec (say, a burrow on private property)
@@ -129,7 +132,7 @@ export function mergeSpots(spots: readonly ReviewSpot[]): MergedActivity {
     signs,
     signLevels,
     activityLevel: highestLevel([...spots.map(spot => spot.activityLevel), highestSignLevel(signs, signLevels) ?? '']),
-    pests: normalizePestsWithCatchBasin([...new Set(spots.flatMap(spot => spot.pests))] as BaitingPest[], catchBasin),
+    pests: normalizePestsWithCatchBasin(BAITING_PESTS.filter(pest => spots.some(spot => spot.pests.includes(pest))), catchBasin),
     otherActivity: encodeCatchBasinNotes({ ...catchBasin, otherActivityNote: '' }),
     foodAndGarbageSources: joinText(spots.map(spot => spot.foodAndGarbageSources)),
     harborageSitesObserved: joinText(spots.map(spot => spot.harborageSitesObserved)),

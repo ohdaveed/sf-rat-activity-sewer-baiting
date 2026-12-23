@@ -10,6 +10,7 @@ import { ensureRequestNumber, sendRequestsToPestec } from './reports.server';
 import { addSupport, deleteRequestWithSupport } from './request-support.server';
 import type { SignLevel } from './sign-levels';
 import { mainPoint, supportProblem, type SourceType } from './source-request';
+import { isOtherPestsOnly } from './pest-details';
 
 // Supervisor review: locations with activity that hasn't gone to Pestec, sent together as one batch.
 
@@ -34,7 +35,7 @@ export function reviewLocation(location: LocationsRecordType, spots: ReviewSpot[
   const mine = requests.filter(request => [request.locationRecord ?? []].flat().includes(location.id));
   return {
     location: toLocationSummary(location),
-    newSpots: spots.filter(spot => spot.state === 'unsent' && !spot.coveredBy),
+    newSpots: spots.filter(spot => spot.state === 'unsent' && !spot.coveredBy && !isOtherPestsOnly(spot)),
     sentSpots: spots.filter(spot => spot.state === 'sent'),
     unsentRequest: requestRef(mine.find(request => !request.sentToPestecAt)),
     openRequest: requestRef(mine.find(request => isRequestOpen({ sentToPestecAt: request.sentToPestecAt ? String(request.sentToPestecAt) : '', pestecStatus: request.pestecStatus ?? '' }))),

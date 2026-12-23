@@ -46,7 +46,7 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute('/_app/map')({
   validateSearch: search => searchSchema.parse(search),
-  head: () => ({ meta: [{ title: 'Activity map · Rat Complaint Reports' }] }),
+  head: () => ({ meta: [{ title: 'Activity map · SF Vector Activity and Treatment Tracker' }] }),
   loader: ({ context }) => context.queryClient.query(activityMapQuery()),
   pendingComponent: ActivityMapLoading,
   component: ActivityMapPage,

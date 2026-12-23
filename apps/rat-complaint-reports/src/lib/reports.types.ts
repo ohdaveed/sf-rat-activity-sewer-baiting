@@ -58,6 +58,7 @@ export type QueuePestecSummary = {
 
 export type NoteView = { id: string; noteDate: string; note: string; noteType: string; createdAt: string };
 export type ActivityView = {
+  pests: string[]; pestDetails: string[]; otherPestsOnly: boolean;
   id: string; location: string; crossStreet: string; locationType: string; zipCode: string;
   latitude: number | null; longitude: number | null; details: string; signsObserved: string[];
   signLevels: SignLevelMap; activityLevel: string; photos: AttachmentRef[]; createdAt: string;

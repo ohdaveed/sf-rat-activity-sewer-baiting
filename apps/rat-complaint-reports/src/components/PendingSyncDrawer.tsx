@@ -92,7 +92,7 @@ const OfflineSyncContext = createContext<OfflineSyncContextValue | null>(null);
 
 const KIND_LABELS: Record<OfflineEntryKind, string> = {
   complaint_note: 'Field note',
-  activity_area: 'Rodent activity',
+  activity_area: 'Activity',
   baiting_request: 'Field report',
 };
 

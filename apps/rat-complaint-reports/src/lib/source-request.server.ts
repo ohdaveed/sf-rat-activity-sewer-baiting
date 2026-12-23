@@ -9,7 +9,7 @@ import { ensureRequestNumber, sendRequestsToPestec } from './reports.server';
 import { deleteRequestWithSupport } from './request-support.server';
 import { sourceProblem, streetSpotAt, supportProblem, type SourceType } from './source-request';
 
-// One request for a catch basin, manhole, tree well burrow or small area, backed by activity nearby.
+// One request for a catch basin, PG&E vault, tree well burrow or small area, backed by activity nearby.
 
 export type SourceRequestInput = {
   submissionKey: string;

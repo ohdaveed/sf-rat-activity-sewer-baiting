@@ -10,6 +10,7 @@ import {
   assignActivityToLocation, createLocationForComplaint, linkComplaintToLocation, listLocationsWithCounts, loadLocationPage, loadLocations,
   mergeLocations, resolveLocation, setLocationArchived, suggestForComplaint, updateLocationRecord,
 } from './locations.server';
+import { isOtherPestsOnly } from './pest-details';
 
 const id = z.string().min(1).max(64);
 
@@ -65,6 +66,7 @@ export const setTreatmentPoint = signedInFn({ method: 'POST', description: 'Corr
     const [[spot], supervisor] = await Promise.all([loadReviewSpots({ ids: [data.activityId] }), isSupervisor(context.user.email)]);
     if (!spot) throw new ZiteError('NOT_FOUND', 'That activity no longer exists. Refresh the page and try again.');
     if (spot.state === 'sent') throw new ZiteError('CONFLICT', 'Pestec already has this activity, so it can’t be changed.');
+    if (isOtherPestsOnly(spot)) throw new ZiteError('BAD_REQUEST', 'Pestec only treats rats, and none were logged here. Add a sign of rats first.');
     if (!canChangeTreatment(spot, { id: context.user.id, isSupervisor: supervisor })) {
       throw new ZiteError('FORBIDDEN', 'Only the technician who logged this activity, or a supervisor, can change it.');
     }

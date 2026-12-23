@@ -7,7 +7,7 @@ import { areaInstruction, canCoverTogether, mainPoint, recentlyBaited, sendKey, 
 const center = { latitude: 37.79, longitude: -122.39 };
 // 0.0005 degrees of latitude is about 182 feet.
 const area = (id: string, over: Partial<MapActivityAreaItem> = {}) => ({
-  id, kind: 'areas', dateDay: '2026-12-20', ...center, state: 'unsent', noActivityObserved: false, treatmentPoint: '', ...over,
+  id, kind: 'areas', dateDay: '2026-12-20', ...center, state: 'unsent', noActivityObserved: false, otherPestsOnly: false, treatmentPoint: '', ...over,
 }) as MapActivityAreaItem;
 const place = (id: string, over: Partial<LocationSummary> = {}): LocationSummary => ({
   id, locationId: id, kind: 'Property', address: '100 Main St', crossStreet: '', zipCode: '94105', blockLot: '', ...center, ...over,
@@ -37,7 +37,7 @@ describe('supportingCandidates', () => {
   const options = { feet: 300, range: '90' as const, today: '2026-12-22', sourceId: 'source' };
   it('drops the source, "none found", no pin, too far and too old', () => {
     const areas = [
-      area('source'), area('ok'), area('none', { noActivityObserved: true }), area('nopin', { latitude: null }),
+      area('source'), area('ok'), area('none', { noActivityObserved: true }), area('mosquitoes', { otherPestsOnly: true }), area('nopin', { latitude: null }),
       area('far', { latitude: 37.792 }), area('old', { dateDay: '2026-01-01' }),
     ];
     assert.deepEqual(supportingCandidates(areas, center, options).map(item => item.id), ['ok']);
@@ -72,7 +72,7 @@ describe('sourceProblem', () => {
   const problem = (over: Partial<Omit<typeof pin, 'latitude'>> & { latitude?: number | null }, supportingIds = ['a']) => sourceProblem({ source: { ...pin, ...over }, supportingIds });
   it('says what is missing', () => {
     assert.equal(sourceProblem({ source: null, supportingIds: [] }), 'Choose what Pestec should treat.');
-    assert.equal(problem({ type: 'None' }), 'Say whether this is a catch basin, manhole, tree well burrow or area.');
+    assert.equal(problem({ type: 'None' }), 'Say whether this is a catch basin, PG&E vault, tree well burrow or area.');
     assert.equal(problem({ latitude: null }), 'Drop a pin on the source.');
     assert.equal(problem({ address: ' ' }), 'Enter the nearest address.');
     assert.equal(problem({ exactSpot: '' }), 'Say where exactly, such as "NW corner".');
@@ -100,7 +100,7 @@ describe('recentlyBaited', () => {
 });
 
 describe('supportProblem', () => {
-  const found = (id: string, over: object = {}) => ({ id, ...center, noActivity: false, ...over });
+  const found = (id: string, over: object = {}) => ({ id, ...center, noActivity: false, pests: ['Rats'], signs: [], treatmentPoint: 'None', ...over });
   const moved = 'Some of the supporting activity was moved or removed. Go back and check it again.';
   it('accepts activity within a quarter mile', () => {
     assert.equal(supportProblem([], [], center), '');
@@ -109,6 +109,7 @@ describe('supportProblem', () => {
   it('refuses activity that is gone, empty or too far away', () => {
     assert.equal(supportProblem(['a', 'b'], [found('a')], center), moved);
     assert.equal(supportProblem(['a'], [found('a', { noActivity: true })], center), moved);
+    assert.equal(supportProblem(['a'], [found('a', { pests: ['Mosquitoes'] })], center), moved);
     assert.equal(supportProblem(['a'], [found('a', { latitude: 37.795 })], center), 'Some of the supporting activity is too far from the source.');
     assert.equal(supportProblem(['a'], [found('a', { latitude: null })], center), 'Some of the supporting activity is too far from the source.');
   });
@@ -135,8 +136,8 @@ describe('mainPoint', () => {
 
 describe('areaInstruction', () => {
   it('names the area to search', () => {
-    assert.equal(areaInstruction({ sourceType: 'Area', areaFeet: 150, crossStreet: '16th St & Mission St' }), 'Check catch basins and manholes within 150 feet of 16th St & Mission St. Add a card for each one you check.');
-    assert.equal(areaInstruction({ sourceType: 'Area', areaFeet: null, crossStreet: '', locationOfSewer: '100 Main St' }), 'Check catch basins and manholes within 150 feet of 100 Main St. Add a card for each one you check.');
+    assert.equal(areaInstruction({ sourceType: 'Area', areaFeet: 150, crossStreet: '16th St & Mission St' }), 'Check catch basins and PG&E vaults within 150 feet of 16th St & Mission St. Add a card for each one you check.');
+    assert.equal(areaInstruction({ sourceType: 'Area', areaFeet: null, crossStreet: '', locationOfSewer: '100 Main St' }), 'Check catch basins and PG&E vaults within 150 feet of 100 Main St. Add a card for each one you check.');
     assert.equal(areaInstruction({ sourceType: 'Catch basin' }), '');
   });
 });

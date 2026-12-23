@@ -3,7 +3,7 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Loader } from '@googlemaps/js-api-loader';
 import { useMinWidth } from './complaint-section';
-import {
+import { Bug,
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
@@ -52,7 +52,7 @@ const RANGE_LABELS: Record<MapRange, { full: string; short: string }> = {
 
 const LAYER_META: Record<MapLayer, { plural: string; legendFill: string }> = {
   complaints: { plural: 'Complaints', legendFill: MAP_COLORS.complaint },
-  areas: { plural: 'Rodent activity', legendFill: MAP_COLORS.moderate },
+  areas: { plural: 'Activity', legendFill: MAP_COLORS.moderate },
   requests: { plural: 'Baiting requests', legendFill: MAP_COLORS.low },
   pestec: { plural: 'Pestec treatments', legendFill: MAP_COLORS.unset },
 };
@@ -389,14 +389,19 @@ export function ActivityMapView({
           </p>
         </div>
         <div className="flex flex-col gap-2 sm:items-end">
-          {access.data?.isSupervisor && (
-            <div className="flex flex-wrap gap-2 sm:justify-end">
+          <div className="flex flex-wrap gap-2 sm:justify-end">
+            {access.data?.isSupervisor && (
+              <>
               <Button type="button" className="h-11 sm:h-10" onClick={requestAtCenter}><Target className="mr-2 h-4 w-4" aria-hidden="true" />Request sewer baiting here</Button>
               <Button asChild variant="outline" className="h-11 bg-card sm:h-10">
                 <Link to="/map/history"><History className="mr-2 h-4 w-4" aria-hidden="true" />Area history</Link>
               </Button>
-            </div>
-          )}
+              </>
+            )}
+            <Button asChild variant="outline" className="h-11 bg-card sm:hidden">
+              <Link to="/mosquito-reports"><Bug className="mr-2 h-4 w-4" aria-hidden="true" />Mosquito reports</Link>
+            </Button>
+          </div>
           <RangePicker value={filters.range} onChange={range => onFiltersChange({ ...filters, range })} />
         </div>
       </header>
@@ -864,16 +869,17 @@ type MapArea = Extract<MapRecord, { kind: 'areas' }>;
 function areaStateLabel(area: MapArea): string {
   if (area.noActivityObserved) return 'No activity found';
   if (area.state === 'sent') return 'Sent to Pestec';
+  if (area.otherPestsOnly) return 'Not needed';
   if (area.coveredBy) return `Covered by ${area.coveredBy.requestNumber || 'a request'}`;
   return area.state === 'in_request' ? 'On a request, not sent' : 'Needs a request';
 }
 
 function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: number; lng: number; areas: ActivityMapPayload['areas'] }) {
   const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
-  const canBeSource = record.kind === 'areas' && !record.noActivityObserved;
-  const needsRequest = record.kind === 'areas' && record.state === 'unsent' && !record.coveredBy && !record.noActivityObserved;
+  const canBeSource = record.kind === 'areas' && !record.noActivityObserved && !record.otherPestsOnly;
+  const needsRequest = record.kind === 'areas' && record.state === 'unsent' && !record.coveredBy && !record.noActivityObserved && !record.otherPestsOnly;
   const alsoHere = needsRequest
-    ? areas.filter(area => area.id !== record.id && area.state === 'unsent' && !area.coveredBy && !area.noActivityObserved && record.locationRecordId !== '' && area.locationRecordId === record.locationRecordId).length
+    ? areas.filter(area => area.id !== record.id && area.state === 'unsent' && !area.coveredBy && !area.noActivityObserved && !area.otherPestsOnly && record.locationRecordId !== '' && area.locationRecordId === record.locationRecordId).length
     : 0;
   const complaintLinkId = record.kind === 'complaints' ? record.id : record.complaintRecordId;
   const subLocation = [record.crossStreet ? `Cross: ${record.crossStreet}` : '', record.zipCode].filter(Boolean).join(' · ');
@@ -940,6 +946,8 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
         <Link to="/locations/$id" params={{ id: record.locationRecordId }} className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-2">Location {record.locationId}</Link>
       )}
 
+      {record.kind === 'areas' && record.pestDetails.map(line => <p key={line} className="text-xs">{line}</p>)}
+
       <dl className="grid grid-cols-2 gap-x-3 gap-y-2 rounded-md border bg-muted/35 p-3 text-xs">
         {record.kind === 'complaints' && (
           <>
@@ -956,6 +964,7 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
             <MetaRow label="Added by" value={record.technicianName || '-'} />
             <MetaRow label="Complaint ID" value={record.complaintId || '-'} mono />
             <MetaRow label="Location type" value={record.locationType || '-'} />
+            {record.pests.length > 0 && <MetaRow label="Seen" value={record.pests.join(', ')} />}
           </>
         )}
         {record.kind === 'requests' && (

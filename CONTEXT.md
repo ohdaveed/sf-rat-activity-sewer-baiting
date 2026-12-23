@@ -28,7 +28,7 @@ A request for Pestec to treat one location, source or area, sent by a supervisor
 _Avoid_: Sewer Baiting Request, referral
 
 **Source**:
-The catch basin, manhole, tree well burrow or area a baiting request asks Pestec to treat.
+The catch basin, PG&E vault, tree well burrow or area a baiting request asks Pestec to treat. A PG&E vault is saved as "Sewer manhole".
 _Avoid_: Target, sewer entrance
 
 **Supporting Activity**:

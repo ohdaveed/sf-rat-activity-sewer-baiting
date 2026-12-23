@@ -10,9 +10,11 @@ import { sfToday } from './complaint-status.server';
 import { parseCatchBasinNotes } from './baiting-logic';
 import { formatDay } from './dates';
 import { cleanAttachments } from './attachments';
-import { groupByDate, needsTreatment, treatmentPointLabel } from './locations';
+import { groupByDate, needsTreatment, treatmentPointLabel, treatmentPointText } from './locations';
 import { loadSupport } from './request-support.server';
 import { areaInstruction, supportSummary } from './source-request';
+import { staffPestDetails } from './baiting-logic';
+import { isOtherPestsOnly } from './pest-details';
 
 export function toComplaintSummary(record: ComplaintsRecordType): ComplaintSummary {
   return {
@@ -68,6 +70,9 @@ export function toActivityView(area: ActivityAreasRecordType) {
     details: area.details ?? '',
     treatmentPoint: area.treatmentPoint ?? '',
     exactSpot: area.exactSpot ?? '',
+    pests: area.pestsObserved ?? [],
+    pestDetails: staffPestDetails(area, area.pestsObserved ?? [], area.otherActivity ?? ''),
+    otherPestsOnly: isOtherPestsOnly({ pests: area.pestsObserved ?? [], signs: area.signsObserved ?? [], treatmentPoint: area.treatmentPoint ?? '' }),
     signsObserved: area.signsObserved ?? [],
     signLevels: parseSignLevels(area.signLevels),
     activityLevel: area.activityLevel ?? '',
@@ -236,7 +241,7 @@ export async function loadRequestLocation(request: Pick<SewerBaitingRequestsReco
 const treatmentSummary = (points: readonly string[]) => (['Burrow', 'Catch basin', 'Sewer manhole'] as const)
   .flatMap(point => {
     const count = points.filter(value => value === point).length;
-    return count ? [`${count} ${treatmentPointLabel(point).toLowerCase()}${count === 1 ? '' : 's'}`] : [];
+    return count ? [`${count} ${treatmentPointText(point)}${count === 1 ? '' : 's'}`] : [];
   })
   .join(', ');
 
@@ -382,7 +387,7 @@ export async function sendRequestsToPestec(requestIds: readonly string[], sender
   const askToTreat = items.some(item => item.treat && !item.activity)
     ? 'Rodent activity was found nearby. Please treat the place described below.'
     : items.some(item => item.treat)
-    ? 'Rodent activity was found at the places below. Please apply pesticide at each burrow, catch basin or manhole marked in the Treat column.'
+    ? 'Rodent activity was found at the places below. Please apply pesticide at each burrow, catch basin or PG&E vault marked in the Treat column.'
     : 'Rodent and pest activity observed during a field investigation.';
   const heading = `<h1 style="margin:0 0 10px;font-size:22px;">${!batch && first.isUpdate ? 'Updated baiting request' : 'Baiting request'}</h1><p style="margin:0 0 12px;">${askToTreat}</p>`
     + detailTable([...(batch ? [['Batch', escapeHtml(batch.number)], ['Locations', String(items.length)]] as Array<[string, string]> : []), ...(requestedBy ? [['Requested by', requestedBy]] as Array<[string, string]> : [])]);

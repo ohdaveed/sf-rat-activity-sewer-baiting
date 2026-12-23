@@ -6,7 +6,7 @@ import { MOSQUITO_LARVAE_CATCH_BASIN_TAG } from './baiting-logic';
 const FOOT = 1 / 364_567; // degrees of latitude per foot, close enough at this scale
 const spot = (id: string, feetNorth: number, extra: Partial<ReviewSpot> = {}): ReviewSpot => ({
   id, groupKey: 'g1', loggedAt: '2026-12-22T18:00:00.000Z', dateObserved: '2026-12-22', location: `${id} St`, crossStreet: '', zipCode: '94110',
-  latitude: 37.76 + feetNorth * FOOT, longitude: -122.42, signs: [], signLevels: {}, activityLevel: '', pests: [], otherActivity: '',
+  latitude: 37.76 + feetNorth * FOOT, longitude: -122.42, signs: [], signLevels: {}, activityLevel: '', pests: [], pestDetails: [], otherActivity: '',
   foodAndGarbageSources: '', harborageSitesObserved: '', treeWellsWithActivity: null, catchBasinsWithActivity: null, details: '', photos: [],
   technicianId: 'u1', technicianName: 'Tech', complaintIds: [], complaintNumbers: [], state: 'unsent', requestId: '', requestNumber: '', inspectionId: '', locationRecordId: '', treatmentPoint: '', exactSpot: '', photoSkipped: false, supports: [], coveredBy: null, noActivity: false, ...extra,
 });
@@ -14,13 +14,13 @@ const spot = (id: string, feetNorth: number, extra: Partial<ReviewSpot> = {}): R
 describe('canChangeTreatment', () => {
   const tech = { id: 'u1', isSupervisor: false };
   it('lets the technician who logged it change it until it is on a request', () => {
-    assert.equal(canChangeTreatment({ state: 'unsent', technicianId: 'u1' }, tech), true);
-    assert.equal(canChangeTreatment({ state: 'in_request', technicianId: 'u1' }, tech), false);
-    assert.equal(canChangeTreatment({ state: 'unsent', technicianId: 'u2' }, tech), false);
+    assert.equal(canChangeTreatment(spot('a', 0, { state: 'unsent', technicianId: 'u1' }), tech), true);
+    assert.equal(canChangeTreatment(spot('a', 0, { state: 'in_request', technicianId: 'u1' }), tech), false);
+    assert.equal(canChangeTreatment(spot('a', 0, { state: 'unsent', technicianId: 'u2' }), tech), false);
   });
   it('lets a supervisor change anyone\'s until Pestec has it', () => {
-    assert.equal(canChangeTreatment({ state: 'in_request', technicianId: 'u2' }, { id: 'u1', isSupervisor: true }), true);
-    assert.equal(canChangeTreatment({ state: 'sent', technicianId: 'u1' }, { id: 'u1', isSupervisor: true }), false);
+    assert.equal(canChangeTreatment(spot('a', 0, { state: 'in_request', technicianId: 'u2' }), { id: 'u1', isSupervisor: true }), true);
+    assert.equal(canChangeTreatment(spot('a', 0, { state: 'sent', technicianId: 'u1' }), { id: 'u1', isSupervisor: true }), false);
   });
 });
 
@@ -37,6 +37,14 @@ describe('reportGaps', () => {
   });
 });
 
+describe('changing what to treat without rats', () => {
+  const user = { id: 'u1', isSupervisor: true };
+  it('is refused, so the pin stays out of Review', () => {
+    assert.equal(canChangeTreatment(spot('a', 0, { pests: ['Mosquitoes'], treatmentPoint: 'None' }), user), false);
+    assert.equal(canChangeTreatment(spot('a', 0, { pests: ['Rats', 'Mosquitoes'], treatmentPoint: 'None' }), user), true);
+  });
+});
+
 describe('waitsForReview', () => {
   it('leaves out activity with nothing for Pestec to treat', () => {
     assert.equal(waitsForReview({ state: 'unsent', treatmentPoint: 'None', coveredBy: null }), false);
@@ -48,6 +56,13 @@ describe('waitsForReview', () => {
   });
   it('leaves out activity another request covers', () => {
     assert.equal(waitsForReview({ state: 'unsent', treatmentPoint: 'Burrow', coveredBy: { id: 'r1', requestNumber: 'SBR-1' } }), false);
+  });
+});
+
+describe('mergeSpots with mosquitoes', () => {
+  it('leaves mosquitoes and their details off the baiting request', () => {
+    const merged = mergeSpots([spot('a', 0, { pests: ['Rats', 'Mosquitoes', 'Other pest'], otherActivity: 'Mice', pestDetails: ['Mosquitoes: larvae'] })]);
+    assert.deepEqual([merged.pests, merged.otherActivity], [['Rats', 'Other pest'], '']);
   });
 });
 

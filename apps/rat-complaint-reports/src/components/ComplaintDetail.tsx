@@ -256,7 +256,7 @@ export function ComplaintDetail({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 id="activity-areas-heading" className="font-semibold">
-              Rodent activity ({foundAreas.length})
+              Activity ({foundAreas.length})
             </h2>
             <p className="text-xs text-muted-foreground">
               A supervisor reviews this and sends it to Pestec.
@@ -266,7 +266,7 @@ export function ComplaintDetail({
 
         {activityAreas.length === 0 ? (
           <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
-            No rodent activity logged yet.
+            No activity logged yet.
           </p>
         ) : (
           <div className="space-y-3">
@@ -286,6 +286,8 @@ export function ComplaintDetail({
                     <Badge className={activityLevelBadgeClass(area.activityLevel)}>{area.activityLevel}</Badge>
                   )}
                 </div>
+                {area.pests.length > 0 && <p className="mt-2 text-xs text-foreground"><span className="font-semibold text-muted-foreground">Seen: </span>{area.pests.join(', ')}</p>}
+                {area.pestDetails.map(line => <p key={line} className="mt-1 text-xs text-foreground">{line}</p>)}
                 {area.signsObserved.length > 0 && (
                   <p className="mt-2 text-xs text-foreground">
                     <span className="font-semibold text-muted-foreground">Signs: </span>

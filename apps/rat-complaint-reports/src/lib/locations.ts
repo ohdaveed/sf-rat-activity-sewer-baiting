@@ -11,8 +11,14 @@ export type LocationKind = (typeof LOCATION_KINDS)[number];
 /** Where Pestec should treat. "None" means the pin has nothing to treat; '' means nobody has said yet. */
 export const TREATMENT_POINTS = ['Burrow', 'Catch basin', 'Sewer manhole', 'None'] as const;
 export type TreatmentPoint = (typeof TREATMENT_POINTS)[number];
-/** Pestec only treats burrows in tree wells. The stored value stays "Burrow", so use this only when showing it. */
-export const treatmentPointLabel = (point: string) => (point === 'Burrow' ? 'Tree well burrow' : point);
+/**
+ * What people see. Pestec only treats burrows in tree wells, and crews call these manholes PG&E vaults.
+ * The stored values stay "Burrow" and "Sewer manhole", so use this only when showing one.
+ */
+export const TREATMENT_LABELS = { Burrow: 'Tree well burrow', 'Sewer manhole': 'PG&E vault', None: 'Nothing' };
+export const treatmentPointLabel = (point: string) => (point === 'Burrow' || point === 'Sewer manhole' ? TREATMENT_LABELS[point] : point);
+/** The same, inside a sentence. */
+export const treatmentPointText = (point: string) => (point === 'Sewer manhole' ? treatmentPointLabel(point) : treatmentPointLabel(point).toLowerCase());
 
 export type LocationSummary = {
   id: string;
@@ -98,7 +104,7 @@ export function matchComplaint(complaint: ComplaintPlace, locations: readonly Lo
   return { type: 'none' };
 }
 
-/** A new location for this pin is a street spot unless it has a street number and isn't a drain or manhole. */
+/** A new location for this pin is a street spot unless it has a street number and isn't a drain or vault. */
 export function kindForPin(pin: { location: string; locationType: string; treatmentPoint: string }): LocationKind {
   if (pin.treatmentPoint === 'Catch basin' || pin.treatmentPoint === 'Sewer manhole') return 'Street spot';
   if (pin.locationType === 'Street / Sidewalk') return 'Street spot';
@@ -133,7 +139,7 @@ export const MAX_BATCH_PHOTOS = 10;
 export function batchProblem(location: Point & { address: string }, newSpots: readonly { treatmentPoint: string }[], hasUnsentRequest: boolean): string {
   if (hasUnsentRequest) return 'A request for this location is saved but not sent. Send or delete that one first.';
   if (!newSpots.length) return 'There is no new activity at this location.';
-  if (!newSpots.some(spot => needsTreatment(spot.treatmentPoint))) return 'Mark at least one burrow, catch basin or manhole for Pestec to treat.';
+  if (!newSpots.some(spot => needsTreatment(spot.treatmentPoint))) return 'Mark at least one burrow, catch basin or PG&E vault for Pestec to treat.';
   if (location.latitude === null || location.longitude === null) return 'This location has no pin. Add one on its page first.';
   if (!location.address.trim()) return 'This location has no address. Add one on its page first.';
   return '';

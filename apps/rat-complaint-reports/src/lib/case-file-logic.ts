@@ -115,12 +115,13 @@ export function buildPrintableCaseFileSections(payload: PrintableComplaintPayloa
       heading: `${area.noActivityObserved ? 'No activity found' : `Activity ${idx + 1}`}: ${area.location || 'Location not specified'}`,
       meta: [
         area.locationType || '',
+        area.pests.length ? `Seen: ${area.pests.join(', ')}` : '',
         area.activityLevel ? `Level: ${area.activityLevel}` : '',
         area.signsObserved.length ? `Signs: ${signLabels(area.signsObserved, area.signLevels).join(', ')}` : '',
         area.latitude !== null && area.longitude !== null ? `GPS: ${area.latitude.toFixed(5)}, ${area.longitude.toFixed(5)}` : '',
         area.photos.length ? `${area.photos.length} photo(s)` : '',
       ].filter(Boolean).join(' | '),
-      details: area.details || '',
+      details: [...area.pestDetails, area.details].filter(Boolean).join('\n'),
     })),
     requests: requests.map((req, idx) => ({
       heading: req.requestNumber ? `${req.requestNumber} - ${req.locationOfSewer || complaint.address}` : `Baiting Request ${idx + 1}`,

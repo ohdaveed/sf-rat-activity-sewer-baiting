@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ChevronDown, Crosshair, Loader2, Paperclip, Send, Trash2, WifiOff, X } from 'lucide-react';
 import { useUpload } from 'zitejs/upload';
@@ -18,33 +18,38 @@ import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
-import { DRAFT_PESTS, DRAFT_SIGNS, DRAFT_TREATMENT_POINTS, newPin, pinPayload, pinProblem, pinTitle, readActivityDraft, type ActivityDraft, type DraftPin } from '../lib/activity-draft';
+import { COUNT_LABELS, COUNTED_SIGNS, DRAFT_PESTS, DRAFT_SIGNS, DRAFT_TREATMENT_POINTS, isToTreat, newPin, pinPayload, pinProblem, pinTitle, readActivityDraft, suggestReportType, type ActivityDraft, type DraftPin } from '../lib/activity-draft';
 import { captureDeviceGps } from '../lib/device-gps';
 import { deleteDraftPhotos, loadDraftPhotos, saveDraftPhoto } from '../lib/draft-photos';
 import { lookupCrossStreet } from '../lib/location.functions';
 import { activityLevelBadgeClass } from '../lib/map-pins';
-import { needsTreatment, treatmentPointLabel } from '../lib/locations';
+import { TREATMENT_LABELS } from '../lib/locations';
+import { LIFE_STAGES, PESTICIDE_PRODUCTS, PESTICIDE_UNITS, REPORT_TYPES, ROACH_PLACES, STANDING_WATER, STREET_SIDES, WATER_SOURCES, type ReportType } from '../lib/pest-details';
 import { newPlace, placePayload, placePins, type PinPlace } from '../lib/pin-place';
 import { createQueuedPhotoFile, generateSubmissionKey, isOfflineOrNetworkError, type OfflineActivityAreaPayload, type QueuedPhotoFile } from '../lib/offline-queue';
 import { addActivityArea } from '../lib/reports.functions';
 import type { ComplaintSummary } from '../lib/reports.types';
-import { highestSignLevel, signLabels } from '../lib/sign-levels';
+import { highestSignLevel, SIGN_LEVELS, signLabels } from '../lib/sign-levels';
 import { locationChoicesQuery, LocationRadios, nearbyOption } from './LocationChoice';
 import { LocationPicker, type PickedPoint } from './LocationPicker';
 import { useOfflineSync } from './PendingSyncDrawer';
 import { SignLevelList } from './SignLevelList';
-import { ChoiceChips, Field, MultiChips, ToggleRow, fieldInputClass, fieldTextareaClass } from './field-controls';
+import { ChoiceChips, Field, MultiChips, ToggleRow, fieldInputClass, fieldTextareaClass, nativeSelectClass } from './field-controls';
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const MAX_PHOTOS = 10;
+const PEST_LABELS = { 'Other pest': 'Other' };
+const UNIT_LABELS: Partial<Record<(typeof PESTICIDE_UNITS)[number], string>> = { Briquets: 'Briquets or dunks' };
+/** Now, in the form a datetime-local input takes. */
+const localNow = () => { const now = new Date(); return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 16); };
 const draftKey = (complaintId?: string) => `activity-draft:${complaintId ?? 'general'}`;
 const emptyDraft = (): ActivityDraft => ({ groupKey: generateSubmissionKey(), pins: [] });
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 const timeOf = (iso: string) => new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
 
 /**
- * Logs rodent activity: tap "Use my location" or the map for each spot, then send the pins to the supervisor
- * as one group. Where there is something to treat, it asks for what Pestec needs. Nothing here emails Pestec.
+ * Logs what a technician saw: tap "Use my location" or the map for each spot, then send the pins
+ * as one group. Each pest opens its own questions. Nothing here emails Pestec, but mosquitoes email the DPH alert list.
  */
 export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: ComplaintSummary; onCancel: () => void; onDone: () => void }) {
   const queryClient = useQueryClient();
@@ -113,9 +118,9 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
       .catch(() => {});
   };
 
-  const addPin = (point: { latitude: number; longitude: number }) => {
+  const addPin = (point: { latitude: number; longitude: number }, reportType: ReportType | '' = '') => {
     const id = generateSubmissionKey();
-    setDraft(current => ({ ...current, pins: [...current.pins, newPin(id, point, new Date())] }));
+    setDraft(current => ({ ...current, pins: [...current.pins, { ...newPin(id, point, new Date()), reportType }] }));
     setOpenPin(id);
     return id;
   };
@@ -125,7 +130,7 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
     try {
       // A fresh reading each time: the technician may have walked to the next spot.
       const point = await captureDeviceGps({ maximumAge: 0 });
-      const id = addPin(point);
+      const id = addPin(point, 'Field visit');
       // Without a map (offline) the coordinates stand in for the address.
       const place = await lookupRef.current?.(point.latitude, point.longitude).catch(() => null);
       if (place) describe(id, place);
@@ -134,6 +139,14 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
     } finally {
       setLocating(false);
     }
+  };
+
+  /** Only a suggestion: it never replaces a choice, and without GPS the technician makes one. */
+  const suggestVisit = async (pin: DraftPin) => {
+    const phone = await captureDeviceGps({ maximumAge: 0 }).catch(() => null);
+    const reportType = suggestReportType(pin, phone);
+    if (!reportType) return;
+    setDraft(current => ({ ...current, pins: current.pins.map(item => (item.id === pin.id && !item.reportType && item.latitude === pin.latitude && item.longitude === pin.longitude ? { ...item, reportType } : item)) }));
   };
 
   const removePin = (id: string) => {
@@ -218,8 +231,8 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
         // Saved pins leave the draft right away, so a failure later on never sends them twice.
         removePin(pin.id);
       }
-      if (queued) toast.info(`${plural(queued, 'pin')} saved on this phone. ${queued === 1 ? 'It goes' : 'They go'} to the supervisor when signal returns.`);
-      else toast.success(`${plural(saved, 'pin')} sent to the supervisor.`);
+      if (queued) toast.info(`${plural(queued, 'pin')} saved on this phone. ${queued === 1 ? 'It sends' : 'They send'} when signal returns.`);
+      else toast.success(`${plural(saved, 'pin')} sent.`);
       onDone();
     } catch (error) {
       const left = pins.length - saved - queued;
@@ -257,7 +270,7 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
         <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />Back
       </Button>
       <header className="mb-4">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Log rodent activity</h1>
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Log activity</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           {complaint ? `For complaint ${complaint.complaintId}, ${complaint.address}. ` : ''}Add a pin at each spot, then send them together.
         </p>
@@ -281,7 +294,14 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
             lookupRef={lookupRef}
             pins={pins.map((pin, index) => ({ id: pin.id, label: String(index + 1), latitude: pin.latitude, longitude: pin.longitude }))}
             onPinAdd={(latitude, longitude) => addPin({ latitude, longitude })}
-            onPinMove={(id, latitude, longitude) => change(id, { latitude, longitude, location: '', crossStreet: '', zipCode: '' })}
+            onPinMove={(id, latitude, longitude) => {
+              const pin = pins.find(item => item.id === id);
+              if (!pin) return;
+              // A field visit was true of the old spot, so it is worked out again. Backdated stays, with its time.
+              const moved = { latitude, longitude, location: '', crossStreet: '', zipCode: '', reportType: pin.reportType === 'Field visit' ? '' as const : pin.reportType };
+              change(id, moved);
+              if (pin.pests.includes('Mosquitoes') && !moved.reportType) void suggestVisit({ ...pin, ...moved });
+            }}
             onPinDescribe={describe}
             hint="Or tap the map to drop a pin. Drag a pin to move it."
           />
@@ -304,7 +324,10 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
                   places={draft.places}
                   waitingPhotos={files[pin.id] ?? []}
                   onToggle={() => setOpenPin(openPin === pin.id ? '' : pin.id)}
-                  onChange={next => change(pin.id, next)}
+                  onChange={next => {
+                    change(pin.id, next);
+                    if (next.pests?.includes('Mosquitoes') && !pin.pests.includes('Mosquitoes') && !pin.reportType) void suggestVisit(pin);
+                  }}
                   onRemove={() => removePin(pin.id)}
                   onPhotos={chosen => void addPhotos(pin, chosen)}
                   onRemoveWaitingPhoto={fileId => removeWaitingPhoto(pin.id, fileId)}
@@ -339,12 +362,25 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
           <div className="mx-auto max-w-3xl">
             <Button type="button" className="h-12 w-full text-base" onClick={() => void send()} disabled={sending || isUploading}>
               {sending || isUploading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="mr-2 h-4 w-4" aria-hidden="true" />}
-              {sending ? 'Sending…' : isUploading ? 'Uploading photo…' : `Send ${plural(pins.length, 'pin')} to supervisor`}
+              {sending ? 'Sending…' : isUploading ? 'Uploading photo…' : `Send ${plural(pins.length, 'pin')}`}
             </Button>
           </div>
         </div>
       )}
     </div>
+  );
+}
+
+/** The questions for one pest. */
+function PestSection({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+  return (
+    <section aria-label={title} className="space-y-4 rounded-lg border p-3">
+      <div>
+        <h3 className="text-sm font-bold">{title}</h3>
+        {note && <p className="text-xs text-muted-foreground">{note}</p>}
+      </div>
+      {children}
+    </section>
   );
 }
 
@@ -363,11 +399,13 @@ function PinCard({ pin, number, open, problem, place, pins, places, waitingPhoto
   onPhotos: (files: FileList | null) => void;
   onRemoveWaitingPhoto: (id: string) => void;
 }) {
-  const level = highestSignLevel(pin.signs, pin.signLevels);
+  const has = (pest: DraftPin['pests'][number]) => pin.pests.includes(pest);
+  const signs = has('Rats') ? pin.signs : [];
+  const level = highestSignLevel(signs, pin.signLevels) ?? (has('Mosquitoes') ? pin.mosquitoLevel : '');
   const photoCount = pin.photos.length + waitingPhotos.length;
-  const summary = [timeOf(pin.loggedAt), signLabels(pin.signs, pin.signLevels).join(', '), photoCount ? plural(photoCount, 'photo') : ''].filter(Boolean).join(' · ');
+  const summary = [timeOf(pin.loggedAt), pin.pests.map(pest => (pest === 'Other pest' ? pin.otherPest.trim() || 'Other' : pest)).join(', '), signLabels(signs, pin.signLevels).join(', '), photoCount ? plural(photoCount, 'photo') : ''].filter(Boolean).join(' · ');
   const id = (name: string) => `${name}-${pin.id}`;
-  const toTreat = needsTreatment(pin.treatmentPoint);
+  const toTreat = isToTreat(pin);
   return (
     <>
       <div className="flex items-center gap-1 p-2">
@@ -387,16 +425,82 @@ function PinCard({ pin, number, open, problem, place, pins, places, waitingPhoto
       {problem && <p role="alert" className="px-4 pb-3 text-xs font-medium text-destructive">{problem}</p>}
       {open && (
         <div id={id('pin')} className="space-y-4 border-t p-4">
-          <Field label={`Signs seen${toTreat ? '' : ' (optional)'}`}>
-            <SignLevelList options={DRAFT_SIGNS} signs={pin.signs} levels={pin.signLevels} onChange={(signs, signLevels) => onChange({ signs, signLevels })} showMissing={Boolean(problem)} />
+          <Field label="What did you see?" hint="Choose all that apply.">
+            <MultiChips name="What did you see?" options={DRAFT_PESTS} labels={PEST_LABELS} value={pin.pests} onChange={pests => onChange({ pests: DRAFT_PESTS.filter(pest => pests.includes(pest)) })} />
           </Field>
-          <Field label="What should Pestec treat here?">
-            <ChoiceChips name="What should Pestec treat here?" options={DRAFT_TREATMENT_POINTS} labels={{ Burrow: treatmentPointLabel('Burrow'), None: 'Nothing' }} value={pin.treatmentPoint || null} onChange={treatmentPoint => onChange({ treatmentPoint })} />
-          </Field>
-          {toTreat && (
-            <Field label="Where exactly?" htmlFor={id('spot')} hint="Pestec sees this. Example: NW corner, in front of the bus stop.">
-              <Input id={id('spot')} className={fieldInputClass} value={pin.exactSpot} maxLength={200} onChange={event => onChange({ exactSpot: event.target.value })} />
-            </Field>
+          {has('Rats') && (
+            <PestSection title="Rats">
+              <Field label="Signs seen">
+                <SignLevelList options={DRAFT_SIGNS} signs={pin.signs} levels={pin.signLevels} onChange={(next, signLevels) => onChange({ signs: next, signLevels })} showMissing={Boolean(problem)} counts={{ signs: COUNTED_SIGNS, labels: COUNT_LABELS }} />
+              </Field>
+              <Field label="What should Pestec treat here?">
+                <ChoiceChips name="What should Pestec treat here?" options={DRAFT_TREATMENT_POINTS} labels={TREATMENT_LABELS} value={pin.treatmentPoint || null} onChange={treatmentPoint => onChange({ treatmentPoint })} />
+              </Field>
+              {toTreat && (
+                <Field label="Where exactly?" hint="Pestec sees this. Choose the corner at an intersection, or the side of the street mid-block.">
+                  <ChoiceChips name="Corner or side of the street" options={STREET_SIDES} value={pin.side || null} onChange={side => onChange({ side: pin.side === side ? '' : side })} />
+                  <Input aria-label="Describe the spot" className={fieldInputClass} value={pin.exactSpot} maxLength={200} placeholder="Example: in front of the bus stop" onChange={event => onChange({ exactSpot: event.target.value })} />
+                </Field>
+              )}
+            </PestSection>
+          )}
+          {has('Mosquitoes') && (
+            <PestSection title="Mosquitoes" note="Sending this emails the DPH mosquito alert list.">
+              <Field label="Is this a field visit or a backdated report?" hint="Backdated means you saw them earlier and are entering it now.">
+                <ChoiceChips name="Is this a field visit or a backdated report?" options={REPORT_TYPES} value={pin.reportType || null} onChange={reportType => onChange({ reportType })} />
+              </Field>
+              {pin.reportType === 'Backdated report' && (
+                <Field label="When were they seen?" htmlFor={id('seen')}>
+                  <Input id={id('seen')} type="datetime-local" className={fieldInputClass} max={localNow()} value={pin.seenAt} onChange={event => onChange({ seenAt: event.target.value })} />
+                </Field>
+              )}
+              <Field label="Is there standing water?">
+                <ChoiceChips name="Is there standing water?" columns={3} options={STANDING_WATER} value={pin.standingWater || null} onChange={standingWater => onChange({ standingWater })} />
+              </Field>
+              {pin.standingWater === 'Yes' && <Field label="Where is the standing water?" hint="Choose all that apply.">
+                <MultiChips name="Where is the standing water?" options={WATER_SOURCES} value={pin.waterSources} onChange={next => onChange({ waterSources: WATER_SOURCES.filter(item => next.includes(item)) })} />
+                {pin.waterSources.includes('Other') && <Input aria-label="Describe where the water is" className={fieldInputClass} value={pin.waterOther} maxLength={100} placeholder="Example: birdbath" onChange={event => onChange({ waterOther: event.target.value })} />}
+              </Field>}
+              <Field label="Life stage" hint="Choose all that apply.">
+                <MultiChips name="Life stage" options={LIFE_STAGES} value={pin.lifeStages} onChange={next => onChange({ lifeStages: LIFE_STAGES.filter(item => next.includes(item)) })} />
+              </Field>
+              <Field label="How many mosquitoes?">
+                <ChoiceChips name="How many mosquitoes?" columns={3} options={SIGN_LEVELS} value={pin.mosquitoLevel || null} onChange={mosquitoLevel => onChange({ mosquitoLevel })} />
+              </Field>
+              <Field label="Did you apply pesticide?">
+                <ChoiceChips name="Did you apply pesticide?" options={['No', 'Yes'] as const} value={pin.pesticideApplied || null} onChange={pesticideApplied => onChange({ pesticideApplied })} />
+              </Field>
+              {pin.pesticideApplied === 'Yes' && (
+                <>
+                  <Field label="Product">
+                    <ChoiceChips name="Product" options={PESTICIDE_PRODUCTS} value={pin.pesticideProduct || null} onChange={pesticideProduct => onChange({ pesticideProduct })} />
+                    {pin.pesticideProduct === 'Other' && <Input aria-label="Product name" className={fieldInputClass} value={pin.pesticideOther} maxLength={200} placeholder="Product name" onChange={event => onChange({ pesticideOther: event.target.value })} />}
+                  </Field>
+                  <div className="grid grid-cols-[2fr_3fr] gap-3">
+                    <Field label="Amount" htmlFor={id('amount')}><Input id={id('amount')} inputMode="decimal" className={fieldInputClass} value={pin.pesticideAmount} maxLength={8} onChange={event => onChange({ pesticideAmount: event.target.value })} /></Field>
+                    <Field label="Unit" htmlFor={id('unit')}>
+                      <select id={id('unit')} className={nativeSelectClass} value={pin.pesticideUnit} onChange={event => onChange({ pesticideUnit: PESTICIDE_UNITS.find(unit => unit === event.target.value) ?? '' })}>
+                        <option value="" disabled>Choose…</option>
+                        {PESTICIDE_UNITS.map(unit => <option key={unit} value={unit}>{UNIT_LABELS[unit] ?? unit}</option>)}
+                      </select>
+                    </Field>
+                  </div>
+                </>
+              )}
+            </PestSection>
+          )}
+          {has('Cockroaches') && (
+            <PestSection title="Cockroaches">
+              <Field label="Where are the cockroaches?" hint="Choose all that apply.">
+                <MultiChips name="Where are the cockroaches?" options={ROACH_PLACES} value={pin.roachPlaces} onChange={next => onChange({ roachPlaces: ROACH_PLACES.filter(item => next.includes(item)) })} />
+                {pin.roachPlaces.includes('Other') && <Input aria-label="Describe where the cockroaches are" className={fieldInputClass} value={pin.roachOther} maxLength={100} onChange={event => onChange({ roachOther: event.target.value })} />}
+              </Field>
+            </PestSection>
+          )}
+          {has('Other pest') && (
+            <PestSection title="Other">
+              <Field label="What was it?" htmlFor={id('other')}><Input id={id('other')} className={fieldInputClass} value={pin.otherPest} maxLength={200} placeholder="Example: mice" onChange={event => onChange({ otherPest: event.target.value })} /></Field>
+            </PestSection>
           )}
           {place && <LocationRadios name={id('place')} legend="Location" options={locationOptions(pin, place, pins, places)} value={place.choice} onChange={next => onChange({ place: next })} />}
           <Field label={`Photos${toTreat ? '' : ' (optional)'}`} htmlFor={id('photos')}>
@@ -420,15 +524,8 @@ function PinCard({ pin, number, open, problem, place, pins, places, waitingPhoto
             <div className="space-y-4 border-t p-3">
               <Field label="Address" htmlFor={id('location')}><Input id={id('location')} className={fieldInputClass} value={pin.location} placeholder={pinTitle(pin)} maxLength={300} onChange={event => onChange({ location: event.target.value })} /></Field>
               <Field label="Cross street" htmlFor={id('cross')}><Input id={id('cross')} className={fieldInputClass} value={pin.crossStreet} maxLength={200} onChange={event => onChange({ crossStreet: event.target.value })} /></Field>
-              <Field label="Pests"><MultiChips name="Pests" options={DRAFT_PESTS} value={pin.pests} onChange={pests => onChange({ pests })} /></Field>
               <Field label="Food or garbage sources" htmlFor={id('food')} hint="Pestec sees this. Leave out names and contact details."><Textarea id={id('food')} className={fieldTextareaClass} rows={2} maxLength={5000} value={pin.foodAndGarbageSources} onChange={event => onChange({ foodAndGarbageSources: event.target.value })} /></Field>
               <Field label="Harborage sites" htmlFor={id('harborage')} hint="Pestec sees this. Leave out names and contact details."><Textarea id={id('harborage')} className={fieldTextareaClass} rows={2} maxLength={5000} value={pin.harborageSitesObserved} onChange={event => onChange({ harborageSitesObserved: event.target.value })} /></Field>
-              <div className="grid grid-cols-2 gap-3">
-                <Field label="Tree wells" htmlFor={id('wells')}><Input id={id('wells')} inputMode="numeric" className={fieldInputClass} value={pin.treeWells} onChange={event => onChange({ treeWells: event.target.value })} /></Field>
-                <Field label="Catch basins" htmlFor={id('basins')}><Input id={id('basins')} inputMode="numeric" className={fieldInputClass} value={pin.catchBasins} onChange={event => onChange({ catchBasins: event.target.value })} /></Field>
-              </div>
-              <ToggleRow id={id('roaches')} label="Cockroaches in a catch basin" checked={pin.cockroachesInCatchBasin} onChange={cockroachesInCatchBasin => onChange({ cockroachesInCatchBasin })} />
-              <ToggleRow id={id('larvae')} label="Mosquito larvae in a catch basin" description="Emails the DPH mosquito alert list." checked={pin.mosquitoLarvaeInCatchBasin} onChange={mosquitoLarvaeInCatchBasin => onChange({ mosquitoLarvaeInCatchBasin })} />
               <Field label="Notes" htmlFor={id('notes')} hint="For staff only. Pestec never sees these."><Textarea id={id('notes')} className={fieldTextareaClass} rows={3} maxLength={5000} value={pin.details} onChange={event => onChange({ details: event.target.value })} /></Field>
             </div>
           </details>
@@ -448,7 +545,7 @@ function locationOptions(pin: DraftPin, { nearby, shared, choice }: PinPlace, pi
     ...near.map(nearbyOption),
     ...shared.map(place => ({ value: `new:${place.key}`, title: place.address, detail: `New ${place.kind.toLowerCase()}, same as another pin` })),
     ...(own ? [{ value: `new:${pin.id}`, title: `New location: ${own.address}`, detail: own.kind }] : []),
-    { value: 'later', title: 'Decide later', detail: 'A supervisor picks the location.' },
+    { value: 'later', title: 'Decide later', detail: !pin.pests.length || pin.pests.includes('Rats') ? 'A supervisor picks the location.' : 'The pin still shows on the map.' },
   ];
 }
 

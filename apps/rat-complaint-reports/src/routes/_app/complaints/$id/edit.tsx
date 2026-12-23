@@ -5,7 +5,7 @@ import { ComplaintEditForm } from '../../../../components/ComplaintEditForm';
 import { complaintDetailQuery } from '../../../../lib/queries';
 
 export const Route = createFileRoute('/_app/complaints/$id/edit')({
-  head: () => ({ meta: [{ title: 'Edit complaint · Rat Complaint Reports' }] }),
+  head: () => ({ meta: [{ title: 'Edit complaint · SF Vector Activity and Treatment Tracker' }] }),
   loader: ({ context, params }) => context.queryClient.query(complaintDetailQuery(params.id)).catch(() => null),
   component: EditComplaintPage,
 });

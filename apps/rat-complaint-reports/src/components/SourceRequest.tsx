@@ -9,7 +9,7 @@ import { getActivityMapData } from '../lib/activity-map.functions';
 import type { ActivityMapPayload, MapActivityAreaItem } from '../lib/activity-map.types';
 import { formatDay } from '../lib/dates';
 import { lookupCrossStreet } from '../lib/location.functions';
-import { feetBetween, needsTreatment, treatmentPointLabel } from '../lib/locations';
+import { feetBetween, needsTreatment, TREATMENT_LABELS, treatmentPointLabel } from '../lib/locations';
 import { getMyAccess, listPestecRecipients } from '../lib/reports.functions';
 import { signLabels } from '../lib/sign-levels';
 import {
@@ -217,15 +217,15 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
               `${treatmentPointLabel(item.treatmentPoint)}, ${item.location || 'no address'}`,
               [signLabels(item.signsObserved, {}).join(', '), formatDay(item.dateDay), pin ? `${Math.round(feetBetween(pin, item) ?? 0)} feet away` : ''].filter(Boolean).join(' · '),
             ))}
-            {option('else', 'Somewhere else', 'A catch basin, manhole or tree well burrow nobody has logged.')}
-            {pin && option('area', 'Area around this pin', 'When you don’t know which catch basin or manhole is the source.')}
+            {option('else', 'Somewhere else', 'A catch basin, PG&E vault or tree well burrow nobody has logged.')}
+            {pin && option('area', 'Area around this pin', 'When you don’t know which catch basin or PG&E vault is the source.')}
           </fieldset>
 
           {choice && !source && (
             <div className="mt-4 space-y-4 rounded-lg border bg-card p-4">
               {!area && (
                 <Field label="What is it?">
-                  <ChoiceChips name="What is it?" options={PLACED_TYPES} labels={{ Burrow: treatmentPointLabel('Burrow') }} value={PLACED_TYPES.find(item => item === placed.type) ?? null} onChange={next => place({ type: next })} />
+                  <ChoiceChips name="What is it?" options={PLACED_TYPES} labels={TREATMENT_LABELS} value={PLACED_TYPES.find(item => item === placed.type) ?? null} onChange={next => place({ type: next })} />
                 </Field>
               )}
               <LocationPicker

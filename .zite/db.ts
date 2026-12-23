@@ -262,7 +262,7 @@ export type ActivityAreasRecordType = {
   groupKey?: string;
   /** "Logged At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
   loggedAt?: string;
-  pestsObserved?: ("Rats" | "Mice" | "Cockroaches" | "Other pest" | string)[];
+  pestsObserved?: ("Rats" | "Mice" | "Cockroaches" | "Other pest" | "Mosquitoes" | string)[];
   otherActivity?: string;
   foodAndGarbageSources?: string;
   harborageSitesObserved?: string;
@@ -278,6 +278,26 @@ export type ActivityAreasRecordType = {
   requestSupport?: string | string[];
   exactSpot?: string;
   photoSkipped?: boolean;
+  standingWaterSource?: string;
+  mosquitoLifeStage?: ("Larvae" | "Pupae" | "Adults" | string)[];
+  mosquitoLevel?: "Low" | "Moderate" | "High" | string;
+  pesticideProduct?: string;
+  /** "Pesticide Amount". 2 decimal places, format: local (e.g. 1,000,000.50) */
+  pesticideAmount?: number;
+  pesticideUnit?: "oz" | "fl oz" | "lb" | "g" | "mL" | "Tablets" | "Briquets" | string;
+  cockroachLocation?: string;
+  mosquitoReportType?: "Field visit" | "Backdated report" | string;
+  /** "Mosquito Observed At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h, timezone displayed to user */
+  mosquitoObservedAt?: string;
+  mosquitoesSeen?: "None" | "Larvae" | "Adults" | "Larvae and adults" | string;
+  mosquitoActivityLevel?: "Low" | "Moderate" | "High" | string;
+  mosquitoSourceType?: string;
+  mosquitoStandingWater?: "Yes" | "No" | "Not checked" | string;
+  mosquitoTreatmentApplied?: boolean;
+  mosquitoProduct?: "BTI Dunk" | "BTI Granules" | "Other" | string;
+  mosquitoAmountUsed?: string;
+  otherMosquitoProduct?: string;
+  mosquitoNotes?: string;
 };
 
 /** What you may write when creating or updating a record in the "Activity Areas" table. */
@@ -300,7 +320,7 @@ export type ActivityAreasRecordInput = {
   signLevels: string | null;
   groupKey: string | null;
   loggedAt: string | Date | null;
-  pestsObserved: "Rats" | "Mice" | "Cockroaches" | "Other pest" | string | ("Rats" | "Mice" | "Cockroaches" | "Other pest" | string)[] | null;
+  pestsObserved: "Rats" | "Mice" | "Cockroaches" | "Other pest" | "Mosquitoes" | string | ("Rats" | "Mice" | "Cockroaches" | "Other pest" | "Mosquitoes" | string)[] | null;
   otherActivity: string | null;
   foodAndGarbageSources: string | null;
   harborageSitesObserved: string | null;
@@ -312,6 +332,24 @@ export type ActivityAreasRecordInput = {
   requestSupport: string | string[] | null;
   exactSpot: string | null;
   photoSkipped: string | boolean | null;
+  standingWaterSource: string | null;
+  mosquitoLifeStage: "Larvae" | "Pupae" | "Adults" | string | ("Larvae" | "Pupae" | "Adults" | string)[] | null;
+  mosquitoLevel: "Low" | "Moderate" | "High" | string | null;
+  pesticideProduct: string | null;
+  pesticideAmount: string | number | null;
+  pesticideUnit: "oz" | "fl oz" | "lb" | "g" | "mL" | "Tablets" | "Briquets" | string | null;
+  cockroachLocation: string | null;
+  mosquitoReportType: "Field visit" | "Backdated report" | string | null;
+  mosquitoObservedAt: string | Date | null;
+  mosquitoesSeen: "None" | "Larvae" | "Adults" | "Larvae and adults" | string | null;
+  mosquitoActivityLevel: "Low" | "Moderate" | "High" | string | null;
+  mosquitoSourceType: string | null;
+  mosquitoStandingWater: "Yes" | "No" | "Not checked" | string | null;
+  mosquitoTreatmentApplied: string | boolean | null;
+  mosquitoProduct: "BTI Dunk" | "BTI Granules" | "Other" | string | null;
+  mosquitoAmountUsed: string | null;
+  otherMosquitoProduct: string | null;
+  mosquitoNotes: string | null;
 };
 
 /** A record in the "Sewer Baiting Requests" table, as it is read back. */

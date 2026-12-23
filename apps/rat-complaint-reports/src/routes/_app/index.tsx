@@ -144,7 +144,7 @@ const SORT_DROPDOWN_OPTIONS: Array<{ value: string; label: string; sortBy: Queue
 
 export const Route = createFileRoute('/_app/')({
   validateSearch: search => searchSchema.parse(search),
-  head: () => ({ meta: [{ title: 'Complaints · Rat Complaint Reports' }, { name: 'description', content: 'Staff complaint intake and technician activity reports' }] }),
+  head: () => ({ meta: [{ title: 'Complaints · SF Vector Activity and Treatment Tracker' }, { name: 'description', content: 'Staff complaint intake and technician activity reports' }] }),
   loaderDeps: ({ search }) => toInput(search),
   loader: ({ context, deps }) => context.queryClient.query(reportsQuery(deps)),
   pendingComponent: LoadingPage,

@@ -1,6 +1,6 @@
 # Design system: SF.gov for field work
 
-Applies to both apps: **Rat Complaint Reports** (technicians, mostly on phones outdoors) and
+Applies to both apps: **SF Vector Activity and Treatment Tracker** (technicians, mostly on phones outdoors) and
 **Pestec Treatment Report** (Pestec staff on phones). The spec says "use the SF.gov brand kit", so
 the brand is SF.gov as it looks live today, tuned for field use: big tap targets, strong contrast,
 nothing decorative.

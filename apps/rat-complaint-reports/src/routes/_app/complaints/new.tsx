@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { ComplaintIntake } from '../../../components/ComplaintIntake';
 
 export const Route = createFileRoute('/_app/complaints/new')({
-  head: () => ({ meta: [{ title: 'New complaint · Rat Complaint Reports' }] }),
+  head: () => ({ meta: [{ title: 'New complaint · SF Vector Activity and Treatment Tracker' }] }),
   component: NewComplaintPage,
 });
 

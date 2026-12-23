@@ -3,10 +3,11 @@ import type { MapActivityAreaItem, MapPestecLocationItem, MapRange } from './act
 import { addDays } from './pestec-timing';
 import { addressKey, feetBetween, needsTreatment, type LocationSummary } from './locations';
 import { cutoffDayForRange } from './map-filters';
+import { isOtherPestsOnly } from './pest-details';
 
 // A baiting request made from the map: one source or a small area to treat, backed by activity nearby.
 
-/** "Area" is for when nobody knows which catch basin or manhole is the source. */
+/** "Area" is for when nobody knows which catch basin or vault is the source. */
 export const SOURCE_TYPES = ['Catch basin', 'Sewer manhole', 'Burrow', 'Area'] as const;
 export type SourceType = (typeof SOURCE_TYPES)[number];
 
@@ -37,7 +38,7 @@ function nearest(areas: readonly MapActivityAreaItem[], center: SourcePoint, fee
     .sort((a, b) => a.feet - b.feet || a.id.localeCompare(b.id));
 }
 
-/** Catch basins and manholes technicians logged nearby that are not on a request yet. */
+/** Catch basins and vaults technicians logged nearby that are not on a request yet. */
 export function suggestedSources(areas: readonly MapActivityAreaItem[], center: SourcePoint, feet: number): Nearby[] {
   return nearest(areas.filter(area => area.state === 'unsent' && !area.coveredBy && !area.noActivityObserved && (area.treatmentPoint === 'Catch basin' || area.treatmentPoint === 'Sewer manhole')), center, feet);
 }
@@ -49,7 +50,7 @@ export function supportingCandidates(
   { feet, range, today, sourceId }: { feet: number; range: MapRange; today: string; sourceId?: string },
 ): Nearby[] {
   const cutoff = cutoffDayForRange(today, range);
-  return nearest(areas.filter(area => area.id !== sourceId && !area.noActivityObserved && (!cutoff || area.dateDay >= cutoff)), center, feet);
+  return nearest(areas.filter(area => area.id !== sourceId && !area.noActivityObserved && !area.otherPestsOnly && (!cutoff || area.dateDay >= cutoff)), center, feet);
 }
 
 /** What Pestec reads about the supporting activity. It gives counts only, never addresses. */
@@ -86,7 +87,7 @@ export type PlacedSource = { type: string; latitude: number | null; longitude: n
 export function sourceProblem({ source, supportingIds }: { source: { activityId: string } | PlacedSource | null; supportingIds: readonly string[] }): string {
   if (!source) return 'Choose what Pestec should treat.';
   if ('activityId' in source) return '';
-  if (!(SOURCE_TYPES as readonly string[]).includes(source.type)) return 'Say whether this is a catch basin, manhole, tree well burrow or area.';
+  if (!(SOURCE_TYPES as readonly string[]).includes(source.type)) return 'Say whether this is a catch basin, PG&E vault, tree well burrow or area.';
   if (source.latitude === null || source.longitude === null) return 'Drop a pin on the source.';
   if (!source.address.trim()) return 'Enter the nearest address.';
   if (source.type === 'Area' && !source.crossStreet.trim()) return 'Enter the nearest intersection.';
@@ -97,11 +98,11 @@ export function sourceProblem({ source, supportingIds }: { source: { activityId:
 type MaybePoint = { latitude: number | null; longitude: number | null };
 
 /** Checks the chosen evidence against what is saved now. `found` comes from the database, never the browser. */
-export function supportProblem(requestedIds: readonly string[], found: ReadonlyArray<MaybePoint & { id: string; noActivity: boolean }>, source: SourcePoint): string {
+export function supportProblem(requestedIds: readonly string[], found: ReadonlyArray<MaybePoint & { id: string; noActivity: boolean; pests: readonly string[]; signs: readonly string[]; treatmentPoint: string }>, source: SourcePoint): string {
   if (requestedIds.length > MAX_SUPPORTING) return `Choose up to ${MAX_SUPPORTING} supporting activities.`;
   const byId = new Map(found.map(item => [item.id, item]));
   const items = requestedIds.map(id => byId.get(id));
-  if (items.some(item => !item || item.noActivity)) return 'Some of the supporting activity was moved or removed. Go back and check it again.';
+  if (items.some(item => !item || item.noActivity || isOtherPestsOnly(item))) return 'Some of the supporting activity was moved or removed. Go back and check it again.';
   const tooFar = items.some(item => { const feet = feetBetween(source, item!); return feet === null || feet > MAX_SUPPORT_FEET; });
   return tooFar ? 'Some of the supporting activity is too far from the source.' : '';
 }
@@ -114,9 +115,9 @@ export function mainPoint(location: SourcePoint | null, newSpots: ReadonlyArray<
   return { latitude: only.latitude, longitude: only.longitude };
 }
 
-/** What Pestec is asked to do when nobody knows which catch basin or manhole is the source. The Pestec form says the same. */
+/** What Pestec is asked to do when nobody knows which catch basin or vault is the source. The Pestec form says the same. */
 export const areaInstruction = (request: { sourceType?: string | null; areaFeet?: number | null; crossStreet?: string | null; locationOfSewer?: string | null }) => (request.sourceType === 'Area'
-  ? `Check catch basins and manholes within ${request.areaFeet || DEFAULT_AREA_REQUEST_FEET} feet of ${request.crossStreet?.trim() || request.locationOfSewer?.trim() || 'the pin'}. Add a card for each one you check.`
+  ? `Check catch basins and PG&E vaults within ${request.areaFeet || DEFAULT_AREA_REQUEST_FEET} feet of ${request.crossStreet?.trim() || request.locationOfSewer?.trim() || 'the pin'}. Add a card for each one you check.`
   : '');
 
 /** One request and the activity that backs it. */

@@ -36,7 +36,7 @@ export function ChoiceChips<T extends string>({ options, value, onChange, name, 
 }
 
 /** Pick any. Two columns on a phone, so long lists stay short. */
-export function MultiChips<T extends string>({ options, value, onChange, name, exclusive }: { options: readonly T[]; value: readonly T[]; onChange: (value: T[]) => void; name: string; exclusive?: T }) {
+export function MultiChips<T extends string>({ options, value, onChange, name, exclusive, labels }: { options: readonly T[]; value: readonly T[]; onChange: (value: T[]) => void; name: string; labels?: Partial<Record<T, string>>; exclusive?: T }) {
   const toggle = (option: T) => {
     if (value.includes(option)) { onChange(value.filter(item => item !== option)); return; }
     // An exclusive answer such as "None" clears the others, and picking another clears it.
@@ -47,7 +47,7 @@ export function MultiChips<T extends string>({ options, value, onChange, name, e
     <div role="group" aria-label={name} className={gridClass(2)}>
       {options.map(option => (
         <button key={option} type="button" aria-pressed={value.includes(option)} className={chipClass(value.includes(option))} onClick={() => toggle(option)}>
-          {option}
+          {labels?.[option] ?? option}
         </button>
       ))}
     </div>

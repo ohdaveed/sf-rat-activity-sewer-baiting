@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { createFileRoute, Link, Outlet, redirect, useRouterState } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { loginHref } from 'zitejs/start';
-import { Activity, BarChart3, ClipboardList, FilePlus2, FlaskConical, ListChecks, Map as MapIcon, MapPin, PlusCircle, Send, Settings2 } from 'lucide-react';
+import { Activity, BarChart3, Bug, ClipboardList, FilePlus2, FlaskConical, ListChecks, Map as MapIcon, MapPin, PlusCircle, Send, Settings2 } from 'lucide-react';
 import { useDemoMode } from '../components/queue-pestec';
 import { OfflineStatusBanner, OfflineSyncProvider, PendingSyncHeaderButton } from '../components/PendingSyncDrawer';
 import { getMyAccess } from '../lib/reports.functions';
@@ -19,8 +19,8 @@ export const Route = createFileRoute('/_app')({
   component: AppLayout,
 });
 
-type NavTarget = '/' | '/map' | '/complaints/new' | '/baiting-requests' | '/log' | '/review' | '/locations' | '/pestec' | '/settings';
-type Section = 'complaints' | 'map' | 'new' | 'baiting' | 'log' | 'review' | 'locations' | 'pestec' | 'settings';
+type NavTarget = '/' | '/map' | '/mosquito-reports' | '/complaints/new' | '/baiting-requests' | '/log' | '/review' | '/locations' | '/pestec' | '/settings';
+type Section = 'complaints' | 'map' | 'mosquito' | 'new' | 'baiting' | 'log' | 'review' | 'locations' | 'pestec' | 'settings';
 
 const DESKTOP_NAV_ITEMS: Array<{ to: NavTarget; section: Section; label: string; icon: ReactNode }> = [
   { to: '/', section: 'complaints', label: 'Complaints', icon: <ClipboardList className="h-4 w-4" aria-hidden="true" /> },
@@ -31,6 +31,7 @@ const DESKTOP_NAV_ITEMS: Array<{ to: NavTarget; section: Section; label: string;
   { to: '/complaints/new', section: 'new', label: 'New complaint', icon: <FilePlus2 className="h-4 w-4" aria-hidden="true" /> },
   { to: '/baiting-requests', section: 'baiting', label: 'Requests', icon: <Send className="h-4 w-4" aria-hidden="true" /> },
   { to: '/pestec', section: 'pestec', label: 'Pestec results', icon: <BarChart3 className="h-4 w-4" aria-hidden="true" /> },
+  { to: '/mosquito-reports', section: 'mosquito', label: 'Mosquito reports', icon: <Bug className="h-4 w-4" aria-hidden="true" /> },
   { to: '/settings', section: 'settings', label: 'Settings', icon: <Settings2 className="h-4 w-4" aria-hidden="true" /> },
 ];
 
@@ -67,7 +68,9 @@ function AppLayout() {
               ? 'settings'
               : pathname.startsWith('/pestec')
                 ? 'pestec'
-                : 'complaints';
+                : pathname.startsWith('/mosquito-reports')
+                  ? 'mosquito'
+                  : 'complaints';
   const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
   const showBottomNav = !hidesBottomNav(pathname);
   const { demoMode } = useDemoMode();
@@ -82,7 +85,7 @@ function AppLayout() {
           <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-4 py-2.5 sm:flex-wrap sm:px-8 sm:py-3">
             <Link to="/" className="flex min-h-11 min-w-0 items-center gap-3 text-left">
               <img src={sfSeal} alt="City and County of San Francisco seal" width={40} height={40} className="h-9 w-9 shrink-0 sm:h-10 sm:w-10" />
-              <span className="min-w-0"><span className="block truncate text-sm font-bold tracking-tight sm:text-base">Rat Complaint Reports</span><span className="block truncate text-xs text-brand-foreground/80">Healthy Housing · Field Operations</span></span>
+              <span className="min-w-0"><span className="block truncate text-sm font-bold tracking-tight sm:text-base">SF Vector Activity and Treatment Tracker</span><span className="block truncate text-xs text-brand-foreground/80">Healthy Housing · Field Operations</span></span>
             </Link>
             <div className="flex shrink-0 items-center gap-2 sm:min-w-0 sm:shrink sm:gap-3">
               <PendingSyncHeaderButton />

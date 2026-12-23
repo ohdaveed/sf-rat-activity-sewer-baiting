@@ -1,17 +1,19 @@
 import { useEffect, useRef } from 'react';
 import { Plus, X } from 'lucide-react';
 import { cn } from '@project/components/lib/utils';
-import { SIGN_LEVELS, highestSignLevel, pickSignLevels, type SignLevelMap } from '../lib/sign-levels';
+import { SIGN_LEVELS, highestSignLevel, pickSignLevels, type SignLevel, type SignLevelMap } from '../lib/sign-levels';
 import { ChoiceChips } from './field-controls';
 
 /** Tap a sign to add it to the list, then give it a level. The highest level becomes the overall one. */
-export function SignLevelList<T extends string>({ options, signs, levels, onChange, showMissing = false }: {
+export function SignLevelList<T extends string>({ options, signs, levels, onChange, showMissing = false, counts }: {
   options: readonly T[];
   signs: readonly T[];
   levels: SignLevelMap;
   onChange: (signs: T[], levels: SignLevelMap) => void;
   /** Marks every sign that has no level yet, after a failed save. */
   showMissing?: boolean;
+  /** Signs to count instead of rate, and what each level is called for them. */
+  counts?: { signs: readonly string[]; labels: Record<SignLevel, string> };
 }) {
   const root = useRef<HTMLDivElement>(null);
   const moved = useRef<T | null>(null);
@@ -59,11 +61,12 @@ export function SignLevelList<T extends string>({ options, signs, levels, onChan
             {signs.map(sign => {
               const level = levels[sign];
               const missing = showMissing && !level;
+              const counted = counts?.signs.includes(sign);
               return (
                 <li key={sign} data-sign={sign} className={cn('scroll-mb-32 scroll-mt-20 rounded-lg border bg-background p-3 pt-1.5', missing && 'border-destructive')}>
                   <div className="flex items-center justify-between gap-2">
                     <p className="min-w-0 break-words text-sm font-semibold">
-                      {sign}{!level && <span className="font-normal text-muted-foreground"> · How much activity?</span>}
+                      {sign}{!level && <span className="font-normal text-muted-foreground"> · {counted ? 'How many?' : 'How much activity?'}</span>}
                     </p>
                     <button
                       type="button"
@@ -75,8 +78,8 @@ export function SignLevelList<T extends string>({ options, signs, levels, onChan
                     </button>
                   </div>
                   <div>
-                    <ChoiceChips name={`${sign} activity level`} columns={3} options={SIGN_LEVELS} value={level} onChange={value => onChange([...signs], { ...levels, [sign]: value })} />
-                    {missing && <p role="alert" className="mt-1.5 text-xs font-medium text-destructive">Choose a level for {sign}.</p>}
+                    <ChoiceChips name={counted ? `${sign}, how many` : `${sign} activity level`} columns={3} options={SIGN_LEVELS} labels={counted ? counts?.labels : undefined} value={level} onChange={value => onChange([...signs], { ...levels, [sign]: value })} />
+                    {missing && <p role="alert" className="mt-1.5 text-xs font-medium text-destructive">{counted ? `Choose how many for ${sign}.` : `Choose a level for ${sign}.`}</p>}
                   </div>
                 </li>
               );

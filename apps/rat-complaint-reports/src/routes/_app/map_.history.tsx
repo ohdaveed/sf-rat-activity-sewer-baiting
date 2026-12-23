@@ -11,7 +11,7 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute('/_app/map_/history')({
   validateSearch: search => searchSchema.parse(search),
-  head: () => ({ meta: [{ title: 'Area history · Rat Complaint Reports' }] }),
+  head: () => ({ meta: [{ title: 'Area history · SF Vector Activity and Treatment Tracker' }] }),
   component: AreaHistoryPage,
 });
 

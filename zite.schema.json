@@ -999,6 +999,11 @@
                   "value": "ix3q",
                   "label": "Other pest",
                   "color": "gray"
+                },
+                {
+                  "value": "4gWj",
+                  "label": "Mosquitoes",
+                  "color": "blue"
                 }
               ],
               "disableColors": false
@@ -1141,6 +1146,350 @@
           "definition": {
             "name": "Photo Skipped",
             "type": "checkbox",
+            "template": {}
+          }
+        },
+        {
+          "id": "fmTVjhoKQbM",
+          "sdkName": "standingWaterSource",
+          "definition": {
+            "name": "Standing Water Source",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fjn3efhqMUn",
+          "sdkName": "mosquitoLifeStage",
+          "definition": {
+            "name": "Mosquito Life Stage",
+            "type": "multiple_select",
+            "template": {
+              "options": [
+                {
+                  "value": "c5eb",
+                  "label": "Larvae",
+                  "color": "purple"
+                },
+                {
+                  "value": "5MFC",
+                  "label": "Pupae",
+                  "color": "orange"
+                },
+                {
+                  "value": "bCa6",
+                  "label": "Adults",
+                  "color": "blue"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fgtur2v6Xe1",
+          "sdkName": "mosquitoLevel",
+          "definition": {
+            "name": "Mosquito Level",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "vr5h",
+                  "label": "Low",
+                  "color": "purple"
+                },
+                {
+                  "value": "4b1t",
+                  "label": "Moderate",
+                  "color": "orange"
+                },
+                {
+                  "value": "m1Wq",
+                  "label": "High",
+                  "color": "blue"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f6ad6WptiEd",
+          "sdkName": "pesticideProduct",
+          "definition": {
+            "name": "Pesticide Product",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fgpvKXmvUU2",
+          "sdkName": "pesticideAmount",
+          "definition": {
+            "name": "Pesticide Amount",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 2
+            }
+          }
+        },
+        {
+          "id": "frPW1qLDHxX",
+          "sdkName": "pesticideUnit",
+          "definition": {
+            "name": "Pesticide Unit",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "ngye",
+                  "label": "oz",
+                  "color": "purple"
+                },
+                {
+                  "value": "3K24",
+                  "label": "fl oz",
+                  "color": "orange"
+                },
+                {
+                  "value": "fNz7",
+                  "label": "lb",
+                  "color": "blue"
+                },
+                {
+                  "value": "7dW9",
+                  "label": "g",
+                  "color": "gray"
+                },
+                {
+                  "value": "5mxM",
+                  "label": "mL",
+                  "color": "red"
+                },
+                {
+                  "value": "nRQB",
+                  "label": "Tablets",
+                  "color": "yellow"
+                },
+                {
+                  "value": "u5T7",
+                  "label": "Briquets",
+                  "color": "green"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f8E53GNUx7o",
+          "sdkName": "cockroachLocation",
+          "definition": {
+            "name": "Cockroach Location",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fh8uTsy499z",
+          "sdkName": "mosquitoReportType",
+          "definition": {
+            "name": "Mosquito Report Type",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "n42c",
+                  "label": "Field visit",
+                  "color": "blue"
+                },
+                {
+                  "value": "uVPT",
+                  "label": "Backdated report",
+                  "color": "gray"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fvgDUWjvSC9",
+          "sdkName": "mosquitoObservedAt",
+          "definition": {
+            "name": "Mosquito Observed At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": true
+            }
+          }
+        },
+        {
+          "id": "fbWxMJhqKLc",
+          "sdkName": "mosquitoesSeen",
+          "definition": {
+            "name": "Mosquitoes Seen",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "nDiK",
+                  "label": "None",
+                  "color": "gray"
+                },
+                {
+                  "value": "4dRs",
+                  "label": "Larvae",
+                  "color": "orange"
+                },
+                {
+                  "value": "bYYX",
+                  "label": "Adults",
+                  "color": "blue"
+                },
+                {
+                  "value": "n2Rq",
+                  "label": "Larvae and adults",
+                  "color": "red"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fcccSu6QRem",
+          "sdkName": "mosquitoActivityLevel",
+          "definition": {
+            "name": "Mosquito Activity Level",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "dVL3",
+                  "label": "Low",
+                  "color": "green"
+                },
+                {
+                  "value": "dwsA",
+                  "label": "Moderate",
+                  "color": "yellow"
+                },
+                {
+                  "value": "iQeX",
+                  "label": "High",
+                  "color": "red"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fb7usA44f3j",
+          "sdkName": "mosquitoSourceType",
+          "definition": {
+            "name": "Mosquito Source Type",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fqE32jJewVA",
+          "sdkName": "mosquitoStandingWater",
+          "definition": {
+            "name": "Mosquito Standing Water",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "e5Kh",
+                  "label": "Yes",
+                  "color": "blue"
+                },
+                {
+                  "value": "mcqc",
+                  "label": "No",
+                  "color": "gray"
+                },
+                {
+                  "value": "pugc",
+                  "label": "Not checked",
+                  "color": "orange"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fjLByqummoq",
+          "sdkName": "mosquitoTreatmentApplied",
+          "definition": {
+            "name": "Mosquito Treatment Applied",
+            "type": "checkbox",
+            "template": {
+              "defaultValue": false
+            }
+          }
+        },
+        {
+          "id": "ftFRK3YteKX",
+          "sdkName": "mosquitoProduct",
+          "definition": {
+            "name": "Mosquito Product",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "qt9a",
+                  "label": "BTI Dunk",
+                  "color": "blue"
+                },
+                {
+                  "value": "62aT",
+                  "label": "BTI Granules",
+                  "color": "green"
+                },
+                {
+                  "value": "mJ6z",
+                  "label": "Other",
+                  "color": "gray"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fpnXqizaFDh",
+          "sdkName": "mosquitoAmountUsed",
+          "definition": {
+            "name": "Mosquito Amount Used",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "ft4sFnUow3R",
+          "sdkName": "otherMosquitoProduct",
+          "definition": {
+            "name": "Other Mosquito Product",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fgNAPgcn5m6",
+          "sdkName": "mosquitoNotes",
+          "definition": {
+            "name": "Mosquito Notes",
+            "type": "long_text",
             "template": {}
           }
         }

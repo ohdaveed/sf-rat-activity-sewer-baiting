@@ -61,6 +61,9 @@ const SAMPLE_AREA: ActivityView = {
   latitude: 37.7895,
   longitude: -122.4011,
   details: 'Two active burrows beside storm drain.',
+  pests: ['Rats', 'Mosquitoes'],
+  pestDetails: ['Mosquitoes: larvae · High · Water in: Bucket · No pesticide applied'],
+  otherPestsOnly: false,
   signsObserved: ['Burrows', 'Droppings'],
   signLevels: { Burrows: 'Low', Droppings: 'High' },
   activityLevel: 'High',
@@ -132,6 +135,8 @@ describe('Printable EH Complaint Form PDF', () => {
     assert.equal(sections.areas.length, 1);
     assert.equal(sections.requests.length, 1);
     assert.equal(sections.notes.length, 1);
+    assert.match(sections.areas[0]!.meta, /Seen: Rats, Mosquitoes/);
+    assert.match(sections.areas[0]!.details, /^Mosquitoes: larvae .*\nTwo active burrows/);
     assert.match(sections.areas[0]!.meta, /Signs: Burrows \(Low\), Droppings \(High\)/);
     assert.match(sections.requests[0]!.meta, /Signs: Burrows \(High\)/);
     assert.equal(JSON.stringify(sections).toLowerCase().includes('complainantname'), false);

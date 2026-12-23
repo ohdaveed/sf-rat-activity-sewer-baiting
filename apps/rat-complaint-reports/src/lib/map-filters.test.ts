@@ -84,6 +84,9 @@ function makePayload(): ActivityMapPayload {
         locationRecordId: '',
         locationId: '',
         noActivityObserved: false,
+        pests: [],
+        pestDetails: [],
+        otherPestsOnly: false,
         treatmentPoint: '',
         supports: [],
         coveredBy: null,
@@ -110,6 +113,9 @@ function makePayload(): ActivityMapPayload {
         locationRecordId: '',
         locationId: '',
         noActivityObserved: false,
+        pests: [],
+        pestDetails: [],
+        otherPestsOnly: false,
         treatmentPoint: '',
         supports: [],
         coveredBy: null,
@@ -245,6 +251,9 @@ describe('filterMapData', () => {
     assert.deepEqual(areasShown(), ['a1', 'a2']);
     payload.areas[0]!.noActivityObserved = true;
     assert.deepEqual(areasShown(), ['a2']);
+    // Mosquitoes alone never wait for a request, so an old report leaves the map like any other.
+    payload.areas[1]!.otherPestsOnly = true;
+    assert.deepEqual(areasShown(), []);
   });
 
   it('respects technician filter and all-time range', () => {

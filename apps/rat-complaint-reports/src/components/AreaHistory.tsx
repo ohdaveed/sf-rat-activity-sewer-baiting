@@ -313,7 +313,7 @@ function HistoryRow({ entry, active, sameSpot, onSelect }: { entry: HistoryEntry
       >
         <span className="flex flex-wrap items-center gap-1.5">
           <PinGlyph layer={record.kind} fill={pinFillColor(record)} />
-          <span className="text-xs font-semibold">{record.kind === 'areas' && record.noActivityObserved ? 'No activity found' : record.kind === 'areas' ? 'Rodent activity' : layerLabel(record.kind)}</span>
+          <span className="text-xs font-semibold">{record.kind === 'areas' && record.noActivityObserved ? 'No activity found' : record.kind === 'areas' ? (record.otherPestsOnly ? record.pests.join(', ') : 'Rodent activity') : layerLabel(record.kind)}</span>
           {(record.kind === 'areas' || record.kind === 'requests') && record.activityLevel && <Badge className={activityLevelBadgeClass(record.activityLevel)}>{record.activityLevel}</Badge>}
           {record.kind === 'complaints' && <Badge className={complaintStatusClass(record.status)}>{complaintStatusLabel(record.status)}</Badge>}
           {record.kind === 'pestec' && record.treated && <Badge className={pestecTreatedBadgeClass(record.treated)}>{record.treated}</Badge>}

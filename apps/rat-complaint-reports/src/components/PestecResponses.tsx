@@ -206,7 +206,7 @@ function LocationRow({ row }: { row: PestecLocationView }) {
     <li className="p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="min-w-0 break-words text-sm font-medium">{treatmentPointLabel(row.structureType)}: {row.location}{row.structureId && <span className="text-muted-foreground"> · {row.structureId}</span>}</p>
-        {mapUrl && <a href={mapUrl} target="_blank" rel="noreferrer" aria-label={`Map: ${row.location || row.structureType}`} className="-my-2 -mr-2 inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-2 text-xs font-medium text-primary hover:bg-muted sm:min-h-9"><MapPin className="h-3.5 w-3.5" />Map</a>}
+        {mapUrl && <a href={mapUrl} target="_blank" rel="noreferrer" aria-label={`Map: ${row.location || treatmentPointLabel(row.structureType)}`} className="-my-2 -mr-2 inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-2 text-xs font-medium text-primary hover:bg-muted sm:min-h-9"><MapPin className="h-3.5 w-3.5" />Map</a>}
       </div>
       <dl className="mt-2 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
         {facts.map(([label, value]) => <div key={label} className="contents"><dt className="text-xs font-medium text-muted-foreground sm:pt-0.5">{label}</dt><dd className="mb-1 break-words sm:mb-0">{value}</dd></div>)}

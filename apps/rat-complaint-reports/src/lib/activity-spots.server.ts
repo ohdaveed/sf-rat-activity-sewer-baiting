@@ -7,6 +7,7 @@ import { parseSignLevels } from './sign-levels';
 import { supportByActivity } from './source-request';
 import { loadSupportLinks } from './support-links.server';
 import { PAGE_SIZE, readAllPages, uuidsOnly } from './sql-pages';
+import { staffPestDetails } from './baiting-logic';
 
 // Logged activity as supervisors review it, with its inspection, location and request.
 
@@ -51,6 +52,15 @@ export async function loadReviewSpots(filter?: SpotFilter): Promise<ReviewSpot[]
           a."activityLevel" AS "activityLevel",
           a."pestsObserved" AS "pestsObserved",
           a."otherActivity" AS "otherActivity",
+          a."mosquitoReportType" AS "mosquitoReportType",
+          a."mosquitoStandingWater" AS "mosquitoStandingWater",
+          a."standingWaterSource" AS "standingWaterSource",
+          a."mosquitoLifeStage" AS "mosquitoLifeStage",
+          a."mosquitoLevel" AS "mosquitoLevel",
+          a."pesticideProduct" AS "pesticideProduct",
+          a."pesticideAmount" AS "pesticideAmount",
+          a."pesticideUnit" AS "pesticideUnit",
+          a."cockroachLocation" AS "cockroachLocation",
           a."foodAndGarbageSources" AS "foodAndGarbageSources",
           a."harborageSitesObserved" AS "harborageSitesObserved",
           a."treeWellsWithActivity" AS "treeWellsWithActivity",
@@ -118,6 +128,7 @@ export async function loadReviewSpots(filter?: SpotFilter): Promise<ReviewSpot[]
       signLevels: parseSignLevels(row.signLevels),
       activityLevel: text(row.activityLevel),
       pests,
+      pestDetails: staffPestDetails({ ...row, mosquitoLifeStage: strings(row.mosquitoLifeStage) }, pests, text(row.otherActivity)),
       otherActivity: text(row.otherActivity),
       foodAndGarbageSources: text(row.foodAndGarbageSources),
       harborageSitesObserved: text(row.harborageSitesObserved),
