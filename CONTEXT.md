@@ -60,7 +60,7 @@ A notice a supervisor sends Pestec about one treatment failure. Pestec has 7 day
 _Avoid_: Baiting request, complaint
 
 **Pesticide Application**:
-One use of one pesticide by a technician at one place, whatever pest or water source it was for. Every one is recorded and reported to the state.
+One use of one pesticide by a technician at one place, always because of mosquito activity there, whatever the water source. Every one is recorded and reported to the state.
 _Avoid_: Treatment, which is Pestec's work
 
 **Treatment Visit**:
