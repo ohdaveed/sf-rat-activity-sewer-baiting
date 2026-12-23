@@ -316,5 +316,5 @@ David approved this on 2026-12-22, including the database changes in step 1. The
 - [x] 3. Save, mosquito alert email, and the summary supervisors see.
 - [x] 4. The form.
 - [x] 5. "PG&E vault" wording in both apps.
-- [ ] 6. Tests, types, browser check on phone and desktop, docs, fresh review, PR.
+- [x] 6. Tests, types, browser check on phone and desktop, docs, fresh review, PR.
 - [ ] 7. Preview in Zite with labelled test records (ask first), then ask before merging and publishing.

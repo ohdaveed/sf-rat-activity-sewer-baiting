@@ -12,10 +12,12 @@ export type PlaceChoice = string;
 export const pinTitle = (pin: Pick<DraftPin, 'location' | 'latitude' | 'longitude'>) =>
   pin.location.trim() || `GPS ${pin.latitude.toFixed(5)}, ${pin.longitude.toFixed(5)}`;
 
-const isDrain = (pin: DraftPin) => pin.treatmentPoint === 'Catch basin' || pin.treatmentPoint === 'Sewer manhole';
+/** What to treat only counts while rats are picked. Otherwise that question is hidden. */
+const pointOf = (pin: DraftPin) => (pin.pests.includes('Rats') ? pin.treatmentPoint : '');
+const isDrain = (pin: DraftPin) => pointOf(pin) === 'Catch basin' || pointOf(pin) === 'Sewer manhole';
 
 const placeFromPin = (pin: DraftPin): NewPlace => ({
-  key: pin.id, kind: kindForPin(pin), address: pinTitle(pin), crossStreet: pin.crossStreet || undefined, zipCode: pin.zipCode || undefined,
+  key: pin.id, kind: kindForPin({ ...pin, treatmentPoint: pointOf(pin) }), address: pinTitle(pin), crossStreet: pin.crossStreet || undefined, zipCode: pin.zipCode || undefined,
   latitude: pin.latitude, longitude: pin.longitude,
 });
 

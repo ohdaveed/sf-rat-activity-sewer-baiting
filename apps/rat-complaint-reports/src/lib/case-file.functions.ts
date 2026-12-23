@@ -120,7 +120,7 @@ const saveActivityAreaSchema = z.object({
   signsObserved: z.array(z.enum(ACTIVITY_SIGNS)),
   signLevels: signLevelsInput,
   activityLevel: z.enum(ACTIVITY_LEVELS).nullable(),
-  exactSpot: z.string().trim().max(200).optional(),
+  exactSpot: z.string().trim().max(220).optional(),
   details: z.string().max(10_000).optional(),
   photos: attachmentSchema.default([]),
 });

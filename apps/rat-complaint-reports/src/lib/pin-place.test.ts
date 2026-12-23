@@ -19,7 +19,11 @@ describe('placePins', () => {
     assert.deepEqual(choices([pin('pin-one-1', { location: '5 Elm St' })], [known]), ['later']);
   });
   it('leaves a catch basin to a supervisor even at a known address', () => {
-    assert.deepEqual(choices([pin('pin-one-1', { treatmentPoint: 'Catch basin' })], [known]), ['later']);
+    assert.deepEqual(choices([pin('pin-one-1', { pests: ['Rats'], treatmentPoint: 'Catch basin' })], [known]), ['later']);
+    // Rats was unpicked, so the hidden answer no longer counts.
+    const mosquitoes = pin('pin-one-1', { pests: ['Mosquitoes'], treatmentPoint: 'Catch basin' });
+    assert.deepEqual(choices([mosquitoes], [known]), ['id:loc1']);
+    assert.equal(newPlace('pin-one-1', [mosquitoes])?.kind, 'Property');
   });
   it('leaves it for a supervisor when the list could not load', () => {
     assert.deepEqual(choices([pin('pin-one-1')], undefined), ['later']);

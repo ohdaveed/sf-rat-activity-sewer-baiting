@@ -14,13 +14,13 @@ const spot = (id: string, feetNorth: number, extra: Partial<ReviewSpot> = {}): R
 describe('canChangeTreatment', () => {
   const tech = { id: 'u1', isSupervisor: false };
   it('lets the technician who logged it change it until it is on a request', () => {
-    assert.equal(canChangeTreatment({ state: 'unsent', technicianId: 'u1' }, tech), true);
-    assert.equal(canChangeTreatment({ state: 'in_request', technicianId: 'u1' }, tech), false);
-    assert.equal(canChangeTreatment({ state: 'unsent', technicianId: 'u2' }, tech), false);
+    assert.equal(canChangeTreatment(spot('a', 0, { state: 'unsent', technicianId: 'u1' }), tech), true);
+    assert.equal(canChangeTreatment(spot('a', 0, { state: 'in_request', technicianId: 'u1' }), tech), false);
+    assert.equal(canChangeTreatment(spot('a', 0, { state: 'unsent', technicianId: 'u2' }), tech), false);
   });
   it('lets a supervisor change anyone\'s until Pestec has it', () => {
-    assert.equal(canChangeTreatment({ state: 'in_request', technicianId: 'u2' }, { id: 'u1', isSupervisor: true }), true);
-    assert.equal(canChangeTreatment({ state: 'sent', technicianId: 'u1' }, { id: 'u1', isSupervisor: true }), false);
+    assert.equal(canChangeTreatment(spot('a', 0, { state: 'in_request', technicianId: 'u2' }), { id: 'u1', isSupervisor: true }), true);
+    assert.equal(canChangeTreatment(spot('a', 0, { state: 'sent', technicianId: 'u1' }), { id: 'u1', isSupervisor: true }), false);
   });
 });
 
@@ -34,6 +34,14 @@ describe('reportGaps', () => {
   it('says nothing where Pestec has nothing to treat', () => {
     assert.equal(reportGaps(spot('a', 0, { treatmentPoint: 'None' })), '');
     assert.equal(reportGaps(spot('a', 0)), '');
+  });
+});
+
+describe('changing what to treat without rats', () => {
+  const user = { id: 'u1', isSupervisor: true };
+  it('is refused, so the pin stays out of Review', () => {
+    assert.equal(canChangeTreatment(spot('a', 0, { pests: ['Mosquitoes'], treatmentPoint: 'None' }), user), false);
+    assert.equal(canChangeTreatment(spot('a', 0, { pests: ['Rats', 'Mosquitoes'], treatmentPoint: 'None' }), user), true);
   });
 });
 
