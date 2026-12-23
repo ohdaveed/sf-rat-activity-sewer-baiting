@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { staffPestDetails } from './baiting-logic';
 import { hasRats, isOtherPestsOnly, joinPlaces, pestDetails, readPestDetails, sideAndNote } from './pest-details';
 
 const none = { mosquitoReportType: '', mosquitoStandingWater: '', standingWaterSource: '', mosquitoLifeStage: [], mosquitoLevel: '', pesticide: '', cockroachLocation: '', otherPest: '' };
@@ -39,6 +40,15 @@ describe('pestDetails', () => {
   });
 });
 
+describe('what staff are told about pesticide', () => {
+  const line = (pesticide: unknown) => staffPestDetails({ mosquitoLifeStage: ['Larvae'], pesticide }, ['Mosquitoes'], '')[0];
+  it('names it, says there was none, or says nothing when it is shown elsewhere', () => {
+    assert.equal(line('CocoBear, 1.5 fl oz'), 'Mosquitoes: larvae · Pesticide applied: CocoBear, 1.5 fl oz');
+    assert.equal(line(null), 'Mosquitoes: larvae · No pesticide applied');
+    assert.equal(line(undefined), 'Mosquitoes: larvae');
+  });
+});
+
 describe('hasRats', () => {
   it('leaves out reports of only other pests', () => {
     assert.equal(hasRats(['Mosquitoes'], []), false);
@@ -70,6 +80,6 @@ describe('readPestDetails', () => {
     assert.deepEqual([read.mosquitoLifeStage, read.pesticide, read.cockroachLocation, read.otherPest], [['Larvae'], 'CocoBear, 1.5 fl oz', '', '']);
   });
   it('is empty for records from before these questions', () => {
-    assert.deepEqual(readPestDetails({}, [], ''), none);
+    assert.deepEqual(readPestDetails({}, [], ''), { ...none, pesticide: null });
   });
 });

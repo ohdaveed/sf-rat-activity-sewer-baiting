@@ -5,6 +5,7 @@ import { APP_ID } from './app-id';
 import { parseSignLevels, type SignLevelMap } from './sign-levels';
 import { signLevelFields } from './sign-levels.server';
 import { isEmailTestMode, sendOutgoingEmail } from './outgoing-email.server';
+import { pesticideLines } from './pesticide.server';
 import { loadPestecResponses } from './pestec-staff.server';
 import { ensureRequestNumber, loadRequestAreas, loadRequestLocation, toPestecSpot } from './reports.server';
 import { deleteRequestWithSupport, loadSupport } from './request-support.server';
@@ -407,6 +408,7 @@ export async function loadBaitingRequestDetail(id: string, user: AuthUser): Prom
     batchId ? zite.requestBatches.findOne({ id: batchId }) : undefined,
     loadSupport(id),
   ]);
+  const pesticides = await pesticideLines(areas.map(area => area.id));
   const requestedById = firstId(record.requestedBy);
   const catchBasin = parseCatchBasinNotes(record.otherActivity);
 
@@ -465,7 +467,7 @@ export async function loadBaitingRequestDetail(id: string, user: AuthUser): Prom
     pestecVisits,
     canManage: supervisor || requestedById === user.id,
     canSend: supervisor,
-    activity: areas.map(area => ({ ...toPestecSpot(area), pestDetails: staffPestDetails(area, area.pestsObserved ?? [], area.otherActivity ?? ''), id: area.id, technicianName: directory.byId.get(firstId(area.addedBy)) ?? 'Staff member', treat: area.treatmentPoint ?? '' })),
+    activity: areas.map(area => ({ ...toPestecSpot(area), pestDetails: staffPestDetails({ ...area, pesticide: pesticides.get(area.id) }, area.pestsObserved ?? [], area.otherActivity ?? ''), id: area.id, technicianName: directory.byId.get(firstId(area.addedBy)) ?? 'Staff member', treat: area.treatmentPoint ?? '' })),
     sourceType: record.sourceType ?? '',
     areaFeet: record.areaFeet ?? null,
     exactSpot: record.exactSpot ?? '',

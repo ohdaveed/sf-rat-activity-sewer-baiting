@@ -127,7 +127,7 @@ export async function loadReviewSpots(filter?: SpotFilter): Promise<ReviewSpot[]
       signLevels: parseSignLevels(row.signLevels),
       activityLevel: text(row.activityLevel),
       pests,
-      pestDetails: staffPestDetails({ ...row, mosquitoLifeStage: strings(row.mosquitoLifeStage) }, pests, text(row.otherActivity)),
+      pestDetails: staffPestDetails({ ...row, pesticide: row.pesticide, mosquitoLifeStage: strings(row.mosquitoLifeStage) }, pests, text(row.otherActivity)),
       otherActivity: text(row.otherActivity),
       foodAndGarbageSources: text(row.foodAndGarbageSources),
       harborageSitesObserved: text(row.harborageSitesObserved),

@@ -98,6 +98,9 @@ describe('statusAfterInspection', () => {
     assert.equal(statusAfterInspection('Request Sent', 'no rats', true), 'Request Sent');
     assert.equal(statusAfterInspection('Open', 'no rats', true), 'Inspected');
   });
+  it('keeps a status that was imported or set by hand', () => {
+    for (const status of ['Inspected', 'Request Sent']) assert.equal(statusAfterInspection(status, 'no rats'), status);
+  });
   it('leaves a closed complaint closed', () => {
     for (const found of ['rats', 'no rats', 'nothing'] as const) assert.equal(statusAfterInspection('Closed', found), 'Closed');
   });

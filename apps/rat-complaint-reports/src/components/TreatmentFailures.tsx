@@ -17,7 +17,7 @@ const OUTCOMES = {
   no_recipient: ['error', 'Not sent. Add Pestec’s email address in Settings first.'],
   send_failed: ['error', 'The email didn’t send. Try again.'],
   test_inbox: ['info', 'Test mode is on, so this went to the test inbox. It still shows as waiting.'],
-  sent_not_saved: ['warning', 'Pestec got the notice, but it still shows as waiting. Send again to update it. Pestec won’t get a second copy.'],
+  sent_not_saved: ['warning', 'Pestec got the notice, but it still shows as waiting because the app couldn’t save it. Send it again later to update it. Pestec may get a second copy.'],
 } as const;
 
 /** Catch basins where Pestec's monthly treatment didn't work. Hidden when there are none. */

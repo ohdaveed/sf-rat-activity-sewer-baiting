@@ -361,7 +361,10 @@ David approved this design on 2026-12-22, for go-live on 2026-12-29. Changing th
 - [x] 4. The form: both products, egg raft, corner and photo for a catch basin with larvae or pupae, and the "No Activity" warning.
 - [x] 5. Correct a pesticide record.
 - [x] 6. Treatment failures in Review, the notice to Pestec, and marking it resolved. This slips first if time runs short; supervisors then phone or email Pestec.
-- [ ] 7. Tests, types, browser check on phone and desktop, docs, fresh review, PR.
+- [x] 7. Tests, types, browser check on phone and desktop, docs, fresh review, PR.
+  - Known limits: two corrections saved at the same instant can lose one, because Zite has no conditional update. If a sent notice can't be saved, sending it again may give Pestec a second copy.
+  - In the preview, note which address serves uploaded photos, then allow only that one in outgoing emails.
+  - Open question for David: which FourStar version (45, 90 or 180 days) to name.
 - [ ] 8. Ask David, then preview in Zite with labelled test records.
 - [ ] 9. Ask David, then merge and publish.
 

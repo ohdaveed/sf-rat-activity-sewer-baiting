@@ -76,7 +76,8 @@ export function encodeCatchBasinNotes(input: CatchBasinFlags): string {
 }
 
 /** What was recorded about each pest, one line each. Staff only: Pestec isn't sent these. */
-export const staffPestDetails = (record: Parameters<typeof readPestDetails>[0], pests: readonly string[], otherActivity: string) =>
+/** `pesticide` has to be passed, because it isn't on the activity record: use `pesticideLines`, or undefined to say nothing. */
+export const staffPestDetails = (record: Parameters<typeof readPestDetails>[0] & { pesticide: unknown }, pests: readonly string[], otherActivity: string) =>
   pestDetails({ ...readPestDetails(record, pests, parseCatchBasinNotes(otherActivity).otherActivityNote), pests });
 
 /** Ensures `pestsObserved` stays aligned with the catch-basin observation toggles. */

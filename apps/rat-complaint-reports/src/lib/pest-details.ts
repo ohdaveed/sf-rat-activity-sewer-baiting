@@ -29,8 +29,8 @@ export type PestDetails = {
   standingWaterSource: string;
   mosquitoLifeStage: readonly string[];
   mosquitoLevel: string;
-  /** Every product applied, as one line. */
-  pesticide: string;
+  /** Every product applied, as one line. '' means none; null means it wasn't looked up, so nothing is said about it. */
+  pesticide: string | null;
   cockroachLocation: string;
   otherPest: string;
 };
@@ -45,7 +45,7 @@ export function pestDetails(item: PestDetails & { pests: readonly string[] }): s
     item.mosquitoLifeStage.length && `Mosquitoes: ${[
       item.mosquitoLifeStage.join(', ').toLowerCase(), item.mosquitoLevel,
       item.standingWaterSource ? `Water in: ${item.standingWaterSource}` : item.mosquitoStandingWater && `Standing water: ${item.mosquitoStandingWater.toLowerCase()}`,
-      item.pesticide ? `Pesticide applied: ${item.pesticide}` : 'No pesticide applied',
+      item.pesticide ? `Pesticide applied: ${item.pesticide}` : item.pesticide === '' && 'No pesticide applied',
       item.mosquitoReportType === 'Backdated report' && item.mosquitoReportType,
     ].filter(Boolean).join(' · ')}`,
     item.cockroachLocation && `Cockroaches in: ${item.cockroachLocation}`,
@@ -64,7 +64,7 @@ export function readPestDetails(record: { [K in keyof Omit<PestDetails, 'otherPe
     standingWaterSource: text(record.standingWaterSource),
     mosquitoLifeStage: Array.isArray(stages) ? stages.map(text).filter(Boolean) : [],
     mosquitoLevel: text(record.mosquitoLevel),
-    pesticide: text(record.pesticide),
+    pesticide: record.pesticide === undefined ? null : text(record.pesticide),
     cockroachLocation: text(record.cockroachLocation),
     otherPest: pests.includes('Other pest') ? otherNote : '',
   };

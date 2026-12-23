@@ -58,7 +58,7 @@ export function toNoteView(note: ComplaintNotesRecordType) {
   return { id: note.id, noteDate: note.noteDate ?? '', note: note.note ?? '', noteType: note.noteType ?? 'Field Note', createdAt: note.createdAt ?? '' };
 }
 
-export function toActivityView(area: ActivityAreasRecordType) {
+export function toActivityView(area: ActivityAreasRecordType, pesticide: string | null | undefined) {
   return {
     id: area.id,
     location: area.location ?? '',
@@ -71,7 +71,7 @@ export function toActivityView(area: ActivityAreasRecordType) {
     treatmentPoint: area.treatmentPoint ?? '',
     exactSpot: area.exactSpot ?? '',
     pests: area.pestsObserved ?? [],
-    pestDetails: staffPestDetails(area, area.pestsObserved ?? [], area.otherActivity ?? ''),
+    pestDetails: staffPestDetails({ ...area, pesticide }, area.pestsObserved ?? [], area.otherActivity ?? ''),
     otherPestsOnly: isOtherPestsOnly({ pests: area.pestsObserved ?? [], signs: area.signsObserved ?? [], treatmentPoint: area.treatmentPoint ?? '' }),
     signsObserved: area.signsObserved ?? [],
     signLevels: parseSignLevels(area.signLevels),

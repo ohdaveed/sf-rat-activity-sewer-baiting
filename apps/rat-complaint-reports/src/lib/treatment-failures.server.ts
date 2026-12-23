@@ -13,6 +13,7 @@ import { addDays, calendarDay, FAILURE_DUE_DAYS, FAILURE_STATUSES, noticeNumberF
 type Supervisor = { id: string; email: string };
 
 const LIMIT = 500;
+const MAX_PHOTOS = 10;
 /** Phones with the older form only ticked "larvae in a catch basin", which is saved as a tag. */
 const OLDER_FORM = `COALESCE(a."otherActivity", '') LIKE '%${MOSQUITO_LARVAE_CATCH_BASIN_TAG}%'`;
 const text = (value: unknown) => (value === null || value === undefined ? '' : String(value));
@@ -21,7 +22,7 @@ const sfDay = (value: unknown) => (value ? sfDayOf(value as string | Date) : '')
 
 /**
  * Failures come from the logged activity itself, so logging one saves nothing extra. A record is added only when a
- * supervisor acts on it.
+ * supervisor acts on it. Archiving the complaint doesn't hide a failure, because Pestec still has to be told.
  */
 export async function loadTreatmentFailures(activityId?: string): Promise<TreatmentFailure[]> {
   const { rows } = await zite.sql({
@@ -37,7 +38,6 @@ export async function loadTreatmentFailures(activityId?: string): Promise<Treatm
       LEFT JOIN "ActivityAreasTreatmentFailures" af ON af."activityAreasId" = a.id
       LEFT JOIN "TreatmentFailures" f ON f.id = af."treatmentFailuresId"
       WHERE ${activityId ? 'a.id = $1::uuid AND ' : ''}(${OLDER_FORM} OR a."standingWaterSource" LIKE '%Catch basin%')
-        AND (f.id IS NOT NULL OR NOT EXISTS (SELECT 1 FROM "ActivityAreasComplaints" ac JOIN "Complaints" c ON c.id = ac."complaintsId" WHERE ac."activityAreasId" = a.id AND COALESCE(c."archived", false)))
       ORDER BY (COALESCE(f.status, 'Waiting') IN ('Waiting', 'Sent')) DESC, a."loggedAt" DESC
       LIMIT ${LIMIT}`,
     params: activityId ? [activityId] : [],
@@ -62,7 +62,7 @@ export async function loadTreatmentFailures(activityId?: string): Promise<Treatm
         lifeStages: stringList(row.mosquitoLifeStage),
         level: text(row.mosquitoLevel),
         pesticide: text(row.pesticide),
-        photos: (Array.isArray(photos) ? photos as Array<{ url?: string; filename?: string }> : []).filter(photo => photo.url).map((photo, index) => ({ url: photo.url!, filename: photo.filename || `catch-basin-${index + 1}.jpg` })),
+        photos: (Array.isArray(photos) ? photos as Array<{ url?: string; filename?: string }> : []).filter(photo => photo.url?.startsWith('https://')).slice(0, MAX_PHOTOS).map((photo, index) => ({ url: photo.url!, filename: photo.filename || `catch-basin-${index + 1}.jpg` })),
         photoSkipped: row.photoSkipped === true,
         technicianName: text(row.technicianName),
         sentDay: sfDay(row.sentAt),
@@ -111,10 +111,11 @@ export async function sendFailureNotice(activityId: string, user: Supervisor): P
   }
   if (isTestSend) return 'test_inbox';
   try {
-    await saveFailure(failure, { status: 'Sent', sentAt: new Date().toISOString(), sentBy: [user.id], dueDate });
+    const record = { status: 'Sent', sentAt: new Date().toISOString(), sentBy: [user.id], dueDate };
+    await saveFailure(failure, record).catch(() => saveFailure(failure, record));
     return 'sent';
   } catch (error) {
-    // Pestec has it. Sending again is safe, because the email's key stops a second copy.
+    // Pestec has it, and the save was tried twice.
     console.error(`Notice ${failure.noticeNumber} was emailed, but its status was not saved.`, error);
     return 'sent_not_saved';
   }

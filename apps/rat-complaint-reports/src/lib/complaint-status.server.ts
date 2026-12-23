@@ -15,8 +15,10 @@ export const sfToday = () => sfDayOf(new Date());
 export function statusAfterInspection(current: string | null | undefined, found: 'rats' | 'no rats' | 'nothing', ratsBefore = false): ComplaintStatus {
   if (current === 'Closed') return 'Closed';
   if (found === 'rats') return 'Inspected';
-  if (found === 'nothing' || !ratsBefore) return 'No Activity';
-  return current === 'Request Sent' ? 'Request Sent' : 'Inspected';
+  if (found === 'nothing') return 'No Activity';
+  // Imports and the status menu can set these without any activity in the app, so they stand.
+  if (current === 'Inspected' || current === 'Request Sent') return current;
+  return ratsBefore ? 'Inspected' : 'No Activity';
 }
 
 /**

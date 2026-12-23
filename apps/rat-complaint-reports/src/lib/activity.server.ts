@@ -132,8 +132,11 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
     // Only for whoever logged it, so a key alone can't add pesticide to someone else's record.
     const existing = pesticides.length ? await zite.activityAreas.findOne({ id: existingId, fields: ['addedBy'] }) : undefined;
     const own = [existing?.addedBy ?? []].flat().includes(user.id);
-    if (own && await savePesticides(existingId, pesticides, input, appliedAt, user.id)) {
-      const complaint = input.complaintId ? await loadVisibleComplaint(user, await zite.complaints.findOne({ id: input.complaintId })) : undefined;
+    if (await savePesticides(existingId, pesticides, input, appliedAt, user.id, own)) {
+      // The pesticide is saved. A complaint archived since then mustn't stop the mosquito alert.
+      const complaint = input.complaintId
+        ? await zite.complaints.findOne({ id: input.complaintId }).then(found => loadVisibleComplaint(user, found)).catch(() => undefined)
+        : undefined;
       await afterSaving(existingId, complaint);
     }
     return { id: existingId, deduplicated: true };
