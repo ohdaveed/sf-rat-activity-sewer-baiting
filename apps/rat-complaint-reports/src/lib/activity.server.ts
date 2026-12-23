@@ -6,6 +6,7 @@ import { sendTechnicianMosquitoAlert } from './baiting.server';
 import { sfToday, statusAfterInspection } from './complaint-status.server';
 import { inspectionForActivity, locationForActivity, type NewLocation } from './locations.server';
 import { findExistingRecordIdBySubmissionKey } from './offline-sync.server';
+import { readPestDetails } from './pest-details';
 import type { SignLevelMap, SignLevel } from './sign-levels';
 import { signLevelFields } from './sign-levels.server';
 
@@ -29,6 +30,15 @@ export type SaveActivityInput = {
   signLevels?: SignLevelMap;
   activityLevel?: SignLevel | null;
   pestsObserved?: string[];
+  standingWaterSource?: string;
+  mosquitoLifeStage?: string[];
+  mosquitoLevel?: string;
+  pesticideProduct?: string;
+  pesticideAmount?: number;
+  pesticideUnit?: string;
+  cockroachLocation?: string;
+  /** What another pest was. Saved in Other Activity. */
+  otherPest?: string;
   cockroachesInCatchBasin?: boolean;
   mosquitoLarvaeInCatchBasin?: boolean;
   foodAndGarbageSources?: string;
@@ -74,6 +84,8 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
     cockroachesInCatchBasin: !noActivity && Boolean(input.cockroachesInCatchBasin),
     mosquitoLarvaeInCatchBasin: !noActivity && Boolean(input.mosquitoLarvaeInCatchBasin),
   };
+  const pests = noActivity ? [] : input.pestsObserved ?? [];
+  const { otherPest, ...pestAnswers } = readPestDetails(noActivity ? {} : input, pests, input.otherPest?.trim() ?? '');
   const photos = input.photos ?? [];
   const groupKey = input.groupKey?.trim() || input.submissionKey;
   const loggedAt = loggedTime(input.loggedAt);
@@ -93,8 +105,15 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
       details: input.details?.trim() || null,
       signsObserved: noActivity ? [] : input.signsObserved,
       ...levels,
-      pestsObserved: noActivity ? [] : input.pestsObserved ?? [],
-      otherActivity: encodeCatchBasinNotes({ ...catchBasin, otherActivityNote: '' }) || null,
+      pestsObserved: pests,
+      standingWaterSource: pestAnswers.standingWaterSource || null,
+      mosquitoLifeStage: [...pestAnswers.mosquitoLifeStage],
+      mosquitoLevel: pestAnswers.mosquitoLevel || null,
+      pesticideProduct: pestAnswers.pesticideProduct || null,
+      pesticideAmount: pestAnswers.pesticideAmount,
+      pesticideUnit: pestAnswers.pesticideUnit || null,
+      cockroachLocation: pestAnswers.cockroachLocation || null,
+      otherActivity: encodeCatchBasinNotes({ ...catchBasin, otherActivityNote: otherPest }) || null,
       foodAndGarbageSources: input.foodAndGarbageSources?.trim() || null,
       harborageSitesObserved: input.harborageSitesObserved?.trim() || null,
       treeWellsWithActivity: input.treeWellsWithActivity ?? null,
@@ -123,10 +142,12 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
         .catch(error => console.error('Activity was saved, but the complaint status was not updated.', error));
     }
   }
-  if (catchBasin.mosquitoLarvaeInCatchBasin) {
+  // Phones with the older form send only the catch basin switch.
+  if (pests.includes('Mosquitoes') || catchBasin.mosquitoLarvaeInCatchBasin) {
     await sendTechnicianMosquitoAlert({
       requestId: saved.id,
       requestNumber: '',
+      found: pestAnswers,
       location: input.location.trim(),
       crossStreet: input.crossStreet?.trim() || '',
       zipCode: input.zipCode?.trim() || '',

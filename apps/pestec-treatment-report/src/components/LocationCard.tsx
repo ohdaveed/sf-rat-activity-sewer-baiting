@@ -5,7 +5,7 @@ import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
 import {
   AMOUNTS_OPTIONAL, BAIT_EATEN, isBurrow, BAIT_UNITS, EVIDENCE, MISSING_HARDWARE, MOSQUITOES_SEEN, MOSQUITO_LEVELS,
-  MOSQUITO_LEVEL_HELP, OBSTRUCTION_TYPES, OTHER_PRODUCT, STANDING_WATER, STRUCTURE_TYPES, structureLabel, TREATED,
+  MOSQUITO_LEVEL_HELP, OBSTRUCTION_TYPES, OTHER_PRODUCT, STANDING_WATER, STRUCTURE_LABELS, STRUCTURE_TYPES, structureLabel, TREATED,
 } from '../lib/pestec-form';
 import type { FormLocation } from '../lib/form-state';
 import { ChoiceChips, Field, MultiChips, YesNo, nativeSelectClass } from './controls';
@@ -50,7 +50,7 @@ export function LocationCard({ index, value, onChange, onRemove, baitProducts, e
 
       <div className="space-y-5">
         <Field label="What did you treat or check?" error={err('structureType')}>
-          <ChoiceChips name="Structure" columns={2} options={STRUCTURE_TYPES} labels={{ Burrow: structureLabel('Burrow') }} value={value.structureType} onChange={structureType => onChange(isBurrow(structureType)
+          <ChoiceChips name="Structure" columns={2} options={STRUCTURE_TYPES} labels={STRUCTURE_LABELS} value={value.structureType} onChange={structureType => onChange(isBurrow(structureType)
             ? { structureType, structureId: '', missingHardware: [], hardwareReplaced: false, standingWater: null, mosquitoesSeen: null, mosquitoLevel: null, showMosquito: false }
             : { structureType })} />
         </Field>

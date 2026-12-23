@@ -5,7 +5,7 @@ import { LogActivityForm } from '../../../../components/LogActivityForm';
 import { complaintDetailQuery } from '../../../../lib/queries';
 
 export const Route = createFileRoute('/_app/complaints/$id/inspect')({
-  head: () => ({ meta: [{ title: 'Log rodent activity · Rat Complaint Reports' }] }),
+  head: () => ({ meta: [{ title: 'Log activity · Rat Complaint Reports' }] }),
   loader: ({ context, params }) => context.queryClient.query(complaintDetailQuery(params.id)).catch(() => null),
   component: InspectPage,
 });

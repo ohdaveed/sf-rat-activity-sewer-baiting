@@ -1,12 +1,21 @@
 import type { ActivityLevelOption, OfflineActivityAreaPayload, PestOption, SignOption } from './offline-queue';
 import { isTreatmentPoint, needsTreatment, TREATMENT_POINTS, type TreatmentPoint } from './locations';
 import { pinTitle, type NewPlace, type PlaceChoice } from './pin-place';
-import { highestSignLevel, parseSignLevels, pickSignLevels, signsMissingLevel, type SignLevelMap } from './sign-levels';
+import {
+  joinPlaces, LIFE_STAGES, PESTICIDE_UNITS, ROACH_PLACES, sideAndNote, STREET_SIDES, WATER_SOURCES,
+  type LifeStage, type PesticideUnit, type RoachPlace, type StreetSide, type WaterSource,
+} from './pest-details';
+import { highestSignLevel, parseSignLevels, pickSignLevels, SIGN_LEVELS, signsMissingLevel, type SignLevel, type SignLevelMap } from './sign-levels';
 
 // A logging session: pins kept on the phone until the technician sends them to the supervisor as one group.
 
 export const DRAFT_SIGNS = ['Droppings', 'Rub Marks', 'Gnawing', 'Damaged Toters', 'Live Rodent', 'Burrows', 'Other'] as const satisfies readonly SignOption[];
-export const DRAFT_PESTS = ['Rats', 'Mice', 'Cockroaches', 'Other pest'] as const satisfies readonly PestOption[];
+/** Counted instead of rated. The ranges are saved as Low, Moderate and High. */
+export const COUNTED_SIGNS: readonly SignOption[] = ['Live Rodent', 'Burrows'];
+export const COUNT_LABELS: Record<SignLevel, string> = { Low: '1', Moderate: '2–4', High: '5 or more' };
+/** Mice go under Other. */
+export const DRAFT_PESTS = ['Rats', 'Mosquitoes', 'Cockroaches', 'Other pest'] as const satisfies readonly PestOption[];
+export type DraftPest = (typeof DRAFT_PESTS)[number];
 
 export const NOT_SURE = 'Not sure';
 export const DRAFT_TREATMENT_POINTS = [...TREATMENT_POINTS, NOT_SURE] as const;
@@ -24,18 +33,27 @@ export type DraftPin = {
   locationType: string;
   signs: SignOption[];
   signLevels: SignLevelMap;
-  pests: PestOption[];
-  cockroachesInCatchBasin: boolean;
-  mosquitoLarvaeInCatchBasin: boolean;
+  /** What the technician saw. Answers below for a pest that isn't picked stay here but are never sent. */
+  pests: DraftPest[];
+  waterSources: WaterSource[];
+  waterOther: string;
+  lifeStages: LifeStage[];
+  mosquitoLevel: SignLevel | '';
+  pesticideApplied: 'Yes' | 'No' | '';
+  pesticideProduct: string;
+  pesticideAmount: string;
+  pesticideUnit: PesticideUnit | '';
+  roachPlaces: RoachPlace[];
+  roachOther: string;
+  otherPest: string;
   foodAndGarbageSources: string;
   harborageSitesObserved: string;
-  treeWells: string;
-  catchBasins: string;
   details: string;
   photos: Array<{ url: string; filename: string }>;
   /** What Pestec should treat here. '' means the technician hasn't answered; "Not sure" leaves it to a supervisor. */
   treatmentPoint: TreatmentPoint | typeof NOT_SURE | '';
-  /** Where the crew should look, such as "NW corner". Pestec sees it. */
+  side: StreetSide | '';
+  /** Anything else that helps the crew find it. Pestec sees this and the side. */
   exactSpot: string;
   /** The technician said they couldn't take a photo. */
   photoSkipped: boolean;
@@ -51,32 +69,62 @@ export function newPin(id: string, point: { latitude: number; longitude: number 
   return {
     id, loggedAt: now.toISOString(), dateObserved: day, latitude: point.latitude, longitude: point.longitude,
     location: '', crossStreet: '', zipCode: '', locationType: '', signs: [], signLevels: {}, pests: [],
-    cockroachesInCatchBasin: false, mosquitoLarvaeInCatchBasin: false, foodAndGarbageSources: '', harborageSitesObserved: '',
-    treeWells: '', catchBasins: '', details: '', photos: [], treatmentPoint: '', exactSpot: '', photoSkipped: false, place: '',
+    waterSources: [], waterOther: '', lifeStages: [], mosquitoLevel: '', pesticideApplied: '', pesticideProduct: '', pesticideAmount: '', pesticideUnit: '',
+    roachPlaces: [], roachOther: '', otherPest: '', foodAndGarbageSources: '', harborageSitesObserved: '',
+    details: '', photos: [], treatmentPoint: '', side: '', exactSpot: '', photoSkipped: false, place: '',
   };
 }
 
 export { pinTitle };
 
-const isCount = (value: string) => value.trim() === '' || (/^\d{1,3}$/.test(value.trim()));
+/** The pin has rats at a place Pestec should treat, so Pestec needs to find it. */
+export const isToTreat = (pin: DraftPin) => pin.pests.includes('Rats') && needsTreatment(pin.treatmentPoint);
+
+/** The amount as a number, or null when it can't be used. */
+const amountOf = (value: string) => (/^\d{1,5}(\.\d{1,2})?$/.test(value.trim()) && Number(value) > 0 ? Number(value) : null);
+
+function ratsProblem(pin: DraftPin) {
+  if (!pin.signs.length) return 'Add at least one sign of rats.';
+  const missing = signsMissingLevel(pin.signs, pin.signLevels);
+  if (missing.length) return `Choose an amount for ${missing.join(', ')}.`;
+  if (!pin.treatmentPoint) return 'Choose what Pestec should treat here, or "Not sure".';
+  return isToTreat(pin) && !sideAndNote(pin.side, pin.exactSpot) ? 'Choose a corner or side of the street, or describe the spot.' : '';
+}
+
+function mosquitoProblem(pin: DraftPin) {
+  if (!pin.waterSources.length) return 'Say where the standing water is.';
+  if (pin.waterSources.includes('Other') && !pin.waterOther.trim()) return 'Describe where the water is.';
+  if (!pin.lifeStages.length) return 'Choose the mosquito life stage.';
+  if (!pin.mosquitoLevel) return 'Choose how many mosquitoes there are.';
+  if (!pin.pesticideApplied) return 'Say whether you applied pesticide.';
+  if (pin.pesticideApplied === 'No') return '';
+  if (!pin.pesticideProduct.trim()) return 'Enter the pesticide product.';
+  if (amountOf(pin.pesticideAmount) === null) return 'Enter how much pesticide you applied, such as 1.5.';
+  return pin.pesticideUnit ? '' : 'Choose the pesticide unit.';
+}
+
+function roachProblem(pin: DraftPin) {
+  if (!pin.roachPlaces.length) return 'Say where the cockroaches are.';
+  return pin.roachPlaces.includes('Other') && !pin.roachOther.trim() ? 'Describe where the cockroaches are.' : '';
+}
 
 /** What still needs fixing before this pin can be sent. `waitingPhotos` counts photos kept on the phone until there's signal. */
 export function pinProblem(pin: DraftPin, waitingPhotos = 0): string {
-  const missing = signsMissingLevel(pin.signs, pin.signLevels);
-  if (missing.length) return `Choose Low, Moderate or High for ${missing.join(', ')}.`;
-  if (!isCount(pin.treeWells) || !isCount(pin.catchBasins)) return 'Counts must be whole numbers.';
-  if (!pin.treatmentPoint) return 'Choose what Pestec should treat here, or "Not sure".';
-  if (!needsTreatment(pin.treatmentPoint)) return '';
-  if (!pin.signs.length && !pin.pests.length) return 'Add at least one sign or pest.';
-  if (!pin.exactSpot.trim()) return 'Say where exactly, such as "NW corner".';
-  if (!pin.photos.length && !waitingPhotos && !pin.photoSkipped) return 'Add a photo, or tick "Couldn’t take a photo".';
-  return '';
+  if (!pin.pests.length) return 'Choose what you saw.';
+  return (pin.pests.includes('Rats') && ratsProblem(pin))
+    || (pin.pests.includes('Mosquitoes') && mosquitoProblem(pin))
+    || (pin.pests.includes('Cockroaches') && roachProblem(pin))
+    || (pin.pests.includes('Other pest') && !pin.otherPest.trim() && 'Say what the other pest was.')
+    || (isToTreat(pin) && !pin.photos.length && !waitingPhotos && !pin.photoSkipped && 'Add a photo, or tick "Couldn’t take a photo".')
+    || '';
 }
 
 const LOCATION_TYPES = ['Residential', 'Business', 'Park', 'Street / Sidewalk', 'Other'] as const;
-const count = (value: string) => (value.trim() === '' ? null : Number(value.trim()));
 
 export function pinPayload(pin: DraftPin, groupKey: string, complaintId?: string, place: Pick<OfflineActivityAreaPayload, 'locationRecordId' | 'newLocation'> = {}, waitingPhotos = 0): OfflineActivityAreaPayload {
+  const [rats, mosquitoes, roaches] = [pin.pests.includes('Rats'), pin.pests.includes('Mosquitoes'), pin.pests.includes('Cockroaches')];
+  const signs = rats ? pin.signs : [];
+  const pesticide = mosquitoes && pin.pesticideApplied === 'Yes';
   return {
     complaintId: complaintId || undefined,
     groupKey,
@@ -88,23 +136,41 @@ export function pinPayload(pin: DraftPin, groupKey: string, complaintId?: string
     locationType: LOCATION_TYPES.find(type => type === pin.locationType) ?? null,
     latitude: pin.latitude,
     longitude: pin.longitude,
-    signsObserved: pin.signs,
-    signLevels: pin.signs.length ? pickSignLevels(pin.signs, pin.signLevels) as Record<string, ActivityLevelOption> : undefined,
-    activityLevel: highestSignLevel(pin.signs, pin.signLevels),
+    signsObserved: signs,
+    signLevels: signs.length ? pickSignLevels(signs, pin.signLevels) as Record<string, ActivityLevelOption> : undefined,
+    activityLevel: highestSignLevel(signs, pin.signLevels),
     pestsObserved: pin.pests,
-    cockroachesInCatchBasin: pin.cockroachesInCatchBasin,
-    mosquitoLarvaeInCatchBasin: pin.mosquitoLarvaeInCatchBasin,
+    standingWaterSource: mosquitoes ? joinPlaces(pin.waterSources, pin.waterOther) : undefined,
+    mosquitoLifeStage: mosquitoes ? pin.lifeStages : undefined,
+    mosquitoLevel: (mosquitoes && pin.mosquitoLevel) || undefined,
+    pesticideProduct: pesticide ? pin.pesticideProduct.trim() : undefined,
+    pesticideAmount: pesticide ? amountOf(pin.pesticideAmount) ?? undefined : undefined,
+    pesticideUnit: (pesticide && pin.pesticideUnit) || undefined,
+    cockroachLocation: roaches ? joinPlaces(pin.roachPlaces, pin.roachOther) : undefined,
+    otherPest: pin.pests.includes('Other pest') ? pin.otherPest.trim() : undefined,
+    // Baiting requests still carry these two.
+    cockroachesInCatchBasin: roaches && pin.roachPlaces.includes('Catch basin'),
+    mosquitoLarvaeInCatchBasin: mosquitoes && pin.waterSources.includes('Catch basin') && pin.lifeStages.includes('Larvae'),
     foodAndGarbageSources: pin.foodAndGarbageSources || undefined,
     harborageSitesObserved: pin.harborageSitesObserved || undefined,
-    treeWellsWithActivity: count(pin.treeWells),
-    catchBasinsWithActivity: count(pin.catchBasins),
     details: pin.details || undefined,
     photos: pin.photos,
-    treatmentPoint: isTreatmentPoint(pin.treatmentPoint) ? pin.treatmentPoint : undefined,
-    exactSpot: pin.exactSpot.trim() || undefined,
-    photoSkipped: (pin.photoSkipped && !pin.photos.length && !waitingPhotos) || undefined,
+    // Without rats there is nothing for Pestec, so the pin doesn't wait for a supervisor.
+    treatmentPoint: !rats ? 'None' : isTreatmentPoint(pin.treatmentPoint) ? pin.treatmentPoint : undefined,
+    exactSpot: (isToTreat(pin) && sideAndNote(pin.side, pin.exactSpot)) || undefined,
+    photoSkipped: (isToTreat(pin) && pin.photoSkipped && !pin.photos.length && !waitingPhotos) || undefined,
     ...place,
   };
+}
+
+/** Moves the answers of a pin started on the older form into the new ones. */
+function carryOver(pin: DraftPin, saved: Record<string, unknown>) {
+  const pests = new Set<DraftPest>(pin.pests);
+  if (pin.signs.length || needsTreatment(pin.treatmentPoint)) pests.add('Rats');
+  if (Array.isArray(saved.pests) && saved.pests.includes('Mice')) { pests.add('Other pest'); pin.otherPest = 'Mice'; }
+  if (saved.cockroachesInCatchBasin === true) { pests.add('Cockroaches'); pin.roachPlaces = ['Catch basin']; }
+  if (saved.mosquitoLarvaeInCatchBasin === true) { pests.add('Mosquitoes'); pin.waterSources = ['Catch basin']; pin.lifeStages = ['Larvae']; }
+  pin.pests = DRAFT_PESTS.filter(pest => pests.has(pest));
 }
 
 /** Reads a saved session, skipping anything malformed. Returns null when there is nothing to restore. */
@@ -120,16 +186,24 @@ export function readActivityDraft(raw: string | null): ActivityDraft | null {
     if (typeof id !== 'string' || id.length < 8 || typeof loggedAt !== 'string' || Number.isNaN(Date.parse(loggedAt))) return [];
     if (typeof latitude !== 'number' || typeof longitude !== 'number' || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return [];
     const pin = newPin(id, { latitude, longitude }, new Date(loggedAt));
-    for (const key of ['location', 'crossStreet', 'zipCode', 'locationType', 'foodAndGarbageSources', 'harborageSitesObserved', 'treeWells', 'catchBasins', 'details', 'exactSpot', 'place'] as const) {
+    for (const key of ['location', 'crossStreet', 'zipCode', 'locationType', 'foodAndGarbageSources', 'harborageSitesObserved', 'details', 'exactSpot', 'place', 'waterOther', 'pesticideProduct', 'pesticideAmount', 'roachOther', 'otherPest'] as const) {
       if (typeof saved[key] === 'string') pin[key] = saved[key];
     }
     if (Array.isArray(saved.signs)) pin.signs = DRAFT_SIGNS.filter(sign => (saved.signs as unknown[]).includes(sign));
     pin.signLevels = pickSignLevels(pin.signs, parseSignLevels(saved.signLevels));
-    if (Array.isArray(saved.pests)) pin.pests = DRAFT_PESTS.filter(pest => (saved.pests as unknown[]).includes(pest));
+    const picked = <T extends string>(options: readonly T[], value: unknown) => options.filter(option => Array.isArray(value) && value.includes(option));
+    const one = <T extends string>(options: readonly T[], value: unknown) => options.find(option => option === value) ?? '';
+    pin.pests = picked(DRAFT_PESTS, saved.pests);
+    pin.waterSources = picked(WATER_SOURCES, saved.waterSources);
+    pin.lifeStages = picked(LIFE_STAGES, saved.lifeStages);
+    pin.mosquitoLevel = one(SIGN_LEVELS, saved.mosquitoLevel);
+    pin.pesticideApplied = one(['Yes', 'No'] as const, saved.pesticideApplied);
+    pin.pesticideUnit = one(PESTICIDE_UNITS, saved.pesticideUnit);
+    pin.roachPlaces = picked(ROACH_PLACES, saved.roachPlaces);
+    pin.side = one(STREET_SIDES, saved.side);
     if (isTreatmentPoint(saved.treatmentPoint) || saved.treatmentPoint === NOT_SURE) pin.treatmentPoint = saved.treatmentPoint;
     pin.photoSkipped = saved.photoSkipped === true;
-    pin.cockroachesInCatchBasin = saved.cockroachesInCatchBasin === true;
-    pin.mosquitoLarvaeInCatchBasin = saved.mosquitoLarvaeInCatchBasin === true;
+    if (!('waterSources' in saved)) carryOver(pin, saved);
     if (Array.isArray(saved.photos)) {
       pin.photos = saved.photos.flatMap((photo: { url?: unknown; filename?: unknown } | null) =>
         typeof photo?.url === 'string' && /^https?:\/\//.test(photo.url) && typeof photo.filename === 'string' ? [{ url: photo.url, filename: photo.filename }] : []);

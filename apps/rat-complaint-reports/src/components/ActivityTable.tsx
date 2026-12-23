@@ -9,6 +9,8 @@ import { nativeSelectClass } from './field-controls';
 export type ActivityTableRow = ActivityRow & {
   id: string;
   technicianName: string;
+  /** What was recorded about mosquitoes, cockroaches or another pest. Shown to staff only. */
+  pestDetails?: readonly string[];
   /** Shown to staff only. */
   staffNote?: string;
   /** What Pestec would be missing here. Shown to staff only. */
@@ -57,11 +59,12 @@ export function ActivityTable({ label, rows, include, treat }: {
               <td className={`whitespace-nowrap ${cell}`}><span className="font-medium md:block md:font-normal">{formatDay(row.date) || '-'}</span><span className="ml-3 md:ml-0 md:block md:text-xs md:text-muted-foreground">{row.time}</span></td>
               <td className={`order-1 min-w-0 basis-full ${cell}`}>
                 {row.activity}
+                {row.pestDetails?.map(line => <span key={line} className="mt-1 block text-xs">{line}</span>)}
                 {row.staffNote && <span className="mt-1 block whitespace-pre-line text-xs text-muted-foreground">Staff note: {row.staffNote}</span>}
                 {row.gaps && <span className="mt-1 block w-fit rounded bg-warning px-1.5 text-xs font-medium text-warning-foreground">{row.gaps}</span>}
                 {row.technicianName && <span className="mt-1 block text-xs text-muted-foreground">Logged by {row.technicianName}</span>}
               </td>
-              <td className={`ml-auto ${cell}`}>{row.severity ? <Badge className={activityLevelBadgeClass(row.severity)}>{row.severity}</Badge> : <span className="text-muted-foreground">Not recorded</span>}</td>
+              <td className={`ml-auto ${cell}`}>{row.severity ? <Badge className={activityLevelBadgeClass(row.severity)}>{row.severity}</Badge> : <span className="text-muted-foreground">{row.pestDetails?.length ? '-' : 'Not recorded'}</span>}</td>
               <td className="order-1 flex basis-full items-center gap-2 md:table-cell md:px-3 md:py-1.5"><PhoneLabel>Treat</PhoneLabel>{treat?.(row) ?? <span className="inline-block py-1 font-medium md:font-normal">{treatText(row.treat)}</span>}</td>
               <td className={`order-2 min-w-0 basis-full ${cell}`}>
                 {row.exactSpot && <span className="block font-medium">{row.exactSpot}</span>}

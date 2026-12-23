@@ -311,10 +311,10 @@ David approved this on 2026-12-22, including the database changes in step 1. The
 - Water source and cockroach location are text, because they can hold several choices and a description. The "Other" pest goes in the existing Other Activity field.
 
 **Steps**
-- [ ] 1. Live database, Activity Areas: add Standing Water Source, Mosquito Life Stage, Mosquito Level, Pesticide Product, Pesticide Amount, Pesticide Unit, Cockroach Location, and the "Mosquitoes" choice in Pests Observed. Copy the new schema into the repo.
-- [ ] 2. Draft, checks and payload per pest, with tests, including drafts and queued pins from the old form.
-- [ ] 3. Save, mosquito alert email, and the summary supervisors see.
-- [ ] 4. The form.
-- [ ] 5. "PG&E vault" wording in both apps.
+- [x] 1. Live database, Activity Areas: add Standing Water Source, Mosquito Life Stage, Mosquito Level, Pesticide Product, Pesticide Amount, Pesticide Unit, Cockroach Location, and the "Mosquitoes" choice in Pests Observed. Copy the new schema into the repo.
+- [x] 2. Draft, checks and payload per pest, with tests, including drafts and queued pins from the old form.
+- [x] 3. Save, mosquito alert email, and the summary supervisors see.
+- [x] 4. The form.
+- [x] 5. "PG&E vault" wording in both apps.
 - [ ] 6. Tests, types, browser check on phone and desktop, docs, fresh review, PR.
 - [ ] 7. Preview in Zite with labelled test records (ask first), then ask before merging and publishing.

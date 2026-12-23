@@ -1,5 +1,5 @@
 import { encodeCatchBasinNotes, normalizePestsWithCatchBasin, parseCatchBasinNotes } from './baiting-logic';
-import type { BaitingPest } from './baiting.types';
+import { BAITING_PESTS, type BaitingPest } from './baiting.types';
 import { needsTreatment } from './locations';
 import type { SupportRef } from './source-request';
 import { highestSignLevel, pickSignLevels, SIGN_LEVELS, type SignLevel, type SignLevelMap } from './sign-levels';
@@ -24,6 +24,8 @@ export type ReviewSpot = {
   signLevels: SignLevelMap;
   activityLevel: string;
   pests: string[];
+  /** What was recorded about mosquitoes, cockroaches or another pest. Staff only. */
+  pestDetails: string[];
   otherActivity: string;
   foodAndGarbageSources: string;
   harborageSitesObserved: string;
@@ -129,7 +131,7 @@ export function mergeSpots(spots: readonly ReviewSpot[]): MergedActivity {
     signs,
     signLevels,
     activityLevel: highestLevel([...spots.map(spot => spot.activityLevel), highestSignLevel(signs, signLevels) ?? '']),
-    pests: normalizePestsWithCatchBasin([...new Set(spots.flatMap(spot => spot.pests))] as BaitingPest[], catchBasin),
+    pests: normalizePestsWithCatchBasin(BAITING_PESTS.filter(pest => spots.some(spot => spot.pests.includes(pest))), catchBasin),
     otherActivity: encodeCatchBasinNotes({ ...catchBasin, otherActivityNote: '' }),
     foodAndGarbageSources: joinText(spots.map(spot => spot.foodAndGarbageSources)),
     harborageSitesObserved: joinText(spots.map(spot => spot.harborageSitesObserved)),

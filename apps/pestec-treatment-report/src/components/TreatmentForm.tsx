@@ -219,7 +219,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits }
       </section>
 
       <div className="space-y-1">
-        <h2 className="px-1 text-base font-bold">Tree well burrows, catch basins and manholes</h2>
+        <h2 className="px-1 text-base font-bold">Tree well burrows, catch basins and PG&amp;E vaults</h2>
         <p className="px-1 text-sm text-muted-foreground">One card for each place you treated or checked{request.locationId ? ` at location ${request.locationId}` : ''}. Remove any you didn’t visit.</p>
         {request.areaInstruction && <p className="rounded-lg bg-muted/60 px-3 py-2.5 text-sm font-medium">{request.areaInstruction}</p>}
       </div>
@@ -229,7 +229,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits }
           onChange={patch => setLocation(index, patch)} onRemove={state.locations.length > 1 ? () => removeLocation(index) : undefined} />
       ))}
       {state.locations.length < MAX_LOCATIONS && (
-        <Button type="button" variant="outline" className="h-12 w-full border-dashed" onClick={addLocation}><Plus className="mr-2 h-4 w-4" />Add another burrow, catch basin or manhole</Button>
+        <Button type="button" variant="outline" className="h-12 w-full border-dashed" onClick={addLocation}><Plus className="mr-2 h-4 w-4" />Add another burrow, catch basin or PG&amp;E vault</Button>
       )}
 
       <section className="rounded-2xl border bg-card p-4 shadow-sm sm:p-6">

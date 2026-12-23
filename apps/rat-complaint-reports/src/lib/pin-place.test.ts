@@ -45,7 +45,7 @@ describe('placePins', () => {
 
 describe('saving the location with a pin', () => {
   it('sends an existing location, a new one, or neither', () => {
-    const one = pin('pin-one-1', { treatmentPoint: 'Burrow' });
+    const one = pin('pin-one-1', { pests: ['Rats'], treatmentPoint: 'Burrow' });
     assert.equal(pinPayload(one, 'group-key', undefined, placePayload('id:loc1', [one])).locationRecordId, 'loc1');
     const made = pinPayload(one, 'group-key', undefined, placePayload('new:pin-one-1', [one]));
     assert.equal(made.newLocation?.address, '100 Main St');

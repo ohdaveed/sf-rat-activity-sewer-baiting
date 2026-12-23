@@ -5,7 +5,7 @@ import { verifyPestecSignature } from './pestec-link.server';
 import { loadPestecStatus } from './pestec-status.server';
 import { signLabels } from './sign-levels';
 
-import { addDays, areaInstruction, FORM_VERSION, type LinkParams, mosquitoFound, OTHER_PRODUCT, placedSource, RESPONSE_TARGET_DAYS, sfDate, sfToday, structuresToTreat, type Submission, submissionSchema } from './pestec-form';
+import { addDays, areaInstruction, FORM_VERSION, type LinkParams, mosquitoFound, OTHER_PRODUCT, placedSource, RESPONSE_TARGET_DAYS, sfDate, sfToday, structureLabel, structuresToTreat, type Submission, submissionSchema } from './pestec-form';
 
 // Everything Pestec can reach goes through this file. Public functions never read complainant
 // fields, complaint details, notes or source documents: only the fields in toPublicRequest.
@@ -441,7 +441,7 @@ function locationRows(submission: Submission) {
       mosquitoFound(loc) ? `Mosquitoes: ${loc.mosquitoesSeen}, ${loc.mosquitoLevel}` : '',
       loc.notes ? `Notes: ${loc.notes}` : '',
     ].filter(Boolean).join(' · ');
-    return row(`${index + 1}. ${loc.structureType}: ${loc.location}${loc.structureId ? ` (${loc.structureId})` : ''}`, details);
+    return row(`${index + 1}. ${structureLabel(loc.structureType)}: ${loc.location}${loc.structureId ? ` (${loc.structureId})` : ''}`, details);
   }).join('');
 }
 
@@ -478,7 +478,7 @@ async function sendMosquitoAlert(request: SewerBaitingRequestsRecordType, visitI
   // Only the structure, the finding and a map link: never complaint or complainant details.
   const rows = found.map(loc => {
     const map = mapLink(loc.latitude, loc.longitude) || mapLink(request.latitude ?? null, request.longitude ?? null);
-    return `<tr><td style="padding:8px 0;border-bottom:1px solid #e5e7eb;font-size:14px;"><strong>${escapeHtml(loc.structureType)}: ${escapeHtml(loc.location)}</strong><br>${escapeHtml(loc.mosquitoesSeen)} · level ${escapeHtml(loc.mosquitoLevel)} · standing water ${escapeHtml(loc.standingWater)}${map ? `<br><a href="${escapeHtml(map)}">Open in Google Maps</a>` : ''}</td></tr>`;
+    return `<tr><td style="padding:8px 0;border-bottom:1px solid #e5e7eb;font-size:14px;"><strong>${escapeHtml(structureLabel(loc.structureType))}: ${escapeHtml(loc.location)}</strong><br>${escapeHtml(loc.mosquitoesSeen)} · level ${escapeHtml(loc.mosquitoLevel)} · standing water ${escapeHtml(loc.standingWater)}${map ? `<br><a href="${escapeHtml(map)}">Open in Google Maps</a>` : ''}</td></tr>`;
   }).join('');
   const attachments = found.flatMap(loc => loc.photos).slice(0, 5).map(photo => ({ filename: photo.filename, url: photo.url }));
   const result = await sendOutgoingEmail({

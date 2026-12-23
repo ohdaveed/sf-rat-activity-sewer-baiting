@@ -15,7 +15,7 @@ import { activityRow, sfTime } from '../lib/activity-row';
 import { listActivityToReview, sendRequestBatch } from '../lib/activity-review.functions';
 import type { ReviewLocation } from '../lib/activity-review.server';
 import { formatDay } from '../lib/dates';
-import { batchProblem, groupByDate, MAX_BATCH_LOCATIONS, MAX_BATCH_PHOTOS, treatmentPointLabel, type TreatmentPoint } from '../lib/locations';
+import { batchProblem, groupByDate, MAX_BATCH_LOCATIONS, MAX_BATCH_PHOTOS, treatmentPointText, type TreatmentPoint } from '../lib/locations';
 import { setTreatmentPoint } from '../lib/locations.functions';
 import { activityLevelBadgeClass } from '../lib/map-pins';
 import { getMyAccess, listPestecRecipients } from '../lib/reports.functions';
@@ -217,7 +217,7 @@ function LocationCard({ item, checked, onToggle }: { item: ReviewLocation; check
             <ul>
               {rows.map(({ spot }) => (
                 <li key={spot.id} className="mt-1 text-sm">
-                  {[sfTime(spot.loggedAt), spotSigns(spot), spot.treatmentPoint === 'None' ? 'nothing to treat' : spot.treatmentPoint ? `treat ${treatmentPointLabel(spot.treatmentPoint).toLowerCase()}` : 'choose what to treat', spot.photos.length ? plural(spot.photos.length, 'photo') : ''].filter(Boolean).join(' · ')}
+                  {[sfTime(spot.loggedAt), spotSigns(spot), spot.treatmentPoint === 'None' ? 'nothing to treat' : spot.treatmentPoint ? `treat ${treatmentPointText(spot.treatmentPoint)}` : 'choose what to treat', spot.photos.length ? plural(spot.photos.length, 'photo') : ''].filter(Boolean).join(' · ')}
                 </li>
               ))}
             </ul>
@@ -430,6 +430,7 @@ function LocationEditor({ item, nearby, edits, maxPhotos, position, problem, onE
             ...activityRow(spot),
             id: spot.id,
             technicianName: spot.technicianName,
+            pestDetails: spot.pestDetails,
             staffNote: spot.details,
             gaps: isNew.has(spot.id) ? reportGaps(spot) : '',
             treat: spot.treatmentPoint,

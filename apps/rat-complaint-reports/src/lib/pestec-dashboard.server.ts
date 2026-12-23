@@ -1,5 +1,6 @@
 import { zite } from 'zitejs/db';
 import { daysBetween, responsePeriod, responseWeeks, type SentRequest } from './pestec-response';
+import { treatmentPointLabel } from './locations';
 import { addDays, pestecTiming, sfDayOf } from './pestec-timing';
 import { HEAVY_TAKE, MOSQUITO_SEEN, UNRATED } from './pestec-dashboard.types';
 import type { AwaitingRow, DashboardRange, FindingRow, PeriodTotals, PestecDashboard, ProductRow, ReviewRow, UnfinishedRow } from './pestec-dashboard.types';
@@ -210,7 +211,7 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
   const findingRows: FindingRow[] = findings.rows.slice(0, ROW_LIMIT).map(raw => ({
     locationId: text(raw.locationId), requestId: text(raw.requestId), requestNumber: text(raw.requestNumber),
     complaintRecordId: text(raw.complaintRecordId), complaintId: text(raw.complaintId), dateResponded: text(raw.dateResponded),
-    structure: [text(raw.structureType), text(raw.structureId)].filter(Boolean).join(' ') || text(raw.location),
+    structure: [treatmentPointLabel(text(raw.structureType)), text(raw.structureId)].filter(Boolean).join(' ') || text(raw.location),
     obstructed: Boolean(raw.obstructed), obstructionTypes: list(raw.obstructionTypes), obstructionNotes: text(raw.obstructionNotes),
     missingHardware: list(raw.missingHardware).filter(item => item !== 'None'), hardwareReplaced: Boolean(raw.hardwareReplaced),
     mosquitoesSeen: text(raw.mosquitoesSeen), mosquitoLevel: text(raw.mosquitoLevel), standingWater: text(raw.standingWater),

@@ -5,6 +5,7 @@ import { loadSupportLinks } from './support-links.server';
 import { z } from 'zod';
 import { signedInFn, ZiteError } from 'zitejs/start';
 import { zite, type ActivityAreasRecordType, type ComplaintsRecordType, type SewerBaitingRequestsRecordType } from 'zitejs/db';
+import { LIFE_STAGES, PESTICIDE_UNITS } from './pest-details';
 import { sendInspectionToPestecRecord, toActivityView, toComplaintSummary, toNoteView, toRequestView } from './reports.server';
 import { signLevelFields, signLevelsInput } from './sign-levels.server';
 import { loadPestecResponses } from './pestec-staff.server';
@@ -397,7 +398,16 @@ const activityAreaInput = z.object({
   dateObserved: dayString.optional(),
   signsObserved: z.array(areaSignsEnum), signLevels: signLevelsInput,
   activityLevel: z.enum(['Low', 'Moderate', 'High']).nullable().optional(),
-  pestsObserved: z.array(z.enum(['Rats', 'Mice', 'Cockroaches', 'Other pest'])).optional(),
+  // Phones with the older form still send Mice.
+  pestsObserved: z.array(z.enum(['Rats', 'Mice', 'Cockroaches', 'Mosquitoes', 'Other pest'])).optional(),
+  standingWaterSource: z.string().trim().max(300).optional(),
+  mosquitoLifeStage: z.array(z.enum(LIFE_STAGES)).optional(),
+  mosquitoLevel: z.enum(['Low', 'Moderate', 'High']).optional(),
+  pesticideProduct: z.string().trim().max(200).optional(),
+  pesticideAmount: z.number().positive().max(99999.99).optional(),
+  pesticideUnit: z.enum(PESTICIDE_UNITS).optional(),
+  cockroachLocation: z.string().trim().max(300).optional(),
+  otherPest: z.string().trim().max(200).optional(),
   cockroachesInCatchBasin: z.boolean().optional(),
   mosquitoLarvaeInCatchBasin: z.boolean().optional(),
   foodAndGarbageSources: z.string().max(5000).optional(),
@@ -407,7 +417,8 @@ const activityAreaInput = z.object({
   details: z.string().trim().max(5000).optional(),
   photos: attachmentSchema,
   treatmentPoint: z.enum(TREATMENT_POINTS).optional(),
-  exactSpot: z.string().trim().max(200).optional(),
+  // The side of the street, then up to 200 characters.
+  exactSpot: z.string().trim().max(220).optional(),
   photoSkipped: z.boolean().optional(),
   locationRecordId: z.string().min(1).max(64).optional(),
   newLocation: newLocationSchema.optional(),

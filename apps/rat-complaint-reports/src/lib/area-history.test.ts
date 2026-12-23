@@ -53,3 +53,10 @@ describe('areaBox', () => {
     }
   });
 });
+
+describe('other pests', () => {
+  it('are listed but not counted as rodent activity', () => {
+    const result = build({ areas: [area('rats', '2026-12-20'), area('mosquitoes', '2026-12-20', 0, { otherPestsOnly: true })] });
+    assert.equal(result.recentActivity, 1);
+  });
+});

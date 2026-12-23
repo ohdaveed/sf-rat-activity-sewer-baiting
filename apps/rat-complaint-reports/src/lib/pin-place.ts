@@ -60,7 +60,7 @@ function chosen(pin: DraftPin, nearby: readonly NearbyLocation[], shared: readon
 function suggested(pin: DraftPin, nearby: readonly NearbyLocation[], shared: readonly NewPlace[], known: boolean, complaintLocationId: string): PlaceChoice {
   // Without the list (no signal), making a new location could repeat one that exists.
   if (!known) return 'later';
-  // A drain or manhole in front of an address is its own location, so the address alone settles nothing.
+  // A drain or vault in front of an address is its own location, so the address alone settles nothing.
   if (!isDrain(pin)) {
     const likely = likelyLocation(pin, nearby, complaintLocationId);
     if (likely) return `id:${likely}`;

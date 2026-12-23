@@ -22,7 +22,7 @@ export function PestecSettings({ canEdit }: { canEdit: boolean }) {
         {canEdit && <ContactForm type="Pestec replies" buttonLabel="Replace address" />}
         <ContactList loading={contacts.isPending} items={replies} empty="No address set. Replies go to david.arrizon@sfdph.org until one is added." removable={false} />
       </Section>
-      <Section icon={<Bug className="h-5 w-5" />} title="Mosquito alerts" description="When Pestec reports mosquito larvae or adults at a manhole, these @sfdph.org addresses get an alert with the location and photos. No complaint details are included.">
+      <Section icon={<Bug className="h-5 w-5" />} title="Mosquito alerts" description="When Pestec reports mosquito larvae or adults at a PG&E vault or catch basin, these @sfdph.org addresses get an alert with the location and photos. No complaint details are included.">
         {canEdit && <ContactForm type="Mosquito alerts" buttonLabel="Add address" />}
         <ContactList loading={contacts.isPending} items={mosquito} empty="No address set. Alerts go to david.arrizon@sfdph.org until one is added." removable={canEdit} />
       </Section>

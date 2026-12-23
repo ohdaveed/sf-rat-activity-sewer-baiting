@@ -558,7 +558,7 @@ function SewerList({ rows, rangeLabel }: { rows: FindingRow[]; rangeLabel: strin
   return (
     <WorkList
       rows={rows} rowKey={row => row.locationId} csvName="pestec-sewer-problems"
-      empty={`No obstructed manholes or missing wire or PVC in the last ${rangeLabel}.`}
+      empty={`No obstructed PG&E vaults or catch basins, and no missing wire or PVC in the last ${rangeLabel}.`}
       searchText={row => [row.requestNumber, row.complaintId, row.structure, obstruction(row), hardware(row)].join(' ')}
       columns={findingColumns([
         { header: 'Obstruction', cell: row => obstruction(row) || '—', csv: obstruction },

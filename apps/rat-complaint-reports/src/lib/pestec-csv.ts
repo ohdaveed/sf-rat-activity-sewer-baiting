@@ -432,7 +432,7 @@ export function normalizeStructureType(raw: string): PestecStructureType | null 
   if (!cleaned) return 'Sewer manhole';
   const low = cleaned.toLowerCase();
   if (low.includes('burrow')) return 'Burrow';
-  if (low.includes('manhole') || low === 'mh' || low === 'sewer') return 'Sewer manhole';
+  if (low.includes('manhole') || low.includes('vault') || low === 'mh' || low === 'sewer') return 'Sewer manhole';
   if (low.includes('catch') || low.includes('basin') || low === 'cb') return 'Catch basin';
   if (low === 'other') return 'Other';
   return null;

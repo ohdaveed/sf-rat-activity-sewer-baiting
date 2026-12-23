@@ -12,6 +12,8 @@ import type {
   MapPestecLocationItem,
   MapStaffMember,
 } from './activity-map.types';
+import { staffPestDetails } from './baiting-logic';
+import { isOtherPestsOnly } from './pest-details';
 
 // Read-only SQL behind the San Francisco Activity Map (§4.8).
 // Never selects complainant identity or contact columns.
@@ -98,6 +100,14 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
           a.created_at AS "createdAt",
           a."groupKey" AS "groupKey",
           a."pestsObserved" AS "pestsObserved",
+          a."otherActivity" AS "otherActivity",
+          a."standingWaterSource" AS "standingWaterSource",
+          a."mosquitoLifeStage" AS "mosquitoLifeStage",
+          a."mosquitoLevel" AS "mosquitoLevel",
+          a."pesticideProduct" AS "pesticideProduct",
+          a."pesticideAmount" AS "pesticideAmount",
+          a."pesticideUnit" AS "pesticideUnit",
+          a."cockroachLocation" AS "cockroachLocation",
           a."noActivityObserved" AS "noActivityObserved",
           a."treatmentPoint" AS "treatmentPoint",
           MIN(c.id::text) AS "complaintRecordId",
@@ -237,6 +247,7 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
 
   const areas: MapActivityAreaItem[] = areasRes.rows.map(raw => {
     const technicianId = firstId(raw.addedBy);
+    const [signs, pests] = [stringList(raw.signsObserved), stringList(raw.pestsObserved)];
     return {
       id: text(raw.id),
       kind: 'areas',
@@ -248,7 +259,7 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
       latitude: maybeNum(raw.latitude),
       longitude: maybeNum(raw.longitude),
       locationType: text(raw.locationType),
-      signsObserved: stringList(raw.signsObserved),
+      signsObserved: signs,
       activityLevel: text(raw.activityLevel),
       technicianId,
       technicianName: staffById.get(technicianId) ?? '',
@@ -260,9 +271,12 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
       noActivityObserved: !isRodentActivity({
         noActivityObserved: Boolean(raw.noActivityObserved),
         groupKey: text(raw.groupKey),
-        signs: stringList(raw.signsObserved),
-        pests: stringList(raw.pestsObserved),
+        signs,
+        pests,
       }),
+      pests,
+      pestDetails: staffPestDetails({ ...raw, mosquitoLifeStage: stringList(raw.mosquitoLifeStage) }, pests, text(raw.otherActivity)),
+      otherPestsOnly: isOtherPestsOnly({ pests, signs, treatmentPoint: text(raw.treatmentPoint) }),
       treatmentPoint: text(raw.treatmentPoint),
       supports: support.get(text(raw.id))?.supports ?? [],
       coveredBy: support.get(text(raw.id))?.coveredBy ?? null,

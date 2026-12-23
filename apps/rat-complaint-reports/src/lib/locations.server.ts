@@ -11,6 +11,7 @@ import {
 import { loadPestecResponses } from './pestec-staff.server';
 import { sfDayOf } from './pestec-timing';
 import { PAGE_SIZE, readAllPages } from './sql-pages';
+import { isOtherPestsOnly } from './pest-details';
 
 // Locations tie complaints, inspections, activity, requests and treatments together. Activity belongs to an
 // inspection and an inspection to a location, so moving an inspection moves its activity with it.
@@ -70,7 +71,7 @@ export async function listLocationsWithCounts(): Promise<LocationListItem[]> {
   ]);
   const counts = new Map(rows.map(row => [text(row.id), row]));
   const unsent = new Map<string, number>();
-  for (const spot of spots) if (spot.state === 'unsent' && !spot.coveredBy) unsent.set(spot.locationRecordId, (unsent.get(spot.locationRecordId) ?? 0) + 1);
+  for (const spot of spots) if (spot.state === 'unsent' && !spot.coveredBy && !isOtherPestsOnly(spot)) unsent.set(spot.locationRecordId, (unsent.get(spot.locationRecordId) ?? 0) + 1);
   return locations
     .map(location => {
       const row = counts.get(location.id);
@@ -434,7 +435,7 @@ export async function mergeLocations(fromId: string, intoId: string) {
 
 export async function setLocationArchived(id: string, archived: boolean) {
   const record = await requireLocation(id);
-  if (archived && (await loadReviewSpots({ locationIds: [record.id] })).some(spot => spot.state !== 'sent')) {
+  if (archived && (await loadReviewSpots({ locationIds: [record.id] })).some(spot => spot.state !== 'sent' && !isOtherPestsOnly(spot))) {
     throw new ZiteError('CONFLICT', 'This location has activity that hasn’t been sent to Pestec. Send or move it first.');
   }
   await zite.locations.update({ id: record.id, record: { archived } });

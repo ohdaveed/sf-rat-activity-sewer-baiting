@@ -66,6 +66,10 @@ export type MapActivityAreaItem = {
   locationRecordId: string;
   locationId: string;
   noActivityObserved: boolean;
+  pests: string[];
+  pestDetails: string[];
+  /** Only mosquitoes, cockroaches or another pest: nothing here needs a baiting request. */
+  otherPestsOnly: boolean;
   /** What Pestec should treat here. '' means nobody has said. */
   treatmentPoint: string;
   /** Requests this activity is evidence for. */

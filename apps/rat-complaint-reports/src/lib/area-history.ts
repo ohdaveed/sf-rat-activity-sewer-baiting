@@ -57,7 +57,7 @@ export function buildAreaHistory(data: Pick<ActivityMapPayload, 'today' | 'compl
     else years.push({ year, entries: [entry] });
   }
 
-  const activity = entries.filter(({ record }) => record.kind === 'areas' && !record.noActivityObserved);
+  const activity = entries.filter(({ record }) => record.kind === 'areas' && !record.noActivityObserved && !record.otherPestsOnly);
   const complaints = entries.filter(({ record }) => record.kind === 'complaints');
   return {
     entries,

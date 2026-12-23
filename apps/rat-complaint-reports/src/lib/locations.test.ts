@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   addressKey, appLocationId, batchProblem, duplicateLocationIds, groupByDate, inspectionKey, isAppLocationId, isRequestOpen, kindForPin, likelyLocation,
-  matchComplaint, nearbyLocations, sameAddress, TREATMENT_POINTS, treatmentPointLabel, type LocationSummary,
+  matchComplaint, nearbyLocations, sameAddress, TREATMENT_POINTS, treatmentPointLabel, treatmentPointText, type LocationSummary,
 } from './locations';
 
 const place = (id: string, over: Partial<LocationSummary> = {}): LocationSummary => ({
@@ -67,7 +67,8 @@ describe('choosing a location for a pin', () => {
 
 describe('treatment points', () => {
   it('shows Burrow as a tree well burrow and leaves the others alone', () => {
-    assert.deepEqual(TREATMENT_POINTS.map(treatmentPointLabel), ['Tree well burrow', 'Catch basin', 'Sewer manhole', 'None']);
+    assert.deepEqual(TREATMENT_POINTS.map(treatmentPointLabel), ['Tree well burrow', 'Catch basin', 'PG&E vault', 'None']);
+    assert.deepEqual(TREATMENT_POINTS.map(treatmentPointText), ['tree well burrow', 'catch basin', 'PG&E vault', 'none']);
   });
 });
 

@@ -1,4 +1,5 @@
 import type { TreatmentPoint } from './locations';
+import type { LifeStage, PesticideUnit } from './pest-details';
 import type { NewPlace } from './pin-place';
 export type OfflineEntryKind = 'complaint_note' | 'activity_area' | 'baiting_request';
 export type OfflineQueueStatus = 'queued' | 'syncing' | 'failed';
@@ -16,7 +17,7 @@ export type QueuedPhotoFile = {
   blob: Blob;
 };
 
-export type PestOption = 'Rats' | 'Mice' | 'Cockroaches' | 'Other pest';
+export type PestOption = 'Rats' | 'Mice' | 'Cockroaches' | 'Mosquitoes' | 'Other pest';
 export type SignOption = 'Droppings' | 'Rub Marks' | 'Gnawing' | 'Damaged Toters' | 'Live Rodent' | 'Burrows' | 'Other';
 export type ActivityLevelOption = 'Low' | 'Moderate' | 'High';
 export type AreaLocationTypeOption = 'Residential' | 'Business' | 'Park' | 'Street / Sidewalk' | 'Other';
@@ -34,6 +35,14 @@ export type OfflineActivityAreaPayload = {
   loggedAt?: string;
   noActivityObserved?: boolean;
   pestsObserved?: PestOption[];
+  standingWaterSource?: string;
+  mosquitoLifeStage?: LifeStage[];
+  mosquitoLevel?: ActivityLevelOption;
+  pesticideProduct?: string;
+  pesticideAmount?: number;
+  pesticideUnit?: PesticideUnit;
+  cockroachLocation?: string;
+  otherPest?: string;
   cockroachesInCatchBasin?: boolean;
   mosquitoLarvaeInCatchBasin?: boolean;
   foodAndGarbageSources?: string;
@@ -69,7 +78,7 @@ export type OfflineBaitingRequestPayload = {
   latitude?: number;
   longitude?: number;
   noActivityObserved: boolean;
-  pestsObserved: PestOption[];
+  pestsObserved: Array<Exclude<PestOption, 'Mosquitoes'>>;
   signsObserved: SignOption[];
   signLevels?: Record<string, ActivityLevelOption>;
   otherActivity?: string;
@@ -228,8 +237,8 @@ export function buildQueueSummary(input: EnqueueItemInput): string {
     return clipText(input.payload.note, 96) || 'Field note';
   }
   if (input.kind === 'activity_area') {
-    const signs = input.payload.signsObserved.length ? input.payload.signsObserved.join(', ') : input.payload.noActivityObserved ? 'No activity found' : 'Rodent activity';
-    return clipText(`${input.payload.location || 'Field location'} (${signs})`, 110);
+    const seen = [...input.payload.pestsObserved ?? [], ...input.payload.signsObserved].join(', ') || (input.payload.noActivityObserved ? 'No activity found' : 'Rodent activity');
+    return clipText(`${input.payload.location || 'Field location'} (${seen})`, 110);
   }
   const location = input.payload.location || 'Inspection location';
   if (input.payload.noActivityObserved) {

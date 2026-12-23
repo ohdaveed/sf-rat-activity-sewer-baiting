@@ -49,7 +49,7 @@ describe('a source placed on the map', () => {
     assert.equal(placedSource({ ...request, sourceType: null }), null);
   });
   it('tells crews to search an area', () => {
-    assert.equal(areaInstruction({ ...request, sourceType: 'Area', areaFeet: 150 }), 'Check catch basins and manholes within 150 feet of 16th St & Mission St. Add a card for each one you check.');
+    assert.equal(areaInstruction({ ...request, sourceType: 'Area', areaFeet: 150 }), 'Check catch basins and PG&E vaults within 150 feet of 16th St & Mission St. Add a card for each one you check.');
     assert.equal(areaInstruction(request), '');
   });
 });
