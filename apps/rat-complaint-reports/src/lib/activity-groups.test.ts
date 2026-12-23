@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { activityState, canChangeTreatment, isRodentActivity, mergeSpots, reportGaps, waitsForReview, type ReviewSpot } from './activity-groups';
+import { activityState, canChangeTreatment, isRodentActivity, mergeSpots, reportGaps, requestFindings, waitsForReview, type ReviewSpot } from './activity-groups';
 import { MOSQUITO_LARVAE_CATCH_BASIN_TAG } from './baiting-logic';
 
 const FOOT = 1 / 364_567; // degrees of latitude per foot, close enough at this scale
@@ -104,5 +104,22 @@ describe('mergeSpots', () => {
     const merged = mergeSpots([spot('a', 0), spot('b', 0, { otherActivity: MOSQUITO_LARVAE_CATCH_BASIN_TAG })]);
     assert.equal(merged.otherActivity, MOSQUITO_LARVAE_CATCH_BASIN_TAG);
     assert.deepEqual(merged.pests, ['Other pest']);
+  });
+});
+
+describe('requestFindings', () => {
+  const backing = [spot('a', 0, { pests: ['Rats'], signs: ['Droppings'], activityLevel: 'High' }), spot('b', 10, { pests: ['Cockroaches'] })];
+
+  it('takes pests as well as signs from supporting activity when the source has none of its own', () => {
+    const found = requestFindings([], backing);
+    assert.deepEqual(found.pests, ['Rats', 'Cockroaches']);
+    assert.deepEqual(found.signs, ['Droppings']);
+    assert.equal(found.activityLevel, 'High');
+  });
+
+  it('uses only the activity at the source when there is some', () => {
+    const found = requestFindings([spot('c', 0, { pests: ['Mice'] })], backing);
+    assert.deepEqual(found.pests, ['Mice']);
+    assert.deepEqual(found.signs, []);
   });
 });

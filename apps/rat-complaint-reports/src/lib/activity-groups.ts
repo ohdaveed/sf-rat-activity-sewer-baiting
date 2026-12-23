@@ -144,3 +144,12 @@ export function mergeSpots(spots: readonly ReviewSpot[]): MergedActivity {
     photos: [...new Map(spots.flatMap(spot => spot.photos).map(photo => [photo.url, photo])).values()],
   };
 }
+
+/**
+ * The pests, signs, level and date on a request. With no activity at the source itself, they come from what
+ * backs it. Nothing else about those places goes to Pestec.
+ */
+export function requestFindings(newSpots: readonly ReviewSpot[], supporting: readonly ReviewSpot[]): Pick<MergedActivity, 'pests' | 'signs' | 'signLevels' | 'activityLevel' | 'dateObserved'> {
+  const { pests, signs, signLevels, activityLevel, dateObserved } = mergeSpots(newSpots.length ? newSpots : supporting);
+  return { pests, signs, signLevels, activityLevel, dateObserved };
+}

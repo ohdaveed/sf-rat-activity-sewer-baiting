@@ -1,6 +1,6 @@
 import { ZiteError } from 'zitejs/start';
 import { zite, type LocationsRecordType, type SewerBaitingRequestsRecordType } from 'zitejs/db';
-import { mergeSpots, waitsForReview, type ReviewSpot } from './activity-groups';
+import { mergeSpots, requestFindings, waitsForReview, type ReviewSpot } from './activity-groups';
 import { loadReviewSpots } from './activity-spots.server';
 import { sfToday } from './complaint-status.server';
 import { batchProblem, isRequestOpen, MAX_BATCH_PHOTOS, type LocationSummary } from './locations';
@@ -130,8 +130,7 @@ export type RequestPlan = {
 
 export async function saveRequest({ submissionKey, item, location, newSpots, sentSpots, complaintIds, supporting, placed, place }: RequestPlan, batchId: string | null, userId: string) {
   const merged = mergeSpots(newSpots);
-  // With no activity at the source itself, the signs and date come from what backs it. Nothing else about those places goes to Pestec.
-  const seen = newSpots.length ? merged : mergeSpots(supporting);
+  const seen = requestFindings(newSpots, supporting);
   const { records } = await zite.sewerBaitingRequests.bulkCreate({
     records: [{
       locationRecord: [location.id],
@@ -151,7 +150,7 @@ export async function saveRequest({ submissionKey, item, location, newSpots, sen
       observedRodentActivity: seen.signs,
       signLevels: Object.keys(seen.signLevels).length ? JSON.stringify(seen.signLevels) : null,
       activityLevel: seen.activityLevel ?? item.activityLevel ?? null,
-      pestsObserved: merged.pests,
+      pestsObserved: seen.pests,
       otherActivity: merged.otherActivity || null,
       treeWellsWithActivity: item.treeWellsWithActivity ?? null,
       catchBasinsWithActivity: item.catchBasinsWithActivity ?? null,

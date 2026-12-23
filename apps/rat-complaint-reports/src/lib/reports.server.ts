@@ -1,4 +1,5 @@
 import { isEmailTestMode, sendOutgoingEmail } from './outgoing-email.server';
+import { pestecOpening } from './pestec-opening';
 import { activityRow, gpsText } from './activity-row';
 import { parseSignLevels, signLabels } from './sign-levels';
 import { zite, type ComplaintsRecordType, type ActivityAreasRecordType, type SewerBaitingRequestsRecordType, type ComplaintNotesRecordType } from 'zitejs/db';
@@ -389,12 +390,9 @@ export async function sendRequestsToPestec(requestIds: readonly string[], sender
   const subject = batch
     ? `Baiting request ${batch.number}: ${items.length} location${items.length === 1 ? '' : 's'}`
     : `Baiting request ${first.requestNumber}: ${placeOf(first)}`;
-  // A source placed on the map has no activity table, so there is no Treat column to point to.
-  const askToTreat = items.some(item => item.treat && !item.activity)
-    ? 'Rodent activity was found nearby. Please treat the place described below.'
-    : items.some(item => item.treat)
-    ? 'Rodent activity was found at the places below. Please apply pesticide at each burrow, catch basin or PG&E vault marked in the Treat column.'
-    : 'Rodent and pest activity observed during a field investigation.';
+  const askToTreat = pestecOpening(items.map(item => ({
+    treat: Boolean(item.treat), hasTable: Boolean(item.activity), pests: item.request.pestsObserved ?? [], signs: item.request.observedRodentActivity ?? [],
+  })));
   const heading = `<h1 style="margin:0 0 10px;font-size:22px;">${!batch && first.isUpdate ? 'Updated baiting request' : 'Baiting request'}</h1><p style="margin:0 0 12px;">${askToTreat}</p>`
     + detailTable([...(batch ? [['Batch', escapeHtml(batch.number)], ['Locations', String(items.length)]] as Array<[string, string]> : []), ...(requestedBy ? [['Requested by', requestedBy]] as Array<[string, string]> : [])]);
   const sections = items.map((item, index) => `${batch ? `<h2 style="margin:32px 0 10px;padding-top:16px;border-top:2px solid #1f5f4f;font-size:19px;">${index + 1}. ${escapeHtml(placeOf(item))}</h2>` : '<div style="height:20px;"></div>'}${item.link ? pestecActions(item.link.url, item.link.expiresAt) : ''}${item.details}${item.activity}`);
