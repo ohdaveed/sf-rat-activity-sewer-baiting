@@ -38,9 +38,14 @@ self.addEventListener('install', event => event.waitUntil((async () => {
   await self.skipWaiting();
 })()));
 
-// Keeps one older build's files, for pages that are still open on it.
+// Keeps one older build's files, for pages that are still open on it. A build with no stored page never finished installing.
 self.addEventListener('activate', event => event.waitUntil((async () => {
-  const older = (await caches.keys()).filter(name => name.startsWith(PREFIX) && name !== CACHE);
+  const older = [];
+  for (const name of await caches.keys()) {
+    if (!name.startsWith(PREFIX) || name === CACHE) continue;
+    if (await (await caches.open(name)).match(PAGE)) older.push(name);
+    else await caches.delete(name);
+  }
   await Promise.all(older.slice(0, -1).map(name => caches.delete(name)));
   await self.clients.claim();
 })()));

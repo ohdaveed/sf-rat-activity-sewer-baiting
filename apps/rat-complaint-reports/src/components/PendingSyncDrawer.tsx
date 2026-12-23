@@ -91,6 +91,8 @@ type OfflineSyncContextValue = {
   /** Both return whether the item was stored on the phone, not just in this tab. */
   enqueueNote: (args: EnqueueNoteArgs) => Promise<boolean>;
   enqueueActivityArea: (args: EnqueueActivityAreaArgs) => Promise<boolean>;
+  /** Sends now. See sendNow in offline-queue.ts. */
+  sendNow: OfflineQueueManager['sendNow'];
   syncNow: () => Promise<OfflineSyncResult>;
   retryItem: (submissionKey: string) => Promise<OfflineSyncResult>;
   removeItem: (submissionKey: string) => Promise<boolean>;
@@ -342,6 +344,8 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
     return manager.getSnapshot().savesToDevice;
   }, []);
 
+  const sendNow = useCallback<OfflineQueueManager['sendNow']>((...args) => managerRef.current!.sendNow(...args), []);
+
   const syncNow = useCallback(async () => {
     const manager = managerRef.current!;
     const result = await manager.syncAll({ includeFailed: true });
@@ -385,6 +389,7 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
       setDrawerOpen,
       enqueueNote,
       enqueueActivityArea,
+      sendNow,
       syncNow,
       retryItem,
       removeItem,
@@ -400,6 +405,7 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
       drawerOpen,
       enqueueNote,
       enqueueActivityArea,
+      sendNow,
       syncNow,
       retryItem,
       removeItem,

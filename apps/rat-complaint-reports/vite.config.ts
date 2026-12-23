@@ -28,4 +28,4 @@ const offlineWorker = (): Plugin => ({
   },
 });
 
-export default defineConfig({ plugins: [zite(), offlineWorker()] });
+export default defineConfig({ define: { __OPEN_OFFLINE__: OPEN_OFFLINE }, plugins: [zite(), offlineWorker()] });

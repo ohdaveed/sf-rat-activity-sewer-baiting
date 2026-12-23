@@ -609,6 +609,11 @@ export interface OfflineQueueManager {
   getSnapshot(): OfflineQueueSnapshot;
   subscribe(listener: QueueListener): () => void;
   enqueue(input: EnqueueItemInput): Promise<OfflineQueueItem>;
+  /**
+   * Sends an entry straight from its form, giving up after timeoutMs. The request may still be running then.
+   * If the entry is queued next, the queue waits for that request instead of sending the entry twice at once.
+   */
+  sendNow(submissionKey: string, start: () => Promise<unknown>, timeoutMs: number): Promise<void>;
   remove(submissionKey: string): Promise<boolean>;
   syncAll(options?: { includeFailed?: boolean }): Promise<OfflineSyncResult>;
   syncItem(submissionKey: string): Promise<OfflineSyncResult>;
@@ -672,8 +677,10 @@ const browserTabLock: TabLock = async run => {
 
 /** How long one upload or save may hold up the items behind it. The request itself keeps going. */
 const SEND_TIMEOUT_MS = 120_000;
+/** A request with no answer after this long is sent again. The server saves each submissionKey once. Long enough for big photos on a weak signal. */
+const GIVE_UP_AFTER_MS = 5 * 60_000;
 
-export async function withTimeout<T>(send: Promise<T>, ms: number): Promise<T> {
+async function withTimeout<T>(send: Promise<T>, ms: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const expired = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(Object.assign(new Error('The request took too long.'), { name: 'TimeoutError' })), ms);
@@ -713,17 +720,24 @@ export function createOfflineQueueManager(config: {
   let needsSignIn = false;
   let activeSyncPromise: Promise<OfflineSyncResult> | null = null;
   const listeners = new Set<QueueListener>();
-  const inFlight = new Map<string, Promise<unknown>>();
+  const inFlight = new Map<string, { request: Promise<unknown>; startedAt: number }>();
+
+  /** The request already sending this, unless it's so old that it will never be answered. */
+  function stillSending(key: string): Promise<unknown> | undefined {
+    const entry = inFlight.get(key);
+    return entry && Date.parse(nowIso()) - entry.startedAt < GIVE_UP_AFTER_MS ? entry.request : undefined;
+  }
 
   /** Starts a request, or waits again for one that outlasted an earlier try, so a slow one is never sent twice. */
-  async function sendOnce<T>(key: string, start: () => Promise<T>): Promise<T> {
-    let request = inFlight.get(key) as Promise<T> | undefined;
+  async function sendOnce<T>(key: string, start: () => Promise<T>, timeoutMs = sendTimeoutMs): Promise<T> {
+    let request = stillSending(key) as Promise<T> | undefined;
     if (!request) {
-      request = start();
-      inFlight.set(key, request);
-      request.catch(() => inFlight.delete(key));
+      const entry = { request: start(), startedAt: Date.parse(nowIso()) };
+      request = entry.request;
+      inFlight.set(key, entry);
+      request.catch(() => { if (inFlight.get(key) === entry) inFlight.delete(key); });
     }
-    const result = await withTimeout(request, sendTimeoutMs);
+    const result = await withTimeout(request, timeoutMs);
     inFlight.delete(key);
     return result;
   }
@@ -819,12 +833,17 @@ export function createOfflineQueueManager(config: {
     emit();
 
     try {
-      const { item: afterUploads, uploaded } = await uploadPendingFiles(working);
+      // The form's own request may still be running, photos included. If it fails, the next try sends from here.
+      const fromForm = stillSending(working.submissionKey);
+      if (fromForm) await sendOnce(working.submissionKey, () => fromForm);
+      const { item: afterUploads, uploaded } = fromForm ? { item: working, uploaded: [] } : await uploadPendingFiles(working);
       working = afterUploads;
 
       let sentToPestec = false;
       const ready = working;
-      if (ready.kind === 'complaint_note') {
+      if (fromForm) {
+        // Already saved by the form's request.
+      } else if (ready.kind === 'complaint_note') {
         await sendOnce(ready.submissionKey, () => handlers.submitNote({
           ...ready.payload,
           submissionKey: ready.submissionKey,
@@ -913,6 +932,10 @@ export function createOfflineQueueManager(config: {
 
   return {
     load: refreshFromStore,
+
+    async sendNow(submissionKey, start, timeoutMs) {
+      await sendOnce(submissionKey, start, timeoutMs);
+    },
 
     getSnapshot() {
       return { items: [...items], syncing, savesToDevice, needsSignIn };

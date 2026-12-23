@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ChevronDown, Crosshair, Loader2, Paperclip, Send, Trash2, WifiOff, X } from 'lucide-react';
-import { useUpload } from 'zitejs/upload';
+import { uploadFile } from 'zitejs/upload';
 import { toast } from 'sonner';
 import {
   AlertDialog,
@@ -27,7 +27,7 @@ import { TREATMENT_LABELS } from '../lib/locations';
 import { LIFE_STAGES, REPORT_TYPES, ROACH_PLACES, STANDING_WATER, STREET_SIDES, WATER_SOURCES, type ReportType } from '../lib/pest-details';
 import { newPesticide, PESTICIDE_CHOICES } from '../lib/pesticide';
 import { newPlace, placePayload, placePins, type PinPlace } from '../lib/pin-place';
-import { createQueuedPhotoFile, generateSubmissionKey, isOfflineOrNetworkError, withTimeout, type OfflineActivityAreaPayload, type QueuedPhotoFile } from '../lib/offline-queue';
+import { createQueuedPhotoFile, generateSubmissionKey, isOfflineOrNetworkError, type OfflineActivityAreaPayload, type QueuedPhotoFile } from '../lib/offline-queue';
 import { addActivityArea } from '../lib/reports.functions';
 import type { ComplaintSummary } from '../lib/reports.types';
 import { highestSignLevel, SIGN_LEVELS, signLabels } from '../lib/sign-levels';
@@ -57,8 +57,7 @@ const timeOf = (iso: string) => new Intl.DateTimeFormat('en-US', { hour: 'numeri
  */
 export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: ComplaintSummary; onCancel: () => void; onDone: (waiting: boolean) => void }) {
   const queryClient = useQueryClient();
-  const { isOnline, enqueueActivityArea } = useOfflineSync();
-  const { upload, isUploading } = useUpload();
+  const { isOnline, enqueueActivityArea, sendNow } = useOfflineSync();
   const [draft, setDraft] = useState<ActivityDraft>(emptyDraft);
   const [openPin, setOpenPin] = useState('');
   const [files, setFiles] = useState<Record<string, QueuedPhotoFile[]>>({});
@@ -169,39 +168,30 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
     const picked = Array.from(chosen ?? []);
     const valid = picked.filter(file => file.size <= MAX_FILE_BYTES).slice(0, Math.max(0, room));
     if (valid.length < picked.length) toast.error(`Some photos were skipped. The limit is ${MAX_PHOTOS} per pin, 10 MB each.`);
+    // Photos stay on the phone until Send, so a weak signal or a reload can't lose one.
     for (const file of valid) {
-      const keep = async () => {
-        const waiting = createQueuedPhotoFile(file);
-        setFiles(current => ({ ...current, [pin.id]: [...(current[pin.id] ?? []), waiting] }));
-        try { await saveDraftPhoto(key, pin.id, waiting); }
-        catch { toast.warning('This phone could not store the photo. Keep this page open until you send.', { id: 'draft-photo' }); }
-      };
-      if (!isOnline) { await keep(); continue; }
-      try {
-        const { url } = await upload(file);
-        setDraft(current => ({ ...current, pins: current.pins.map(item => (item.id === pin.id ? { ...item, photos: [...item.photos, { url, filename: file.name }] } : item)) }));
-      } catch (error) {
-        if (isOfflineOrNetworkError(error, isOnline)) await keep();
-        else toast.error(error instanceof Error ? error.message : 'Photo upload failed.');
-      }
+      const waiting = createQueuedPhotoFile(file);
+      setFiles(current => ({ ...current, [pin.id]: [...(current[pin.id] ?? []), waiting] }));
+      try { await saveDraftPhoto(key, pin.id, waiting); }
+      catch { toast.warning('This phone could not store the photo. Keep this page open until you send.', { id: 'draft-photo' }); }
     }
   };
 
   /** Saves now, or keeps it to sync later: on the phone, or only in this tab if the phone won't store it. */
-  const saveOrQueue = async (submissionKey: string, payload: OfflineActivityAreaPayload, waiting: QueuedPhotoFile[]) => {
+  const saveOrQueue = async (submissionKey: string, payload: OfflineActivityAreaPayload, waiting: QueuedPhotoFile[], weakSignal = false) => {
     const queue = async () => {
       const stored = await enqueueActivityArea({ submissionKey, complaintId: complaint?.id ?? '', complaintNumber: complaint?.complaintId, files: waiting, payload });
       return stored ? 'on phone' as const : 'in tab' as const;
     };
-    if (!isOnline) return queue();
+    if (!isOnline || weakSignal) return queue();
     try {
       const photos = [...payload.photos];
       const save = async () => {
-        for (const file of waiting) photos.push({ url: (await upload(file.blob, file.filename)).url, filename: file.filename });
+        for (const file of waiting) photos.push({ url: (await uploadFile({ data: file.blob, filename: file.filename })).fileUrl, filename: file.filename });
         await addActivityArea({ data: { ...payload, photos, submissionKey } });
       };
-      // With a weak signal this can hang, so it waits on the phone instead. The server saves each submissionKey once.
-      await withTimeout(save(), SEND_WAIT_MS + waiting.length * PHOTO_WAIT_MS);
+      // With a weak signal this can hang, so it waits on the phone instead.
+      await sendNow(submissionKey, save, SEND_WAIT_MS + waiting.length * PHOTO_WAIT_MS);
       return 'sent' as const;
     } catch (error) {
       if (isOfflineOrNetworkError(error, isOnline)) return queue();
@@ -234,7 +224,8 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
     let saved = 0;
     try {
       for (const pin of pins) {
-        const waited = await saveOrQueue(pin.id, pinPayload(pin, draft.groupKey, complaint?.id, locations.get(pin.id), files[pin.id]?.length ?? 0), files[pin.id] ?? []);
+        // Once one has to wait, the rest do too, instead of each timing out in turn.
+        const waited = await saveOrQueue(pin.id, pinPayload(pin, draft.groupKey, complaint?.id, locations.get(pin.id), files[pin.id]?.length ?? 0), files[pin.id] ?? [], queued > 0);
         if (waited !== 'sent') queued += 1;
         else saved += 1;
         if (waited === 'in tab') onlyInTab = true;
@@ -377,9 +368,9 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
             {complaint?.status === 'Open' && pins.every(pin => pin.pests.length && !pin.pests.includes('Rats')) && (
               <p role="status" className="mb-2 text-sm font-medium">No rats logged. This complaint will be marked No Activity.</p>
             )}
-            <Button type="button" className="h-12 w-full text-base" onClick={() => void send()} disabled={sending || isUploading}>
-              {sending || isUploading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="mr-2 h-4 w-4" aria-hidden="true" />}
-              {sending ? 'Sending…' : isUploading ? 'Uploading photo…' : `Send ${plural(pins.length, 'pin')}`}
+            <Button type="button" className="h-12 w-full text-base" onClick={() => void send()} disabled={sending}>
+              {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="mr-2 h-4 w-4" aria-hidden="true" />}
+              {sending ? 'Sending…' : `Send ${plural(pins.length, 'pin')}`}
             </Button>
           </div>
         </div>

@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 
+/** Set in vite.config.ts. False when opening with no signal is switched off. */
+declare const __OPEN_OFFLINE__: boolean;
+
 /** Whether the app can open on this device with no signal. "framed" is inside another site's page, where it can't. */
 export type OfflineOpen = 'checking' | 'ready' | 'not ready' | 'framed';
 
@@ -11,6 +14,8 @@ const CHECK_EVERY_MS = 60 * 60 * 1000;
  */
 export function startOfflineOpen(): (() => void) | undefined {
   if (!import.meta.env.PROD || window.top !== window || !navigator.serviceWorker) return;
+  // Asks the phone not to clear waiting entries and the stored page when space runs low.
+  void navigator.storage?.persist?.().catch(() => {});
   let checkedAt = 0;
   const check = async () => {
     if (document.visibilityState !== 'visible' || Date.now() - checkedAt < CHECK_EVERY_MS) return;
@@ -44,7 +49,7 @@ async function hasStoredPage(): Promise<boolean> {
 export function useOfflineOpen(active: boolean): OfflineOpen {
   const [state, setState] = useState<OfflineOpen>('checking');
   useEffect(() => {
-    if (!active) return;
+    if (!active || !__OPEN_OFFLINE__) return;
     if (window.top !== window) return setState('framed');
     let timer: ReturnType<typeof setTimeout>;
     let current = true;
