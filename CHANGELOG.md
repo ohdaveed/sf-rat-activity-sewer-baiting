@@ -2,7 +2,7 @@
 
 ## 2026-12-22
 - Every pesticide application is now its own record: product, registration number, amount, unit, when, where and who.
-  - Under Mosquitoes, technicians tap FourStar Briquets, CocoBear or both, each with its own amount. A catch basin starts at 1 briquet.
+  - Under Mosquitoes, technicians tap FourStar Briquet, CocoBear Oil or both, each with its own amount. A catch basin starts at 1 briquet.
   - The technician who logged it or a supervisor can correct a record on the Mosquito reports page. The old value, reason, name and time are kept.
   - Archiving a complaint doesn't remove its pesticide records.
 - Larvae or pupae in a catch basin mean Pestec's monthly treatment failed. These show at the top of Review, where a supervisor sends Pestec a notice due in 7 days and marks it resolved.

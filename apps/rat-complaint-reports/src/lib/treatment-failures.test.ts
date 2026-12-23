@@ -4,7 +4,7 @@ import { addDays, calendarDay, isOverdue, noticeNumberFor, noticeRows, sortFailu
 
 const failure: TreatmentFailure = {
   activityId: '11111111-2222-3333-4444-5555abcdef01', recordId: '', noticeNumber: 'TF-261222-CDEF01', status: 'Waiting', location: '100 Test St', crossStreet: 'Mission St', zipCode: '94103', exactSpot: 'NW corner',
-  latitude: 37.76, longitude: -122.42, dateObserved: '2026-12-22', lifeStages: ['Larvae', 'Pupae'], level: 'High', pesticide: 'FourStar Briquets, 1 Briquets', photos: [{ url: 'https://example.com/a.jpg', filename: 'a.jpg' }], photoSkipped: false,
+  latitude: 37.76, longitude: -122.42, dateObserved: '2026-12-22', lifeStages: ['Larvae', 'Pupae'], level: 'High', pesticide: 'FourStar Briquet, 1 Briquets', photos: [{ url: 'https://example.com/a.jpg', filename: 'a.jpg' }], photoSkipped: false,
   technicianName: 'Test Technician', sentDay: '', dueDate: '', resolutionNote: 'Staff only note',
 };
 
@@ -28,7 +28,7 @@ describe('treatment failures', () => {
   it('tells Pestec the place and finding, never a name or a staff note', () => {
     const rows = noticeRows(failure, '2026-12-29');
     const said = rows.flat().join('|');
-    for (const part of ['100 Test St, near Mission St, 94103', 'NW corner', 'Mosquito larvae, pupae in a catch basin', 'High', 'FourStar Briquets, 1 Briquets', '1 attached']) assert.ok(said.includes(part), part);
+    for (const part of ['100 Test St, near Mission St, 94103', 'NW corner', 'Mosquito larvae, pupae in a catch basin', 'High', 'FourStar Briquet, 1 Briquets', '1 attached']) assert.ok(said.includes(part), part);
     assert.ok(!said.includes('Technician') && !said.includes('Staff only'));
   });
   it('puts the oldest waiting and the soonest due first', () => {

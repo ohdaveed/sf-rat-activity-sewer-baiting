@@ -5,8 +5,8 @@ import { newPin, pinPayload, pinProblem, pinTitle, readActivityDraft, suggestRep
 const now = new Date('2026-12-22T18:00:00.000Z');
 const pin = () => newPin('pin-00001', { latitude: 37.76, longitude: -122.42 }, now);
 
-const fourStar = { product: 'FourStar Briquets' as const, amount: '1' };
-const cocoBear = { product: 'CocoBear' as const, amount: '1.5' };
+const fourStar = { product: 'FourStar Briquet' as const, amount: '1' };
+const cocoBear = { product: 'CocoBear Oil' as const, amount: '1.5' };
 
 describe('logging a pin', () => {
   const basin = () => ({ ...pin(), pests: ['Rats' as const], treatmentPoint: 'Catch basin' as const, signs: ['Droppings' as const], signLevels: { Droppings: 'High' as const }, side: 'NW corner' as const, photoSkipped: true });
@@ -67,7 +67,7 @@ describe('logging a pin', () => {
     assert.equal(pinProblem({ ...water(), mosquitoLevel: '' }), 'Choose how many mosquitoes there are.');
     assert.equal(pinProblem({ ...water(), pesticideApplied: '' }), 'Say whether you applied pesticide.');
     const applied = { ...water(), pesticideApplied: 'Yes' as const };
-    assert.equal(pinProblem({ ...applied, pesticides: [fourStar, { ...cocoBear, amount: '' }] }), 'Enter how much CocoBear you applied, such as 1.5.');
+    assert.equal(pinProblem({ ...applied, pesticides: [fourStar, { ...cocoBear, amount: '' }] }), 'Enter how much CocoBear Oil you applied, such as 1.5.');
     for (const pesticides of [[fourStar], [cocoBear], [fourStar, cocoBear]]) assert.equal(pinProblem({ ...applied, pesticides }), '');
   });
   it('asks where cockroaches are and what another pest was', () => {
@@ -106,7 +106,7 @@ describe('logging a pin', () => {
   it('sends pesticide only when some was applied', () => {
     const answers = { ...water(), pesticides: [fourStar, cocoBear] };
     const applied = pinPayload({ ...answers, pesticideApplied: 'Yes' }, 'group-0001');
-    assert.deepEqual(applied.pesticides?.map(item => [item.product, item.amount, item.unit]), [['FourStar Briquets', 1, 'Briquets'], ['CocoBear', 1.5, 'fl oz']]);
+    assert.deepEqual(applied.pesticides?.map(item => [item.product, item.amount, item.unit]), [['FourStar Briquet', 1, 'Briquets'], ['CocoBear Oil', 1.5, 'fl oz']]);
     assert.equal(pinPayload({ ...answers, pesticideApplied: 'No' }, 'group-0001').pesticides, undefined);
   });
   it('keeps the catch basin flags older screens show', () => {

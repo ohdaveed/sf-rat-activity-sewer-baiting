@@ -43,7 +43,7 @@ describe('pestDetails', () => {
 describe('what staff are told about pesticide', () => {
   const line = (pesticide: unknown) => staffPestDetails({ mosquitoLifeStage: ['Larvae'], pesticide }, ['Mosquitoes'], '')[0];
   it('names it, says there was none, or says nothing when it is shown elsewhere', () => {
-    assert.equal(line('CocoBear, 1.5 fl oz'), 'Mosquitoes: larvae · Pesticide applied: CocoBear, 1.5 fl oz');
+    assert.equal(line('CocoBear Oil, 1.5 fl oz'), 'Mosquitoes: larvae · Pesticide applied: CocoBear Oil, 1.5 fl oz');
     assert.equal(line(null), 'Mosquitoes: larvae · No pesticide applied');
     assert.equal(line(undefined), 'Mosquitoes: larvae');
   });
@@ -76,8 +76,8 @@ describe('isOtherPestsOnly', () => {
 
 describe('readPestDetails', () => {
   it('reads a saved record, with a number sent as text', () => {
-    const read = readPestDetails({ mosquitoLifeStage: ['Larvae'], mosquitoLevel: 'Low', pesticide: 'CocoBear, 1.5 fl oz', cockroachLocation: null }, ['Mosquitoes'], 'old note');
-    assert.deepEqual([read.mosquitoLifeStage, read.pesticide, read.cockroachLocation, read.otherPest], [['Larvae'], 'CocoBear, 1.5 fl oz', '', '']);
+    const read = readPestDetails({ mosquitoLifeStage: ['Larvae'], mosquitoLevel: 'Low', pesticide: 'CocoBear Oil, 1.5 fl oz', cockroachLocation: null }, ['Mosquitoes'], 'old note');
+    assert.deepEqual([read.mosquitoLifeStage, read.pesticide, read.cockroachLocation, read.otherPest], [['Larvae'], 'CocoBear Oil, 1.5 fl oz', '', '']);
   });
   it('is empty for records from before these questions', () => {
     assert.deepEqual(readPestDetails({}, [], ''), { ...none, pesticide: null });

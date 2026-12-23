@@ -4,8 +4,8 @@ import { PESTICIDE_UNITS, type PesticideUnit } from './pest-details';
 
 /** Registration numbers include California's letter code, as the state report asks. */
 export const PESTICIDES = {
-  'FourStar Briquets': { registration: '83362-3-AA', unit: 'Briquets' },
-  CocoBear: { registration: '8329-93-AA', unit: 'fl oz' },
+  'FourStar Briquet': { registration: '83362-3-AA', unit: 'Briquets' },
+  'CocoBear Oil': { registration: '8329-93-AA', unit: 'fl oz' },
 } as const satisfies Record<string, { registration: string; unit: PesticideUnit }>;
 type ListedPesticide = keyof typeof PESTICIDES;
 export const PESTICIDE_CHOICES = [...(Object.keys(PESTICIDES) as ListedPesticide[]), 'Other'] as const;
@@ -16,7 +16,7 @@ export type PesticideRecord = { product: string; registration: string; amount: n
 
 /** Supervisors' instruction: one briquet per catch basin. The technician can change it. */
 export const newPesticide = (product: PesticideAnswer['product'], waterSources: readonly string[]): PesticideAnswer => ({
-  product, amount: product === 'FourStar Briquets' && waterSources.length === 1 && waterSources[0] === 'Catch basin' ? '1' : '',
+  product, amount: product === 'FourStar Briquet' && waterSources.length === 1 && waterSources[0] === 'Catch basin' ? '1' : '',
 });
 
 const amountOf = (value: string) => (/^\d{1,5}(\.\d{1,2})?$/.test(value.trim()) && Number(value) > 0 ? Number(value) : null);
