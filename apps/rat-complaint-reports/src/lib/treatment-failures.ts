@@ -1,4 +1,4 @@
-import { formatDay } from './dates';
+import { formatFullDay } from './dates';
 
 /** Larvae or pupae in a public catch basin, which Pestec treats every month. */
 export type TreatmentFailure = {
@@ -72,7 +72,7 @@ export function noticeRows(failure: Omit<TreatmentFailure, 'technicianName'>, re
     ['Reference', failure.noticeNumber],
     ['Location', [failure.location, failure.crossStreet && `near ${failure.crossStreet}`, failure.zipCode].filter(Boolean).join(', ')],
     ['Where exactly', failure.exactSpot],
-    ['Seen on', formatDay(failure.dateObserved)],
+    ['Seen on', formatFullDay(failure.dateObserved)],
     ['Found', `Mosquito ${stagesFound(failure)} in catch basin water`],
     ['Repeat catch basin', repeats.join('. ')],
     ['How many', failure.level],

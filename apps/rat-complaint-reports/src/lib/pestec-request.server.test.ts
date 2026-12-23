@@ -54,6 +54,7 @@ describe('a baiting request to Pestec', () => {
     expect(sent[0]!.html).toContain('Rodent activity was found nearby.');
     expect(sent[0]!.html).toContain('>Rats<');
     expect(sent[0]!.html).not.toContain('Not specified');
+    for (const part of ['Hello Pestec team,', 'Thank you for your help']) expect(sent[0]!.html).toContain(part);
   });
 
   it('asks for rats only when the same basin has larvae', async () => {
