@@ -1,12 +1,28 @@
-# Rodent Activity and Sewer Baiting
+# Pest Activity and Sewer Baiting
 
-How SFDPH Healthy Housing and Vector Control records rodent activity after a complaint and refers baiting work to Pestec, its pest control contractor.
+How SFDPH Healthy Housing and Vector Control records pest activity, refers baiting work to Pestec, its pest control contractor, and tells Pestec when its catch basin treatment has failed.
 
 ## Language
 
 **Activity**:
-Rodent signs seen at one point on one date.
+Pests, or signs of pests, seen at one point on one date.
 _Avoid_: Activity area, spot, pin
+
+**Rat Activity**:
+Activity that includes rats or signs of rats. It is the only activity that can lead to a baiting request.
+_Avoid_: Activity on its own, when only rats are meant
+
+**Mosquito Report**:
+Activity that includes mosquitoes.
+_Avoid_: Mosquito survey
+
+**Mosquito Check**:
+A look at standing water that found no mosquitoes.
+_Avoid_: Empty mosquito report
+
+**Treatment Failure**:
+Mosquito activity in a catch basin. Pestec treats every catch basin monthly, so mosquitoes there mean the treatment did not work, and Pestec must be told.
+_Avoid_: Using it for a baiting request Pestec could not complete
 
 **Complaint**:
 A report from the public about rodents at a property or street spot. It is finished when the technician finishes the inspection, whether or not a baiting request is still open.
