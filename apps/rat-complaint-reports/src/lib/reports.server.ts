@@ -1,6 +1,6 @@
 import { ZiteError } from 'zitejs/start';
 import { isEmailTestMode, sendOutgoingEmail } from './outgoing-email.server';
-import { activityRow, gpsText } from './activity-row';
+import { activityRow } from './activity-row';
 import { parseSignLevels, signLabels } from './sign-levels';
 import { zite, type ComplaintsRecordType, type ActivityAreasRecordType, type SewerBaitingRequestsRecordType, type ComplaintNotesRecordType } from 'zitejs/db';
 import type { ComplaintSummary } from './reports.types';
@@ -10,8 +10,7 @@ import { isTestRecipient } from './pestec-recipients';
 import { sfToday } from './complaint-status.server';
 import { parseCatchBasinNotes } from './baiting-logic';
 import { formatFullDay } from './dates';
-import { emailButton, emailPage, EMAIL_SIGNATURE, escapeEmail, factRows, itemCard, keyPanel, locationTitle, paragraph, placeLines, sectionTitle } from './email-layout';
-import { spotInWords } from './email-map';
+import { emailButton, emailPage, EMAIL_SIGNATURE, escapeEmail, factRows, itemCard, keyPanel, locationTitle, paragraph, placeFacts, placeLines, sectionTitle } from './email-layout';
 import { cleanAttachments } from './attachments';
 import { groupByDate, needsTreatment, treatmentPointLabel, treatmentPointText } from './locations';
 import { loadSupport } from './request-support.server';
@@ -312,9 +311,9 @@ async function prepareRequest(request: SewerBaitingRequestsRecordType) {
   const catchBasin = parseCatchBasinNotes(request.otherActivity);
   // Pestec gets the location and its activity. Nothing about complaints belongs in here.
   const found: Array<[string, string]> = [
-    ['Pests observed', (request.pestsObserved ?? []).join(', ') || 'Not specified'],
-    ['Signs observed', signLabels(request.observedRodentActivity ?? [], parseSignLevels(request.signLevels)).join(', ') || 'None recorded'],
-    ['Overall activity level', request.activityLevel ?? ''],
+    ['Pests observed', (request.pestsObserved ?? []).join(', ')],
+    ['Signs observed', signLabels(request.observedRodentActivity ?? [], parseSignLevels(request.signLevels)).join(', ')],
+    ['Severity', request.activityLevel ?? ''],
     ['Date observed', formatFullDay(request.dateActivityObserved)],
     ['Supporting activity', supportSummary(support)],
     ['Catch basin observations', catchBasin.cockroachesInCatchBasin ? 'Cockroaches in catch basin' : ''],
@@ -325,10 +324,15 @@ async function prepareRequest(request: SewerBaitingRequestsRecordType) {
     ['Other activity', catchBasin.otherActivityNote],
     ['Additional information', request.additionalInformation ?? ''],
   ];
-  const about: Array<[string, string]> = [
+  // Everything Pestec is sent is written here in full, even what the panel above also shows, so it can be copied or read by a program.
+  const about: EmailRows = [
     ['Request number', requestNumber],
+    ['Treat by', link ? treatBy() : ''],
+    ['Apply pesticide at', treat],
     ['Location ID', location?.locationId ?? ''],
+    ...placeFacts({ ...request, location: request.locationOfSewer }),
     ['Nearby addresses', location?.nearbyAddresses.join('; ') ?? ''],
+    ['Photos', request.photosOrMaps?.length ? `${request.photosOrMaps.length} attached` : 'None'],
   ];
   return {
     request,
@@ -340,31 +344,29 @@ async function prepareRequest(request: SewerBaitingRequestsRecordType) {
     place: placeLines({ ...request, location: request.locationOfSewer }),
     found,
     about,
-    activity: activityCards(activity.map(area => ({ ...toPestecSpot(area), treat: earlier.has(area.id) ? 'Sent before' : area.treatmentPoint ?? '' }))),
+    activity: activityCards(activity.map(area => ({ ...toPestecSpot(area), place: placeFacts(area), treat: earlier.has(area.id) ? 'Sent before' : area.treatmentPoint ?? '' }))),
     attachments: (request.photosOrMaps ?? []).map(file => ({ filename: file.filename || file.originalName || 'activity-photo', url: file.url, contentType: file.mimeType })),
   };
 }
 type PreparedRequest = NonNullable<Awaited<ReturnType<typeof prepareRequest>>>;
 
-/** Each place with activity on its own card, under the date it was inspected. */
-function activityCards(spots: Array<ReturnType<typeof toPestecSpot> & { treat: string }>) {
+type EmailRows = Array<[string, Parameters<typeof paragraph>[0]]>;
+
+/** Each place with activity on its own card, newest first, always with the same labels in the same order. */
+function activityCards(spots: Array<ReturnType<typeof toPestecSpot> & { treat: string; place: EmailRows }>) {
   if (!spots.length) return '';
-  let number = 0;
-  const days = groupByDate(spots).map(({ date, rows }) => `<p style="margin:12px 0 0;font-size:15px;line-height:22px;">Visited ${escapeEmail(formatFullDay(date) || 'on an unknown date')}</p>${rows.map(spot => {
-    const gps = gpsText(spot);
-    number += 1;
-    return itemCard({
-      title: `${number}. ${[spotInWords(spot.exactSpot), spot.address].filter(Boolean).join(', ') || 'Address not recorded'}`,
-      rows: [
-        ['Treat', spot.treat === 'None' ? 'Nothing to treat' : treatmentPointLabel(spot.treat) || '-'],
-        ['Activity', spot.activity],
-        ['Severity', spot.severity || 'Not recorded'],
-        ['Time', spot.time ?? ''],
-        ['Map', { html: gps ? `<a href="https://www.google.com/maps/search/?api=1&amp;query=${spot.latitude},${spot.longitude}">Open in Google Maps</a><br>${gps}` : '' }],
-      ],
-    });
-  }).join('')}`);
-  return `${sectionTitle(`Activity at this location (${spots.length})`)}${days.join('')}`;
+  const ordered = groupByDate(spots).flatMap(({ rows }) => rows);
+  return `${sectionTitle(`Activity at this location (${spots.length})`)}${ordered.map((spot, index) => itemCard({
+    title: `Place ${index + 1} of ${spots.length}`,
+    rows: [
+      ['Treat', spot.treat === 'None' ? 'Nothing to treat' : treatmentPointLabel(spot.treat)],
+      ...spot.place,
+      ['Activity', spot.activity],
+      ['Severity', spot.severity],
+      ['Date observed', formatFullDay(spot.date)],
+      ['Time', spot.time ?? ''],
+    ],
+  })).join('')}`;
 }
 
 /**
@@ -411,16 +413,16 @@ export async function sendRequestsToPestec(requestIds: readonly string[], sender
       lines: [item.treat && `Apply pesticide at: ${item.treat}`, item.place],
     })
     + (item.link ? pestecActions(item.link.url, item.link.expiresAt) : '')
-    + item.activity
+    + sectionTitle('Request details') + factRows([...item.about, ['Requested by', requestedBy]])
     + sectionTitle('What we found') + factRows(item.found)
-    + sectionTitle('About this request') + factRows(batch ? item.about : [...item.about, ['Requested by', requestedBy]]));
+    + item.activity);
   const html = emailPage({
     preview: `${items.some(item => item.link) ? `Please treat by ${treatBy()}. ` : ''}${batch ? `${items.length} location${items.length === 1 ? '' : 's'} in batch ${batch.number}.` : `${placeOf(first)}.`}`,
     title,
     body: paragraph('Hello Pestec team,')
       + (!batch && first.isUpdate ? paragraph('We have updated this request. Please use the details below in place of the earlier email.') : '')
       + paragraph(askToTreat)
-      + (batch ? factRows([['Batch', batch.number], ['Locations', String(items.length)], ['Requested by', requestedBy]]) : '')
+      + (batch ? factRows([['Batch', batch.number], ['Locations', String(items.length)]]) : '')
       + sections.join('')
       + gap + paragraph('Thank you for your help. If you have any questions, please reply to this email.') + EMAIL_SIGNATURE,
     note: 'This report contains field activity only. Complaint details are not included.',

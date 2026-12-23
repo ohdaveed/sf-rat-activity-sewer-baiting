@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { emailButton, emailPage, factRows, itemCard, keyPanel, paragraph, placeLines } from './email-layout';
+import { emailButton, emailPage, factRows, itemCard, keyPanel, paragraph, placeFacts, placeLines } from './email-layout';
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -18,6 +18,11 @@ describe('the shared email layout', () => {
     expect(order.every(at => at >= 0)).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(html.split('2800 24th St')).toHaveLength(2);
+  });
+  it('gives each fact its own row with a header cell, so a program can read it', () => {
+    const html = factRows(placeFacts({ location: '2800 24th St', zipCode: '94110', crossStreet: 'York St', exactSpot: 'SE corner', latitude: 37.75, longitude: -122.42 }));
+    const rows = [...html.matchAll(/<th scope="row"[^>]*>(.*?)<\/th><td[^>]*>(.*?)<\/td>/g)].map(match => [match[1], match[2]!.replace(/<[^>]+>/g, '')]);
+    expect(rows).toEqual([['Address', '2800 24th St'], ['Cross street', 'York St'], ['ZIP code', '94110'], ['Where exactly', 'Southeast corner'], ['Coordinates', '37.75, -122.42'], ['Map', 'Open in Google Maps']]);
   });
   it('leaves out rows with nothing in them', () => {
     expect(factRows([['Level', ''], ['Notes', ' ']])).toBe('');

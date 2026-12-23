@@ -71,9 +71,7 @@ export const noticeMessage = (failure: Pick<TreatmentFailure, 'lifeStages' | 'lo
 export function noticeRows(failure: Omit<TreatmentFailure, 'technicianName'>, repeats: readonly string[] = []): Array<[string, string]> {
   const rows: Array<[string, string]> = [
     ['Reference', failure.noticeNumber],
-    ['Location', [failure.location, failure.crossStreet && `near ${failure.crossStreet}`, failure.zipCode].filter(Boolean).join(', ')],
-    ['Where exactly', spotInWords(failure.exactSpot)],
-    ['Seen on', formatFullDay(failure.dateObserved)],
+    ['Date observed', formatFullDay(failure.dateObserved)],
     ['Found', `Mosquito ${stagesFound(failure)} in catch basin water`],
     ['Repeat catch basin', repeats.map(spotInWords).join('. ')],
     ['How many', failure.level],

@@ -9,7 +9,7 @@ import { PESTICIDE_LINE_SQL } from './pesticide.server';
 import { sfDayOf } from './pestec-timing';
 import { findRepeatBasins, REPEAT_DAYS, repeatLines, type RepeatBasin } from './repeat-basins';
 import { formatFullDay } from './dates';
-import { EMAIL_SIGNATURE, emailPage, factRows, keyPanel, paragraph, placeLines, sectionTitle } from './email-layout';
+import { EMAIL_SIGNATURE, emailPage, factRows, keyPanel, paragraph, placeFacts, placeLines, sectionTitle } from './email-layout';
 import { pestecAddresses } from './reports.server';
 import { addDays, calendarDay, FAILURE_STATUSES, noticeMessage, noticeNumberFor, noticeRows, stagesFound, type TreatmentFailure } from './treatment-failures';
 
@@ -97,8 +97,8 @@ export async function sendFailureNotice(activityId: string, user: Supervisor): P
   const { emails, replyTo, testMode, isTestSend, copy } = await pestecAddresses();
   if (!emails.length) return 'no_recipient';
   const message = noticeMessage(failure);
-  const inPanel = ['Location', 'Where exactly', 'Seen on', 'Found'];
-  const rows = noticeRows(failure, repeatLines(await loadRepeatBasins(), activityId)).filter(([label]) => !inPanel.includes(label));
+  // The place goes in after the reference number, under the same labels a baiting request uses.
+  const [reference, ...facts] = noticeRows(failure, repeatLines(await loadRepeatBasins(), activityId));
   const headline = `Mosquito ${stagesFound(failure)} found`;
   const html = emailPage({
     preview: `${headline} at ${failure.location} on ${formatFullDay(failure.dateObserved)}. No reply is needed.`,
@@ -106,7 +106,7 @@ export async function sendFailureNotice(activityId: string, user: Supervisor): P
     body: message.paragraphs.map(paragraph).join('')
       + keyPanel({ label: `Seen on ${formatFullDay(failure.dateObserved)}`, headline, lines: [placeLines(failure)] })
       + sectionTitle('Details')
-      + factRows(rows)
+      + factRows([reference!, ...placeFacts(failure), ...facts])
       + `<div style="height:20px;line-height:20px;">&nbsp;</div>${paragraph(message.closing)}${EMAIL_SIGNATURE}`,
   });
   try {

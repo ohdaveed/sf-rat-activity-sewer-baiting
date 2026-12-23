@@ -12,6 +12,7 @@ const NAVY = '#043578';
 const PANEL = 'background-color:#e9f1fe;color:#001d4e;';
 const LINE = '1px solid #d3dae4';
 const TABLE = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"';
+const DATA_TABLE = TABLE.replace(' role="presentation"', '');
 
 export const escapeEmail = (value: unknown) => String(value ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -29,12 +30,15 @@ export const sectionTitle = (value: string) => `<h2 style="margin:28px 0 4px;fon
 /** Starts one location in an email that covers several. */
 export const locationTitle = (value: string) => `<h2 style="margin:36px 0 0;padding:20px 0 0;border-top:3px solid #2a60af;font-size:22px;line-height:28px;font-weight:600;">${escapeEmail(value)}</h2>`;
 
-/** Label and value rows. Rows with nothing in them are left out. */
+/**
+ * One label and one plain value per row, so people and programs can both read it. The label is a real header cell.
+ * Rows with nothing in them are left out.
+ */
 export function factRows(rows: ReadonlyArray<readonly [string, Text]>): string {
   const filled = rows.filter(([, value]) => !isEmpty(value));
   if (!filled.length) return '';
   const cell = `padding:10px 0;border-bottom:${LINE};font-size:15px;line-height:22px;vertical-align:top;`;
-  return `${TABLE}>${filled.map(([label, value]) => `<tr><td width="36%" valign="top" style="${cell}padding-right:12px;">${escapeEmail(label)}</td><td valign="top" style="${cell}">${render(value)}</td></tr>`).join('')}</table>`;
+  return `${DATA_TABLE}>${filled.map(([label, value]) => `<tr><th scope="row" align="left" width="36%" valign="top" style="${cell}padding-right:12px;font-weight:400;text-align:left;">${escapeEmail(label)}</th><td valign="top" style="${cell}">${render(value)}</td></tr>`).join('')}</table>`;
 }
 
 export type EmailPlace = {
@@ -60,6 +64,19 @@ export function placeLines(place: EmailPlace): Html {
   return { html: lines.filter(Boolean).join('<br>') };
 }
 
+/** The same place as rows, one fact in each, always with these labels in this order. */
+export const placeFacts = (place: EmailPlace): Array<[string, Text]> => {
+  const [link = '', ...rest] = mapLines(place.latitude, place.longitude).split('<br>');
+  return [
+    ['Address', place.location ?? ''],
+    ['Cross street', place.crossStreet ?? ''],
+    ['ZIP code', place.zipCode ?? ''],
+    ['Where exactly', spotInWords(place.exactSpot)],
+    ['Coordinates', { html: rest.join('') }],
+    ['Map', { html: link }],
+  ];
+};
+
 /** The one thing to notice first, on light blue. */
 export function keyPanel({ label, headline, lines }: { label: string; headline: string; lines: ReadonlyArray<Text> }): string {
   const line = (value: Text) => `<p style="margin:12px 0 0;font-size:16px;line-height:24px;color:#001d4e;">${render(value)}</p>`;
@@ -74,7 +91,7 @@ export function itemCard({ title, note, rows }: { title: string; note?: string; 
   return `${TABLE} style="margin:12px 0 0;"><tr><td style="padding:14px 16px 6px;border:${LINE};">`
     + `<p style="margin:0;font-size:16px;line-height:24px;font-weight:600;">${escapeEmail(title)}</p>`
     + `${note ? `<p style="margin:0;font-size:14px;line-height:20px;">${escapeEmail(note)}</p>` : ''}`
-    + `${TABLE} style="margin:6px 0 0;">${rows.filter(([, value]) => !isEmpty(value)).map(([label, value], index) => `<tr><td width="36%" valign="top" style="padding:0 12px 8px 0;font-size:15px;line-height:22px;vertical-align:top;">${escapeEmail(label)}</td><td valign="top" style="padding:0 0 8px;font-size:15px;line-height:22px;vertical-align:top;${index ? '' : 'font-weight:600;'}">${render(value)}</td></tr>`).join('')}</table></td></tr></table>`;
+    + `${DATA_TABLE} style="margin:6px 0 0;">${rows.filter(([, value]) => !isEmpty(value)).map(([label, value], index) => `<tr><th scope="row" align="left" width="36%" valign="top" style="padding:0 12px 8px 0;font-size:15px;line-height:22px;vertical-align:top;font-weight:400;text-align:left;">${escapeEmail(label)}</th><td valign="top" style="padding:0 0 8px;font-size:15px;line-height:22px;vertical-align:top;${index ? '' : 'font-weight:600;'}">${render(value)}</td></tr>`).join('')}</table></td></tr></table>`;
 }
 
 /** Quiet is for a second button beside the main one. */

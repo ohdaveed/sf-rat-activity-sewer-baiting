@@ -30,7 +30,7 @@ describe('treatment failures', () => {
   it('tells Pestec the place and finding, never a name or a staff note', () => {
     const rows = noticeRows(failure);
     const said = rows.flat().join('|');
-    for (const part of ['100 Test St, near Mission St, 94103', 'Northwest corner', 'Mosquito larvae and pupae in catch basin water', 'High', 'FourStar Briquet, 1 Briquets', '1 attached']) assert.ok(said.includes(part), part);
+    for (const part of ['Mosquito larvae and pupae in catch basin water', 'High', 'FourStar Briquet, 1 Briquets', '1 attached']) assert.ok(said.includes(part), part);
     assert.ok(!said.includes('Technician') && !said.includes('Staff only'));
   });
   it('tells Pestec when a catch basin is a repeat', () => {

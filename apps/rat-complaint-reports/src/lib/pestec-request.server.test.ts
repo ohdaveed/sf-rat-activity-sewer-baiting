@@ -80,7 +80,7 @@ describe('a baiting request to Pestec', () => {
       { id: 'r2', requestNumber: 'SBR-2', status: 'Not sent', pestsObserved: [], activityArea: ['a2'] },
     ];
     await sendRequestsToPestec(['r1'], 'u1');
-    expect(sent[0]!.html).toContain('Apply pesticide at: 1 tree well burrow<');
+    expect(sent[0]!.html).toContain('>1 tree well burrow<');
     expect(sent[0]!.html).not.toMatch(/Larvae St|catch basin<|\d catch basin/);
     await expect(sendRequestsToPestec(['r2'], 'u1')).rejects.toThrow('SBR-2: Baiting requests are for rats');
     expect(sent).toHaveLength(1);
