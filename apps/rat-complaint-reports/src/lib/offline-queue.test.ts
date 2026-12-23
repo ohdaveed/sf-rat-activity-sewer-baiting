@@ -352,7 +352,7 @@ describe('activityAreaRequest', () => {
     complaintId: 'complaint-1', groupKey: 'group-0001', loggedAt: '2026-12-22T18:00:00.000Z', noActivityObserved: false,
     mosquitoReportType: 'Field visit', mosquitoObservedAt: '2026-12-22T18:00:00.000Z', mosquitoStandingWater: 'Yes',
     pestsObserved: ['Rats'], standingWaterSource: 'Bucket', mosquitoLifeStage: ['Larvae'], mosquitoLevel: 'High', pesticideProduct: 'XR', pesticideAmount: 1.5,
-    pesticideUnit: 'oz', cockroachLocation: 'Catch basin', otherPest: 'Mice', cockroachesInCatchBasin: true, mosquitoLarvaeInCatchBasin: true,
+    pesticideUnit: 'oz', pesticides: [{ product: 'CocoBear', registration: '8329-93-AA', amount: 2, unit: 'fl oz' }], pesticideAppliedAt: '2026-12-21T17:00:00.000Z', cockroachLocation: 'Catch basin', otherPest: 'Mice', cockroachesInCatchBasin: true, mosquitoLarvaeInCatchBasin: true,
     foodAndGarbageSources: 'Open toters', harborageSitesObserved: 'Ivy', treeWellsWithActivity: 2, catchBasinsWithActivity: 1,
     location: '100 Test St', crossStreet: 'Example Ave', zipCode: '94103', locationType: 'Street / Sidewalk',
     latitude: 37.77, longitude: -122.41, dateObserved: '2026-12-22', signsObserved: ['Burrows'], signLevels: { Burrows: 'High' },

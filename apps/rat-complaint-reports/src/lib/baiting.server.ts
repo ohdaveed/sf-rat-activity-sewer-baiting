@@ -11,7 +11,7 @@ import { deleteRequestWithSupport, loadSupport } from './request-support.server'
 import { canCover, supportSummary } from './source-request';
 import { waitsForReview } from './activity-groups';
 import { staffPestDetails } from './baiting-logic';
-import { pesticideText, type PestDetails } from './pest-details';
+import type { PestDetails } from './pest-details';
 import { activityRow } from './activity-row';
 import { sfDayOf, addDays } from './pestec-timing';
 import {
@@ -320,7 +320,7 @@ export async function sendTechnicianMosquitoAlert(args: {
       ['Report type', args.found?.mosquitoReportType ?? ''],
       ['Standing water', args.found?.mosquitoStandingWater ?? ''],
       ['Water in', args.found?.standingWaterSource ?? ''],
-      ['Pesticide applied', stages && args.found ? pesticideText(args.found) || 'None' : ''],
+      ['Pesticide applied', stages && args.found ? args.found.pesticide || 'None' : ''],
       ['Reported by', [args.requesterName, args.requesterEmail].filter(Boolean).join(' · ')],
       ['GPS', hasPin ? `${args.latitude}, ${args.longitude}` : ''],
     ].filter(([, value]) => Boolean(value.trim())) as Array<[string, string]>;

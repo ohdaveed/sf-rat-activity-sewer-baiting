@@ -2,9 +2,10 @@ import type { ActivityLevelOption, OfflineActivityAreaPayload, PestOption, SignO
 import { feetBetween, isTreatmentPoint, needsTreatment, TREATMENT_POINTS, type TreatmentPoint } from './locations';
 import { pinTitle, type NewPlace, type PlaceChoice } from './pin-place';
 import {
-  joinPlaces, LIFE_STAGES, PESTICIDE_PRODUCTS, PESTICIDE_UNITS, REPORT_TYPES, ROACH_PLACES, sideAndNote, STANDING_WATER, STREET_SIDES, WATER_SOURCES,
-  type LifeStage, type PesticideProduct, type PesticideUnit, type ReportType, type RoachPlace, type StandingWater, type StreetSide, type WaterSource,
+  joinPlaces, LIFE_STAGES, REPORT_TYPES, ROACH_PLACES, sideAndNote, STANDING_WATER, STREET_SIDES, WATER_SOURCES,
+  type LifeStage, type ReportType, type RoachPlace, type StandingWater, type StreetSide, type WaterSource,
 } from './pest-details';
+import { isTreatmentFailure, pesticideProblem, pesticideRecords, readPesticides, type PesticideAnswer } from './pesticide';
 import { highestSignLevel, parseSignLevels, pickSignLevels, SIGN_LEVELS, signsMissingLevel, type SignLevel, type SignLevelMap } from './sign-levels';
 
 // A logging session: pins kept on the phone until the technician sends them to the supervisor as one group.
@@ -45,10 +46,9 @@ export type DraftPin = {
   lifeStages: LifeStage[];
   mosquitoLevel: SignLevel | '';
   pesticideApplied: 'Yes' | 'No' | '';
-  pesticideProduct: PesticideProduct | '';
-  pesticideOther: string;
-  pesticideAmount: string;
-  pesticideUnit: PesticideUnit | '';
+  pesticides: PesticideAnswer[];
+  /** When a backdated report's pesticide was applied, like `seenAt`. '' means when the mosquitoes were seen. */
+  appliedAt: string;
   roachPlaces: RoachPlace[];
   roachOther: string;
   otherPest: string;
@@ -76,7 +76,7 @@ export function newPin(id: string, point: { latitude: number; longitude: number 
     id, loggedAt: now.toISOString(), dateObserved: day, latitude: point.latitude, longitude: point.longitude,
     location: '', crossStreet: '', zipCode: '', locationType: '', signs: [], signLevels: {}, pests: [],
     reportType: '', seenAt: '', standingWater: '',
-    waterSources: [], waterOther: '', lifeStages: [], mosquitoLevel: '', pesticideApplied: '', pesticideProduct: '', pesticideOther: '', pesticideAmount: '', pesticideUnit: '',
+    waterSources: [], waterOther: '', lifeStages: [], mosquitoLevel: '', pesticideApplied: '', pesticides: [], appliedAt: '',
     roachPlaces: [], roachOther: '', otherPest: '', foodAndGarbageSources: '', harborageSitesObserved: '',
     details: '', photos: [], treatmentPoint: '', side: '', exactSpot: '', photoSkipped: false, place: '',
   };
@@ -86,9 +86,11 @@ export { pinTitle };
 
 /** The pin has rats at a place Pestec should treat, so Pestec needs to find it. */
 export const isToTreat = (pin: DraftPin) => pin.pests.includes('Rats') && needsTreatment(pin.treatmentPoint);
-
-/** The amount as a number, or null when it can't be used. */
-const amountOf = (value: string) => (/^\d{1,5}(\.\d{1,2})?$/.test(value.trim()) && Number(value) > 0 ? Number(value) : null);
+/** Pestec's monthly catch basin treatment didn't work here. */
+export const isFailedBasin = (pin: DraftPin) =>
+  pin.pests.includes('Mosquitoes') && pin.standingWater === 'Yes' && isTreatmentFailure(joinPlaces(pin.waterSources, pin.waterOther), pin.lifeStages);
+/** Pestec has to find this spot, so it needs a corner and a photo. */
+export const needsSpot = (pin: DraftPin) => isToTreat(pin) || isFailedBasin(pin);
 
 /** How close the phone must be for a pin dropped on the map to count as a visit. */
 const VISIT_FEET = 100;
@@ -103,12 +105,14 @@ export function suggestReportType(pin: Pick<DraftPin, 'latitude' | 'longitude'>,
 
 const seenTime = (pin: DraftPin) => Date.parse(pin.seenAt);
 
+const spotProblem = (pin: DraftPin) => (sideAndNote(pin.side, pin.exactSpot) ? '' : 'Choose a corner or side of the street, or describe the spot.');
+
 function ratsProblem(pin: DraftPin) {
   if (!pin.signs.length) return 'Add at least one sign of rats.';
   const missing = signsMissingLevel(pin.signs, pin.signLevels);
   if (missing.length) return `Choose an amount for ${missing.join(', ')}.`;
   if (!pin.treatmentPoint) return 'Choose what Pestec should treat here, or "Not sure".';
-  return isToTreat(pin) && !sideAndNote(pin.side, pin.exactSpot) ? 'Choose a corner or side of the street, or describe the spot.' : '';
+  return isToTreat(pin) ? spotProblem(pin) : '';
 }
 
 function mosquitoProblem(pin: DraftPin, now: number) {
@@ -121,13 +125,12 @@ function mosquitoProblem(pin: DraftPin, now: number) {
   if (pin.standingWater === 'Yes' && !pin.waterSources.length) return 'Say where the standing water is.';
   if (pin.standingWater === 'Yes' && pin.waterSources.includes('Other') && !pin.waterOther.trim()) return 'Describe where the water is.';
   if (!pin.lifeStages.length) return 'Choose the mosquito life stage.';
+  if (isFailedBasin(pin) && spotProblem(pin)) return spotProblem(pin);
   if (!pin.mosquitoLevel) return 'Choose how many mosquitoes there are.';
   if (!pin.pesticideApplied) return 'Say whether you applied pesticide.';
   if (pin.pesticideApplied === 'No') return '';
-  if (!pin.pesticideProduct) return 'Choose the pesticide product.';
-  if (pin.pesticideProduct === 'Other' && !pin.pesticideOther.trim()) return 'Enter the pesticide product.';
-  if (amountOf(pin.pesticideAmount) === null) return 'Enter how much pesticide you applied, such as 1.5.';
-  return pin.pesticideUnit ? '' : 'Choose the pesticide unit.';
+  if (pesticideProblem(pin.pesticides)) return pesticideProblem(pin.pesticides);
+  return pin.reportType === 'Backdated report' && Date.parse(pin.appliedAt || pin.seenAt) > now ? 'The time the pesticide was applied can’t be in the future.' : '';
 }
 
 function roachProblem(pin: DraftPin) {
@@ -142,7 +145,7 @@ export function pinProblem(pin: DraftPin, waitingPhotos = 0, now = Date.now()): 
     || (pin.pests.includes('Mosquitoes') && mosquitoProblem(pin, now))
     || (pin.pests.includes('Cockroaches') && roachProblem(pin))
     || (pin.pests.includes('Other pest') && !pin.otherPest.trim() && 'Say what the other pest was.')
-    || (isToTreat(pin) && !pin.photos.length && !waitingPhotos && !pin.photoSkipped && 'Add a photo, or tick "Couldn’t take a photo".')
+    || (needsSpot(pin) && !pin.photos.length && !waitingPhotos && !pin.photoSkipped && 'Add a photo, or tick "Couldn’t take a photo".')
     || '';
 }
 
@@ -176,9 +179,8 @@ export function pinPayload(pin: DraftPin, groupKey: string, complaintId?: string
     standingWaterSource: water ? joinPlaces(pin.waterSources, pin.waterOther) : undefined,
     mosquitoLifeStage: mosquitoes ? pin.lifeStages : undefined,
     mosquitoLevel: (mosquitoes && pin.mosquitoLevel) || undefined,
-    pesticideProduct: (pesticide && (pin.pesticideProduct === 'Other' ? pin.pesticideOther.trim() : pin.pesticideProduct)) || undefined,
-    pesticideAmount: pesticide ? amountOf(pin.pesticideAmount) ?? undefined : undefined,
-    pesticideUnit: (pesticide && pin.pesticideUnit) || undefined,
+    pesticides: pesticide ? pesticideRecords(pin.pesticides) : undefined,
+    pesticideAppliedAt: pesticide && backdated && pin.appliedAt && !Number.isNaN(Date.parse(pin.appliedAt)) ? new Date(pin.appliedAt).toISOString() : undefined,
     cockroachLocation: roaches ? joinPlaces(pin.roachPlaces, pin.roachOther) : undefined,
     otherPest: pin.pests.includes('Other pest') ? pin.otherPest.trim() : undefined,
     // Baiting requests still carry these two.
@@ -190,8 +192,8 @@ export function pinPayload(pin: DraftPin, groupKey: string, complaintId?: string
     photos: pin.photos,
     // Without rats there is nothing for Pestec, so the pin doesn't wait for a supervisor.
     treatmentPoint: !rats ? 'None' : isTreatmentPoint(pin.treatmentPoint) ? pin.treatmentPoint : undefined,
-    exactSpot: (isToTreat(pin) && sideAndNote(pin.side, pin.exactSpot)) || undefined,
-    photoSkipped: (isToTreat(pin) && pin.photoSkipped && !pin.photos.length && !waitingPhotos) || undefined,
+    exactSpot: (needsSpot(pin) && sideAndNote(pin.side, pin.exactSpot)) || undefined,
+    photoSkipped: (needsSpot(pin) && pin.photoSkipped && !pin.photos.length && !waitingPhotos) || undefined,
     ...place,
   };
 }
@@ -219,7 +221,7 @@ export function readActivityDraft(raw: string | null): ActivityDraft | null {
     if (typeof id !== 'string' || id.length < 8 || typeof loggedAt !== 'string' || Number.isNaN(Date.parse(loggedAt))) return [];
     if (typeof latitude !== 'number' || typeof longitude !== 'number' || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return [];
     const pin = newPin(id, { latitude, longitude }, new Date(loggedAt));
-    for (const key of ['location', 'crossStreet', 'zipCode', 'locationType', 'foodAndGarbageSources', 'harborageSitesObserved', 'details', 'exactSpot', 'place', 'seenAt', 'waterOther', 'pesticideOther', 'pesticideAmount', 'roachOther', 'otherPest'] as const) {
+    for (const key of ['location', 'crossStreet', 'zipCode', 'locationType', 'foodAndGarbageSources', 'harborageSitesObserved', 'details', 'exactSpot', 'place', 'seenAt', 'waterOther', 'appliedAt', 'roachOther', 'otherPest'] as const) {
       if (typeof saved[key] === 'string') pin[key] = saved[key];
     }
     if (Array.isArray(saved.signs)) pin.signs = DRAFT_SIGNS.filter(sign => (saved.signs as unknown[]).includes(sign));
@@ -229,12 +231,11 @@ export function readActivityDraft(raw: string | null): ActivityDraft | null {
     pin.pests = picked(DRAFT_PESTS, saved.pests);
     pin.reportType = one(REPORT_TYPES, saved.reportType);
     pin.standingWater = one(STANDING_WATER, saved.standingWater);
-    pin.pesticideProduct = one(PESTICIDE_PRODUCTS, saved.pesticideProduct);
+    pin.pesticides = readPesticides(saved);
     pin.waterSources = picked(WATER_SOURCES, saved.waterSources);
     pin.lifeStages = picked(LIFE_STAGES, saved.lifeStages);
     pin.mosquitoLevel = one(SIGN_LEVELS, saved.mosquitoLevel);
     pin.pesticideApplied = one(['Yes', 'No'] as const, saved.pesticideApplied);
-    pin.pesticideUnit = one(PESTICIDE_UNITS, saved.pesticideUnit);
     pin.roachPlaces = picked(ROACH_PLACES, saved.roachPlaces);
     pin.side = one(STREET_SIDES, saved.side);
     if (isTreatmentPoint(saved.treatmentPoint) || saved.treatmentPoint === NOT_SURE) pin.treatmentPoint = saved.treatmentPoint;

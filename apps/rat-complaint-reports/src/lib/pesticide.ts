@@ -19,10 +19,7 @@ export const newPesticide = (product: PesticideAnswer['product'], waterSources: 
   product, amount: product === 'FourStar Briquets' && waterSources.length === 1 && waterSources[0] === 'Catch basin' ? '1' : '',
 });
 
-const amountOf = (value: string) => {
-  const amount = value.trim() ? Number(value) : Number.NaN;
-  return Number.isFinite(amount) && amount > 0 ? amount : null;
-};
+const amountOf = (value: string) => (/^\d{1,5}(\.\d{1,2})?$/.test(value.trim()) && Number(value) > 0 ? Number(value) : null);
 
 export function pesticideProblem(used: readonly PesticideAnswer[]): string {
   if (!used.length) return 'Choose the pesticide you applied.';

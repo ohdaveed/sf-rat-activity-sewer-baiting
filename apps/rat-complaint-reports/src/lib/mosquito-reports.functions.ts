@@ -3,6 +3,7 @@ import { zite } from 'zitejs/db';
 import { signedInFn } from 'zitejs/start';
 import { stringList } from './activity-map.server';
 import { staffPestDetails } from './baiting-logic';
+import { PESTICIDE_LINE_SQL } from './pesticide.server';
 
 const PAGE_SIZE = 50;
 const text = (value: unknown) => (value == null ? '' : value instanceof Date ? value.toISOString() : String(value));
@@ -16,7 +17,7 @@ export const listMosquitoReports = signedInFn({ method: 'GET', description: 'Sea
     // Archived complaints take their activity with them, as on the map and in Review.
     const where = `a."mosquitoReportType" IS NOT NULL
       AND NOT EXISTS (SELECT 1 FROM "ActivityAreasComplaints" ac JOIN "Complaints" c ON c.id = ac."complaintsId" WHERE ac."activityAreasId" = a.id AND COALESCE(c."archived", false))
-      AND ($1 = '' OR ${['a.location', 'a."standingWaterSource"', 'a."pesticideProduct"', 'a.details'].map(has).join(' OR ')}
+      AND ($1 = '' OR ${['a.location', 'a."standingWaterSource"', PESTICIDE_LINE_SQL, 'a.details'].map(has).join(' OR ')}
         OR EXISTS (SELECT 1 FROM "ActivityAreasComplaints" ac JOIN "Complaints" c ON c.id = ac."complaintsId" WHERE ac."activityAreasId" = a.id AND ${has('c."complaintId"')}))`;
     const [page, count] = await Promise.all([
       zite.sql({
@@ -26,7 +27,7 @@ export const listMosquitoReports = signedInFn({ method: 'GET', description: 'Sea
             a."pestsObserved" AS "pestsObserved", a."mosquitoReportType" AS "mosquitoReportType", a."mosquitoObservedAt" AS "mosquitoObservedAt",
             a."mosquitoStandingWater" AS "mosquitoStandingWater", a."standingWaterSource" AS "standingWaterSource",
             a."mosquitoLifeStage" AS "mosquitoLifeStage", a."mosquitoLevel" AS "mosquitoLevel",
-            a."pesticideProduct" AS "pesticideProduct", a."pesticideAmount" AS "pesticideAmount", a."pesticideUnit" AS "pesticideUnit",
+            ${PESTICIDE_LINE_SQL} AS "pesticide",
             u."name" AS "technicianName"
           FROM "ActivityAreas" a
           LEFT JOIN "ziteUsers" u ON u.id = a."addedBy"->>0

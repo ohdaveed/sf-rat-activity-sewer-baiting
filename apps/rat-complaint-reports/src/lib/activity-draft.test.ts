@@ -5,6 +5,9 @@ import { newPin, pinPayload, pinProblem, pinTitle, readActivityDraft, suggestRep
 const now = new Date('2026-12-22T18:00:00.000Z');
 const pin = () => newPin('pin-00001', { latitude: 37.76, longitude: -122.42 }, now);
 
+const fourStar = { product: 'FourStar Briquets' as const, amount: '1' };
+const cocoBear = { product: 'CocoBear' as const, amount: '1.5' };
+
 describe('logging a pin', () => {
   const basin = () => ({ ...pin(), pests: ['Rats' as const], treatmentPoint: 'Catch basin' as const, signs: ['Droppings' as const], signLevels: { Droppings: 'High' as const }, side: 'NW corner' as const, photoSkipped: true });
   const water = () => ({ ...pin(), pests: ['Mosquitoes' as const], reportType: 'Field visit' as const, standingWater: 'Yes' as const, waterSources: ['Bucket' as const], lifeStages: ['Larvae' as const], mosquitoLevel: 'High' as const, pesticideApplied: 'No' as const });
@@ -29,11 +32,8 @@ describe('logging a pin', () => {
     assert.deepEqual([sent.mosquitoStandingWater, sent.standingWaterSource, sent.mosquitoLarvaeInCatchBasin], ['No', undefined, false]);
   });
   it('saves the name of a product under Other', () => {
-    const treated = { ...water(), pesticideApplied: 'Yes' as const, pesticideAmount: '1.5', pesticideUnit: 'oz' as const };
-    assert.equal(pinProblem(treated), 'Choose the pesticide product.');
-    assert.equal(pinProblem({ ...treated, pesticideProduct: 'Other' }), 'Enter the pesticide product.');
-    assert.equal(pinPayload({ ...treated, pesticideProduct: 'Other', pesticideOther: ' XR ' }, 'group-0001').pesticideProduct, 'XR');
-    assert.equal(pinPayload({ ...treated, pesticideProduct: 'BTI Dunk', pesticideOther: 'XR' }, 'group-0001').pesticideProduct, 'BTI Dunk');
+    const treated = { ...water(), pesticideApplied: 'Yes' as const };
+    assert.equal(pinProblem(treated), 'Choose the pesticide you applied.');
   });
   it('suggests a visit within 100 feet, and nothing without GPS', () => {
     const point = { latitude: 37.76, longitude: -122.42 };
@@ -67,10 +67,8 @@ describe('logging a pin', () => {
     assert.equal(pinProblem({ ...water(), mosquitoLevel: '' }), 'Choose how many mosquitoes there are.');
     assert.equal(pinProblem({ ...water(), pesticideApplied: '' }), 'Say whether you applied pesticide.');
     const applied = { ...water(), pesticideApplied: 'Yes' as const };
-    assert.equal(pinProblem(applied), 'Choose the pesticide product.');
-    for (const pesticideAmount of ['', '0', 'two', '-1']) assert.equal(pinProblem({ ...applied, pesticideProduct: 'BTI Dunk', pesticideAmount, pesticideUnit: 'oz' }), 'Enter how much pesticide you applied, such as 1.5.');
-    assert.equal(pinProblem({ ...applied, pesticideProduct: 'BTI Dunk', pesticideAmount: '1.5' }), 'Choose the pesticide unit.');
-    assert.equal(pinProblem({ ...applied, pesticideProduct: 'BTI Dunk', pesticideAmount: '1.5', pesticideUnit: 'oz' }), '');
+    assert.equal(pinProblem({ ...applied, pesticides: [fourStar, { ...cocoBear, amount: '' }] }), 'Enter how much CocoBear you applied, such as 1.5.');
+    for (const pesticides of [[fourStar], [cocoBear], [fourStar, cocoBear]]) assert.equal(pinProblem({ ...applied, pesticides }), '');
   });
   it('asks where cockroaches are and what another pest was', () => {
     assert.equal(pinProblem({ ...pin(), pests: ['Cockroaches'] }), 'Say where the cockroaches are.');
@@ -84,17 +82,32 @@ describe('logging a pin', () => {
     assert.deepEqual([sent.signsObserved, sent.signLevels, sent.activityLevel, sent.exactSpot, sent.photoSkipped], [[], undefined, null, undefined, undefined]);
     // Nothing for Pestec, so it never waits in Review.
     assert.equal(sent.treatmentPoint, 'None');
-    assert.deepEqual([sent.standingWaterSource, sent.mosquitoLifeStage, sent.mosquitoLevel, sent.pesticideProduct], ['Bucket', ['Larvae'], 'High', undefined]);
+    assert.deepEqual([sent.standingWaterSource, sent.mosquitoLifeStage, sent.mosquitoLevel, sent.pesticides], ['Bucket', ['Larvae'], 'High', undefined]);
     assert.deepEqual([sent.cockroachLocation, sent.otherPest], [undefined, undefined]);
-    const rats = pinPayload({ ...basin(), lifeStages: ['Larvae'], mosquitoLevel: 'High', pesticideProduct: 'BTI Dunk' }, 'group-0001');
-    assert.deepEqual([rats.exactSpot, rats.treatmentPoint, rats.mosquitoLifeStage, rats.mosquitoLevel, rats.pesticideProduct], ['NW corner', 'Catch basin', undefined, undefined, undefined]);
+    const rats = pinPayload({ ...basin(), lifeStages: ['Larvae'], mosquitoLevel: 'High', pesticides: [fourStar] }, 'group-0001');
+    assert.deepEqual([rats.exactSpot, rats.treatmentPoint, rats.mosquitoLifeStage, rats.mosquitoLevel, rats.pesticides], ['NW corner', 'Catch basin', undefined, undefined, undefined]);
+  });
+  it('asks for a corner and a photo when Pestec’s catch basin treatment failed', () => {
+    const failed = { ...water(), waterSources: ['Catch basin' as const] };
+    assert.equal(pinProblem(failed), 'Choose a corner or side of the street, or describe the spot.');
+    assert.equal(pinProblem({ ...failed, side: 'NW corner' }), 'Add a photo, or tick "Couldn’t take a photo".');
+    assert.equal(pinProblem({ ...failed, side: 'NW corner', photoSkipped: true }), '');
+    assert.equal(pinPayload({ ...failed, side: 'NW corner' }, 'group-0001').exactSpot, 'NW corner');
+    assert.equal(pinProblem({ ...failed, lifeStages: ['Egg raft', 'Adults'] }), '');
+  });
+  it('dates pesticide on a backdated report, and refuses the future', () => {
+    const late = { ...water(), reportType: 'Backdated report' as const, seenAt: '2026-12-20T09:00', pesticideApplied: 'Yes' as const, pesticides: [fourStar] };
+    const noon = new Date(2026, 11, 22, 12).getTime();
+    assert.equal(pinProblem(late, 0, noon), '');
+    assert.equal(pinProblem({ ...late, appliedAt: '2026-12-23T09:00' }, 0, noon), 'The time the pesticide was applied can’t be in the future.');
+    assert.equal(pinPayload(late, 'group-0001').pesticideAppliedAt, undefined);
+    assert.equal(pinPayload({ ...late, appliedAt: '2026-12-21T09:00' }, 'group-0001').pesticideAppliedAt, new Date(2026, 11, 21, 9).toISOString());
   });
   it('sends pesticide only when some was applied', () => {
-    const answers = { ...water(), pesticideProduct: 'BTI Dunk' as const, pesticideAmount: '1.5', pesticideUnit: 'oz' as const };
+    const answers = { ...water(), pesticides: [fourStar, cocoBear] };
     const applied = pinPayload({ ...answers, pesticideApplied: 'Yes' }, 'group-0001');
-    assert.deepEqual([applied.pesticideProduct, applied.pesticideAmount, applied.pesticideUnit], ['BTI Dunk', 1.5, 'oz']);
-    const not = pinPayload(answers, 'group-0001');
-    assert.deepEqual([not.pesticideProduct, not.pesticideAmount, not.pesticideUnit], [undefined, undefined, undefined]);
+    assert.deepEqual(applied.pesticides?.map(item => [item.product, item.amount, item.unit]), [['FourStar Briquets', 1, 'Briquets'], ['CocoBear', 1.5, 'fl oz']]);
+    assert.equal(pinPayload({ ...answers, pesticideApplied: 'No' }, 'group-0001').pesticides, undefined);
   });
   it('keeps the catch basin flags older screens show', () => {
     const sent = pinPayload({ ...water(), pests: ['Mosquitoes', 'Cockroaches'], waterSources: ['Catch basin'], roachPlaces: ['Catch basin'] }, 'group-0001');
@@ -115,7 +128,7 @@ describe('logging a pin', () => {
     const { groupKey: _, pins: [plain] } = { groupKey: '', pins: [pin()] };
     const old = saved(Object.fromEntries(Object.keys(plain!).filter(key => !['id', 'loggedAt', 'latitude', 'longitude'].includes(key)).map(key => [key, undefined])));
     assert.deepEqual(old, pin());
-    const answers = { ...water(), side: 'North side' as const, waterOther: 'x', pesticideProduct: 'BTI Dunk', pesticideAmount: '2', pesticideUnit: 'g' as const, roachPlaces: ['Other' as const], roachOther: 'y', otherPest: 'Mice' };
+    const answers = { ...water(), side: 'North side' as const, waterOther: 'x', pesticides: [fourStar, cocoBear], appliedAt: '2026-12-21T09:00', roachPlaces: ['Other' as const], roachOther: 'y', otherPest: 'Mice' };
     assert.deepEqual(saved(answers), answers);
   });
   it('carries over a pin started on the old form', () => {

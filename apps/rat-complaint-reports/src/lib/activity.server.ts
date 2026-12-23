@@ -7,7 +7,9 @@ import { sfToday, statusAfterInspection } from './complaint-status.server';
 import { inspectionForActivity, locationForActivity, type NewLocation } from './locations.server';
 import { findExistingRecordIdBySubmissionKey } from './offline-sync.server';
 import { sfDayOf } from './pestec-timing';
-import { hasRats, readPestDetails } from './pest-details';
+import { hasRats, pesticideText, readPestDetails } from './pest-details';
+import type { PesticideRecord } from './pesticide';
+import { appliedPesticides, savePesticides } from './pesticide.server';
 import { stringList } from './activity-map.server';
 import type { SignLevelMap, SignLevel } from './sign-levels';
 import { signLevelFields } from './sign-levels.server';
@@ -41,6 +43,8 @@ export type SaveActivityInput = {
   pesticideProduct?: string;
   pesticideAmount?: number;
   pesticideUnit?: string;
+  pesticides?: PesticideRecord[];
+  pesticideAppliedAt?: string;
   cockroachLocation?: string;
   /** What another pest was. Saved in Other Activity. */
   otherPest?: string;
@@ -88,7 +92,49 @@ async function hasRatActivity(complaintId: string) {
  */
 export async function saveActivity(input: SaveActivityInput, user: AuthUser): Promise<{ id: string; deduplicated: boolean }> {
   const existingId = await findExistingRecordIdBySubmissionKey('ActivityAreas', input.submissionKey);
-  if (existingId) return { id: existingId, deduplicated: true };
+  const pests = input.noActivityObserved ? [] : input.pestsObserved ?? [];
+  // Phones with the older form send only the catch basin switch.
+  const mosquitoes = pests.includes('Mosquitoes') || (!input.noActivityObserved && Boolean(input.mosquitoLarvaeInCatchBasin));
+  const mosquitoSeenAt = mosquitoes ? loggedTime(input.mosquitoObservedAt ?? input.loggedAt) : null;
+  // Pesticide is applied only for mosquitoes.
+  const pesticides = mosquitoes ? appliedPesticides(input) : [];
+  const appliedAt = input.pesticideAppliedAt ? loggedTime(input.pesticideAppliedAt) : mosquitoSeenAt ?? loggedTime(input.loggedAt);
+  const { otherPest, ...pestAnswers } = readPestDetails(input.noActivityObserved ? {} : { ...input, pesticide: pesticideText(pesticides) }, pests, input.otherPest?.trim() ?? '');
+  /** The records are saved by now, so a failure in here must not make the phone think they weren't. */
+  const afterSaving = async (activityId: string, complaint: ComplaintsRecordType | undefined) => {
+    if (complaint) {
+      const found = input.noActivityObserved ? 'nothing' : hasRats(pests, input.signsObserved) ? 'rats' : 'no rats';
+      const next = statusAfterInspection(complaint.status, found, found === 'no rats' && await hasRatActivity(complaint.id));
+      if (next !== complaint.status) {
+        await zite.complaints.update({ id: complaint.id, record: { status: next } })
+          .catch(error => console.error('Activity was saved, but the complaint status was not updated.', error));
+      }
+    }
+    if (mosquitoes) {
+      await sendTechnicianMosquitoAlert({
+        requestId: activityId,
+        requestNumber: '',
+        found: pestAnswers,
+        location: input.location.trim(),
+        crossStreet: input.crossStreet?.trim() || '',
+        zipCode: input.zipCode?.trim() || '',
+        latitude: input.latitude ?? null,
+        longitude: input.longitude ?? null,
+        dateObserved: mosquitoSeenAt ? sfDayOf(mosquitoSeenAt) : input.dateObserved ?? sfToday(),
+        requesterName: user.name?.trim() || '',
+        requesterEmail: user.email,
+        photos: input.photos ?? [],
+      });
+    }
+  };
+  if (existingId) {
+    // The first try may have stopped after the activity and before its pesticide. If so, finish what it left out.
+    if (await savePesticides(existingId, pesticides, input, appliedAt, user.id)) {
+      const complaint = input.complaintId ? await loadVisibleComplaint(user, await zite.complaints.findOne({ id: input.complaintId })) : undefined;
+      await afterSaving(existingId, complaint);
+    }
+    return { id: existingId, deduplicated: true };
+  }
 
   let complaint: ComplaintsRecordType | undefined;
   if (input.complaintId) {
@@ -105,15 +151,10 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
     cockroachesInCatchBasin: !noActivity && Boolean(input.cockroachesInCatchBasin),
     mosquitoLarvaeInCatchBasin: !noActivity && Boolean(input.mosquitoLarvaeInCatchBasin),
   };
-  const pests = noActivity ? [] : input.pestsObserved ?? [];
-  const { otherPest, ...pestAnswers } = readPestDetails(noActivity ? {} : input, pests, input.otherPest?.trim() ?? '');
   const photos = input.photos ?? [];
   const groupKey = input.groupKey?.trim() || input.submissionKey;
   const loggedAt = loggedTime(input.loggedAt);
   const dateObserved = input.dateObserved ?? sfToday();
-  // Phones with the older form send only the catch basin switch.
-  const mosquitoes = pests.includes('Mosquitoes') || catchBasin.mosquitoLarvaeInCatchBasin;
-  const mosquitoSeenAt = mosquitoes ? loggedTime(input.mosquitoObservedAt ?? input.loggedAt) : null;
   const location = await locationForActivity(input, complaint, user);
   const inspection = location ? await inspectionForActivity(location, { groupKey, day: dateObserved, at: mosquitoSeenAt && sfDayOf(mosquitoSeenAt) === dateObserved ? mosquitoSeenAt : loggedAt }, user) : null;
   const { records } = await zite.activityAreas.bulkCreate({
@@ -137,9 +178,6 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
       standingWaterSource: pestAnswers.standingWaterSource || null,
       mosquitoLifeStage: [...pestAnswers.mosquitoLifeStage],
       mosquitoLevel: pestAnswers.mosquitoLevel || null,
-      pesticideProduct: pestAnswers.pesticideProduct || null,
-      pesticideAmount: pestAnswers.pesticideAmount,
-      pesticideUnit: pestAnswers.pesticideUnit || null,
       cockroachLocation: pestAnswers.cockroachLocation || null,
       otherActivity: encodeCatchBasinNotes({ ...catchBasin, otherActivityNote: otherPest }) || null,
       foodAndGarbageSources: input.foodAndGarbageSources?.trim() || null,
@@ -162,30 +200,9 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
   const saved = records[0];
   if (!saved) throw new ZiteError('CONFLICT', 'The activity could not be saved.');
 
-  // The record is saved by now, so a failure below must not make the phone think it wasn't.
-  if (complaint) {
-    const found = noActivity ? 'nothing' : hasRats(pests, input.signsObserved) ? 'rats' : 'no rats';
-    const next = statusAfterInspection(complaint.status, found, found === 'no rats' && await hasRatActivity(complaint.id));
-    if (next !== complaint.status) {
-      await zite.complaints.update({ id: complaint.id, record: { status: next } })
-        .catch(error => console.error('Activity was saved, but the complaint status was not updated.', error));
-    }
-  }
-  if (mosquitoes) {
-    await sendTechnicianMosquitoAlert({
-      requestId: saved.id,
-      requestNumber: '',
-      found: pestAnswers,
-      location: input.location.trim(),
-      crossStreet: input.crossStreet?.trim() || '',
-      zipCode: input.zipCode?.trim() || '',
-      latitude: input.latitude ?? null,
-      longitude: input.longitude ?? null,
-      dateObserved: mosquitoSeenAt ? sfDayOf(mosquitoSeenAt) : dateObserved,
-      requesterName: user.name?.trim() || '',
-      requesterEmail: user.email,
-      photos,
-    });
-  }
+  // A failure here must reach the phone, so it tries again: the state needs every application.
+  await savePesticides(saved.id, pesticides, input, appliedAt, user.id);
+
+  await afterSaving(saved.id, complaint);
   return { id: saved.id, deduplicated: false };
 }

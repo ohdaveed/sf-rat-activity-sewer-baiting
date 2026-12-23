@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { hasRats, isOtherPestsOnly, joinPlaces, pestDetails, readPestDetails, sideAndNote } from './pest-details';
 
-const none = { mosquitoReportType: '', mosquitoStandingWater: '', standingWaterSource: '', mosquitoLifeStage: [], mosquitoLevel: '', pesticideProduct: '', pesticideAmount: null, pesticideUnit: '', cockroachLocation: '', otherPest: '' };
+const none = { mosquitoReportType: '', mosquitoStandingWater: '', standingWaterSource: '', mosquitoLifeStage: [], mosquitoLevel: '', pesticide: '', cockroachLocation: '', otherPest: '' };
 
 describe('joinPlaces', () => {
   it('lists the choices, with the description after Other', () => {
@@ -27,7 +27,7 @@ describe('pestDetails', () => {
   it('sums up each pest in one line', () => {
     assert.deepEqual(pestDetails({
       ...none, pests: ['Mosquitoes', 'Cockroaches', 'Other pest'], standingWaterSource: 'Bucket, Drain', mosquitoLifeStage: ['Larvae', 'Adults'], mosquitoLevel: 'High',
-      pesticideProduct: 'Briquets XR', pesticideAmount: 1.5, pesticideUnit: 'oz', cockroachLocation: 'Catch basin', otherPest: 'Mice',
+      pesticide: 'Briquets XR, 1.5 oz', cockroachLocation: 'Catch basin', otherPest: 'Mice',
     }), [
       'Mosquitoes: larvae, adults · High · Water in: Bucket, Drain · Pesticide applied: Briquets XR, 1.5 oz',
       'Cockroaches in: Catch basin',
@@ -66,8 +66,8 @@ describe('isOtherPestsOnly', () => {
 
 describe('readPestDetails', () => {
   it('reads a saved record, with a number sent as text', () => {
-    const read = readPestDetails({ mosquitoLifeStage: ['Larvae'], mosquitoLevel: 'Low', pesticideAmount: '1.50', pesticideUnit: 'oz', cockroachLocation: null }, ['Mosquitoes'], 'old note');
-    assert.deepEqual([read.mosquitoLifeStage, read.pesticideAmount, read.cockroachLocation, read.otherPest], [['Larvae'], 1.5, '', '']);
+    const read = readPestDetails({ mosquitoLifeStage: ['Larvae'], mosquitoLevel: 'Low', pesticide: 'CocoBear, 1.5 fl oz', cockroachLocation: null }, ['Mosquitoes'], 'old note');
+    assert.deepEqual([read.mosquitoLifeStage, read.pesticide, read.cockroachLocation, read.otherPest], [['Larvae'], 'CocoBear, 1.5 fl oz', '', '']);
   });
   it('is empty for records from before these questions', () => {
     assert.deepEqual(readPestDetails({}, [], ''), none);

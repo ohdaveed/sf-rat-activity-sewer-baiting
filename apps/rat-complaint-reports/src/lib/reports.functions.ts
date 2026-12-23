@@ -409,6 +409,11 @@ const activityAreaInput = z.object({
   pesticideProduct: z.string().trim().max(200).optional(),
   pesticideAmount: z.number().positive().max(99999.99).optional(),
   pesticideUnit: z.enum(PESTICIDE_UNITS).optional(),
+  pesticides: z.array(z.object({
+    product: z.string().trim().min(1).max(200), registration: z.string().trim().max(60),
+    amount: z.number().positive().max(99999.99), unit: z.enum(PESTICIDE_UNITS),
+  })).max(10).optional(),
+  pesticideAppliedAt: z.string().datetime().optional(),
   cockroachLocation: z.string().trim().max(300).optional(),
   otherPest: z.string().trim().max(200).optional(),
   cockroachesInCatchBasin: z.boolean().optional(),

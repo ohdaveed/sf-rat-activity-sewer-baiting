@@ -1,3 +1,4 @@
+import { PESTICIDE_LINE_SQL } from './pesticide.server';
 import { zite } from 'zitejs/db';
 import { activityState, isRodentActivity, type ReviewSpot } from './activity-groups';
 import { APP_ID } from './app-id';
@@ -57,9 +58,7 @@ export async function loadReviewSpots(filter?: SpotFilter): Promise<ReviewSpot[]
           a."standingWaterSource" AS "standingWaterSource",
           a."mosquitoLifeStage" AS "mosquitoLifeStage",
           a."mosquitoLevel" AS "mosquitoLevel",
-          a."pesticideProduct" AS "pesticideProduct",
-          a."pesticideAmount" AS "pesticideAmount",
-          a."pesticideUnit" AS "pesticideUnit",
+          ${PESTICIDE_LINE_SQL} AS "pesticide",
           a."cockroachLocation" AS "cockroachLocation",
           a."foodAndGarbageSources" AS "foodAndGarbageSources",
           a."harborageSitesObserved" AS "harborageSitesObserved",
