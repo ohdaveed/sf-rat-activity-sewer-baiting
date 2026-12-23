@@ -32,6 +32,7 @@ import { directionsFromHere } from '../lib/directions-from-here';
 import {
   MAP_COLORS,
   pestPinUrl,
+  pestReports,
   pinPest,
   repeatCountOf,
   type PinPest,
@@ -83,8 +84,16 @@ function readBounds(map: GoogleMapInstance): MapBounds | null {
 
 /** `outlined` marks the activity that backs the chosen request. */
 function makeMarkerIcon(node: MapRenderNode, selected: boolean, outlined: boolean): google.maps.Symbol | google.maps.Icon {
-  const items = node.type === 'single' ? [node.item] : node.type === 'stack' ? node.stack.items : node.items;
+  const items = node.type === 'single' ? [node.item] : node.items;
   const plainStroke = items.some(repeatCountOf) ? MAP_COLORS.repeat : MAP_COLORS.stroke;
+  if (node.type !== 'single' && node.pest) {
+    const size = selected ? 44 : 38;
+    return {
+      url: pestPinUrl(node.pest, { ring: selected || outlined ? MAP_COLORS.selectedStroke : undefined, count: Math.max(...items.map(repeatCountOf)), total: node.count }),
+      scaledSize: new google.maps.Size(size * 1.5, size),
+      anchor: new google.maps.Point(size / 2, size / 2),
+    };
+  }
   if (node.type === 'cluster') {
     const scale = node.count >= 100 ? 20 : node.count >= 10 ? 17 : 15;
     return {
@@ -106,7 +115,7 @@ function makeMarkerIcon(node: MapRenderNode, selected: boolean, outlined: boolea
       scale: 13,
     };
   }
-  const pest = pinPest(node.item);
+  const { pest } = node;
   if (pest) {
     const size = selected ? 40 : 32;
     return {
@@ -249,7 +258,7 @@ export function ActivityMapView({
 
     markersRef.current.forEach(marker => marker.setMap(null));
     markersRef.current = nodes.map(node => {
-      const outlined = supporting.size > 0 && (node.type === 'single' ? backsRequest(node.item) : node.type === 'stack' ? node.stack.items.some(backsRequest) : node.items.some(backsRequest));
+      const outlined = supporting.size > 0 && (node.type === 'single' ? backsRequest(node.item) : node.items.some(backsRequest));
       const isSelected = Boolean(
         selected
         && ((node.type === 'single' && node.stack.key === selected.stack.key)
@@ -257,7 +266,7 @@ export function ActivityMapView({
       );
 
       const label: google.maps.MarkerLabel | undefined =
-        node.type === 'cluster' || node.type === 'stack'
+        node.type !== 'single' && !node.pest
           ? {
               text: String(node.count),
               color: MAP_COLORS.stroke,
@@ -268,10 +277,10 @@ export function ActivityMapView({
 
       const title =
         node.type === 'cluster'
-          ? `${node.count} records in this area: click to zoom in`
+          ? `${node.count} ${node.pest ? pestReports(node.pest) : 'records'} in this area: click to zoom in`
           : node.type === 'stack'
-            ? `${node.count} records at this location: click to choose`
-            : `${recordLabel(node.item)}: ${recordTitle(node.item)}${node.item.kind === 'areas' ? ` (${areaStateLabel(node.item)})` : ''}`;
+            ? `${node.count} ${node.pest ? pestReports(node.pest) : 'records'} at this location: click to choose`
+            : `${recordLabel(node.item, node.pest)}: ${recordTitle(node.item)}${node.item.kind === 'areas' ? ` (${areaStateLabel(node.item)})` : ''}`;
 
       const marker = new google.maps.Marker({
         map,
@@ -279,7 +288,7 @@ export function ActivityMapView({
         title,
         icon: makeMarkerIcon(node, isSelected, outlined),
         label,
-        zIndex: isSelected ? 2000 : outlined ? 1500 : node.type === 'cluster' ? 1000 : node.type === 'stack' ? 900 : 100,
+        zIndex: isSelected ? 2000 : outlined ? 1500 : node.pest ? 1100 : node.type === 'cluster' ? 1000 : node.type === 'stack' ? 900 : 100,
       });
 
       marker.addListener('click', () => {
@@ -588,6 +597,10 @@ export function ActivityMapView({
             <span className="inline-flex items-center gap-1.5">
               <PestGlyph pest="Cockroaches" />
               Cockroach activity
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <img src={pestPinUrl('Mosquitoes', { total: 5 })} alt="" width={30} height={20} className="shrink-0" />
+              Several reports, zoom in to separate
             </span>
             <span className="inline-flex items-center gap-1.5">
               <PestGlyph pest="Mosquitoes" count={2} />
