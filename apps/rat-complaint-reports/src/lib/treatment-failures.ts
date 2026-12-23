@@ -56,11 +56,11 @@ export function sortFailures(failures: readonly TreatmentFailure[]) {
 export const stagesFound = (failure: Pick<TreatmentFailure, 'lifeStages'>) => failure.lifeStages.join(' and ').toLowerCase() || 'larvae';
 
 /** The notice is only for Pestec's information. It never asks them to treat again or gives a date. */
-export function noticeMessage(failure: Pick<TreatmentFailure, 'lifeStages' | 'location' | 'zipCode' | 'exactSpot' | 'dateObserved' | 'noticeNumber'>) {
+export function noticeMessage(failure: Pick<TreatmentFailure, 'lifeStages' | 'location' | 'zipCode' | 'exactSpot' | 'dateObserved'>) {
   const place = basinPlace(failure.exactSpot, failure.location);
   const day = formatFullDay(failure.dateObserved);
   return {
-    subject: `For your information: mosquito ${stagesFound(failure)} at ${[failure.location, failure.zipCode].filter(Boolean).join(', ')} (${failure.noticeNumber})`,
+    subject: `For your information: mosquito ${stagesFound(failure)} at ${[failure.location, failure.zipCode].filter(Boolean).join(', ')}${day ? ` on ${day}` : ''}`,
     heading: 'Mosquito activity in a catch basin',
     paragraphs: [
       'Hello Pestec team,',
@@ -74,7 +74,6 @@ export function noticeMessage(failure: Pick<TreatmentFailure, 'lifeStages' | 'lo
 /** Everything Pestec is told. Built from named fields, so staff notes, names and complaints can't slip in. */
 export function noticeRows(failure: Omit<TreatmentFailure, 'technicianName'>, repeats: readonly string[] = []): Array<[string, string]> {
   const rows: Array<[string, string]> = [
-    ['Reference', failure.noticeNumber],
     ['Date observed', formatFullDay(failure.dateObserved)],
     ['Found', `Mosquito ${stagesFound(failure)} in catch basin water`],
     ['Repeat catch basin', repeats.map(spotInWords).join('. ')],

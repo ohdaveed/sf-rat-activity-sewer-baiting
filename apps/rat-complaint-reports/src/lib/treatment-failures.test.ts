@@ -21,7 +21,9 @@ describe('treatment failures', () => {
   });
   it('is an FYI: no request to treat again, no due date', () => {
     const { subject, heading, paragraphs, closing } = noticeMessage(failure);
-    assert.equal(subject, 'For your information: mosquito larvae and pupae at 100 Test St, 94103 (TF-261222-CDEF01)');
+    assert.equal(subject, 'For your information: mosquito larvae and pupae at 100 Test St, 94103 on Dec 22, 2026');
+    // The notice number is for our records. It means nothing to a reader.
+    assert.ok(!JSON.stringify([noticeMessage(failure), noticeRows(failure)]).includes('TF-'));
     const said = [subject, heading, ...paragraphs, closing, ...noticeRows(failure).flat()].join('|');
     assert.ok(said.includes('for your records, and no reply is needed'));
     assert.ok(said.includes('in a catch basin at the northwest corner near 100 Test St on Dec 22, 2026. This catch basin is on your monthly treatment route.'));
