@@ -31,6 +31,9 @@ describe('suggestedSources', () => {
   it('leaves out one that is already on a request', () => {
     assert.deepEqual(suggestedSources([area('sent', { treatmentPoint: 'Catch basin', state: 'sent' })], center, 300), []);
   });
+  it('leaves out one without rats, such as a basin with larvae', () => {
+    assert.deepEqual(suggestedSources([area('larvae', { treatmentPoint: 'Catch basin', otherPestsOnly: true })], center, 300), []);
+  });
 });
 
 describe('supportingCandidates', () => {

@@ -40,7 +40,7 @@ function nearest(areas: readonly MapActivityAreaItem[], center: SourcePoint, fee
 
 /** Catch basins and vaults technicians logged nearby that are not on a request yet. */
 export function suggestedSources(areas: readonly MapActivityAreaItem[], center: SourcePoint, feet: number): Nearby[] {
-  return nearest(areas.filter(area => area.state === 'unsent' && !area.coveredBy && !area.noActivityObserved && (area.treatmentPoint === 'Catch basin' || area.treatmentPoint === 'Sewer manhole')), center, feet);
+  return nearest(areas.filter(area => area.state === 'unsent' && !area.coveredBy && !area.noActivityObserved && !area.otherPestsOnly && (area.treatmentPoint === 'Catch basin' || area.treatmentPoint === 'Sewer manhole')), center, feet);
 }
 
 /** Activity that can back a request. Activity already sent still counts as evidence. */
