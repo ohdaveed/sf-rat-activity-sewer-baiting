@@ -53,7 +53,7 @@ export function sortFailures(failures: readonly TreatmentFailure[]) {
   };
 }
 
-const stagesFound = (failure: Pick<TreatmentFailure, 'lifeStages'>) => failure.lifeStages.join(' and ').toLowerCase() || 'larvae';
+export const stagesFound = (failure: Pick<TreatmentFailure, 'lifeStages'>) => failure.lifeStages.join(' and ').toLowerCase() || 'larvae';
 
 /** The notice is only for Pestec's information. It never asks them to treat again or gives a date. */
 export const noticeMessage = (failure: Pick<TreatmentFailure, 'lifeStages' | 'location' | 'zipCode' | 'exactSpot' | 'noticeNumber'>) => ({

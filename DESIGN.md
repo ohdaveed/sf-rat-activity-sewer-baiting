@@ -106,6 +106,10 @@ Line length for reading text: 60–75 characters (`max-w-prose` or `max-w-2xl`).
   active item in `primary`).
 - **Map**: layers use `chart-*` colors and distinct pin shapes, with a legend.
 
+- **Emails** (`src/lib/email-layout.ts`, the same file in both apps): navy department header in text, one
+  light-blue panel with the main facts, then grouped details. Tables and inline styles only, because Outlook
+  needs them. Text outside a colored block sets no color, so dark mode can change it.
+
 ## Icons and imagery
 
 - Icons: lucide-react only, 20px on phones and 16px on desktop, inherit text color. No emoji.
@@ -116,4 +120,3 @@ Line length for reading text: 60–75 characters (`max-w-prose` or `max-w-2xl`).
 
 1. shadcn `Button` and `Input` still default to 36px (`h-9`), so pages set `h-11`. Shared outline and
    ghost buttons also turn yellow on hover.
-2. Emails still use the old teal `#1f5f4f` button border.

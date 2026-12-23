@@ -8,9 +8,10 @@ import { isTreatmentFailure } from './pesticide';
 import { PESTICIDE_LINE_SQL } from './pesticide.server';
 import { sfDayOf } from './pestec-timing';
 import { findRepeatBasins, REPEAT_DAYS, repeatLines, type RepeatBasin } from './repeat-basins';
-import { mapLines } from './email-map';
-import { detailTable, EMAIL_SIGNATURE, escapeHtml, pestecAddresses } from './reports.server';
-import { addDays, calendarDay, FAILURE_STATUSES, noticeMessage, noticeNumberFor, noticeRows, type TreatmentFailure } from './treatment-failures';
+import { formatFullDay } from './dates';
+import { EMAIL_SIGNATURE, emailPage, factRows, keyPanel, paragraph, placeLines, sectionTitle } from './email-layout';
+import { pestecAddresses } from './reports.server';
+import { addDays, calendarDay, FAILURE_STATUSES, noticeMessage, noticeNumberFor, noticeRows, stagesFound, type TreatmentFailure } from './treatment-failures';
 
 type Supervisor = { id: string; email: string };
 
@@ -96,17 +97,25 @@ export async function sendFailureNotice(activityId: string, user: Supervisor): P
   const { emails, replyTo, testMode, isTestSend, copy } = await pestecAddresses();
   if (!emails.length) return 'no_recipient';
   const message = noticeMessage(failure);
-  const paragraph = (line: string) => `<p style="margin:0 0 12px;">${escapeHtml(line)}</p>`;
-  const rows = noticeRows(failure, repeatLines(await loadRepeatBasins(), activityId)).map(([label, value]): [string, string] => [label, escapeHtml(value)]);
-  const map = mapLines(failure.latitude, failure.longitude, failure.location);
-  if (map) rows.push(['Map', map]);
+  const inPanel = ['Location', 'Where exactly', 'Seen on', 'Found'];
+  const rows = noticeRows(failure, repeatLines(await loadRepeatBasins(), activityId)).filter(([label]) => !inPanel.includes(label));
+  const headline = `Mosquito ${stagesFound(failure)} found`;
+  const html = emailPage({
+    preview: `${headline} at ${failure.location} on ${formatFullDay(failure.dateObserved)}. No reply is needed.`,
+    title: message.heading,
+    body: message.paragraphs.map(paragraph).join('')
+      + keyPanel({ label: `Seen on ${formatFullDay(failure.dateObserved)}`, headline, lines: [placeLines(failure)] })
+      + sectionTitle('Details')
+      + factRows(rows)
+      + `<div style="height:20px;line-height:20px;">&nbsp;</div>${paragraph(message.closing)}${EMAIL_SIGNATURE}`,
+  });
   try {
     const result = await sendOutgoingEmail({
       to: emails,
       cc: copy(user.email),
       replyTo,
       subject: `${isTestSend && !testMode ? '[Demo] ' : ''}${message.subject}`,
-      html: `<h1 style="margin:0 0 10px;font-size:22px;">${message.heading}</h1>${message.paragraphs.map(paragraph).join('')}${detailTable(rows)}<div style="height:16px;line-height:16px;">&nbsp;</div>${paragraph(message.closing)}${EMAIL_SIGNATURE}`,
+      html,
       attachments: failure.photos,
       idempotencyKey: isTestSend ? `treatment-failure-test-${activityId}-${Date.now()}` : `treatment-failure-${activityId}`,
     });

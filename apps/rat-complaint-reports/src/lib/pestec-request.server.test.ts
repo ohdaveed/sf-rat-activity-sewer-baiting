@@ -62,7 +62,7 @@ describe('a baiting request to Pestec', () => {
     tables.activityAreas = [{ id: 'a1', pestsObserved: ['Rats', 'Mosquitoes'], signsObserved: [], treatmentPoint: 'Catch basin', groupKey: 'g', otherActivity: tag }];
     const { request } = await save([spot({ pests: ['Rats', 'Mosquitoes'], otherActivity: tag })], [], null);
     await sendRequestsToPestec([request.id], 'u1');
-    expect(sent[0]!.html).toContain('marked in the Treat column');
+    expect(sent[0]!.html).toContain('listed next to “Treat” below');
     expect(sent[0]!.html).not.toMatch(/mosquito|larvae|Other pest/i);
   });
 
@@ -80,7 +80,7 @@ describe('a baiting request to Pestec', () => {
       { id: 'r2', requestNumber: 'SBR-2', status: 'Not sent', pestsObserved: [], activityArea: ['a2'] },
     ];
     await sendRequestsToPestec(['r1'], 'u1');
-    expect(sent[0]!.html).toContain('>1 tree well burrow<');
+    expect(sent[0]!.html).toContain('Apply pesticide at: 1 tree well burrow<');
     expect(sent[0]!.html).not.toMatch(/Larvae St|catch basin<|\d catch basin/);
     await expect(sendRequestsToPestec(['r2'], 'u1')).rejects.toThrow('SBR-2: Baiting requests are for rats');
     expect(sent).toHaveLength(1);

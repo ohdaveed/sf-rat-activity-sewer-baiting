@@ -1,0 +1,102 @@
+import type { SewerBaitingRequestsRecordType } from 'zitejs/db';
+import { formatFullDay } from './dates';
+import { emailButton, emailPage, factRows, itemCard, keyPanel, paragraph, placeLines, sectionTitle } from './email-layout';
+import { mapLines, spotInWords } from './email-map';
+import { mosquitoFound, OTHER_PRODUCT, structureLabel, type Submission } from './pestec-form';
+
+// The two emails staff get when Pestec sends a report. Only the place and the findings: never complaint details.
+
+type EmailRequest = Pick<SewerBaitingRequestsRecordType, 'id' | 'locationOfSewer' | 'crossStreet' | 'zipCode' | 'latitude' | 'longitude'>;
+type Loc = Submission['locations'][number];
+
+export const INTERNAL_APP_ID = '4zm1c9duzo';
+/** Opens one baiting request in the staff app. Staff sign in first. */
+const staffButton = (requestId: string) => emailButton(`https://${INTERNAL_APP_ID}.zite.so/baiting-requests/${encodeURIComponent(requestId)}`, 'Open in the app');
+
+/** The request's own corner is left out: Pestec may have found something at another one, and each card says where. */
+const requestPlace = ({ locationOfSewer, crossStreet, zipCode, latitude, longitude }: EmailRequest) => placeLines({ location: locationOfSewer, crossStreet, zipCode, latitude, longitude });
+
+const count = (total: number, word: string) => `${total} ${word}${total === 1 ? '' : 's'}`;
+const placeTitle = (loc: Loc) => `${structureLabel(loc.structureType)}: ${spotInWords(loc.location)}${loc.structureId ? ` (${loc.structureId})` : ''}`;
+
+function baitText(loc: Loc) {
+  if (loc.treated !== 'Baited') return 'Not baited';
+  return [
+    loc.baitProduct === OTHER_PRODUCT ? `Other: ${loc.baitProductOther}` : loc.baitProduct,
+    loc.baitPlaced !== null ? `placed ${loc.baitPlaced} ${loc.baitUnit ?? ''}`.trim() : '',
+    loc.baitConsumed !== null ? `consumed ${loc.baitConsumed} ${loc.baitUnit ?? ''}`.trim() : '',
+    loc.baitEaten ?? '',
+  ].filter(Boolean).join(', ');
+}
+
+const locationCard = (loc: Loc, index: number) => itemCard({
+  title: `${index + 1}. ${placeTitle(loc)}`,
+  rows: [
+    ['Bait', baitText(loc)],
+    ['Activity', loc.evidence.join(', ')],
+    ['Obstructed', loc.obstructed ? `${loc.obstructionTypes.join(', ')}${loc.obstructionNotes ? ` (${loc.obstructionNotes})` : ''}` : ''],
+    ['Missing', loc.missingHardware.length && !loc.missingHardware.includes('None') ? `${loc.missingHardware.join(', ')}${loc.hardwareReplaced ? ' (replaced)' : ''}` : ''],
+    ['Standing water', loc.standingWater ?? 'Not answered'],
+    ['Mosquitoes', mosquitoFound(loc) ? [loc.mosquitoesSeen, loc.mosquitoLevel].filter(Boolean).join(', ') : ''],
+    ['Notes', loc.notes ?? ''],
+  ],
+});
+
+export function treatmentReportEmail(request: EmailRequest, number: string, { visit, locations }: Submission): string {
+  const baited = locations.filter(loc => loc.treated === 'Baited').length;
+  const photoCount = visit.photos.length + locations.reduce((sum, loc) => sum + loc.photos.length, 0);
+  const headline = `${count(locations.length, 'location')} checked, ${baited} baited`;
+  return emailPage({
+    preview: `${headline} on ${formatFullDay(visit.dateResponded)} for ${number}.`,
+    title: 'Pestec treatment report',
+    body: paragraph('Hello,')
+      + paragraph(`Pestec has sent a treatment report for ${number}. Please open it in the app to review it.`)
+      + keyPanel({
+        label: `${visit.visitType} visit on ${formatFullDay(visit.dateResponded)}`,
+        headline,
+        lines: [locations.some(mosquitoFound) ? 'Pestec also reported mosquito activity.' : '', requestPlace(request)],
+      })
+      + staffButton(request.id)
+      + sectionTitle('What Pestec did')
+      + locations.map(locationCard).join('')
+      + sectionTitle('About this visit')
+      + factRows([
+        ['Request number', number],
+        ['Pestec technician', visit.pestecTechnician],
+        ['Notes', visit.overallNotes ?? ''],
+        ['Photos', photoCount ? `${photoCount} attached in the app` : ''],
+      ])
+      + `<div style="height:16px;line-height:16px;">&nbsp;</div>${paragraph('Thank you.')}`,
+    note: 'The visit is marked Unreviewed until DPH staff check it.',
+  });
+}
+
+export function pestecMosquitoEmail(request: EmailRequest, number: string, { visit, locations }: Submission): string {
+  const found = locations.filter(mosquitoFound);
+  const day = formatFullDay(visit.dateResponded);
+  return emailPage({
+    preview: `Pestec saw mosquitoes at ${count(found.length, 'location')} on ${day}.`,
+    title: 'Mosquito activity reported by Pestec',
+    body: paragraph('Hello,')
+      + paragraph(`${visit.pestecTechnician} from Pestec reported mosquito activity during a visit for ${number}. The details are below for your information.`)
+      + keyPanel({
+        label: `Seen on ${day}`,
+        headline: `Mosquitoes at ${count(found.length, 'location')}`,
+        lines: [requestPlace(request)],
+      })
+      + staffButton(request.id)
+      + sectionTitle('What Pestec saw')
+      + found.map((loc, index) => itemCard({
+        title: `${index + 1}. ${placeTitle(loc)}`,
+        rows: [
+          ['Found', loc.mosquitoesSeen ?? ''],
+          ['Level', loc.mosquitoLevel ?? ''],
+          ['Standing water', loc.standingWater ?? 'Not answered'],
+          // Only when Pestec pinned this place itself. The request's own map link is in the panel above.
+          ['Map', { html: mapLines(loc.latitude, loc.longitude, loc.location) }],
+        ],
+      })).join('')
+      + `<div style="height:20px;line-height:20px;">&nbsp;</div>${paragraph('Thank you.')}`,
+    note: 'This email gives the field location only. Complainant details are never included.',
+  });
+}

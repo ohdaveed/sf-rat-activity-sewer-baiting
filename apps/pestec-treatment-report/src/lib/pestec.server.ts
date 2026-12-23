@@ -6,16 +6,13 @@ import { verifyPestecSignature } from './pestec-link.server';
 import { loadPestecStatus } from './pestec-status.server';
 import { signLabels } from './sign-levels';
 import { formatFullDay } from './dates';
-import { mapLines, spotInWords } from './email-map';
+import { INTERNAL_APP_ID, pestecMosquitoEmail, treatmentReportEmail } from './pestec-emails';
 
 import { addDays, areaInstruction, FORM_VERSION, type LinkParams, mosquitoFound, OTHER_PRODUCT, placedSource, RESPONSE_TARGET_DAYS, sfDate, sfToday, structureLabel, structuresToTreat, type Submission, submissionSchema } from './pestec-form';
 
 // Everything Pestec can reach goes through this file. Public functions never read complainant
 // fields, complaint details, notes or source documents: only the fields in toPublicRequest.
 
-const INTERNAL_APP_ID = '4zm1c9duzo';
-/** Opens one baiting request in the staff app. Staff sign in first. */
-const staffButton = (requestId: string) => `<div style="text-align:left;padding:16px 0 0;"><a class="button" href="https://${INTERNAL_APP_ID}.zite.so/baiting-requests/${encodeURIComponent(requestId)}">Open in the app</a></div>`;
 /** Used only when Settings has no "Pestec replies" address. */
 const FALLBACK_DPH_CONTACT = 'david.arrizon@sfdph.org';
 const UPLOAD_HOSTS = ['https://uploads.zite.com/', 'https://eu-uploads.zite.com/'];
@@ -156,10 +153,6 @@ async function requesterEmail(request: SewerBaitingRequestsRecordType) {
     return undefined;
   }
 }
-
-const escapeHtml = (value: unknown) => String(value ?? '')
-  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
 /** Pestec Status after this visit. Staff-set Closed is never changed, and a later inspection-only visit doesn't undo Treated. */
 export async function updatePestecTreatmentVisit(input: {
@@ -423,53 +416,16 @@ export async function recordPestecVisit(input: {
   return { visitId: saved.id, requestNumber: number, mosquitoAlert, duplicate: Boolean(existing) };
 }
 
-/** Several values go on their own lines. */
-const row = (label: string, ...values: string[]) =>
-  `<tr><td style="padding:8px 12px 8px 0;border-bottom:1px solid #e5e7eb;font-size:14px;vertical-align:top;">${escapeHtml(label)}</td><td style="padding:8px 0;border-bottom:1px solid #e5e7eb;font-size:14px;vertical-align:top;">${values.map(escapeHtml).join('<br>')}</td></tr>`;
-
-function locationRows(submission: Submission) {
-  return submission.locations.map((loc, index) => {
-    const bait = loc.treated === 'Baited'
-      ? [loc.baitProduct === OTHER_PRODUCT ? `Other: ${loc.baitProductOther}` : loc.baitProduct,
-        loc.baitPlaced !== null ? `placed ${loc.baitPlaced} ${loc.baitUnit ?? ''}` : '',
-        loc.baitConsumed !== null ? `consumed ${loc.baitConsumed} ${loc.baitUnit ?? ''}` : '',
-        loc.baitEaten ?? ''].filter(Boolean).join(', ')
-      : 'Not baited';
-    const details = [
-      `Bait: ${bait}`,
-      loc.evidence.length ? `Activity: ${loc.evidence.join(', ')}` : '',
-      loc.obstructed ? `Obstructed: ${loc.obstructionTypes.join(', ')}${loc.obstructionNotes ? ` (${loc.obstructionNotes})` : ''}` : '',
-      loc.missingHardware.length && !loc.missingHardware.includes('None') ? `Missing: ${loc.missingHardware.join(', ')}${loc.hardwareReplaced ? ' (replaced)' : ''}` : '',
-      `Standing water: ${loc.standingWater ?? 'Not answered'}`,
-      mosquitoFound(loc) ? `Mosquitoes: ${loc.mosquitoesSeen}, ${loc.mosquitoLevel}` : '',
-      loc.notes ? `Notes: ${loc.notes}` : '',
-    ].filter(Boolean);
-    return row(`${index + 1}. ${structureLabel(loc.structureType)}: ${spotInWords(loc.location)}${loc.structureId ? ` (${loc.structureId})` : ''}`, ...details);
-  }).join('');
-}
-
 async function sendSummaryEmail(request: SewerBaitingRequestsRecordType, visitId: string, submission: Submission) {
   const [contacts, techEmail] = await Promise.all([recipientsOf('Pestec replies'), requesterEmail(request)]);
   const to = contacts.length ? contacts : [FALLBACK_DPH_CONTACT];
   const cc = techEmail && !to.includes(techEmail) ? [techEmail] : undefined;
   const number = requestLabel(request);
-  const { visit } = submission;
-  const photoCount = visit.photos.length + submission.locations.reduce((sum, loc) => sum + loc.photos.length, 0);
   const result = await sendOutgoingEmail({
     to,
     cc,
-    subject: `Pestec ${visit.visitType.toLowerCase()} report: ${number}`,
-    html: `<div style="display:none;max-height:0;overflow:hidden;">${escapeHtml(visit.pestecTechnician)} reported ${submission.locations.length} location(s) for ${escapeHtml(number)}.</div>
-<h1 style="margin:0 0 8px;font-size:20px;">Pestec treatment report</h1>
-<p style="margin:0 0 12px;">Hello,</p>
-<p style="margin:0 0 16px;">Pestec has sent a treatment report for ${escapeHtml([number, request.locationOfSewer].filter(Boolean).join(' at '))}. The details are below.</p>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-${row('Visit type', visit.visitType)}${row('Date baited', formatFullDay(visit.dateResponded))}${row('Pestec technician', visit.pestecTechnician)}${visit.overallNotes ? row('Notes', visit.overallNotes) : ''}${photoCount ? row('Photos', `${photoCount} attached in the app`) : ''}
-${locationRows(submission)}
-</table>
-${staffButton(request.id)}
-<p style="margin:16px 0 0;font-size:14px;">Please open the baiting request in SF Vector Activity and Treatment Tracker to see the full report and review it. The visit is marked Unreviewed until DPH staff check it.</p>
-<p style="margin:12px 0 0;font-size:14px;">Thank you.</p>`,
+    subject: `Pestec ${submission.visit.visitType.toLowerCase()} report: ${number}`,
+    html: treatmentReportEmail(request, number, submission),
     idempotencyKey: `pestec-summary-${visitId}`,
   });
   if (!result.success) throw new Error(`Summary email not accepted: ${(result.warnings ?? []).join('; ')}`);
@@ -481,21 +437,11 @@ async function sendMosquitoAlert(request: SewerBaitingRequestsRecordType, visitI
   const to = recipients.length ? recipients : [FALLBACK_DPH_CONTACT];
   const number = requestLabel(request);
   const found = submission.locations.filter(mosquitoFound);
-  // Only the structure, the finding and a map link: never complaint or complainant details.
-  const rows = found.map(loc => {
-    const map = mapLines(loc.latitude, loc.longitude, loc.location) || mapLines(request.latitude, request.longitude, request.locationOfSewer);
-    return `<tr><td style="padding:8px 0;border-bottom:1px solid #e5e7eb;font-size:14px;"><strong>${escapeHtml(structureLabel(loc.structureType))}: ${escapeHtml(spotInWords(loc.location))}</strong><br>${escapeHtml(loc.mosquitoesSeen)} · level ${escapeHtml(loc.mosquitoLevel)} · standing water ${escapeHtml(loc.standingWater)}${map && `<br>${map}`}</td></tr>`;
-  }).join('');
   const attachments = found.flatMap(loc => loc.photos).slice(0, 5).map(photo => ({ filename: photo.filename, url: photo.url }));
   const result = await sendOutgoingEmail({
     to,
     subject: `Mosquito activity reported by Pestec: ${number}`,
-    html: `<div style="display:none;max-height:0;overflow:hidden;">Pestec saw mosquitoes at ${found.length} location(s) on ${escapeHtml(formatFullDay(submission.visit.dateResponded))}.</div>
-<h1 style="margin:0 0 8px;font-size:20px;">Mosquito activity reported by Pestec</h1>
-<p style="margin:0 0 12px;">Hello,</p>
-<p style="margin:0 0 16px;">${escapeHtml(submission.visit.pestecTechnician)} from Pestec reported mosquito activity during a visit on ${escapeHtml(formatFullDay(submission.visit.dateResponded))} for ${escapeHtml(number)}. The details are below for your information.</p>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows}</table>${staffButton(request.id)}
-<p style="margin:16px 0 0;font-size:14px;">Thank you.</p>`,
+    html: pestecMosquitoEmail(request, number, submission),
     attachments: attachments.length ? attachments : undefined,
     idempotencyKey: `pestec-mosquito-${visitId}`,
   });
