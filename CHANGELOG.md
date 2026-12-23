@@ -1,7 +1,7 @@
 # Changelog
 
 ## 2026-12-23
-- All five emails have a professional, friendly tone: clear subjects, a greeting, polite requests and a thank-you. The treatment failure email is titled "Mosquito activity in a catch basin". Resent requests say "Updated baiting request" instead of "[UPDATED]".
+- All five emails have a professional, friendly tone: clear subjects, a greeting, polite requests and a thank-you. The treatment failure email is titled "Mosquito activity in a catch basin". Resent requests say "Updated baiting request" instead of "[UPDATED]". Map links say "Open in Google Maps", followed by the street address if there is one and the coordinates.
 - Emails show every date the same way ("Dec 22, 2026"). Baiting requests greet and thank Pestec. The Pestec treatment report puts each result on its own line. Staff emails have an **Open in the app** button.
 - The treatment failure email to Pestec is now a friendly FYI. It no longer asks them to treat again, reply or meet a date, so sent notices show "FYI sent" instead of "Due" or "Late".
 - The Log activity page opens with no signal, for 14 days after your last visit with signal. Open the app from its own address and visit once while connected. **Pending Sync** says when the device is ready.

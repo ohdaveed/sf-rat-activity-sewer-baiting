@@ -8,6 +8,7 @@ import { isTreatmentFailure } from './pesticide';
 import { PESTICIDE_LINE_SQL } from './pesticide.server';
 import { sfDayOf } from './pestec-timing';
 import { findRepeatBasins, REPEAT_DAYS, repeatLines, type RepeatBasin } from './repeat-basins';
+import { mapLines } from './email-map';
 import { detailTable, EMAIL_SIGNATURE, escapeHtml, pestecAddresses } from './reports.server';
 import { addDays, calendarDay, FAILURE_STATUSES, noticeMessage, noticeNumberFor, noticeRows, type TreatmentFailure } from './treatment-failures';
 
@@ -97,10 +98,8 @@ export async function sendFailureNotice(activityId: string, user: Supervisor): P
   const message = noticeMessage(failure);
   const paragraph = (line: string) => `<p style="margin:0 0 12px;">${escapeHtml(line)}</p>`;
   const rows = noticeRows(failure, repeatLines(await loadRepeatBasins(), activityId)).map(([label, value]): [string, string] => [label, escapeHtml(value)]);
-  if (failure.latitude !== null && failure.longitude !== null) {
-    const pin = `${failure.latitude},${failure.longitude}`;
-    rows.push(['Map', `<a href="https://www.google.com/maps/search/?api=1&amp;query=${pin}">Open the pin (${pin})</a>`]);
-  }
+  const map = mapLines(failure.latitude, failure.longitude, failure.location);
+  if (map) rows.push(['Map', map]);
   try {
     const result = await sendOutgoingEmail({
       to: emails,

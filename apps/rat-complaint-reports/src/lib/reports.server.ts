@@ -10,6 +10,7 @@ import { isTestRecipient } from './pestec-recipients';
 import { sfToday } from './complaint-status.server';
 import { parseCatchBasinNotes } from './baiting-logic';
 import { formatFullDay } from './dates';
+import { mapLines } from './email-map';
 import { cleanAttachments } from './attachments';
 import { groupByDate, needsTreatment, treatmentPointLabel, treatmentPointText } from './locations';
 import { loadSupport } from './request-support.server';
@@ -315,14 +316,14 @@ async function prepareRequest(request: SewerBaitingRequestsRecordType) {
   const catchBasin = parseCatchBasinNotes(request.otherActivity);
   const lat = request.latitude ?? null;
   const lng = request.longitude ?? null;
-  const mapUrl = lat !== null && lng !== null ? `https://www.google.com/maps/search/?api=1&query=${lat},${lng}` : '';
+  const map = mapLines(lat, lng, request.locationOfSewer);
   // Pestec gets the location and its activity. Nothing about complaints belongs in here.
   const allRows: Array<[string, string | number]> = [
     ['Request number', requestNumber],
     ['Location ID', location?.locationId ?? ''],
     ['Location', [request.locationOfSewer, request.crossStreet ? `Cross street: ${request.crossStreet}` : '', request.zipCode].filter(Boolean).join(' · ')],
     ['Nearby addresses', location?.nearbyAddresses.join('; ') ?? ''],
-    ['GPS', mapUrl ? `${lat}, ${lng}` : ''],
+    ['Map', map],
     ['Apply pesticide at', treat],
     ['Where exactly', request.exactSpot ?? ''],
     ['Supporting activity', supportSummary(support)],
@@ -338,8 +339,8 @@ async function prepareRequest(request: SewerBaitingRequestsRecordType) {
     ['Other activity', catchBasin.otherActivityNote],
     ['Additional information', request.additionalInformation ?? ''],
   ];
-  const cell = (label: string, value: string | number) => (label === 'GPS'
-    ? `${escapeHtml(value)}<br><a href="${escapeHtml(mapUrl)}">Open in Google Maps</a>`
+  const cell = (label: string, value: string | number) => (label === 'Map'
+    ? map
     : escapeHtml(value));
   return {
     request,

@@ -3,6 +3,7 @@ import { zite } from 'zitejs/db';
 import { isSupervisor } from './access.server';
 import { APP_ID, APP_URL } from './app-id';
 import { formatFullDay } from './dates';
+import { mapLines } from './email-map';
 import { parseSignLevels, type SignLevelMap } from './sign-levels';
 import { signLevelFields } from './sign-levels.server';
 import { isEmailTestMode, sendOutgoingEmail } from './outgoing-email.server';
@@ -309,8 +310,7 @@ export async function sendTechnicianMosquitoAlert(args: {
     const { records } = await zite.emailRecipients.findAll({ filters: { recipientType: 'Mosquito alerts' }, limit: 100 });
     const to = records.map(item => item.email?.trim()).filter((email): email is string => Boolean(email));
     const recipients = to.length ? to : [MOSQUITO_ALERT_FALLBACK];
-    const hasPin = args.latitude !== null && args.longitude !== null;
-    const mapUrl = hasPin ? `https://www.google.com/maps/search/?api=1&query=${args.latitude},${args.longitude}` : '';
+    const map = mapLines(args.latitude, args.longitude, args.location);
     const locationLine = [args.location, args.crossStreet ? `Cross street: ${args.crossStreet}` : '', args.zipCode]
       .filter(Boolean)
       .join(' · ');
@@ -327,15 +327,12 @@ export async function sendTechnicianMosquitoAlert(args: {
       ['Water in', args.found?.standingWaterSource ?? ''],
       ['Pesticide applied', stages && args.found ? args.found.pesticide || 'None' : ''],
       ['Reported by', [args.requesterName, args.requesterEmail].filter(Boolean).join(' · ')],
-      ['GPS', hasPin ? `${args.latitude}, ${args.longitude}` : ''],
+      ['Map', map],
     ].filter(([, value]) => Boolean(value.trim())) as Array<[string, string]>;
 
     const htmlRows = rows
       .map(([label, value]) => {
-        const rendered =
-          label === 'GPS' && mapUrl
-            ? `${escapeHtml(value)}<br><a href="${escapeHtml(mapUrl)}">Open in Google Maps</a>`
-            : escapeHtml(value);
+        const rendered = label === 'Map' ? map : escapeHtml(value);
         return `<tr><td style="padding:8px 12px 8px 0;border-bottom:1px solid #e5e7eb;font-size:14px;">${escapeHtml(label)}</td><td style="padding:8px 0;border-bottom:1px solid #e5e7eb;font-size:14px;">${rendered}</td></tr>`;
       })
       .join('');
