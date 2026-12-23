@@ -49,7 +49,8 @@ async function hasStoredPage(): Promise<boolean> {
 export function useOfflineOpen(active: boolean): OfflineOpen {
   const [state, setState] = useState<OfflineOpen>('checking');
   useEffect(() => {
-    if (!active || !__OPEN_OFFLINE__) return;
+    // Zite builds with its own vite.config.ts, so there this is never set.
+    if (!active || typeof __OPEN_OFFLINE__ === 'undefined' || !__OPEN_OFFLINE__) return;
     if (window.top !== window) return setState('framed');
     let timer: ReturnType<typeof setTimeout>;
     let current = true;
