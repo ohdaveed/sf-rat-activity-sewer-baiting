@@ -118,7 +118,7 @@ function CloseRequestButton({ request, onClosed }: { request: RequestView; onClo
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Close {request.requestNumber || 'this request'}?</AlertDialogTitle>
-          <AlertDialogDescription>It stops counting as unfinished. Reports Pestec sends later are still saved, but the request stays closed. Pestec isn’t told.</AlertDialogDescription>
+          <AlertDialogDescription>It stops counting as unfinished. Reports Pestec sends later are still saved, but the request stays closed. Pestec’s page will say it is closed, but not why, and they get no email.</AlertDialogDescription>
         </AlertDialogHeader>
         <div className="space-y-1.5">
           <label htmlFor={reasonId} className="text-sm font-semibold">Why are you closing it?</label>

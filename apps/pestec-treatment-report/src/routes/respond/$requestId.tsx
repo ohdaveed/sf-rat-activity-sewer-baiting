@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useRef } from 'react';
-import { queryOptions, useMutation, useSuspenseQuery } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { CheckCircle2 } from 'lucide-react';
 import { z } from 'zod';
 import { getPestecRequest, markPestecLinkOpened } from '../../lib/pestec.functions';
@@ -51,6 +51,11 @@ function RespondPage() {
 
 function LoadedForm({ link, confirm }: { link: LinkParams; confirm: boolean }) {
   const { data } = useSuspenseQuery(requestQuery(link));
+  const queryClient = useQueryClient();
+  const refresh = async () => {
+    const fresh = await queryClient.fetchQuery({ ...requestQuery(link), staleTime: 0, networkMode: 'always' });
+    return fresh.status === 'ok' ? fresh.allVisits : [];
+  };
   const ok = data.status === 'ok';
   // Record the open (and receipt) from the page, after it has rendered in a browser: never
   // from the loader, so mail-scanner previews and link prefetches don't count.
@@ -76,7 +81,7 @@ function LoadedForm({ link, confirm }: { link: LinkParams; confirm: boolean }) {
         </section>
       )}
       {confirm && opened.isError && <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">Your receipt could not be recorded. Try the Confirm receipt button again, or reply to the email.</p>}
-      <TreatmentForm link={link} request={data.request} baitProducts={data.baitProducts} visits={data.visits} allVisits={data.allVisits} />
+      <TreatmentForm link={link} request={data.request} baitProducts={data.baitProducts} visits={data.visits} allVisits={data.allVisits} onRefresh={refresh} />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 # Baiting requests for a source or area
 
-First approved by David in chat on 2026-12-22, then expanded in a question session the same day. Go-live is Tuesday 2026-12-29. Everything here goes in before it, published by Saturday 2026-12-26.
+First approved by David in chat on 2026-12-22, then expanded in a question session the same day. Go-live is mid-January 2027 (exact day not set). Everything here goes in before it.
 
 **Rule:** a request made from the map asks Pestec to treat one source (catch basin, sewer manhole or tree well burrow), or to check a small area when nobody knows the source. Any number of nearby activities, from any location, can support it. A "survey request" is the same thing as a baiting request.
 

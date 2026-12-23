@@ -20,21 +20,18 @@ export const submitPestecVisit = publicFn({ method: 'POST', description: 'Saves 
   .validator(z.object({
     link: linkSchema,
     submissionKey: z.string().uuid(),
-    // Hidden field people never see; bots fill it in.
-    website: z.string().max(500).optional().default(''),
     submission: z.unknown(),
     updateVisitId: z.string().optional(),
+    /** When the visit being corrected was last changed, as the page loaded it. Left out to replace it anyway. */
+    basedOn: z.string().optional(),
   }))
   .handler(async ({ data }) => {
     const request = await requireLink(data.link);
-    if (data.website.trim()) {
-      console.warn('Pestec form honeypot filled; submission discarded.');
-      return { requestNumber: toPublicRequest(request).requestNumber, mosquitoAlert: false };
-    }
     const result = data.updateVisitId
-      ? await updatePestecTreatmentVisit({ request, visitId: data.updateVisitId, submission: data.submission, submissionKey: data.submissionKey })
+      ? await updatePestecTreatmentVisit({ request, visitId: data.updateVisitId, submission: data.submission, basedOn: data.basedOn })
       : await recordPestecVisit({ request, submission: data.submission, submissionKey: data.submissionKey, source: 'Link form' });
-    return { requestNumber: result.requestNumber, mosquitoAlert: result.mosquitoAlert };
+    if (result.conflict) return { status: 'conflict' as const, visitId: result.visitId, visitDate: result.visitDate };
+    return { status: 'saved' as const, requestNumber: result.requestNumber, mosquitoAlert: result.mosquitoAlert };
   });
 
 export const markPestecLinkOpened = publicFn({ method: 'POST', description: 'Records that Pestec opened a signed link, and their receipt when they tapped Confirm receipt' })
