@@ -98,7 +98,7 @@ export function sourceProblem({ source, supportingIds }: { source: { activityId:
 type MaybePoint = { latitude: number | null; longitude: number | null };
 
 /** Checks the chosen evidence against what is saved now. `found` comes from the database, never the browser. */
-export function supportProblem(requestedIds: readonly string[], found: ReadonlyArray<MaybePoint & { id: string; noActivity: boolean; pests: readonly string[]; signs: readonly string[]; treatmentPoint: string }>, source: SourcePoint): string {
+export function supportProblem(requestedIds: readonly string[], found: ReadonlyArray<MaybePoint & { id: string; noActivity: boolean; pests: readonly string[]; signs: readonly string[]; otherActivity: string }>, source: SourcePoint): string {
   if (requestedIds.length > MAX_SUPPORTING) return `Choose up to ${MAX_SUPPORTING} supporting activities.`;
   const byId = new Map(found.map(item => [item.id, item]));
   const items = requestedIds.map(id => byId.get(id));

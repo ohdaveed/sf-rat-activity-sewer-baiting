@@ -103,7 +103,7 @@ describe('recentlyBaited', () => {
 });
 
 describe('supportProblem', () => {
-  const found = (id: string, over: object = {}) => ({ id, ...center, noActivity: false, pests: ['Rats'], signs: [], treatmentPoint: 'None', ...over });
+  const found = (id: string, over: object = {}) => ({ id, ...center, noActivity: false, pests: ['Rats'], signs: [], otherActivity: '', ...over });
   const moved = 'Some of the supporting activity was moved or removed. Go back and check it again.';
   it('accepts activity within a quarter mile', () => {
     assert.equal(supportProblem([], [], center), '');

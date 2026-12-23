@@ -70,4 +70,18 @@ describe('a baiting request to Pestec', () => {
     await expect(sendRequestsToPestec(['r1'], 'u1')).rejects.toThrow('treatment failure notice');
     expect(sent).toHaveLength(0);
   });
+
+  it('leaves a larvae-only basin out of a rat request, and names a request it refuses', async () => {
+    const larvae = { id: 'a2', pestsObserved: [], signsObserved: [], treatmentPoint: 'Catch basin', groupKey: 'g', location: '9 Larvae St', otherActivity: 'Catch basin: mosquito larvae observed' };
+    tables.activityAreas = [{ id: 'a1', pestsObserved: ['Rats'], signsObserved: [], treatmentPoint: 'Burrow', groupKey: 'g', location: '1 Test St' }, larvae];
+    tables.sewerBaitingRequests = [
+      { id: 'r1', requestNumber: 'SBR-1', status: 'Not sent', pestsObserved: ['Rats'], activityArea: ['a1', 'a2'] },
+      { id: 'r2', requestNumber: 'SBR-2', status: 'Not sent', pestsObserved: [], activityArea: ['a2'] },
+    ];
+    await sendRequestsToPestec(['r1'], 'u1');
+    expect(sent[0]!.html).toContain('>1 tree well burrow<');
+    expect(sent[0]!.html).not.toMatch(/Larvae St|catch basin<|\d catch basin/);
+    await expect(sendRequestsToPestec(['r2'], 'u1')).rejects.toThrow('SBR-2: Baiting requests are for rats');
+    expect(sent).toHaveLength(1);
+  });
 });

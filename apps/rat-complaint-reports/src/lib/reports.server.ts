@@ -73,7 +73,7 @@ export function toActivityView(area: ActivityAreasRecordType, pesticide: string 
     exactSpot: area.exactSpot ?? '',
     pests: area.pestsObserved ?? [],
     pestDetails: staffPestDetails({ ...area, pesticide }, area.pestsObserved ?? [], area.otherActivity ?? ''),
-    otherPestsOnly: isOtherPestsOnly({ pests: area.pestsObserved ?? [], signs: area.signsObserved ?? [] }),
+    otherPestsOnly: !isRatArea(area),
     signsObserved: area.signsObserved ?? [],
     signLevels: parseSignLevels(area.signLevels),
     activityLevel: area.activityLevel ?? '',
@@ -90,6 +90,8 @@ export async function loadRequestAreas(request: Pick<SewerBaitingRequestsRecordT
   const areas = await Promise.all(ids.map(id => zite.activityAreas.findOne({ id })));
   return areas.filter((area): area is ActivityAreasRecordType => Boolean(area));
 }
+
+const isRatArea = (area: ActivityAreasRecordType) => !isOtherPestsOnly({ pests: area.pestsObserved ?? [], signs: area.signsObserved ?? [], otherActivity: area.otherActivity ?? '' });
 
 /** What Pestec sees about one logged pin. Notes, photos, technician names and complaints stay out. Mosquitoes have their own notice. */
 export function toPestecSpot(area: ActivityAreasRecordType) {
@@ -281,7 +283,7 @@ export async function loadRequestedPoints(request: SewerBaitingRequestsRecordTyp
     ? [{ structureType: request.sourceType ?? '', location: [request.locationOfSewer, request.crossStreet ? `near ${request.crossStreet}` : '', request.zipCode].filter(Boolean).join(', ') }]
     : [];
   return [...placed, ...areas
-    .filter(area => !earlier.has(area.id) && needsTreatment(area.treatmentPoint ?? ''))
+    .filter(area => isRatArea(area) && !earlier.has(area.id) && needsTreatment(area.treatmentPoint ?? ''))
     .map(area => ({
       structureType: area.treatmentPoint ?? '',
       location: [area.location, area.crossStreet ? `near ${area.crossStreet}` : '', area.zipCode].filter(Boolean).join(', '),
@@ -291,7 +293,12 @@ export async function loadRequestedPoints(request: SewerBaitingRequestsRecordTyp
 /** Everything one request adds to the email. */
 async function prepareRequest(request: SewerBaitingRequestsRecordType) {
   // A pin logged without signs still counts as activity. Records without a group predate that rule.
-  const activity = (await loadRequestAreas(request)).filter(area => !area.noActivityObserved);
+  const logged = (await loadRequestAreas(request)).filter(area => !area.noActivityObserved);
+  const activity = logged.filter(isRatArea);
+  const noRats = isOtherPestsOnly({ pests: request.pestsObserved ?? [], signs: request.observedRodentActivity ?? [], otherActivity: request.otherActivity ?? '' });
+  if (noRats || (logged.length > 0 && !activity.length && !request.sourceType)) {
+    throw new ZiteError('BAD_REQUEST', `${request.requestNumber ? `${request.requestNumber}: ` : ''}${NO_RATS_PROBLEM}`);
+  }
   if (!(request.pestsObserved?.length || request.observedRodentActivity?.length || request.sourceType || activity.some(area => area.groupKey))) return null;
   const [complaintRecords, requestNumber, link, location, earlier, support] = await Promise.all([
     Promise.all([...new Set([request.complaint ?? []].flat())].map(id => zite.complaints.findOne({ id }))),
@@ -372,7 +379,6 @@ export async function sendRequestsToPestec(requestIds: readonly string[], sender
   if (!found.length || found.some(request => !request)) return nothingSent('missing_report');
   const unsent = found.filter((request): request is SewerBaitingRequestsRecordType => Boolean(request) && !(request!.status === 'Sent to Pestec' && !request!.needsResend));
   if (!unsent.length) return nothingSent('already_sent');
-  if (unsent.some(request => isOtherPestsOnly({ pests: request.pestsObserved ?? [], signs: request.observedRodentActivity ?? [] }))) throw new ZiteError('BAD_REQUEST', NO_RATS_PROBLEM);
   const prepared = await Promise.all(unsent.map(prepareRequest));
   if (prepared.some(item => !item)) return nothingSent('no_activity');
   const items = prepared as PreparedRequest[];

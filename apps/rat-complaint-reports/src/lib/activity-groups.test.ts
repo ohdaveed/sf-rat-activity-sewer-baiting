@@ -46,9 +46,9 @@ describe('changing what to treat without rats', () => {
 });
 
 describe('waitsForReview', () => {
-  const rats = { pests: ['Rats'], signs: [] };
+  const rats = { pests: ['Rats'], signs: [], otherActivity: '' };
   it('leaves out activity without rats, even when a catch basin was marked to treat', () => {
-    assert.equal(waitsForReview({ pests: ['Mosquitoes'], signs: [], state: 'unsent', treatmentPoint: 'Catch basin', coveredBy: null }), false);
+    assert.equal(waitsForReview({ ...rats, pests: ['Mosquitoes'], state: 'unsent', treatmentPoint: 'Catch basin', coveredBy: null }), false);
   });
   it('leaves out activity with nothing for Pestec to treat', () => {
     assert.equal(waitsForReview({ ...rats, state: 'unsent', treatmentPoint: 'None', coveredBy: null }), false);

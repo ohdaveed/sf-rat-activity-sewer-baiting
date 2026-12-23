@@ -64,15 +64,21 @@ describe('hasRats', () => {
 });
 
 describe('isOtherPestsOnly', () => {
-  const mosquitoes = { pests: ['Mosquitoes'], signs: [] };
+  const mosquitoes = { pests: ['Mosquitoes'], signs: [], otherActivity: '' };
   it('is for other pests without rats', () => {
     assert.equal(isOtherPestsOnly(mosquitoes), true);
     assert.equal(isOtherPestsOnly({ ...mosquitoes, pests: ['Rats', 'Mosquitoes'] }), false);
   });
+  it('counts larvae or cockroaches an older phone saved only as a tag', () => {
+    for (const otherActivity of ['Catch basin: mosquito larvae observed', 'Catch basin: cockroaches observed']) {
+      assert.equal(isOtherPestsOnly({ pests: [], signs: [], otherActivity }), true);
+      assert.equal(isOtherPestsOnly({ pests: ['Rats'], signs: [], otherActivity }), false);
+    }
+  });
   it('keeps cockroaches with signs of rats, and older reports with nothing recorded', () => {
-    assert.equal(isOtherPestsOnly({ pests: ['Cockroaches'], signs: [] }), true);
-    assert.equal(isOtherPestsOnly({ pests: ['Cockroaches'], signs: ['Droppings'] }), false);
-    assert.equal(isOtherPestsOnly({ pests: [], signs: [] }), false);
+    assert.equal(isOtherPestsOnly({ pests: ['Cockroaches'], signs: [], otherActivity: '' }), true);
+    assert.equal(isOtherPestsOnly({ pests: ['Cockroaches'], signs: ['Droppings'], otherActivity: '' }), false);
+    assert.equal(isOtherPestsOnly({ pests: [], signs: [], otherActivity: '' }), false);
   });
 });
 

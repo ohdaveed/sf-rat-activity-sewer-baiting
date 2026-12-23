@@ -502,10 +502,10 @@ export async function updateBaitingRequestRecord(input: UpdateBaitingInput, user
   const knownIds = [existing.complaintIdEntered, ...linkedComplaints.map(item => item?.complaintId)].map(value => value?.trim() ?? '');
   const complaintIdChanged = !knownIds.includes(input.complaintIdEntered?.trim() ?? '');
   const matchedComplaint = complaintIdChanged ? await findMatchingComplaint(input.complaintIdEntered ?? '') : null;
-  // Larvae go to Pestec in a treatment failure notice, so an edit takes them off the request.
+  // Larvae recorded before they had their own notice stay on file. The email leaves them out.
   const otherActivity = encodeCatchBasinNotes({
     cockroachesInCatchBasin: input.cockroachesInCatchBasin,
-    mosquitoLarvaeInCatchBasin: false,
+    mosquitoLarvaeInCatchBasin: parseCatchBasinNotes(existing.otherActivity).mosquitoLarvaeInCatchBasin,
     otherActivityNote: input.otherActivityNote ?? '',
   });
   const pestsObserved = normalizePestsWithCatchBasin(input.pestsObserved, {

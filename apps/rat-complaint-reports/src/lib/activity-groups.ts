@@ -65,14 +65,14 @@ export function reportGaps(spot: Pick<ReviewSpot, 'treatmentPoint' | 'photos' | 
 }
 
 /** What Pestec treats can change until the activity is on a request: by whoever logged it, or a supervisor. Without rats there is nothing to treat. */
-export const canChangeTreatment = (spot: Pick<ReviewSpot, 'state' | 'technicianId' | 'pests' | 'signs' | 'treatmentPoint'>, user: { id: string; isSupervisor: boolean }) =>
+export const canChangeTreatment = (spot: Pick<ReviewSpot, 'state' | 'technicianId' | 'pests' | 'signs' | 'otherActivity' | 'treatmentPoint'>, user: { id: string; isSupervisor: boolean }) =>
   !isOtherPestsOnly(spot) && (user.isSupervisor ? spot.state !== 'sent' : spot.state === 'unsent' && spot.technicianId === user.id);
 
 /**
  * Activity a supervisor still has to decide on. "Nothing" for Pestec (say, a burrow on private property)
  * is already decided, and so is activity another request covers, so it doesn't bring a location onto Review by itself. It still shows there beside other activity.
  */
-export const waitsForReview = (spot: Pick<ReviewSpot, 'state' | 'treatmentPoint' | 'coveredBy' | 'pests' | 'signs'>) => !isOtherPestsOnly(spot) && spot.state === 'unsent' && !spot.coveredBy && spot.treatmentPoint !== 'None';
+export const waitsForReview = (spot: Pick<ReviewSpot, 'state' | 'treatmentPoint' | 'coveredBy' | 'pests' | 'signs' | 'otherActivity'>) => !isOtherPestsOnly(spot) && spot.state === 'unsent' && !spot.coveredBy && spot.treatmentPoint !== 'None';
 
 export function activityState(input: { sentRequests: number; openRequestId: string }): ActivityState {
   if (input.sentRequests > 0) return 'sent';

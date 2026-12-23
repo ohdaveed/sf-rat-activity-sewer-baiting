@@ -1,3 +1,4 @@
+import { parseCatchBasinNotes } from './baiting-logic';
 // What technicians record about each pest. The questions for a pest show only once it is picked.
 
 export const LIFE_STAGES = ['Egg raft', 'Larvae', 'Pupae', 'Adults'] as const;
@@ -80,4 +81,8 @@ export const hasRats = (pests: readonly string[], signs: readonly string[]) =>
  * Mosquitoes, cockroaches or another pest, without rats. It can't start, join or support a baiting request, whatever was
  * marked to treat. Larvae in a catch basin go to Pestec as a treatment failure notice instead.
  */
-export const isOtherPestsOnly = (item: { pests: readonly string[]; signs: readonly string[] }) => !hasRats(item.pests, item.signs);
+export function isOtherPestsOnly(item: { pests: readonly string[]; signs: readonly string[]; otherActivity: string }) {
+  // Phones with the older form saved a catch basin's larvae or cockroaches only as a tag.
+  const tagged = parseCatchBasinNotes(item.otherActivity);
+  return !hasRats([...item.pests, ...(tagged.mosquitoLarvaeInCatchBasin ? ['Mosquitoes'] : []), ...(tagged.cockroachesInCatchBasin ? ['Cockroaches'] : [])], item.signs);
+}
