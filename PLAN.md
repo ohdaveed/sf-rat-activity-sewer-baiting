@@ -384,3 +384,18 @@ David approved this design on 2026-12-22, for go-live on 2026-12-29. Changing th
 - Treatment Failures: Notice Number (primary), Activity (link), Status (Waiting, Sent, Resolved, Not a failure), Sent At, Sent By, Due Date, Resolved At, Resolved By, Resolution Note.
 
 **After go-live:** Nader's monthly report page (before 2027-02-10), Pestec's online reply, mosquito checks that found none, correcting other mosquito answers, and Pestec's findings on the Mosquito reports page.
+
+## Pestec page: stop losing reports (branch `fix/pestec-report-safety`)
+
+David approved starting on 2026-12-23, after a review of the Pestec page. Merging, copying to Zite and publishing each need a new yes. No database change.
+
+**Decisions**
+- Answers to questions that are no longer on screen are never checked or sent.
+- Pestec's page says a request is closed, but not why. A report for work already done can still be sent.
+- A visit can't be dated before the day DPH made the request. The sent date moves when a request is sent again, so it isn't used.
+- DPH's exact spot shows on each card and is saved as the first line of that place's notes, because there is no field for it. The address stays as DPH sent it, since finished requests are matched on it.
+- The hidden "website" field is removed. The signed link already keeps strangers out, and autofill could have thrown a report away.
+
+- [ ] 1. Rules and saving: hidden answers, dates, edits that tell staff, retries that save changes, with tests.
+- [ ] 2. The page: separate drafts, latest version before an edit, photos that can't go missing, closed notice, spot on each card.
+- [ ] 3. Browser check on a phone-sized screen, independent review, docs, CI.
