@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-23
+- The navigation bar is shorter and fits on one row on tablets and computers. "New complaint" is now only on the Complaint queue, and Settings is the icon at the top right.
 - The complaint queue has a List / Map switch. The map opens on your open complaints and shows where you are, with the nearest complaints listed first and directions to each one. The filters work on both.
 - On a phone, Get directions starts turn-by-turn navigation right away.
 
