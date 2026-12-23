@@ -24,7 +24,7 @@ describe('the emails staff get from a Pestec report', () => {
     const links = (locations: Submission['locations'], from = request) =>
       [...treatmentReportEmail(from, 'SBR-1', { ...submission, locations }).matchAll(/query=([\d.,-]+)"/g)].map(match => match[1]);
     const own = { ...first!, latitude: 37.76, longitude: -122.41 };
-    const none = { ...request, latitude: null, longitude: null } as typeof request;
+    const none = { ...request, latitude: undefined, longitude: undefined };
     // The panel's link comes first, then one for each place.
     expect(links([own, second!])).toEqual(['37.75281,-122.40912', '37.76,-122.41', '37.75281,-122.40912']);
     expect(links([first!, second!])).toEqual(['37.75281,-122.40912']);
