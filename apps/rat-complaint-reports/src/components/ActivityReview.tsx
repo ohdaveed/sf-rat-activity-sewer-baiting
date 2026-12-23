@@ -16,7 +16,7 @@ import { activityRow, sfTime } from '../lib/activity-row';
 import { listActivityToReview, sendRequestBatch } from '../lib/activity-review.functions';
 import type { ReviewLocation } from '../lib/activity-review.server';
 import { formatDay } from '../lib/dates';
-import { batchProblem, groupByDate, MAX_BATCH_LOCATIONS, MAX_BATCH_PHOTOS, treatmentPointText, type TreatmentPoint } from '../lib/locations';
+import { batchProblem, groupByDate, MAX_BATCH_LOCATIONS, MAX_REQUEST_PHOTOS, treatmentPointText, type TreatmentPoint } from '../lib/locations';
 import { setTreatmentPoint } from '../lib/locations.functions';
 import { activityLevelBadgeClass } from '../lib/map-pins';
 import { getMyAccess, listPestecRecipients } from '../lib/reports.functions';
@@ -50,7 +50,7 @@ type Edits = {
 const noEdits: Edits = { excludedIds: [], supportingIds: [], confirmOpen: false };
 
 /** What the request will say: the activity's own details, with the supervisor's edits on top. */
-function requestDetails(item: ReviewLocation, edits: Edits, maxPhotos: number) {
+function requestDetails(item: ReviewLocation, edits: Edits) {
   const spots = item.newSpots.filter(spot => !edits.excludedIds.includes(spot.id));
   const merged = mergeSpots(spots);
   const text = (value: number | null) => (value === null ? '' : String(value));
@@ -61,15 +61,14 @@ function requestDetails(item: ReviewLocation, edits: Edits, maxPhotos: number) {
     harborage: edits.harborageSitesObserved ?? merged.harborageSitesObserved,
     treeWells: edits.treeWells ?? text(merged.treeWellsWithActivity),
     catchBasins: edits.catchBasins ?? text(merged.catchBasinsWithActivity),
-    photoUrls: (edits.photoUrls ?? merged.photos.map(photo => photo.url)).filter(url => merged.photos.some(photo => photo.url === url)).slice(0, maxPhotos),
+    photoUrls: (edits.photoUrls ?? merged.photos.map(photo => photo.url)).filter(url => merged.photos.some(photo => photo.url === url)).slice(0, MAX_REQUEST_PHOTOS),
   };
 }
 
 const isCount = (value: string) => value.trim() === '' || /^\d{1,3}$/.test(value.trim());
-const photosEach = (locations: number) => Math.min(3, Math.floor(MAX_BATCH_PHOTOS / Math.max(1, locations)));
 
-function editProblem(item: ReviewLocation, edits: Edits, maxPhotos: number): string {
-  const details = requestDetails(item, edits, maxPhotos);
+function editProblem(item: ReviewLocation, edits: Edits): string {
+  const details = requestDetails(item, edits);
   if (!details.spots.length) return 'Include at least one new pin, or go back and untick this location.';
   const problem = batchProblem(item.location, details.spots, Boolean(item.unsentRequest));
   if (problem) return problem;
@@ -86,7 +85,7 @@ const scrollToHeading = (id: string) => (event: MouseEvent<HTMLAnchorElement>) =
   heading.scrollIntoView({ block: 'start' });
 };
 
-/** Supervisors review logged activity by location here and send it to Pestec as one batch. */
+/** Supervisors review logged activity by location here and send it to Pestec, one email for each. */
 export function ActivityReview({ areaId }: { areaId?: string }) {
   const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
   const review = useQuery({ queryKey: ['review', 'activity'], queryFn: () => listActivityToReview(), enabled: access.data?.isSupervisor === true });
@@ -170,7 +169,7 @@ export function ActivityReview({ areaId }: { areaId?: string }) {
       <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Review activity</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Tick the locations to send. They go to Pestec together in one email.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Tick the locations to send. Pestec gets one email for each.</p>
         </div>
         <Button asChild variant="outline" className="h-11"><Link to="/map"><MapIcon className="mr-2 h-4 w-4" aria-hidden="true" />Map</Link></Button>
       </header>
@@ -282,14 +281,14 @@ function BatchDraft({ items, onItems, onBack }: { items: ReviewLocation[]; onIte
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<BatchResult | null>(null);
-  const maxPhotos = photosEach(items.length);
+  const unsent = result?.requests.filter(request => !request.sent) ?? [];
   const editsFor = (id: string) => edits[id] ?? noEdits;
 
   const send = async () => {
-    const blocked = items.find(item => editProblem(item, editsFor(item.location.id), maxPhotos));
+    const blocked = items.find(item => editProblem(item, editsFor(item.location.id)));
     if (blocked) {
       setShowProblems(true);
-      toast.error(`${blocked.location.address || blocked.location.locationId}: ${editProblem(blocked, editsFor(blocked.location.id), maxPhotos)}`);
+      toast.error(`${blocked.location.address || blocked.location.locationId}: ${editProblem(blocked, editsFor(blocked.location.id))}`);
       return;
     }
     const count = (value: string) => (value.trim() === '' ? null : Number(value));
@@ -300,7 +299,7 @@ function BatchDraft({ items, onItems, onBack }: { items: ReviewLocation[]; onIte
         submissionKey: batchKey,
         items: items.map(item => {
           const edit = editsFor(item.location.id);
-          const details = requestDetails(item, edit, maxPhotos);
+          const details = requestDetails(item, edit);
           return {
             locationRecordId: item.location.id,
             includedIds: item.newSpots.filter(spot => !edit.excludedIds.includes(spot.id)).map(spot => spot.id),
@@ -318,7 +317,7 @@ function BatchDraft({ items, onItems, onBack }: { items: ReviewLocation[]; onIte
       } }));
       window.scrollTo({ top: 0 });
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Could not send this batch. Try again.');
+      setError(failure instanceof Error ? failure.message : 'Could not send. Try again.');
     } finally {
       setSending(false);
       await Promise.all(['review', 'locations', 'activityMap', 'baiting', 'complaints', 'pestecTreatmentVisits'].map(name => queryClient.invalidateQueries({ queryKey: [name] })));
@@ -331,8 +330,8 @@ function BatchDraft({ items, onItems, onBack }: { items: ReviewLocation[]; onIte
         <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />All activity
       </Button>
       <header className="mb-4">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{result ? `Batch ${result.batchNumber}` : 'Baiting request'}</h1>
-        {!result && <p className="mt-1 text-sm text-muted-foreground">Check {items.length === 1 ? 'this location' : `these ${items.length} locations`}, then send {items.length === 1 ? 'it' : 'them'} to Pestec in one email.</p>}
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{items.length === 1 ? 'Baiting request' : 'Baiting requests'}</h1>
+        {!result && <p className="mt-1 text-sm text-muted-foreground">Check {items.length === 1 ? 'this location' : `these ${items.length} locations`}, then send {items.length === 1 ? 'it' : 'them'} to Pestec.{items.length > 1 && ' Each location goes in its own email.'}</p>}
       </header>
 
       {result ? <BatchSent result={result} /> : (
@@ -350,9 +349,8 @@ function BatchDraft({ items, onItems, onBack }: { items: ReviewLocation[]; onIte
                   item={item}
                   nearby={map.data ?? null}
                   edits={editsFor(item.location.id)}
-                  maxPhotos={maxPhotos}
                   position={items.length > 1 ? `Location ${index + 1} of ${items.length}` : ''}
-                  problem={showProblems ? editProblem(item, editsFor(item.location.id), maxPhotos) : ''}
+                  problem={showProblems ? editProblem(item, editsFor(item.location.id)) : ''}
                   onEdit={next => setEdits(current => ({ ...current, [item.location.id]: { ...(current[item.location.id] ?? noEdits), ...next } }))}
                   onPoint={(spotId, treatmentPoint) => onItems(current => current.map(other => (other.location.id === item.location.id ? { ...other, newSpots: other.newSpots.map(spot => (spot.id === spotId ? { ...spot, treatmentPoint } : spot)) } : other)))}
                 />
@@ -367,7 +365,7 @@ function BatchDraft({ items, onItems, onBack }: { items: ReviewLocation[]; onIte
           {error && <p role="alert" className="mb-2 text-sm font-medium text-destructive">{error}</p>}
           {result
             // The queue lists only requests Pestec has, so an unsent one is found under Requests.
-            ? result.deliveryReason === 'send_failed'
+            ? unsent.some(request => request.deliveryReason === 'send_failed')
               ? <Button className="h-12 w-full text-base" onClick={() => void send()} disabled={sending}>{sending ? 'Sending…' : 'Try sending again'}</Button>
               : <Button asChild className="h-12 w-full text-base">{result.sent ? <Link to="/pestec">Open Pestec results</Link> : <Link to="/baiting-requests">Open requests</Link>}</Button>
             : (
@@ -388,16 +386,25 @@ export const NOT_SENT_REASON: Record<string, string> = {
 };
 
 function BatchSent({ result }: { result: BatchResult }) {
+  const unsent = result.requests.filter(request => !request.sent);
+  const failed = unsent.filter(request => request.deliveryReason === 'send_failed').length;
+  const one = result.requests.length === 1;
+  const summary = result.sent
+    ? one ? 'Sent to Pestec.' : `Sent to Pestec: ${result.requests.length} emails, one for each location.`
+    : failed
+    ? one ? 'Saved, but the email may not have gone out. Try again here, or open the request.' : `${failed} of ${result.requests.length} emails may not have gone out. Trying again sends only those.`
+    : NOT_SENT_REASON[unsent[0]!.deliveryReason] ?? 'Saved, not sent. Open the request to see why.';
   return (
     <div className="rounded-lg border bg-card" role="status">
       <p className="flex items-start gap-3 p-4 text-sm font-medium">
         {result.sent ? <CheckCircle2 className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" /> : <AlertTriangle className="h-5 w-5 shrink-0 text-warning-foreground" aria-hidden="true" />}
-        {result.sent ? 'Sent to Pestec.' : NOT_SENT_REASON[result.deliveryReason] ?? 'Saved, but the email may not have gone out. Try again here, or open one of the requests: the whole batch is sent together.'}
+        {summary}
       </p>
       <ul className="divide-y border-t">
         {result.requests.map(request => (
           <li key={request.id} className="px-4 py-3 text-sm">
-            <Link to="/baiting-requests/$id" params={{ id: request.id }} className="font-semibold text-link underline underline-offset-2">{request.requestNumber}</Link>
+            <Link to="/baiting-requests/$id" params={{ id: request.id }} className="font-semibold text-link underline underline-offset-2">{request.requestNumber || 'Baiting request'}</Link>
+            {!one && !result.sent && <span className="font-medium"> · {request.sent ? 'Sent' : 'Not sent'}</span>}
             <p className="break-words">{request.address}</p>
           </li>
         ))}
@@ -406,19 +413,18 @@ function BatchSent({ result }: { result: BatchResult }) {
   );
 }
 
-function LocationEditor({ item, nearby, edits, maxPhotos, position, problem, onEdit, onPoint }: {
+function LocationEditor({ item, nearby, edits, position, problem, onEdit, onPoint }: {
   item: ReviewLocation;
   /** Null until it loads. */
   nearby: ActivityMapPayload | null;
   edits: Edits;
-  maxPhotos: number;
   position: string;
   problem: string;
   onEdit: (next: Partial<Edits>) => void;
   onPoint: (spotId: string, point: TreatmentPoint) => void;
 }) {
   const { location, openRequest } = item;
-  const details = requestDetails(item, edits, maxPhotos);
+  const details = requestDetails(item, edits);
   const { merged } = details;
   const hasMosquitoes = [...item.newSpots, ...item.sentSpots].some(spot => spot.pests.includes('Mosquitoes') || parseCatchBasinNotes(spot.otherActivity).mosquitoLarvaeInCatchBasin);
   const level = merged.activityLevel ?? edits.level;
@@ -501,7 +507,7 @@ function LocationEditor({ item, nearby, edits, maxPhotos, position, problem, onE
         </Field>
       )}
 
-      {merged.photos.length > 0 && <PhotoChoice photos={merged.photos} chosen={details.photoUrls} max={maxPhotos} onChange={photoUrls => onEdit({ photoUrls })} />}
+      {merged.photos.length > 0 && <PhotoChoice photos={merged.photos} chosen={details.photoUrls} max={MAX_REQUEST_PHOTOS} onChange={photoUrls => onEdit({ photoUrls })} />}
 
       {nearby && point && (
         <details className="group rounded-lg border">

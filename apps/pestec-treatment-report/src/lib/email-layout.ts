@@ -33,9 +33,6 @@ export const paragraph = (value: Text) => `<p style="margin:0 0 14px;font-size:1
 /** Level 3 is for a section inside one location of a batch, under that location's own level 2 title. */
 export const sectionTitle = (value: string, level: 2 | 3 = 2) => `<h${level} style="margin:28px 0 4px;font-size:18px;line-height:26px;font-weight:600;">${escapeEmail(value)}</h${level}>`;
 
-/** Starts one location in an email that covers several. */
-export const locationTitle = (value: string) => `<h2 style="margin:36px 0 0;padding:20px 0 0;border-top:3px solid #2a60af;font-size:22px;line-height:28px;font-weight:600;${WRAP}">${escapeEmail(value)}</h2>`;
-
 type Rows = ReadonlyArray<readonly [string, Text]>;
 /** The colon keeps the label apart from the value when the email is copied or read as plain text. */
 const row = (label: string, value: Text, labelStyle: string, valueStyle: string, first: boolean) =>

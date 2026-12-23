@@ -15,7 +15,7 @@ export const listActivityToReview = signedInFn({ method: 'GET', description: 'Li
 
 const count = z.number().int().min(0).max(999).nullable().optional();
 
-export const sendRequestBatch = signedInFn({ method: 'POST', description: 'Creates one baiting request per location and emails them to Pestec together (supervisors only)' })
+export const sendRequestBatch = signedInFn({ method: 'POST', description: 'Creates one baiting request per location and sends Pestec one email for each (supervisors only)' })
   .validator(z.object({
     submissionKey: submissionKeySchema,
     items: z.array(z.object({

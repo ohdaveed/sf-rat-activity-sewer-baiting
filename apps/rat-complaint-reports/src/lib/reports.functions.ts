@@ -7,7 +7,7 @@ import { signedInFn, ZiteError } from 'zitejs/start';
 import { zite, type ActivityAreasRecordType, type ComplaintsRecordType, type SewerBaitingRequestsRecordType } from 'zitejs/db';
 import { LIFE_STAGES, PESTICIDE_UNITS, REPORT_TYPES, STANDING_WATER } from './pest-details';
 import { pesticideLines } from './pesticide.server';
-import { sendInspectionToPestecRecord, toActivityView, toComplaintSummary, toNoteView, toRequestView } from './reports.server';
+import { sendRequestToPestec, toActivityView, toComplaintSummary, toNoteView, toRequestView } from './reports.server';
 import { signLevelFields, signLevelsInput } from './sign-levels.server';
 import { loadPestecResponses } from './pestec-staff.server';
 import { loadQueuePestecSummaries } from './queue-pestec.server';
@@ -481,7 +481,7 @@ export const sendInspectionToPestec = signedInFn({ method: 'POST', description: 
   .validator(z.object({ requestId: z.string() }))
   .handler(async ({ data, context }) => {
     await requireSupervisor(context.user, 'send baiting requests to Pestec');
-    return sendInspectionToPestecRecord(data.requestId, context.user.id);
+    return sendRequestToPestec(data.requestId, context.user.id);
   });
 
 export const listPestecRecipients = signedInFn({ method: 'GET', description: 'Lists configured Pestec email recipients' })
