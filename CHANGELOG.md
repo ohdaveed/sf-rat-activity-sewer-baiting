@@ -2,6 +2,11 @@
 
 ## 2026-12-23
 - The treatment failure email to Pestec is now a friendly FYI. It no longer asks them to treat again, reply or meet a date, so sent notices show "FYI sent" instead of "Due" or "Late".
+- The Log activity page opens with no signal, for 14 days after your last visit with signal. Open the app from its own address and visit once while connected. **Pending Sync** says when the device is ready.
+- With a weak signal, the Log activity page opens within a few seconds, and a send that hangs waits on the phone instead.
+- After saving with no signal you stay on the Log activity page. Other pages say they need a signal instead of "Something went wrong".
+- If your sign-in has expired, waiting entries stay waiting and the app asks you to sign in. Before, they were marked as failed.
+- Photos are stored on the phone as soon as you add them and upload when you tap **Send**, so a weak signal or a reload can't lose one.
 - While test mode is on, every email from both apps goes to the **Pestec replies** address in Settings, marked "[Test]", instead of the Mailtrap test inbox. A note at the top says who would have received it.
 - Entries waiting to send are tried again automatically, after 15 seconds and then less often, up to every 5 minutes. Before, one could wait until the page was reopened.
 - If a phone can't store an entry, the app says to keep the tab open instead of saying it was saved.
