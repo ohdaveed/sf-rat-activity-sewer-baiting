@@ -1,6 +1,17 @@
 # Changelog
 
 ## 2026-12-23
+- Pestec's report page no longer loses or changes what they send:
+  - Answers to questions that are no longer on the page are left out. Before, larvae or bait amounts from a changed answer could be sent, or could stop the report from sending with nothing marked in red.
+  - A new report and each correction are kept separately on the phone, and a reload during a correction goes back to it. **Stop editing** leaves a correction.
+  - **Edit visit** opens the latest version, so an old copy can't undo an earlier correction.
+  - If a report from the same form already reached DPH, or someone else changed the visit meanwhile, nothing is replaced. The page asks what to do.
+  - The form is locked while it sends. **I saw adult mosquitoes** now records adults and asks how many.
+  - A photo that didn't upload stays listed with **Retry**. The report can't be sent until every photo is uploaded or removed.
+  - Each catch basin or burrow shows the exact spot from DPH and a map link. The spot is saved in that place's notes.
+- When Pestec changes a visit staff already reviewed, it goes back to New. Staff get an "Updated" email, and a mosquito alert if the change adds mosquitoes.
+- Pestec can report work done before a request was sent again. The earliest date is now the day DPH made the request.
+- Pestec's page says when DPH has closed a request, without the reason. They can still report work already done.
 - All five emails have a professional, friendly tone: clear subjects, a greeting, polite requests and a thank-you. The treatment failure email is titled "Mosquito activity in a catch basin". Resent requests say "Updated baiting request" instead of "[UPDATED]". Map links say "Open in Google Maps", followed by the street address if there is one and the coordinates. Mosquito emails say which corner the catch basin is at, such as "northwest corner".
 - Emails show every date the same way ("Dec 22, 2026"). Baiting requests greet and thank Pestec. The Pestec treatment report puts each result on its own line. Staff emails have an **Open in the app** button.
 - The treatment failure email to Pestec is now a friendly FYI. It no longer asks them to treat again, reply or meet a date, so sent notices show "FYI sent" instead of "Due" or "Late".

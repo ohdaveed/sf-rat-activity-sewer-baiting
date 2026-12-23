@@ -47,7 +47,16 @@ function initialState(request: PublicRequest): FormState {
   };
 }
 
-const answersOf = (state: FormState) => JSON.stringify(toSubmission(state));
+/** The answers as DPH would store them, to compare two versions. */
+const answersOf = (state: FormState) => {
+  const checked = submissionSchema.safeParse(toSubmission(state));
+  return checked.success ? JSON.stringify(checked.data) : '';
+};
+const photosAgain = (count: number) => toast.warning(`${count === 1 ? '1 photo was' : `${count} photos were`} not uploaded. Add ${count === 1 ? 'it' : 'them'} again before you send.`, { duration: 15_000 });
+
+/** DPH already has a different version, so nothing was saved and Pestec decides. */
+type Conflict = { visitId: string; visitDate: string };
+type SendAs = { submissionKey: string; updateVisitId?: string; basedOn?: string };
 
 type Props = {
   link: LinkParams; request: PublicRequest; baitProducts: string[]; visits: PriorVisit[]; allVisits: SavedVisit[];
@@ -65,15 +74,27 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
   /** The sent visit being corrected. Null for a new report. */
   const [editing, setEditing] = useState<{ id: string; label: string } | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
+  const [conflict, setConflict] = useState<Conflict | null>(null);
   const [photoStatus, setPhotoStatus] = useState<Record<string, PhotoStatus>>({});
   /** What DPH had when the cards, or the correction, on screen were made. */
   const startedFrom = useRef<{ seen?: string[]; from?: string }>({});
   const drafts = () => draftStore(phoneStorage(), link.requestId, link.v);
 
+  const uploading = Object.values(photoStatus).reduce((sum, item) => sum + item.uploading, 0);
+  const failedPhotos = Object.values(photoStatus).reduce((sum, item) => sum + item.failed, 0);
+  const waitingPhotos = uploading + failedPhotos;
+
   /** Shows a new report, with any unsent answers for one. */
   const showReport = () => {
     const wanted = structuresToTreat(request.spots);
-    const draft = drafts().report();
+    let draft = drafts().report();
+    // The last report can reach DPH without its reply reaching this phone. Its answers must not become the next visit.
+    const alreadySent = draft && allVisits.find(visit => visit.submissionKey === draft?.submissionKey);
+    if (draft && alreadySent && answersOf(draft.state) !== '' && answersOf(draft.state) === answersOf(stateFromVisit(alreadySent))) {
+      drafts().clearReport();
+      draft = undefined;
+      toast.info(`DPH has your report for ${formatDay(alreadySent.dateResponded)}. This is a new form.`);
+    }
     // DPH may have added places to treat since this draft was saved.
     const added = draft ? structuresAddedSince(draft.seen ?? [], wanted).map(cardFor) : [];
     const blank = initialState(request);
@@ -83,13 +104,15 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
     setSubmissionKey(draft?.submissionKey || newKey());
     setEditing(null);
     setErrors({});
+    setConflict(null);
+    if (draft?.waitingPhotos) photosAgain(draft.waitingPhotos);
     if (draft) toast.info(added.length ? 'Restored your unsent answers and added the new places DPH asked for.' : 'Restored your unsent answers on this phone.');
   };
 
   /** Shows a sent visit to correct, with any unsent changes to it. */
   const showVisit = (visit: SavedVisit) => {
     const original = stateFromVisit(visit);
-    const from = answersOf(original);
+    const from = visit.lastEditedAt;
     const draft = drafts().edit(visit.id);
     untouched.current = original;
     // Kept until this correction is sent, so the warning below comes back after a reload.
@@ -98,6 +121,8 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
     setSubmissionKey(visit.id);
     setEditing({ id: visit.id, label: `${formatDay(visit.dateResponded)} · ${visit.visitType}` });
     setErrors({});
+    setConflict(null);
+    if (draft?.waitingPhotos) photosAgain(draft.waitingPhotos);
     if (draft && draft.from !== from) toast.warning('This visit was changed after you started your correction. Check every answer before you send.', { duration: 10_000 });
     else if (draft) toast.info('Restored your unsent changes to this visit.');
   };
@@ -113,15 +138,13 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
   }, [link.requestId, link.v]);
   useEffect(() => {
     // An unanswered form isn't a draft. Keeping it would hide places DPH adds later.
-    if (!restored || done || state === untouched.current) return;
-    const draft = { state, submissionKey, ...startedFrom.current };
+    if (!restored || done || (state === untouched.current && !waitingPhotos)) return;
+    const draft = { state, submissionKey, waitingPhotos, ...startedFrom.current };
     if (editing) drafts().saveEdit(editing.id, draft);
     else drafts().saveReport(draft);
-  }, [state, submissionKey, restored, done, editing]);
+  }, [state, submissionKey, restored, done, editing, waitingPhotos]);
 
   const photoCount = state.visit.photos.length + state.locations.reduce((sum, row) => sum + (row.photos?.length ?? 0), 0);
-  const uploading = Object.values(photoStatus).reduce((sum, item) => sum + item.uploading, 0);
-  const failedPhotos = Object.values(photoStatus).reduce((sum, item) => sum + item.failed, 0);
   const photosRemaining = MAX_PHOTOS_PER_VISIT - photoCount - uploading - failedPhotos;
   const repeatInitial = !editing && state.visit.visitType === 'Initial baiting' && visits.some(visit => visit.visitType === 'Initial baiting');
 
@@ -150,8 +173,15 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
   const removeLocation = (index: number) => setState(current => ({ ...current, locations: current.locations.filter((_, i) => i !== index) }));
 
   const submit = useMutation({
-    mutationFn: (submission: ReturnType<typeof toSubmission>) => submitPestecVisit({ data: { link, submissionKey, submission, updateVisitId: editing?.id } }),
+    mutationFn: (sent: SendAs & { submission: ReturnType<typeof toSubmission> }) => submitPestecVisit({ data: { link, ...sent } }),
+    // With no signal, fail now and say so. Waiting would leave the form locked.
+    networkMode: 'always',
     onSuccess: result => {
+      if (result.status === 'conflict') {
+        setConflict({ visitId: result.visitId, visitDate: result.visitDate });
+        requestAnimationFrame(() => document.getElementById('send-conflict')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+        return;
+      }
       if (editing) drafts().clearEdit(editing.id);
       else drafts().clearReport();
       setDone(result);
@@ -159,12 +189,13 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
       void onRefresh().catch(() => {});
       window.scrollTo({ top: 0 });
     },
-    onError: error => toast.error(error.message || 'Could not send the report. Your answers are saved on this phone; try again.'),
+    // A dropped connection arrives as a TypeError with a browser message that helps nobody.
+    onError: error => toast.error((!(error instanceof TypeError) && error.message) || 'Could not send the report. Your answers are saved on this phone; try again.'),
   });
 
-  const onSubmit = (event: React.FormEvent) => {
-    event.preventDefault();
-    if (submit.isPending) return;
+  const locked = submit.isPending || opening !== null;
+  const send = (as: SendAs) => {
+    if (locked) return;
     if (uploading) { toast.warning('Wait for your photos to finish uploading, then send.'); return; }
     if (failedPhotos) {
       toast.error(`${failedPhotos === 1 ? 'A photo' : `${failedPhotos} photos`} didn’t upload. Tap Retry or remove ${failedPhotos === 1 ? 'it' : 'them'}, then send.`);
@@ -183,7 +214,22 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
       requestAnimationFrame(() => document.querySelector('[role="alert"]')?.closest('div')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
       return;
     }
-    submit.mutate(submission);
+    setConflict(null);
+    submit.mutate({ ...as, submission });
+  };
+  const onSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    send(editing ? { submissionKey, updateVisitId: editing.id, basedOn: startedFrom.current.from } : { submissionKey });
+  };
+  const sendAsNewVisit = () => {
+    const key = newKey();
+    setSubmissionKey(key);
+    send({ submissionKey: key });
+  };
+  const openSavedVersion = () => {
+    if (!editing || !window.confirm('Discard your changes to this visit?')) return;
+    drafts().clearEdit(editing.id);
+    void editVisit(editing.id);
   };
 
   const startAnother = () => { showReport(); setDone(null); };
@@ -233,9 +279,12 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
       {editing && (
         <section id="editing-visit" role="status" className="flex scroll-mt-4 flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-4">
           <p className="flex min-w-0 items-start gap-2 text-sm"><PencilLine className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span><strong className="font-semibold">Editing {editing.label}.</strong> Sending replaces that report.</span></p>
-          <Button type="button" variant="outline" className="h-11" disabled={submit.isPending} onClick={stopEditing}>Stop editing</Button>
+          <Button type="button" variant="outline" className="h-11" disabled={locked} onClick={stopEditing}>Stop editing</Button>
         </section>
       )}
+      {/* Locked while sending or opening a visit, so a change made then can't be lost. */}
+      <fieldset disabled={locked} className="contents">
+      <div className="space-y-5">
       <section className="rounded-2xl border bg-card p-4 shadow-sm sm:p-6">
         <h2 className="mb-4 text-base font-bold">This visit</h2>
         <div className="space-y-5">
@@ -277,8 +326,24 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
         </div>
       </section>
 
+      {conflict && (
+        <section id="send-conflict" role="alert" className="space-y-3 rounded-2xl border border-accent bg-accent p-4 text-sm text-accent-foreground">
+          <p className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /><span>{editing
+            ? <><strong className="font-semibold">Not sent. Someone changed this visit after you opened it.</strong> Sending your version replaces their changes.</>
+            : <><strong className="font-semibold">Not sent. DPH already has a report from this form, for {formatDay(conflict.visitDate)}.</strong> Is this a change to that report, or another visit?</>}</span></p>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button type="button" variant="outline" className="h-11 text-foreground" onClick={() => send({ submissionKey, updateVisitId: conflict.visitId })}>{editing ? 'Send my version' : 'Change that report'}</Button>
+            {editing
+              ? <Button type="button" variant="outline" className="h-11 text-foreground" onClick={openSavedVersion}>Open their version</Button>
+              : <Button type="button" variant="outline" className="h-11 text-foreground" onClick={sendAsNewVisit}>Send as another visit</Button>}
+          </div>
+        </section>
+      )}
+      </div>
+      </fieldset>
+
       <div className="sticky bottom-0 -mx-4 border-t bg-background/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
-        <Button type="submit" className="h-12 w-full text-base" disabled={submit.isPending || uploading > 0}>
+        <Button type="submit" className="h-12 w-full text-base" disabled={locked || uploading > 0}>
           {submit.isPending || uploading > 0 ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Send className="mr-2 h-5 w-5" />}
           {submit.isPending ? 'Sending…' : uploading > 0 ? 'Uploading photos…' : editing ? 'Send changes to DPH' : 'Send report to DPH'}
         </Button>

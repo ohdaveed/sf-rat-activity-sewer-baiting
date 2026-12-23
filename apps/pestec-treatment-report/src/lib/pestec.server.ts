@@ -228,6 +228,8 @@ function sameAnswers(saved: object, fresh: object) {
   });
 }
 
+const timeOf = (value: unknown) => (value ? new Date(String(value)).getTime() || 0 : 0);
+
 type Finding = { structureType?: string | null; location?: string | null; mosquitoesSeen?: string | null; mosquitoLevel?: string | null };
 /** True when a place has mosquitoes that weren't in the saved report. Repeats count. */
 function hasNewMosquitoes(before: readonly Finding[], now: readonly Finding[]) {
@@ -242,13 +244,13 @@ function hasNewMosquitoes(before: readonly Finding[], now: readonly Finding[]) {
 }
 
 /** Saves a correction Pestec made to a visit they already sent. */
-export async function updatePestecTreatmentVisit(input: { request: SewerBaitingRequestsRecordType; visitId: string; submission: unknown }) {
+export async function updatePestecTreatmentVisit(input: { request: SewerBaitingRequestsRecordType; visitId: string; submission: unknown; basedOn?: string }) {
   const submission = checkSubmission(input.request, input.submission);
   const existing = await zite.pestecTreatmentVisits.findOne({ id: input.visitId });
   if (!existing) throw new ZiteError('NOT_FOUND', 'Visit not found.');
   if ([existing.baitingRequest ?? []].flat()[0] !== input.request.id) throw new ZiteError('FORBIDDEN', 'Visit belongs to another request.');
   // Keep the visit's own key: its location rows are filed under it.
-  return saveVisit({ request: input.request, submission, existing, submissionKey: existing.submissionKey || existing.id, correction: true });
+  return saveVisit({ request: input.request, submission, existing, submissionKey: existing.submissionKey || existing.id, correction: true, basedOn: input.basedOn });
 }
 
 /**
@@ -273,17 +275,22 @@ export async function recordPestecVisit(input: {
 /**
  * A retry (same Submission Key) re-runs every step below instead of stopping at the saved visit:
  * if the first try saved the visit but failed later, the location rows, request dates, complaint
- * note and emails still get written. If the answers changed in between, the changes are saved too.
- * Each step is safe to repeat: upserts on Row Key and Submission Key, and an email is skipped once its
- * sent time is stamped. A change clears those stamps first, so staff hear about it even after a failed try.
+ * note and emails still get written. Each step is safe to repeat: upserts on Row Key and Submission
+ * Key, and an email is skipped once its sent time is stamped. A correction clears those stamps first,
+ * so staff hear about it even after a failed try.
+ *
+ * It never replaces a saved visit by surprise. A new report whose key is already saved with other answers
+ * may be the next visit typed into an old form, and a correction may start from an old copy. Both come
+ * back as a conflict with nothing saved, and the page asks Pestec what to do.
  */
-async function saveVisit({ request, submission, existing, submissionKey, source, correction }: {
+async function saveVisit({ request, submission, existing, submissionKey, source, correction, basedOn }: {
   request: SewerBaitingRequestsRecordType;
   submission: Submission;
   existing: PestecTreatmentVisitsRecordType | undefined;
   submissionKey: string;
   source?: string;
   correction: boolean;
+  basedOn?: string;
 }) {
   const { visit, locations } = submission;
   const now = new Date().toISOString();
@@ -293,12 +300,16 @@ async function saveVisit({ request, submission, existing, submissionKey, source,
 
   const savedRows = existing ? (await zite.pestecTreatmentLocations.findAll({ filters: { visit: existing.id }, limit: 200 })).records : [];
   const savedByKey = new Map(savedRows.map(saved => [saved.rowKey ?? '', saved]));
-  const changed = Boolean(existing) && !(
-    sameAnswers(existing!, visitFields(visit)) && savedRows.length === rows.length
-    && rows.every((fresh, index) => sameAnswers(savedByKey.get(fresh.rowKey) ?? {}, locationFields(locations[index]!)))
-  );
-  // DPH already heard about the earlier version, so this one goes out as an update.
-  const update = correction || (existing ? Boolean(existing.summaryEmailedAt) || String(existing.lastEditedAt) !== String(existing.submittedAt) : false);
+  const missing = rows.filter(fresh => !savedByKey.has(fresh.rowKey)).length;
+  const sameSoFar = Boolean(existing) && sameAnswers(existing!, visitFields(visit)) && savedRows.length + missing === rows.length
+    && rows.every((fresh, index) => { const saved = savedByKey.get(fresh.rowKey); return !saved || sameAnswers(saved, locationFields(locations[index]!)); });
+  const changed = Boolean(existing) && !(sameSoFar && missing === 0);
+  if (existing && changed) {
+    // A first try that stopped before every place was saved isn't a conflict: this one finishes it.
+    const unfinished = sameSoFar && !existing.summaryEmailedAt;
+    const editedSince = basedOn !== undefined && timeOf(basedOn) !== timeOf(existing.lastEditedAt);
+    if (correction ? editedSince : !unfinished) return { conflict: true as const, visitId: existing.id, visitDate: String(existing.dateResponded ?? '').slice(0, 10) };
+  }
   const newMosquitoes = hasNewMosquitoes(savedRows, rows);
   let summaryDue = !existing?.summaryEmailedAt;
   let alertDue = !existing?.mosquitoAlertSentAt;
@@ -306,14 +317,14 @@ async function saveVisit({ request, submission, existing, submissionKey, source,
   let visitId = existing?.id;
   if (existing) {
     const record: Parameters<typeof zite.pestecTreatmentVisits.update>[0]['record'] = { ...fields };
-    if (changed) {
+    if (correction && changed) {
       record.summaryEmailedAt = null;
       summaryDue = true;
-      if (update) record.lastEditedAt = now;
+      record.lastEditedAt = now;
       // Staff checked the earlier version. "Needs follow-up" stays: it is still on their list.
       if (existing.reviewStatus === 'Reviewed') Object.assign(record, { reviewStatus: 'New', reviewedBy: null, reviewedAt: null });
     }
-    if (newMosquitoes) { record.mosquitoAlertSentAt = null; alertDue = true; }
+    if (correction && newMosquitoes) { record.mosquitoAlertSentAt = null; alertDue = true; }
     await zite.pestecTreatmentVisits.update({ id: existing.id, record });
   } else {
     const { records } = await zite.pestecTreatmentVisits.bulkCreate({
@@ -334,7 +345,8 @@ async function saveVisit({ request, submission, existing, submissionKey, source,
       pestecStatus: await loadPestecStatus(request, structuresToTreat(await listRequestSpots(request))),
       ...(correction ? { lastEditedAt: now } : {
         firstPestecResponseAt: request.firstPestecResponseAt ?? now,
-        lastPestecVisitAt: existing ? (request.lastPestecVisitAt ?? now) : now,
+        // A retry can come after a newer visit, so the date only moves forward.
+        lastPestecVisitAt: existing ? new Date(Math.max(timeOf(request.lastPestecVisitAt), timeOf(existing.submittedAt)) || Date.now()).toISOString() : now,
         // A report proves Pestec got the email, even if they never tapped Confirm receipt.
         emailFirstOpenedAt: request.emailFirstOpenedAt ?? now,
         acknowledgedAt: request.acknowledgedAt ?? now,
@@ -362,8 +374,8 @@ async function saveVisit({ request, submission, existing, submissionKey, source,
   const found = locations.some(mosquitoFound);
   // Emails never block the save: the data is in, and DPH staff see it in the app either way.
   const [, alerted] = await Promise.all([
-    summaryDue ? sendSummaryEmail(request, visitId, submission, update).catch(error => console.error('Pestec summary email failed.', error)) : undefined,
-    found && alertDue ? sendMosquitoAlert(request, visitId, submission, update || Boolean(existing?.mosquitoAlertSentAt)).then(() => true, error => { console.error('Mosquito alert email failed.', error); return false; }) : found,
+    summaryDue ? sendSummaryEmail(request, visitId, submission, correction).catch(error => console.error('Pestec summary email failed.', error)) : undefined,
+    found && alertDue ? sendMosquitoAlert(request, visitId, submission, correction).then(() => true, error => { console.error('Mosquito alert email failed.', error); return false; }) : found,
   ]);
 
   return { visitId, requestNumber: number, mosquitoAlert: alerted, duplicate: Boolean(existing) };

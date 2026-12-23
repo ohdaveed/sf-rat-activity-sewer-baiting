@@ -93,6 +93,8 @@ export function LocationCard({ index, value, onChange, onRemove, baitProducts, e
             <Field label="Bait product" htmlFor={id('baitProduct')} error={err('baitProduct')}>
               <select id={id('baitProduct')} className={nativeSelectClass} value={value.baitProduct ?? ''} onChange={event => onChange({ baitProduct: event.target.value })}>
                 <option value="">Choose…</option>
+                {/* A product DPH took off the list since this was filled in. */}
+                {value.baitProduct && !baitProducts.includes(value.baitProduct) && <option value={value.baitProduct}>{value.baitProduct}</option>}
                 {baitProducts.map(product => <option key={product} value={product}>{product === OTHER_PRODUCT ? 'Other (type it below)' : product}</option>)}
               </select>
             </Field>
@@ -152,7 +154,7 @@ export function LocationCard({ index, value, onChange, onRemove, baitProducts, e
             <ChoiceChips name="Standing water" columns={3} options={STANDING_WATER} value={value.standingWater} onChange={standingWater => onChange({ standingWater })} />
           </Field>
           {!mosquitoVisible && (
-            <Button type="button" variant="link" className="h-auto justify-start p-0 text-sm" onClick={() => onChange({ showMosquito: true })}><Bug className="mr-1.5 h-4 w-4" />I saw adult mosquitoes</Button>
+            <Button type="button" variant="link" className="h-auto justify-start p-0 text-sm" onClick={() => onChange({ showMosquito: true, mosquitoesSeen: 'Adults' })}><Bug className="mr-1.5 h-4 w-4" />I saw adult mosquitoes</Button>
           )}
           {mosquitoVisible && (
             <Field label="Mosquitoes seen?" error={err('mosquitoesSeen')}>

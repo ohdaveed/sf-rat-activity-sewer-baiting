@@ -1,4 +1,4 @@
-import { dropHiddenAnswers, emptyLocation, mosquitoFound, notesWithSpot, OTHER_PRODUCT, splitSpot, type LocationInput, type VisitInput } from './pestec-form';
+import { dropHiddenAnswers, emptyLocation, notesWithSpot, OTHER_PRODUCT, splitSpot, type LocationInput, type VisitInput } from './pestec-form';
 import type { loadPestecResponses } from '../../../rat-complaint-reports/src/lib/pestec-staff.server';
 
 /** A visit already sent to DPH, as the page loads it. */
@@ -71,7 +71,7 @@ export function stateFromVisit(visit: SavedVisit): FormState {
         obstructionTypes: loc.obstructionTypes as FormLocation['obstructionTypes'], obstructionNotes: loc.obstructionNotes,
         missingHardware: loc.missingHardware as FormLocation['missingHardware'], hardwareReplaced: loc.hardwareReplaced,
         standingWater: (loc.standingWater || null) as FormLocation['standingWater'], mosquitoesSeen: (loc.mosquitoesSeen || null) as FormLocation['mosquitoesSeen'],
-        mosquitoLevel: (loc.mosquitoLevel || null) as FormLocation['mosquitoLevel'], showMosquito: loc.standingWater !== 'Yes' && mosquitoFound(loc),
+        mosquitoLevel: (loc.mosquitoLevel || null) as FormLocation['mosquitoLevel'], showMosquito: loc.standingWater !== 'Yes' && Boolean(loc.mosquitoesSeen),
         photos: loc.photos.map(({ url, filename }) => ({ url, filename })), ...splitSpot(loc.notes),
       });
     }),

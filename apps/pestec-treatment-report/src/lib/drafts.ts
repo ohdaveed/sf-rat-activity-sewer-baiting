@@ -8,8 +8,10 @@ export type Draft = {
   submissionKey: string;
   /** Places DPH had asked for when this draft's cards were made. */
   seen?: string[];
-  /** For a correction: the saved visit it started from, to notice that someone changed it since. */
+  /** For a correction: when the visit was last changed before it started, to notice a later change. */
   from?: string;
+  /** Photos not uploaded yet. The photos themselves can't be kept, so the page says to add them again. */
+  waitingPhotos?: number;
 };
 type Edits = { open: string | null; drafts: Record<string, Draft> };
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;

@@ -44,6 +44,8 @@ const report = (visit: Row = {}, ...cards: Row[]) => ({ visit: { visitType: 'Pul
 const larvae = { standingWater: 'Yes', mosquitoesSeen: 'Larvae', mosquitoLevel: 'High' };
 const send = (submission: unknown, submissionKey = 'key-1') => recordPestecVisit({ request: request(), submission, submissionKey, source: 'Link form' });
 const correct = (submission: unknown) => updatePestecTreatmentVisit({ request: request(), visitId: String(visits()[0]!.id), submission });
+const timeOf = (value: unknown) => new Date(String(value)).getTime();
+const alerted = async (result: ReturnType<typeof correct>) => { const saved = await result; return 'conflict' in saved ? 'conflict' : saved.mosquitoAlert; };
 const subjects = () => sent.map(email => email.subject);
 
 beforeEach(() => {
@@ -80,14 +82,14 @@ describe('a correction to a sent visit', () => {
 
   it('sends the mosquito alert for new mosquitoes only, and says so only when it was sent', async () => {
     await send(report());
-    expect((await correct(report({}, place(larvae)))).mosquitoAlert).toBe(true);
+    expect(await alerted(correct(report({}, place(larvae))))).toBe(true);
     expect(subjects().filter(subject => subject.startsWith('Mosquito'))).toHaveLength(1);
-    expect((await correct(report({ overallNotes: 'typo' }, place(larvae)))).mosquitoAlert).toBe(true);
+    expect(await alerted(correct(report({ overallNotes: 'typo' }, place(larvae))))).toBe(true);
     expect(subjects().filter(subject => subject.startsWith('Mosquito'))).toHaveLength(1);
     await correct(report({}, place(larvae), place({ ...larvae, location: '200 Main St' })));
     expect(subjects().filter(subject => subject.startsWith('Mosquito'))).toHaveLength(2);
     mailDown = true;
-    expect((await correct(report({}, place({ ...larvae, mosquitoLevel: 'Low' })))).mosquitoAlert).toBe(false);
+    expect(await alerted(correct(report({}, place({ ...larvae, mosquitoLevel: 'Low' }))))).toBe(false);
   });
 
   it('emails staff on the next try when the mail service was down', async () => {
@@ -106,6 +108,19 @@ describe('a correction to a sent visit', () => {
     expect(places().map(row => row.location)).toEqual(['200 Main St']);
   });
 
+  it('asks before replacing a change someone else made meanwhile', async () => {
+    await send(report());
+    const basedOn = '2026-12-20T10:00:00Z';
+    visits()[0]!.lastEditedAt = '2026-12-20T11:00:00Z';
+    const late = { request: request(), visitId: String(visits()[0]!.id), submission: report({ overallNotes: 'mine' }) };
+    expect(await updatePestecTreatmentVisit({ ...late, basedOn })).toHaveProperty('conflict');
+    expect(visits()[0]!.overallNotes).toBeNull();
+    // Same moment written another way is not a change, and leaving it out replaces the visit.
+    expect(await updatePestecTreatmentVisit({ ...late, basedOn: '2026-12-20T11:00:00.000Z' })).not.toHaveProperty('conflict');
+    await updatePestecTreatmentVisit({ ...late, submission: report({ overallNotes: 'anyway' }) });
+    expect(visits()[0]!.overallNotes).toBe('anyway');
+  });
+
   it('refuses a visit from another request', async () => {
     await send(report());
     visits()[0]!.baitingRequest = ['r2'];
@@ -120,13 +135,32 @@ describe('sending the same report again', () => {
     expect([visits().length, places().length, sent.length]).toEqual([1, 1, 1]);
   });
 
-  it('saves answers changed since the first try, instead of only saying thanks', async () => {
+  it('never replaces a saved visit when the answers differ: nothing is saved and Pestec is asked', async () => {
     await send(report({}, place(), place({ location: '200 Main St' })));
-    await send(report({ pestecTechnician: 'Fixed Name' }, place()));
-    expect(visits()).toHaveLength(1);
-    expect(visits()[0]!.pestecTechnician).toBe('Fixed Name');
+    expect(await send(report({ dateResponded: '2026-12-21' }, place({ location: '300 Main St' })))).toEqual({ conflict: true, visitId: String(visits()[0]!.id), visitDate: '2026-12-20' });
+    expect(visits()[0]!.dateResponded).toBe('2026-12-20');
+    expect(places().map(row => row.location)).toEqual(['100 Main St', '200 Main St']);
+    expect(sent).toHaveLength(1);
+    // The other choice on the page: the same answers as a separate visit.
+    await send(report({ dateResponded: '2026-12-21' }), 'key-2');
+    expect(visits()).toHaveLength(2);
+  });
+
+  it('cannot undo a later correction', async () => {
+    await send(report({ pestecTechnician: 'Wrong' }));
+    await correct(report({ pestecTechnician: 'Right' }));
+    expect(await send(report({ pestecTechnician: 'Wrong' }))).toHaveProperty('conflict');
+    expect(visits()[0]!.pestecTechnician).toBe('Right');
+  });
+
+  it('finishes a first try that stopped before the places were saved', async () => {
+    await send(report());
+    tables.pestecTreatmentLocations = [];
+    Object.assign(visits()[0]!, { summaryEmailedAt: null });
+    tables.sewerBaitingRequests![0]!.lastPestecVisitAt = '2026-12-11T00:00:00Z';
+    await send(report());
     expect(places()).toHaveLength(1);
-    expect(subjects()[1]).toStartWith('Updated ');
+    expect(timeOf(tables.sewerBaitingRequests![0]!.lastPestecVisitAt)).toBe(timeOf(visits()[0]!.submittedAt));
   });
 });
 

@@ -215,7 +215,7 @@ export function structuresToTreat(spots: ReadonlyArray<{ treat: string; sentBefo
 }
 
 export type StructureToTreat = ReturnType<typeof structuresToTreat>[number];
-export const structureKey = (item: StructureToTreat) => [item.structureType, item.location, item.latitude, item.longitude].join('|');
+export const structureKey = (item: StructureToTreat) => [item.structureType, item.location, item.latitude, item.longitude, item.exactSpot].join('|');
 
 /** What DPH asked for since this phone's draft was saved. Repeats count, so a second burrow at one address isn't missed. */
 export function structuresAddedSince(seen: readonly string[], structures: readonly StructureToTreat[]) {

@@ -46,6 +46,8 @@ export function toPestecVisitView(visit: PestecTreatmentVisitsRecordType, locati
     reviewStatus: visit.reviewStatus ?? 'New',
     reviewedAt: visit.reviewedAt ? String(visit.reviewedAt) : '',
     submittedAt: visit.submittedAt ? String(visit.submittedAt) : '',
+    lastEditedAt: visit.lastEditedAt ? String(visit.lastEditedAt) : '',
+    submissionKey: visit.submissionKey ?? '',
     mosquitoAlertSentAt: visit.mosquitoAlertSentAt ? String(visit.mosquitoAlertSentAt) : '',
     locations: locations.map(toPestecLocationView).sort((a, b) => a.sortOrder - b.sortOrder),
   };

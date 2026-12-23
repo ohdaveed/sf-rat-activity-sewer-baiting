@@ -53,6 +53,11 @@ it('the first visit day stays put when DPH sends a request again', () => {
   assert.equal(earliestVisitDay({}), '');
 });
 
+it('opening a saved visit keeps a "None" for mosquitoes', () => {
+  const visit = { visitType: 'Pulse baiting', dateResponded: '2026-12-20', pestecTechnician: 'T', overallNotes: '', photos: [], locations: [{ ...formWith({}).locations[0], latitude: null, longitude: null, baitPlaced: null, baitConsumed: null, mosquitoesSeen: 'None' }] } as unknown as SavedVisit;
+  assert.equal(sentBy(stateFromVisit(visit)).mosquitoesSeen, 'None');
+});
+
 it('a saved visit opens with the answers it was sent with', () => {
   const place = {
     id: 'l1', location: '100 Main St', structureType: 'Catch basin', structureId: 'CB1', latitude: 37.76, longitude: -122.42, treated: 'Baited', baitProduct: 'Other: Block X',
