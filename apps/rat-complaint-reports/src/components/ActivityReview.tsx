@@ -26,6 +26,7 @@ import { AssignLocation } from './LocationChoice';
 import { ChoiceChips, Field, fieldInputClass, fieldTextareaClass, nativeSelectClass } from './field-controls';
 import { RequestLink } from './RequestSupport';
 import { StaffNotes } from './StaffNotes';
+import { TreatmentFailures } from './TreatmentFailures';
 import { SupportingActivityPicker } from './SupportingActivityPicker';
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
@@ -130,6 +131,8 @@ export function ActivityReview({ areaId }: { areaId?: string }) {
         </div>
         <Button asChild variant="outline" className="h-11"><Link to="/map"><MapIcon className="mr-2 h-4 w-4" aria-hidden="true" />Map</Link></Button>
       </header>
+
+      <TreatmentFailures />
 
       {needsLocation.length > 0 && (
         <section className="mb-6" aria-labelledby="needs-location">

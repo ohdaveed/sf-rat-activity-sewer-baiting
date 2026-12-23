@@ -1,0 +1,133 @@
+import { zite } from 'zitejs/db';
+import { ZiteError } from 'zitejs/start';
+import { stringList } from './activity-map.server';
+import { MOSQUITO_LARVAE_CATCH_BASIN_TAG } from './baiting-logic';
+import { sfToday } from './complaint-status.server';
+import { sendOutgoingEmail } from './outgoing-email.server';
+import { isTreatmentFailure } from './pesticide';
+import { PESTICIDE_LINE_SQL } from './pesticide.server';
+import { sfDayOf } from './pestec-timing';
+import { detailTable, escapeHtml, pestecAddresses } from './reports.server';
+import { addDays, calendarDay, FAILURE_DUE_DAYS, FAILURE_STATUSES, noticeNumberFor, noticeRows, type TreatmentFailure } from './treatment-failures';
+
+type Supervisor = { id: string; email: string };
+
+const LIMIT = 500;
+/** Phones with the older form only ticked "larvae in a catch basin", which is saved as a tag. */
+const OLDER_FORM = `COALESCE(a."otherActivity", '') LIKE '%${MOSQUITO_LARVAE_CATCH_BASIN_TAG}%'`;
+const text = (value: unknown) => (value === null || value === undefined ? '' : String(value));
+const number = (value: unknown) => (value === null || value === undefined || value === '' ? null : Number(value));
+const sfDay = (value: unknown) => (value ? sfDayOf(value as string | Date) : '');
+
+/**
+ * Failures come from the logged activity itself, so logging one saves nothing extra. A record is added only when a
+ * supervisor acts on it.
+ */
+export async function loadTreatmentFailures(activityId?: string): Promise<TreatmentFailure[]> {
+  const { rows } = await zite.sql({
+    query: `
+      SELECT a.id::text AS id, a.location AS location, a."crossStreet" AS "crossStreet", a."zipCode" AS "zipCode", a."exactSpot" AS "exactSpot",
+        a.latitude AS latitude, a.longitude AS longitude, a."dateObserved"::text AS "dateObserved", a."mosquitoObservedAt" AS "mosquitoObservedAt",
+        a."standingWaterSource" AS "standingWaterSource", a."mosquitoLifeStage" AS "mosquitoLifeStage", a."mosquitoLevel" AS "mosquitoLevel",
+        ${OLDER_FORM} AS "olderForm", a.photos AS photos, a."photoSkipped" AS "photoSkipped",
+        ${PESTICIDE_LINE_SQL} AS pesticide, u."name" AS "technicianName",
+        f.id::text AS "recordId", f."noticeNumber" AS "noticeNumber", f.status AS status, f."sentAt" AS "sentAt", f."dueDate"::text AS "dueDate", f."resolutionNote" AS "resolutionNote"
+      FROM "ActivityAreas" a
+      LEFT JOIN "ziteUsers" u ON u.id = a."addedBy"->>0
+      LEFT JOIN "ActivityAreasTreatmentFailures" af ON af."activityAreasId" = a.id
+      LEFT JOIN "TreatmentFailures" f ON f.id = af."treatmentFailuresId"
+      WHERE ${activityId ? 'a.id = $1::uuid AND ' : ''}(${OLDER_FORM} OR a."standingWaterSource" LIKE '%Catch basin%')
+        AND (f.id IS NOT NULL OR NOT EXISTS (SELECT 1 FROM "ActivityAreasComplaints" ac JOIN "Complaints" c ON c.id = ac."complaintsId" WHERE ac."activityAreasId" = a.id AND COALESCE(c."archived", false)))
+      ORDER BY (COALESCE(f.status, 'Waiting') IN ('Waiting', 'Sent')) DESC, a."loggedAt" DESC
+      LIMIT ${LIMIT}`,
+    params: activityId ? [activityId] : [],
+  });
+  return rows
+    .filter(row => (stringList(row.mosquitoLifeStage).length ? isTreatmentFailure(text(row.standingWaterSource), stringList(row.mosquitoLifeStage)) : row.olderForm === true))
+    .map(row => {
+      const dateObserved = sfDay(row.mosquitoObservedAt) || calendarDay(row.dateObserved);
+      const photos = typeof row.photos === 'string' ? JSON.parse(row.photos) as unknown : row.photos;
+      return {
+        activityId: text(row.id),
+        recordId: text(row.recordId),
+        noticeNumber: text(row.noticeNumber) || noticeNumberFor(text(row.id), dateObserved),
+        status: FAILURE_STATUSES.find(status => status === row.status) ?? 'Waiting',
+        location: text(row.location),
+        crossStreet: text(row.crossStreet),
+        zipCode: text(row.zipCode),
+        exactSpot: text(row.exactSpot),
+        latitude: number(row.latitude),
+        longitude: number(row.longitude),
+        dateObserved,
+        lifeStages: stringList(row.mosquitoLifeStage),
+        level: text(row.mosquitoLevel),
+        pesticide: text(row.pesticide),
+        photos: (Array.isArray(photos) ? photos as Array<{ url?: string; filename?: string }> : []).filter(photo => photo.url).map((photo, index) => ({ url: photo.url!, filename: photo.filename || `catch-basin-${index + 1}.jpg` })),
+        photoSkipped: row.photoSkipped === true,
+        technicianName: text(row.technicianName),
+        sentDay: sfDay(row.sentAt),
+        dueDate: calendarDay(row.dueDate),
+        resolutionNote: text(row.resolutionNote),
+      };
+    });
+}
+
+async function findFailure(activityId: string) {
+  const [failure] = await loadTreatmentFailures(activityId);
+  if (!failure) throw new ZiteError('NOT_FOUND', 'This treatment failure no longer exists.');
+  return failure;
+}
+
+export type NoticeOutcome = 'sent' | 'already_sent' | 'no_recipient' | 'send_failed' | 'test_inbox' | 'sent_not_saved';
+
+export async function sendFailureNotice(activityId: string, user: Supervisor): Promise<NoticeOutcome> {
+  const failure = await findFailure(activityId);
+  if (failure.status !== 'Waiting') return 'already_sent';
+  const { emails, replyTo, testMode, isTestSend, copy } = await pestecAddresses();
+  if (!emails.length) return 'no_recipient';
+  const dueDate = addDays(sfToday(), FAILURE_DUE_DAYS);
+  const rows = noticeRows(failure, dueDate).map(([label, value]): [string, string] => [label, escapeHtml(value)]);
+  if (failure.latitude !== null && failure.longitude !== null) {
+    const pin = `${failure.latitude},${failure.longitude}`;
+    rows.push(['Map', `<a href="https://www.google.com/maps/search/?api=1&amp;query=${pin}">Open the pin (${pin})</a>`]);
+  }
+  try {
+    const result = await sendOutgoingEmail({
+      to: emails,
+      cc: copy(user.email),
+      replyTo,
+      subject: `${isTestSend && !testMode ? '[Demo] ' : ''}Treatment failure ${failure.noticeNumber}: ${[failure.location, failure.zipCode].filter(Boolean).join(', ')}`,
+      html: `<h1 style="margin:0 0 10px;font-size:22px;">Treatment failure notice</h1><p style="margin:0 0 12px;">We found live mosquito larvae or pupae in a catch basin that is on your monthly treatment. Please treat it again by ${escapeHtml(rows.find(([label]) => label === 'Please re-treat by')?.[1])} and reply to this email when it is done.</p>${detailTable(rows)}`,
+      attachments: failure.photos,
+      idempotencyKey: isTestSend ? `treatment-failure-test-${activityId}-${Date.now()}` : `treatment-failure-${activityId}`,
+    });
+    if (!result.success) {
+      console.error('The treatment failure notice was not accepted by the sender.', result.warnings ?? []);
+      return 'send_failed';
+    }
+  } catch (error) {
+    console.error('The treatment failure notice could not be sent.', error);
+    return 'send_failed';
+  }
+  if (isTestSend) return 'test_inbox';
+  try {
+    await saveFailure(failure, { status: 'Sent', sentAt: new Date().toISOString(), sentBy: [user.id], dueDate });
+    return 'sent';
+  } catch (error) {
+    // Pestec has it. Sending again is safe, because the email's key stops a second copy.
+    console.error(`Notice ${failure.noticeNumber} was emailed, but its status was not saved.`, error);
+    return 'sent_not_saved';
+  }
+}
+
+export async function settleFailure(activityId: string, status: 'Resolved' | 'Not a failure', note: string, user: Supervisor) {
+  const failure = await findFailure(activityId);
+  if (failure.status === 'Resolved' || failure.status === 'Not a failure') throw new ZiteError('CONFLICT', 'Someone else already settled this.');
+  await saveFailure(failure, { status, resolvedAt: new Date().toISOString(), resolvedBy: [user.id], resolutionNote: note });
+}
+
+/** One record for each activity: its notice number is the key. */
+async function saveFailure(failure: TreatmentFailure, record: Omit<Parameters<typeof zite.treatmentFailures.create>[0]['record'], 'noticeNumber' | 'activity'>) {
+  if (failure.recordId) await zite.treatmentFailures.update({ id: failure.recordId, record });
+  else await zite.treatmentFailures.bulkCreate({ records: [{ ...record, noticeNumber: failure.noticeNumber, activity: [failure.activityId] }], matchOn: ['noticeNumber'] });
+}

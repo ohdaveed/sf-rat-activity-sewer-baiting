@@ -360,7 +360,7 @@ David approved this design on 2026-12-22, for go-live on 2026-12-29. Changing th
 - [x] 3. Save pesticide records with the activity, safe to retry. Show them in the alert, map, location page and Mosquito reports.
 - [x] 4. The form: both products, egg raft, corner and photo for a catch basin with larvae or pupae, and the "No Activity" warning.
 - [x] 5. Correct a pesticide record.
-- [ ] 6. Treatment failures in Review, the notice to Pestec, and marking it resolved. This slips first if time runs short; supervisors then phone or email Pestec.
+- [x] 6. Treatment failures in Review, the notice to Pestec, and marking it resolved. This slips first if time runs short; supervisors then phone or email Pestec.
 - [ ] 7. Tests, types, browser check on phone and desktop, docs, fresh review, PR.
 - [ ] 8. Ask David, then preview in Zite with labelled test records.
 - [ ] 9. Ask David, then merge and publish.
