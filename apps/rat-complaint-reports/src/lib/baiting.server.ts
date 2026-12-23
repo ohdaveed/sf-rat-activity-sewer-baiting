@@ -3,6 +3,7 @@ import { zite } from 'zitejs/db';
 import { isSupervisor } from './access.server';
 import { APP_ID, APP_URL } from './app-id';
 import { formatFullDay } from './dates';
+import { basinPlace, mapLines, spotInWords } from './email-map';
 import { parseSignLevels, type SignLevelMap } from './sign-levels';
 import { signLevelFields } from './sign-levels.server';
 import { isEmailTestMode, sendOutgoingEmail } from './outgoing-email.server';
@@ -295,6 +296,8 @@ export async function sendTechnicianMosquitoAlert(args: {
   found?: Omit<PestDetails, 'otherPest' | 'cockroachLocation'>;
   /** Set when larvae or pupae keep coming back to this catch basin. */
   repeats?: string[];
+  /** The corner or side of the street, such as "NW corner". */
+  exactSpot?: string;
   location: string;
   crossStreet: string;
   zipCode: string;
@@ -309,8 +312,8 @@ export async function sendTechnicianMosquitoAlert(args: {
     const { records } = await zite.emailRecipients.findAll({ filters: { recipientType: 'Mosquito alerts' }, limit: 100 });
     const to = records.map(item => item.email?.trim()).filter((email): email is string => Boolean(email));
     const recipients = to.length ? to : [MOSQUITO_ALERT_FALLBACK];
-    const hasPin = args.latitude !== null && args.longitude !== null;
-    const mapUrl = hasPin ? `https://www.google.com/maps/search/?api=1&query=${args.latitude},${args.longitude}` : '';
+    const inBasin = !args.found || args.found.standingWaterSource.includes('Catch basin');
+    const map = mapLines(args.latitude, args.longitude, args.location);
     const locationLine = [args.location, args.crossStreet ? `Cross street: ${args.crossStreet}` : '', args.zipCode]
       .filter(Boolean)
       .join(' · ');
@@ -318,32 +321,30 @@ export async function sendTechnicianMosquitoAlert(args: {
     const rows: Array<[string, string]> = [
       ['Request number', args.requestNumber],
       ['Location', locationLine || args.location],
+      ['Where exactly', spotInWords(args.exactSpot)],
       ['Date observed', formatFullDay(args.dateObserved)],
       ['Finding', stages ? `Mosquito ${stages} observed (technician field report)` : 'Mosquito larvae observed in catch basin (technician field report)'],
-      ['Repeat catch basin', args.repeats?.join('. ') ?? ''],
+      ['Repeat catch basin', args.repeats?.map(spotInWords).join('. ') ?? ''],
       ['Level', args.found?.mosquitoLevel ?? ''],
       ['Report type', args.found?.mosquitoReportType ?? ''],
       ['Standing water', args.found?.mosquitoStandingWater ?? ''],
       ['Water in', args.found?.standingWaterSource ?? ''],
       ['Pesticide applied', stages && args.found ? args.found.pesticide || 'None' : ''],
       ['Reported by', [args.requesterName, args.requesterEmail].filter(Boolean).join(' · ')],
-      ['GPS', hasPin ? `${args.latitude}, ${args.longitude}` : ''],
+      ['Map', map],
     ].filter(([, value]) => Boolean(value.trim())) as Array<[string, string]>;
 
     const htmlRows = rows
       .map(([label, value]) => {
-        const rendered =
-          label === 'GPS' && mapUrl
-            ? `${escapeHtml(value)}<br><a href="${escapeHtml(mapUrl)}">Open in Google Maps</a>`
-            : escapeHtml(value);
+        const rendered = label === 'Map' ? map : escapeHtml(value);
         return `<tr><td style="padding:8px 12px 8px 0;border-bottom:1px solid #e5e7eb;font-size:14px;">${escapeHtml(label)}</td><td style="padding:8px 0;border-bottom:1px solid #e5e7eb;font-size:14px;">${rendered}</td></tr>`;
       })
       .join('');
 
     const result = await sendOutgoingEmail({
       to: recipients,
-      subject: `${args.repeats?.length ? 'Repeat catch basin' : 'Mosquito alert'}${args.requestNumber ? ` (${args.requestNumber})` : ''}: ${args.location}`,
-      html: `<h1 style="margin:0 0 10px;font-size:20px;">${stages ? 'Mosquitoes reported' : 'Mosquito larvae reported in catch basin'}</h1><p style="margin:0 0 12px;">Hello,</p><p style="margin:0 0 16px;">A Healthy Housing and Vector Control technician reported ${stages ? 'mosquitoes' : 'mosquito larvae'} while logging activity. The details are below for your information.</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${htmlRows}</table><div style="text-align:left;padding:16px 0 0;"><a class="button" href="${APP_URL}/mosquito-reports">Open in the app</a></div><p style="margin:16px 0 0;">Thank you.</p><p style="margin:12px 0 0;font-size:13px;">This email gives the field location only. Complainant details are never included.</p>`,
+      subject: `${args.repeats?.length ? 'Repeat mosquito activity at a catch basin' : 'Mosquito activity reported'}${args.requestNumber ? ` (${args.requestNumber})` : ''}: ${args.location}`,
+      html: `<h1 style="margin:0 0 10px;font-size:20px;">${stages ? 'Mosquito activity reported' : 'Mosquito larvae reported in a catch basin'}</h1><p style="margin:0 0 12px;">Hello,</p><p style="margin:0 0 16px;">A Healthy Housing and Vector Control technician reported ${stages ? 'mosquito activity' : 'mosquito larvae'}${inBasin ? ` in ${escapeHtml(basinPlace(args.exactSpot, args.location))}` : ''} while logging activity. The details are below for your information.</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${htmlRows}</table><div style="text-align:left;padding:16px 0 0;"><a class="button" href="${APP_URL}/mosquito-reports">Open in the app</a></div><p style="margin:16px 0 0;">Thank you.</p><p style="margin:12px 0 0;font-size:13px;">This email gives the field location only. Complainant details are never included.</p>`,
       attachments: args.photos.map(file => ({ filename: file.filename, url: file.url })),
       idempotencyKey: isEmailTestMode()
         ? `tech-mosquito-test-${args.requestId}-${Date.now()}`

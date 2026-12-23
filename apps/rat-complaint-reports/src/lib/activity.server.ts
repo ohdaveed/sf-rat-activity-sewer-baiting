@@ -123,6 +123,7 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
         requestId: activityId,
         requestNumber: '',
         found: pestAnswers,
+        exactSpot: input.exactSpot,
         location: input.location.trim(),
         crossStreet: input.crossStreet?.trim() || '',
         zipCode: input.zipCode?.trim() || '',

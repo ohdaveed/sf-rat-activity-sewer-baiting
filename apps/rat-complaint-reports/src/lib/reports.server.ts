@@ -10,6 +10,7 @@ import { isTestRecipient } from './pestec-recipients';
 import { sfToday } from './complaint-status.server';
 import { parseCatchBasinNotes } from './baiting-logic';
 import { formatFullDay } from './dates';
+import { mapLines, spotInWords } from './email-map';
 import { cleanAttachments } from './attachments';
 import { groupByDate, needsTreatment, treatmentPointLabel, treatmentPointText } from './locations';
 import { loadSupport } from './request-support.server';
@@ -154,6 +155,9 @@ export const escapeHtml = (value: unknown) => String(value ?? '')
 // Pestec replies go to the "Pestec replies" address in Settings (David Arrizon at launch).
 // Zite allows one reply-to address, so the requesting technician is copied (Cc) instead.
 const PESTEC_REPLY_TO_FALLBACK = 'david.arrizon@sfdph.org';
+
+/** Ends every email to Pestec. */
+export const EMAIL_SIGNATURE = '<p style="margin:16px 0 0;">San Francisco Department of Public Health<br>Healthy Housing and Vector Control</p>';
 
 /** The external Pestec Treatment Report app (8egyt2wsfk). Change this if the app gets a custom domain. */
 export const PESTEC_FORM_URL = 'https://8egyt2wsfk.zite.so';
@@ -312,16 +316,16 @@ async function prepareRequest(request: SewerBaitingRequestsRecordType) {
   const catchBasin = parseCatchBasinNotes(request.otherActivity);
   const lat = request.latitude ?? null;
   const lng = request.longitude ?? null;
-  const mapUrl = lat !== null && lng !== null ? `https://www.google.com/maps/search/?api=1&query=${lat},${lng}` : '';
+  const map = mapLines(lat, lng, request.locationOfSewer);
   // Pestec gets the location and its activity. Nothing about complaints belongs in here.
   const allRows: Array<[string, string | number]> = [
     ['Request number', requestNumber],
     ['Location ID', location?.locationId ?? ''],
     ['Location', [request.locationOfSewer, request.crossStreet ? `Cross street: ${request.crossStreet}` : '', request.zipCode].filter(Boolean).join(' · ')],
     ['Nearby addresses', location?.nearbyAddresses.join('; ') ?? ''],
-    ['GPS', mapUrl ? `${lat}, ${lng}` : ''],
+    ['Map', map],
     ['Apply pesticide at', treat],
-    ['Where exactly', request.exactSpot ?? ''],
+    ['Where exactly', spotInWords(request.exactSpot)],
     ['Supporting activity', supportSummary(support)],
     ['Date observed', formatFullDay(request.dateActivityObserved)],
     ['Pests observed', (request.pestsObserved ?? []).join(', ') || 'Not specified'],
@@ -335,8 +339,8 @@ async function prepareRequest(request: SewerBaitingRequestsRecordType) {
     ['Other activity', catchBasin.otherActivityNote],
     ['Additional information', request.additionalInformation ?? ''],
   ];
-  const cell = (label: string, value: string | number) => (label === 'GPS'
-    ? `${escapeHtml(value)}<br><a href="${escapeHtml(mapUrl)}">Open in Google Maps</a>`
+  const cell = (label: string, value: string | number) => (label === 'Map'
+    ? map
     : escapeHtml(value));
   return {
     request,
@@ -364,7 +368,7 @@ function activityTables(spots: Array<ReturnType<typeof toPestecSpot> & { treat: 
     return row('td', [
       ...[spot.time || '-', spot.activity, spot.severity || 'Not recorded', spot.treat === 'None' ? 'Nothing to treat' : treatmentPointLabel(spot.treat) || '-'].map(escapeHtml),
       gps ? `<a href="https://www.google.com/maps/search/?api=1&amp;query=${spot.latitude},${spot.longitude}">${gps}</a>` : '-',
-      [spot.exactSpot, spot.address].filter(Boolean).map(escapeHtml).join('<br>'),
+      [spotInWords(spot.exactSpot), spot.address].filter(Boolean).map(escapeHtml).join('<br>'),
     ]);
   }).join('')}</table>`);
   return `<h3 style="margin:24px 0 0;font-size:17px;">Activity at this location (${spots.length})</h3>${days.join('')}`;
@@ -418,7 +422,7 @@ export async function sendRequestsToPestec(requestIds: readonly string[], sender
       cc,
       replyTo,
       subject: `${subjectPrefix}${subject}`,
-      html: `${heading}${sections.join('')}<p style="margin:18px 0 0;">Thank you for your help. If you have any questions, please reply to this email.</p><p style="margin:12px 0 0;font-size:13px;">This report contains field activity only. Complaint details are not included.</p>`,
+      html: `${heading}${sections.join('')}<p style="margin:18px 0 0;">Thank you for your help. If you have any questions, please reply to this email.</p>${EMAIL_SIGNATURE}<p style="margin:12px 0 0;font-size:13px;">This report contains field activity only. Complaint details are not included.</p>`,
       attachments: items.flatMap(item => item.attachments),
       // Test sends get their own key, so a later real send is never taken for a repeat of one.
       idempotencyKey: isTestSend ? `pestec-test-${sendKey}-${Date.now()}` : `pestec-${sendKey}-${resends}`,
