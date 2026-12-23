@@ -89,7 +89,7 @@ export async function listRequestSpots(request: SewerBaitingRequestsRecordType) 
   return [...(placed ? [placed] : []), ...areas.flatMap(area => (area ? [{
     date: area.dateObserved ? String(area.dateObserved).slice(0, 10) : '',
     time: area.loggedAt ? SF_TIME.format(new Date(area.loggedAt)) : '',
-    activity: [...(area.pestsObserved ?? []), ...signLabels(area.signsObserved ?? [], area.signLevels)].join(', ') || 'Rodent activity',
+    activity: [...(area.pestsObserved ?? []).filter(pest => pest !== 'Mosquitoes'), ...signLabels(area.signsObserved ?? [], area.signLevels)].join(', ') || 'Rodent activity',
     severity: area.activityLevel ?? '',
     treat: area.treatmentPoint ?? '',
     exactSpot: area.exactSpot ?? '',

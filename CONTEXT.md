@@ -44,7 +44,7 @@ The official inspection record, which is kept in a separate system.
 _Avoid_: Using it for a visit
 
 **Baiting Request**:
-A request for Pestec to treat one location, source or area, sent by a supervisor. It is finished when the treatment is completed, separately from any complaint.
+A request for Pestec to treat one location, source or area, sent by a supervisor. It is only for rats and mice: larvae in a catch basin go in a Treatment Failure Notice. It is finished when the treatment is completed, separately from any complaint.
 _Avoid_: Sewer Baiting Request, referral
 
 **Source**:

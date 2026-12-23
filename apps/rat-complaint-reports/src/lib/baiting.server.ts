@@ -369,7 +369,6 @@ export type UpdateBaitingInput = {
   pestsObserved: BaitingPest[];
   otherActivityNote?: string;
   cockroachesInCatchBasin: boolean;
-  mosquitoLarvaeInCatchBasin: boolean;
   treeWellsWithActivity?: number | null;
   catchBasinsWithActivity?: number | null;
   activityLevel?: BaitingLevel | null;
@@ -503,17 +502,17 @@ export async function updateBaitingRequestRecord(input: UpdateBaitingInput, user
   const knownIds = [existing.complaintIdEntered, ...linkedComplaints.map(item => item?.complaintId)].map(value => value?.trim() ?? '');
   const complaintIdChanged = !knownIds.includes(input.complaintIdEntered?.trim() ?? '');
   const matchedComplaint = complaintIdChanged ? await findMatchingComplaint(input.complaintIdEntered ?? '') : null;
+  // Larvae go to Pestec in a treatment failure notice, so an edit takes them off the request.
   const otherActivity = encodeCatchBasinNotes({
     cockroachesInCatchBasin: input.cockroachesInCatchBasin,
-    mosquitoLarvaeInCatchBasin: input.mosquitoLarvaeInCatchBasin,
+    mosquitoLarvaeInCatchBasin: false,
     otherActivityNote: input.otherActivityNote ?? '',
   });
   const pestsObserved = normalizePestsWithCatchBasin(input.pestsObserved, {
     cockroachesInCatchBasin: input.cockroachesInCatchBasin,
-    mosquitoLarvaeInCatchBasin: input.mosquitoLarvaeInCatchBasin,
+    mosquitoLarvaeInCatchBasin: false,
   });
   const alreadySent = existing.status === 'Sent to Pestec' || Boolean(existing.sentToPestecAt);
-  const previouslyHadMosquito = parseCatchBasinNotes(existing.otherActivity).mosquitoLarvaeInCatchBasin;
 
   await zite.sewerBaitingRequests.update({
     id: input.id,
@@ -541,26 +540,7 @@ export async function updateBaitingRequestRecord(input: UpdateBaitingInput, user
     },
   });
 
-  // If mosquito larvae were newly flagged during edit, send a mosquito alert once.
-  let mosquitoAlertSent = false;
-  if (input.mosquitoLarvaeInCatchBasin && !previouslyHadMosquito) {
-    const requestNumber = await ensureRequestNumber(existing);
-    mosquitoAlertSent = await sendTechnicianMosquitoAlert({
-      requestId: existing.id,
-      requestNumber,
-      location: input.locationOfSewer.trim(),
-      crossStreet: input.crossStreet?.trim() || '',
-      zipCode: input.zipCode?.trim() || '',
-      latitude: input.latitude ?? null,
-      longitude: input.longitude ?? null,
-      dateObserved: input.dateActivityObserved,
-      requesterName: user.name?.trim() || '',
-      requesterEmail: user.email,
-      photos: input.photosOrMaps ?? [],
-    });
-  }
-
-  return { id: input.id, needsResend: alreadySent, mosquitoAlertSent };
+  return { id: input.id, needsResend: alreadySent };
 }
 
 export async function deleteBaitingRequestRecord(id: string, user: AuthUser) {

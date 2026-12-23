@@ -1,5 +1,5 @@
+import { ZiteError } from 'zitejs/start';
 import { isEmailTestMode, sendOutgoingEmail } from './outgoing-email.server';
-import { pestecOpening } from './pestec-opening';
 import { activityRow, gpsText } from './activity-row';
 import { parseSignLevels, signLabels } from './sign-levels';
 import { zite, type ComplaintsRecordType, type ActivityAreasRecordType, type SewerBaitingRequestsRecordType, type ComplaintNotesRecordType } from 'zitejs/db';
@@ -73,7 +73,7 @@ export function toActivityView(area: ActivityAreasRecordType, pesticide: string 
     exactSpot: area.exactSpot ?? '',
     pests: area.pestsObserved ?? [],
     pestDetails: staffPestDetails({ ...area, pesticide }, area.pestsObserved ?? [], area.otherActivity ?? ''),
-    otherPestsOnly: isOtherPestsOnly({ pests: area.pestsObserved ?? [], signs: area.signsObserved ?? [], treatmentPoint: area.treatmentPoint ?? '' }),
+    otherPestsOnly: isOtherPestsOnly({ pests: area.pestsObserved ?? [], signs: area.signsObserved ?? [] }),
     signsObserved: area.signsObserved ?? [],
     signLevels: parseSignLevels(area.signLevels),
     activityLevel: area.activityLevel ?? '',
@@ -91,12 +91,12 @@ export async function loadRequestAreas(request: Pick<SewerBaitingRequestsRecordT
   return areas.filter((area): area is ActivityAreasRecordType => Boolean(area));
 }
 
-/** What Pestec sees about one logged pin. Notes, photos, technician names and complaints stay out. */
+/** What Pestec sees about one logged pin. Notes, photos, technician names and complaints stay out. Mosquitoes have their own notice. */
 export function toPestecSpot(area: ActivityAreasRecordType) {
   return activityRow({
     dateObserved: area.dateObserved ? String(area.dateObserved) : '',
     loggedAt: area.loggedAt ? new Date(area.loggedAt).toISOString() : '',
-    pests: area.pestsObserved ?? [],
+    pests: (area.pestsObserved ?? []).filter(pest => pest !== 'Mosquitoes'),
     signs: area.signsObserved ?? [],
     signLevels: parseSignLevels(area.signLevels),
     activityLevel: area.activityLevel ?? '',
@@ -239,6 +239,8 @@ async function findRequesterInfo(requestedBy: string | string[] | undefined) {
   }
 }
 
+export const NO_RATS_PROBLEM = 'Baiting requests are for rats and mice, and none were logged here. Mosquito larvae in a catch basin go to Pestec as a treatment failure notice.';
+
 type RequestOutcome = { sent: boolean; reason: 'missing_report' | 'already_sent' | 'no_activity' | 'no_recipient' | 'send_failed' | 'test_inbox' | 'sent' };
 const nothingSent = (reason: Exclude<RequestOutcome['reason'], 'sent'>): RequestOutcome => ({ sent: false, reason });
 
@@ -317,7 +319,7 @@ async function prepareRequest(request: SewerBaitingRequestsRecordType) {
     ['Date observed', request.dateActivityObserved ?? ''],
     ['Pests observed', (request.pestsObserved ?? []).join(', ') || 'Not specified'],
     ['Signs observed', signLabels(request.observedRodentActivity ?? [], parseSignLevels(request.signLevels)).join(', ') || 'None recorded'],
-    ['Catch basin observations', [catchBasin.cockroachesInCatchBasin ? 'Cockroaches in catch basin' : '', catchBasin.mosquitoLarvaeInCatchBasin ? 'Mosquito larvae in catch basin' : ''].filter(Boolean).join(', ')],
+    ['Catch basin observations', catchBasin.cockroachesInCatchBasin ? 'Cockroaches in catch basin' : ''],
     ['Overall activity level', request.activityLevel ?? ''],
     ['Tree wells with activity', request.treeWellsWithActivity ?? ''],
     ['Catch basins with activity', request.catchBasinsWithActivity ?? ''],
@@ -370,6 +372,7 @@ export async function sendRequestsToPestec(requestIds: readonly string[], sender
   if (!found.length || found.some(request => !request)) return nothingSent('missing_report');
   const unsent = found.filter((request): request is SewerBaitingRequestsRecordType => Boolean(request) && !(request!.status === 'Sent to Pestec' && !request!.needsResend));
   if (!unsent.length) return nothingSent('already_sent');
+  if (unsent.some(request => isOtherPestsOnly({ pests: request.pestsObserved ?? [], signs: request.observedRodentActivity ?? [] }))) throw new ZiteError('BAD_REQUEST', NO_RATS_PROBLEM);
   const prepared = await Promise.all(unsent.map(prepareRequest));
   if (prepared.some(item => !item)) return nothingSent('no_activity');
   const items = prepared as PreparedRequest[];
@@ -390,9 +393,12 @@ export async function sendRequestsToPestec(requestIds: readonly string[], sender
   const subject = batch
     ? `Baiting request ${batch.number}: ${items.length} location${items.length === 1 ? '' : 's'}`
     : `Baiting request ${first.requestNumber}: ${placeOf(first)}`;
-  const askToTreat = pestecOpening(items.map(item => ({
-    treat: Boolean(item.treat), hasTable: Boolean(item.activity), pests: item.request.pestsObserved ?? [], signs: item.request.observedRodentActivity ?? [],
-  })));
+  // A source placed on the map has no activity table, so there is no Treat column to point to.
+  const askToTreat = items.some(item => item.treat && !item.activity)
+    ? 'Rodent activity was found nearby. Please treat the place described below.'
+    : items.some(item => item.treat)
+    ? 'Rodent activity was found at the places below. Please apply pesticide at each burrow, catch basin or PG&E vault marked in the Treat column.'
+    : 'Rodent activity was observed during a field investigation.';
   const heading = `<h1 style="margin:0 0 10px;font-size:22px;">${!batch && first.isUpdate ? 'Updated baiting request' : 'Baiting request'}</h1><p style="margin:0 0 12px;">${askToTreat}</p>`
     + detailTable([...(batch ? [['Batch', escapeHtml(batch.number)], ['Locations', String(items.length)]] as Array<[string, string]> : []), ...(requestedBy ? [['Requested by', requestedBy]] as Array<[string, string]> : [])]);
   const sections = items.map((item, index) => `${batch ? `<h2 style="margin:32px 0 10px;padding-top:16px;border-top:2px solid #1f5f4f;font-size:19px;">${index + 1}. ${escapeHtml(placeOf(item))}</h2>` : '<div style="height:20px;"></div>'}${item.link ? pestecActions(item.link.url, item.link.expiresAt) : ''}${item.details}${item.activity}`);

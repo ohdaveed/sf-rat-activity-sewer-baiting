@@ -62,7 +62,6 @@ const formSchema = z
     pestsObserved: z.array(z.enum(BAITING_PESTS)),
     otherActivityNote: z.string().max(1000),
     cockroachesInCatchBasin: z.boolean(),
-    mosquitoLarvaeInCatchBasin: z.boolean(),
     treeWellsWithActivity: wholeNumber,
     catchBasinsWithActivity: wholeNumber,
     foodAndGarbageSources: z.string().max(5000),
@@ -96,7 +95,6 @@ function initialValues(existing: BaitingRequestDetail): FormValues {
     ),
     otherActivityNote: existing.otherActivityNote,
     cockroachesInCatchBasin: existing.cockroachesInCatchBasin,
-    mosquitoLarvaeInCatchBasin: existing.mosquitoLarvaeInCatchBasin,
     treeWellsWithActivity: existing.treeWellsWithActivity !== null ? String(existing.treeWellsWithActivity) : '',
     catchBasinsWithActivity: existing.catchBasinsWithActivity !== null ? String(existing.catchBasinsWithActivity) : '',
     foodAndGarbageSources: existing.foodAndGarbageSources,
@@ -275,7 +273,6 @@ export function BaitingRequestForm({
         pestsObserved: v.pestsObserved,
         otherActivityNote: v.otherActivityNote || undefined,
         cockroachesInCatchBasin: v.cockroachesInCatchBasin,
-        mosquitoLarvaeInCatchBasin: v.mosquitoLarvaeInCatchBasin,
         treeWellsWithActivity: v.treeWellsWithActivity === '' ? null : Number(v.treeWellsWithActivity),
         catchBasinsWithActivity: v.catchBasinsWithActivity === '' ? null : Number(v.catchBasinsWithActivity),
         activityLevel,
@@ -292,9 +289,6 @@ export function BaitingRequestForm({
           ? 'Changes saved. Use "Resend updated request" to email Pestec the changes.'
           : 'Baiting request updated.',
       );
-      if (result.mosquitoAlertSent) {
-        toast.info('Mosquito larvae alert emailed to the Mosquito alerts list.');
-      }
       onSaved(existing.id);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not save the baiting request. Your answers are still here.');
@@ -549,18 +543,6 @@ export function BaitingRequestForm({
               }}
               label="Cockroaches observed in catch basin"
               description="Flags catch-basin cockroaches for Pestec and adds Cockroaches to pests observed."
-            />
-            <ToggleRow
-              id="baiting-catch-basin-mosquitoes"
-              checked={form.mosquitoLarvaeInCatchBasin}
-              onChange={checked => {
-                set('mosquitoLarvaeInCatchBasin', checked);
-                if (checked && !form.pestsObserved.includes('Other pest')) {
-                  set('pestsObserved', [...form.pestsObserved, 'Other pest']);
-                }
-              }}
-              label="Mosquito larvae observed in catch basin"
-              description="Includes mosquito larvae on the request and emails the Mosquito alerts list in Settings."
             />
           </div>
 

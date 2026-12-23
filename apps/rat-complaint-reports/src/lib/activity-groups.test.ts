@@ -46,16 +46,20 @@ describe('changing what to treat without rats', () => {
 });
 
 describe('waitsForReview', () => {
+  const rats = { pests: ['Rats'], signs: [] };
+  it('leaves out activity without rats, even when a catch basin was marked to treat', () => {
+    assert.equal(waitsForReview({ pests: ['Mosquitoes'], signs: [], state: 'unsent', treatmentPoint: 'Catch basin', coveredBy: null }), false);
+  });
   it('leaves out activity with nothing for Pestec to treat', () => {
-    assert.equal(waitsForReview({ state: 'unsent', treatmentPoint: 'None', coveredBy: null }), false);
-    assert.equal(waitsForReview({ state: 'unsent', treatmentPoint: 'Burrow', coveredBy: null }), true);
-    assert.equal(waitsForReview({ state: 'sent', treatmentPoint: 'Burrow', coveredBy: null }), false);
+    assert.equal(waitsForReview({ ...rats, state: 'unsent', treatmentPoint: 'None', coveredBy: null }), false);
+    assert.equal(waitsForReview({ ...rats, state: 'unsent', treatmentPoint: 'Burrow', coveredBy: null }), true);
+    assert.equal(waitsForReview({ ...rats, state: 'sent', treatmentPoint: 'Burrow', coveredBy: null }), false);
   });
   it('keeps activity where nobody has chosen yet', () => {
-    assert.equal(waitsForReview({ state: 'unsent', treatmentPoint: '', coveredBy: null }), true);
+    assert.equal(waitsForReview({ ...rats, state: 'unsent', treatmentPoint: '', coveredBy: null }), true);
   });
   it('leaves out activity another request covers', () => {
-    assert.equal(waitsForReview({ state: 'unsent', treatmentPoint: 'Burrow', coveredBy: { id: 'r1', requestNumber: 'SBR-1' } }), false);
+    assert.equal(waitsForReview({ ...rats, state: 'unsent', treatmentPoint: 'Burrow', coveredBy: { id: 'r1', requestNumber: 'SBR-1' } }), false);
   });
 });
 
@@ -100,10 +104,10 @@ describe('mergeSpots', () => {
     assert.deepEqual(merged.complaintIds, ['c1', 'c2']);
     assert.ok(!JSON.stringify(merged).includes('Jane'));
   });
-  it('carries the mosquito flag', () => {
-    const merged = mergeSpots([spot('a', 0), spot('b', 0, { otherActivity: MOSQUITO_LARVAE_CATCH_BASIN_TAG })]);
-    assert.equal(merged.otherActivity, MOSQUITO_LARVAE_CATCH_BASIN_TAG);
-    assert.deepEqual(merged.pests, ['Other pest']);
+  it('leaves larvae out, because Pestec gets those in a treatment failure notice', () => {
+    const merged = mergeSpots([spot('a', 0, { pests: ['Rats'] }), spot('b', 0, { pests: ['Mosquitoes'], otherActivity: MOSQUITO_LARVAE_CATCH_BASIN_TAG })]);
+    assert.equal(merged.otherActivity, '');
+    assert.deepEqual(merged.pests, ['Rats']);
   });
 });
 

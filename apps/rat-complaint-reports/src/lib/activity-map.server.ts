@@ -282,7 +282,7 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
       pests,
       pestDetails: staffPestDetails({ ...raw, pesticide: raw.pesticide, mosquitoLifeStage: stringList(raw.mosquitoLifeStage) }, pests, text(raw.otherActivity)),
       repeatCount: repeats.get(text(raw.id)) ?? 0,
-      otherPestsOnly: isOtherPestsOnly({ pests, signs, treatmentPoint: text(raw.treatmentPoint) }),
+      otherPestsOnly: isOtherPestsOnly({ pests, signs }),
       treatmentPoint: text(raw.treatmentPoint),
       supports: support.get(text(raw.id))?.supports ?? [],
       coveredBy: support.get(text(raw.id))?.coveredBy ?? null,

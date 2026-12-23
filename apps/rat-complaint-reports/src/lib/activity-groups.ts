@@ -72,7 +72,7 @@ export const canChangeTreatment = (spot: Pick<ReviewSpot, 'state' | 'technicianI
  * Activity a supervisor still has to decide on. "Nothing" for Pestec (say, a burrow on private property)
  * is already decided, and so is activity another request covers, so it doesn't bring a location onto Review by itself. It still shows there beside other activity.
  */
-export const waitsForReview = (spot: Pick<ReviewSpot, 'state' | 'treatmentPoint' | 'coveredBy'>) => spot.state === 'unsent' && !spot.coveredBy && spot.treatmentPoint !== 'None';
+export const waitsForReview = (spot: Pick<ReviewSpot, 'state' | 'treatmentPoint' | 'coveredBy' | 'pests' | 'signs'>) => !isOtherPestsOnly(spot) && spot.state === 'unsent' && !spot.coveredBy && spot.treatmentPoint !== 'None';
 
 export function activityState(input: { sentRequests: number; openRequestId: string }): ActivityState {
   if (input.sentRequests > 0) return 'sent';
@@ -126,7 +126,8 @@ export function mergeSpots(spots: readonly ReviewSpot[]): MergedActivity {
   const flags = spots.map(spot => parseCatchBasinNotes(spot.otherActivity));
   const catchBasin = {
     cockroachesInCatchBasin: flags.some(item => item.cockroachesInCatchBasin),
-    mosquitoLarvaeInCatchBasin: flags.some(item => item.mosquitoLarvaeInCatchBasin),
+    // Larvae go to Pestec in a treatment failure notice, never in a baiting request.
+    mosquitoLarvaeInCatchBasin: false,
   };
   return {
     signs,

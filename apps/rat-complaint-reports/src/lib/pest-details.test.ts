@@ -64,14 +64,15 @@ describe('hasRats', () => {
 });
 
 describe('isOtherPestsOnly', () => {
-  const mosquitoes = { pests: ['Mosquitoes'], signs: [], treatmentPoint: 'None' };
-  it('is for other pests with nothing to treat', () => {
+  const mosquitoes = { pests: ['Mosquitoes'], signs: [] };
+  it('is for other pests without rats', () => {
     assert.equal(isOtherPestsOnly(mosquitoes), true);
     assert.equal(isOtherPestsOnly({ ...mosquitoes, pests: ['Rats', 'Mosquitoes'] }), false);
   });
-  it('keeps an older report where Pestec has, or may have, something to treat', () => {
-    assert.equal(isOtherPestsOnly({ ...mosquitoes, pests: ['Cockroaches'], treatmentPoint: 'Catch basin' }), false);
-    assert.equal(isOtherPestsOnly({ ...mosquitoes, pests: ['Cockroaches'], treatmentPoint: '' }), false);
+  it('keeps cockroaches with signs of rats, and older reports with nothing recorded', () => {
+    assert.equal(isOtherPestsOnly({ pests: ['Cockroaches'], signs: [] }), true);
+    assert.equal(isOtherPestsOnly({ pests: ['Cockroaches'], signs: ['Droppings'] }), false);
+    assert.equal(isOtherPestsOnly({ pests: [], signs: [] }), false);
   });
 });
 
