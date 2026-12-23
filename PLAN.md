@@ -340,7 +340,7 @@ David approved this design on 2026-12-22, for go-live on 2026-12-29. Changing th
 - The form starts with the pests seen. Pesticide is asked only under Mosquitoes, for any water source. Technicians commonly use FourStar and CocoBear together, and sometimes only one, so they tap one or both and each has its own amount. One missing product never blocks sending.
 - The technician who applied it logs it. There is no "applied by" question.
 - Each product used is its own record in a new Pesticide Applications table: product, registration number, amount, unit, when, where, who. Archiving a complaint never hides it. The three pesticide fields on Activity Areas are no longer written.
-- Products are a list in the code: FourStar Briquets (83362-3-AA, briquets) and CocoBear (8329-93-AA, fl oz). "Other" needs a name, the registration number from the label, and a unit. Supervisors' instruction is one briquet per catch basin, so the amount starts at 1 there and can be changed. The FourStar version (45, 90 or 180 days) waits for Nader's answer and must be set before technicians use the form.
+- Products are a list in the code: FourStar Briquets (83362-3-AA, briquets) and CocoBear (8329-93-AA, fl oz). "Other" needs a name, the registration number from the label, and a unit. Supervisors' instruction is one briquet per catch basin, so the amount starts at 1 there and can be changed. The FourStar version is the 45 day briquet (David, 2026-12-23). Its label shows EPA Reg. No. 83362-3, the same as the 90 day label, so the saved number is right.
 - The technician who logged a record, or a supervisor, can correct it at any age. Old value, reason, who and when are kept. Records are never deleted, only marked as entered by mistake.
 - Egg raft is a life stage. Alone, or with adults only, it is a mosquito report, not a failure.
 - On a rat complaint, no rats picked means "No Activity", after a warning. A complaint that already has rat activity stays Inspected.
@@ -364,7 +364,7 @@ David approved this design on 2026-12-22, for go-live on 2026-12-29. Changing th
 - [x] 7. Tests, types, browser check on phone and desktop, docs, fresh review, PR.
   - Known limits: two corrections saved at the same instant can lose one, because Zite has no conditional update. If a sent notice can't be saved, sending it again may give Pestec a second copy.
   - In the preview, note which address serves uploaded photos, then allow only that one in outgoing emails.
-  - Open question for David: which FourStar version (45, 90 or 180 days) to name.
+  - Answered 2026-12-23: technicians use the 45 day FourStar briquet. The form keeps the name FourStar Briquet; nothing to change.
 - [ ] 8. Ask David, then preview in Zite with labelled test records.
   - 2026-12-23: copied to the Zite draft (Zite commit 83ba8d5, all 33 files match) and built. Not published.
   - Passed on the live database: two products saved as two records, a retry added none, an older phone's product was saved, both treatment failures were found, and one was marked "Not a failure".
@@ -373,6 +373,7 @@ David approved this design on 2026-12-22, for go-live on 2026-12-29. Changing th
   - Still to test: David reads the notice in Mailtrap, correcting a record on screen, and a photo upload with its storage address.
   - Mailtrap refused one mosquito alert when two were sent within about a second (its limit). Leave a few seconds between tests.
   - 2026-12-23: products renamed to FourStar Briquet and CocoBear Oil. Staff app published at David's request (Zite commit a088436). Pull request #68 is not merged yet.
+  - 2026-12-23: pull requests #68 to #71 merged and published (pest icons with counts, queue map, navigation links). Live Zite commit: 0d919c7.
   - To delete after testing, with David's yes: activities a6762777-09ed-408f-a403-cdb2a576f961 (TEST 1) and 61950ed9-15ee-4821-9355-6b5ff317b92a (TEST 2), their three pesticide records (keys start TEST-pesticide-20261223), and treatment failure TF-261223-17B92A.
 - [x] 9. Ask David, then merge and publish.
   - 2026-12-23: published at Zite commit 8c04981 and merged as pull request #68, both with David's yes. It adds several corners, mosquito and cockroach pins, repeat catch basins and directions links.
