@@ -42,7 +42,7 @@ export function TreatmentFailures() {
   return (
     <section className="mb-6" aria-labelledby="treatment-failures">
       <h2 id="treatment-failures" className="scroll-mt-2 sm:scroll-mt-12 text-base font-semibold">Treatment failures ({waiting.length + sent.length})</h2>
-      <p className="mb-2 text-sm text-muted-foreground">Larvae or pupae in catch basins Pestec treats every month. Each notice is a polite FYI email. It doesn’t ask Pestec to treat again.</p>
+      <p className="mb-2 text-sm text-muted-foreground">Larvae or pupae in catch basins Pestec treats every month. Each notice is a friendly FYI email. It doesn’t ask Pestec to treat again.</p>
       <ul className="space-y-2">{[...waiting, ...sent].map(item => <FailureCard key={item.activityId} item={item} />)}</ul>
       {settled.length > 0 && (
         <details className="group mt-2 rounded-lg border bg-card">

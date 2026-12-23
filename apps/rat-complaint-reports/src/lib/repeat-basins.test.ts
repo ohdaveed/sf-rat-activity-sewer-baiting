@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { formatDay } from './dates';
 import { cornersOf, findRepeatBasins, repeatCounts, repeatLines, type BasinSighting } from './repeat-basins';
 
 const TODAY = '2026-12-23';
@@ -45,7 +44,7 @@ describe('repeat catch basins', () => {
   });
   it('writes the line Pestec sees', () => {
     const [line] = repeatLines(findRepeatBasins([seen('a', '2026-11-01'), seen('b', '2026-12-20')], TODAY), 'b');
-    assert.equal(line, `NW corner: found 2 times in 12 months (${formatDay('2026-11-01')}; ${formatDay('2026-12-20')})`);
+    assert.equal(line, `NW corner: found 2 times in 12 months (Nov 1, 2026; Dec 20, 2026)`);
     assert.deepEqual(cornersOf('nw corner, by the hydrant'), ['NW corner']);
   });
   it('leaves out a report corrected so it is no longer a failure', () => {

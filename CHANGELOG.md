@@ -4,8 +4,14 @@
 - Mosquito reports can be corrected after sending. The technician who logged one, or a supervisor, taps **Correct this report** on the Mosquito reports page and gives a reason. The old answers, name and time are kept, and no email is sent.
   - Review, the map and repeat catch basins follow the corrected answers.
   - A notice already sent to Pestec stays on the list, marked "Corrected after sending".
-- Every email now has a greeting, polite requests and a thank-you. A resent baiting request says "Updated baiting request" in the subject instead of "[UPDATED]".
-- The treatment failure email to Pestec is now a polite FYI. It no longer asks them to treat again, reply or meet a date, so sent notices show "FYI sent" instead of "Due" or "Late".
+- Staff emails have a greeting and a thank-you. A resent baiting request says "Updated baiting request" in the subject instead of "[UPDATED]", and tells Pestec it replaces the earlier email.
+- Emails show every date the same way ("Dec 22, 2026"). Baiting requests greet and thank Pestec. The Pestec treatment report puts each result on its own line. Staff emails have an **Open in the app** button.
+- The treatment failure email to Pestec is now a friendly FYI. It no longer asks them to treat again, reply or meet a date, so sent notices show "FYI sent" instead of "Due" or "Late".
+- The Log activity page opens with no signal, for 14 days after your last visit with signal. Open the app from its own address and visit once while connected. **Pending Sync** says when the device is ready.
+- With a weak signal, the Log activity page opens within a few seconds, and a send that hangs waits on the phone instead.
+- After saving with no signal you stay on the Log activity page. Other pages say they need a signal instead of "Something went wrong".
+- If your sign-in has expired, waiting entries stay waiting and the app asks you to sign in. Before, they were marked as failed.
+- Photos are stored on the phone as soon as you add them and upload when you tap **Send**, so a weak signal or a reload can't lose one.
 - While test mode is on, every email from both apps goes to the **Pestec replies** address in Settings, marked "[Test]", instead of the Mailtrap test inbox. A note at the top says who would have received it.
 - Entries waiting to send are tried again automatically, after 15 seconds and then less often, up to every 5 minutes. Before, one could wait until the page was reopened.
 - If a phone can't store an entry, the app says to keep the tab open instead of saying it was saved.

@@ -1,4 +1,4 @@
-import { formatDay } from './dates';
+import { formatFullDay } from './dates';
 
 /** Larvae or pupae in a public catch basin, which Pestec treats every month. */
 export type TreatmentFailure = {
@@ -61,13 +61,13 @@ const stagesFound = (failure: Pick<TreatmentFailure, 'lifeStages'>) => failure.l
 /** The notice is only for Pestec's information. It never asks them to treat again or gives a date. */
 export const noticeMessage = (failure: Pick<TreatmentFailure, 'lifeStages' | 'location' | 'zipCode' | 'noticeNumber'>) => ({
   subject: `FYI: mosquito ${stagesFound(failure)} at ${[failure.location, failure.zipCode].filter(Boolean).join(', ')} (${failure.noticeNumber})`,
-  heading: 'For your information: mosquitoes in a catch basin',
+  heading: 'A quick FYI about a catch basin',
   paragraphs: [
-    'Hello Pestec team,',
-    `We would like to let you know that our staff saw live mosquito ${stagesFound(failure)} in a catch basin on your monthly treatment route. The details are below for your reference.`,
-    'This is just for your information, so no reply is needed. If you have any questions, we would be glad to help.',
+    'Hi Pestec team,',
+    `We wanted to let you know that we saw live mosquito ${stagesFound(failure)} in a catch basin on your monthly treatment route. The details are below in case they’re useful.`,
+    'This is just for your information, so there’s no need to reply. If you have any questions, we’re happy to help.',
   ],
-  closing: 'Thank you for your work to control mosquitoes in San Francisco.',
+  closing: 'Thanks for all you do to keep mosquitoes down in San Francisco!',
 });
 
 /** Everything Pestec is told. Built from named fields, so staff notes, names and complaints can't slip in. */
@@ -76,7 +76,7 @@ export function noticeRows(failure: Omit<TreatmentFailure, 'technicianName'>, re
     ['Reference', failure.noticeNumber],
     ['Location', [failure.location, failure.crossStreet && `near ${failure.crossStreet}`, failure.zipCode].filter(Boolean).join(', ')],
     ['Where exactly', failure.exactSpot],
-    ['Seen on', formatDay(failure.dateObserved)],
+    ['Seen on', formatFullDay(failure.dateObserved)],
     ['Found', `Mosquito ${stagesFound(failure)} in catch basin water`],
     ['Repeat catch basin', repeats.join('. ')],
     ['How many', failure.level],

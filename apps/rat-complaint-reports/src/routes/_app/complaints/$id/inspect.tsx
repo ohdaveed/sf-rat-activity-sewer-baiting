@@ -19,5 +19,5 @@ function InspectPage() {
   if (details.isPending) return <div className="mx-auto max-w-4xl animate-pulse space-y-4"><div className="h-8 w-56 rounded bg-muted" /><div className="h-96 rounded-2xl bg-muted" /></div>;
   if (details.isError || !details.data) return <div className="mx-auto max-w-3xl rounded-2xl border bg-card p-8 text-center"><p className="font-semibold">Could not load this complaint.</p><Button className="mt-4" variant="outline" onClick={() => navigate({ to: '/' })}>Back to reports</Button></div>;
 
-  return <LogActivityForm key={id} complaint={details.data.complaint} onCancel={backToComplaint} onDone={backToComplaint} />;
+  return <LogActivityForm key={id} complaint={details.data.complaint} onCancel={backToComplaint} onDone={waiting => { if (!waiting) void backToComplaint(); }} />;
 }

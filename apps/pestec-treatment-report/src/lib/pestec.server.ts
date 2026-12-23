@@ -5,6 +5,7 @@ import { sendOutgoingEmail } from './outgoing-email.server';
 import { verifyPestecSignature } from './pestec-link.server';
 import { loadPestecStatus } from './pestec-status.server';
 import { signLabels } from './sign-levels';
+import { formatFullDay } from './dates';
 
 import { addDays, areaInstruction, FORM_VERSION, type LinkParams, mosquitoFound, OTHER_PRODUCT, placedSource, RESPONSE_TARGET_DAYS, sfDate, sfToday, structureLabel, structuresToTreat, type Submission, submissionSchema } from './pestec-form';
 
@@ -12,6 +13,8 @@ import { addDays, areaInstruction, FORM_VERSION, type LinkParams, mosquitoFound,
 // fields, complaint details, notes or source documents: only the fields in toPublicRequest.
 
 const INTERNAL_APP_ID = '4zm1c9duzo';
+/** Opens one baiting request in the staff app. Staff sign in first. */
+const staffButton = (requestId: string) => `<div style="text-align:left;padding:16px 0 0;"><a class="button" href="https://${INTERNAL_APP_ID}.zite.so/baiting-requests/${encodeURIComponent(requestId)}">Open in the app</a></div>`;
 /** Used only when Settings has no "Pestec replies" address. */
 const FALLBACK_DPH_CONTACT = 'david.arrizon@sfdph.org';
 const UPLOAD_HOSTS = ['https://uploads.zite.com/', 'https://eu-uploads.zite.com/'];
@@ -422,8 +425,9 @@ export async function recordPestecVisit(input: {
   return { visitId: saved.id, requestNumber: number, mosquitoAlert, duplicate: Boolean(existing) };
 }
 
-const row = (label: string, value: string) =>
-  `<tr><td style="padding:8px 12px 8px 0;border-bottom:1px solid #e5e7eb;font-size:14px;vertical-align:top;">${escapeHtml(label)}</td><td style="padding:8px 0;border-bottom:1px solid #e5e7eb;font-size:14px;">${escapeHtml(value)}</td></tr>`;
+/** Several values go on their own lines. */
+const row = (label: string, ...values: string[]) =>
+  `<tr><td style="padding:8px 12px 8px 0;border-bottom:1px solid #e5e7eb;font-size:14px;vertical-align:top;">${escapeHtml(label)}</td><td style="padding:8px 0;border-bottom:1px solid #e5e7eb;font-size:14px;vertical-align:top;">${values.map(escapeHtml).join('<br>')}</td></tr>`;
 
 function locationRows(submission: Submission) {
   return submission.locations.map((loc, index) => {
@@ -441,8 +445,8 @@ function locationRows(submission: Submission) {
       `Standing water: ${loc.standingWater ?? 'Not answered'}`,
       mosquitoFound(loc) ? `Mosquitoes: ${loc.mosquitoesSeen}, ${loc.mosquitoLevel}` : '',
       loc.notes ? `Notes: ${loc.notes}` : '',
-    ].filter(Boolean).join(' · ');
-    return row(`${index + 1}. ${structureLabel(loc.structureType)}: ${loc.location}${loc.structureId ? ` (${loc.structureId})` : ''}`, details);
+    ].filter(Boolean);
+    return row(`${index + 1}. ${structureLabel(loc.structureType)}: ${loc.location}${loc.structureId ? ` (${loc.structureId})` : ''}`, ...details);
   }).join('');
 }
 
@@ -462,9 +466,10 @@ async function sendSummaryEmail(request: SewerBaitingRequestsRecordType, visitId
 <p style="margin:0 0 12px;">Hello,</p>
 <p style="margin:0 0 16px;">Pestec has sent a treatment report for ${escapeHtml([number, request.locationOfSewer].filter(Boolean).join(' at '))}. The details are below.</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-${row('Visit type', visit.visitType)}${row('Date baited', visit.dateResponded)}${row('Pestec technician', visit.pestecTechnician)}${visit.overallNotes ? row('Notes', visit.overallNotes) : ''}${photoCount ? row('Photos', `${photoCount} attached in the app`) : ''}
+${row('Visit type', visit.visitType)}${row('Date baited', formatFullDay(visit.dateResponded))}${row('Pestec technician', visit.pestecTechnician)}${visit.overallNotes ? row('Notes', visit.overallNotes) : ''}${photoCount ? row('Photos', `${photoCount} attached in the app`) : ''}
 ${locationRows(submission)}
 </table>
+${staffButton(request.id)}
 <p style="margin:16px 0 0;font-size:14px;">Please open the baiting request in SF Vector Activity and Treatment Tracker to see the full report and review it. The visit is marked Unreviewed until DPH staff check it.</p>
 <p style="margin:12px 0 0;font-size:14px;">Thank you.</p>`,
     idempotencyKey: `pestec-summary-${visitId}`,
@@ -487,11 +492,11 @@ async function sendMosquitoAlert(request: SewerBaitingRequestsRecordType, visitI
   const result = await sendOutgoingEmail({
     to,
     subject: `Mosquito activity reported — ${number}`,
-    html: `<div style="display:none;max-height:0;overflow:hidden;">Pestec saw mosquitoes at ${found.length} location(s) on ${escapeHtml(submission.visit.dateResponded)}.</div>
+    html: `<div style="display:none;max-height:0;overflow:hidden;">Pestec saw mosquitoes at ${found.length} location(s) on ${escapeHtml(formatFullDay(submission.visit.dateResponded))}.</div>
 <h1 style="margin:0 0 8px;font-size:20px;">Mosquito activity reported by Pestec</h1>
 <p style="margin:0 0 12px;">Hello,</p>
-<p style="margin:0 0 16px;">Pestec reported mosquito activity during a visit on ${escapeHtml(submission.visit.dateResponded)} for ${escapeHtml(number)}. The visit was reported by ${escapeHtml(submission.visit.pestecTechnician)}. The details are below for your information.</p>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows}</table>
+<p style="margin:0 0 16px;">Pestec reported mosquito activity during a visit on ${escapeHtml(formatFullDay(submission.visit.dateResponded))} for ${escapeHtml(number)}. The visit was reported by ${escapeHtml(submission.visit.pestecTechnician)}. The details are below for your information.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows}</table>${staffButton(request.id)}
 <p style="margin:16px 0 0;font-size:14px;">Thank you.</p>`,
     attachments: attachments.length ? attachments : undefined,
     idempotencyKey: `pestec-mosquito-${visitId}`,

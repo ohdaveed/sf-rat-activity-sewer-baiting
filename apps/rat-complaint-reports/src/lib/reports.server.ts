@@ -9,7 +9,7 @@ import { PESTEC_RESPONSE_TARGET_DAYS, sfDayOf } from './pestec-timing';
 import { isTestRecipient } from './pestec-recipients';
 import { sfToday } from './complaint-status.server';
 import { parseCatchBasinNotes } from './baiting-logic';
-import { formatDay } from './dates';
+import { formatFullDay } from './dates';
 import { cleanAttachments } from './attachments';
 import { groupByDate, needsTreatment, treatmentPointLabel, treatmentPointText } from './locations';
 import { loadSupport } from './request-support.server';
@@ -323,7 +323,7 @@ async function prepareRequest(request: SewerBaitingRequestsRecordType) {
     ['Apply pesticide at', treat],
     ['Where exactly', request.exactSpot ?? ''],
     ['Supporting activity', supportSummary(support)],
-    ['Date observed', request.dateActivityObserved ?? ''],
+    ['Date observed', formatFullDay(request.dateActivityObserved)],
     ['Pests observed', (request.pestsObserved ?? []).join(', ') || 'Not specified'],
     ['Signs observed', signLabels(request.observedRodentActivity ?? [], parseSignLevels(request.signLevels)).join(', ') || 'None recorded'],
     ['Catch basin observations', catchBasin.cockroachesInCatchBasin ? 'Cockroaches in catch basin' : ''],
@@ -359,7 +359,7 @@ function activityTables(spots: Array<ReturnType<typeof toPestecSpot> & { treat: 
   if (!spots.length) return '';
   const cellStyle = 'padding:9px 12px 9px 0;border-bottom:1px solid #e5e7eb;font-size:13px;vertical-align:top;text-align:left;';
   const row = (tag: 'th' | 'td', values: string[]) => `<tr>${values.map(value => `<${tag} style="${cellStyle}">${value}</${tag}>`).join('')}</tr>`;
-  const days = groupByDate(spots).map(({ date, rows }) => `<h4 style="margin:16px 0 4px;font-size:14px;">Visited ${escapeHtml(formatDay(date) || 'on an unknown date')}</h4><table width="100%" cellpadding="0" cellspacing="0" border="0">${row('th', ['Time', 'Activity', 'Severity', 'Treat', 'GPS', 'Address'])}${rows.map(spot => {
+  const days = groupByDate(spots).map(({ date, rows }) => `<h4 style="margin:16px 0 4px;font-size:14px;">Visited ${escapeHtml(formatFullDay(date) || 'on an unknown date')}</h4><table width="100%" cellpadding="0" cellspacing="0" border="0">${row('th', ['Time', 'Activity', 'Severity', 'Treat', 'GPS', 'Address'])}${rows.map(spot => {
     const gps = gpsText(spot);
     return row('td', [
       ...[spot.time || '-', spot.activity, spot.severity || 'Not recorded', spot.treat === 'None' ? 'Nothing to treat' : treatmentPointLabel(spot.treat) || '-'].map(escapeHtml),

@@ -1,3 +1,4 @@
+import { redirect } from '@tanstack/react-router';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -31,6 +32,7 @@ function makeHandlers(overrides: Partial<OfflineSyncHandlers> = {}): OfflineSync
 
 describe('isOfflineOrNetworkError', () => {
   it('classifies offline state and transport errors as offline/network errors', () => {
+    assert.equal(isOfflineOrNetworkError(new Error("Upload failed: couldn't connect"), true), true);
     assert.equal(isOfflineOrNetworkError(new Error('Anything'), false), true);
     assert.equal(isOfflineOrNetworkError(new TypeError('Failed to fetch'), true), true);
     assert.equal(isOfflineOrNetworkError(new TypeError('Load failed'), true), true);
@@ -587,5 +589,88 @@ describe('Server idempotency helpers', () => {
       deliveryReason: 'no_activity',
       deduplicated: true,
     });
+  });
+});
+
+describe('an expired sign-in', () => {
+  const note = { kind: 'complaint_note' as const, submissionKey: 'n1', complaintId: 'c1', payload: { complaintId: 'c1', note: 'Test', noteDate: '2026-12-23' } };
+  const activity = { kind: 'activity_area' as const, submissionKey: 'a1', complaintId: '', payload: { location: '1 Test St', signsObserved: [], photos: [] } as unknown as OfflineActivityAreaPayload, files: [createQueuedPhotoFile(new Blob(['x']), 'a.jpg')] };
+
+  it('keeps an entry with a photo waiting, uploads nothing, and sends it once after signing in', async () => {
+    let signedIn = false;
+    let uploads = 0;
+    let submits = 0;
+    const manager = createOfflineQueueManager({
+      store: createMemoryQueueStore(), isOnline: () => true, isSignedIn: async () => signedIn,
+      handlers: makeHandlers({
+        uploadPhoto: async (_blob, filename) => { uploads += 1; return { url: 'u', filename }; },
+        submitActivityArea: async () => { submits += 1; return {}; },
+      }),
+    });
+    await manager.enqueue(activity);
+    await manager.syncAll();
+    assert.deepEqual([uploads, submits, manager.getSnapshot().items[0].status, manager.getSnapshot().needsSignIn], [0, 0, 'queued', true]);
+    signedIn = true;
+    assert.equal((await manager.syncAll()).syncedCount, 1);
+    assert.deepEqual([uploads, submits, manager.getSnapshot().needsSignIn], [1, 1, false]);
+  });
+
+  it('keeps an entry waiting when the sign-in lapses in the middle of sending', async () => {
+    const manager = createOfflineQueueManager({ store: createMemoryQueueStore(), isOnline: () => true, handlers: makeHandlers({ submitNote: async () => { throw redirect({ href: '/auth/login' }); } }) });
+    await manager.enqueue(note);
+    await manager.syncAll();
+    assert.equal(manager.getSnapshot().items[0].status, 'queued');
+  });
+});
+
+describe('sending straight from the form', () => {
+  const entry = { kind: 'activity_area' as const, submissionKey: 'a1', complaintId: '', payload: { location: '1 Test St', signsObserved: [], photos: [] } as unknown as OfflineActivityAreaPayload, files: [createQueuedPhotoFile(new Blob(['x']), 'a.jpg')] };
+  const setUp = () => {
+    const clock = { now: Date.parse('2026-12-23T12:00:00Z') };
+    const calls: string[] = [];
+    const manager = createOfflineQueueManager({
+      store: createMemoryQueueStore(), isOnline: () => true, sendTimeoutMs: 20, now: () => new Date(clock.now).toISOString(),
+      handlers: makeHandlers({
+        uploadPhoto: async (_blob, filename) => { calls.push('upload'); return { url: 'u', filename }; },
+        submitActivityArea: async input => { calls.push(`submit with ${input.photos.length} photo`); return {}; },
+      }),
+    });
+    return { calls, manager, clock };
+  };
+
+  it('never sends an entry again while the form is still sending it', async () => {
+    const { calls, manager } = setUp();
+    let finish = () => {};
+    await assert.rejects(manager.sendNow('a1', () => new Promise<void>(resolve => { finish = resolve; }), 5));
+    await manager.enqueue(entry);
+    await manager.syncAll();
+    assert.deepEqual([calls, manager.getSnapshot().items[0].status], [[], 'queued']);
+    finish();
+    assert.equal((await manager.syncAll()).syncedCount, 1);
+    assert.deepEqual([calls, manager.getSnapshot().items.length], [[], 0]);
+  });
+
+  it('sends it again when the form\'s request is never answered', async () => {
+    const { calls, manager, clock } = setUp();
+    await assert.rejects(manager.sendNow('a1', () => new Promise<void>(() => {}), 5));
+    await manager.enqueue(entry);
+    clock.now += 4 * 60_000;
+    await manager.syncAll();
+    assert.deepEqual(calls, []);
+    clock.now += 2 * 60_000;
+    assert.equal((await manager.syncAll()).syncedCount, 1);
+    assert.deepEqual(calls, ['upload', 'submit with 1 photo']);
+  });
+
+  it('sends it with its photo when the form\'s own try fails later', async () => {
+    const { calls, manager } = setUp();
+    let fail = (_error: Error) => {};
+    await assert.rejects(manager.sendNow('a1', () => new Promise<void>((_, reject) => { fail = reject; }), 5));
+    await manager.enqueue(entry);
+    const first = manager.syncAll();
+    fail(new TypeError('Failed to fetch'));
+    await first;
+    await manager.syncAll();
+    assert.deepEqual([calls, manager.getSnapshot().items.length], [['upload', 'submit with 1 photo'], 0]);
   });
 });
