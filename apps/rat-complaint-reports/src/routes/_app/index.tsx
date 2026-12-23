@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { keepPreviousData, queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
@@ -69,6 +69,7 @@ import {
 } from '../../lib/queue-triage';
 import { complaintStatusClass, complaintStatusLabel } from '../../lib/status';
 import { formatDay } from '../../lib/dates';
+import { QueueMap } from '../../components/QueueMap';
 import { QueuePestecBadges, useDemoMode } from '../../components/queue-pestec';
 import type { ComplaintSummary, TeamMember } from '../../lib/reports.types';
 
@@ -110,6 +111,7 @@ const searchSchema = z.object({
   sortBy: z.enum(QUEUE_SORT_FIELDS).optional().catch(undefined),
   sortDir: z.enum(QUEUE_SORT_DIRS).optional().catch(undefined),
   who: z.enum(['mine', 'all']).optional().catch(undefined),
+  view: z.literal('map').optional().catch(undefined),
   inspectorId: z.string().max(80).optional().catch(undefined),
   dateRange: z.enum(QUEUE_DATE_RANGES).optional().catch(undefined),
   needsPin: needsPinSearchSchema,
@@ -302,6 +304,11 @@ function ComplaintsPage() {
         statusOptions={statusOptions}
         activeSort={activeSort}
         who={input.who}
+        mapFilters={search.view === 'map' ? { who: input.who, q: input.q, status: input.status, inspectorId: input.inspectorId, dateRange: input.dateRange, needsPinOnly: input.needsPinOnly } : null}
+        // The map opens on open complaints. The list goes back to all active ones.
+        setMapView={on => setFilters(on
+          ? { view: 'map', status: input.status === 'Active' ? 'Open' : search.status }
+          : { view: undefined, status: input.status === 'Open' ? undefined : search.status })}
         inspectorId={input.inspectorId ?? ''}
         dateRange={input.dateRange}
         needsPinOnly={input.needsPinOnly}
@@ -430,6 +437,8 @@ function ReportsPage({
   setStatus,
   onSortChange,
   onSortColumn,
+  mapFilters,
+  setMapView,
   setWho,
   setInspectorId,
   setDateRange,
@@ -478,6 +487,8 @@ function ReportsPage({
   setStatus: (value: Status) => void;
   onSortChange: (value: ResolvedQueueSort) => void;
   onSortColumn: (column: QueueSortField) => void;
+  mapFilters: ComponentProps<typeof QueueMap>['filters'] | null;
+  setMapView: (on: boolean) => void;
   setWho: (value: Who) => void;
   setInspectorId: (value: string) => void;
   setDateRange: (value: QueueDateRange) => void;
@@ -537,7 +548,8 @@ function ReportsPage({
           <p className="mt-2 hidden max-w-xl text-sm text-muted-foreground sm:block">Capture incoming HHP complaints, assign an investigation, and keep Pestec activity reports connected.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:gap-3">
-          <WhoToggle who={inspectorId ? 'all' : who} setWho={setWho} />
+          <Toggle label="Whose complaints" options={WHO_OPTIONS} value={inspectorId ? 'all' : who} onChange={setWho} />
+          <Toggle label="View" options={VIEW_OPTIONS} value={mapFilters ? 'map' : 'list'} onChange={value => setMapView(value === 'map')} />
           {/* The phone nav has no room for these. */}
           <Button onClick={onNew} className="h-11 sm:hidden"><FilePlus2 className="mr-2 h-4 w-4" aria-hidden="true" />New complaint</Button>
           {isSupervisor && <Button asChild variant="outline" className="h-11 sm:hidden"><Link to="/review">Review</Link></Button>}
@@ -680,7 +692,7 @@ function ReportsPage({
                 ? 'Updating...'
                 : loading ? 'Loading complaints...'
                 : error ? 'Complaints did not load'
-                : `${total} complaint${total === 1 ? '' : 's'}${summarySuffix}${total > pageSize ? ` · showing ${first} to ${last}` : ''}`}
+                : `${total} complaint${total === 1 ? '' : 's'}${summarySuffix}${total > pageSize && !mapFilters ? ` · showing ${first} to ${last}` : ''}`}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -690,7 +702,7 @@ function ReportsPage({
           </div>
         </div>
 
-        {canBulkReassign && selectedCount > 0 && (
+        {canBulkReassign && selectedCount > 0 && !mapFilters && (
           <div
             role="region"
             aria-label="Bulk reassign complaints"
@@ -754,6 +766,8 @@ function ReportsPage({
           <EmptyState title="Could not load complaints" body={error} action={<Button className="mt-5 h-11" variant="outline" onClick={() => window.location.reload()}>Try again</Button>} />
         ) : loading ? (
           <div className="space-y-3 p-4 sm:p-5">{[0, 1, 2].map(index => <Skeleton key={index} className="h-14 w-full" />)}</div>
+        ) : mapFilters ? (
+          <QueueMap filters={mapFilters} />
         ) : reports.length === 0 ? (
           who === 'mine' && !hasFilters
             ? <EmptyState title="Nothing assigned to you" body="Complaints assigned to you show up here." action={<Button className="mt-5 h-11" onClick={() => setWho('all')}>Show all complaints</Button>} />
@@ -886,7 +900,7 @@ function ReportsPage({
             </ul>
           </div>
         )}
-        {total > pageSize && (
+        {total > pageSize && !mapFilters && (
           <nav aria-label="Complaint pages" className="flex items-center justify-between gap-3 border-t px-4 py-3 sm:px-5">
             <Button variant="outline" className="h-11" onClick={() => setPage(page - 1)} disabled={page <= 0 || refreshing}><ChevronLeft className="mr-1 h-4 w-4" aria-hidden="true" />Previous</Button>
             <p className="text-sm text-muted-foreground">Page {page + 1} of {lastPage + 1}</p>
@@ -939,14 +953,17 @@ function SortableHeader({
   );
 }
 
-/** Mine / All: two options, so a segmented control rather than a menu. */
-function WhoToggle({ who, setWho }: { who: Who; setWho: (value: Who) => void }) {
-  const options: Array<{ value: Who; label: string }> = [{ value: 'mine', label: 'Mine' }, { value: 'all', label: 'All' }];
+type ToggleOption<T extends string> = { value: T; label: string };
+const WHO_OPTIONS: Array<ToggleOption<Who>> = [{ value: 'mine', label: 'Mine' }, { value: 'all', label: 'All' }];
+const VIEW_OPTIONS: Array<ToggleOption<'list' | 'map'>> = [{ value: 'list', label: 'List' }, { value: 'map', label: 'Map' }];
+
+/** Two options, so a segmented control rather than a menu. */
+function Toggle<T extends string>({ label, options, value, onChange }: { label: string; options: Array<ToggleOption<T>>; value: T; onChange: (value: T) => void }) {
   return (
-    <div role="group" aria-label="Whose complaints" className="inline-flex rounded-xl bg-muted/70 p-1">
+    <div role="group" aria-label={label} className="inline-flex rounded-xl bg-muted/70 p-1">
       {options.map(option => (
-        <button key={option.value} type="button" aria-pressed={who === option.value} onClick={() => setWho(option.value)}
-          className={`h-11 min-w-[3.75rem] rounded-lg px-3 text-sm font-semibold transition ${who === option.value ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
+        <button key={option.value} type="button" aria-pressed={value === option.value} onClick={() => onChange(option.value)}
+          className={`h-11 min-w-[3.75rem] rounded-lg px-3 text-sm font-semibold transition ${value === option.value ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
           {option.label}
         </button>
       ))}

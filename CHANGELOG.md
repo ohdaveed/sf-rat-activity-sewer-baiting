@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-23
+- The complaint queue has a List / Map switch. The map opens on your open complaints and shows where you are, with the nearest complaints listed first and directions to each one. The filters work on both.
+
 ## 2026-12-22
 - Every pesticide application is now its own record: product, registration number, amount, unit, when, where and who.
   - Under Mosquitoes, technicians tap FourStar Briquet, CocoBear Oil or both, each with its own amount. A catch basin starts at 1 briquet.
