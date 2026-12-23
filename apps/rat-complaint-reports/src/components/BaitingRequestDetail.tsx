@@ -172,7 +172,7 @@ export function BaitingRequestDetailView({
       if (result.sent) {
         toast.success(
           detail.needsResend
-            ? `Updated request ${detail.requestNumber} resent to Pestec with [UPDATED] subject.`
+            ? `Updated request ${detail.requestNumber} resent to Pestec, marked as updated.`
             : `Request ${detail.requestNumber} emailed to Pestec.`,
         );
       } else if (result.reason === 'test_inbox') {
@@ -303,7 +303,7 @@ export function BaitingRequestDetailView({
             <div>
               <p className="font-semibold">Edited since last sent</p>
               <p className="mt-0.5 text-xs">
-                Pestec still has the earlier version. {detail.canSend ? 'Resend to email updated details with an [UPDATED] subject line.' : 'A supervisor can resend it.'}
+                Pestec still has the earlier version. {detail.canSend ? 'Resend to email the new details, marked as updated.' : 'A supervisor can resend it.'}
               </p>
             </div>
           </div>

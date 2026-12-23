@@ -460,16 +460,18 @@ async function sendSummaryEmail(request: SewerBaitingRequestsRecordType, visitId
   const result = await sendOutgoingEmail({
     to,
     cc,
-    subject: `Pestec ${visit.visitType.toLowerCase()} report — ${number}`,
+    subject: `Pestec ${visit.visitType.toLowerCase()} report: ${number}`,
     html: `<div style="display:none;max-height:0;overflow:hidden;">${escapeHtml(visit.pestecTechnician)} reported ${submission.locations.length} location(s) for ${escapeHtml(number)}.</div>
 <h1 style="margin:0 0 8px;font-size:20px;">Pestec treatment report</h1>
-<p style="margin:0 0 16px;">${escapeHtml(number)} · ${escapeHtml(request.locationOfSewer ?? '')}</p>
+<p style="margin:0 0 12px;">Hello,</p>
+<p style="margin:0 0 16px;">Pestec has sent a treatment report for ${escapeHtml([number, request.locationOfSewer].filter(Boolean).join(' at '))}. The details are below.</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
 ${row('Visit type', visit.visitType)}${row('Date baited', formatFullDay(visit.dateResponded))}${row('Pestec technician', visit.pestecTechnician)}${visit.overallNotes ? row('Notes', visit.overallNotes) : ''}${photoCount ? row('Photos', `${photoCount} attached in the app`) : ''}
 ${locationRows(submission)}
 </table>
 ${staffButton(request.id)}
-<p style="margin:16px 0 0;font-size:14px;">Open the baiting request in SF Vector Activity and Treatment Tracker to see the full report. This visit is marked Unreviewed until DPH staff check it.</p>`,
+<p style="margin:16px 0 0;font-size:14px;">Please open the baiting request in SF Vector Activity and Treatment Tracker to see the full report and review it. The visit is marked Unreviewed until DPH staff check it.</p>
+<p style="margin:12px 0 0;font-size:14px;">Thank you.</p>`,
     idempotencyKey: `pestec-summary-${visitId}`,
   });
   if (!result.success) throw new Error(`Summary email not accepted: ${(result.warnings ?? []).join('; ')}`);
@@ -489,11 +491,13 @@ async function sendMosquitoAlert(request: SewerBaitingRequestsRecordType, visitI
   const attachments = found.flatMap(loc => loc.photos).slice(0, 5).map(photo => ({ filename: photo.filename, url: photo.url }));
   const result = await sendOutgoingEmail({
     to,
-    subject: `Mosquito activity reported — ${number}`,
+    subject: `Mosquito activity reported by Pestec: ${number}`,
     html: `<div style="display:none;max-height:0;overflow:hidden;">Pestec saw mosquitoes at ${found.length} location(s) on ${escapeHtml(formatFullDay(submission.visit.dateResponded))}.</div>
 <h1 style="margin:0 0 8px;font-size:20px;">Mosquito activity reported by Pestec</h1>
-<p style="margin:0 0 16px;">${escapeHtml(number)} · visit date ${escapeHtml(formatFullDay(submission.visit.dateResponded))} · reported by ${escapeHtml(submission.visit.pestecTechnician)}</p>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows}</table>${staffButton(request.id)}`,
+<p style="margin:0 0 12px;">Hello,</p>
+<p style="margin:0 0 16px;">${escapeHtml(submission.visit.pestecTechnician)} from Pestec reported mosquito activity during a visit on ${escapeHtml(formatFullDay(submission.visit.dateResponded))} for ${escapeHtml(number)}. The details are below for your information.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows}</table>${staffButton(request.id)}
+<p style="margin:16px 0 0;font-size:14px;">Thank you.</p>`,
     attachments: attachments.length ? attachments : undefined,
     idempotencyKey: `pestec-mosquito-${visitId}`,
   });

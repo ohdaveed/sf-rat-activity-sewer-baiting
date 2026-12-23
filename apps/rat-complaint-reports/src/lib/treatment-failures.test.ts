@@ -21,9 +21,9 @@ describe('treatment failures', () => {
   });
   it('is an FYI: no request to treat again, no due date', () => {
     const { subject, heading, paragraphs, closing } = noticeMessage(failure);
-    assert.equal(subject, 'FYI: mosquito larvae and pupae at 100 Test St, 94103 (TF-261222-CDEF01)');
+    assert.equal(subject, 'For your information: mosquito larvae and pupae at 100 Test St, 94103 (TF-261222-CDEF01)');
     const said = [subject, heading, ...paragraphs, closing, ...noticeRows(failure).flat()].join('|');
-    assert.ok(said.includes('just for your information'));
+    assert.ok(said.includes('for your information only'));
     assert.doesNotMatch(said, /re-?treat|please|again|due|failure/i);
   });
   it('tells Pestec the place and finding, never a name or a staff note', () => {
