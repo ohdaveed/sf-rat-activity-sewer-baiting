@@ -374,7 +374,9 @@ David approved this design on 2026-12-22, for go-live on 2026-12-29. Changing th
   - Mailtrap refused one mosquito alert when two were sent within about a second (its limit). Leave a few seconds between tests.
   - 2026-12-23: products renamed to FourStar Briquet and CocoBear Oil. Staff app published at David's request (Zite commit a088436). Pull request #68 is not merged yet.
   - To delete after testing, with David's yes: activities a6762777-09ed-408f-a403-cdb2a576f961 (TEST 1) and 61950ed9-15ee-4821-9355-6b5ff317b92a (TEST 2), their three pesticide records (keys start TEST-pesticide-20261223), and treatment failure TF-261223-17B92A.
-- [ ] 9. Ask David, then merge and publish.
+- [x] 9. Ask David, then merge and publish.
+  - 2026-12-23: published at Zite commit 8c04981 and merged as pull request #68, both with David's yes. It adds several corners, mosquito and cockroach pins, repeat catch basins and directions links.
+  - Not tested yet: an alert or notice for a real repeat catch basin, and directions on a phone.
 
 **Tables for step 2**
 - Pesticide Applications: Application Key (primary, also stops duplicates), Activity (link), Product, Registration Number, Amount, Unit, Applied At, Applied By (user), Location, Cross Street, ZIP Code, Latitude, Longitude, Entered By Mistake, Corrections. The place is copied so the record stands alone.
