@@ -340,12 +340,12 @@ David approved this design on 2026-12-22, for go-live on 2026-12-29. Changing th
 - The form starts with the pests seen. Pesticide is asked only under Mosquitoes, for any water source. Technicians commonly use FourStar and CocoBear together, and sometimes only one, so they tap one or both and each has its own amount. One missing product never blocks sending.
 - The technician who applied it logs it. There is no "applied by" question.
 - Each product used is its own record in a new Pesticide Applications table: product, registration number, amount, unit, when, where, who. Archiving a complaint never hides it. The three pesticide fields on Activity Areas are no longer written.
-- Products are a list in the code: FourStar Briquets (83362-3-AA, briquets) and CocoBear (8329-93-AA, fl oz). "Other" needs a name, the registration number from the label, and a unit. The FourStar version (45, 90 or 180 days) waits for Nader's answer and must be set before technicians use the form.
+- Products are a list in the code: FourStar Briquets (83362-3-AA, briquets) and CocoBear (8329-93-AA, fl oz). "Other" needs a name, the registration number from the label, and a unit. Supervisors' instruction is one briquet per catch basin, so the amount starts at 1 there and can be changed. The FourStar version (45, 90 or 180 days) waits for Nader's answer and must be set before technicians use the form.
 - The technician who logged a record, or a supervisor, can correct it at any age. Old value, reason, who and when are kept. Records are never deleted, only marked as entered by mistake.
 - Egg raft is a life stage. Alone, or with adults only, it is a mosquito report, not a failure.
 - On a rat complaint, no rats picked means "No Activity", after a warning. A complaint that already has rat activity stays Inspected.
 - Larvae or pupae in a public catch basin wait in Review. A supervisor sends Pestec a Treatment Failure Notice, due in 7 days, and marks it resolved. It is not a baiting request. Pestec sees place, corner, map pin, date, life stage, level, photos and pesticide applied; never names, staff notes or complaint details.
-- State report (3 CCR 6627, form DPR-PML-060, use code 50): monthly, due by the 10th. Nader files it. Its units are lb, oz, pt, qt and gal, so briquets need a weight each.
+- State report (3 CCR 6627, form DPR-PML-060, use code 50): monthly, due by the 10th. Nader files it. Its units are lb, oz, pt, qt and gal, so briquets are converted at 0.48 oz each (David, 2026-12-22).
 
 **Watch for**
 - The activity saves but its pesticide records don't: the retry must add them, and must not be treated as already done.
@@ -355,7 +355,7 @@ David approved this design on 2026-12-22, for go-live on 2026-12-29. Changing th
 - A correction to a record whose complaint is archived or closed.
 
 **Steps**
-- [ ] 1. Rules without database changes, tests first: egg raft, one or both products with old drafts carried over, complaint status, and what counts as a treatment failure.
+- [x] 1. Rules without database changes, tests first: egg raft, one or both products with old drafts carried over, complaint status, and what counts as a treatment failure.
 - [ ] 2. Ask David, then change the live database: "Egg raft" in Mosquito Life Stage, and the Pesticide Applications and Treatment Failures tables. Copy the schema into the repo.
 - [ ] 3. Save pesticide records with the activity, safe to retry. Show them in the alert, map, location page and Mosquito reports.
 - [ ] 4. The form: both products, egg raft, corner and photo for a catch basin with larvae or pupae, and the "No Activity" warning.
@@ -364,5 +364,9 @@ David approved this design on 2026-12-22, for go-live on 2026-12-29. Changing th
 - [ ] 7. Tests, types, browser check on phone and desktop, docs, fresh review, PR.
 - [ ] 8. Ask David, then preview in Zite with labelled test records.
 - [ ] 9. Ask David, then merge and publish.
+
+**Tables for step 2**
+- Pesticide Applications: Application Key (primary, also stops duplicates), Activity (link), Product, Registration Number, Amount, Unit, Applied At, Applied By (user), Location, Cross Street, ZIP Code, Latitude, Longitude, Entered By Mistake, Corrections. The place is copied so the record stands alone.
+- Treatment Failures: Notice Number (primary), Activity (link), Status (Waiting, Sent, Resolved, Not a failure), Sent At, Sent By, Due Date, Resolved At, Resolved By, Resolution Note.
 
 **After go-live:** Nader's monthly report page (before 2027-02-10), Pestec's online reply, mosquito checks that found none, correcting other mosquito answers, and Pestec's findings on the Mosquito reports page.

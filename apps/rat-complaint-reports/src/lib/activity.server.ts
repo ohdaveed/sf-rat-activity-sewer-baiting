@@ -7,7 +7,8 @@ import { sfToday, statusAfterInspection } from './complaint-status.server';
 import { inspectionForActivity, locationForActivity, type NewLocation } from './locations.server';
 import { findExistingRecordIdBySubmissionKey } from './offline-sync.server';
 import { sfDayOf } from './pestec-timing';
-import { readPestDetails } from './pest-details';
+import { hasRats, readPestDetails } from './pest-details';
+import { stringList } from './activity-map.server';
 import type { SignLevelMap, SignLevel } from './sign-levels';
 import { signLevelFields } from './sign-levels.server';
 
@@ -63,6 +64,22 @@ export type SaveActivityInput = {
 function loggedTime(value: string | undefined) {
   const time = value ? Date.parse(value) : Number.NaN;
   return new Date(Number.isFinite(time) ? Math.min(time, Date.now()) : Date.now()).toISOString();
+}
+
+/** Whether rats were logged on this complaint. If that can't be checked, assume they were, so the status isn't lowered by mistake. */
+async function hasRatActivity(complaintId: string) {
+  try {
+    const { rows } = await zite.sql({
+      query: `SELECT a."pestsObserved" AS pests, a."signsObserved" AS signs
+        FROM "ActivityAreas" a JOIN "ActivityAreasComplaints" ac ON ac."activityAreasId" = a.id
+        WHERE ac."complaintsId" = $1::uuid AND NOT COALESCE(a."noActivityObserved", false)`,
+      params: [complaintId],
+    });
+    return rows.some(row => hasRats(stringList(row.pests), stringList(row.signs)));
+  } catch (error) {
+    console.error('Earlier activity on the complaint could not be checked.', error);
+    return true;
+  }
 }
 
 /**
@@ -147,7 +164,8 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
 
   // The record is saved by now, so a failure below must not make the phone think it wasn't.
   if (complaint) {
-    const next = statusAfterInspection(complaint.status, noActivity);
+    const found = noActivity ? 'nothing' : hasRats(pests, input.signsObserved) ? 'rats' : 'no rats';
+    const next = statusAfterInspection(complaint.status, found, found === 'no rats' && await hasRatActivity(complaint.id));
     if (next !== complaint.status) {
       await zite.complaints.update({ id: complaint.id, record: { status: next } })
         .catch(error => console.error('Activity was saved, but the complaint status was not updated.', error));

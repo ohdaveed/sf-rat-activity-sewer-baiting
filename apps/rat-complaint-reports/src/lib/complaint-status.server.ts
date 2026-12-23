@@ -8,10 +8,15 @@ export type ComplaintStatus = 'Open' | 'Inspected' | 'No Activity' | 'Request Se
 /** Today in San Francisco, YYYY-MM-DD. Server clocks run in UTC, so never slice toISOString() for a day. */
 export const sfToday = () => sfDayOf(new Date());
 
-/** After a technician records an inspection. */
-export function statusAfterInspection(current: string | null | undefined, noActivity: boolean): ComplaintStatus {
+/**
+ * After a technician records an inspection. Complaints are about rats, so finding only other pests is "No Activity",
+ * unless rat activity was already logged on the complaint (`ratsBefore`).
+ */
+export function statusAfterInspection(current: string | null | undefined, found: 'rats' | 'no rats' | 'nothing', ratsBefore = false): ComplaintStatus {
   if (current === 'Closed') return 'Closed';
-  return noActivity ? 'No Activity' : 'Inspected';
+  if (found === 'rats') return 'Inspected';
+  if (found === 'nothing' || !ratsBefore) return 'No Activity';
+  return current === 'Request Sent' ? 'Request Sent' : 'Inspected';
 }
 
 /**

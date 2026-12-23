@@ -1,6 +1,6 @@
 // What technicians record about each pest. The questions for a pest show only once it is picked.
 
-export const LIFE_STAGES = ['Larvae', 'Pupae', 'Adults'] as const;
+export const LIFE_STAGES = ['Egg raft', 'Larvae', 'Pupae', 'Adults'] as const;
 export type LifeStage = (typeof LIFE_STAGES)[number];
 /** Any standing water can hold mosquitoes. */
 export const WATER_SOURCES = ['Catch basin', 'PG&E vault', 'Drain', 'Bucket', 'Planter', 'Storage container', 'Tire', 'Fountain or pond', 'Other'] as const;
