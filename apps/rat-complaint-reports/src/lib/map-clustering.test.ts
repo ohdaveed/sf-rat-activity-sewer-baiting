@@ -79,12 +79,19 @@ describe('clusterStacks', () => {
     assert.ok(decodeURIComponent(pestPinUrl('Cockroaches', { total: 120 })).includes('>99+<'));
   });
 
-  it('numbers reports at the same spot, but not when other records share it', () => {
+  it('keeps pests on their own icon when rats or other records share the spot', () => {
     const report = (id: string) => ({ ...makePoint(id, 37.775, -122.419), kind: 'areas', pests: ['Mosquitoes'], signsObserved: [], repeatCount: 0 }) as unknown as MapRecord;
     const [same] = clusterStacks(groupBySharedGps([report('m1'), report('m2')]), 18, null);
     assert.ok(same.type === 'stack' && same.pest === 'Mosquitoes' && same.count === 2);
-    const [mixed] = clusterStacks(groupBySharedGps([report('m1'), makePoint('c1', 37.775, -122.419)]), 18, null);
-    assert.ok(mixed.type === 'stack' && mixed.pest === null);
+    const both = { ...report('b1'), pests: ['Rats', 'Mosquitoes', 'Cockroaches'], signsObserved: ['Droppings'] } as unknown as MapRecord;
+    const kinds = (records: MapRecord[], zoom: number) => clusterStacks(groupBySharedGps(records), zoom, null).map(node => [node.pest, node.type === 'single' ? 1 : node.count]);
+    for (const zoom of [11, 18]) {
+      assert.deepEqual(kinds([report('m1'), makePoint('c1', 37.775, -122.419)], zoom), [[null, 1], ['Mosquitoes', 1]]);
+      assert.deepEqual(kinds([report('m1'), both], zoom), [[null, 1], ['Mosquitoes', 2], ['Cockroaches', 1]]);
+      const spots = clusterStacks(groupBySharedGps([report('m1'), both]), zoom, null);
+      assert.equal(new Set(spots.map(node => `${node.latitude},${node.longitude}`)).size, 3);
+      assert.ok(spots.every(node => node.type !== 'cluster' && node.stack.items.length === 2));
+    }
   });
 
   it('clusters 1,500 SF points cleanly and quickly', () => {

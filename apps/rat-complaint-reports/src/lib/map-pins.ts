@@ -102,6 +102,10 @@ export function pinPest(record: MapRecord): PinPest | null {
 /** "mosquito reports" */
 export const pestReports = (pest: PinPest) => (pest === 'Mosquitoes' ? 'mosquito reports' : 'cockroach reports');
 
+/** Every pest a report should show on the map, even when it also has rats. */
+export const pestsShown = (record: MapRecord): PinPest[] =>
+  (record.kind === 'areas' ? (['Mosquitoes', 'Cockroaches'] as const).filter(pest => record.pests.includes(pest)) : []);
+
 export const repeatCountOf = (record: MapRecord) => (record.kind === 'areas' ? record.repeatCount : 0);
 
 const PEST_PINS: Record<PinPest, { color: string; label: string; lines: string; shapes: string }> = {
@@ -150,8 +154,7 @@ export function layerLabel(kind: MapLayer): string {
 }
 
 /** What a pin is, in words. */
-export function recordLabel(record: MapRecord): string {
-  const pest = pinPest(record);
+export function recordLabel(record: MapRecord, pest = pinPest(record)): string {
   const label = pest ? PEST_PINS[pest].label : layerLabel(record.kind);
   const count = repeatCountOf(record);
   return count ? `${label}, repeat catch basin (${count} times)` : label;

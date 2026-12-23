@@ -13,7 +13,7 @@
   - Pestec's notice and the SFDPH mosquito alert both say when a catch basin is a repeat.
 - "Get directions" sits under the Google Maps link on complaints, activity, locations, mosquito reports and the map. Directions start from the current location.
 - Tapping the small map on a complaint opens Google Maps.
-- On the map, activity without rats shows the pest: a mosquito in a dark circle or a cockroach in a brown one. Neither fades. Zoomed out, each groups with its own kind and shows a blue number; zooming in separates them.
+- On the map, every report with mosquitoes or cockroaches shows that pest: a mosquito in a dark circle or a cockroach in a brown one, beside the rat pin if there are rats too. Zoomed out, each pest keeps its icon with a blue number; zooming in separates the reports.
 - Egg raft is a life stage. It is a mosquito report, not a treatment failure.
 - A complaint where the technician saw other pests but no rats becomes No Activity. The form says so before sending.
 - The staff app is now called SF Vector Activity and Treatment Tracker.

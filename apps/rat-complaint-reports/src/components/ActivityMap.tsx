@@ -84,7 +84,7 @@ function readBounds(map: GoogleMapInstance): MapBounds | null {
 
 /** `outlined` marks the activity that backs the chosen request. */
 function makeMarkerIcon(node: MapRenderNode, selected: boolean, outlined: boolean): google.maps.Symbol | google.maps.Icon {
-  const items = node.type === 'single' ? [node.item] : node.type === 'stack' ? node.stack.items : node.items;
+  const items = node.type === 'single' ? [node.item] : node.items;
   const plainStroke = items.some(repeatCountOf) ? MAP_COLORS.repeat : MAP_COLORS.stroke;
   if (node.type !== 'single' && node.pest) {
     const size = selected ? 44 : 38;
@@ -115,7 +115,7 @@ function makeMarkerIcon(node: MapRenderNode, selected: boolean, outlined: boolea
       scale: 13,
     };
   }
-  const pest = pinPest(node.item);
+  const { pest } = node;
   if (pest) {
     const size = selected ? 40 : 32;
     return {
@@ -258,7 +258,7 @@ export function ActivityMapView({
 
     markersRef.current.forEach(marker => marker.setMap(null));
     markersRef.current = nodes.map(node => {
-      const outlined = supporting.size > 0 && (node.type === 'single' ? backsRequest(node.item) : node.type === 'stack' ? node.stack.items.some(backsRequest) : node.items.some(backsRequest));
+      const outlined = supporting.size > 0 && (node.type === 'single' ? backsRequest(node.item) : node.items.some(backsRequest));
       const isSelected = Boolean(
         selected
         && ((node.type === 'single' && node.stack.key === selected.stack.key)
@@ -280,7 +280,7 @@ export function ActivityMapView({
           ? `${node.count} ${node.pest ? pestReports(node.pest) : 'records'} in this area: click to zoom in`
           : node.type === 'stack'
             ? `${node.count} ${node.pest ? pestReports(node.pest) : 'records'} at this location: click to choose`
-            : `${recordLabel(node.item)}: ${recordTitle(node.item)}${node.item.kind === 'areas' ? ` (${areaStateLabel(node.item)})` : ''}`;
+            : `${recordLabel(node.item, node.pest)}: ${recordTitle(node.item)}${node.item.kind === 'areas' ? ` (${areaStateLabel(node.item)})` : ''}`;
 
       const marker = new google.maps.Marker({
         map,
@@ -288,7 +288,7 @@ export function ActivityMapView({
         title,
         icon: makeMarkerIcon(node, isSelected, outlined),
         label,
-        zIndex: isSelected ? 2000 : outlined ? 1500 : node.type === 'cluster' ? 1000 : node.type === 'stack' ? 900 : 100,
+        zIndex: isSelected ? 2000 : outlined ? 1500 : node.pest ? 1100 : node.type === 'cluster' ? 1000 : node.type === 'stack' ? 900 : 100,
       });
 
       marker.addListener('click', () => {
