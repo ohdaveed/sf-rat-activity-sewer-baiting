@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-12-23
+- Entries waiting to send are tried again automatically, after 15 seconds and then less often, up to every 5 minutes. Before, one could wait until the page was reopened.
+- If a phone can't store an entry, the app says to keep the tab open instead of saying it was saved.
 - Baiting requests are only for rats and mice. Activity without them can't start, join or support a request, whatever was marked to treat.
 - Mosquito larvae in a catch basin go to Pestec only as a treatment failure notice. If a basin has rats and larvae, the baiting request lists the rats only. The larvae switch is gone from the request's edit form.
 - A source placed on the map now lists the pests from its supporting activity in the email to Pestec.

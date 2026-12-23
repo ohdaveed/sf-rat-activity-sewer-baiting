@@ -54,6 +54,7 @@ import {
   type OfflineSyncResult,
   type QueuedPhotoFile,
 } from '../lib/offline-queue';
+import { createSyncRetry } from '../lib/sync-retry';
 import { addActivityArea, addComplaintNote, createInspectionReport } from '../lib/reports.functions';
 
 type EnqueueNoteArgs = {
@@ -80,8 +81,11 @@ type OfflineSyncContextValue = {
   isSyncing: boolean;
   drawerOpen: boolean;
   setDrawerOpen: (open: boolean) => void;
-  enqueueNote: (args: EnqueueNoteArgs) => Promise<OfflineQueueItem>;
-  enqueueActivityArea: (args: EnqueueActivityAreaArgs) => Promise<OfflineQueueItem>;
+  /** False when waiting items are only in this tab. */
+  savesToDevice: boolean;
+  /** Both return whether the item was stored on the phone, not just in this tab. */
+  enqueueNote: (args: EnqueueNoteArgs) => Promise<boolean>;
+  enqueueActivityArea: (args: EnqueueActivityAreaArgs) => Promise<boolean>;
   syncNow: () => Promise<OfflineSyncResult>;
   retryItem: (submissionKey: string) => Promise<OfflineSyncResult>;
   removeItem: (submissionKey: string) => Promise<boolean>;
@@ -179,6 +183,7 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
   const [isOnline, setIsOnline] = useState<boolean>(() => (typeof navigator === 'undefined' ? true : navigator.onLine !== false));
   const [items, setItems] = useState<OfflineQueueItem[]>([]);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [savesToDevice, setSavesToDevice] = useState(true);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const isOnlineRef = useRef(isOnline);
@@ -231,9 +236,18 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
     const manager = managerRef.current;
     if (!manager) return;
 
+    const retry = createSyncRetry(async () => {
+      // Ask the browser again, in case its "online" event never came.
+      if (navigator.onLine === false) return;
+      isOnlineRef.current = true;
+      setIsOnline(true);
+      await runAutoSync();
+    });
     const unsubscribe = manager.subscribe(snapshot => {
       setItems(snapshot.items);
       setIsSyncing(snapshot.syncing);
+      setSavesToDevice(snapshot.savesToDevice);
+      retry.update({ pending: snapshot.items.filter(item => item.status !== 'failed').length, syncing: snapshot.syncing });
     });
 
     const initialOnline = typeof navigator === 'undefined' ? true : navigator.onLine !== false;
@@ -249,6 +263,7 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
     const handleOnline = () => {
       isOnlineRef.current = true;
       setIsOnline(true);
+      retry.reset();
       void runAutoSync();
     };
 
@@ -273,20 +288,32 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
 
     return () => {
       unsubscribe();
+      retry.stop();
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
       document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, [runAutoSync]);
 
+  // The browser asks before closing the tab while it holds the only copy.
+  const onlyInThisTab = !savesToDevice && items.length > 0;
+  useEffect(() => {
+    if (!onlyInThisTab) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [onlyInThisTab]);
+
   const enqueueNote = useCallback(async (args: EnqueueNoteArgs) => {
     const manager = managerRef.current!;
-    return manager.enqueue({ kind: 'complaint_note', ...args });
+    await manager.enqueue({ kind: 'complaint_note', ...args });
+    return manager.getSnapshot().savesToDevice;
   }, []);
 
   const enqueueActivityArea = useCallback(async (args: EnqueueActivityAreaArgs) => {
     const manager = managerRef.current!;
-    return manager.enqueue({ kind: 'activity_area', ...args });
+    await manager.enqueue({ kind: 'activity_area', ...args });
+    return manager.getSnapshot().savesToDevice;
   }, []);
 
   const syncNow = useCallback(async () => {
@@ -326,6 +353,7 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
       counts,
       isOnline,
       isSyncing,
+      savesToDevice,
       drawerOpen,
       setDrawerOpen,
       enqueueNote,
@@ -340,6 +368,7 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
       counts,
       isOnline,
       isSyncing,
+      savesToDevice,
       drawerOpen,
       enqueueNote,
       enqueueActivityArea,
@@ -488,7 +517,7 @@ export function OfflineStatusBanner() {
 
 /** Accessible slide-over drawer listing queued offline notes, activity areas, and baiting requests. */
 export function PendingSyncDrawer() {
-  const { items, counts, isOnline, isSyncing, drawerOpen, setDrawerOpen, syncNow, retryItem, removeItem } = useOfflineSync();
+  const { items, counts, isOnline, isSyncing, savesToDevice, drawerOpen, setDrawerOpen, syncNow, retryItem, removeItem } = useOfflineSync();
 
   return (
     <DialogPrimitive.Root open={drawerOpen} onOpenChange={setDrawerOpen}>
@@ -520,7 +549,7 @@ export function PendingSyncDrawer() {
                 </Badge>
               </div>
               <DialogPrimitive.Description id="pending-sync-description" className="mt-1 text-sm text-muted-foreground">
-                Field entries saved on this device sync automatically when signal returns. Nothing is emailed to Pestec until a supervisor sends a baiting request.
+                {savesToDevice ? 'Field entries saved on this device sync automatically when signal returns.' : "This phone can't store entries. Keep this tab open until they're sent, or they will be lost."} Nothing is emailed to Pestec until a supervisor sends a baiting request.
               </DialogPrimitive.Description>
             </div>
             <DialogPrimitive.Close asChild>

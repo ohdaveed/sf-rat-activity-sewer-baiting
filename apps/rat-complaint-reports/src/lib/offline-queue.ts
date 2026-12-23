@@ -170,6 +170,8 @@ export interface OfflineQueueStore {
   put(item: OfflineQueueItem): Promise<void>;
   delete(submissionKey: string): Promise<void>;
   clear(): Promise<void>;
+  /** False when items are only kept in memory. */
+  savesToDevice(): Promise<boolean>;
 }
 
 export type SyncBaitingResult = {
@@ -210,6 +212,8 @@ export type OfflineQueueCounts = {
 };
 
 export const OFFLINE_SAVED_TOAST = 'Saved offline. Will sync automatically when signal returns.';
+/** Shown when the phone won't store anything, so waiting items are only in this tab. */
+export const KEEP_TAB_OPEN = "Not saved on this phone. Keep this tab open until it's sent, or it will be lost.";
 const DEFAULT_DB_NAME = 'sf-rat-activity-offline-v1';
 const STORE_NAME = 'pending_queue';
 
@@ -453,6 +457,9 @@ export function createMemoryQueueStore(initialItems: OfflineQueueItem[] = []): O
     async clear() {
       map.clear();
     },
+    async savesToDevice() {
+      return false;
+    },
   };
 }
 
@@ -477,18 +484,39 @@ function idbRequest<T>(request: IDBRequest<T>): Promise<T> {
   });
 }
 
+/** A write can still be undone after its request succeeds, for example when the phone is full. */
+function idbCommitted(tx: IDBTransaction): Promise<void> {
+  return new Promise((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(tx.error ?? new Error('Offline storage did not save.'));
+  });
+}
+
+const NOT_STORED = "This phone couldn't save it, so it's still on this page. Keep the page open and try again when you have signal.";
+
 /**
  * IndexedDB-backed queue store that preserves File/Blob photos across page reloads and app restarts.
- * Falls back transparently to an in-memory store in environments without IndexedDB (SSR, restricted storage).
+ * Falls back to an in-memory store without IndexedDB (SSR, restricted storage). `savesToDevice` says which one is in use.
  */
 export function createIndexedDbQueueStore(dbName = DEFAULT_DB_NAME): OfflineQueueStore {
   const fallback = createMemoryQueueStore();
   let dbPromise: Promise<IDBDatabase | null> | null = null;
+  let opened = false;
 
   const getDb = (): Promise<IDBDatabase | null> => {
     if (typeof indexedDB === 'undefined') return Promise.resolve(null);
     if (!dbPromise) {
-      dbPromise = openIndexedDb(dbName).catch(error => {
+      dbPromise = openIndexedDb(dbName).then(db => {
+        opened = true;
+        // Phones can close storage while the app is in the background. Open it again on the next use.
+        db.onclose = () => { dbPromise = null; };
+        return db;
+      }).catch(error => {
+        // Items are already on the phone, so switching to memory now would hide them.
+        if (opened) {
+          dbPromise = null;
+          throw error;
+        }
         console.warn('IndexedDB unavailable for offline queue; falling back to memory store.', error);
         return null;
       });
@@ -497,11 +525,20 @@ export function createIndexedDbQueueStore(dbName = DEFAULT_DB_NAME): OfflineQueu
   };
 
   async function withStore<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => Promise<T>, onFallback: () => Promise<T>): Promise<T> {
-    const db = await getDb();
+    let db = await getDb();
     if (!db) return onFallback();
-    const tx = db.transaction(STORE_NAME, mode);
-    const store = tx.objectStore(STORE_NAME);
-    return run(store);
+    let tx: IDBTransaction;
+    try {
+      tx = db.transaction(STORE_NAME, mode);
+    } catch {
+      dbPromise = null;
+      db = await getDb();
+      if (!db) return onFallback();
+      tx = db.transaction(STORE_NAME, mode);
+    }
+    if (mode === 'readonly') return run(tx.objectStore(STORE_NAME));
+    const [result] = await Promise.all([run(tx.objectStore(STORE_NAME)), idbCommitted(tx)]);
+    return result;
   }
 
   return {
@@ -546,12 +583,17 @@ export function createIndexedDbQueueStore(dbName = DEFAULT_DB_NAME): OfflineQueu
         () => fallback.clear(),
       );
     },
+    async savesToDevice() {
+      return (await getDb()) !== null;
+    },
   };
 }
 
 export type OfflineQueueSnapshot = {
   items: OfflineQueueItem[];
   syncing: boolean;
+  /** False when waiting items are only in this tab and closing it loses them. */
+  savesToDevice: boolean;
 };
 
 type QueueListener = (snapshot: OfflineQueueSnapshot) => void;
@@ -621,16 +663,18 @@ export function createOfflineQueueManager(config: {
   let items: OfflineQueueItem[] = [];
   let loaded = false;
   let syncing = false;
+  let savesToDevice = true;
   let activeSyncPromise: Promise<OfflineSyncResult> | null = null;
   const listeners = new Set<QueueListener>();
 
   const emit = () => {
-    const snapshot: OfflineQueueSnapshot = { items: [...items], syncing };
+    const snapshot: OfflineQueueSnapshot = { items: [...items], syncing, savesToDevice };
     for (const listener of listeners) listener(snapshot);
   };
 
   async function refreshFromStore(): Promise<OfflineQueueItem[]> {
     const stored = await store.getAll();
+    savesToDevice = await store.savesToDevice();
     // Recover any item left in "syncing" if the tab or browser closed mid-sync.
     let recovered = false;
     const normalized = stored.map(item => {
@@ -806,12 +850,12 @@ export function createOfflineQueueManager(config: {
     load: refreshFromStore,
 
     getSnapshot() {
-      return { items: [...items], syncing };
+      return { items: [...items], syncing, savesToDevice };
     },
 
     subscribe(listener) {
       listeners.add(listener);
-      listener({ items: [...items], syncing });
+      listener({ items: [...items], syncing, savesToDevice });
       return () => {
         listeners.delete(listener);
       };
@@ -825,7 +869,11 @@ export function createOfflineQueueManager(config: {
         if (existing) return existing;
       }
       const item = createOfflineQueueItem(input, nowIso());
-      await store.put(item);
+      try {
+        await store.put(item);
+      } catch (error) {
+        throw new Error(NOT_STORED, { cause: error });
+      }
       items = sortQueueItems([...items.filter(entry => entry.submissionKey !== item.submissionKey), item]);
       emit();
       return item;
@@ -846,6 +894,8 @@ export function createOfflineQueueManager(config: {
       return runSerialized(async () => {
         if (!checkOnline()) return emptyResult();
         const current = sortQueueItems(await store.getAll());
+        // Another tab may have sent or removed some of these.
+        items = current;
         const targets = current.filter(item => item.status === 'queued' || (includeFailed && item.status === 'failed'));
         if (!targets.length) return emptyResult();
 

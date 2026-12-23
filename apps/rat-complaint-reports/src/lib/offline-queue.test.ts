@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   activityAreaRequest,
   countQueueByStatus,
+  createIndexedDbQueueStore,
   createMemoryQueueStore,
   createOfflineQueueManager,
   createQueuedPhotoFile,
@@ -343,6 +344,43 @@ describe('OfflineQueueManager', () => {
     });
     const loaded = await manager.load();
     assert.equal(loaded[0]?.status, 'queued');
+  });
+});
+
+describe('where waiting items are kept', () => {
+  const note = { kind: 'complaint_note' as const, submissionKey: 'note-key-1', complaintId: 'c1', payload: { complaintId: 'c1', note: 'Test', noteDate: '2026-12-23' } };
+
+  it("says so when the phone's storage can't be opened, and still holds the item in the tab", async () => {
+    const original = Object.getOwnPropertyDescriptor(globalThis, 'indexedDB');
+    Object.defineProperty(globalThis, 'indexedDB', {
+      configurable: true,
+      value: { open: () => { const request = { error: new Error('blocked') } as { error: Error; onerror?: () => void }; queueMicrotask(() => request.onerror?.()); return request; } },
+    });
+    try {
+      const manager = createOfflineQueueManager({ store: createIndexedDbQueueStore('blocked'), handlers: makeHandlers(), isOnline: () => false });
+      await manager.enqueue(note);
+      assert.equal(manager.getSnapshot().savesToDevice, false);
+      assert.equal(manager.getSnapshot().items.length, 1);
+    } finally {
+      if (original) Object.defineProperty(globalThis, 'indexedDB', original);
+      else Reflect.deleteProperty(globalThis, 'indexedDB');
+    }
+  });
+
+  it('does not claim an item was saved when the write fails', async () => {
+    const store = { ...createMemoryQueueStore(), put: async () => { throw new Error('QuotaExceededError'); } };
+    const manager = createOfflineQueueManager({ store, handlers: makeHandlers(), isOnline: () => false });
+    await assert.rejects(manager.enqueue(note), /couldn't save it/);
+    assert.equal(manager.getSnapshot().items.length, 0);
+  });
+
+  it('drops items another tab already sent', async () => {
+    const store = createMemoryQueueStore();
+    const manager = createOfflineQueueManager({ store, handlers: makeHandlers(), isOnline: () => true });
+    await manager.enqueue(note);
+    await store.delete(note.submissionKey);
+    await manager.syncAll();
+    assert.equal(manager.getSnapshot().items.length, 0);
   });
 });
 

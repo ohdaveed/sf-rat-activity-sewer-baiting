@@ -27,7 +27,7 @@ import { TREATMENT_LABELS } from '../lib/locations';
 import { LIFE_STAGES, REPORT_TYPES, ROACH_PLACES, STANDING_WATER, STREET_SIDES, WATER_SOURCES, type ReportType } from '../lib/pest-details';
 import { newPesticide, PESTICIDE_CHOICES } from '../lib/pesticide';
 import { newPlace, placePayload, placePins, type PinPlace } from '../lib/pin-place';
-import { createQueuedPhotoFile, generateSubmissionKey, isOfflineOrNetworkError, type OfflineActivityAreaPayload, type QueuedPhotoFile } from '../lib/offline-queue';
+import { createQueuedPhotoFile, generateSubmissionKey, isOfflineOrNetworkError, KEEP_TAB_OPEN, type OfflineActivityAreaPayload, type QueuedPhotoFile } from '../lib/offline-queue';
 import { addActivityArea } from '../lib/reports.functions';
 import type { ComplaintSummary } from '../lib/reports.types';
 import { highestSignLevel, SIGN_LEVELS, signLabels } from '../lib/sign-levels';
@@ -184,18 +184,18 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
     }
   };
 
-  /** Saves now, or keeps it on the phone to sync later. Returns whether it had to wait. */
+  /** Saves now, or keeps it to sync later: on the phone, or only in this tab if the phone won't store it. */
   const saveOrQueue = async (submissionKey: string, payload: OfflineActivityAreaPayload, waiting: QueuedPhotoFile[]) => {
     const queue = async () => {
-      await enqueueActivityArea({ submissionKey, complaintId: complaint?.id ?? '', complaintNumber: complaint?.complaintId, files: waiting, payload });
-      return true;
+      const stored = await enqueueActivityArea({ submissionKey, complaintId: complaint?.id ?? '', complaintNumber: complaint?.complaintId, files: waiting, payload });
+      return stored ? 'on phone' as const : 'in tab' as const;
     };
     if (!isOnline) return queue();
     try {
       const photos = [...payload.photos];
       for (const file of waiting) photos.push({ url: (await upload(file.blob, file.filename)).url, filename: file.filename });
       await addActivityArea({ data: { ...payload, photos, submissionKey } });
-      return false;
+      return 'sent' as const;
     } catch (error) {
       if (isOfflineOrNetworkError(error, isOnline)) return queue();
       throw error;
@@ -223,16 +223,19 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
       places: { ...current.places, ...Object.fromEntries(made) },
     }));
     let queued = 0;
+    let onlyInTab = false;
     let saved = 0;
     try {
       for (const pin of pins) {
         const waited = await saveOrQueue(pin.id, pinPayload(pin, draft.groupKey, complaint?.id, locations.get(pin.id), files[pin.id]?.length ?? 0), files[pin.id] ?? []);
-        if (waited) queued += 1;
+        if (waited !== 'sent') queued += 1;
         else saved += 1;
+        if (waited === 'in tab') onlyInTab = true;
         // Saved pins leave the draft right away, so a failure later on never sends them twice.
         removePin(pin.id);
       }
-      if (queued) toast.info(`${plural(queued, 'pin')} saved on this phone. ${queued === 1 ? 'It sends' : 'They send'} when signal returns.`);
+      if (onlyInTab) toast.warning(KEEP_TAB_OPEN, { duration: Infinity });
+      else if (queued) toast.info(`${plural(queued, 'pin')} saved on this phone. ${queued === 1 ? 'It sends' : 'They send'} when signal returns.`);
       else toast.success(`${plural(saved, 'pin')} sent.`);
       onDone();
     } catch (error) {
@@ -255,7 +258,8 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
         location: complaint.address || 'Complaint address', crossStreet: complaint.crossStreet || undefined, zipCode: complaint.zipCode || undefined,
         ...(hasPin ? { latitude, longitude } : {}), signsObserved: [], photos: [],
       }, []);
-      toast.success(waited ? 'Saved on this phone. It syncs when signal returns.' : 'Recorded: no activity found.');
+      if (waited === 'in tab') toast.warning(KEEP_TAB_OPEN, { duration: Infinity });
+      else toast.success(waited === 'on phone' ? 'Saved on this phone. It syncs when signal returns.' : 'Recorded: no activity found.');
       onDone();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not save this.');
