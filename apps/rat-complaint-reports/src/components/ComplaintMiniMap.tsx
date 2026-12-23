@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Loader } from '@googlemaps/js-api-loader';
-import { ExternalLink, MapPin } from 'lucide-react';
+import { ExternalLink, MapPin, Navigation } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
-import { MAP_COLORS, PIN_SVG_PATHS, activityLevelColor } from '../lib/map-pins';
+import { directionsFromHere } from '../lib/directions-from-here';
+import { MAP_COLORS, PIN_SVG_PATHS, activityLevelColor, complaintDirectionsUrl, googleMapsUrl } from '../lib/map-pins';
 import { complaintNeedsPin } from '../lib/case-file-logic';
 import type { ActivityView, ComplaintSummary } from '../lib/reports.types';
 
@@ -44,6 +45,7 @@ export function ComplaintMiniMap({
     setError('');
     const loader = new Loader({ apiKey, version: 'weekly' });
     const markers: google.maps.Marker[] = [];
+    const openInGoogleMaps = (url: string) => window.open(url, '_blank', 'noopener');
 
     loader
       .importLibrary('maps')
@@ -63,6 +65,8 @@ export function ComplaintMiniMap({
           gestureHandling: 'cooperative',
         });
 
+        // A tap opens Google Maps: on a pin, that pin; anywhere else, the complaint.
+        map.addListener('click', () => openInGoogleMaps(mapsUrl || googleMapsUrl(firstPoint.lat, firstPoint.lng)));
         const bounds = new google.maps.LatLngBounds();
 
         if (hasComplaintPin) {
@@ -111,6 +115,13 @@ export function ComplaintMiniMap({
           );
         }
 
+        for (const marker of markers) {
+          marker.addListener('click', () => {
+            const at = marker.getPosition();
+            if (at) openInGoogleMaps(googleMapsUrl(at.lat(), at.lng()));
+          });
+        }
+
         if (totalPins > 1) {
           map.fitBounds(bounds, 36);
           google.maps.event.addListenerOnce(map, 'bounds_changed', () => {
@@ -126,7 +137,7 @@ export function ComplaintMiniMap({
       mounted = false;
       markers.forEach(m => m.setMap(null));
     };
-  }, [apiKey, hasComplaintPin, complaint.latitude, complaint.longitude, complaint.complaintId, complaint.address, pinnedAreas, totalPins]);
+  }, [apiKey, hasComplaintPin, complaint.latitude, complaint.longitude, complaint.complaintId, complaint.address, pinnedAreas, totalPins, mapsUrl]);
 
   return (
     <div className="rounded-2xl border bg-card p-4 shadow-sm">
@@ -145,7 +156,7 @@ export function ComplaintMiniMap({
         <div
           ref={containerRef}
           className="mt-3 h-52 w-full overflow-hidden rounded-xl border bg-muted/40"
-          aria-label="Complaint and activity map"
+          aria-label="Complaint and activity map. Tap to open in Google Maps."
         />
       ) : (
         <div className="mt-3 rounded-xl border border-dashed bg-muted/30 p-4 text-center text-xs text-muted-foreground">
@@ -168,17 +179,25 @@ export function ComplaintMiniMap({
         </span>
       </div>
 
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="mt-3 grid gap-2">
         {mapsUrl && (
-          <Button asChild variant="outline" size="sm" className="min-h-11 flex-1 sm:min-h-9">
+          <Button asChild variant="outline" size="sm" className="min-h-11 sm:min-h-9">
             <a href={mapsUrl} target="_blank" rel="noreferrer">
               <ExternalLink className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
               Open in Google Maps
             </a>
           </Button>
         )}
+        {mapsUrl && (
+          <Button asChild variant="outline" size="sm" className="min-h-11 sm:min-h-9">
+            <a href={complaintDirectionsUrl(complaint)} onClick={directionsFromHere} target="_blank" rel="noreferrer">
+              <Navigation className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+              Get directions
+            </a>
+          </Button>
+        )}
         {needsPin && canEdit && (
-          <Button type="button" size="sm" className="min-h-11 flex-1 sm:min-h-9" onClick={onPlacePin}>
+          <Button type="button" size="sm" className="min-h-11 sm:min-h-9" onClick={onPlacePin}>
             <MapPin className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
             Place pin
           </Button>

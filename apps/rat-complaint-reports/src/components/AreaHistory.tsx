@@ -11,10 +11,10 @@ import type { MapRecord } from '../lib/activity-map.types';
 import { AREA_RADII, buildAreaHistory, feetToMeters, type AreaFeet, type AreaPoint, type HistoryEntry } from '../lib/area-history';
 import { formatDay } from '../lib/dates';
 import { groupBySharedGps } from '../lib/map-clustering';
-import { MAP_COLORS, PIN_SVG_PATHS, activityLevelBadgeClass, layerLabel, pinFillColor, recordTitle } from '../lib/map-pins';
+import { MAP_COLORS, PIN_SVG_PATHS, activityLevelBadgeClass, layerLabel, pestPinUrl, pinFillColor, pinPest, recordLabel, recordTitle, repeatCountOf } from '../lib/map-pins';
 import { getMyAccess } from '../lib/reports.functions';
 import { complaintStatusClass, complaintStatusLabel } from '../lib/status';
-import { KpiCard, PinGlyph, pestecTreatedBadgeClass } from './ActivityMap';
+import { KpiCard, PestGlyph, PinGlyph, RecordGlyph, pestecTreatedBadgeClass } from './ActivityMap';
 
 const SF_CENTER = { lat: 37.7749, lng: -122.4194 };
 const stackKeyOf = (record: MapRecord, stacks: ReturnType<typeof groupBySharedGps>) =>
@@ -167,11 +167,16 @@ function AreaHistoryView({ center, feet, onChange }: Props) {
       const active = stack.key === selectedStack;
       const color = single ? pinFillColor(first) : MAP_COLORS.complaint;
       const shape = PIN_SVG_PATHS[first.kind];
+      const pest = pinPest(first);
       const marker = new google.maps.Marker({
         map,
         position: { lat: stack.latitude, lng: stack.longitude },
-        title: `${single ? `${layerLabel(first.kind)}: ${recordTitle(first)}` : `${stack.items.length} records at this location`} (${recent ? 'last 90 days' : 'older'})`,
-        icon: {
+        title: `${single ? `${recordLabel(first)}: ${recordTitle(first)}` : `${stack.items.length} records at this location`} (${recent ? 'last 90 days' : 'older'})`,
+        icon: single && pest ? {
+          url: pestPinUrl(pest, { count: repeatCountOf(first), hollow: !recent, ring: active ? MAP_COLORS.selectedStroke : undefined }),
+          scaledSize: new google.maps.Size(active ? 40 : 32, active ? 40 : 32),
+          anchor: new google.maps.Point(active ? 20 : 16, active ? 20 : 16),
+        } : {
           path: single ? shape.mapPath : google.maps.SymbolPath.CIRCLE,
           anchor: single ? new google.maps.Point(shape.anchor[0], shape.anchor[1]) : undefined,
           fillColor: recent ? color : MAP_COLORS.stroke,
@@ -247,6 +252,8 @@ function AreaHistoryView({ center, feet, onChange }: Props) {
             {(['complaints', 'areas', 'requests', 'pestec'] as const).map(kind => (
               <span key={kind} className="inline-flex items-center gap-1.5"><PinGlyph layer={kind} fill={MAP_COLORS.unset} />{layerLabel(kind)}</span>
             ))}
+            <span className="inline-flex items-center gap-1.5"><PestGlyph pest="Mosquitoes" />Mosquito activity</span>
+            <span className="inline-flex items-center gap-1.5"><PestGlyph pest="Cockroaches" />Cockroach activity</span>
           </div>
         </div>
 
@@ -312,7 +319,7 @@ function HistoryRow({ entry, active, sameSpot, onSelect }: { entry: HistoryEntry
         className="w-full cursor-pointer space-y-1 px-4 py-3 text-left transition hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
         <span className="flex flex-wrap items-center gap-1.5">
-          <PinGlyph layer={record.kind} fill={pinFillColor(record)} />
+          <RecordGlyph record={record} />
           <span className="text-xs font-semibold">{record.kind === 'areas' && record.noActivityObserved ? 'No activity found' : record.kind === 'areas' ? (record.otherPestsOnly ? record.pests.join(', ') : 'Rodent activity') : layerLabel(record.kind)}</span>
           {(record.kind === 'areas' || record.kind === 'requests') && record.activityLevel && <Badge className={activityLevelBadgeClass(record.activityLevel)}>{record.activityLevel}</Badge>}
           {record.kind === 'complaints' && <Badge className={complaintStatusClass(record.status)}>{complaintStatusLabel(record.status)}</Badge>}

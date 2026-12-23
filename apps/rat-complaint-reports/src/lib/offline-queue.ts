@@ -1,5 +1,6 @@
 import type { TreatmentPoint } from './locations';
 import type { LifeStage, PesticideUnit, ReportType, StandingWater } from './pest-details';
+import type { PesticideRecord } from './pesticide';
 import type { NewPlace } from './pin-place';
 export type OfflineEntryKind = 'complaint_note' | 'activity_area' | 'baiting_request';
 export type OfflineQueueStatus = 'queued' | 'syncing' | 'failed';
@@ -44,6 +45,9 @@ export type OfflineActivityAreaPayload = {
   pesticideProduct?: string;
   pesticideAmount?: number;
   pesticideUnit?: PesticideUnit;
+  /** One for each product. The three fields above are from phones with the older form. */
+  pesticides?: PesticideRecord[];
+  pesticideAppliedAt?: string;
   cockroachLocation?: string;
   otherPest?: string;
   cockroachesInCatchBasin?: boolean;

@@ -70,6 +70,8 @@ export type MapActivityAreaItem = {
   pestDetails: string[];
   /** Only mosquitoes, cockroaches or another pest: nothing here needs a baiting request. */
   otherPestsOnly: boolean;
+  /** Times larvae or pupae were found in this catch basin in 12 months. 0 unless it's a repeat. */
+  repeatCount: number;
   /** What Pestec should treat here. '' means nobody has said. */
   treatmentPoint: string;
   /** Requests this activity is evidence for. */
@@ -163,6 +165,8 @@ export type MapFilterState = {
   sign: string;
   level: string;
   tech: string;
+  /** Only repeat catch basins, from the last 12 months whatever the range. */
+  repeats: boolean;
   range: MapRange;
 };
 

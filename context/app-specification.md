@@ -243,8 +243,8 @@ Table 3: Activity Areas (26 fields)
 - Exact Spot (Text) [where the crew should look; Pestec sees it]
 - Mosquito Report Type (Single select: Field visit, Backdated report), Mosquito Observed At (Date and time), Mosquito Standing Water (Single select: Yes, No, Not checked) [staff only]
 - Mosquitoes Seen, Mosquito Activity Level, Mosquito Source Type, Mosquito Treatment Applied, Mosquito Product, Mosquito Amount Used, Other Mosquito Product, Mosquito Notes [from an earlier draft; the app doesn't use them]
-- Standing Water Source (Text), Mosquito Life Stage (Multiple select: Larvae, Pupae, Adults), Mosquito Level (Single select: Low, Moderate, High) [staff only]
-- Pesticide Product (Text), Pesticide Amount (Number), Pesticide Unit (Single select: oz, fl oz, lb, g, mL, Tablets, Briquets) [what the technician applied; staff only]
+- Standing Water Source (Text), Mosquito Life Stage (Multiple select: Egg raft, Larvae, Pupae, Adults), Mosquito Level (Single select: Low, Moderate, High) [staff only]
+- Pesticide Product (Text), Pesticide Amount (Number), Pesticide Unit (Single select: oz, fl oz, lb, g, mL, Tablets, Briquets) [no longer written; read only for activity logged with the older form. See Pesticide Applications]
 - Cockroach Location (Text) [staff only]
 - Photo Skipped (Checkbox) [the technician couldn't take one]
 - Location (Text)
@@ -271,6 +271,14 @@ Table 3: Activity Areas (26 fields)
 - Added By (User)
 - Submission Key (Text)
 - Created At (Created time)
+
+Pesticide Applications (one for each product applied; staff only)
+- Application Key (Text) [submission key and position, so a retry never adds a second], Activity (Link), Product (Text), Registration Number (Text), Amount (Number), Unit (Single select), Applied At (Date and time), Applied By (User), Location, Cross Street, ZIP Code, Latitude, Longitude [copied, so the record stands alone], Entered By Mistake (Checkbox), Corrections (Long text, JSON: was, now, reason, by, at)
+- Never deleted. Archiving the complaint leaves it in place.
+
+Treatment Failures (added when a supervisor acts on larvae or pupae in a catch basin)
+- Notice Number (Text, TF-date-code), Activity (Link), Status (Single select: Waiting, Sent, Resolved, Not a failure), Sent At, Sent By, Due Date (7 days after sending), Resolved At, Resolved By, Resolution Note
+- A failure with no record yet is waiting. The email gives Pestec the place, corner, map pin, date, life stage, level, photos and pesticide applied. It never has names, staff notes or complaint details.
 
 Table 4: Sewer Baiting Requests (29 fields)
 - Source Type (Single select: Catch basin, Sewer manhole, Burrow, Area) [set only when the source was placed on the map]

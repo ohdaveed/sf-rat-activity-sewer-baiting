@@ -341,7 +341,7 @@ export function ActivityAreaDialog({
           </div>
 
           <Field label="Where exactly? (optional)" htmlFor="area-spot" hint="Pestec sees this. Example: NW corner, in front of the bus stop.">
-            <Input id="area-spot" className={fieldInputClass} value={exactSpot} maxLength={220} onChange={e => setExactSpot(e.target.value)} />
+            <Input id="area-spot" className={fieldInputClass} value={exactSpot} maxLength={320} onChange={e => setExactSpot(e.target.value)} />
           </Field>
 
           <Field label="Field details (optional)" htmlFor="area-details">

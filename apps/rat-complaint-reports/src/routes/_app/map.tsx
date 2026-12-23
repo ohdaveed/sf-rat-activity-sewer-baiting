@@ -41,6 +41,7 @@ const searchSchema = z.object({
   sign: z.enum(MAP_SIGNS).optional().catch(undefined),
   level: z.enum(MAP_LEVELS).optional().catch(undefined),
   tech: z.string().optional().catch(undefined),
+  repeats: z.literal(true).optional().catch(undefined),
   range: z.enum(MAP_RANGES).optional().catch(undefined),
 });
 
@@ -62,6 +63,7 @@ function ActivityMapPage() {
     sign: search.sign ?? '',
     level: search.level ?? '',
     tech: search.tech ?? '',
+    repeats: search.repeats ?? false,
     range: (search.range ?? DEFAULT_MAP_FILTERS.range) as MapRange,
   };
 
@@ -72,6 +74,7 @@ function ActivityMapPage() {
         sign: (next.sign || undefined) as (typeof MAP_SIGNS)[number] | undefined,
         level: (next.level || undefined) as (typeof MAP_LEVELS)[number] | undefined,
         tech: next.tech || undefined,
+        repeats: next.repeats || undefined,
         range: next.range === DEFAULT_MAP_FILTERS.range ? undefined : next.range,
       },
       replace: true,

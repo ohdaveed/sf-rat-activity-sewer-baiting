@@ -5,13 +5,14 @@ import { APP_ID } from './app-id';
 import { parseSignLevels, type SignLevelMap } from './sign-levels';
 import { signLevelFields } from './sign-levels.server';
 import { isEmailTestMode, sendOutgoingEmail } from './outgoing-email.server';
+import { pesticideLines } from './pesticide.server';
 import { loadPestecResponses } from './pestec-staff.server';
 import { ensureRequestNumber, loadRequestAreas, loadRequestLocation, toPestecSpot } from './reports.server';
 import { deleteRequestWithSupport, loadSupport } from './request-support.server';
 import { canCover, supportSummary } from './source-request';
 import { waitsForReview } from './activity-groups';
 import { staffPestDetails } from './baiting-logic';
-import { pesticideText, type PestDetails } from './pest-details';
+import type { PestDetails } from './pest-details';
 import { activityRow } from './activity-row';
 import { sfDayOf, addDays } from './pestec-timing';
 import {
@@ -291,6 +292,8 @@ export async function sendTechnicianMosquitoAlert(args: {
   requestNumber: string;
   /** What the technician recorded. Left out when only the catch basin switch was used. */
   found?: Omit<PestDetails, 'otherPest' | 'cockroachLocation'>;
+  /** Set when larvae or pupae keep coming back to this catch basin. */
+  repeats?: string[];
   location: string;
   crossStreet: string;
   zipCode: string;
@@ -316,11 +319,12 @@ export async function sendTechnicianMosquitoAlert(args: {
       ['Location', locationLine || args.location],
       ['Date observed', args.dateObserved],
       ['Finding', stages ? `Mosquito ${stages} observed (technician field report)` : 'Mosquito larvae observed in catch basin (technician field report)'],
+      ['Repeat catch basin', args.repeats?.join('. ') ?? ''],
       ['Level', args.found?.mosquitoLevel ?? ''],
       ['Report type', args.found?.mosquitoReportType ?? ''],
       ['Standing water', args.found?.mosquitoStandingWater ?? ''],
       ['Water in', args.found?.standingWaterSource ?? ''],
-      ['Pesticide applied', stages && args.found ? pesticideText(args.found) || 'None' : ''],
+      ['Pesticide applied', stages && args.found ? args.found.pesticide || 'None' : ''],
       ['Reported by', [args.requesterName, args.requesterEmail].filter(Boolean).join(' · ')],
       ['GPS', hasPin ? `${args.latitude}, ${args.longitude}` : ''],
     ].filter(([, value]) => Boolean(value.trim())) as Array<[string, string]>;
@@ -337,7 +341,7 @@ export async function sendTechnicianMosquitoAlert(args: {
 
     const result = await sendOutgoingEmail({
       to: recipients,
-      subject: `Mosquito alert${args.requestNumber ? ` (${args.requestNumber})` : ''}: ${args.location}`,
+      subject: `${args.repeats?.length ? 'Repeat catch basin' : 'Mosquito alert'}${args.requestNumber ? ` (${args.requestNumber})` : ''}: ${args.location}`,
       html: `<h1 style="margin:0 0 10px;font-size:20px;">${stages ? 'Mosquitoes reported' : 'Mosquito larvae reported in catch basin'}</h1><p style="margin:0 0 16px;">An HHVC technician reported ${stages ? 'mosquitoes' : 'mosquito larvae'} while logging activity.</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${htmlRows}</table><p style="margin:16px 0 0;font-size:13px;">Field location only. Complainant details are never included.</p>`,
       attachments: args.photos.map(file => ({ filename: file.filename, url: file.url })),
       idempotencyKey: isEmailTestMode()
@@ -407,6 +411,7 @@ export async function loadBaitingRequestDetail(id: string, user: AuthUser): Prom
     batchId ? zite.requestBatches.findOne({ id: batchId }) : undefined,
     loadSupport(id),
   ]);
+  const pesticides = await pesticideLines(areas.map(area => area.id));
   const requestedById = firstId(record.requestedBy);
   const catchBasin = parseCatchBasinNotes(record.otherActivity);
 
@@ -465,7 +470,7 @@ export async function loadBaitingRequestDetail(id: string, user: AuthUser): Prom
     pestecVisits,
     canManage: supervisor || requestedById === user.id,
     canSend: supervisor,
-    activity: areas.map(area => ({ ...toPestecSpot(area), pestDetails: staffPestDetails(area, area.pestsObserved ?? [], area.otherActivity ?? ''), id: area.id, technicianName: directory.byId.get(firstId(area.addedBy)) ?? 'Staff member', treat: area.treatmentPoint ?? '' })),
+    activity: areas.map(area => ({ ...toPestecSpot(area), pestDetails: staffPestDetails({ ...area, pesticide: pesticides.get(area.id) }, area.pestsObserved ?? [], area.otherActivity ?? ''), id: area.id, technicianName: directory.byId.get(firstId(area.addedBy)) ?? 'Staff member', treat: area.treatmentPoint ?? '' })),
     sourceType: record.sourceType ?? '',
     areaFeet: record.areaFeet ?? null,
     exactSpot: record.exactSpot ?? '',

@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { signedInFn, ZiteError } from 'zitejs/start';
 import { zite, type ActivityAreasRecordType, type ComplaintsRecordType, type SewerBaitingRequestsRecordType } from 'zitejs/db';
 import { LIFE_STAGES, PESTICIDE_UNITS, REPORT_TYPES, STANDING_WATER } from './pest-details';
+import { pesticideLines } from './pesticide.server';
 import { sendInspectionToPestecRecord, toActivityView, toComplaintSummary, toNoteView, toRequestView } from './reports.server';
 import { signLevelFields, signLevelsInput } from './sign-levels.server';
 import { loadPestecResponses } from './pestec-staff.server';
@@ -96,11 +97,12 @@ export const getComplaintDetails = signedInFn({ method: 'GET', description: 'Loa
     ]);
     const complaint = await loadVisibleComplaint(context.user, found);
     const locationId = [complaint.locationRecord ?? []].flat()[0];
-    const [location, pestecVisits, access, links] = await Promise.all([
+    const [location, pestecVisits, access, links, pesticides] = await Promise.all([
       locationId ? resolveLocation(locationId) : null,
       loadPestecResponses(requests.records.map(request => request.id)),
       complaintAccess(context.user, complaint),
       loadSupportLinks(areas.records.map(area => area.id)),
+      pesticideLines(areas.records.map(area => area.id)),
     ]);
     const support = supportByActivity(links);
     return {
@@ -108,7 +110,7 @@ export const getComplaintDetails = signedInFn({ method: 'GET', description: 'Loa
       complaint: clientComplaint(complaint),
       location: location ? toLocationSummary(location) : null,
       notes: notes.records.map(toNoteView),
-      activityAreas: areas.records.map(area => ({ ...toActivityView(area), state: areaState(area, requests.records), coveredBy: support.get(area.id)?.coveredBy ?? null })),
+      activityAreas: areas.records.map(area => ({ ...toActivityView(area, pesticides.get(area.id)), state: areaState(area, requests.records), coveredBy: support.get(area.id)?.coveredBy ?? null })),
       requests: requests.records.map(request => ({
         ...toRequestView(request),
         pestecVisits: pestecVisits.filter(visit => visit.requestId === request.id),
@@ -409,6 +411,11 @@ const activityAreaInput = z.object({
   pesticideProduct: z.string().trim().max(200).optional(),
   pesticideAmount: z.number().positive().max(99999.99).optional(),
   pesticideUnit: z.enum(PESTICIDE_UNITS).optional(),
+  pesticides: z.array(z.object({
+    product: z.string().trim().min(1).max(200), registration: z.string().trim().max(60),
+    amount: z.number().positive().max(99999.99), unit: z.enum(PESTICIDE_UNITS),
+  })).max(10).optional(),
+  pesticideAppliedAt: z.string().datetime().optional(),
   cockroachLocation: z.string().trim().max(300).optional(),
   otherPest: z.string().trim().max(200).optional(),
   cockroachesInCatchBasin: z.boolean().optional(),
@@ -421,7 +428,8 @@ const activityAreaInput = z.object({
   photos: attachmentSchema,
   treatmentPoint: z.enum(TREATMENT_POINTS).optional(),
   // The side of the street, then up to 200 characters.
-  exactSpot: z.string().trim().max(220).optional(),
+  /** Every corner and side, plus a 200 character description. */
+  exactSpot: z.string().trim().max(320).optional(),
   photoSkipped: z.boolean().optional(),
   locationRecordId: z.string().min(1).max(64).optional(),
   newLocation: newLocationSchema.optional(),

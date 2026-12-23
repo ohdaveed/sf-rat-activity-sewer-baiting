@@ -1,8 +1,11 @@
 import { z } from 'zod';
 import { zite } from 'zitejs/db';
 import { signedInFn } from 'zitejs/start';
+import { isSupervisor } from './access.server';
 import { stringList } from './activity-map.server';
 import { staffPestDetails } from './baiting-logic';
+import { readCorrections } from './pesticide';
+import { PESTICIDE_LINE_SQL } from './pesticide.server';
 
 const PAGE_SIZE = 50;
 const text = (value: unknown) => (value == null ? '' : value instanceof Date ? value.toISOString() : String(value));
@@ -10,14 +13,19 @@ const number = (value: unknown) => (value == null ? null : Number(value));
 
 export const listMosquitoReports = signedInFn({ method: 'GET', description: 'Searches and pages mosquito reports logged by staff' })
   .validator(z.object({ page: z.number().int().min(0).max(100_000).default(0), query: z.string().trim().max(100).default('') }))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const search = data.query.toLowerCase();
     const has = (column: string) => `position($1 in lower(COALESCE(${column}, ''))) > 0`;
-    // Archived complaints take their activity with them, as on the map and in Review.
+    // Archived complaints take their activity with them, as on the map and in Review. Pesticide records
+    // stay for supervisors and whoever logged them, because they may still need correcting. Nobody else sees them.
+    const supervisor = await isSupervisor(context.user.email);
+    const seesAll = supervisor ? 'true' : `a."addedBy"->>0 = $2`;
     const where = `a."mosquitoReportType" IS NOT NULL
-      AND NOT EXISTS (SELECT 1 FROM "ActivityAreasComplaints" ac JOIN "Complaints" c ON c.id = ac."complaintsId" WHERE ac."activityAreasId" = a.id AND COALESCE(c."archived", false))
-      AND ($1 = '' OR ${['a.location', 'a."standingWaterSource"', 'a."pesticideProduct"', 'a.details'].map(has).join(' OR ')}
+      AND ((${seesAll} AND EXISTS (SELECT 1 FROM "ActivityAreasPesticideApplications" ap WHERE ap."activityAreasId" = a.id))
+        OR NOT EXISTS (SELECT 1 FROM "ActivityAreasComplaints" ac JOIN "Complaints" c ON c.id = ac."complaintsId" WHERE ac."activityAreasId" = a.id AND COALESCE(c."archived", false)))
+      AND ($1 = '' OR ${['a.location', 'a."standingWaterSource"', PESTICIDE_LINE_SQL, 'a.details'].map(has).join(' OR ')}
         OR EXISTS (SELECT 1 FROM "ActivityAreasComplaints" ac JOIN "Complaints" c ON c.id = ac."complaintsId" WHERE ac."activityAreasId" = a.id AND ${has('c."complaintId"')}))`;
+    const params = supervisor ? [search] : [search, context.user.id];
     const [page, count] = await Promise.all([
       zite.sql({
         query: `
@@ -26,17 +34,30 @@ export const listMosquitoReports = signedInFn({ method: 'GET', description: 'Sea
             a."pestsObserved" AS "pestsObserved", a."mosquitoReportType" AS "mosquitoReportType", a."mosquitoObservedAt" AS "mosquitoObservedAt",
             a."mosquitoStandingWater" AS "mosquitoStandingWater", a."standingWaterSource" AS "standingWaterSource",
             a."mosquitoLifeStage" AS "mosquitoLifeStage", a."mosquitoLevel" AS "mosquitoLevel",
-            a."pesticideProduct" AS "pesticideProduct", a."pesticideAmount" AS "pesticideAmount", a."pesticideUnit" AS "pesticideUnit",
+            ${PESTICIDE_LINE_SQL} AS "pesticide",
             u."name" AS "technicianName"
           FROM "ActivityAreas" a
           LEFT JOIN "ziteUsers" u ON u.id = a."addedBy"->>0
           WHERE ${where}
           ORDER BY a."mosquitoObservedAt" DESC NULLS LAST, a.id DESC
-          LIMIT $2 OFFSET $3`,
-        params: [search, PAGE_SIZE, data.page * PAGE_SIZE],
+          LIMIT ${PAGE_SIZE} OFFSET ${data.page * PAGE_SIZE}`,
+        params,
       }),
-      zite.sql({ query: `SELECT COUNT(*) AS total FROM "ActivityAreas" a WHERE ${where}`, params: [search] }),
+      zite.sql({ query: `SELECT COUNT(*) AS total FROM "ActivityAreas" a WHERE ${where}`, params }),
     ]);
+    const ids = page.rows.map(row => text(row.id));
+    const applied = ids.length ? await zite.sql({
+        query: `SELECT p.id::text AS id, ap."activityAreasId"::text AS "activityId", p.product, p."registrationNumber" AS registration, p.amount, p.unit,
+            p."appliedAt" AS "appliedAt", p."appliedBy"->>0 AS "appliedBy", p."enteredByMistake" AS mistake, p.corrections
+          FROM "PesticideApplications" p JOIN "ActivityAreasPesticideApplications" ap ON ap."pesticideApplicationsId" = p.id
+          WHERE ap."activityAreasId" = ANY(ARRAY(SELECT jsonb_array_elements_text($1::jsonb)::uuid)) ORDER BY p."applicationKey"`,
+        params: [JSON.stringify(ids)],
+      }) : { rows: [] };
+    const pesticides = applied.rows.map(row => ({
+      id: text(row.id), activityId: text(row.activityId), product: text(row.product), registration: text(row.registration),
+      amount: number(row.amount), unit: text(row.unit), appliedAt: text(row.appliedAt), mistake: row.mistake === true,
+      corrections: readCorrections(row.corrections), canCorrect: supervisor || text(row.appliedBy) === context.user.id,
+    }));
     return {
       total: Number(count.rows[0]?.total ?? 0),
       pageSize: PAGE_SIZE,
@@ -50,8 +71,9 @@ export const listMosquitoReports = signedInFn({ method: 'GET', description: 'Sea
         reportType: text(row.mosquitoReportType),
         observedAt: text(row.mosquitoObservedAt),
         level: text(row.mosquitoLevel),
-        // The page shows the level and report type as badges. Phones with the older form only say larvae in a catch basin.
-        summary: staffPestDetails({ ...row, mosquitoLevel: '', mosquitoReportType: '', mosquitoLifeStage: stringList(row.mosquitoLifeStage) }, stringList(row.pestsObserved), '').find(line => line.startsWith('Mosquitoes: '))?.slice('Mosquitoes: '.length) ?? 'Larvae in a catch basin',
+        // The page shows the level and report type as badges, and lists pesticide records below. Phones with the older form only say larvae in a catch basin.
+        summary: staffPestDetails({ ...row, mosquitoLevel: '', mosquitoReportType: '', mosquitoLifeStage: stringList(row.mosquitoLifeStage), pesticide: pesticides.some(item => item.activityId === text(row.id)) ? undefined : row.pesticide }, stringList(row.pestsObserved), '').find(line => line.startsWith('Mosquitoes: '))?.slice('Mosquitoes: '.length) ?? 'Larvae in a catch basin',
+        pesticides: pesticides.filter(item => item.activityId === text(row.id)),
         notes: text(row.details),
         technicianName: text(row.technicianName),
       })),

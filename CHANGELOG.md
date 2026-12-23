@@ -1,6 +1,21 @@
 # Changelog
 
 ## 2026-12-22
+- Every pesticide application is now its own record: product, registration number, amount, unit, when, where and who.
+  - Under Mosquitoes, technicians tap FourStar Briquet, CocoBear Oil or both, each with its own amount. A catch basin starts at 1 briquet.
+  - More than one corner can be picked when several catch basins at an intersection have the same finding. FourStar starts at 1 briquet for each corner.
+  - The technician who logged it or a supervisor can correct a record on the Mosquito reports page. The old value, reason, name and time are kept.
+  - Archiving a complaint doesn't remove its pesticide records.
+- Larvae or pupae in a catch basin mean Pestec's monthly treatment failed. These show at the top of Review, where a supervisor sends Pestec a notice due in 7 days and marks it resolved.
+- Repeat catch basins: larvae or pupae in the same catch basin on 2 or more days in 12 months.
+  - Review lists them, worst first, with a spreadsheet download. If a corner is missing, it shows as a possible repeat to check.
+  - The map gives them a red ring and a count, and can show only them.
+  - Pestec's notice and the SFDPH mosquito alert both say when a catch basin is a repeat.
+- "Get directions" sits under the Google Maps link on complaints, activity, locations, mosquito reports and the map. Directions start from the current location.
+- Tapping the small map on a complaint opens Google Maps.
+- On the map, activity without rats shows the pest: a mosquito in a dark circle or a cockroach in a brown one. Neither fades.
+- Egg raft is a life stage. It is a mosquito report, not a treatment failure.
+- A complaint where the technician saw other pests but no rats becomes No Activity. The form says so before sending.
 - The staff app is now called SF Vector Activity and Treatment Tracker.
 - Log activity starts with what the technician saw: rats, mosquitoes, cockroaches or something else. Only the questions for those pests show.
   - Live rodents and burrows ask how many. Where to treat asks for the corner or the side of the street.

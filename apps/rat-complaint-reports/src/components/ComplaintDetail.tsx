@@ -4,6 +4,8 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { DatePicker } from '@project/components/ui/date-picker';
+import { directionsFromHere } from '../lib/directions-from-here';
+import { complaintDirectionsUrl } from '../lib/map-pins';
 import { addComplaintNote, archiveComplaint, listTechnicians, restoreComplaint, sendInspectionToPestec, updateComplaint } from '../lib/reports.functions';
 import { complaintStatusClass, complaintStatusLabel, requestStatusClass } from '../lib/status';
 import { complaintDetailQuery } from '../lib/queries';
@@ -35,14 +37,6 @@ type ReportStatus = 'Open' | 'Inspected' | 'No Activity' | 'Request Sent' | 'Clo
 // Phones get 44px controls; sm+ keeps the compact shadcn sizes.
 const touch = 'h-11 sm:h-9';
 const selectClass = 'h-11 w-full rounded-md border border-input bg-background px-3 text-base sm:h-10 sm:text-sm';
-
-/** Google Maps directions to the complaint: the pin when there is one, otherwise the address. */
-function directionsUrl(complaint: ComplaintSummary) {
-  if (complaint.latitude !== null && complaint.longitude !== null) return `https://www.google.com/maps/dir/?api=1&destination=${complaint.latitude},${complaint.longitude}`;
-  if (!complaint.address) return '';
-  const place = [complaint.address, 'San Francisco, CA', complaint.zipCode].filter(Boolean).join(', ');
-  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(place)}`;
-}
 
 const hasActivity = (request: RequestView) => Boolean(request.hasLoggedActivity) || request.pestsObserved.length > 0 || request.observedRodentActivity.length > 0;
 
@@ -199,7 +193,7 @@ export function ComplaintDetail({
     ['Facility contact', [complaint.facilityContactName, complaint.facilityContactPhone, complaint.facilityContactEmail].filter(Boolean).join(' · '), true],
   ] as [string, string | null | undefined, boolean][]).filter((field): field is [string, string, boolean] => Boolean(field[1]));
   const hasRecordFields = recordFields.length > 0 || Boolean(complaint.facilityWebsite);
-  const directions = directionsUrl(complaint);
+  const directions = complaintDirectionsUrl(complaint);
   const inspector = (team.data ?? []).find((member: TeamMember) => member.id === complaint.assignedInspector[0]);
   const assignmentSummary = [complaintStatusLabel(complaint.status), complaint.assignedInspector[0] ? (inspector?.name || inspector?.email || 'Assigned') : 'Unassigned'].join(' · ');
   const recordSummary = [complaint.complaintType.split('/').at(-1)?.trim(), complaint.caseNumber && `311 #${complaint.caseNumber}`].filter(Boolean).join(' · ');
@@ -466,7 +460,7 @@ export function ComplaintDetail({
         </p>
         <div className="mt-5 grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
           {directions
-            ? <Button asChild variant="outline" className="h-12 sm:h-9"><a href={directions} target="_blank" rel="noreferrer"><Navigation className="mr-2 h-4 w-4" aria-hidden="true" />Directions</a></Button>
+            ? <Button asChild variant="outline" className="h-12 sm:h-9"><a href={directions} onClick={directionsFromHere} target="_blank" rel="noreferrer"><Navigation className="mr-2 h-4 w-4" aria-hidden="true" />Directions</a></Button>
             : <Button variant="outline" className="h-12 sm:h-9" disabled><Navigation className="mr-2 h-4 w-4" aria-hidden="true" />No address</Button>}
           <Button variant="outline" className="h-12 sm:h-9" onClick={() => void printForm()} disabled={printing}>
             {printing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Printer className="mr-2 h-4 w-4" aria-hidden="true" />}

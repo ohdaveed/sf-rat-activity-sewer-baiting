@@ -1,12 +1,32 @@
-# Rodent Activity and Sewer Baiting
+# Pest Activity and Sewer Baiting
 
-How SFDPH Healthy Housing and Vector Control records rodent activity after a complaint and refers baiting work to Pestec, its pest control contractor.
+How SFDPH Healthy Housing and Vector Control records pest activity, refers baiting work to Pestec, its pest control contractor, and tells Pestec when its catch basin treatment has failed.
 
 ## Language
 
 **Activity**:
-Rodent signs seen at one point on one date.
+Pests, or signs of pests, seen at one point on one date.
 _Avoid_: Activity area, spot, pin
+
+**Rat Activity**:
+Activity that includes rats or signs of rats. It is the only activity that can lead to a baiting request.
+_Avoid_: Activity on its own, when only rats are meant
+
+**Mosquito Report**:
+Activity that includes mosquitoes.
+_Avoid_: Mosquito survey
+
+**Mosquito Check**:
+A look at standing water that found no mosquitoes.
+_Avoid_: Empty mosquito report
+
+**Treatment Failure**:
+Mosquito larvae or pupae in a public catch basin. Pestec treats every public catch basin monthly, so finding them means the treatment did not work, and Pestec must be told. An egg raft or adults alone are a mosquito report, not a failure.
+_Avoid_: Using it for a baiting request Pestec could not complete
+
+**Repeat Catch Basin**:
+A public catch basin with treatment failures on 2 or more days in 12 months. It is the same catch basin when the corner matches and the pins are within about 100 feet.
+_Avoid_: Hot spot, chronic site
 
 **Complaint**:
 A report from the public about rodents at a property or street spot. It is finished when the technician finishes the inspection, whether or not a baiting request is still open.
@@ -38,6 +58,14 @@ _Avoid_: Evidence, linked activity
 **Covered**:
 Supporting activity a supervisor has cleared from Review because a baiting request deals with it. It goes back to Review if that request fails.
 _Avoid_: Sent, treated
+
+**Treatment Failure Notice**:
+A notice a supervisor sends Pestec about one treatment failure. Pestec has 7 days to re-treat, and the notice is open until it does.
+_Avoid_: Baiting request, complaint
+
+**Pesticide Application**:
+One use of one pesticide by a technician at one place, always because of mosquito activity there, whatever the water source. The technician who applied it records it, and every one is reported to the state.
+_Avoid_: Treatment, which is Pestec's work
 
 **Treatment Visit**:
 Pestec's trip to carry out a baiting request.

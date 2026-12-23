@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { hasRats, isOtherPestsOnly, joinPlaces, pestDetails, readPestDetails, sideAndNote } from './pest-details';
+import { staffPestDetails } from './baiting-logic';
+import { hasRats, isOtherPestsOnly, joinPlaces, pestDetails, readPestDetails, sidesAndNote } from './pest-details';
 
-const none = { mosquitoReportType: '', mosquitoStandingWater: '', standingWaterSource: '', mosquitoLifeStage: [], mosquitoLevel: '', pesticideProduct: '', pesticideAmount: null, pesticideUnit: '', cockroachLocation: '', otherPest: '' };
+const none = { mosquitoReportType: '', mosquitoStandingWater: '', standingWaterSource: '', mosquitoLifeStage: [], mosquitoLevel: '', pesticide: '', cockroachLocation: '', otherPest: '' };
 
 describe('joinPlaces', () => {
   it('lists the choices, with the description after Other', () => {
@@ -12,11 +13,12 @@ describe('joinPlaces', () => {
   });
 });
 
-describe('sideAndNote', () => {
+describe('sidesAndNote', () => {
   it('puts the corner first', () => {
-    assert.equal(sideAndNote('NW corner', ' by the bus stop '), 'NW corner, by the bus stop');
-    assert.equal(sideAndNote('NW corner', ''), 'NW corner');
-    assert.equal(sideAndNote('', 'Mid-street'), 'Mid-street');
+    assert.equal(sidesAndNote(['NW corner'], ' by the bus stop '), 'NW corner, by the bus stop');
+    assert.equal(sidesAndNote(['NW corner'], ''), 'NW corner');
+    assert.equal(sidesAndNote([], 'Mid-street'), 'Mid-street');
+    assert.equal(sidesAndNote(['SE corner', 'NW corner'], ''), 'NW corner, SE corner');
   });
 });
 
@@ -27,7 +29,7 @@ describe('pestDetails', () => {
   it('sums up each pest in one line', () => {
     assert.deepEqual(pestDetails({
       ...none, pests: ['Mosquitoes', 'Cockroaches', 'Other pest'], standingWaterSource: 'Bucket, Drain', mosquitoLifeStage: ['Larvae', 'Adults'], mosquitoLevel: 'High',
-      pesticideProduct: 'Briquets XR', pesticideAmount: 1.5, pesticideUnit: 'oz', cockroachLocation: 'Catch basin', otherPest: 'Mice',
+      pesticide: 'Briquets XR, 1.5 oz', cockroachLocation: 'Catch basin', otherPest: 'Mice',
     }), [
       'Mosquitoes: larvae, adults · High · Water in: Bucket, Drain · Pesticide applied: Briquets XR, 1.5 oz',
       'Cockroaches in: Catch basin',
@@ -36,6 +38,15 @@ describe('pestDetails', () => {
   });
   it('says when no pesticide was applied', () => {
     assert.deepEqual(pestDetails({ ...none, pests: ['Mosquitoes'], mosquitoLifeStage: ['Pupae'], mosquitoLevel: 'Low', standingWaterSource: 'Tire' }), ['Mosquitoes: pupae · Low · Water in: Tire · No pesticide applied']);
+  });
+});
+
+describe('what staff are told about pesticide', () => {
+  const line = (pesticide: unknown) => staffPestDetails({ mosquitoLifeStage: ['Larvae'], pesticide }, ['Mosquitoes'], '')[0];
+  it('names it, says there was none, or says nothing when it is shown elsewhere', () => {
+    assert.equal(line('CocoBear Oil, 1.5 fl oz'), 'Mosquitoes: larvae · Pesticide applied: CocoBear Oil, 1.5 fl oz');
+    assert.equal(line(null), 'Mosquitoes: larvae · No pesticide applied');
+    assert.equal(line(undefined), 'Mosquitoes: larvae');
   });
 });
 
@@ -66,10 +77,10 @@ describe('isOtherPestsOnly', () => {
 
 describe('readPestDetails', () => {
   it('reads a saved record, with a number sent as text', () => {
-    const read = readPestDetails({ mosquitoLifeStage: ['Larvae'], mosquitoLevel: 'Low', pesticideAmount: '1.50', pesticideUnit: 'oz', cockroachLocation: null }, ['Mosquitoes'], 'old note');
-    assert.deepEqual([read.mosquitoLifeStage, read.pesticideAmount, read.cockroachLocation, read.otherPest], [['Larvae'], 1.5, '', '']);
+    const read = readPestDetails({ mosquitoLifeStage: ['Larvae'], mosquitoLevel: 'Low', pesticide: 'CocoBear Oil, 1.5 fl oz', cockroachLocation: null }, ['Mosquitoes'], 'old note');
+    assert.deepEqual([read.mosquitoLifeStage, read.pesticide, read.cockroachLocation, read.otherPest], [['Larvae'], 'CocoBear Oil, 1.5 fl oz', '', '']);
   });
   it('is empty for records from before these questions', () => {
-    assert.deepEqual(readPestDetails({}, [], ''), none);
+    assert.deepEqual(readPestDetails({}, [], ''), { ...none, pesticide: null });
   });
 });

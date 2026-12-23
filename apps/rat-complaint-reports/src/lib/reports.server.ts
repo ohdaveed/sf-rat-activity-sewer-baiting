@@ -58,7 +58,7 @@ export function toNoteView(note: ComplaintNotesRecordType) {
   return { id: note.id, noteDate: note.noteDate ?? '', note: note.note ?? '', noteType: note.noteType ?? 'Field Note', createdAt: note.createdAt ?? '' };
 }
 
-export function toActivityView(area: ActivityAreasRecordType) {
+export function toActivityView(area: ActivityAreasRecordType, pesticide: string | null | undefined) {
   return {
     id: area.id,
     location: area.location ?? '',
@@ -71,7 +71,7 @@ export function toActivityView(area: ActivityAreasRecordType) {
     treatmentPoint: area.treatmentPoint ?? '',
     exactSpot: area.exactSpot ?? '',
     pests: area.pestsObserved ?? [],
-    pestDetails: staffPestDetails(area, area.pestsObserved ?? [], area.otherActivity ?? ''),
+    pestDetails: staffPestDetails({ ...area, pesticide }, area.pestsObserved ?? [], area.otherActivity ?? ''),
     otherPestsOnly: isOtherPestsOnly({ pests: area.pestsObserved ?? [], signs: area.signsObserved ?? [], treatmentPoint: area.treatmentPoint ?? '' }),
     signsObserved: area.signsObserved ?? [],
     signLevels: parseSignLevels(area.signLevels),
@@ -144,7 +144,7 @@ export function toRequestView(request: SewerBaitingRequestsRecordType) {
   };
 }
 
-const escapeHtml = (value: unknown) => String(value ?? '')
+export const escapeHtml = (value: unknown) => String(value ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
@@ -160,6 +160,30 @@ const PESTEC_LINK_DAYS = 120;
 async function pestecReplyTo() {
   const { records } = await zite.emailRecipients.findAll({ filters: { recipientType: 'Pestec replies' }, limit: 5 });
   return records.map(record => record.email?.trim()).find((email): email is string => Boolean(email)) ?? PESTEC_REPLY_TO_FALLBACK;
+}
+
+/** Who a Pestec email goes to, and whether it is only a test. Every Pestec email uses this, so a test never reaches Pestec. */
+export async function pestecAddresses() {
+  const [recipients, alwaysCopied, replyTo] = await Promise.all([
+    zite.emailRecipients.findAll({ filters: { recipientType: 'Pestec' }, limit: 100 }),
+    zite.emailRecipients.findAll({ filters: { recipientType: 'Always copied' }, limit: 100 }),
+    pestecReplyTo(),
+  ]);
+  const saved = recipients.records.map(item => item.email?.trim()).filter((email): email is string => Boolean(email));
+  // While a test address is saved, email goes only there.
+  const testRecipients = saved.filter(isTestRecipient);
+  const emails = testRecipients.length ? testRecipients : saved;
+  // A test send (Mailtrap test mode, or a test address) never counts as sent, so it can still be sent for real later.
+  const testMode = isEmailTestMode();
+  const copy = (sender?: string) => {
+    const taken = new Set(emails.map(email => email.toLowerCase()));
+    const list = new Map<string, string>();
+    for (const address of [...alwaysCopied.records.map(row => row.email?.trim()), sender]) {
+      if (address && !taken.has(address.toLowerCase())) list.set(address.toLowerCase(), address);
+    }
+    return list.size ? [...list.values()] : undefined;
+  };
+  return { emails, replyTo, testMode, isTestSend: testMode || testRecipients.length > 0, copy };
 }
 
 /** Gives a request its readable number (SBR-year-sequence) the first time it is needed. */
@@ -318,7 +342,7 @@ async function prepareRequest(request: SewerBaitingRequestsRecordType) {
 }
 type PreparedRequest = NonNullable<Awaited<ReturnType<typeof prepareRequest>>>;
 
-const detailTable = (rows: Array<[string, string]>) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows.map(([label, value]) => `<tr><td style="padding:9px 12px 9px 0;border-bottom:1px solid #e5e7eb;font-size:14px;vertical-align:top;">${escapeHtml(label)}</td><td style="padding:9px 0;border-bottom:1px solid #e5e7eb;font-size:14px;">${value}</td></tr>`).join('')}</table>`;
+export const detailTable = (rows: Array<[string, string]>) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows.map(([label, value]) => `<tr><td style="padding:9px 12px 9px 0;border-bottom:1px solid #e5e7eb;font-size:14px;vertical-align:top;">${escapeHtml(label)}</td><td style="padding:9px 0;border-bottom:1px solid #e5e7eb;font-size:14px;">${value}</td></tr>`).join('')}</table>`;
 
 /** All activity at the location, under the date it was inspected. */
 function activityTables(spots: Array<ReturnType<typeof toPestecSpot> & { treat: string }>) {
@@ -350,35 +374,17 @@ export async function sendRequestsToPestec(requestIds: readonly string[], sender
   const items = prepared as PreparedRequest[];
   const first = items[0]!;
 
-  const [recipients, alwaysCopiedRes, requester, replyTo] = await Promise.all([
-    zite.emailRecipients.findAll({ filters: { recipientType: 'Pestec' }, limit: 100 }),
-    zite.emailRecipients.findAll({ filters: { recipientType: 'Always copied' }, limit: 100 }),
+  const [addresses, requester] = await Promise.all([
+    pestecAddresses(),
     // The contact Pestec sees is the supervisor who sends it, never a technician who filed it.
     findRequesterInfo(senderId),
-    pestecReplyTo(),
   ]);
-  const saved = recipients.records.map(item => item.email?.trim()).filter((email): email is string => Boolean(email));
-  // While a test address is saved, referrals go only there, so a test never reaches Pestec.
-  const testRecipients = saved.filter(isTestRecipient);
-  const emails = testRecipients.length ? testRecipients : saved;
-  // A test send (Mailtrap test mode, or a test address) never counts as sent: the request stays
-  // "Not sent", no 14-day clock starts, and it can still be sent to Pestec for real later.
-  const testMode = isEmailTestMode();
-  const isTestSend = testMode || testRecipients.length > 0;
+  const { emails, replyTo, testMode, isTestSend } = addresses;
   if (!emails.length) return nothingSent('no_recipient');
-  const toLower = new Set(emails.map(email => email.toLowerCase()));
-  const ccSet = new Map<string, string>();
-  for (const row of alwaysCopiedRes.records) {
-    const addr = row.email?.trim();
-    if (addr && !toLower.has(addr.toLowerCase())) ccSet.set(addr.toLowerCase(), addr);
-  }
-  if (requester.email && !toLower.has(requester.email.toLowerCase())) {
-    ccSet.set(requester.email.toLowerCase(), requester.email);
-  }
-  const cc = ccSet.size ? [...ccSet.values()] : undefined;
+  const cc = addresses.copy(requester.email);
 
   const requestedBy = escapeHtml([requester.name, requester.email, requester.workPhone].filter(Boolean).join(' · '));
-  const subjectPrefix = `${testRecipients.length && !testMode ? '[Demo] ' : ''}${!batch && first.isUpdate ? '[UPDATED] ' : ''}`;
+  const subjectPrefix = `${isTestSend && !testMode ? '[Demo] ' : ''}${!batch && first.isUpdate ? '[UPDATED] ' : ''}`;
   const placeOf = ({ request }: PreparedRequest) => [request.locationOfSewer, request.zipCode].filter(Boolean).join(', ') || 'New report';
   const subject = batch
     ? `Baiting request ${batch.number}: ${items.length} location${items.length === 1 ? '' : 's'}`
