@@ -18,6 +18,12 @@
 - GitHub now runs the unit tests and type check on every pull request.
 - Fixed: activity saved without signal now keeps what Pestec should treat and the chosen location when it syncs.
 - Fixed: photos added without signal are kept with their pin if the page closes before Send.
+- Fixed: when a phone's GPS is too rough to tell, the technician chooses whether a mosquito report is a field visit or backdated.
+- Fixed: pins with no rats can't be given something for Pestec to treat. The printed case file now lists the pests seen and their details.
+- Fixed: Review sends only the pins the supervisor left ticked and refuses a duplicate request. Sending a failed batch again doesn't send a second email.
+- Fixed: sending a source or area request again after a lost connection never sends it twice, and an edited request is checked again. The request page shows what the technician wrote that Pestec will also get.
+- Fixed: the map, the Requests list and the CSV use the new Pestec status wording, such as "Partly treated".
+- New complaints need the date received. Leaving the PDF batch queue asks first only when some files aren't complaints yet.
 - Locations (both apps)
   - Supervisors see a notice on the Locations list when two locations share a Location ID. Review and Locations now load every record, however many there are, and look records up by ID faster.
   - Every property or street spot is a location with one Location ID: the one on the PDF, or a new one like L-1002. Its page lists all its complaints, inspections, activity and baiting requests. Street spots can be linked to nearby addresses.
