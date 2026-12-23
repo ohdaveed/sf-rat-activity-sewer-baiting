@@ -77,8 +77,13 @@ export function encodeCatchBasinNotes(input: CatchBasinFlags): string {
 
 /** What was recorded about each pest, one line each. Staff only: Pestec isn't sent these. */
 /** `pesticide` has to be passed, because it isn't on the activity record: use `pesticideLines`, or undefined to say nothing. */
-export const staffPestDetails = (record: Parameters<typeof readPestDetails>[0] & { pesticide: unknown }, pests: readonly string[], otherActivity: string) =>
-  pestDetails({ ...readPestDetails(record, pests, parseCatchBasinNotes(otherActivity).otherActivityNote), pests });
+export function staffPestDetails(record: Parameters<typeof readPestDetails>[0] & { pesticide: unknown }, pests: readonly string[], otherActivity: string) {
+  const tagged = parseCatchBasinNotes(otherActivity);
+  const details = readPestDetails(record, pests, tagged.otherActivityNote);
+  // Phones with the older form saved larvae only as a tag, with no life stage.
+  const olderLarvae = tagged.mosquitoLarvaeInCatchBasin && !details.mosquitoLifeStage.length;
+  return [...(olderLarvae ? ['Larvae in catch basin'] : []), ...pestDetails({ ...details, pests })];
+}
 
 /** Ensures `pestsObserved` stays aligned with the catch-basin observation toggles. */
 export function normalizePestsWithCatchBasin(

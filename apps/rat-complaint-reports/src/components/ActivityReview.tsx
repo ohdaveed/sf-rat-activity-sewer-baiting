@@ -8,6 +8,7 @@ import { Button } from '@project/components/ui/button';
 import { Checkbox } from '@project/components/ui/checkbox';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
+import { parseCatchBasinNotes } from '../lib/baiting-logic';
 import { highestLevel, mergeSpots, reportGaps, type MergedActivity, type ReviewSpot } from '../lib/activity-groups';
 import { getActivityMapData } from '../lib/activity-map.functions';
 import type { ActivityMapPayload } from '../lib/activity-map.types';
@@ -419,6 +420,7 @@ function LocationEditor({ item, nearby, edits, maxPhotos, position, problem, onE
   const { location, openRequest } = item;
   const details = requestDetails(item, edits, maxPhotos);
   const { merged } = details;
+  const hasMosquitoes = [...item.newSpots, ...item.sentSpots].some(spot => spot.pests.includes('Mosquitoes') || parseCatchBasinNotes(spot.otherActivity).mosquitoLarvaeInCatchBasin);
   const level = merged.activityLevel ?? edits.level;
   const point = location.latitude === null || location.longitude === null ? null : mainPoint({ latitude: location.latitude, longitude: location.longitude }, details.spots);
   const bait = nearby && point ? recentlyBaited(nearby.pestec ?? [], point, RECENT_BAIT_FEET, nearby.today) : '';
@@ -462,7 +464,9 @@ function LocationEditor({ item, nearby, edits, maxPhotos, position, problem, onE
 
       <fieldset className="min-w-0">
         <legend className="mb-1 text-sm font-semibold">Activity at this location</legend>
-        <p className="mb-2 text-xs text-muted-foreground">Pestec gets all of it by visit date, without the staff notes and technician names. Choose what they should treat at each new pin.</p>
+        <p className="mb-2 text-xs text-muted-foreground">{hasMosquitoes
+            ? 'Pestec gets this activity by visit date, without mosquitoes, staff notes or technician names. Larvae in a catch basin go in a separate notice, under Treatment failures.'
+            : 'Pestec gets all of it by visit date, without the staff notes and technician names.'} Choose what they should treat at each new pin.</p>
         <ActivityTable
           label={`Activity at ${location.address || location.locationId}`}
           rows={[...newestFirst(item.newSpots), ...newestFirst(item.sentSpots)].map(spot => ({
