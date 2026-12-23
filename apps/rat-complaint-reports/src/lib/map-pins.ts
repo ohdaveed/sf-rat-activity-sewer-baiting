@@ -171,12 +171,15 @@ export function googleMapsUrl(lat: number, lng: number): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${lat},${lng}`)}`;
 }
 
-export const directionsUrl = (lat: number, lng: number) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+/** `dir_action=navigate` starts turn-by-turn directions on a phone. Google shows the route first when it can't tell where the person is. */
+const directionsTo = (destination: string) => `https://www.google.com/maps/dir/?api=1&destination=${destination}&dir_action=navigate`;
+
+export const directionsUrl = (lat: number, lng: number) => directionsTo(`${lat},${lng}`);
 
 /** Directions to the complaint: the pin when there is one, otherwise the address. */
 export function complaintDirectionsUrl(complaint: { latitude: number | null; longitude: number | null; address: string; zipCode: string }): string {
   if (complaint.latitude !== null && complaint.longitude !== null) return directionsUrl(complaint.latitude, complaint.longitude);
   if (!complaint.address) return '';
   const place = [complaint.address, 'San Francisco, CA', complaint.zipCode].filter(Boolean).join(', ');
-  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(place)}`;
+  return directionsTo(encodeURIComponent(place));
 }
