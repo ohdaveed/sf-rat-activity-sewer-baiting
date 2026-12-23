@@ -7,6 +7,8 @@ import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Skeleton } from '@project/components/ui/skeleton';
+import { CorrectionHistory } from '../../components/CorrectionHistory';
+import { CorrectMosquitoReport } from '../../components/MosquitoCorrection';
 import { PesticideList } from '../../components/PesticideCorrection';
 import { directionsFromHere } from '../../lib/directions-from-here';
 import { activityLevelBadgeClass, directionsUrl, googleMapsUrl } from '../../lib/map-pins';
@@ -75,10 +77,12 @@ function ReportCard({ report }: { report: Awaited<ReturnType<typeof listMosquito
         {report.level && <Badge className={activityLevelBadgeClass(report.level)}>{report.level}</Badge>}
         <Badge variant="outline">{report.reportType}</Badge>
       </div>
-      <p className="mt-1 text-sm text-muted-foreground">{[report.crossStreet && `Near ${report.crossStreet}`, report.zipCode, showTime(report.observedAt), report.technicianName].filter(Boolean).join(' · ')}</p>
+      <p className="mt-1 text-sm text-muted-foreground">{[report.answers.exactSpot, report.crossStreet && `Near ${report.crossStreet}`, report.zipCode, showTime(report.observedAt), report.technicianName].filter(Boolean).join(' · ')}</p>
       <p className="mt-2 text-sm first-letter:uppercase">{report.summary}</p>
+      <CorrectionHistory items={report.corrections} />
       <PesticideList items={report.pesticides} />
       {report.notes && <p className="mt-2 whitespace-pre-wrap break-words text-sm text-muted-foreground">{report.notes}</p>}
+      {report.canCorrect && <div className="mt-3"><CorrectMosquitoReport report={report} /></div>}
       {report.latitude !== null && report.longitude !== null && (<>
         <a href={googleMapsUrl(report.latitude, report.longitude)} target="_blank" rel="noopener noreferrer" aria-label={`Open ${report.location} in Google Maps`} className="mt-1 inline-flex min-h-11 items-center gap-2 text-sm text-link underline underline-offset-2">Open in Google Maps<ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /></a>
         <a href={directionsUrl(report.latitude, report.longitude)} onClick={directionsFromHere} target="_blank" rel="noopener noreferrer" aria-label={`Get directions to ${report.location}`} className="flex min-h-11 w-fit items-center gap-2 text-sm text-link underline underline-offset-2">Get directions<Navigation className="h-3.5 w-3.5" aria-hidden="true" /></a>

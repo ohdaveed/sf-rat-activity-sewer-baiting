@@ -1,7 +1,11 @@
 # Changelog
 
 ## 2026-12-23
-- The treatment failure email to Pestec is now a friendly FYI. It no longer asks them to treat again, reply or meet a date, so sent notices show "FYI sent" instead of "Due" or "Late".
+- Mosquito reports can be corrected after sending. The technician who logged one, or a supervisor, taps **Correct this report** on the Mosquito reports page and gives a reason. The old answers, name and time are kept, and no email is sent.
+  - Review, the map and repeat catch basins follow the corrected answers.
+  - A notice already sent to Pestec stays on the list, marked "Corrected after sending".
+- Every email now has a greeting, polite requests and a thank-you. A resent baiting request says "Updated baiting request" in the subject instead of "[UPDATED]".
+- The treatment failure email to Pestec is now a polite FYI. It no longer asks them to treat again, reply or meet a date, so sent notices show "FYI sent" instead of "Due" or "Late".
 - While test mode is on, every email from both apps goes to the **Pestec replies** address in Settings, marked "[Test]", instead of the Mailtrap test inbox. A note at the top says who would have received it.
 - Entries waiting to send are tried again automatically, after 15 seconds and then less often, up to every 5 minutes. Before, one could wait until the page was reopened.
 - If a phone can't store an entry, the app says to keep the tab open instead of saying it was saved.

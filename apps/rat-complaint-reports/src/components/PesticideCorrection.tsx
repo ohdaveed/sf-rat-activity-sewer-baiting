@@ -7,6 +7,7 @@ import { Textarea } from '@project/components/ui/textarea';
 import type { listMosquitoReports } from '../lib/mosquito-reports.functions';
 import { newPesticide, PESTICIDE_CHOICES, pesticideAnswer, pesticideProblem, pesticideRecords } from '../lib/pesticide';
 import { correctPesticideApplication } from '../lib/pesticide.functions';
+import { CorrectionHistory } from './CorrectionHistory';
 import { ChoiceChips, Field, fieldTextareaClass, ToggleRow } from './field-controls';
 import { PesticideFields } from './PesticideFields';
 
@@ -27,14 +28,7 @@ export function PesticideList({ items }: { items: Applied[] }) {
             <p className="text-muted-foreground">{[item.mistake && 'Entered by mistake', item.registration ? `Reg. No. ${item.registration}` : 'No registration number', showTime(item.appliedAt)].filter(Boolean).join(' · ')}</p>
           </div>
           {item.canCorrect && <CorrectDialog item={item} />}
-          {item.corrections.length > 0 && (
-            <details className="w-full">
-              <summary className="cursor-pointer py-3 text-muted-foreground">Corrected {item.corrections.length === 1 ? 'once' : `${item.corrections.length} times`}</summary>
-              <ol className="space-y-2 pb-2">
-                {item.corrections.map(change => <li key={change.at} className="break-words">{change.was} → {change.now}<span className="block text-muted-foreground">{change.reason} · {change.by} · {showTime(change.at)}</span></li>)}
-              </ol>
-            </details>
-          )}
+          <CorrectionHistory items={item.corrections} />
         </li>
       ))}
     </ul>

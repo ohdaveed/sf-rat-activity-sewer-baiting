@@ -314,7 +314,7 @@ export function BaitingRequestForm({
           Edit Baiting Request
         </h1>
         <p className="mt-1.5 text-sm text-muted-foreground">
-          Updating a request that was already sent to Pestec marks it for resend with an [UPDATED] subject.
+          Updating a request that was already sent to Pestec marks it to be resent as an updated request.
         </p>
       </header>
 

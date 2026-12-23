@@ -6,7 +6,7 @@ import { cornersOf, findRepeatBasins, repeatCounts, repeatLines, type BasinSight
 const TODAY = '2026-12-23';
 const seen = (activityId: string, dateObserved: string, extra: Partial<BasinSighting> = {}): BasinSighting => ({
   activityId, dateObserved, recordId: '', noticeNumber: `TF-${activityId}`, status: 'Waiting', location: '100 Test St', crossStreet: '', zipCode: '94103', exactSpot: 'NW corner',
-  latitude: 37.76, longitude: -122.42, lifeStages: ['Larvae'], level: 'High', pesticide: '', sentDay: '', ...extra,
+  latitude: 37.76, longitude: -122.42, lifeStages: ['Larvae'], level: 'High', pesticide: '', sentDay: '', stillFailure: true, correctedAfterSending: false, ...extra,
 });
 const NEAR = 37.7602; // about 73 feet north
 const FAR = 37.7604; // about 145 feet north
@@ -47,5 +47,9 @@ describe('repeat catch basins', () => {
     const [line] = repeatLines(findRepeatBasins([seen('a', '2026-11-01'), seen('b', '2026-12-20')], TODAY), 'b');
     assert.equal(line, `NW corner: found 2 times in 12 months (${formatDay('2026-11-01')}; ${formatDay('2026-12-20')})`);
     assert.deepEqual(cornersOf('nw corner, by the hydrant'), ['NW corner']);
+  });
+  it('leaves out a report corrected so it is no longer a failure', () => {
+    const pair = [seen('a', '2026-11-01'), seen('b', '2026-12-01', { status: 'Sent', stillFailure: false, correctedAfterSending: true })];
+    assert.equal(findRepeatBasins(pair, TODAY).length, 0);
   });
 });

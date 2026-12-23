@@ -342,7 +342,7 @@ export async function sendTechnicianMosquitoAlert(args: {
     const result = await sendOutgoingEmail({
       to: recipients,
       subject: `${args.repeats?.length ? 'Repeat catch basin' : 'Mosquito alert'}${args.requestNumber ? ` (${args.requestNumber})` : ''}: ${args.location}`,
-      html: `<h1 style="margin:0 0 10px;font-size:20px;">${stages ? 'Mosquitoes reported' : 'Mosquito larvae reported in catch basin'}</h1><p style="margin:0 0 16px;">An HHVC technician reported ${stages ? 'mosquitoes' : 'mosquito larvae'} while logging activity.</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${htmlRows}</table><p style="margin:16px 0 0;font-size:13px;">Field location only. Complainant details are never included.</p>`,
+      html: `<h1 style="margin:0 0 10px;font-size:20px;">${stages ? 'Mosquitoes reported' : 'Mosquito larvae reported in catch basin'}</h1><p style="margin:0 0 12px;">Hello,</p><p style="margin:0 0 16px;">A Healthy Housing and Vector Control technician reported ${stages ? 'mosquitoes' : 'mosquito larvae'} while logging activity. The details are below for your information.</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${htmlRows}</table><p style="margin:16px 0 0;">Thank you.</p><p style="margin:12px 0 0;font-size:13px;">This email gives the field location only. Complainant details are never included.</p>`,
       attachments: args.photos.map(file => ({ filename: file.filename, url: file.url })),
       idempotencyKey: isEmailTestMode()
         ? `tech-mosquito-test-${args.requestId}-${Date.now()}`

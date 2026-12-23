@@ -53,7 +53,7 @@ const daysOf = (sightings: BasinSighting[]) => [...new Set(sightings.map(item =>
 export function findRepeatBasins(failures: readonly BasinSighting[], today: string): RepeatBasin[] {
   const since = addDays(today, -REPEAT_DAYS);
   const recent = failures
-    .filter(item => item.status !== 'Not a failure' && item.dateObserved > since && item.dateObserved <= today)
+    .filter(item => item.stillFailure && item.status !== 'Not a failure' && item.dateObserved > since && item.dateObserved <= today)
     .sort((a, b) => a.dateObserved.localeCompare(b.dateObserved) || a.activityId.localeCompare(b.activityId));
   const build = (sightings: BasinSighting[], confirmed: boolean, place: string): RepeatBasin => {
     const days = daysOf(sightings);
