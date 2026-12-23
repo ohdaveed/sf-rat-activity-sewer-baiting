@@ -281,7 +281,7 @@ export async function setCovered(input: { requestId: string; activityIds: string
 - [ ] **Step 3: Trial, with emails going to a test address:** one technician logs the activity, one supervisor sends an area request, and David fills in Pestec's form from the email.
 - [ ] **Step 3a: Before the trial and go-live, save Pestec's email address and the bait products in Zite.** On 2026-12-22 there was no Pestec recipient, so nothing can be sent, and "Other" was the only bait product. Use a test address for the trial and Pestec's real one at go-live.
 - [ ] **Step 3b: Before go-live, delete the demo's requests and activity.** A test send counts as sent when activity is marked as covered, so one left behind could keep real activity off Review.
-- [ ] **Step 4: Ask David before merging, before the final copy to Zite, and before publishing.** After publishing, check the live map and one test request.
+- [x] **Step 4: Ask David before merging, before the final copy to Zite, and before publishing.** Done 2026-12-22: PR #64 merged (`8973e15`), both apps published from Zite commit `043425b` with email test mode on. The trial checks the live map and one test request.
 
 ## Decided
 
@@ -296,3 +296,25 @@ export async function setCovered(input: { requestId: string; activityIds: string
 - "Baited recently" means the last 30 days. It warns and never blocks.
 - Pestec never gets complaint notes. Supervisors see them while writing the message.
 - Requests from Review can still list several points at one location. The main map link then uses the location's pin, and each point keeps its own GPS link.
+
+## Log activity by pest (branch `feat/log-activity-by-pest`)
+
+David approved this on 2026-12-22, including the database changes in step 1. The trial above waits for it. Merging, copying to Zite and publishing each need a new yes.
+
+**Decisions**
+- The technician picks what they saw: Rats, Mosquitoes, Cockroaches, Other. Each pick opens only its own questions. Unpicking hides them, keeps the answers on the phone, and leaves them out of what is saved.
+- Rats: signs (at least one), how many for Live Rodent and Burrows (1, 2 to 4, 5 or more, saved as Low, Moderate, High), what to treat, then a corner or side of the street plus a note.
+- Mosquitoes: where the water is, life stage, level, and pesticide the technician applied (product, amount, unit). Every mosquito report emails the alert list.
+- Cockroaches: where. Other: what it was. Mice go under Other. Old records and phones that still send "Mice" keep working.
+- Only rats can wait in Review. Without rats the pin is saved with nothing to treat, and it can't support a baiting request.
+- "Sewer manhole" is shown as "PG&E vault" in both apps and in emails. The saved value stays "Sewer manhole".
+- Water source and cockroach location are text, because they can hold several choices and a description. The "Other" pest goes in the existing Other Activity field.
+
+**Steps**
+- [ ] 1. Live database, Activity Areas: add Standing Water Source, Mosquito Life Stage, Mosquito Level, Pesticide Product, Pesticide Amount, Pesticide Unit, Cockroach Location, and the "Mosquitoes" choice in Pests Observed. Copy the new schema into the repo.
+- [ ] 2. Draft, checks and payload per pest, with tests, including drafts and queued pins from the old form.
+- [ ] 3. Save, mosquito alert email, and the summary supervisors see.
+- [ ] 4. The form.
+- [ ] 5. "PG&E vault" wording in both apps.
+- [ ] 6. Tests, types, browser check on phone and desktop, docs, fresh review, PR.
+- [ ] 7. Preview in Zite with labelled test records (ask first), then ask before merging and publishing.
