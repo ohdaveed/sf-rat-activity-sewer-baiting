@@ -21,7 +21,7 @@ describe('treatment failures', () => {
   });
   it('is an FYI: no request to treat again, no due date', () => {
     const { subject, heading, paragraphs, closing } = noticeMessage(failure);
-    assert.equal(subject, 'For your information: mosquito larvae and pupae at 100 Test St, 94103 on Dec 22, 2026');
+    assert.equal(subject, 'Mosquito activity reported at 100 Test St');
     // The notice number is for our records. It means nothing to a reader.
     assert.ok(!JSON.stringify([noticeMessage(failure), noticeRows(failure)]).includes('TF-'));
     const said = [subject, heading, ...paragraphs, closing, ...noticeRows(failure).flat()].join('|');

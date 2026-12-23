@@ -56,11 +56,11 @@ export function sortFailures(failures: readonly TreatmentFailure[]) {
 export const stagesFound = (failure: Pick<TreatmentFailure, 'lifeStages'>) => failure.lifeStages.join(' and ').toLowerCase() || 'larvae';
 
 /** The notice is only for Pestec's information. It never asks them to treat again or gives a date. */
-export function noticeMessage(failure: Pick<TreatmentFailure, 'lifeStages' | 'location' | 'zipCode' | 'exactSpot' | 'dateObserved'>) {
+export function noticeMessage(failure: Pick<TreatmentFailure, 'lifeStages' | 'location' | 'exactSpot' | 'dateObserved'>) {
   const place = basinPlace(failure.exactSpot, failure.location);
   const day = formatFullDay(failure.dateObserved);
   return {
-    subject: `For your information: mosquito ${stagesFound(failure)} at ${[failure.location, failure.zipCode].filter(Boolean).join(', ')}${day ? ` on ${day}` : ''}`,
+    subject: `Mosquito activity reported at ${failure.location}`,
     heading: 'Mosquito activity in a catch basin',
     paragraphs: [
       'Hello Pestec team,',
