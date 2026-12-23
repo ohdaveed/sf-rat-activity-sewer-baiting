@@ -43,6 +43,10 @@ describe('pestDetails', () => {
 
 describe('what staff are told about pesticide', () => {
   const line = (pesticide: unknown) => staffPestDetails({ mosquitoLifeStage: ['Larvae'], pesticide }, ['Mosquitoes'], '')[0];
+  it('says larvae were seen when an older form saved only the tag', () => {
+    assert.deepEqual(staffPestDetails({ pesticide: undefined }, [], 'Catch basin: mosquito larvae observed'), ['Larvae in catch basin']);
+    assert.equal(staffPestDetails({ mosquitoLifeStage: ['Larvae'], pesticide: undefined }, ['Mosquitoes'], 'Catch basin: mosquito larvae observed').length, 1);
+  });
   it('names it, says there was none, or says nothing when it is shown elsewhere', () => {
     assert.equal(line('CocoBear Oil, 1.5 fl oz'), 'Mosquitoes: larvae · Pesticide applied: CocoBear Oil, 1.5 fl oz');
     assert.equal(line(null), 'Mosquitoes: larvae · No pesticide applied');

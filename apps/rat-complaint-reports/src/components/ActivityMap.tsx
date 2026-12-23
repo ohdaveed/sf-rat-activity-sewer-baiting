@@ -375,7 +375,7 @@ export function ActivityMapView({
   const rangePicker = <RangePicker value={filters.range} onChange={range => onFiltersChange({ ...filters, range })} />;
   const supervisorActions = access.data?.isSupervisor && (
     <div className="flex flex-wrap gap-2 sm:justify-end">
-      <Button type="button" className="h-11" onClick={requestAtCenter}><Target className="h-4 w-4" aria-hidden="true" />Request sewer baiting here</Button>
+      <Button type="button" className="h-11" onClick={requestAtCenter}><Target className="h-4 w-4" aria-hidden="true" />Request baiting at map center</Button>
       <Button asChild variant="outline" className="h-11 bg-card">
         <Link to="/map/history"><History className="h-4 w-4" aria-hidden="true" />Area history</Link>
       </Button>
