@@ -317,7 +317,8 @@ David approved this on 2026-12-22, including the database changes in step 1. The
 - [x] 4. The form.
 - [x] 5. "PG&E vault" wording in both apps.
 - [x] 6. Tests, types, browser check on phone and desktop, docs, fresh review, PR.
-- [ ] 7. Preview in Zite with labelled test records (ask first), then ask before merging and publishing.
+- [x] 7. Preview in Zite with labelled test records. Zite draft `34de00b` replaced the mosquito draft on 2026-12-22; both apps match this branch. Saving, retry, Review, map, location page and the reports list passed against the live database, one test alert went to Mailtrap, and the nine test records were deleted. The draft's Fillout connection in Zite's root `zite.config.json` was left alone.
+- [ ] 8. David looks at the preview and the test alert, then ask before merging and publishing.
 
 ### Combining the Zite draft (issue #66)
 
