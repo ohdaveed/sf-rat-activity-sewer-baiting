@@ -60,7 +60,7 @@ Supporting activity a supervisor has cleared from Review because a baiting reque
 _Avoid_: Sent, treated
 
 **Treatment Failure Notice**:
-A notice a supervisor sends Pestec about one treatment failure. Pestec has 7 days to re-treat, and the notice is open until it does.
+A friendly FYI email a supervisor sends Pestec about one treatment failure. It doesn't ask Pestec to treat again and has no due date. It stays on the list until a supervisor settles it.
 _Avoid_: Baiting request, complaint
 
 **Pesticide Application**:

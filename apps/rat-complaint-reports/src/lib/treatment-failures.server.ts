@@ -9,7 +9,7 @@ import { PESTICIDE_LINE_SQL } from './pesticide.server';
 import { sfDayOf } from './pestec-timing';
 import { findRepeatBasins, REPEAT_DAYS, repeatLines, type RepeatBasin } from './repeat-basins';
 import { detailTable, escapeHtml, pestecAddresses } from './reports.server';
-import { addDays, calendarDay, FAILURE_DUE_DAYS, FAILURE_STATUSES, noticeNumberFor, noticeRows, type TreatmentFailure } from './treatment-failures';
+import { addDays, calendarDay, FAILURE_STATUSES, noticeMessage, noticeNumberFor, noticeRows, type TreatmentFailure } from './treatment-failures';
 
 type Supervisor = { id: string; email: string };
 
@@ -35,7 +35,7 @@ export async function loadTreatmentFailures({ activityId, since }: { activityId?
         a."standingWaterSource" AS "standingWaterSource", a."mosquitoLifeStage" AS "mosquitoLifeStage", a."mosquitoLevel" AS "mosquitoLevel",
         ${OLDER_FORM} AS "olderForm", a.photos AS photos, a."photoSkipped" AS "photoSkipped",
         ${PESTICIDE_LINE_SQL} AS pesticide, u."name" AS "technicianName",
-        f.id::text AS "recordId", f."noticeNumber" AS "noticeNumber", f.status AS status, f."sentAt" AS "sentAt", f."dueDate"::text AS "dueDate", f."resolutionNote" AS "resolutionNote"
+        f.id::text AS "recordId", f."noticeNumber" AS "noticeNumber", f.status AS status, f."sentAt" AS "sentAt", f."resolutionNote" AS "resolutionNote"
       FROM "ActivityAreas" a
       LEFT JOIN "ziteUsers" u ON u.id = a."addedBy"->>0
       LEFT JOIN "ActivityAreasTreatmentFailures" af ON af."activityAreasId" = a.id
@@ -69,7 +69,6 @@ export async function loadTreatmentFailures({ activityId, since }: { activityId?
         photoSkipped: row.photoSkipped === true,
         technicianName: text(row.technicianName),
         sentDay: sfDay(row.sentAt),
-        dueDate: calendarDay(row.dueDate),
         resolutionNote: text(row.resolutionNote),
       };
     });
@@ -95,8 +94,9 @@ export async function sendFailureNotice(activityId: string, user: Supervisor): P
   if (failure.status !== 'Waiting') return 'already_sent';
   const { emails, replyTo, testMode, isTestSend, copy } = await pestecAddresses();
   if (!emails.length) return 'no_recipient';
-  const dueDate = addDays(sfToday(), FAILURE_DUE_DAYS);
-  const rows = noticeRows(failure, dueDate, repeatLines(await loadRepeatBasins(), activityId)).map(([label, value]): [string, string] => [label, escapeHtml(value)]);
+  const message = noticeMessage(failure);
+  const paragraph = (line: string) => `<p style="margin:0 0 12px;">${escapeHtml(line)}</p>`;
+  const rows = noticeRows(failure, repeatLines(await loadRepeatBasins(), activityId)).map(([label, value]): [string, string] => [label, escapeHtml(value)]);
   if (failure.latitude !== null && failure.longitude !== null) {
     const pin = `${failure.latitude},${failure.longitude}`;
     rows.push(['Map', `<a href="https://www.google.com/maps/search/?api=1&amp;query=${pin}">Open the pin (${pin})</a>`]);
@@ -106,8 +106,8 @@ export async function sendFailureNotice(activityId: string, user: Supervisor): P
       to: emails,
       cc: copy(user.email),
       replyTo,
-      subject: `${isTestSend && !testMode ? '[Demo] ' : ''}Treatment failure ${failure.noticeNumber}: ${[failure.location, failure.zipCode].filter(Boolean).join(', ')}`,
-      html: `<h1 style="margin:0 0 10px;font-size:22px;">Treatment failure notice</h1><p style="margin:0 0 12px;">We found live mosquito larvae or pupae in catch basins on your monthly treatment. Please treat every catch basin listed under Where exactly again by ${escapeHtml(rows.find(([label]) => label === 'Please re-treat by')?.[1])} and reply to this email when it is done.</p>${detailTable(rows)}`,
+      subject: `${isTestSend && !testMode ? '[Demo] ' : ''}${message.subject}`,
+      html: `<h1 style="margin:0 0 10px;font-size:22px;">${message.heading}</h1>${message.paragraphs.map(paragraph).join('')}${detailTable(rows)}<div style="height:16px;line-height:16px;">&nbsp;</div>${paragraph(message.closing)}`,
       attachments: failure.photos,
       idempotencyKey: isTestSend ? `treatment-failure-test-${activityId}-${Date.now()}` : `treatment-failure-${activityId}`,
     });
@@ -121,7 +121,7 @@ export async function sendFailureNotice(activityId: string, user: Supervisor): P
   }
   if (isTestSend) return 'test_inbox';
   try {
-    const record = { status: 'Sent', sentAt: new Date().toISOString(), sentBy: [user.id], dueDate };
+    const record = { status: 'Sent', sentAt: new Date().toISOString(), sentBy: [user.id] };
     await saveFailure(failure, record).catch(() => saveFailure(failure, record));
     return 'sent';
   } catch (error) {

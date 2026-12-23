@@ -6,13 +6,12 @@ import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Textarea } from '@project/components/ui/textarea';
 import { formatDay } from '../lib/dates';
-import { sfDayOf } from '../lib/pestec-timing';
-import { FAILURE_DUE_DAYS, isOverdue, sortFailures, type TreatmentFailure } from '../lib/treatment-failures';
+import { sortFailures, type TreatmentFailure } from '../lib/treatment-failures';
 import { listTreatmentFailures, sendTreatmentFailureNotice, settleTreatmentFailure } from '../lib/treatment-failures.functions';
 import { Field, fieldTextareaClass } from './field-controls';
 
 const OUTCOMES = {
-  sent: ['success', `Notice sent to Pestec. It’s due in ${FAILURE_DUE_DAYS} days.`],
+  sent: ['success', 'FYI sent to Pestec.'],
   already_sent: ['info', 'This notice was already sent or settled.'],
   no_recipient: ['error', 'Not sent. Add Pestec’s email address in Settings first.'],
   send_failed: ['error', 'The email didn’t send. Try again.'],
@@ -43,7 +42,7 @@ export function TreatmentFailures() {
   return (
     <section className="mb-6" aria-labelledby="treatment-failures">
       <h2 id="treatment-failures" className="scroll-mt-2 sm:scroll-mt-12 text-base font-semibold">Treatment failures ({waiting.length + sent.length})</h2>
-      <p className="mb-2 text-sm text-muted-foreground">Larvae or pupae in catch basins Pestec treats every month. Each notice is its own email, not a baiting request.</p>
+      <p className="mb-2 text-sm text-muted-foreground">Larvae or pupae in catch basins Pestec treats every month. Each notice is a friendly FYI email. It doesn’t ask Pestec to treat again.</p>
       <ul className="space-y-2">{[...waiting, ...sent].map(item => <FailureCard key={item.activityId} item={item} />)}</ul>
       {settled.length > 0 && (
         <details className="group mt-2 rounded-lg border bg-card">
@@ -79,18 +78,17 @@ function FailureCard({ item }: { item: TreatmentFailure }) {
     onSettled: refresh,
   });
   const waiting = item.status === 'Waiting';
-  const late = isOverdue(item, sfDayOf(new Date()));
   const busy = send.isPending || settle.isPending;
   const noteId = `failure-note-${item.activityId}`;
   return (
     <li className="rounded-lg border bg-card p-4 text-sm">
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="min-w-0 break-words font-semibold">{item.location}</h3>
-        <Badge variant={late ? 'destructive' : 'outline'}>{waiting ? 'Waiting to send' : late ? `Late, was due ${formatDay(item.dueDate)}` : `Due ${formatDay(item.dueDate)}`}</Badge>
+        <Badge variant="outline">{waiting ? 'Waiting to send' : `FYI sent ${formatDay(item.sentDay)}`}</Badge>
       </div>
       <p className="mt-1 break-words text-muted-foreground">{[item.exactSpot || 'No corner given', item.crossStreet && `Near ${item.crossStreet}`, item.zipCode].filter(Boolean).join(' · ')}</p>
       <p className="mt-1 break-words">{[`Seen ${formatDay(item.dateObserved)}`, item.lifeStages.join(', ') || 'Larvae', item.level, item.pesticide ? `We applied ${item.pesticide}` : 'No pesticide applied'].filter(Boolean).join(' · ')}</p>
-      <p className="mt-1 text-muted-foreground">{[item.technicianName && `Logged by ${item.technicianName}`, !waiting && `${item.noticeNumber}, sent ${formatDay(item.sentDay)}`].filter(Boolean).join(' · ')}</p>
+      <p className="mt-1 text-muted-foreground">{[item.technicianName && `Logged by ${item.technicianName}`, !waiting && item.noticeNumber].filter(Boolean).join(' · ')}</p>
       <div className="mt-1 flex flex-wrap items-center gap-x-4">
         {item.photos.map((photo, index) => <a key={photo.url} href={photo.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-link underline underline-offset-4">Photo {index + 1}</a>)}
         {!item.photos.length && <span className="py-3 text-muted-foreground">No photo</span>}
@@ -107,7 +105,7 @@ function FailureCard({ item }: { item: TreatmentFailure }) {
       ) : (
         <div className="mt-2 flex flex-wrap gap-2">
           {waiting
-            ? <Button type="button" className="h-11" disabled={busy} onClick={() => send.mutate()}><Send className="mr-2 h-4 w-4" aria-hidden="true" />{send.isPending ? 'Sending…' : 'Send notice to Pestec'}</Button>
+            ? <Button type="button" className="h-11" disabled={busy} onClick={() => send.mutate()}><Send className="mr-2 h-4 w-4" aria-hidden="true" />{send.isPending ? 'Sending…' : 'Send FYI to Pestec'}</Button>
             : <Button type="button" className="h-11" disabled={busy} onClick={() => setSettling('Resolved')}>Mark resolved</Button>}
           <Button type="button" variant="outline" className="h-11" disabled={busy} onClick={() => setSettling('Not a failure')}>Not a failure</Button>
         </div>
