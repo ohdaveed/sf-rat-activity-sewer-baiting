@@ -28,12 +28,13 @@ describe('treatment failures', () => {
   it('tells Pestec the place and finding, never a name or a staff note', () => {
     const rows = noticeRows(failure, '2026-12-29');
     const said = rows.flat().join('|');
-    for (const part of ['100 Test St, near Mission St, 94103', 'NW corner', 'Mosquito larvae, pupae in catch basin water', 'High', 'FourStar Briquet, 1 Briquets', '1 attached']) assert.ok(said.includes(part), part);
+    for (const part of ['100 Test St, near Mission St, 94103', 'NW corner', 'Live mosquito larvae and pupae in catch basin water', 'High', 'FourStar Briquet, 1 Briquets', '1 attached']) assert.ok(said.includes(part), part);
     assert.ok(!said.includes('Technician') && !said.includes('Staff only'));
   });
   it('tells Pestec when a catch basin is a repeat', () => {
-    assert.ok(!noticeRows(failure, '2026-12-29').some(([label]) => label === 'Repeat catch basin'));
-    assert.deepEqual(noticeRows(failure, '2026-12-29', ['NW corner: found 2 times']).find(([label]) => label === 'Repeat catch basin'), ['Repeat catch basin', 'NW corner: found 2 times']);
+    assert.ok(!noticeRows(failure, '2026-12-29').some(([label]) => label === 'Previous findings at this catch basin'));
+    assert.deepEqual(noticeRows(failure, '2026-12-29', ['NW corner: found 2 times']).find(([label]) => label === 'Previous findings at this catch basin'), ['Previous findings at this catch basin', 'NW corner: found 2 times']);
+    assert.deepEqual(noticeRows(failure, '2026-12-29').find(([label]) => label === 'Finding'), ['Finding', 'Live mosquito larvae and pupae in catch basin water']);
   });
   it('puts the oldest waiting and the soonest due first', () => {
     const make = (activityId: string, extra: Partial<TreatmentFailure>) => ({ ...failure, activityId, ...extra });

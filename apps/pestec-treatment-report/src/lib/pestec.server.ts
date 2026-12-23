@@ -1,7 +1,7 @@
 import { ZiteError } from 'zitejs/start';
 import { zite, type SewerBaitingRequestsRecordType } from 'zitejs/db';
 import { isRatActivity } from './rat-activity';
-import { sendOutgoingEmail } from './outgoing-email.server';
+import { EMAIL_SIGNATURE, sendOutgoingEmail } from './outgoing-email.server';
 import { verifyPestecSignature } from './pestec-link.server';
 import { loadPestecStatus } from './pestec-status.server';
 import { signLabels } from './sign-levels';
@@ -456,15 +456,16 @@ async function sendSummaryEmail(request: SewerBaitingRequestsRecordType, visitId
   const result = await sendOutgoingEmail({
     to,
     cc,
-    subject: `Pestec ${visit.visitType.toLowerCase()} report — ${number}`,
-    html: `<div style="display:none;max-height:0;overflow:hidden;">${escapeHtml(visit.pestecTechnician)} reported ${submission.locations.length} location(s) for ${escapeHtml(number)}.</div>
-<h1 style="margin:0 0 8px;font-size:20px;">Pestec treatment report</h1>
-<p style="margin:0 0 16px;">${escapeHtml(number)} · ${escapeHtml(request.locationOfSewer ?? '')}</p>
+    subject: `Pestec Treatment Report: ${number}, ${visit.visitType}`,
+    html: `<div style="display:none;max-height:0;overflow:hidden;">${escapeHtml(visit.pestecTechnician)} of Pestec reported treatment at ${submission.locations.length} location(s) for ${escapeHtml(number)}.</div>
+<h1 style="margin:0 0 8px;font-size:20px;">Pestec Treatment Report</h1>
+<p style="margin:0 0 12px;">${escapeHtml(number)} · ${escapeHtml(request.locationOfSewer ?? '')}</p>
+<p style="margin:0 0 16px;">Pestec has submitted its report for this baiting request. A summary is below.</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
 ${row('Visit type', visit.visitType)}${row('Date baited', visit.dateResponded)}${row('Pestec technician', visit.pestecTechnician)}${visit.overallNotes ? row('Notes', visit.overallNotes) : ''}${photoCount ? row('Photos', `${photoCount} attached in the app`) : ''}
 ${locationRows(submission)}
 </table>
-<p style="margin:16px 0 0;font-size:14px;">Open the baiting request in SF Vector Activity and Treatment Tracker to see the full report. This visit is marked Unreviewed until DPH staff check it.</p>`,
+<p style="margin:16px 0 0;font-size:14px;">The full report is on the baiting request in the SF Vector Activity and Treatment Tracker. The visit remains marked Unreviewed until DPH staff review it.</p>${EMAIL_SIGNATURE}`,
     idempotencyKey: `pestec-summary-${visitId}`,
   });
   if (!result.success) throw new Error(`Summary email not accepted: ${(result.warnings ?? []).join('; ')}`);
@@ -479,16 +480,17 @@ async function sendMosquitoAlert(request: SewerBaitingRequestsRecordType, visitI
   // Only the structure, the finding and a map link: never complaint or complainant details.
   const rows = found.map(loc => {
     const map = mapLink(loc.latitude, loc.longitude) || mapLink(request.latitude ?? null, request.longitude ?? null);
-    return `<tr><td style="padding:8px 0;border-bottom:1px solid #e5e7eb;font-size:14px;"><strong>${escapeHtml(structureLabel(loc.structureType))}: ${escapeHtml(loc.location)}</strong><br>${escapeHtml(loc.mosquitoesSeen)} · level ${escapeHtml(loc.mosquitoLevel)} · standing water ${escapeHtml(loc.standingWater)}${map ? `<br><a href="${escapeHtml(map)}">Open in Google Maps</a>` : ''}</td></tr>`;
+    return `<tr><td style="padding:8px 0;border-bottom:1px solid #e5e7eb;font-size:14px;"><strong>${escapeHtml(structureLabel(loc.structureType))}: ${escapeHtml(loc.location)}</strong><br>Mosquitoes observed: ${escapeHtml(loc.mosquitoesSeen)} · Activity level: ${escapeHtml(loc.mosquitoLevel)} · Standing water: ${escapeHtml(loc.standingWater)}${map ? `<br><a href="${escapeHtml(map)}">Open in Google Maps</a>` : ''}</td></tr>`;
   }).join('');
   const attachments = found.flatMap(loc => loc.photos).slice(0, 5).map(photo => ({ filename: photo.filename, url: photo.url }));
   const result = await sendOutgoingEmail({
     to,
-    subject: `Mosquito activity reported — ${number}`,
-    html: `<div style="display:none;max-height:0;overflow:hidden;">Pestec saw mosquitoes at ${found.length} location(s) on ${escapeHtml(submission.visit.dateResponded)}.</div>
-<h1 style="margin:0 0 8px;font-size:20px;">Mosquito activity reported by Pestec</h1>
-<p style="margin:0 0 16px;">${escapeHtml(number)} · visit date ${escapeHtml(submission.visit.dateResponded)} · reported by ${escapeHtml(submission.visit.pestecTechnician)}</p>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows}</table>`,
+    subject: `Mosquito Activity Reported by Pestec: ${number}`,
+    html: `<div style="display:none;max-height:0;overflow:hidden;">Pestec observed mosquito activity at ${found.length} location(s) on ${escapeHtml(submission.visit.dateResponded)}.</div>
+<h1 style="margin:0 0 8px;font-size:20px;">Mosquito Activity Reported by Pestec</h1>
+<p style="margin:0 0 12px;">${escapeHtml(number)} · Visit date ${escapeHtml(submission.visit.dateResponded)} · Reported by ${escapeHtml(submission.visit.pestecTechnician)}</p>
+<p style="margin:0 0 16px;">During this visit, Pestec observed mosquito activity at ${found.length === 1 ? 'the location' : `the ${found.length} locations`} below. Please review and arrange follow-up as needed.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows}</table>${EMAIL_SIGNATURE}`,
     attachments: attachments.length ? attachments : undefined,
     idempotencyKey: `pestec-mosquito-${visitId}`,
   });

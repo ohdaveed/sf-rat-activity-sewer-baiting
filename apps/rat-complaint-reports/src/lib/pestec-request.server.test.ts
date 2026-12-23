@@ -51,7 +51,7 @@ describe('a baiting request to Pestec', () => {
     const { request } = await save([], [spot({ pests: ['Rats'], signs: ['Droppings'] })], { type: 'Catch basin', exactSpot: 'NW corner', areaFeet: null });
     expect(request.pestsObserved).toEqual(['Rats']);
     expect(await sendRequestsToPestec([request.id], 'u1')).toEqual({ sent: true, reason: 'sent' });
-    expect(sent[0]!.html).toContain('Rodent activity was found nearby.');
+    expect(sent[0]!.html).toContain('observed rodent activity near the location below.');
     expect(sent[0]!.html).toContain('>Rats<');
     expect(sent[0]!.html).not.toContain('Not specified');
   });

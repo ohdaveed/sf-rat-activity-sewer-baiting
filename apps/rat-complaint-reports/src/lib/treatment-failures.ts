@@ -57,19 +57,26 @@ export function sortFailures(failures: readonly TreatmentFailure[]) {
   };
 }
 
+/** "larvae", "larvae and pupae": life stages as they read in a sentence. Larvae when none were recorded. */
+export function lifeStageText(stages: readonly string[]): string {
+  const words = stages.map(stage => stage.toLowerCase());
+  if (!words.length) return 'larvae';
+  return words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words.at(-1)}` : words[0]!;
+}
+
 /** Everything Pestec is told. Built from named fields, so staff notes, names and complaints can't slip in. */
 export function noticeRows(failure: Omit<TreatmentFailure, 'technicianName'>, dueDate: string, repeats: readonly string[] = []): Array<[string, string]> {
   const rows: Array<[string, string]> = [
-    ['Notice', failure.noticeNumber],
+    ['Notice number', failure.noticeNumber],
     ['Location', [failure.location, failure.crossStreet && `near ${failure.crossStreet}`, failure.zipCode].filter(Boolean).join(', ')],
-    ['Where exactly', failure.exactSpot],
-    ['Seen on', formatDay(failure.dateObserved)],
-    ['Found', `Mosquito ${failure.lifeStages.join(', ').toLowerCase() || 'larvae'} in catch basin water`],
-    ['Repeat catch basin', repeats.join('. ')],
-    ['How many', failure.level],
-    ['Pesticide we applied', failure.pesticide || 'None'],
-    ['Photos', failure.photos.length ? `${failure.photos.length} attached` : 'None taken'],
-    ['Please re-treat by', formatDay(dueDate)],
+    ['Catch basin location', failure.exactSpot],
+    ['Date observed', formatDay(failure.dateObserved)],
+    ['Finding', `Live mosquito ${lifeStageText(failure.lifeStages)} in catch basin water`],
+    ['Previous findings at this catch basin', repeats.join('. ')],
+    ['Activity level', failure.level],
+    ['Pesticide applied by DPH', failure.pesticide || 'None'],
+    ['Photographs', failure.photos.length ? `${failure.photos.length} attached` : 'None taken'],
+    ['Re-treatment due by', formatDay(dueDate)],
   ];
   return rows.filter(([, value]) => Boolean(value));
 }

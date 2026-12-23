@@ -33,6 +33,9 @@ function mailtrapSettings() {
   return token && sandboxId ? { token, sandboxId } : null;
 }
 
+/** The closing every outgoing email ends with, so all of them are signed the same way. */
+export const EMAIL_SIGNATURE = '<p style="margin:24px 0 0;font-size:14px;line-height:1.5;">San Francisco Department of Public Health<br>Healthy Housing and Vector Control</p>';
+
 /** True while every email goes to the test address instead of its real recipients. */
 export const isEmailTestMode = () => mailtrapSettings() !== null;
 

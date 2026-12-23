@@ -3,13 +3,13 @@ import { ZiteError } from 'zitejs/start';
 import { stringList } from './activity-map.server';
 import { MOSQUITO_LARVAE_CATCH_BASIN_TAG } from './baiting-logic';
 import { sfToday } from './complaint-status.server';
-import { sendOutgoingEmail } from './outgoing-email.server';
+import { EMAIL_SIGNATURE, sendOutgoingEmail } from './outgoing-email.server';
 import { isTreatmentFailure } from './pesticide';
 import { PESTICIDE_LINE_SQL } from './pesticide.server';
 import { sfDayOf } from './pestec-timing';
 import { findRepeatBasins, REPEAT_DAYS, repeatLines, type RepeatBasin } from './repeat-basins';
 import { detailTable, escapeHtml, pestecAddresses } from './reports.server';
-import { addDays, calendarDay, FAILURE_DUE_DAYS, FAILURE_STATUSES, noticeNumberFor, noticeRows, type TreatmentFailure } from './treatment-failures';
+import { addDays, calendarDay, FAILURE_DUE_DAYS, FAILURE_STATUSES, lifeStageText, noticeNumberFor, noticeRows, type TreatmentFailure } from './treatment-failures';
 
 type Supervisor = { id: string; email: string };
 
@@ -99,15 +99,21 @@ export async function sendFailureNotice(activityId: string, user: Supervisor): P
   const rows = noticeRows(failure, dueDate, repeatLines(await loadRepeatBasins(), activityId)).map(([label, value]): [string, string] => [label, escapeHtml(value)]);
   if (failure.latitude !== null && failure.longitude !== null) {
     const pin = `${failure.latitude},${failure.longitude}`;
-    rows.push(['Map', `<a href="https://www.google.com/maps/search/?api=1&amp;query=${pin}">Open the pin (${pin})</a>`]);
+    rows.push(['Map', `<a href="https://www.google.com/maps/search/?api=1&amp;query=${pin}">Open in Google Maps (${pin})</a>`]);
   }
   try {
     const result = await sendOutgoingEmail({
       to: emails,
       cc: copy(user.email),
       replyTo,
-      subject: `${isTestSend && !testMode ? '[Demo] ' : ''}Treatment failure ${failure.noticeNumber}: ${[failure.location, failure.zipCode].filter(Boolean).join(', ')}`,
-      html: `<h1 style="margin:0 0 10px;font-size:22px;">Treatment failure notice</h1><p style="margin:0 0 12px;">We found live mosquito larvae or pupae in catch basins on your monthly treatment. Please treat every catch basin listed under Where exactly again by ${escapeHtml(rows.find(([label]) => label === 'Please re-treat by')?.[1])} and reply to this email when it is done.</p>${detailTable(rows)}`,
+      subject: `${isTestSend && !testMode ? '[Demo] ' : ''}Treatment Failure Notice ${failure.noticeNumber}: ${[failure.location, failure.zipCode].filter(Boolean).join(', ')}`,
+      html: `<h1 style="margin:0 0 10px;font-size:22px;">Treatment Failure Notice</h1>`
+        + `<p style="margin:0 0 12px;">Hello Pestec team,</p>`
+        + `<p style="margin:0 0 12px;">During a field inspection, Healthy Housing and Vector Control staff found live mosquito ${escapeHtml(lifeStageText(failure.lifeStages))} in a catch basin covered by your monthly treatment. The details are below.</p>`
+        + `<p style="margin:0 0 12px;"><strong>Please re-treat the catch basin at the location below by ${rows.find(([label]) => label === 'Re-treatment due by')?.[1] ?? ''}</strong>, and reply to this email to confirm when the work is complete.</p>`
+        + `${detailTable(rows)}`
+        + `<p style="margin:16px 0 0;font-size:14px;">If you have any questions about this notice, please reply to this email.</p>`
+        + `<p style="margin:12px 0 0;font-size:14px;">Thank you,</p>${EMAIL_SIGNATURE}`,
       attachments: failure.photos,
       idempotencyKey: isTestSend ? `treatment-failure-test-${activityId}-${Date.now()}` : `treatment-failure-${activityId}`,
     });

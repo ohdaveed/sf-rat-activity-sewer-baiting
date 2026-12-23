@@ -4,7 +4,7 @@ import { isSupervisor } from './access.server';
 import { APP_ID } from './app-id';
 import { parseSignLevels, type SignLevelMap } from './sign-levels';
 import { signLevelFields } from './sign-levels.server';
-import { isEmailTestMode, sendOutgoingEmail } from './outgoing-email.server';
+import { EMAIL_SIGNATURE, isEmailTestMode, sendOutgoingEmail } from './outgoing-email.server';
 import { pesticideLines } from './pesticide.server';
 import { loadPestecResponses } from './pestec-staff.server';
 import { ensureRequestNumber, loadRequestAreas, loadRequestLocation, toPestecSpot } from './reports.server';
@@ -313,13 +313,17 @@ export async function sendTechnicianMosquitoAlert(args: {
     const locationLine = [args.location, args.crossStreet ? `Cross street: ${args.crossStreet}` : '', args.zipCode]
       .filter(Boolean)
       .join(' · ');
-    const stages = args.found?.mosquitoLifeStage.join(', ').toLowerCase() ?? '';
+    // "larvae and pupae", "egg rafts, larvae and pupae": read as a sentence, not a list.
+    const stageList = (args.found?.mosquitoLifeStage ?? []).map(stage => (stage === 'Egg raft' ? 'egg rafts' : stage.toLowerCase()));
+    const stages = stageList.length > 1 ? `${stageList.slice(0, -1).join(', ')} and ${stageList.at(-1)}` : (stageList[0] ?? '');
+    const repeat = Boolean(args.repeats?.length);
+    const request = args.requestNumber ? ` (Request ${args.requestNumber})` : '';
     const rows: Array<[string, string]> = [
       ['Request number', args.requestNumber],
       ['Location', locationLine || args.location],
       ['Date observed', args.dateObserved],
-      ['Finding', stages ? `Mosquito ${stages} observed (technician field report)` : 'Mosquito larvae observed in catch basin (technician field report)'],
-      ['Repeat catch basin', args.repeats?.join('. ') ?? ''],
+      ['Finding', stages ? `Mosquito ${stages} observed` : 'Mosquito larvae observed in a catch basin'],
+      ['Previous findings at this catch basin', args.repeats?.join('. ') ?? ''],
       ['Level', args.found?.mosquitoLevel ?? ''],
       ['Report type', args.found?.mosquitoReportType ?? ''],
       ['Standing water', args.found?.mosquitoStandingWater ?? ''],
@@ -341,8 +345,13 @@ export async function sendTechnicianMosquitoAlert(args: {
 
     const result = await sendOutgoingEmail({
       to: recipients,
-      subject: `${args.repeats?.length ? 'Repeat catch basin' : 'Mosquito alert'}${args.requestNumber ? ` (${args.requestNumber})` : ''}: ${args.location}`,
-      html: `<h1 style="margin:0 0 10px;font-size:20px;">${stages ? 'Mosquitoes reported' : 'Mosquito larvae reported in catch basin'}</h1><p style="margin:0 0 16px;">An HHVC technician reported ${stages ? 'mosquitoes' : 'mosquito larvae'} while logging activity.</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${htmlRows}</table><p style="margin:16px 0 0;font-size:13px;">Field location only. Complainant details are never included.</p>`,
+      subject: `${repeat ? 'Repeat Mosquito Activity at a Catch Basin' : 'Mosquito Activity Report'}: ${args.location}${request}`,
+      html: `<h1 style="margin:0 0 10px;font-size:20px;">${repeat ? 'Repeat Mosquito Activity at a Catch Basin' : 'Mosquito Activity Report'}</h1>`
+        + `<p style="margin:0 0 12px;">A Healthy Housing and Vector Control technician observed ${stages ? `mosquito ${escapeHtml(stages)}` : 'mosquito larvae in a catch basin'} during a field inspection on ${escapeHtml(args.dateObserved)}. The details${args.photos.length ? ' and photographs' : ''} are below for your review and follow-up.</p>`
+        + (repeat ? '<p style="margin:0 0 12px;">Mosquito larvae or pupae have now been found at this catch basin on more than one occasion in the past 12 months.</p>' : '')
+        + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${htmlRows}</table>`
+        + `<p style="margin:16px 0 0;font-size:14px;">For questions about this report, please contact the technician listed under Reported by.</p>`
+        + `<p style="margin:12px 0 0;font-size:13px;color:#4b5563;">This report contains field observations only. No complainant information is included.</p>${EMAIL_SIGNATURE}`,
       attachments: args.photos.map(file => ({ filename: file.filename, url: file.url })),
       idempotencyKey: isEmailTestMode()
         ? `tech-mosquito-test-${args.requestId}-${Date.now()}`

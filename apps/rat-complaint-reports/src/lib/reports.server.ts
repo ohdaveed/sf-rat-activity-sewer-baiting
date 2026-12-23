@@ -1,5 +1,5 @@
 import { ZiteError } from 'zitejs/start';
-import { isEmailTestMode, sendOutgoingEmail } from './outgoing-email.server';
+import { EMAIL_SIGNATURE, isEmailTestMode, sendOutgoingEmail } from './outgoing-email.server';
 import { activityRow, gpsText } from './activity-row';
 import { parseSignLevels, signLabels } from './sign-levels';
 import { zite, type ComplaintsRecordType, type ActivityAreasRecordType, type SewerBaitingRequestsRecordType, type ComplaintNotesRecordType } from 'zitejs/db';
@@ -394,18 +394,18 @@ export async function sendRequestsToPestec(requestIds: readonly string[], sender
   const cc = addresses.copy(requester.email);
 
   const requestedBy = escapeHtml([requester.name, requester.email, requester.workPhone].filter(Boolean).join(' · '));
-  const subjectPrefix = `${isTestSend && !testMode ? '[Demo] ' : ''}${!batch && first.isUpdate ? '[UPDATED] ' : ''}`;
+  const subjectPrefix = `${isTestSend && !testMode ? '[Demo] ' : ''}${!batch && first.isUpdate ? 'Updated: ' : ''}`;
   const placeOf = ({ request }: PreparedRequest) => [request.locationOfSewer, request.zipCode].filter(Boolean).join(', ') || 'New report';
   const subject = batch
-    ? `Baiting request ${batch.number}: ${items.length} location${items.length === 1 ? '' : 's'}`
-    : `Baiting request ${first.requestNumber}: ${placeOf(first)}`;
+    ? `Baiting Request ${batch.number}: ${items.length} location${items.length === 1 ? '' : 's'}`
+    : `Baiting Request ${first.requestNumber}: ${placeOf(first)}`;
   // A source placed on the map has no activity table, so there is no Treat column to point to.
   const askToTreat = items.some(item => item.treat && !item.activity)
-    ? 'Rodent activity was found nearby. Please treat the place described below.'
+    ? 'During a field inspection, Healthy Housing and Vector Control staff observed rodent activity near the location below. Please treat the location as described.'
     : items.some(item => item.treat)
-    ? 'Rodent activity was found at the places below. Please apply pesticide at each burrow, catch basin or PG&E vault marked in the Treat column.'
-    : 'Rodent activity was observed during a field investigation.';
-  const heading = `<h1 style="margin:0 0 10px;font-size:22px;">${!batch && first.isUpdate ? 'Updated baiting request' : 'Baiting request'}</h1><p style="margin:0 0 12px;">${askToTreat}</p>`
+    ? 'During a field inspection, Healthy Housing and Vector Control staff observed rodent activity at the locations below. Please apply pesticide at each burrow, catch basin or PG&amp;E vault marked in the Treat column.'
+    : 'During a field inspection, Healthy Housing and Vector Control staff observed rodent activity at the locations below.';
+  const heading = `<h1 style="margin:0 0 10px;font-size:22px;">${!batch && first.isUpdate ? 'Updated Baiting Request' : 'Baiting Request'}</h1><p style="margin:0 0 12px;">Hello Pestec team,</p><p style="margin:0 0 12px;">${askToTreat}${!batch && first.isUpdate ? ' This request has been updated since it was first sent; please use the details below.' : ''}</p>`
     + detailTable([...(batch ? [['Batch', escapeHtml(batch.number)], ['Locations', String(items.length)]] as Array<[string, string]> : []), ...(requestedBy ? [['Requested by', requestedBy]] as Array<[string, string]> : [])]);
   const sections = items.map((item, index) => `${batch ? `<h2 style="margin:32px 0 10px;padding-top:16px;border-top:2px solid #1f5f4f;font-size:19px;">${index + 1}. ${escapeHtml(placeOf(item))}</h2>` : '<div style="height:20px;"></div>'}${item.link ? pestecActions(item.link.url, item.link.expiresAt) : ''}${item.details}${item.activity}`);
   // A resend count in the key lets an updated request go out again while a repeated tap does not.
@@ -418,7 +418,10 @@ export async function sendRequestsToPestec(requestIds: readonly string[], sender
       cc,
       replyTo,
       subject: `${subjectPrefix}${subject}`,
-      html: `${heading}${sections.join('')}<p style="margin:18px 0 0;font-size:13px;">This report contains field activity only. Complaint details are not included.</p>`,
+      html: `${heading}${sections.join('')}`
+        + `<p style="margin:18px 0 0;font-size:14px;">If you have any questions about this request, please reply to this email.</p>`
+        + `<p style="margin:12px 0 0;font-size:14px;">Thank you,</p>${EMAIL_SIGNATURE}`
+        + `<p style="margin:16px 0 0;font-size:13px;color:#4b5563;">This request contains field observations only. No complaint or complainant information is included.</p>`,
       attachments: items.flatMap(item => item.attachments),
       // Test sends get their own key, so a later real send is never taken for a repeat of one.
       idempotencyKey: isTestSend ? `pestec-test-${sendKey}-${Date.now()}` : `pestec-${sendKey}-${resends}`,
@@ -497,9 +500,9 @@ function pestecActions(url: string, expiresAt: string) {
   const dueBy = sfDay(new Date(Date.now() + PESTEC_RESPONSE_TARGET_DAYS * 86_400_000).toISOString());
   const confirmUrl = `${url}&confirm=1`;
   return `<p style="margin:0 0 12px;font-size:15px;"><strong>Please treat this location within ${PESTEC_RESPONSE_TARGET_DAYS} days, by ${escapeHtml(dueBy)}.</strong></p>`
-    + `<p style="margin:0 0 8px;font-size:15px;"><strong>1. Confirm receipt now</strong> so DPH knows you have this request.</p>`
+    + `<p style="margin:0 0 8px;font-size:15px;"><strong>1. Confirm receipt now</strong> to let DPH know you have received this request.</p>`
     + `<div style="text-align:left;padding:0 0 16px;"><a href="${escapeHtml(confirmUrl)}" style="display:inline-block;padding:10px 18px;border:2px solid #1f5f4f;border-radius:8px;color:#1f5f4f;font-weight:600;text-decoration:none;">Confirm receipt</a></div>`
     + `<p style="margin:0 0 8px;font-size:15px;"><strong>2. After you treat</strong>, report bait used, obstructions and any mosquito activity. Use the same button for every visit, including pulse baiting.</p>`
     + `<div style="text-align:left;padding:0 0 8px;"><a class="button" href="${escapeHtml(url)}">Report treatment results</a></div>`
-    + `<p style="margin:0 0 22px;font-size:13px;">Both buttons work until ${escapeHtml(sfDay(expiresAt))} and only for this request. No sign-in needed.</p>`;
+    + `<p style="margin:0 0 22px;font-size:13px;">Both buttons work until ${escapeHtml(sfDay(expiresAt))} and only for this request. No sign-in is required.</p>`;
 }
