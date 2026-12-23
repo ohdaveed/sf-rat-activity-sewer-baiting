@@ -132,7 +132,8 @@ export function groupByDate<T extends { date: string; time?: string }>(rows: rea
 export const isRequestOpen = (request: { sentToPestecAt: string; pestecStatus: string }) =>
   Boolean(request.sentToPestecAt) && !['Treated', 'Closed'].includes(request.pestecStatus);
 
-export const MAX_BATCH_LOCATIONS = 10;
+/** One email covers the batch. Gmail hides the end of a message over about 102 KB, and with it the last requests' buttons. */
+export const MAX_BATCH_LOCATIONS = 4;
 export const MAX_BATCH_PHOTOS = 10;
 
 /** Why a location can't go in a batch yet, or ''. */

@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-23
+- One baiting request email covers up to 4 locations instead of 10, so Gmail doesn't hide the last ones. Send the rest as another request.
 - All five emails have a new design: a department header, a panel with the main facts (what, when and where), then the details in groups. Activity in a baiting request is a list of cards instead of a wide table, so it reads well on a phone. Emails to Pestec list every fact on its own labelled row, in the same order each time, so the data can be copied out or read by a program.
 - All five emails have a professional, friendly tone: clear subjects, a greeting, polite requests and a thank-you. The treatment failure email is titled "Mosquito activity in a catch basin". Resent requests say "Updated baiting request" instead of "[UPDATED]". Map links say "Open in Google Maps", followed by the street address if there is one and the coordinates. Mosquito emails say which corner the catch basin is at, such as "northwest corner".
 - Emails show every date the same way ("Dec 22, 2026"). Baiting requests greet and thank Pestec. The Pestec treatment report puts each result on its own line. Staff emails have an **Open this request** or **Open mosquito reports** button.

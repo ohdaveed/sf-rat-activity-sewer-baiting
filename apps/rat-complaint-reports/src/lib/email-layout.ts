@@ -14,7 +14,7 @@ const LINE = '1px solid #d3dae4';
 /** A long web address in a note has to wrap. Without this it pushes the whole email sideways on a phone. */
 const WRAP = 'word-break:break-word;';
 const table = (style = '', kind: 'layout' | 'data' = 'layout') =>
-  `<table${kind === 'layout' ? ' role="presentation"' : ''} width="100%" cellpadding="0" cellspacing="0" border="0" style="${WRAP}${style}">`;
+  `<table${kind === 'layout' ? ' role="presentation"' : ''} width="100%" cellpadding="0" cellspacing="0" border="0" style="${WRAP}${kind === 'data' ? 'color:#202124;' : ''}${style}">`;
 const LINK = 'color:#1b519e;text-decoration:underline;';
 /** Mail apps give a bare link their own blue, so every link outside a button gets ours. */
 export const withLinkColor = (html: string) => html.replace(/<a (?!style)/g, `<a style="${LINK}" `);
@@ -38,9 +38,10 @@ export const locationTitle = (value: string) => `<h2 style="margin:36px 0 0;padd
 
 type Rows = ReadonlyArray<readonly [string, Text]>;
 /** The colon keeps the label apart from the value when the email is copied or read as plain text. */
-const row = (label: string, value: Text, labelStyle: string, valueStyle: string) =>
-  `<tr><th scope="row" align="left" width="36%" valign="top" style="${labelStyle}font-weight:400;word-break:normal;">${escapeEmail(label)}: </th><td valign="top" style="${valueStyle}">${render(value)}</td></tr>`;
-const CELL = 'font-size:16px;line-height:24px;color:#202124;';
+const row = (label: string, value: Text, labelStyle: string, valueStyle: string, first: boolean) =>
+  // The first row sets the column width. Rows repeat many times, and Gmail cuts off a long email, so they carry no extra styles.
+  `<tr><th scope="row" align="left"${first ? ' width="36%"' : ''} valign="top" style="${labelStyle}font-weight:400;word-break:normal;">${escapeEmail(label)}: </th><td valign="top" style="${valueStyle}">${render(value)}</td></tr>`;
+const CELL = 'font-size:16px;line-height:24px;';
 
 /**
  * One label and one plain value per row, so people and programs can both read it. The label is a real header cell.
@@ -50,7 +51,7 @@ export function factRows(rows: Rows): string {
   const filled = rows.filter(([, value]) => !isEmpty(value));
   if (!filled.length) return '';
   const cell = `padding:10px 0;border-bottom:${LINE};${CELL}`;
-  return `${table('', 'data')}${filled.map(([label, value]) => row(label, value, `${cell}padding-right:12px;`, cell)).join('')}</table>`;
+  return `${table('', 'data')}${filled.map(([label, value], index) => row(label, value, `${cell}padding-right:12px;`, cell, !index)).join('')}</table>`;
 }
 
 export type EmailPlace = {
@@ -105,7 +106,7 @@ export function itemCard({ title, rows, level = 3 }: { title: string; rows: Rows
   const cell = `padding:0 0 8px;${CELL}`;
   return `${table('margin:12px 0 0;')}<tr><td style="padding:14px 16px 6px;border:${LINE};">`
     + `<h${level} style="margin:0;font-size:16px;line-height:24px;font-weight:600;">${escapeEmail(title)}</h${level}>`
-    + `${table('margin:6px 0 0;', 'data')}${rows.filter(([, value]) => !isEmpty(value)).map(([label, value], index) => row(label, value, `${cell}padding-right:12px;`, index ? cell : `${cell}font-weight:600;`)).join('')}</table></td></tr></table>`;
+    + `${table('margin:6px 0 0;', 'data')}${rows.filter(([, value]) => !isEmpty(value)).map(([label, value], index) => row(label, value, `${cell}padding-right:12px;`, index ? cell : `${cell}font-weight:600;`, !index)).join('')}</table></td></tr></table>`;
 }
 
 /** Quiet is for a second button beside the main one. */
