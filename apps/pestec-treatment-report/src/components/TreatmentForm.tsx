@@ -197,7 +197,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
       if (!visit) { toast.error('DPH no longer has this visit. Reload the page.'); return; }
       drafts().closeEdit();
       showVisit(visit);
-      window.scrollTo({ top: 0 });
+      requestAnimationFrame(() => document.getElementById('editing-visit')?.scrollIntoView({ block: 'start' }));
     } catch {
       toast.error('Could not load this visit. Check your signal and try again.');
     } finally {
@@ -231,7 +231,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
     <form onSubmit={onSubmit} noValidate className="space-y-5">
       <RequestHeader request={request} visits={visits} allVisits={allVisits} editingId={editing?.id} opening={opening} busy={submit.isPending} onEditVisit={id => void editVisit(id)} />
       {editing && (
-        <section role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-4">
+        <section id="editing-visit" role="status" className="flex scroll-mt-4 flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-4">
           <p className="flex min-w-0 items-start gap-2 text-sm"><PencilLine className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span><strong className="font-semibold">Editing {editing.label}.</strong> Sending replaces that report.</span></p>
           <Button type="button" variant="outline" className="h-11" disabled={submit.isPending} onClick={stopEditing}>Stop editing</Button>
         </section>
