@@ -366,6 +366,11 @@ David approved this design on 2026-12-22, for go-live on 2026-12-29. Changing th
   - In the preview, note which address serves uploaded photos, then allow only that one in outgoing emails.
   - Open question for David: which FourStar version (45, 90 or 180 days) to name.
 - [ ] 8. Ask David, then preview in Zite with labelled test records.
+  - 2026-12-23: copied to the Zite draft (Zite commit 83ba8d5, all 33 files match) and built. Not published.
+  - Passed on the live database: two products saved as two records, a retry added none, an older phone's product was saved, both treatment failures were found, and one was marked "Not a failure".
+  - Still to test: the notice email (no Pestec address is saved in Settings, so the app refuses to send), correcting a record on screen, and a photo upload with its storage address.
+  - Mailtrap refused one mosquito alert when two were sent within about a second (its limit). Leave a few seconds between tests.
+  - To delete after testing, with David's yes: activities a6762777-09ed-408f-a403-cdb2a576f961 (TEST 1) and 61950ed9-15ee-4821-9355-6b5ff317b92a (TEST 2), their three pesticide records (keys start TEST-pesticide-20261223), and treatment failure TF-261223-17B92A.
 - [ ] 9. Ask David, then merge and publish.
 
 **Tables for step 2**
