@@ -1,0 +1,213 @@
+/// <reference types="bun-types/test" />
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
+
+// Runs the real saving code against a pretend database and mailbox. Nothing leaves this file.
+type Row = Record<string, unknown>;
+let tables: Record<string, Row[]> = {};
+let sent: Array<{ subject: string; html: string; idempotencyKey: string }> = [];
+let mailDown = false;
+let placesDown = false;
+
+const matches = (row: Row, filters: Row = {}) => Object.entries(filters).every(([key, value]) => (typeof value === 'object' ? true : ([row[key]].flat() as unknown[]).includes(value)));
+const table = (name: string) => {
+  const rows = () => (tables[name] ??= []);
+  return {
+    findOne: async ({ id, filters }: { id?: string; filters?: Row }) => structuredClone(rows().find(row => (id ? row.id === id : matches(row, filters)))),
+    findAll: async ({ filters }: { filters?: Row } = {}) => ({ records: structuredClone(rows().filter(row => matches(row, filters))) }),
+    bulkCreate: async ({ records, matchOn }: { records: Row[]; matchOn: string[] }) => ({
+      records: records.map(record => {
+        if (placesDown && name === 'pestecTreatmentLocations') throw new Error('database is down');
+        const found = rows().find(row => matchOn.every(key => row[key] === record[key]));
+        if (found) return Object.assign(found, record);
+        const made = { id: crypto.randomUUID(), ...record };
+        rows().push(made);
+        return made;
+      }),
+    }),
+    update: async ({ id, record }: { id: string; record: Row }) => Object.assign(rows().find(row => row.id === id) ?? {}, record),
+    delete: async ({ id }: { id: string }) => { tables[name] = rows().filter(row => row.id !== id); },
+  };
+};
+const zite = new Proxy({} as Row, { get: (_, name: string) => (name === 'auth' ? { findAllUsers: async () => ({ records: [] }) } : table(name)) });
+class ZiteError extends Error { constructor(public code: string, message: string) { super(message); } }
+
+mock.module('zitejs/db', () => ({ zite }));
+mock.module('zitejs/start', () => ({ ZiteError }));
+mock.module('zitejs/email', () => ({ Email: { send: async (email: (typeof sent)[number]) => { if (mailDown) throw new Error('mail is down'); sent.push(email); return { success: true }; } } }));
+const { recordPestecVisit, toPublicRequest, updatePestecTreatmentVisit } = await import('./pestec.server');
+const { emptyLocation } = await import('./pestec-form');
+
+type Request = Parameters<typeof recordPestecVisit>[0]['request'];
+const request = () => tables.sewerBaitingRequests![0] as unknown as Request;
+const visits = () => tables.pestecTreatmentVisits ?? [];
+const places = () => tables.pestecTreatmentLocations ?? [];
+const place = (extra: Row = {}) => ({ ...emptyLocation(), structureType: 'Catch basin', location: '100 Main St', treated: 'Not baited', standingWater: 'No', ...extra });
+const report = (visit: Row = {}, ...cards: Row[]) => ({ visit: { visitType: 'Pulse baiting', dateResponded: '2026-12-20', pestecTechnician: 'Test Tech', overallNotes: '', photos: [], ...visit }, locations: cards.length ? cards : [place()] });
+const larvae = { standingWater: 'Yes', mosquitoesSeen: 'Larvae', mosquitoLevel: 'High' };
+const send = (submission: unknown, submissionKey = 'key-1') => recordPestecVisit({ request: request(), submission, submissionKey, source: 'Link form' });
+const correct = (submission: unknown) => updatePestecTreatmentVisit({ request: request(), visitId: String(visits()[0]!.id), submission });
+const timeOf = (value: unknown) => new Date(String(value)).getTime();
+const alerted = async (result: ReturnType<typeof correct>) => { const saved = await result; return 'conflict' in saved ? 'conflict' : saved.mosquitoAlert; };
+const subjects = () => sent.map(email => email.subject);
+
+beforeEach(() => {
+  sent = [];
+  mailDown = false;
+  placesDown = false;
+  tables = { sewerBaitingRequests: [{ id: 'r1', requestNumber: 'SBR-1', createdAt: '2026-12-10T18:00:00Z', sentToPestecAt: '2026-12-22T18:00:00Z', complaint: ['c1'] }] };
+});
+
+describe('a correction to a sent visit', () => {
+  it('puts the visit back on the review list and tells staff', async () => {
+    await send(report());
+    Object.assign(visits()[0]!, { reviewStatus: 'Reviewed', reviewedBy: ['u1'], reviewedAt: '2026-12-21T00:00:00Z' });
+    await correct(report({ pestecTechnician: 'Other Tech' }));
+    expect(visits()).toHaveLength(1);
+    expect(visits()[0]).toMatchObject({ pestecTechnician: 'Other Tech', reviewStatus: 'New', reviewedBy: null, reviewedAt: null, submissionKey: 'key-1' });
+    expect(subjects()).toEqual(['Pestec pulse baiting report: SBR-1', 'Updated Pestec pulse baiting report: SBR-1']);
+    expect(new Set(sent.map(email => email.idempotencyKey)).size).toBe(2);
+  });
+
+  it('stays quiet when nothing changed', async () => {
+    await send(report({}, place({ latitude: 37.76, longitude: -122.42 })));
+    visits()[0]!.reviewStatus = 'Reviewed';
+    await correct(report({}, place({ latitude: 37.76, longitude: -122.42 })));
+    expect(sent).toHaveLength(1);
+    expect(visits()[0]!.reviewStatus).toBe('Reviewed');
+  });
+
+  it('keeps "Needs follow-up", which is already on the staff list', async () => {
+    await send(report());
+    visits()[0]!.reviewStatus = 'Needs follow-up';
+    await correct(report({ overallNotes: 'more' }));
+    expect(visits()[0]!.reviewStatus).toBe('Needs follow-up');
+  });
+
+  it('sends the mosquito alert for new mosquitoes only, and says so only when it was sent', async () => {
+    await send(report());
+    expect(await alerted(correct(report({}, place(larvae))))).toBe(true);
+    expect(subjects().filter(subject => subject.startsWith('Mosquito'))).toHaveLength(1);
+    expect(await alerted(correct(report({ overallNotes: 'typo' }, place(larvae))))).toBe(true);
+    expect(subjects().filter(subject => subject.startsWith('Mosquito'))).toHaveLength(1);
+    await correct(report({}, place(larvae), place({ ...larvae, location: '200 Main St' })));
+    expect(subjects().filter(subject => subject.startsWith('Mosquito'))).toHaveLength(2);
+    mailDown = true;
+    expect(await alerted(correct(report({}, place({ ...larvae, mosquitoLevel: 'Low' }))))).toBe(false);
+  });
+
+  it('emails staff on the next try when the mail service was down', async () => {
+    await send(report());
+    mailDown = true;
+    await correct(report({}, place(larvae)));
+    mailDown = false;
+    await correct(report({}, place(larvae)));
+    // The two emails go out together, in either order.
+    expect(subjects().sort()).toEqual(['Mosquito activity reported by Pestec: SBR-1', 'Pestec pulse baiting report: SBR-1', 'Updated Pestec pulse baiting report: SBR-1']);
+  });
+
+  it('removes a place Pestec took out', async () => {
+    await send(report({}, place(), place({ location: '200 Main St' })));
+    await correct(report({}, place({ location: '200 Main St' })));
+    expect(places().map(row => row.location)).toEqual(['200 Main St']);
+  });
+
+  it('asks before replacing a change someone else made meanwhile', async () => {
+    await send(report());
+    const basedOn = '2026-12-20T10:00:00Z';
+    visits()[0]!.lastEditedAt = '2026-12-20T11:00:00Z';
+    const late = { request: request(), visitId: String(visits()[0]!.id), submission: report({ overallNotes: 'mine' }) };
+    expect(await updatePestecTreatmentVisit({ ...late, basedOn })).toHaveProperty('conflict');
+    expect(visits()[0]!.overallNotes).toBeNull();
+    // Same moment written another way is not a change, and leaving it out replaces the visit.
+    expect(await updatePestecTreatmentVisit({ ...late, basedOn: '2026-12-20T11:00:00.000Z' })).not.toHaveProperty('conflict');
+    await updatePestecTreatmentVisit({ ...late, submission: report({ overallNotes: 'anyway' }) });
+    expect(visits()[0]!.overallNotes).toBe('anyway');
+  });
+
+  it('can be sent again after stopping halfway', async () => {
+    await send(report());
+    const late = { request: request(), visitId: String(visits()[0]!.id), submission: report({ overallNotes: 'fixed' }, place(larvae)), basedOn: String(visits()[0]!.lastEditedAt) };
+    placesDown = true;
+    await expect(updatePestecTreatmentVisit(late)).rejects.toThrow('database is down');
+    placesDown = false;
+    expect(await updatePestecTreatmentVisit(late)).toHaveProperty('mosquitoAlert', true);
+    expect(places()[0]!.mosquitoesSeen).toBe('Larvae');
+  });
+
+  it('is not undone by an old retry while email is down, and its email still goes out as an update', async () => {
+    const first = report({}, place(), place({ location: '200 Main St' }));
+    mailDown = true;
+    await send(first);
+    await new Promise(resolve => setTimeout(resolve, 2));
+    await correct(report());
+    expect(await send(first)).toHaveProperty('conflict');
+    expect(places()).toHaveLength(1);
+    mailDown = false;
+    await send(report());
+    expect(subjects()).toEqual(['Updated Pestec pulse baiting report: SBR-1']);
+    expect(sent[0]!.idempotencyKey).not.toBe(`pestec-summary-${visits()[0]!.id}`);
+  });
+
+  it('refuses a visit from another request', async () => {
+    await send(report());
+    visits()[0]!.baitingRequest = ['r2'];
+    await expect(correct(report())).rejects.toThrow('another request');
+  });
+});
+
+describe('sending the same report again', () => {
+  it('saves it once and emails once', async () => {
+    await send(report());
+    await send(report());
+    expect([visits().length, places().length, sent.length]).toEqual([1, 1, 1]);
+  });
+
+  it('never replaces a saved visit when the answers differ: nothing is saved and Pestec is asked', async () => {
+    await send(report({}, place(), place({ location: '200 Main St' })));
+    expect(await send(report({ dateResponded: '2026-12-21' }, place({ location: '300 Main St' })))).toEqual({ conflict: true, visitId: String(visits()[0]!.id), visitDate: '2026-12-20' });
+    expect(visits()[0]!.dateResponded).toBe('2026-12-20');
+    expect(places().map(row => row.location)).toEqual(['100 Main St', '200 Main St']);
+    expect(sent).toHaveLength(1);
+    // The other choice on the page: the same answers as a separate visit.
+    await send(report({ dateResponded: '2026-12-21' }), 'key-2');
+    expect(visits()).toHaveLength(2);
+  });
+
+  it('cannot undo a later correction', async () => {
+    await send(report({ pestecTechnician: 'Wrong' }));
+    await correct(report({ pestecTechnician: 'Right' }));
+    expect(await send(report({ pestecTechnician: 'Wrong' }))).toHaveProperty('conflict');
+    expect(visits()[0]!.pestecTechnician).toBe('Right');
+  });
+
+  it('finishes a first try that stopped before the places were saved', async () => {
+    await send(report());
+    tables.pestecTreatmentLocations = [];
+    Object.assign(visits()[0]!, { summaryEmailedAt: null });
+    tables.sewerBaitingRequests![0]!.lastPestecVisitAt = '2026-12-11T00:00:00Z';
+    await send(report());
+    expect(places()).toHaveLength(1);
+    expect(timeOf(tables.sewerBaitingRequests![0]!.lastPestecVisitAt)).toBe(timeOf(visits()[0]!.submittedAt));
+  });
+});
+
+describe('rules checked on the server', () => {
+  it('takes a visit made before a re-send, but not before DPH made the request', async () => {
+    await send(report({ dateResponded: '2026-12-15' }));
+    expect(visits()).toHaveLength(1);
+    await expect(send(report({ dateResponded: '2026-12-09' }), 'key-2')).rejects.toThrow('2026-12-10');
+  });
+
+  it('clears answers a burrow or an unbaited place cannot have', async () => {
+    await send(report({}, place({ ...larvae, structureType: 'Burrow', baitProduct: 'X', baitPlaced: 3, baitUnit: 'Blocks' })));
+    expect(places()[0]).toMatchObject({ mosquitoesSeen: null, mosquitoLevel: null, standingWater: null, baitProduct: null, baitPlaced: null });
+    expect(subjects()).toHaveLength(1);
+  });
+
+  it('tells Pestec a request is closed, without the reason', () => {
+    Object.assign(tables.sewerBaitingRequests![0]!, { pestecStatus: 'Closed', closeReason: 'Private reason' });
+    const shown = toPublicRequest(request());
+    expect(shown.closed).toBe(true);
+    expect(JSON.stringify(shown)).not.toContain('Private reason');
+  });
+});
