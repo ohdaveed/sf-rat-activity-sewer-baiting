@@ -1,0 +1,93 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { draftStore } from './drafts';
+import { newFormLocation, stateFromVisit, toSubmission, type FormLocation, type FormState, type SavedVisit } from './form-state';
+import { earliestVisitDay, notesWithSpot, splitSpot, submissionSchema } from './pestec-form';
+
+const formWith = (...cards: Array<Partial<FormLocation>>): FormState => ({
+  visit: { visitType: 'Pulse baiting', dateResponded: '2026-12-20', pestecTechnician: 'Test Tech', overallNotes: '', photos: [] },
+  locations: cards.map(card => newFormLocation({ structureType: 'Catch basin', location: '100 Main St', treated: 'Not baited', standingWater: 'No', ...card })),
+});
+const sentBy = (state: FormState) => submissionSchema.parse(toSubmission(state)).locations[0]!;
+
+describe('answers that are no longer on screen', () => {
+  it('drops larvae after standing water goes back to No, with or without a level', () => {
+    for (const mosquitoLevel of [null, 'High'] as const) {
+      const sent = sentBy(formWith({ mosquitoesSeen: 'Larvae', mosquitoLevel }));
+      assert.deepEqual([sent.mosquitoesSeen, sent.mosquitoLevel], [null, null]);
+    }
+  });
+  it('keeps mosquitoes that are on screen, and still asks how many', () => {
+    assert.equal(sentBy(formWith({ showMosquito: true, mosquitoesSeen: 'Adults', mosquitoLevel: 'Low' })).mosquitoesSeen, 'Adults');
+    assert.equal(sentBy(formWith({ standingWater: 'Yes', mosquitoesSeen: 'Larvae', mosquitoLevel: 'High' })).mosquitoLevel, 'High');
+    assert.equal(submissionSchema.safeParse(toSubmission(formWith({ standingWater: 'Yes', mosquitoesSeen: 'Larvae' }))).success, false);
+  });
+  it('drops bait answers after Not baited, even text that is not a number', () => {
+    const sent = sentBy(formWith({ baitPlaced: '2 blocks', baitConsumed: '1', baitUnit: 'Blocks', baitProduct: 'Other', baitProductOther: 'X', baitEaten: '1-25%' }));
+    assert.deepEqual([sent.baitPlaced, sent.baitConsumed, sent.baitUnit, sent.baitProduct, sent.baitProductOther, sent.baitEaten], [null, null, null, '', '', null]);
+    assert.equal(submissionSchema.safeParse(toSubmission(formWith({ treated: 'Baited', baitPlaced: '2 blocks' }))).success, false);
+  });
+  it('drops obstruction details after No, and "replaced" when nothing is missing', () => {
+    const sent = sentBy(formWith({ obstructionTypes: ['Other'], obstructionNotes: 'a car', missingHardware: ['None'], hardwareReplaced: true }));
+    assert.deepEqual([sent.obstructionTypes, sent.obstructionNotes, sent.hardwareReplaced], [[], '', false]);
+  });
+});
+
+describe('the exact spot from DPH', () => {
+  it('is saved with the notes and comes back apart from them', () => {
+    const sent = sentBy(formWith({ exactSpot: 'NE corner, by the bus stop', notes: 'Lid is heavy\nTwo people' }));
+    assert.equal(sent.notes, 'Spot from DPH: NE corner, by the bus stop\nLid is heavy\nTwo people');
+    assert.deepEqual(splitSpot(sent.notes), { exactSpot: 'NE corner, by the bus stop', notes: 'Lid is heavy\nTwo people' });
+  });
+  it('leaves notes alone when there is no spot', () => {
+    assert.equal(notesWithSpot('', 'Lid is heavy'), 'Lid is heavy');
+    assert.deepEqual(splitSpot('Lid is heavy'), { exactSpot: '', notes: 'Lid is heavy' });
+  });
+});
+
+it('the first visit day stays put when DPH sends a request again', () => {
+  const createdAt = '2026-12-10T18:00:00Z';
+  assert.equal(earliestVisitDay({ createdAt, sentToPestecAt: '2026-12-10T19:00:00Z' }), '2026-12-10');
+  assert.equal(earliestVisitDay({ createdAt, sentToPestecAt: '2026-12-22T19:00:00Z' }), '2026-12-10');
+  assert.equal(earliestVisitDay({ sentToPestecAt: '2026-12-23T01:00:00Z' }), '2026-12-22');
+  assert.equal(earliestVisitDay({}), '');
+});
+
+it('a saved visit opens with the answers it was sent with', () => {
+  const place = {
+    id: 'l1', location: '100 Main St', structureType: 'Catch basin', structureId: 'CB1', latitude: 37.76, longitude: -122.42, treated: 'Baited', baitProduct: 'Other: Block X',
+    baitPlaced: 4, baitConsumed: 0, baitUnit: 'Blocks', baitEaten: 'None eaten', evidence: ['Droppings'], obstructed: false, obstructionTypes: [], obstructionNotes: '',
+    missingHardware: ['Wire'], hardwareReplaced: true, standingWater: 'No', mosquitoesSeen: 'Adults', mosquitoLevel: 'Low', photos: [{ url: 'https://uploads.zite.com/a.jpg', filename: 'a.jpg' }],
+    notes: 'Spot from DPH: NW corner\nok', sortOrder: 1,
+  };
+  const visit = { id: 'v1', visitType: 'Pulse baiting', dateResponded: '2026-12-20', pestecTechnician: 'Test Tech', overallNotes: 'n', photos: [], locations: [place] } as unknown as SavedVisit;
+  const sent = submissionSchema.parse(toSubmission(stateFromVisit(visit))).locations[0]!;
+  assert.deepEqual([sent.baitProduct, sent.baitProductOther, sent.baitPlaced, sent.baitConsumed, sent.hardwareReplaced, sent.mosquitoesSeen, sent.mosquitoLevel, sent.notes, sent.photos.length],
+    ['Other', 'Block X', 4, 0, true, 'Adults', 'Low', place.notes, 1]);
+});
+
+describe('drafts on the phone', () => {
+  const fakeStorage = () => {
+    const items = new Map<string, string>();
+    return { items, getItem: (key: string) => items.get(key) ?? null, setItem: (key: string, value: string) => void items.set(key, value), removeItem: (key: string) => void items.delete(key) };
+  };
+  const draft = (name: string) => ({ state: { ...formWith({}), visit: { ...formWith({}).visit, pestecTechnician: name } }, submissionKey: name });
+  it('keeps a new report and each correction apart', () => {
+    const store = draftStore(fakeStorage(), 'R1', 1);
+    store.saveReport(draft('new'));
+    store.saveEdit('v1', draft('one'));
+    store.saveEdit('v2', draft('two'));
+    assert.equal(store.openEdit(), 'v2');
+    assert.deepEqual([store.report()?.submissionKey, store.edit('v1')?.submissionKey, store.edit('v2')?.submissionKey], ['new', 'one', 'two']);
+    store.clearEdit('v2');
+    assert.deepEqual([store.openEdit(), store.edit('v2'), store.edit('v1')?.submissionKey, store.report()?.submissionKey], [null, undefined, 'one', 'new']);
+  });
+  it('reads a broken draft as none, and survives storage that refuses to save', () => {
+    const storage = fakeStorage();
+    storage.items.set('pestec-draft:R1:1', '{oops');
+    storage.items.set('pestec-draft:R1:1:edits', '7');
+    const store = draftStore({ ...storage, setItem: () => { throw new Error('full'); } }, 'R1', 1);
+    assert.deepEqual([store.report(), store.openEdit(), store.edit('v1')], [undefined, null, undefined]);
+    store.saveReport(draft('new'));
+  });
+});

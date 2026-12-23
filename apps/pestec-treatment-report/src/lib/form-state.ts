@@ -1,4 +1,8 @@
-import { emptyLocation, type LocationInput, type VisitInput } from './pestec-form';
+import { dropHiddenAnswers, emptyLocation, mosquitoFound, notesWithSpot, OTHER_PRODUCT, splitSpot, type LocationInput, type VisitInput } from './pestec-form';
+import type { loadPestecResponses } from '../../../rat-complaint-reports/src/lib/pestec-staff.server';
+
+/** A visit already sent to DPH, as the page loads it. */
+export type SavedVisit = Awaited<ReturnType<typeof loadPestecResponses>>[number];
 
 // What the page edits. Numbers stay as typed text until submit, so "0." or "1.5" can be typed.
 export type FormLocation = Omit<LocationInput, 'baitPlaced' | 'baitConsumed' | 'latitude' | 'longitude' | 'treated'> & {
@@ -10,6 +14,8 @@ export type FormLocation = Omit<LocationInput, 'baitPlaced' | 'baitConsumed' | '
   latitude: string;
   longitude: string;
   showMosquito: boolean;
+  /** Where DPH says it is, such as "NE corner". Shown on the card, not typed. */
+  exactSpot?: string;
 };
 export type FormVisit = Omit<VisitInput, 'visitType'> & { visitType: VisitInput['visitType'] | null };
 export type FormState = { visit: FormVisit; locations: FormLocation[] };
@@ -28,17 +34,47 @@ const toNumber = (value: string) => {
   return Number.isFinite(number) ? number : Number.NaN;
 };
 
-/** The shape the shared schema checks. */
+/** The mosquito questions show for standing water, or once someone says they saw adults. */
+export const mosquitoShown = (row: Pick<FormLocation, 'standingWater' | 'showMosquito'>) => row.standingWater === 'Yes' || row.showMosquito;
+
+/** The shape the shared schema checks. Only answers still on screen are in it. */
 export function toSubmission(state: FormState) {
   return {
     visit: state.visit,
-    locations: state.locations.map(({ key: _key, showMosquito: _show, baitPlaced, baitConsumed, latitude, longitude, ...row }) => ({
+    locations: state.locations.map(({ key: _key, showMosquito, exactSpot, baitPlaced, baitConsumed, latitude, longitude, ...row }) => dropHiddenAnswers({
       ...row,
+      mosquitoesSeen: mosquitoShown({ standingWater: row.standingWater, showMosquito }) ? row.mosquitoesSeen : null,
+      notes: notesWithSpot(exactSpot, row.notes),
       baitPlaced: toNumber(baitPlaced),
       baitConsumed: toNumber(baitConsumed),
       latitude: toNumber(latitude),
       longitude: toNumber(longitude),
     })),
+  };
+}
+
+/** Fills the form from a visit DPH already has, so Pestec can correct it. */
+export function stateFromVisit(visit: SavedVisit): FormState {
+  // Every value came through this form or the CSV import, and the schema checks it again on Send.
+  return {
+    visit: { visitType: visit.visitType as VisitInput['visitType'], dateResponded: visit.dateResponded.slice(0, 10), pestecTechnician: visit.pestecTechnician, overallNotes: visit.overallNotes, photos: visit.photos.map(({ url, filename }) => ({ url, filename })) },
+    locations: visit.locations.map(loc => {
+      const other = loc.baitProduct.startsWith('Other: ');
+      return newFormLocation({
+        structureType: loc.structureType as FormLocation['structureType'], location: loc.location, structureId: loc.structureId,
+        latitude: loc.latitude === null ? '' : String(loc.latitude), longitude: loc.longitude === null ? '' : String(loc.longitude),
+        treated: loc.treated as FormLocation['treated'],
+        baitProduct: other ? OTHER_PRODUCT : loc.baitProduct, baitProductOther: other ? loc.baitProduct.slice('Other: '.length) : '',
+        baitPlaced: loc.baitPlaced === null ? '' : String(loc.baitPlaced), baitConsumed: loc.baitConsumed === null ? '' : String(loc.baitConsumed),
+        baitUnit: (loc.baitUnit || null) as FormLocation['baitUnit'], baitEaten: (loc.baitEaten || null) as FormLocation['baitEaten'],
+        evidence: loc.evidence as FormLocation['evidence'], obstructed: loc.obstructed,
+        obstructionTypes: loc.obstructionTypes as FormLocation['obstructionTypes'], obstructionNotes: loc.obstructionNotes,
+        missingHardware: loc.missingHardware as FormLocation['missingHardware'], hardwareReplaced: loc.hardwareReplaced,
+        standingWater: (loc.standingWater || null) as FormLocation['standingWater'], mosquitoesSeen: (loc.mosquitoesSeen || null) as FormLocation['mosquitoesSeen'],
+        mosquitoLevel: (loc.mosquitoLevel || null) as FormLocation['mosquitoLevel'], showMosquito: loc.standingWater !== 'Yes' && mosquitoFound(loc),
+        photos: loc.photos.map(({ url, filename }) => ({ url, filename })), ...splitSpot(loc.notes),
+      });
+    }),
   };
 }
 

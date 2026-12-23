@@ -1,30 +1,32 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { AlertTriangle, CalendarClock, CalendarDays, CheckCircle2, Loader2, MapPin, Plus, Send } from 'lucide-react';
+import { AlertTriangle, CalendarClock, CalendarDays, CheckCircle2, Loader2, MapPin, PencilLine, Plus, Send } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
-import { emptyLocation, MAX_LOCATIONS, MAX_PHOTOS_PER_VISIT, RESPONSE_TARGET_DAYS, VISIT_TYPES, sfToday, structureKey, structureLabel, structuresAddedSince, structuresToTreat, submissionSchema, type LinkParams, type StructureToTreat } from '../lib/pestec-form';
+import { MAX_LOCATIONS, MAX_PHOTOS_PER_VISIT, RESPONSE_TARGET_DAYS, VISIT_TYPES, sfToday, structureKey, structureLabel, structuresAddedSince, structuresToTreat, submissionSchema, type LinkParams, type StructureToTreat } from '../lib/pestec-form';
 import { formatDay } from '../lib/dates';
-import { errorMap, newFormLocation, newKey, toSubmission, type FormLocation, type FormState } from '../lib/form-state';
+import { draftStore, phoneStorage } from '../lib/drafts';
+import { errorMap, newFormLocation, newKey, stateFromVisit, toSubmission, type FormLocation, type FormState, type SavedVisit } from '../lib/form-state';
 import { submitPestecVisit } from '../lib/pestec.functions';
 import { ChoiceChips, Field } from './controls';
 import { LocationCard } from './LocationCard';
-import { PhotoPicker } from './PhotoPicker';
+import { PhotoPicker, type Photo, type PhotoStatus } from './PhotoPicker';
 
 export type PublicRequest = {
   requestNumber: string; location: string; crossStreet: string; zipCode: string;
   latitude: number | null; longitude: number | null; dateObserved: string;
   activityObserved: string[]; activityLevel: string; sentOn: string; dueBy: string; acknowledged: boolean;
+  /** The first day a visit can be dated. */
+  visitsFrom: string;
+  closed: boolean;
   locationId: string; nearbyAddresses: string[];
   /** Set when DPH asks Pestec to search a small area. */
   areaInstruction: string;
   spots: Array<{ date: string; time: string; activity: string; severity: string; treat: string; exactSpot: string; sentBefore: boolean; latitude: number | null; longitude: number | null; address: string }>;
 };
 type PriorVisit = { visitType: string; dateResponded: string; locations: number };
-
-const draftKey = (requestId: string, version: number) => `pestec-draft:${requestId}:${version}`;
 
 const cardFor = (item: StructureToTreat) => newFormLocation({
   ...item,
@@ -45,46 +47,91 @@ function initialState(request: PublicRequest): FormState {
   };
 }
 
-export function TreatmentForm({ link, request, baitProducts, visits, allVisits }: { link: LinkParams; request: PublicRequest; baitProducts: string[]; visits: PriorVisit[]; allVisits?: any[] }) {
+const answersOf = (state: FormState) => JSON.stringify(toSubmission(state));
+
+type Props = {
+  link: LinkParams; request: PublicRequest; baitProducts: string[]; visits: PriorVisit[]; allVisits: SavedVisit[];
+  /** Loads what DPH has now. */
+  onRefresh: () => Promise<SavedVisit[]>;
+};
+
+export function TreatmentForm({ link, request, baitProducts, visits, allVisits, onRefresh }: Props) {
   const [state, setState] = useState<FormState>(() => initialState(request));
   const untouched = useRef(state);
   const [submissionKey, setSubmissionKey] = useState(newKey);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [honeypot, setHoneypot] = useState('');
   const [done, setDone] = useState<{ requestNumber: string; mosquitoAlert: boolean } | null>(null);
   const [restored, setRestored] = useState(false);
-  const [updateVisitId, setUpdateVisitId] = useState<string | undefined>();
-  const key = draftKey(link.requestId, link.v);
+  /** The sent visit being corrected. Null for a new report. */
+  const [editing, setEditing] = useState<{ id: string; label: string } | null>(null);
+  const [opening, setOpening] = useState<string | null>(null);
+  const [photoStatus, setPhotoStatus] = useState<Record<string, PhotoStatus>>({});
+  /** What DPH had when the cards, or the correction, on screen were made. */
+  const startedFrom = useRef<{ seen?: string[]; from?: string }>({});
+  const drafts = () => draftStore(phoneStorage(), link.requestId, link.v);
 
-  // Keep a draft on the phone, so a dropped signal in the field doesn't lose answers.
+  /** Shows a new report, with any unsent answers for one. */
+  const showReport = () => {
+    const wanted = structuresToTreat(request.spots);
+    const draft = drafts().report();
+    // DPH may have added places to treat since this draft was saved.
+    const added = draft ? structuresAddedSince(draft.seen ?? [], wanted).map(cardFor) : [];
+    const blank = initialState(request);
+    untouched.current = blank;
+    startedFrom.current = { seen: wanted.map(structureKey) };
+    setState(draft ? { ...draft.state, locations: [...draft.state.locations, ...added].slice(0, MAX_LOCATIONS) } : blank);
+    setSubmissionKey(draft?.submissionKey || newKey());
+    setEditing(null);
+    setErrors({});
+    if (draft) toast.info(added.length ? 'Restored your unsent answers and added the new places DPH asked for.' : 'Restored your unsent answers on this phone.');
+  };
+
+  /** Shows a sent visit to correct, with any unsent changes to it. */
+  const showVisit = (visit: SavedVisit) => {
+    const original = stateFromVisit(visit);
+    const from = answersOf(original);
+    const draft = drafts().edit(visit.id);
+    untouched.current = original;
+    // Kept until this correction is sent, so the warning below comes back after a reload.
+    startedFrom.current = { from: draft ? draft.from : from };
+    setState(draft?.state ?? original);
+    setSubmissionKey(visit.id);
+    setEditing({ id: visit.id, label: `${formatDay(visit.dateResponded)} · ${visit.visitType}` });
+    setErrors({});
+    if (draft && draft.from !== from) toast.warning('This visit was changed after you started your correction. Check every answer before you send.', { duration: 10_000 });
+    else if (draft) toast.info('Restored your unsent changes to this visit.');
+  };
+
+  // Keep drafts on the phone, so a dropped signal or a reload in the field doesn't lose answers.
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(key);
-      if (saved) {
-        const draft = JSON.parse(saved) as { state: FormState; submissionKey: string; seen?: string[] };
-        if (draft.state?.visit && Array.isArray(draft.state.locations) && draft.state.locations.length) {
-          // DPH may have added places to treat since this draft was saved.
-          const added = structuresAddedSince(draft.seen ?? [], structuresToTreat(request.spots)).map(cardFor);
-          setState({ ...draft.state, locations: [...draft.state.locations, ...added].slice(0, MAX_LOCATIONS) });
-          if (draft.submissionKey) setSubmissionKey(draft.submissionKey);
-          toast.info(added.length ? 'Restored your unsent answers and added the new places DPH asked for.' : 'Restored your unsent answers on this phone.');
-        }
-      }
-    } catch { /* a broken draft is ignored */ }
+    const open = drafts().openEdit();
+    const visit = allVisits.find(item => item.id === open);
+    if (visit && drafts().edit(visit.id)) showVisit(visit);
+    else showReport();
     setRestored(true);
-  }, [key]);
+    // Only when the link changes: a refresh must not replace what is being typed.
+  }, [link.requestId, link.v]);
   useEffect(() => {
     // An unanswered form isn't a draft. Keeping it would hide places DPH adds later.
     if (!restored || done || state === untouched.current) return;
-    try { window.localStorage.setItem(key, JSON.stringify({ state, submissionKey, seen: structuresToTreat(request.spots).map(structureKey) })); } catch { /* storage full or blocked */ }
-  }, [state, submissionKey, restored, done, key, request.spots]);
+    const draft = { state, submissionKey, ...startedFrom.current };
+    if (editing) drafts().saveEdit(editing.id, draft);
+    else drafts().saveReport(draft);
+  }, [state, submissionKey, restored, done, editing]);
 
   const photoCount = state.visit.photos.length + state.locations.reduce((sum, row) => sum + (row.photos?.length ?? 0), 0);
-  const photosRemaining = MAX_PHOTOS_PER_VISIT - photoCount;
-  const repeatInitial = state.visit.visitType === 'Initial baiting' && visits.some(visit => visit.visitType === 'Initial baiting');
+  const uploading = Object.values(photoStatus).reduce((sum, item) => sum + item.uploading, 0);
+  const failedPhotos = Object.values(photoStatus).reduce((sum, item) => sum + item.failed, 0);
+  const photosRemaining = MAX_PHOTOS_PER_VISIT - photoCount - uploading - failedPhotos;
+  const repeatInitial = !editing && state.visit.visitType === 'Initial baiting' && visits.some(visit => visit.visitType === 'Initial baiting');
 
   const setVisit = (patch: Partial<FormState['visit']>) => setState(current => ({ ...current, visit: { ...current.visit, ...patch } }));
   const setLocation = (index: number, patch: Partial<FormLocation>) => setState(current => ({ ...current, locations: current.locations.map((row, i) => (i === index ? { ...row, ...patch } : row)) }));
+  // An upload can finish after cards were added or removed, so photos go by card and never by position.
+  const addPhoto = (cardKey: string | null, photo: Photo) => setState(current => (cardKey === null
+    ? { ...current, visit: { ...current.visit, photos: [...current.visit.photos, photo] } }
+    : { ...current, locations: current.locations.map(row => (row.key === cardKey ? { ...row, photos: [...row.photos, photo] } : row)) }));
+  const notePhotos = (picker: string, status: PhotoStatus | null) => setPhotoStatus(({ [picker]: _old, ...others }) => (status ? { ...others, [picker]: status } : others));
   const addLocation = () => setState(current => {
     const last = current.locations.at(-1);
     const first = current.locations[0];
@@ -103,10 +150,13 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits }
   const removeLocation = (index: number) => setState(current => ({ ...current, locations: current.locations.filter((_, i) => i !== index) }));
 
   const submit = useMutation({
-    mutationFn: (submission: ReturnType<typeof toSubmission>) => submitPestecVisit({ data: { link, submissionKey, website: honeypot, submission, updateVisitId } }),
+    mutationFn: (submission: ReturnType<typeof toSubmission>) => submitPestecVisit({ data: { link, submissionKey, submission, updateVisitId: editing?.id } }),
     onSuccess: result => {
-      try { window.localStorage.removeItem(key); } catch { /* ignore */ }
+      if (editing) drafts().clearEdit(editing.id);
+      else drafts().clearReport();
       setDone(result);
+      // "Already reported" should list what was just sent. Opening a visit loads it again anyway.
+      void onRefresh().catch(() => {});
       window.scrollTo({ top: 0 });
     },
     onError: error => toast.error(error.message || 'Could not send the report. Your answers are saved on this phone; try again.'),
@@ -114,12 +164,19 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits }
 
   const onSubmit = (event: React.FormEvent) => {
     event.preventDefault();
+    if (submit.isPending) return;
+    if (uploading) { toast.warning('Wait for your photos to finish uploading, then send.'); return; }
+    if (failedPhotos) {
+      toast.error(`${failedPhotos === 1 ? 'A photo' : `${failedPhotos} photos`} didn’t upload. Tap Retry or remove ${failedPhotos === 1 ? 'it' : 'them'}, then send.`);
+      document.querySelector('[data-photo-failed]')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
     const submission = toSubmission(state);
     const checked = submissionSchema.safeParse(submission);
     const map = checked.success ? {} : errorMap(checked.error.issues);
     if (!state.visit.visitType) map['visit.visitType'] = 'Pick the visit type.';
     if (state.visit.dateResponded > sfToday()) map['visit.dateResponded'] = 'This date is in the future.';
-    if (request.sentOn && state.visit.dateResponded < request.sentOn) map['visit.dateResponded'] = `DPH sent this request on ${formatDay(request.sentOn)}.`;
+    if (request.visitsFrom && state.visit.dateResponded && state.visit.dateResponded < request.visitsFrom) map['visit.dateResponded'] = `DPH made this request on ${formatDay(request.visitsFrom)}. Pick that day or later.`;
     setErrors(map);
     if (Object.keys(map).length) {
       toast.error('Some answers need a fix. They are marked in red.');
@@ -129,61 +186,32 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits }
     submit.mutate(submission);
   };
 
-  const startAnother = () => {
-    untouched.current = initialState(request);
-    setState(untouched.current);
-    setSubmissionKey(newKey());
-    setUpdateVisitId(undefined);
-    setErrors({});
-    setDone(null);
+  const startAnother = () => { showReport(); setDone(null); };
+
+  const editVisit = async (id: string) => {
+    if (uploading || failedPhotos) { toast.warning('Finish or remove the photos that haven’t uploaded first.'); return; }
+    setOpening(id);
+    try {
+      // Always correct the version DPH has now, so an old copy can't undo an earlier correction.
+      const visit = (await onRefresh()).find(item => item.id === id);
+      if (!visit) { toast.error('DPH no longer has this visit. Reload the page.'); return; }
+      drafts().closeEdit();
+      showVisit(visit);
+      window.scrollTo({ top: 0 });
+    } catch {
+      toast.error('Could not load this visit. Check your signal and try again.');
+    } finally {
+      setOpening(null);
+    }
   };
 
-  const editVisit = (visit: any) => {
-    setUpdateVisitId(visit.id);
-    setSubmissionKey(visit.id); // Re-use ID as base key for updates to keep rows matched
-    setState({
-      visit: {
-        visitType: visit.visitType,
-        dateResponded: visit.dateResponded,
-        pestecTechnician: visit.pestecTechnician,
-        overallNotes: visit.overallNotes,
-        photos: visit.photos,
-      },
-      locations: visit.locations.map((loc: any) => ({
-        ...emptyLocation(),
-        key: newKey(),
-        structureType: loc.structureType,
-        location: loc.location,
-        structureId: loc.structureId,
-        latitude: loc.latitude !== null ? String(loc.latitude) : '',
-        longitude: loc.longitude !== null ? String(loc.longitude) : '',
-        treated: loc.treated,
-        baitProduct: loc.baitProduct?.startsWith('Other: ') ? 'Other' : (loc.baitProduct || ''),
-        baitProductOther: loc.baitProduct?.startsWith('Other: ') ? loc.baitProduct.replace('Other: ', '') : '',
-        baitPlaced: loc.baitPlaced !== null ? String(loc.baitPlaced) : '',
-        baitConsumed: loc.baitConsumed !== null ? String(loc.baitConsumed) : '',
-        baitUnit: loc.baitUnit || null,
-        baitEaten: loc.baitEaten || null,
-        evidence: loc.evidence || [],
-        obstructed: loc.obstructed,
-        obstructionTypes: loc.obstructionTypes || [],
-        obstructionNotes: loc.obstructionNotes || '',
-        missingHardware: loc.missingHardware || [],
-        hardwareReplaced: loc.hardwareReplaced,
-        standingWater: loc.standingWater || null,
-        mosquitoesSeen: loc.mosquitoesSeen || null,
-        mosquitoLevel: loc.mosquitoLevel || null,
-        showMosquito: Boolean(loc.mosquitoesSeen && loc.mosquitoesSeen !== 'None'),
-        photos: loc.photos || [],
-        notes: loc.notes || '',
-      })),
-    });
-    setErrors({});
-    setDone(null);
+  const stopEditing = () => {
+    if (!editing) return;
+    if ((state !== untouched.current || uploading || failedPhotos) && !window.confirm('Discard your changes to this visit?')) return;
+    drafts().clearEdit(editing.id);
+    showReport();
     window.scrollTo({ top: 0 });
   };
-
-  const header = useMemo(() => <RequestHeader request={request} visits={visits} allVisits={allVisits} onEditVisit={editVisit} />, [request, visits, allVisits]);
 
   if (done) {
     return (
@@ -201,7 +229,13 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits }
 
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-5">
-      {header}
+      <RequestHeader request={request} visits={visits} allVisits={allVisits} editingId={editing?.id} opening={opening} busy={submit.isPending} onEditVisit={id => void editVisit(id)} />
+      {editing && (
+        <section role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-4">
+          <p className="flex min-w-0 items-start gap-2 text-sm"><PencilLine className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span><strong className="font-semibold">Editing {editing.label}.</strong> Sending replaces that report.</span></p>
+          <Button type="button" variant="outline" className="h-11" disabled={submit.isPending} onClick={stopEditing}>Stop editing</Button>
+        </section>
+      )}
       <section className="rounded-2xl border bg-card p-4 shadow-sm sm:p-6">
         <h2 className="mb-4 text-base font-bold">This visit</h2>
         <div className="space-y-5">
@@ -210,7 +244,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits }
             {repeatInitial && <p className="flex items-start gap-1.5 text-xs text-accent-foreground"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />An initial baiting visit is already on file for this request. Pick Pulse baiting if this is a follow-up.</p>}
           </Field>
           <Field label="Date baited" htmlFor="dateResponded" hint="The day you were there. If you didn't bait, the day you checked it." error={errors['visit.dateResponded']}>
-            <Input id="dateResponded" type="date" className="h-11 text-base sm:max-w-xs sm:text-sm" value={state.visit.dateResponded} min={formatDay(request.sentOn) || undefined} max={sfToday()} onChange={event => setVisit({ dateResponded: event.target.value })} />
+            <Input id="dateResponded" type="date" className="h-11 text-base sm:max-w-xs sm:text-sm" value={state.visit.dateResponded} min={request.visitsFrom || undefined} max={sfToday()} onChange={event => setVisit({ dateResponded: event.target.value })} />
           </Field>
           <Field label="Your name" htmlFor="pestecTechnician" error={errors['visit.pestecTechnician']}>
             <Input id="pestecTechnician" autoComplete="name" className="h-11 text-base sm:text-sm" value={state.visit.pestecTechnician} maxLength={120} onChange={event => setVisit({ pestecTechnician: event.target.value })} />
@@ -225,7 +259,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits }
       </div>
       {errors.locations && <p role="alert" className="px-1 text-sm font-medium text-destructive">{errors.locations}</p>}
       {state.locations.map((row, index) => (
-        <LocationCard key={row.key} index={index} value={row} baitProducts={baitProducts} errors={errors} photosRemaining={photosRemaining}
+        <LocationCard key={row.key} index={index} value={row} baitProducts={baitProducts} errors={errors} photosRemaining={photosRemaining} onAddPhoto={photo => addPhoto(row.key, photo)} onPhotoStatus={status => notePhotos(row.key, status)}
           onChange={patch => setLocation(index, patch)} onRemove={state.locations.length > 1 ? () => removeLocation(index) : undefined} />
       ))}
       {state.locations.length < MAX_LOCATIONS && (
@@ -238,21 +272,15 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits }
             <Textarea id="overallNotes" rows={3} className="text-base sm:text-sm" value={state.visit.overallNotes ?? ''} maxLength={2000} onChange={event => setVisit({ overallNotes: event.target.value })} />
           </Field>
           <Field label="Visit photos (optional)" hint={`Up to ${MAX_PHOTOS_PER_VISIT} photos per visit, 10 MB each.`} error={errors['visit.photos']}>
-            <PhotoPicker photos={state.visit.photos ?? []} remaining={photosRemaining} onChange={photos => setVisit({ photos })} />
+            <PhotoPicker key={submissionKey} photos={state.visit.photos} remaining={photosRemaining} onAdd={photo => addPhoto(null, photo)} onRemove={at => setVisit({ photos: state.visit.photos.filter((_, i) => i !== at) })} onStatus={status => notePhotos('visit', status)} />
           </Field>
         </div>
       </section>
 
-      {/* Hidden from people and screen readers; bots fill it in. */}
-      <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
-        <label htmlFor="website">Website</label>
-        <input id="website" name="website" tabIndex={-1} autoComplete="off" value={honeypot} onChange={event => setHoneypot(event.target.value)} />
-      </div>
-
       <div className="sticky bottom-0 -mx-4 border-t bg-background/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
-        <Button type="submit" className="h-12 w-full text-base" disabled={submit.isPending}>
-          {submit.isPending ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Send className="mr-2 h-5 w-5" />}
-          {submit.isPending ? 'Sending…' : 'Send report to DPH'}
+        <Button type="submit" className="h-12 w-full text-base" disabled={submit.isPending || uploading > 0}>
+          {submit.isPending || uploading > 0 ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Send className="mr-2 h-5 w-5" />}
+          {submit.isPending ? 'Sending…' : uploading > 0 ? 'Uploading photos…' : editing ? 'Send changes to DPH' : 'Send report to DPH'}
         </Button>
       </div>
     </form>
@@ -265,7 +293,7 @@ function byDate(spots: PublicRequest['spots']) {
   return [...dates.entries()];
 }
 
-function RequestHeader({ request, visits, allVisits, onEditVisit }: { request: PublicRequest; visits: PriorVisit[]; allVisits?: any[]; onEditVisit?: (visit: any) => void }) {
+function RequestHeader({ request, visits, allVisits, editingId, opening, busy, onEditVisit }: { request: PublicRequest; visits: PriorVisit[]; allVisits: SavedVisit[]; editingId?: string; opening: string | null; busy: boolean; onEditVisit: (visitId: string) => void }) {
   const mapUrl = request.latitude !== null && request.longitude !== null ? `https://www.google.com/maps/search/?api=1&query=${request.latitude},${request.longitude}` : '';
   return (
     <section className="rounded-2xl border bg-card p-4 shadow-sm sm:p-6">
@@ -273,6 +301,9 @@ function RequestHeader({ request, visits, allVisits, onEditVisit }: { request: P
       <h1 className="mt-1 break-words text-xl font-bold tracking-tight">{request.location || 'Baiting request'}</h1>
       <p className="mt-1 text-sm text-muted-foreground">{[request.crossStreet, request.zipCode].filter(Boolean).join(' · ')}</p>
       {request.nearbyAddresses.length > 0 && <p className="mt-1 text-sm"><span className="text-muted-foreground">Nearby addresses: </span>{request.nearbyAddresses.join('; ')}</p>}
+      {request.closed && (
+        <p className="mt-4 flex items-start gap-2 rounded-lg border border-accent bg-accent px-3 py-2.5 text-sm text-accent-foreground"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /><span><strong className="font-semibold">DPH closed this request. No treatment is needed.</strong> If you already did the work, you can still report it below.</span></p>
+      )}
       <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
         <div><dt className="text-xs text-muted-foreground">Activity observed</dt><dd className="mt-0.5 font-medium">{request.activityObserved.join(', ') || '—'}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Overall level</dt><dd className="mt-0.5 font-medium">{request.activityLevel || '—'}</dd></div>
@@ -307,11 +338,11 @@ function RequestHeader({ request, visits, allVisits, onEditVisit }: { request: P
           </div>
         </div>
       )}
-      {request.dueBy && visits.length === 0 && (
+      {request.dueBy && !request.closed && visits.length === 0 && (
         <p className="mt-4 flex items-start gap-2 rounded-lg bg-muted/60 px-3 py-2.5 text-sm"><CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span>DPH asks for treatment within {RESPONSE_TARGET_DAYS} days: <strong className="font-semibold">by {formatDay(request.dueBy)}</strong>.</span></p>
       )}
       {mapUrl && <a href={mapUrl} target="_blank" rel="noreferrer" className="mt-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary underline-offset-4 hover:underline"><MapPin className="h-4 w-4" />Open DPH's pin in Google Maps</a>}
-      {allVisits && allVisits.length > 0 && (
+      {allVisits.length > 0 && (
         <div className="mt-4 border-t pt-3 text-sm">
           <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Already reported</p>
           <ul className="mt-1.5 space-y-2">
@@ -321,9 +352,9 @@ function RequestHeader({ request, visits, allVisits, onEditVisit }: { request: P
                   <div className="font-medium">{formatDay(visit.dateResponded)} · {visit.visitType}</div>
                   <div className="text-xs text-muted-foreground">{visit.locations.length} location{visit.locations.length === 1 ? '' : 's'}</div>
                 </div>
-                {onEditVisit && (
-                  <Button type="button" variant="outline" size="sm" className="h-11 shrink-0 sm:h-9" onClick={() => onEditVisit(visit)}>Edit visit</Button>
-                )}
+                <Button type="button" variant="outline" size="sm" className="h-11 shrink-0 sm:h-9" disabled={busy || opening !== null || visit.id === editingId} onClick={() => onEditVisit(visit.id)}>
+                  {opening === visit.id && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}{visit.id === editingId ? 'Editing' : 'Edit visit'}
+                </Button>
               </li>
             ))}
           </ul>

@@ -396,6 +396,6 @@ David approved starting on 2026-12-23, after a review of the Pestec page. Mergin
 - DPH's exact spot shows on each card and is saved as the first line of that place's notes, because there is no field for it. The address stays as DPH sent it, since finished requests are matched on it.
 - The hidden "website" field is removed. The signed link already keeps strangers out, and autofill could have thrown a report away.
 
-- [ ] 1. Rules and saving: hidden answers, dates, edits that tell staff, retries that save changes, with tests.
-- [ ] 2. The page: separate drafts, latest version before an edit, photos that can't go missing, closed notice, spot on each card.
+- [x] 1. Rules and saving: hidden answers, dates, edits that tell staff, retries that save changes, with tests.
+- [x] 2. The page: separate drafts, latest version before an edit, photos that can't go missing, closed notice, spot on each card.
 - [ ] 3. Browser check on a phone-sized screen, independent review, docs, CI.
