@@ -26,4 +26,4 @@
 - [x] 3. Failures and repeats: `lib/treatment-failures*.ts`, `lib/repeat-basins.ts`, `components/TreatmentFailures.tsx`
 - [x] 4. Screen: `components/MosquitoCorrection.tsx`, `routes/_app/mosquito-reports.tsx`, `lib/mosquito-reports.functions.ts`
 - [x] 5. Email wording in both live apps, with tests
-- [ ] 6. Add the database field after David's yes and export the schema
+- [x] 6. Add the database field after David's yes and export the schema

@@ -1525,6 +1525,15 @@
               "inverseFieldId": "fvztjUHdjfo"
             }
           }
+        },
+        {
+          "id": "fnKSu2d451C",
+          "sdkName": "mosquitoCorrections",
+          "definition": {
+            "name": "Mosquito Corrections",
+            "type": "long_text",
+            "template": {}
+          }
         }
       ]
     },
