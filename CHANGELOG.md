@@ -7,6 +7,7 @@
   - The technician who logged it or a supervisor can correct a record on the Mosquito reports page. The old value, reason, name and time are kept.
   - Archiving a complaint doesn't remove its pesticide records.
 - Larvae or pupae in a catch basin mean Pestec's monthly treatment failed. These show at the top of Review, where a supervisor sends Pestec a notice due in 7 days and marks it resolved.
+- On the map, activity with mosquitoes and no rats has its own pin: a white mosquito in a dark circle. It no longer fades.
 - Egg raft is a life stage. It is a mosquito report, not a treatment failure.
 - A complaint where the technician saw other pests but no rats becomes No Activity. The form says so before sending.
 - The staff app is now called SF Vector Activity and Treatment Tracker.

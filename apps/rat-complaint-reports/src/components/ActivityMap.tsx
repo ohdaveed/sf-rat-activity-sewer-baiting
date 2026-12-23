@@ -29,6 +29,9 @@ import { DEFAULT_MAP_FILTERS, awaitsRequest, filterMapData, isDefaultMapFilters 
 import { clusterStacks, groupBySharedGps, type GpsStack, type MapBounds, type MapRenderNode } from '../lib/map-clustering';
 import {
   MAP_COLORS,
+  isMosquitoPin,
+  mosquitoPinUrl,
+  recordLabel,
   PIN_SVG_PATHS,
   activityLevelBadgeClass,
   googleMapsUrl,
@@ -74,7 +77,7 @@ function readBounds(map: GoogleMapInstance): MapBounds | null {
 }
 
 /** `outlined` marks the activity that backs the chosen request. */
-function makeMarkerIcon(node: MapRenderNode, selected: boolean, outlined: boolean): google.maps.Symbol {
+function makeMarkerIcon(node: MapRenderNode, selected: boolean, outlined: boolean): google.maps.Symbol | google.maps.Icon {
   if (node.type === 'cluster') {
     const scale = node.count >= 100 ? 20 : node.count >= 10 ? 17 : 15;
     return {
@@ -94,6 +97,14 @@ function makeMarkerIcon(node: MapRenderNode, selected: boolean, outlined: boolea
       strokeColor: selected || outlined ? MAP_COLORS.selectedStroke : MAP_COLORS.stroke,
       strokeWeight: selected || outlined ? 3.5 : 2.5,
       scale: 13,
+    };
+  }
+  if (isMosquitoPin(node.item)) {
+    const size = selected ? 40 : 32;
+    return {
+      url: mosquitoPinUrl({ ring: selected || outlined ? MAP_COLORS.selectedStroke : undefined }),
+      scaledSize: new google.maps.Size(size, size),
+      anchor: new google.maps.Point(size / 2, size / 2),
     };
   }
   const silhouette = PIN_SVG_PATHS[node.item.kind];
@@ -252,7 +263,7 @@ export function ActivityMapView({
           ? `${node.count} records in this area: click to zoom in`
           : node.type === 'stack'
             ? `${node.count} records at this location: click to choose`
-            : `${layerLabel(node.item.kind)}: ${recordTitle(node.item)}${node.item.kind === 'areas' ? ` (${areaStateLabel(node.item)})` : ''}`;
+            : `${recordLabel(node.item)}: ${recordTitle(node.item)}${node.item.kind === 'areas' ? ` (${areaStateLabel(node.item)})` : ''}`;
 
       const marker = new google.maps.Marker({
         map,
@@ -552,6 +563,10 @@ export function ActivityMapView({
               Activity
             </span>
             <span className="inline-flex items-center gap-1.5">
+              <MosquitoGlyph />
+              Mosquito activity
+            </span>
+            <span className="inline-flex items-center gap-1.5">
               <PinGlyph layer="requests" fill={MAP_COLORS.low} />
               Baiting request
             </span>
@@ -716,6 +731,12 @@ export function PinGlyph({ layer, fill, muted = false }: { layer: MapLayer; fill
   );
 }
 
+export const MosquitoGlyph = () => <img src={mosquitoPinUrl()} alt="" width={20} height={20} className="shrink-0" />;
+
+/** The same picture as the record's pin on the map. */
+export const RecordGlyph = ({ record }: { record: MapRecord }) =>
+  (isMosquitoPin(record) ? <MosquitoGlyph /> : <PinGlyph layer={record.kind} fill={pinFillColor(record)} />);
+
 function Swatch({ color, label }: { color: string; label: string }) {
   return (
     <span className="inline-flex items-center gap-1">
@@ -804,7 +825,7 @@ function SelectionSheet({
                   >
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <PinGlyph layer={item.kind} fill={pinFillColor(item)} />
+                        <RecordGlyph record={item} />
                         <span className="text-xs font-semibold text-foreground">{layerLabel(item.kind)}</span>
                         {item.kind === 'complaints' && item.complaintId && (
                           <span className="font-mono text-xs text-muted-foreground">#{item.complaintId}</span>
@@ -888,7 +909,7 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
     <div className="space-y-3 text-sm">
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-foreground">
-          <PinGlyph layer={record.kind} fill={pinFillColor(record)} />
+          <RecordGlyph record={record} />
           {layerLabel(record.kind)}
         </span>
         {record.kind === 'complaints' && (

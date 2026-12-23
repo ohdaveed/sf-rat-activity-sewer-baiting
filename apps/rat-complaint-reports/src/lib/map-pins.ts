@@ -1,4 +1,5 @@
 import type { MapLayer, MapRecord } from './activity-map.types';
+import { hasRats } from './pest-details';
 
 /**
  * SF.gov data palette from DESIGN.md (`--chart-1` .. `--chart-5` and `--brand`).
@@ -12,6 +13,7 @@ export const MAP_COLORS = {
   moderate: '#E0A81A', // --chart-2 (SF data gold)
   high: '#C55236', // --chart-4 (SF data red/terracotta)
   unset: '#7D61B3', // --chart-5 (SF data purple)
+  mosquito: '#1F1F1F',
   stroke: '#FFFFFF',
   selectedStroke: '#043578',
 } as const;
@@ -87,6 +89,19 @@ export function pinFillColor(record: MapRecord): string {
   return activityLevelColor(record.activityLevel);
 }
 
+/** Activity with mosquitoes and no rats. The diamonds are colored by how bad the rats are, so these get their own pin. */
+export const isMosquitoPin = (record: MapRecord) =>
+  record.kind === 'areas' && record.pests.includes('Mosquitoes') && !hasRats(record.pests, record.signsObserved);
+
+/** A mosquito from above, in a circle. `hollow` swaps the colors, for older activity. */
+export function mosquitoPinUrl({ ring, hollow = false }: { ring?: string; hollow?: boolean } = {}): string {
+  const [ground, ink] = hollow ? [MAP_COLORS.stroke, MAP_COLORS.mosquito] : [MAP_COLORS.mosquito, MAP_COLORS.stroke];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="${ground}" stroke="${ring ?? ink}" stroke-width="${ring ? 3 : 2}"/>`
+    + `<g fill="none" stroke="${ink}" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M16 10V5M14.5 13 10.5 11 9 7M17.5 13 21.5 11 23 7M14.3 15.5 8.5 16.5 6 20M17.7 15.5 23.5 16.5 26 20M14.6 17 11.5 21 11 26M17.4 17 20.5 21 21 26"/></g>`
+    + `<g fill="${ink}"><circle cx="16" cy="10.8" r="1.8"/><ellipse cx="16" cy="15" rx="2.2" ry="2.8"/><ellipse cx="16" cy="21.3" rx="1.5" ry="4.8"/><ellipse cx="11.6" cy="17.8" rx="1.5" ry="5" transform="rotate(50 11.6 17.8)" opacity=".75"/><ellipse cx="20.4" cy="17.8" rx="1.5" ry="5" transform="rotate(-50 20.4 17.8)" opacity=".75"/></g></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
 export function layerLabel(kind: MapLayer): string {
   switch (kind) {
     case 'complaints':
@@ -99,6 +114,9 @@ export function layerLabel(kind: MapLayer): string {
       return 'Pestec treatment';
   }
 }
+
+/** What a pin is, in words. */
+export const recordLabel = (record: MapRecord) => (isMosquitoPin(record) ? 'Mosquito activity' : layerLabel(record.kind));
 
 export function recordTitle(record: MapRecord): string {
   if (record.kind === 'complaints') {

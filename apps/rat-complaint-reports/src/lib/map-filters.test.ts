@@ -1,8 +1,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_MAP_FILTERS, cutoffDayForRange, filterMapData, hasValidCoordinates } from './map-filters';
-import { MAP_COLORS, PIN_SVG_PATHS, layerLabel, pinFillColor } from './map-pins';
-import type { ActivityMapPayload, MapPestecLocationItem } from './activity-map.types';
+import { MAP_COLORS, PIN_SVG_PATHS, isMosquitoPin, layerLabel, mosquitoPinUrl, pinFillColor } from './map-pins';
+import type { ActivityMapPayload, MapPestecLocationItem, MapRecord } from './activity-map.types';
 
 function makePayload(): ActivityMapPayload {
   return {
@@ -200,6 +200,18 @@ describe('hasValidCoordinates', () => {
     assert.equal(hasValidCoordinates(0, 0), false);
     assert.equal(hasValidCoordinates(Number.NaN, -122.4), false);
     assert.equal(hasValidCoordinates(95, -122.4), false);
+  });
+});
+
+describe('isMosquitoPin', () => {
+  it('is for mosquitoes without rats, whose severity colors the diamonds', () => {
+    const area = (pests: string[], signsObserved: string[] = []) => ({ kind: 'areas', pests, signsObserved }) as unknown as MapRecord;
+    assert.equal(isMosquitoPin(area(['Mosquitoes'])), true);
+    assert.equal(isMosquitoPin(area(['Mosquitoes', 'Cockroaches'])), true);
+    assert.equal(isMosquitoPin(area(['Rats', 'Mosquitoes'], ['Droppings'])), false);
+    assert.equal(isMosquitoPin(area(['Cockroaches'])), false);
+    assert.equal(isMosquitoPin({ kind: 'requests' } as unknown as MapRecord), false);
+    assert.ok(mosquitoPinUrl().startsWith('data:image/svg+xml,'));
   });
 });
 
