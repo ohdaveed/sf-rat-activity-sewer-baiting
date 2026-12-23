@@ -129,13 +129,13 @@ function itemPhotoCount(item: OfflineQueueItem): number {
   return localCount;
 }
 
-/** False only when the server says the sign-in has lapsed. With no answer, sending finds out what's wrong. */
-async function isSignedIn(): Promise<boolean> {
+/** Asks the server directly, without trusting what the phone says about its connection. */
+async function askServer(): Promise<'signed in' | 'signed out' | 'no answer'> {
   try {
     const response = await fetch('/log', { method: 'HEAD', cache: 'no-store', redirect: 'manual', headers: { accept: 'application/json' }, signal: AbortSignal.timeout(10_000) });
-    return response.status !== 401 && response.type !== 'opaqueredirect';
+    return response.status === 401 || response.type === 'opaqueredirect' ? 'signed out' : 'signed in';
   } catch {
-    return true;
+    return 'no answer';
   }
 }
 
@@ -143,7 +143,8 @@ function createBrowserQueueManager(isOnlineRef: { current: boolean }): OfflineQu
   return createOfflineQueueManager({
     store: createIndexedDbQueueStore(),
     isOnline: () => isOnlineRef.current,
-    isSignedIn,
+    // With no answer, sending finds out what's wrong.
+    isSignedIn: async () => (await askServer()) !== 'signed out',
     handlers: {
       uploadPhoto: async (blob, filename) => {
         const result = await uploadFile({ data: blob, filename });
@@ -257,8 +258,8 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
     if (!manager) return;
 
     const retry = createSyncRetry(async () => {
-      // Ask the browser again, in case its "online" event never came.
-      if (navigator.onLine === false) return;
+      // The "online" event may never come, and a phone can say it's offline when it isn't.
+      if (navigator.onLine === false && (await askServer()) === 'no answer') return;
       isOnlineRef.current = true;
       setIsOnline(true);
       await runAutoSync();
