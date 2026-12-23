@@ -7,12 +7,22 @@
   "seoSettings": {
     "title": "SF Vector Activity and Treatment Tracker",
     "description": "Internal field app for SF Healthy Housing to track rodent complaints, map activity, and send sewer baiting referrals to Pestec.",
-    "thumbnailUrl": "",
+    "thumbnailUrl": "https://images.fillout.com/orgid-356179/flowpublicid-4zm1c9duzo/widgetid-default/s4TeCAZsoycdZRFEgw8mzi/app-social-1200x630.png",
     "faviconUrl": ""
   },
   "envVars": {
     "ZITE_MAILTRAP_API_KEY": {},
     "ZITE_MAILTRAP_SANDBOX_ID": {},
     "ZITE_PESTEC_LINK_SECRET": {}
+  },
+  "pwaSettings": {
+    "enabled": true,
+    "appIconUrl": "https://images.fillout.com/orgid-356179/flowpublicid-4zm1c9duzo/pwa/66a7d65fa68c21fb/source-45807e1d0d71b064fad26ab7dcc38641",
+    "icons": {
+      "icon192Url": "https://images.fillout.com/orgid-356179/flowpublicid-4zm1c9duzo/pwa/66a7d65fa68c21fb/icon-192.png",
+      "icon512Url": "https://images.fillout.com/orgid-356179/flowpublicid-4zm1c9duzo/pwa/66a7d65fa68c21fb/icon-512.png",
+      "appleTouchIconUrl": "https://images.fillout.com/orgid-356179/flowpublicid-4zm1c9duzo/pwa/66a7d65fa68c21fb/apple-touch-icon.png",
+      "favicon32Url": "https://images.fillout.com/orgid-356179/flowpublicid-4zm1c9duzo/pwa/66a7d65fa68c21fb/favicon-32.png"
+    }
   }
 }
