@@ -19,6 +19,20 @@ describe('the emails staff get from a Pestec report', () => {
     for (const part of ['2 locations checked, 1 baited', 'Pestec also reported mosquito activity.', '1. Catch basin: Southeast corner', 'Example Blox, placed 8 oz, consumed 2 oz', 'Not baited', 'Debris', 'zite.so/baiting-requests/r1', 'Unreviewed']) expect(html).toContain(part);
     expect(html).toContain('Sample &lt;Tech&gt;');
   });
+  it('links each place to its own pin, and falls back to the request pin', () => {
+    const [first, second] = submission.locations;
+    const links = (locations: Submission['locations'], from = request) =>
+      [...treatmentReportEmail(from, 'SBR-1', { ...submission, locations }).matchAll(/query=([\d.,-]+)"/g)].map(match => match[1]);
+    const own = { ...first!, latitude: 37.76, longitude: -122.41 };
+    const none = { ...request, latitude: null, longitude: null } as typeof request;
+    // The panel's link comes first, then one for each place.
+    expect(links([own, second!])).toEqual(['37.75281,-122.40912', '37.76,-122.41', '37.75281,-122.40912']);
+    expect(links([first!, second!])).toEqual(['37.75281,-122.40912']);
+    expect(links([own])).toEqual(['37.76,-122.41']);
+    expect(links([own, second!], none)).toEqual(['37.76,-122.41']);
+    expect(links([first!, second!], none)).toEqual([]);
+    expect(treatmentReportEmail(none, 'SBR-1', submission)).not.toContain('>Map<');
+  });
   it('lists only the places with mosquitoes', () => {
     const html = pestecMosquitoEmail(request, 'SBR-1', submission);
     expect(html).toContain('Mosquitoes at 1 location');

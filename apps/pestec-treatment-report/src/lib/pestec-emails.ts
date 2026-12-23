@@ -13,8 +13,23 @@ export const INTERNAL_APP_ID = '4zm1c9duzo';
 /** Opens one baiting request in the staff app. Staff sign in first. */
 const staffButton = (requestId: string) => emailButton(`https://${INTERNAL_APP_ID}.zite.so/baiting-requests/${encodeURIComponent(requestId)}`, 'Open in the app');
 
-/** The request's own corner is left out: Pestec may have found something at another one, and each card says where. */
-const requestPlace = ({ locationOfSewer, crossStreet, zipCode, latitude, longitude }: EmailRequest) => placeLines({ location: locationOfSewer, crossStreet, zipCode, latitude, longitude });
+/**
+ * Where the map links go. Each place uses its own pin, or the request's when it has none. When every place has the
+ * same pin, the panel shows it once and the cards leave it out. The request's own corner is never shown: Pestec may
+ * have found something at another one, and each card says where.
+ */
+function mapsFor(request: EmailRequest, locations: readonly Loc[]) {
+  const { locationOfSewer: location, crossStreet, zipCode } = request;
+  const pins = locations.map(loc => (loc.latitude !== null && loc.longitude !== null
+    ? { latitude: loc.latitude, longitude: loc.longitude, location: loc.location }
+    : { latitude: request.latitude, longitude: request.longitude, location }));
+  const shared = pins.every(pin => pin.latitude === pins[0]?.latitude && pin.longitude === pins[0]?.longitude);
+  const { latitude, longitude } = shared && pins[0] ? pins[0] : request;
+  return {
+    panel: placeLines({ location, crossStreet, zipCode, latitude, longitude }),
+    cards: pins.map(pin => ({ html: shared ? '' : mapLines(pin.latitude, pin.longitude, pin.location) })),
+  };
+}
 
 const count = (total: number, word: string) => `${total} ${word}${total === 1 ? '' : 's'}`;
 const placeTitle = (loc: Loc) => `${structureLabel(loc.structureType)}: ${spotInWords(loc.location)}${loc.structureId ? ` (${loc.structureId})` : ''}`;
@@ -29,7 +44,7 @@ function baitText(loc: Loc) {
   ].filter(Boolean).join(', ');
 }
 
-const locationCard = (loc: Loc, index: number) => itemCard({
+const locationCard = (loc: Loc, index: number, map: { html: string }) => itemCard({
   title: `${index + 1}. ${placeTitle(loc)}`,
   rows: [
     ['Bait', baitText(loc)],
@@ -39,10 +54,12 @@ const locationCard = (loc: Loc, index: number) => itemCard({
     ['Standing water', loc.standingWater ?? 'Not answered'],
     ['Mosquitoes', mosquitoFound(loc) ? [loc.mosquitoesSeen, loc.mosquitoLevel].filter(Boolean).join(', ') : ''],
     ['Notes', loc.notes ?? ''],
+    ['Map', map],
   ],
 });
 
 export function treatmentReportEmail(request: EmailRequest, number: string, { visit, locations }: Submission): string {
+  const maps = mapsFor(request, locations);
   const baited = locations.filter(loc => loc.treated === 'Baited').length;
   const photoCount = visit.photos.length + locations.reduce((sum, loc) => sum + loc.photos.length, 0);
   const headline = `${count(locations.length, 'location')} checked, ${baited} baited`;
@@ -54,11 +71,11 @@ export function treatmentReportEmail(request: EmailRequest, number: string, { vi
       + keyPanel({
         label: `${visit.visitType} visit on ${formatFullDay(visit.dateResponded)}`,
         headline,
-        lines: [locations.some(mosquitoFound) ? 'Pestec also reported mosquito activity.' : '', requestPlace(request)],
+        lines: [locations.some(mosquitoFound) ? 'Pestec also reported mosquito activity.' : '', maps.panel],
       })
       + staffButton(request.id)
       + sectionTitle('What Pestec did')
-      + locations.map(locationCard).join('')
+      + locations.map((loc, index) => locationCard(loc, index, maps.cards[index]!)).join('')
       + sectionTitle('About this visit')
       + factRows([
         ['Request number', number],
@@ -72,6 +89,7 @@ export function treatmentReportEmail(request: EmailRequest, number: string, { vi
 
 export function pestecMosquitoEmail(request: EmailRequest, number: string, { visit, locations }: Submission): string {
   const found = locations.filter(mosquitoFound);
+  const maps = mapsFor(request, found);
   const day = formatFullDay(visit.dateResponded);
   return emailPage({
     preview: `Pestec saw mosquitoes at ${count(found.length, 'location')} on ${day}.`,
@@ -81,7 +99,7 @@ export function pestecMosquitoEmail(request: EmailRequest, number: string, { vis
       + keyPanel({
         label: `Seen on ${day}`,
         headline: `Mosquitoes at ${count(found.length, 'location')}`,
-        lines: [requestPlace(request)],
+        lines: [maps.panel],
       })
       + staffButton(request.id)
       + sectionTitle('What Pestec saw')
@@ -91,8 +109,7 @@ export function pestecMosquitoEmail(request: EmailRequest, number: string, { vis
           ['Found', loc.mosquitoesSeen ?? ''],
           ['Level', loc.mosquitoLevel ?? ''],
           ['Standing water', loc.standingWater ?? 'Not answered'],
-          // Only when Pestec pinned this place itself. The request's own map link is in the panel above.
-          ['Map', { html: mapLines(loc.latitude, loc.longitude, loc.location) }],
+          ['Map', maps.cards[index]!],
         ],
       })).join('')
       + `<div style="height:20px;line-height:20px;">&nbsp;</div>${paragraph('Thank you.')}`,
