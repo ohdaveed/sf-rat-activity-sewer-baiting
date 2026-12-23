@@ -8,7 +8,8 @@ import { isTreatmentFailure } from './pesticide';
 import { PESTICIDE_LINE_SQL } from './pesticide.server';
 import { sfDayOf } from './pestec-timing';
 import { findRepeatBasins, REPEAT_DAYS, repeatLines, type RepeatBasin } from './repeat-basins';
-import { detailTable, escapeHtml, pestecAddresses } from './reports.server';
+import { mapLines } from './email-map';
+import { detailTable, EMAIL_SIGNATURE, escapeHtml, pestecAddresses } from './reports.server';
 import { addDays, calendarDay, FAILURE_STATUSES, noticeMessage, noticeNumberFor, noticeRows, type TreatmentFailure } from './treatment-failures';
 
 type Supervisor = { id: string; email: string };
@@ -97,17 +98,15 @@ export async function sendFailureNotice(activityId: string, user: Supervisor): P
   const message = noticeMessage(failure);
   const paragraph = (line: string) => `<p style="margin:0 0 12px;">${escapeHtml(line)}</p>`;
   const rows = noticeRows(failure, repeatLines(await loadRepeatBasins(), activityId)).map(([label, value]): [string, string] => [label, escapeHtml(value)]);
-  if (failure.latitude !== null && failure.longitude !== null) {
-    const pin = `${failure.latitude},${failure.longitude}`;
-    rows.push(['Map', `<a href="https://www.google.com/maps/search/?api=1&amp;query=${pin}">Open the pin (${pin})</a>`]);
-  }
+  const map = mapLines(failure.latitude, failure.longitude, failure.location);
+  if (map) rows.push(['Map', map]);
   try {
     const result = await sendOutgoingEmail({
       to: emails,
       cc: copy(user.email),
       replyTo,
       subject: `${isTestSend && !testMode ? '[Demo] ' : ''}${message.subject}`,
-      html: `<h1 style="margin:0 0 10px;font-size:22px;">${message.heading}</h1>${message.paragraphs.map(paragraph).join('')}${detailTable(rows)}<div style="height:16px;line-height:16px;">&nbsp;</div>${paragraph(message.closing)}`,
+      html: `<h1 style="margin:0 0 10px;font-size:22px;">${message.heading}</h1>${message.paragraphs.map(paragraph).join('')}${detailTable(rows)}<div style="height:16px;line-height:16px;">&nbsp;</div>${paragraph(message.closing)}${EMAIL_SIGNATURE}`,
       attachments: failure.photos,
       idempotencyKey: isTestSend ? `treatment-failure-test-${activityId}-${Date.now()}` : `treatment-failure-${activityId}`,
     });

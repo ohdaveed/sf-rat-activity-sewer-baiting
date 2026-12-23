@@ -6,6 +6,7 @@ import { verifyPestecSignature } from './pestec-link.server';
 import { loadPestecStatus } from './pestec-status.server';
 import { signLabels } from './sign-levels';
 import { formatFullDay } from './dates';
+import { mapLines, spotInWords } from './email-map';
 
 import { addDays, areaInstruction, FORM_VERSION, type LinkParams, mosquitoFound, OTHER_PRODUCT, placedSource, RESPONSE_TARGET_DAYS, sfDate, sfToday, structureLabel, structuresToTreat, type Submission, submissionSchema } from './pestec-form';
 
@@ -159,9 +160,6 @@ async function requesterEmail(request: SewerBaitingRequestsRecordType) {
 const escapeHtml = (value: unknown) => String(value ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-
-const mapLink = (lat: number | null, lng: number | null) =>
-  lat !== null && lng !== null ? `https://www.google.com/maps/search/?api=1&query=${lat},${lng}` : '';
 
 /** Pestec Status after this visit. Staff-set Closed is never changed, and a later inspection-only visit doesn't undo Treated. */
 export async function updatePestecTreatmentVisit(input: {
@@ -446,7 +444,7 @@ function locationRows(submission: Submission) {
       mosquitoFound(loc) ? `Mosquitoes: ${loc.mosquitoesSeen}, ${loc.mosquitoLevel}` : '',
       loc.notes ? `Notes: ${loc.notes}` : '',
     ].filter(Boolean);
-    return row(`${index + 1}. ${structureLabel(loc.structureType)}: ${loc.location}${loc.structureId ? ` (${loc.structureId})` : ''}`, ...details);
+    return row(`${index + 1}. ${structureLabel(loc.structureType)}: ${spotInWords(loc.location)}${loc.structureId ? ` (${loc.structureId})` : ''}`, ...details);
   }).join('');
 }
 
@@ -460,16 +458,18 @@ async function sendSummaryEmail(request: SewerBaitingRequestsRecordType, visitId
   const result = await sendOutgoingEmail({
     to,
     cc,
-    subject: `Pestec ${visit.visitType.toLowerCase()} report — ${number}`,
+    subject: `Pestec ${visit.visitType.toLowerCase()} report: ${number}`,
     html: `<div style="display:none;max-height:0;overflow:hidden;">${escapeHtml(visit.pestecTechnician)} reported ${submission.locations.length} location(s) for ${escapeHtml(number)}.</div>
 <h1 style="margin:0 0 8px;font-size:20px;">Pestec treatment report</h1>
-<p style="margin:0 0 16px;">${escapeHtml(number)} · ${escapeHtml(request.locationOfSewer ?? '')}</p>
+<p style="margin:0 0 12px;">Hello,</p>
+<p style="margin:0 0 16px;">Pestec has sent a treatment report for ${escapeHtml([number, request.locationOfSewer].filter(Boolean).join(' at '))}. The details are below.</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
 ${row('Visit type', visit.visitType)}${row('Date baited', formatFullDay(visit.dateResponded))}${row('Pestec technician', visit.pestecTechnician)}${visit.overallNotes ? row('Notes', visit.overallNotes) : ''}${photoCount ? row('Photos', `${photoCount} attached in the app`) : ''}
 ${locationRows(submission)}
 </table>
 ${staffButton(request.id)}
-<p style="margin:16px 0 0;font-size:14px;">Open the baiting request in SF Vector Activity and Treatment Tracker to see the full report. This visit is marked Unreviewed until DPH staff check it.</p>`,
+<p style="margin:16px 0 0;font-size:14px;">Please open the baiting request in SF Vector Activity and Treatment Tracker to see the full report and review it. The visit is marked Unreviewed until DPH staff check it.</p>
+<p style="margin:12px 0 0;font-size:14px;">Thank you.</p>`,
     idempotencyKey: `pestec-summary-${visitId}`,
   });
   if (!result.success) throw new Error(`Summary email not accepted: ${(result.warnings ?? []).join('; ')}`);
@@ -483,17 +483,19 @@ async function sendMosquitoAlert(request: SewerBaitingRequestsRecordType, visitI
   const found = submission.locations.filter(mosquitoFound);
   // Only the structure, the finding and a map link: never complaint or complainant details.
   const rows = found.map(loc => {
-    const map = mapLink(loc.latitude, loc.longitude) || mapLink(request.latitude ?? null, request.longitude ?? null);
-    return `<tr><td style="padding:8px 0;border-bottom:1px solid #e5e7eb;font-size:14px;"><strong>${escapeHtml(structureLabel(loc.structureType))}: ${escapeHtml(loc.location)}</strong><br>${escapeHtml(loc.mosquitoesSeen)} · level ${escapeHtml(loc.mosquitoLevel)} · standing water ${escapeHtml(loc.standingWater)}${map ? `<br><a href="${escapeHtml(map)}">Open in Google Maps</a>` : ''}</td></tr>`;
+    const map = mapLines(loc.latitude, loc.longitude, loc.location) || mapLines(request.latitude, request.longitude, request.locationOfSewer);
+    return `<tr><td style="padding:8px 0;border-bottom:1px solid #e5e7eb;font-size:14px;"><strong>${escapeHtml(structureLabel(loc.structureType))}: ${escapeHtml(spotInWords(loc.location))}</strong><br>${escapeHtml(loc.mosquitoesSeen)} · level ${escapeHtml(loc.mosquitoLevel)} · standing water ${escapeHtml(loc.standingWater)}${map && `<br>${map}`}</td></tr>`;
   }).join('');
   const attachments = found.flatMap(loc => loc.photos).slice(0, 5).map(photo => ({ filename: photo.filename, url: photo.url }));
   const result = await sendOutgoingEmail({
     to,
-    subject: `Mosquito activity reported — ${number}`,
+    subject: `Mosquito activity reported by Pestec: ${number}`,
     html: `<div style="display:none;max-height:0;overflow:hidden;">Pestec saw mosquitoes at ${found.length} location(s) on ${escapeHtml(formatFullDay(submission.visit.dateResponded))}.</div>
 <h1 style="margin:0 0 8px;font-size:20px;">Mosquito activity reported by Pestec</h1>
-<p style="margin:0 0 16px;">${escapeHtml(number)} · visit date ${escapeHtml(formatFullDay(submission.visit.dateResponded))} · reported by ${escapeHtml(submission.visit.pestecTechnician)}</p>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows}</table>${staffButton(request.id)}`,
+<p style="margin:0 0 12px;">Hello,</p>
+<p style="margin:0 0 16px;">${escapeHtml(submission.visit.pestecTechnician)} from Pestec reported mosquito activity during a visit on ${escapeHtml(formatFullDay(submission.visit.dateResponded))} for ${escapeHtml(number)}. The details are below for your information.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows}</table>${staffButton(request.id)}
+<p style="margin:16px 0 0;font-size:14px;">Thank you.</p>`,
     attachments: attachments.length ? attachments : undefined,
     idempotencyKey: `pestec-mosquito-${visitId}`,
   });
