@@ -24,6 +24,7 @@ describe('pestecOpening', () => {
   });
 
   it('asks for no treatment when nothing needs it', () => {
-    assert.equal(pestecOpening([place({ treat: false, pests: ['Rats'] })]), 'Rodent and pest activity observed during a field investigation.');
+    assert.equal(pestecOpening([place({ treat: false, pests: ['Rats'] })]), 'Rodent activity was observed during a field investigation.');
+    assert.equal(pestecOpening([place({ treat: false, pests: ['Other pest'] })]), 'Pest activity was observed during a field investigation.');
   });
 });

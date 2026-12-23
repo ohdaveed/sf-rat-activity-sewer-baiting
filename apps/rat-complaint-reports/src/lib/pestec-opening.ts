@@ -13,8 +13,8 @@ function activityFound(places: readonly RequestedPlace[]) {
 /** The first sentence of a baiting request email: what was found, and what Pestec should do about it. */
 export function pestecOpening(places: readonly RequestedPlace[]): string {
   const toTreat = places.filter(place => place.treat);
-  if (!toTreat.length) return 'Rodent and pest activity observed during a field investigation.';
   const found = activityFound(places);
+  if (!toTreat.length) return `${found} was observed during a field investigation.`;
   // A source placed on the map has no activity table, so there is no Treat column to point to.
   return toTreat.some(place => !place.hasTable)
     ? `${found} was found nearby. Please treat the place described below.`
