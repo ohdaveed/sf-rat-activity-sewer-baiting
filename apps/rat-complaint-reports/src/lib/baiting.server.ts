@@ -3,7 +3,7 @@ import { zite } from 'zitejs/db';
 import { isSupervisor } from './access.server';
 import { APP_ID, APP_URL } from './app-id';
 import { formatFullDay } from './dates';
-import { emailButton, emailPage, factRows, keyPanel, paragraph, placeLines, sectionTitle } from './email-layout';
+import { emailClosing, emailButton, emailPage, factRows, keyPanel, paragraph, placeLines, sectionTitle } from './email-layout';
 import { basinPlace, spotInWords } from './email-map';
 import { parseSignLevels, type SignLevelMap } from './sign-levels';
 import { signLevelFields } from './sign-levels.server';
@@ -316,20 +316,19 @@ export async function sendTechnicianMosquitoAlert(args: {
       body: paragraph('Hello,')
         + paragraph(`One of our technicians found ${stages ? 'mosquito activity' : 'mosquito larvae'} ${inBasin ? `in ${basinPlace(args.exactSpot, args.location)}` : `near ${args.location}`}${args.dateObserved ? ` on ${formatFullDay(args.dateObserved)}` : ''}.`)
         + keyPanel({ label: `Seen on ${formatFullDay(args.dateObserved)}`, headline, lines: [repeats && `Repeat catch basin. ${repeats}`, placeLines(args)] })
-        + emailButton(`${APP_URL}/mosquito-reports`, 'Open in the app')
+        + emailButton(`${APP_URL}/mosquito-reports`, 'Open mosquito reports')
         + sectionTitle('What our technician found')
         + factRows([
-          ['Level', args.found?.mosquitoLevel ?? ''],
+          ['Mosquito level', args.found?.mosquitoLevel ?? ''],
           ['Report type', args.found?.mosquitoReportType ?? ''],
           ['Standing water', args.found?.mosquitoStandingWater ?? ''],
           ['Water in', args.found?.standingWaterSource ?? ''],
           ['Pesticide applied', stages && args.found ? args.found.pesticide || 'None' : ''],
-          ['Photos', args.photos.length ? `${args.photos.length} attached` : ''],
+          ['Photos', args.photos.length ? `${args.photos.length} attached` : 'None'],
           ['Reported by', [args.requesterName, args.requesterEmail].filter(Boolean).join(' · ')],
           ['Request number', args.requestNumber],
         ])
-        + `<div style="height:20px;line-height:20px;">&nbsp;</div>${paragraph('Thank you.')}`,
-      note: 'This email gives the field location only. Complainant details are never included.',
+        + emailClosing('Thank you.'),
     });
 
     const result = await sendOutgoingEmail({

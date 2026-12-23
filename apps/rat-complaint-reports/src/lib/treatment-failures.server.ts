@@ -9,7 +9,7 @@ import { PESTICIDE_LINE_SQL } from './pesticide.server';
 import { sfDayOf } from './pestec-timing';
 import { findRepeatBasins, REPEAT_DAYS, repeatLines, type RepeatBasin } from './repeat-basins';
 import { formatFullDay } from './dates';
-import { EMAIL_SIGNATURE, emailPage, factRows, keyPanel, paragraph, placeFacts, placeLines, sectionTitle } from './email-layout';
+import { emailClosing, emailPage, factRows, keyPanel, paragraph, placeFacts, placeLines, sectionTitle } from './email-layout';
 import { pestecAddresses } from './reports.server';
 import { addDays, calendarDay, FAILURE_STATUSES, noticeMessage, noticeNumberFor, noticeRows, stagesFound, type TreatmentFailure } from './treatment-failures';
 
@@ -97,8 +97,7 @@ export async function sendFailureNotice(activityId: string, user: Supervisor): P
   const { emails, replyTo, testMode, isTestSend, copy } = await pestecAddresses();
   if (!emails.length) return 'no_recipient';
   const message = noticeMessage(failure);
-  // The place goes in after the reference number, under the same labels a baiting request uses.
-  const [reference, ...facts] = noticeRows(failure, repeatLines(await loadRepeatBasins(), activityId));
+  const facts = noticeRows(failure, repeatLines(await loadRepeatBasins(), activityId));
   const headline = `Mosquito ${stagesFound(failure)} found`;
   const html = emailPage({
     preview: `${headline} at ${failure.location}${failure.dateObserved ? ` on ${formatFullDay(failure.dateObserved)}` : ''}. No reply is needed.`,
@@ -106,8 +105,8 @@ export async function sendFailureNotice(activityId: string, user: Supervisor): P
     body: message.paragraphs.map(paragraph).join('')
       + keyPanel({ label: failure.dateObserved ? `Seen on ${formatFullDay(failure.dateObserved)}` : 'Date not recorded', headline, lines: [placeLines(failure)] })
       + sectionTitle('Details')
-      + factRows([reference!, ...placeFacts(failure), ...facts])
-      + `<div style="height:20px;line-height:20px;">&nbsp;</div>${paragraph(message.closing)}${EMAIL_SIGNATURE}`,
+      + factRows([...placeFacts(failure), ...facts])
+      + emailClosing(message.closing, 'signed'),
   });
   try {
     const result = await sendOutgoingEmail({

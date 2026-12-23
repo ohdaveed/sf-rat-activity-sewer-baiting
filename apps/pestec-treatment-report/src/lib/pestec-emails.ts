@@ -1,6 +1,6 @@
 import type { SewerBaitingRequestsRecordType } from 'zitejs/db';
 import { formatFullDay } from './dates';
-import { emailButton, emailPage, factRows, itemCard, keyPanel, paragraph, placeLines, sectionTitle } from './email-layout';
+import { emailButton, emailClosing, emailPage, factRows, itemCard, keyPanel, paragraph, placeLines, sectionTitle, withLinkColor } from './email-layout';
 import { mapLines, spotInWords } from './email-map';
 import { mosquitoFound, OTHER_PRODUCT, structureLabel, type Submission } from './pestec-form';
 
@@ -11,7 +11,7 @@ type Loc = Submission['locations'][number];
 
 export const INTERNAL_APP_ID = '4zm1c9duzo';
 /** Opens one baiting request in the staff app. Staff sign in first. */
-const staffButton = (requestId: string) => emailButton(`https://${INTERNAL_APP_ID}.zite.so/baiting-requests/${encodeURIComponent(requestId)}`, 'Open in the app');
+const staffButton = (requestId: string) => emailButton(`https://${INTERNAL_APP_ID}.zite.so/baiting-requests/${encodeURIComponent(requestId)}`, 'Open this request');
 
 /**
  * Where the map links go. Each place uses its own pin, or the request's when it has none. When every place has the
@@ -27,7 +27,7 @@ function mapsFor(request: EmailRequest, locations: readonly Loc[]) {
   const { latitude, longitude } = shared && pins[0] ? pins[0] : request;
   return {
     panel: placeLines({ location, crossStreet, zipCode, latitude, longitude }),
-    cards: pins.map(pin => ({ html: shared ? '' : mapLines(pin.latitude, pin.longitude, pin.location) })),
+    cards: pins.map(pin => ({ html: shared ? '' : withLinkColor(mapLines(pin.latitude, pin.longitude, pin.location)) })),
   };
 }
 
@@ -40,7 +40,6 @@ function baitText(loc: Loc) {
     loc.baitProduct === OTHER_PRODUCT ? `Other: ${loc.baitProductOther}` : loc.baitProduct,
     loc.baitPlaced !== null ? `placed ${loc.baitPlaced} ${loc.baitUnit ?? ''}`.trim() : '',
     loc.baitConsumed !== null ? `consumed ${loc.baitConsumed} ${loc.baitUnit ?? ''}`.trim() : '',
-    loc.baitEaten ?? '',
   ].filter(Boolean).join(', ');
 }
 
@@ -48,11 +47,13 @@ const locationCard = (loc: Loc, index: number, map: { html: string }) => itemCar
   title: `${index + 1}. ${placeTitle(loc)}`,
   rows: [
     ['Bait', baitText(loc)],
+    ['Bait eaten', loc.treated === 'Baited' ? loc.baitEaten ?? '' : ''],
     ['Activity', loc.evidence.join(', ')],
     ['Obstructed', loc.obstructed ? `${loc.obstructionTypes.join(', ')}${loc.obstructionNotes ? ` (${loc.obstructionNotes})` : ''}` : ''],
     ['Missing', loc.missingHardware.length && !loc.missingHardware.includes('None') ? `${loc.missingHardware.join(', ')}${loc.hardwareReplaced ? ' (replaced)' : ''}` : ''],
     ['Standing water', loc.standingWater ?? 'Not answered'],
-    ['Mosquitoes', mosquitoFound(loc) ? [loc.mosquitoesSeen, loc.mosquitoLevel].filter(Boolean).join(', ') : ''],
+    ['Mosquitoes', mosquitoFound(loc) ? loc.mosquitoesSeen ?? '' : ''],
+    ['Mosquito level', mosquitoFound(loc) ? loc.mosquitoLevel ?? '' : ''],
     ['Notes', loc.notes ?? ''],
     ['Map', map],
   ],
@@ -81,9 +82,9 @@ export function treatmentReportEmail(request: EmailRequest, number: string, { vi
         ['Request number', number],
         ['Pestec technician', visit.pestecTechnician],
         ['Notes', visit.overallNotes ?? ''],
-        ['Photos', photoCount ? `${photoCount} attached in the app` : ''],
+        ['Photos', photoCount ? `${photoCount} attached in the app` : 'None'],
       ])
-      + `<div style="height:16px;line-height:16px;">&nbsp;</div>${paragraph('Thank you.')}`,
+      + emailClosing('Thank you.'),
   });
 }
 
@@ -107,12 +108,13 @@ export function pestecMosquitoEmail(request: EmailRequest, number: string, { vis
         title: `${index + 1}. ${placeTitle(loc)}`,
         rows: [
           ['Found', loc.mosquitoesSeen ?? ''],
-          ['Level', loc.mosquitoLevel ?? ''],
+          ['Mosquito level', loc.mosquitoLevel ?? ''],
           ['Standing water', loc.standingWater ?? 'Not answered'],
           ['Map', maps.cards[index]!],
         ],
       })).join('')
-      + `<div style="height:20px;line-height:20px;">&nbsp;</div>${paragraph('Thank you.')}`,
-    note: 'This email gives the field location only. Complainant details are never included.',
+      + sectionTitle('About this visit')
+      + factRows([['Request number', number], ['Pestec technician', visit.pestecTechnician]])
+      + emailClosing('Thank you.'),
   });
 }

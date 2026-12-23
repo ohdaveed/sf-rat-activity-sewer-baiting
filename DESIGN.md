@@ -108,7 +108,13 @@ Line length for reading text: 60–75 characters (`max-w-prose` or `max-w-2xl`).
 
 - **Emails** (`src/lib/email-layout.ts`, the same file in both apps): navy department header in text, one
   light-blue panel with the main facts, then grouped details. Tables and inline styles only, because Outlook
-  needs them. Text outside a colored block sets no color, so dark mode can change it.
+  needs them. Zite marks its emails as light only and sets `#202124` text; rows use the same.
+  - Sizes: title 24/32, panel headline 22/28, section 18/26, text and rows 16/24, small print 14/20. Buttons are 44px.
+  - Headings go in order: title h1, section h2, card h3. In a batch: location h2, section h3, card h4.
+  - The same fact has the same label in every email ("Mosquito level", "Request number", "Photos: None").
+  - Every email ends with a thank-you and "This email does not include complaint details."
+  - Links are `#1b519e` and underlined. A link in a row names its place, and a button says what it opens.
+  - Values wrap anywhere, so a long web address can't widen the email. Labels never break inside a word.
 
 ## Icons and imagery
 

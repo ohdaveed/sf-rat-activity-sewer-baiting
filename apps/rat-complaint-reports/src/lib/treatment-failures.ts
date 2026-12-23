@@ -77,9 +77,9 @@ export function noticeRows(failure: Omit<TreatmentFailure, 'technicianName'>, re
     ['Date observed', formatFullDay(failure.dateObserved)],
     ['Found', `Mosquito ${stagesFound(failure)} in catch basin water`],
     ['Repeat catch basin', repeats.map(spotInWords).join('. ')],
-    ['How many', failure.level],
+    ['Mosquito level', failure.level],
     ['Pesticide we applied', failure.pesticide || 'None'],
-    ['Photos', failure.photos.length ? `${failure.photos.length} attached` : 'None taken'],
+    ['Photos', failure.photos.length ? `${failure.photos.length} attached` : 'None'],
   ];
   return rows.filter(([, value]) => Boolean(value));
 }
