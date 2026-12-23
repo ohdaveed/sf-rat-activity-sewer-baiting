@@ -1,7 +1,9 @@
 import { zite } from 'zitejs/db';
 import { loadQueuePestecSummaries } from './queue-pestec.server';
 import { sfToday } from './complaint-status.server';
+import type { QueueMapComplaint } from './queue-map';
 import {
+  complaintNeedsPin,
   queueDateCutoff,
   resolveEffectiveInspectorId,
   resolveQueueSort,
@@ -167,4 +169,30 @@ export async function findAllQueueIds(query: Omit<QueueQuery, 'page'>, maxRows =
     if (rows.length < limit) break;
   }
   return allIds;
+}
+
+const MAP_LIMIT = 1_000;
+
+/** Every matching complaint in queue order, with only what the queue map shows. */
+export async function loadQueueMap(query: Omit<QueueQuery, 'page'>): Promise<{ complaints: QueueMapComplaint[]; capped: boolean }> {
+  const ids = await findAllQueueIds(query, MAP_LIMIT);
+  if (!ids.length) return { complaints: [], capped: false };
+  const { rows } = await zite.sql({
+    query: `SELECT c.id::text AS id, c."complaintId", c."address", c."crossStreet", c."zipCode", c."status", c."archived",
+        c."dateReceived"::date::text AS "dateReceived", c."latitude", c."longitude", c."geocodeStatus"
+      FROM "Complaints" c
+      WHERE c.id = ANY(ARRAY(SELECT jsonb_array_elements_text($1::jsonb)::uuid))`,
+    params: [JSON.stringify(ids)],
+  });
+  const text = (value: unknown) => String(value ?? '');
+  const number = (value: unknown) => (value === null || value === undefined ? null : Number(value));
+  const byId = new Map(rows.map(row => {
+    const place = { latitude: number(row.latitude), longitude: number(row.longitude) };
+    const noPin = complaintNeedsPin({ ...place, geocodeStatus: text(row.geocodeStatus) });
+    return [text(row.id), {
+      id: text(row.id), complaintId: text(row.complaintId), address: text(row.address), crossStreet: text(row.crossStreet), zipCode: text(row.zipCode),
+      status: text(row.status), archived: row.archived === true, dateReceived: text(row.dateReceived), ...(noPin ? { latitude: null, longitude: null } : place),
+    }];
+  }));
+  return { complaints: ids.flatMap(id => byId.get(id) ?? []), capped: ids.length === MAP_LIMIT };
 }

@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_MAP_FILTERS, cutoffDayForRange, filterMapData, hasValidCoordinates } from './map-filters';
-import { MAP_COLORS, PIN_SVG_PATHS, layerLabel, pestPinUrl, pinFillColor, pinPest } from './map-pins';
+import { MAP_COLORS, PIN_SVG_PATHS, complaintDirectionsUrl, layerLabel, pestPinUrl, pinFillColor, pinPest } from './map-pins';
 import type { ActivityMapPayload, MapPestecLocationItem, MapRecord } from './activity-map.types';
 
 function makePayload(): ActivityMapPayload {
@@ -202,6 +202,15 @@ describe('hasValidCoordinates', () => {
     assert.equal(hasValidCoordinates(0, 0), false);
     assert.equal(hasValidCoordinates(Number.NaN, -122.4), false);
     assert.equal(hasValidCoordinates(95, -122.4), false);
+  });
+});
+
+describe('directions', () => {
+  it('starts navigation to the pin, or to the address without one', () => {
+    const complaint = { latitude: 37.76, longitude: -122.42, address: '1 A St', zipCode: '94103' };
+    assert.equal(complaintDirectionsUrl(complaint), 'https://www.google.com/maps/dir/?api=1&destination=37.76,-122.42&dir_action=navigate');
+    assert.equal(complaintDirectionsUrl({ ...complaint, latitude: null }), 'https://www.google.com/maps/dir/?api=1&destination=1%20A%20St%2C%20San%20Francisco%2C%20CA%2C%2094103&dir_action=navigate');
+    assert.equal(complaintDirectionsUrl({ ...complaint, latitude: null, address: '' }), '');
   });
 });
 
