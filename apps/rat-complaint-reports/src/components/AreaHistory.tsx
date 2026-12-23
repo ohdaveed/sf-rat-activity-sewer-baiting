@@ -223,7 +223,7 @@ function AreaHistoryView({ center, feet, onChange }: Props) {
               type="button"
               aria-pressed={radius.feet === feet}
               onClick={() => onChange({ center, feet: radius.feet })}
-              className={`min-h-11 cursor-pointer rounded-md px-4 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:min-h-9 ${radius.feet === feet ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground'}`}
+              className={`min-h-11 cursor-pointer rounded-md px-4 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${radius.feet === feet ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground'}`}
             >
               {radius.label}
             </button>

@@ -63,7 +63,7 @@ export function LocationDetail({ id }: { id: string }) {
         {back}
         <header className="rounded-lg border bg-card p-4 sm:p-5">
           <p className="font-mono text-sm font-semibold text-primary">{location.locationId}{data.archived ? ' · Archived' : ''}</p>
-          <h1 className="mt-1 break-words text-2xl font-semibold tracking-tight">{location.address || 'No address'}</h1>
+          <h1 className="mt-1 break-words text-2xl font-semibold tracking-tight sm:text-3xl">{location.address || 'No address'}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{[location.kind, location.crossStreet ? `near ${location.crossStreet}` : '', location.zipCode, location.blockLot ? `block/lot ${location.blockLot}` : ''].filter(Boolean).join(' · ')}</p>
           {location.latitude !== null && location.longitude !== null
             ? <p className="mt-1 grid justify-items-start text-sm"><a className="inline-flex min-h-11 items-center text-link underline underline-offset-2" href={googleMapsUrl(location.latitude, location.longitude)} target="_blank" rel="noopener noreferrer">Open in Google Maps</a><a className="inline-flex min-h-11 items-center text-link underline underline-offset-2" href={directionsUrl(location.latitude, location.longitude)} onClick={directionsFromHere} target="_blank" rel="noopener noreferrer">Get directions</a></p>

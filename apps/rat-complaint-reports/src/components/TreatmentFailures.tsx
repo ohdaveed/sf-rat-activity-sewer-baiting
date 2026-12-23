@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, ExternalLink, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge } from '@project/components/ui/badge';
@@ -21,8 +21,10 @@ const OUTCOMES = {
 } as const;
 
 /** Catch basins where Pestec's monthly treatment didn't work. Hidden when there are none. */
+export const treatmentFailuresQuery = queryOptions({ queryKey: ['review', 'failures'], queryFn: () => listTreatmentFailures() });
+
 export function TreatmentFailures() {
-  const failures = useQuery({ queryKey: ['review', 'failures'], queryFn: () => listTreatmentFailures() });
+  const failures = useQuery(treatmentFailuresQuery);
   if (failures.isError) {
     return (
       <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4 text-sm">
@@ -35,7 +37,7 @@ export function TreatmentFailures() {
   const { waiting, sent, settled } = sortFailures(failures.data);
   return (
     <section className="mb-6" aria-labelledby="treatment-failures">
-      <h2 id="treatment-failures" className="text-base font-semibold">Treatment failures ({waiting.length + sent.length})</h2>
+      <h2 id="treatment-failures" className="scroll-mt-2 sm:scroll-mt-12 text-base font-semibold">Treatment failures ({waiting.length + sent.length})</h2>
       <p className="mb-2 text-sm text-muted-foreground">Larvae or pupae in catch basins Pestec treats every month. Each notice is its own email, not a baiting request.</p>
       <ul className="space-y-2">{[...waiting, ...sent].map(item => <FailureCard key={item.activityId} item={item} />)}</ul>
       {settled.length > 0 && (

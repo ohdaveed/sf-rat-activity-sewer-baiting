@@ -54,7 +54,7 @@ function levelClass(level: string): string {
     case 'High':
       return 'border-transparent bg-destructive-soft text-destructive shadow-none';
     case 'Moderate':
-      return 'border-transparent bg-accent text-accent-foreground shadow-none';
+      return 'border-transparent bg-muted text-foreground shadow-none';
     case 'Low':
       return 'border-transparent bg-success-soft text-success shadow-none';
     default:
@@ -179,7 +179,7 @@ export function BaitingRequestsListView({
           <Button
             type="button"
             variant="outline"
-            className="h-11 cursor-pointer sm:h-10"
+            className="h-11 cursor-pointer"
             onClick={() => void handleExport()}
             disabled={exporting || data.total === 0}
           >
@@ -187,7 +187,7 @@ export function BaitingRequestsListView({
             {exporting ? 'Exporting...' : 'Export CSV'}
           </Button>
           {access.data?.isSupervisor && (
-            <Button asChild className="h-11 sm:h-10">
+            <Button asChild className="h-11">
               <Link to="/review"><ListChecks className="mr-2 h-4 w-4" aria-hidden="true" />Review activity</Link>
             </Button>
           )}
@@ -203,7 +203,7 @@ export function BaitingRequestsListView({
                 type="button"
                 aria-pressed={filters.who === scope}
                 onClick={() => onFiltersChange({ ...filters, who: scope, page: 0 })}
-                className={`min-h-10 cursor-pointer rounded px-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8 ${
+                className={`min-h-10 cursor-pointer rounded px-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                   filters.who === scope ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -217,7 +217,7 @@ export function BaitingRequestsListView({
               <span className="sr-only">Search baiting requests</span>
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
               <Input
-                className="h-11 pl-9 text-base sm:h-10 sm:text-sm"
+                className="h-11 pl-9 text-base sm:text-sm"
                 value={searchInput}
                 onChange={event => setSearchInput(event.target.value)}
                 placeholder="Search location, ZIP, Complaint ID, or SBR #"
@@ -241,7 +241,7 @@ export function BaitingRequestsListView({
               type="button"
               variant="ghost"
               size="sm"
-              className="h-11 cursor-pointer gap-1.5 text-link hover:text-link sm:h-10"
+              className="h-11 cursor-pointer gap-1.5 text-link hover:text-link"
               onClick={() =>
                 onFiltersChange({
                   who: 'all',
@@ -505,7 +505,7 @@ export function BaitingRequestsListView({
               type="button"
               variant="outline"
               size="sm"
-              className="h-11 cursor-pointer sm:h-9"
+              className="h-11 cursor-pointer"
               disabled={filters.page === 0}
               onClick={() => onFiltersChange({ ...filters, page: Math.max(0, filters.page - 1) })}
             >
@@ -515,7 +515,7 @@ export function BaitingRequestsListView({
               type="button"
               variant="outline"
               size="sm"
-              className="h-11 cursor-pointer sm:h-9"
+              className="h-11 cursor-pointer"
               disabled={filters.page + 1 >= totalPages}
               onClick={() => onFiltersChange({ ...filters, page: filters.page + 1 })}
             >
@@ -601,7 +601,7 @@ function FilterSelect({
         id={id}
         value={value}
         onChange={event => onChange(event.target.value)}
-        className="h-11 w-full cursor-pointer rounded-md border border-input bg-card px-3 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:h-10 sm:text-sm"
+        className="h-11 w-full cursor-pointer rounded-md border border-input bg-card px-3 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:text-sm"
       >
         {emptyLabel && <option value="">{emptyLabel}</option>}
         {options.map(option => (

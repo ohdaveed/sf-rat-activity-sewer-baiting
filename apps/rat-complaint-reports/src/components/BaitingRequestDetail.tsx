@@ -54,7 +54,7 @@ function levelBadgeClass(level: string): string {
     case 'High':
       return 'border-transparent bg-destructive-soft text-destructive shadow-none';
     case 'Moderate':
-      return 'border-transparent bg-accent text-accent-foreground shadow-none';
+      return 'border-transparent bg-muted text-foreground shadow-none';
     case 'Low':
       return 'border-transparent bg-success-soft text-success shadow-none';
     default:
@@ -109,12 +109,12 @@ function DeleteRequestMenu({ requestNumber, pending, onDelete }: { requestNumber
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button ref={trigger} type="button" variant="outline" size="icon" className="h-11 w-11 sm:h-9 sm:w-9" aria-label="More actions" disabled={pending}>
+          <Button ref={trigger} type="button" variant="outline" size="icon" className="h-11 w-11" aria-label="More actions" disabled={pending}>
             <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-44">
-          <DropdownMenuItem className="min-h-11 px-3 text-destructive focus:bg-destructive-soft focus:text-destructive sm:min-h-9" onSelect={() => setConfirming(true)}>
+          <DropdownMenuItem className="min-h-11 px-3 text-destructive focus:bg-destructive-soft focus:text-destructive" onSelect={() => setConfirming(true)}>
             <Trash2 aria-hidden="true" />
             Delete request
           </DropdownMenuItem>
@@ -209,7 +209,8 @@ export function BaitingRequestDetailView({
   const mapUrl = hasPin
     ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${detail.latitude},${detail.longitude}`)}`
     : '';
-  const showSendAction = detail.canSend && (detail.status !== 'Sent to Pestec' || detail.needsResend);
+  // An edited request is resent from the banner at the top, so the delivery card doesn't repeat the button.
+  const showSendAction = detail.canSend && detail.status !== 'Sent to Pestec' && !detail.needsResend;
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-5 pb-12">
@@ -223,7 +224,7 @@ export function BaitingRequestDetailView({
         </Link>
         {detail.canManage && (
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" variant="outline" className="h-11 cursor-pointer sm:h-9" onClick={() => setEditing(true)}>
+            <Button type="button" variant="outline" className="h-11 cursor-pointer" onClick={() => setEditing(true)}>
               <Pencil className="mr-1.5 h-4 w-4" aria-hidden="true" />
               Edit
             </Button>
@@ -291,7 +292,7 @@ export function BaitingRequestDetailView({
           {detail.canSend && (
             <Button
               type="button"
-              className="h-11 shrink-0 cursor-pointer sm:h-9"
+              className="h-11 shrink-0 cursor-pointer"
               disabled={sendMutation.isPending}
               onClick={() => sendMutation.mutate()}
             >
@@ -336,7 +337,7 @@ export function BaitingRequestDetailView({
                     <Link
                       to="/complaints/$id"
                       params={{ id: detail.complaintRecordId }}
-                      className="font-mono text-link underline underline-offset-2"
+                      className="inline-flex min-h-11 items-center font-mono text-link underline underline-offset-2 sm:min-h-0"
                     >
                       {detail.complaintId || detail.complaintIdEntered}
                     </Link>
@@ -449,16 +450,12 @@ export function BaitingRequestDetailView({
             {showSendAction && (
               <Button
                 type="button"
-                className="h-11 w-full cursor-pointer sm:h-10"
+                className="h-11 w-full cursor-pointer"
                 disabled={sendMutation.isPending}
                 onClick={() => sendMutation.mutate()}
               >
                 <Send className="mr-2 h-4 w-4" aria-hidden="true" />
-                {sendMutation.isPending
-                  ? 'Sending...'
-                  : detail.needsResend
-                    ? 'Resend to Pestec'
-                    : 'Send to Pestec'}
+                {sendMutation.isPending ? 'Sending...' : 'Send to Pestec'}
               </Button>
             )}
             <PestecResponses
@@ -477,7 +474,7 @@ export function BaitingRequestDetailView({
                   href={mapUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs font-medium text-link underline underline-offset-2"
+                  className="inline-flex min-h-11 items-center gap-1 text-xs font-medium text-link underline underline-offset-2 sm:min-h-0"
                 >
                   Google Maps
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />

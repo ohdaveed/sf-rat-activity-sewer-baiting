@@ -49,7 +49,7 @@ export function SettingsPanel() {
   };
   return (
     <div className="mx-auto max-w-4xl space-y-6 pb-12">
-      <div><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Settings</h1><p className="mt-2 max-w-2xl text-sm text-muted-foreground">Your work phone, who gets Pestec emails, where Pestec’s replies and reports go, and the bait products on Pestec’s form.</p></div>
+      <div><h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Settings</h1><p className="mt-2 max-w-2xl text-sm text-muted-foreground">Your work phone, who gets Pestec emails, where Pestec’s replies and reports go, and the bait products on Pestec’s form.</p></div>
       <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-7">
         <div className="mb-4 flex items-start gap-3">
           <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Phone className="h-5 w-5" aria-hidden="true" /></div>
@@ -71,13 +71,13 @@ export function SettingsPanel() {
               id="myWorkPhone"
               type="tel"
               autoComplete="tel"
-              className="h-11 text-base placeholder:text-muted-foreground/80 sm:h-10 sm:text-sm"
+              className="h-11 text-base placeholder:text-muted-foreground/80 sm:text-sm"
               value={workPhone}
               onChange={event => setWorkPhone(event.target.value)}
               placeholder="e.g. (415) 555-0100"
             />
           </div>
-          <Button type="submit" className="h-11 cursor-pointer sm:h-10" disabled={savePhone.isPending}>
+          <Button type="submit" className="h-11 cursor-pointer" disabled={savePhone.isPending}>
             {savePhone.isPending ? 'Saving...' : 'Save work phone'}
           </Button>
         </form>

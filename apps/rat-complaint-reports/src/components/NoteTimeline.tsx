@@ -30,7 +30,7 @@ export function NoteComposer({ count, value, onChange, onSave, saving, disabled,
     return (
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">{count === 1 ? '1 note' : `${count} notes`}</p>
-        <Button type="button" variant="outline" className="h-11 sm:h-9" disabled={disabled} autoFocus={wasOpen.current} onClick={() => setOpen(true)}>
+        <Button type="button" variant="outline" className="h-11" disabled={disabled} autoFocus={wasOpen.current} onClick={() => setOpen(true)}>
           <Plus className="mr-2 h-4 w-4" aria-hidden="true" />Add note
         </Button>
       </div>
@@ -40,8 +40,8 @@ export function NoteComposer({ count, value, onChange, onSave, saving, disabled,
     <div className="space-y-2">
       <Textarea autoFocus aria-label="New field note" value={value} onChange={event => onChange(event.target.value)} rows={3} disabled={disabled || saving} className="text-base sm:text-sm" placeholder="Add an internal field note. Do not enter complainant contact details." />
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" className="h-11 sm:h-9" disabled={saving} onClick={() => { onChange(''); close(); }}>Cancel</Button>
-        <Button type="button" className="h-11 sm:h-9" disabled={disabled || saving || !value.trim()} onClick={() => void onSave().then(saved => { if (saved) close(); })}>
+        <Button type="button" variant="ghost" className="h-11" disabled={saving} onClick={() => { onChange(''); close(); }}>Cancel</Button>
+        <Button type="button" className="h-11" disabled={disabled || saving || !value.trim()} onClick={() => void onSave().then(saved => { if (saved) close(); })}>
           {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
           {saving ? 'Saving...' : saveLabel}
         </Button>
@@ -87,7 +87,7 @@ function NoteBody({ note }: { note: NoteView }) {
           : <div className="space-y-2">{noteParagraphs(note.note).map((paragraph, index) => <p key={index} className="whitespace-pre-line">{paragraph}</p>)}</div>}
       </div>
       {long && (
-        <button type="button" aria-expanded={expanded} aria-controls={bodyId} onClick={() => setExpanded(!expanded)} className="-mb-2 inline-flex min-h-11 items-center rounded text-sm font-medium text-link underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8">
+        <button type="button" aria-expanded={expanded} aria-controls={bodyId} onClick={() => setExpanded(!expanded)} className="-mb-2 inline-flex min-h-11 items-center rounded text-sm font-medium text-link underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           {expanded ? 'Show less' : 'Show more'}<span className="sr-only"> of the {monthDay(note.noteDate)} note</span>
         </button>
       )}

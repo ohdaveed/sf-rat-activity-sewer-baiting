@@ -425,7 +425,7 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Back to complaint queue
           </Link>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-4xl">Import existing complaints</h1>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Import existing complaints</h1>
           <p className="mt-1.5 max-w-2xl text-sm text-muted-foreground">
             Upload a CSV or Excel (.xlsx) export to batch-import complaints, split dated notes, link matching baiting requests, and geocode San Francisco locations.
           </p>
@@ -512,7 +512,7 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="min-h-11 sm:min-h-9"
+                    className="min-h-11"
                     onClick={() => setShowAllColumns(v => !v)}
                   >
                     {showAllColumns ? `Hide ${ignoredCount} ignored columns` : `Show all ${headers.length} columns`}
@@ -522,7 +522,7 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="min-h-11 sm:min-h-9"
+                  className="min-h-11"
                   onClick={() => setMapping(autoMapHeaders(headers))}
                 >
                   Auto-match headers
@@ -626,21 +626,21 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
               <div className="rounded-xl border bg-success-soft/40 p-4">
                 <p className="text-xs font-semibold text-muted-foreground">Ready to import</p>
-                <p className="mt-1 text-2xl font-bold text-foreground">{rowsToImport.length}</p>
+                <p className="mt-1 text-2xl font-semibold text-foreground">{rowsToImport.length}</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
                   {validation.rodentReadyCount} rodent (Rats / Mice) · {validation.otherReadyCount} other types
                 </p>
               </div>
               <div className="rounded-xl border bg-muted/40 p-4">
                 <p className="text-xs font-semibold text-muted-foreground">Already in app (skipped)</p>
-                <p className="mt-1 text-2xl font-bold text-foreground">{validation.skipped.length}</p>
+                <p className="mt-1 text-2xl font-semibold text-foreground">{validation.skipped.length}</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
                   Duplicate Complaint IDs are never overwritten
                 </p>
               </div>
               <div className="rounded-xl border bg-warning/15 p-4">
                 <p className="text-xs font-semibold text-muted-foreground">Rows with problems</p>
-                <p className="mt-1 text-2xl font-bold text-foreground">{validation.problems.length}</p>
+                <p className="mt-1 text-2xl font-semibold text-foreground">{validation.problems.length}</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
                   Missing required fields, invalid dates, or unknown inspector
                 </p>

@@ -181,23 +181,15 @@ export function ComplaintMiniMap({
 
       <div className="mt-3 grid gap-2">
         {mapsUrl && (
-          <Button asChild variant="outline" size="sm" className="min-h-11 sm:min-h-9">
+          <Button asChild variant="outline" size="sm" className="min-h-11">
             <a href={mapsUrl} target="_blank" rel="noreferrer">
               <ExternalLink className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
               Open in Google Maps
             </a>
           </Button>
         )}
-        {mapsUrl && (
-          <Button asChild variant="outline" size="sm" className="min-h-11 sm:min-h-9">
-            <a href={complaintDirectionsUrl(complaint)} onClick={directionsFromHere} target="_blank" rel="noreferrer">
-              <Navigation className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-              Get directions
-            </a>
-          </Button>
-        )}
         {needsPin && canEdit && (
-          <Button type="button" size="sm" className="min-h-11 sm:min-h-9" onClick={onPlacePin}>
+          <Button type="button" size="sm" className="min-h-11" onClick={onPlacePin}>
             <MapPin className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
             Place pin
           </Button>

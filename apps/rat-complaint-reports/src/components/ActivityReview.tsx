@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type MouseEvent } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, ArrowLeft, Check, CheckCircle2, ChevronDown, Loader2, Lock, Map as MapIcon, Send } from 'lucide-react';
@@ -26,8 +26,8 @@ import { AssignLocation } from './LocationChoice';
 import { ChoiceChips, Field, fieldInputClass, fieldTextareaClass, nativeSelectClass } from './field-controls';
 import { RequestLink } from './RequestSupport';
 import { StaffNotes } from './StaffNotes';
-import { RepeatBasins } from './RepeatBasins';
-import { TreatmentFailures } from './TreatmentFailures';
+import { RepeatBasins, repeatBasinsQuery } from './RepeatBasins';
+import { TreatmentFailures, treatmentFailuresQuery } from './TreatmentFailures';
 import { SupportingActivityPicker } from './SupportingActivityPicker';
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
@@ -76,10 +76,22 @@ function editProblem(item: ReviewLocation, edits: Edits, maxPhotos: number): str
   return isCount(details.treeWells) && isCount(details.catchBasins) ? '' : 'Counts must be whole numbers.';
 }
 
+const scrollToHeading = (id: string) => (event: MouseEvent<HTMLAnchorElement>) => {
+  const heading = document.getElementById(id);
+  if (!heading) return;
+  event.preventDefault();
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+  heading.scrollIntoView({ block: 'start' });
+};
+
 /** Supervisors review logged activity by location here and send it to Pestec as one batch. */
 export function ActivityReview({ areaId }: { areaId?: string }) {
   const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
   const review = useQuery({ queryKey: ['review', 'activity'], queryFn: () => listActivityToReview(), enabled: access.data?.isSupervisor === true });
+  // Same queries as the sections below, so the links at the top can show their counts.
+  const failures = useQuery({ ...treatmentFailuresQuery, enabled: access.data?.isSupervisor === true });
+  const basins = useQuery({ ...repeatBasinsQuery, enabled: access.data?.isSupervisor === true });
   const [selected, setSelected] = useState<string[]>([]);
   const [batch, setBatch] = useState<ReviewLocation[] | null>(null);
   const [openedArea, setOpenedArea] = useState('');
@@ -122,6 +134,35 @@ export function ActivityReview({ areaId }: { areaId?: string }) {
   const needsLocation = [...review.data.needsLocation].sort((a, b) => Number(b.id === areaId) - Number(a.id === areaId));
   const chosen = locations.filter(item => selected.includes(item.location.id) && !item.unsentRequest);
   const toggle = (id: string) => setSelected(current => (current.includes(id) ? current.filter(item => item !== id) : [...current, id]));
+  const cameForUnplaced = needsLocation.some(spot => spot.id === areaId);
+  const ready = locations.filter(item => !item.unsentRequest).length;
+  const openFailures = (failures.data ?? []).filter(item => item.status === 'Waiting' || item.status === 'Sent').length;
+  const jumps = [
+    { id: 'ready-to-send', label: 'Ready to send', count: ready },
+    { id: 'needs-location', label: 'Needs a location', count: needsLocation.length },
+    { id: 'treatment-failures', label: 'Treatment failures', count: openFailures },
+    { id: 'repeat-basins', label: 'Repeat catch basins', count: basins.data?.length ?? 0 },
+  ].filter(jump => jump.count > 0);
+
+  const needsLocationSection = needsLocation.length > 0 && (
+    <section className="mb-6" aria-labelledby="needs-location">
+      <h2 id="needs-location" className="scroll-mt-2 sm:scroll-mt-12 text-base font-semibold">Needs a location ({needsLocation.length})</h2>
+      <p className="mb-2 text-sm text-muted-foreground">Choose where this activity belongs before it can be sent.</p>
+      <ul className="space-y-2">
+        {needsLocation.map(spot => (
+          <li key={spot.id} className="rounded-lg border bg-card">
+            <details className="group" open={spot.id === areaId || undefined}>
+              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                <span className="min-w-0"><span className="block break-words font-medium">{spot.location}</span><span className="block text-xs text-muted-foreground">{[formatDay(spot.dateObserved), sfTime(spot.loggedAt), spotSigns(spot), spot.technicianName].filter(Boolean).join(' · ')}</span></span>
+                <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
+              </summary>
+              <div className="border-t p-4"><AssignLocation spot={spot} /></div>
+            </details>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 
   return (
     <div className="mx-auto w-full max-w-3xl pb-28">
@@ -133,36 +174,29 @@ export function ActivityReview({ areaId }: { areaId?: string }) {
         <Button asChild variant="outline" className="h-11"><Link to="/map"><MapIcon className="mr-2 h-4 w-4" aria-hidden="true" />Map</Link></Button>
       </header>
 
-      <TreatmentFailures />
-      <RepeatBasins />
-
-      {needsLocation.length > 0 && (
-        <section className="mb-6" aria-labelledby="needs-location">
-          <h2 id="needs-location" className="text-base font-semibold">Needs a location ({needsLocation.length})</h2>
-          <p className="mb-2 text-sm text-muted-foreground">Choose where this activity belongs before it can be sent.</p>
-          <ul className="space-y-2">
-            {needsLocation.map(spot => (
-              <li key={spot.id} className="rounded-lg border bg-card">
-                <details className="group" open={spot.id === areaId || undefined}>
-                  <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-                    <span className="min-w-0"><span className="block break-words font-medium">{spot.location}</span><span className="block text-xs text-muted-foreground">{[formatDay(spot.dateObserved), sfTime(spot.loggedAt), spotSigns(spot), spot.technicianName].filter(Boolean).join(' · ')}</span></span>
-                    <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
-                  </summary>
-                  <div className="border-t p-4"><AssignLocation spot={spot} /></div>
-                </details>
-              </li>
-            ))}
-          </ul>
-        </section>
+      {jumps.length > 1 && (
+        <nav aria-label="On this page" className="mb-4 flex flex-wrap gap-x-4 text-sm">
+          {jumps.map(jump => <a key={jump.id} href={`#${jump.id}`} onClick={scrollToHeading(jump.id)} className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-2">{jump.label} ({jump.count})</a>)}
+        </nav>
       )}
+
+      {cameForUnplaced && needsLocationSection}
 
       {locations.length > 0 ? (
-        <ul className="space-y-3" aria-label="Locations with activity to send">
-          {locations.map(item => <LocationCard key={item.location.id} item={item} checked={selected.includes(item.location.id)} onToggle={() => toggle(item.location.id)} />)}
-        </ul>
+        <section className="mb-6" aria-labelledby="ready-to-send">
+          <h2 id="ready-to-send" className="mb-2 scroll-mt-2 sm:scroll-mt-12 text-base font-semibold">Ready to send ({ready})</h2>
+          {ready < locations.length && <p className="-mt-1 mb-2 text-sm text-muted-foreground">{locations.length - ready} more already on a request that hasn’t been sent.</p>}
+          <ul className="space-y-3">
+            {locations.map(item => <LocationCard key={item.location.id} item={item} checked={selected.includes(item.location.id)} onToggle={() => toggle(item.location.id)} />)}
+          </ul>
+        </section>
       ) : needsLocation.length === 0 && (
-        <p className="rounded-lg border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">No activity is waiting for review.</p>
+        <p className="mb-6 rounded-lg border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">No activity is waiting for review.</p>
       )}
+
+      {!cameForUnplaced && needsLocationSection}
+      <TreatmentFailures />
+      <RepeatBasins />
 
       {saved.length > 0 && (
         <section className="mt-8" aria-labelledby="unsent-requests">
@@ -206,7 +240,7 @@ function LocationCard({ item, checked, onToggle }: { item: ReviewLocation; check
         <div className="min-w-0 flex-1">
           <label htmlFor={id} className="block cursor-pointer break-words text-sm font-semibold">{location.address || 'No address'}</label>
           <p className="mt-0.5 text-sm text-muted-foreground">
-            <Link to="/locations/$id" params={{ id: location.id }} className="text-link underline underline-offset-2">{location.locationId}</Link>
+            <Link to="/locations/$id" params={{ id: location.id }} className="relative text-link underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3 after:content-[''] sm:after:hidden">{location.locationId}</Link>
             {` · ${location.kind} · ${plural(newSpots.length, 'new pin')}`}
           </p>
           {unsentRequest && <p className="mt-1 text-sm">Already on <Link to="/baiting-requests/$id" params={{ id: unsentRequest.id }} className="text-link underline underline-offset-2">{unsentRequest.requestNumber || 'a request'}</Link>, which hasn’t been sent. Send or delete that one first.</p>}
@@ -406,7 +440,7 @@ function LocationEditor({ item, nearby, edits, maxPhotos, position, problem, onE
           {position && <p className="text-xs text-muted-foreground">{position}</p>}
           <h2 className="break-words text-lg font-semibold">{location.address || 'No address'}</h2>
           <p className="text-sm text-muted-foreground">
-            <Link to="/locations/$id" params={{ id: location.id }} className="text-link underline underline-offset-2">{location.locationId}</Link>
+            <Link to="/locations/$id" params={{ id: location.id }} className="relative text-link underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3 after:content-[''] sm:after:hidden">{location.locationId}</Link>
             {[location.crossStreet ? `near ${location.crossStreet}` : '', location.zipCode].filter(Boolean).map(value => ` · ${value}`).join('')}
           </p>
         </div>

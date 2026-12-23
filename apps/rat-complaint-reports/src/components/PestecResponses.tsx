@@ -17,7 +17,7 @@ import type { PestecLocationView, PestecVisitView, RequestView } from '../lib/re
 
 const pill = 'shadow-none border-transparent';
 const PESTEC_STATUS_CLASS: Record<string, string> = {
-  'Awaiting Pestec': `${pill} bg-accent text-accent-foreground`,
+  'Awaiting Pestec': `${pill} bg-secondary text-secondary-foreground`,
   Responded: `${pill} bg-accent text-accent-foreground`,
   Treated: `${pill} bg-secondary text-secondary-foreground`,
   'Could not treat': `${pill} bg-destructive/10 text-destructive`,
@@ -66,7 +66,7 @@ export function PestecResponses({
           {closable && <CloseRequestButton request={request} onClosed={refresh} />}
           {sent && (
             <AlertDialog>
-              <AlertDialogTrigger asChild><Button variant="ghost" size="sm" className="h-11 text-muted-foreground sm:h-9"><Link2Off className="mr-1.5 h-4 w-4" />Revoke link</Button></AlertDialogTrigger>
+              <AlertDialogTrigger asChild><Button variant="ghost" size="sm" className="h-11 text-muted-foreground"><Link2Off className="mr-1.5 h-4 w-4" />Revoke link</Button></AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
                   <AlertDialogTitle>Revoke Pestec’s link for {request.requestNumber || 'this request'}?</AlertDialogTitle>
@@ -114,7 +114,7 @@ function CloseRequestButton({ request, onClosed }: { request: RequestView; onClo
   const reasonId = `close-reason-${request.id}`;
   return (
     <AlertDialog open={open} onOpenChange={next => { if (!close.isPending) setOpen(next); }}>
-      <AlertDialogTrigger asChild><Button variant="outline" size="sm" className="h-11 sm:h-9"><CircleSlash className="mr-1.5 h-4 w-4" />Close request</Button></AlertDialogTrigger>
+      <AlertDialogTrigger asChild><Button variant="outline" size="sm" className="h-11"><CircleSlash className="mr-1.5 h-4 w-4" />Close request</Button></AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Close {request.requestNumber || 'this request'}?</AlertDialogTitle>
@@ -177,7 +177,7 @@ function VisitCard({ visit, onChanged, defaultOpen = false }: { visit: PestecVis
           {visit.overallNotes && <p className="mt-3 whitespace-pre-wrap text-sm"><span className="text-xs font-medium text-muted-foreground">Notes: </span>{visit.overallNotes}</p>}
           {visit.photos.length > 0 && <Photos photos={visit.photos} />}
           <div className="mt-3 flex justify-end">
-            <Button variant={reviewed ? 'ghost' : 'outline'} size="sm" className="h-11 w-full sm:h-9 sm:w-auto" disabled={review.isPending} onClick={() => review.mutate(reviewed ? 'New' : 'Reviewed')}>
+            <Button variant={reviewed ? 'ghost' : 'outline'} size="sm" className="h-11 w-full sm:w-auto" disabled={review.isPending} onClick={() => review.mutate(reviewed ? 'New' : 'Reviewed')}>
               <Check className="mr-1.5 h-4 w-4" />{reviewed ? 'Mark unreviewed' : 'Mark reviewed'}
             </Button>
           </div>
@@ -206,7 +206,7 @@ function LocationRow({ row }: { row: PestecLocationView }) {
     <li className="p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="min-w-0 break-words text-sm font-medium">{treatmentPointLabel(row.structureType)}: {row.location}{row.structureId && <span className="text-muted-foreground"> · {row.structureId}</span>}</p>
-        {mapUrl && <a href={mapUrl} target="_blank" rel="noreferrer" aria-label={`Map: ${row.location || treatmentPointLabel(row.structureType)}`} className="-my-2 -mr-2 inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-2 text-xs font-medium text-primary hover:bg-muted sm:min-h-9"><MapPin className="h-3.5 w-3.5" />Map</a>}
+        {mapUrl && <a href={mapUrl} target="_blank" rel="noreferrer" aria-label={`Map: ${row.location || treatmentPointLabel(row.structureType)}`} className="-my-2 -mr-2 inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-2 text-xs font-medium text-primary hover:bg-muted"><MapPin className="h-3.5 w-3.5" />Map</a>}
       </div>
       <dl className="mt-2 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
         {facts.map(([label, value]) => <div key={label} className="contents"><dt className="text-xs font-medium text-muted-foreground sm:pt-0.5">{label}</dt><dd className="mb-1 break-words sm:mb-0">{value}</dd></div>)}

@@ -380,7 +380,7 @@ function PestSection({ title, note, children }: { title: string; note?: string; 
   return (
     <section aria-label={title} className="space-y-4 rounded-lg border p-3">
       <div>
-        <h3 className="text-sm font-bold">{title}</h3>
+        <h3 className="text-sm font-semibold">{title}</h3>
         {note && <p className="text-xs text-muted-foreground">{note}</p>}
       </div>
       {children}
