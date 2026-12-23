@@ -6,7 +6,7 @@ import { loadReviewSpots } from './activity-spots.server';
 import { needsTreatment } from './locations';
 import { isOtherPestsOnly } from './pest-details';
 import { createLocation, loadLocations, resolveLocation, toLocationSummary } from './locations.server';
-import { ensureRequestNumber, NO_RATS_PROBLEM, sendRequestsToPestec } from './reports.server';
+import { ensureRequestNumber, NO_RATS_PROBLEM, sendRequestToPestec } from './reports.server';
 import { deleteRequestWithSupport } from './request-support.server';
 import { sourceProblem, streetSpotAt, supportProblem, type SourceType } from './source-request';
 
@@ -108,7 +108,7 @@ async function createRequest(input: SourceRequestInput, user: { id: string; emai
 export async function sendSourceRequest(input: SourceRequestInput, user: { id: string; email: string }) {
   const request = await zite.sewerBaitingRequests.findOne({ filters: { submissionKey: input.submissionKey } }) ?? await createRequest(input, user);
   const requestNumber = await ensureRequestNumber(request);
-  const delivery = await sendRequestsToPestec([request.id], user.id);
+  const delivery = await sendRequestToPestec(request.id, user.id);
   // A retry after the connection dropped finds it already sent. That is a success.
   return { id: request.id, requestNumber, sent: delivery.sent || delivery.reason === 'already_sent', deliveryReason: delivery.reason };
 }

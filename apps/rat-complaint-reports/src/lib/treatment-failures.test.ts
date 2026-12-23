@@ -21,16 +21,20 @@ describe('treatment failures', () => {
   });
   it('is an FYI: no request to treat again, no due date', () => {
     const { subject, heading, paragraphs, closing } = noticeMessage(failure);
-    assert.equal(subject, 'For your information: mosquito larvae and pupae at 100 Test St, 94103 (TF-261222-CDEF01)');
+    assert.equal(subject, 'Mosquito activity reported at 100 Test St');
+    // The notice number is for our records. It means nothing to a reader.
+    assert.ok(!JSON.stringify([noticeMessage(failure), noticeRows(failure)]).includes('TF-'));
     const said = [subject, heading, ...paragraphs, closing, ...noticeRows(failure).flat()].join('|');
-    assert.ok(said.includes('for your information only'));
-    assert.ok(said.includes('in a catch basin at the northwest corner near 100 Test St.'));
+    assert.ok(said.includes('for your records, and no reply is needed'));
+    assert.ok(said.includes('in a catch basin at the northwest corner near 100 Test St on Dec 22, 2026. This catch basin is on your monthly treatment route.'));
+    assert.ok(noticeMessage({ ...failure, exactSpot: '', dateObserved: '', lifeStages: ['Pupae'] }).paragraphs[1]!.startsWith('Our staff found live mosquito pupae in a catch basin near 100 Test St. This'));
+    assert.ok(noticeMessage({ ...failure, exactSpot: 'NW corner, NE corner' }).paragraphs[1]!.includes('These catch basins are on'));
     assert.doesNotMatch(said, /re-?treat|please|again|due|failure/i);
   });
   it('tells Pestec the place and finding, never a name or a staff note', () => {
     const rows = noticeRows(failure);
     const said = rows.flat().join('|');
-    for (const part of ['100 Test St, near Mission St, 94103', 'Northwest corner', 'Mosquito larvae and pupae in catch basin water', 'High', 'FourStar Briquet, 1 Briquets', '1 attached']) assert.ok(said.includes(part), part);
+    for (const part of ['Mosquito larvae and pupae in catch basin water', 'High', 'FourStar Briquet, 1 Briquets', '1 attached']) assert.ok(said.includes(part), part);
     assert.ok(!said.includes('Technician') && !said.includes('Staff only'));
   });
   it('tells Pestec when a catch basin is a repeat', () => {

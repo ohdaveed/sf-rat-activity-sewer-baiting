@@ -23,10 +23,10 @@ export function spotInWords(spot: string | null | undefined): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** For a sentence: "a catch basin at the northwest corner near 100 Test St". The corner is left out when none was recorded. */
+/** For a sentence: "a catch basin at the northwest corner near 100 Test St". With no corner recorded it says "a catch basin near 100 Test St". */
 export function basinPlace(spot: string | null | undefined, location: string): string {
   const corners = [...new Set(spotInWords(spot).toLowerCase().match(/\b(?:northwest|northeast|southwest|southeast) corner\b|\b(?:north|south|east|west) side\b/g) ?? [])];
-  if (!corners.length) return 'a catch basin';
+  if (!corners.length) return location.trim() ? `a catch basin near ${location}` : 'a catch basin';
   const where = corners.map(corner => `the ${corner}`).join(corners.length > 2 ? ', ' : ' and ');
   return `${corners.length > 1 ? 'catch basins' : 'a catch basin'} at ${where} ${/ (?:and|&) /i.test(location) ? 'of' : 'near'} ${location}`;
 }
