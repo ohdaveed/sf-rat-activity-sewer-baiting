@@ -10,7 +10,7 @@ import { isTestRecipient } from './pestec-recipients';
 import { sfToday } from './complaint-status.server';
 import { parseCatchBasinNotes } from './baiting-logic';
 import { formatFullDay } from './dates';
-import { mapLines } from './email-map';
+import { mapLines, spotInWords } from './email-map';
 import { cleanAttachments } from './attachments';
 import { groupByDate, needsTreatment, treatmentPointLabel, treatmentPointText } from './locations';
 import { loadSupport } from './request-support.server';
@@ -325,7 +325,7 @@ async function prepareRequest(request: SewerBaitingRequestsRecordType) {
     ['Nearby addresses', location?.nearbyAddresses.join('; ') ?? ''],
     ['Map', map],
     ['Apply pesticide at', treat],
-    ['Where exactly', request.exactSpot ?? ''],
+    ['Where exactly', spotInWords(request.exactSpot)],
     ['Supporting activity', supportSummary(support)],
     ['Date observed', formatFullDay(request.dateActivityObserved)],
     ['Pests observed', (request.pestsObserved ?? []).join(', ') || 'Not specified'],
@@ -368,7 +368,7 @@ function activityTables(spots: Array<ReturnType<typeof toPestecSpot> & { treat: 
     return row('td', [
       ...[spot.time || '-', spot.activity, spot.severity || 'Not recorded', spot.treat === 'None' ? 'Nothing to treat' : treatmentPointLabel(spot.treat) || '-'].map(escapeHtml),
       gps ? `<a href="https://www.google.com/maps/search/?api=1&amp;query=${spot.latitude},${spot.longitude}">${gps}</a>` : '-',
-      [spot.exactSpot, spot.address].filter(Boolean).map(escapeHtml).join('<br>'),
+      [spotInWords(spot.exactSpot), spot.address].filter(Boolean).map(escapeHtml).join('<br>'),
     ]);
   }).join('')}</table>`);
   return `<h3 style="margin:24px 0 0;font-size:17px;">Activity at this location (${spots.length})</h3>${days.join('')}`;

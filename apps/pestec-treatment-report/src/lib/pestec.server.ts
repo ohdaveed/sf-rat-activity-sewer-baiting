@@ -6,7 +6,7 @@ import { verifyPestecSignature } from './pestec-link.server';
 import { loadPestecStatus } from './pestec-status.server';
 import { signLabels } from './sign-levels';
 import { formatFullDay } from './dates';
-import { mapLines } from './email-map';
+import { mapLines, spotInWords } from './email-map';
 
 import { addDays, areaInstruction, FORM_VERSION, type LinkParams, mosquitoFound, OTHER_PRODUCT, placedSource, RESPONSE_TARGET_DAYS, sfDate, sfToday, structureLabel, structuresToTreat, type Submission, submissionSchema } from './pestec-form';
 
@@ -444,7 +444,7 @@ function locationRows(submission: Submission) {
       mosquitoFound(loc) ? `Mosquitoes: ${loc.mosquitoesSeen}, ${loc.mosquitoLevel}` : '',
       loc.notes ? `Notes: ${loc.notes}` : '',
     ].filter(Boolean);
-    return row(`${index + 1}. ${structureLabel(loc.structureType)}: ${loc.location}${loc.structureId ? ` (${loc.structureId})` : ''}`, ...details);
+    return row(`${index + 1}. ${structureLabel(loc.structureType)}: ${spotInWords(loc.location)}${loc.structureId ? ` (${loc.structureId})` : ''}`, ...details);
   }).join('');
 }
 
@@ -484,7 +484,7 @@ async function sendMosquitoAlert(request: SewerBaitingRequestsRecordType, visitI
   // Only the structure, the finding and a map link: never complaint or complainant details.
   const rows = found.map(loc => {
     const map = mapLines(loc.latitude, loc.longitude, loc.location) || mapLines(request.latitude, request.longitude, request.locationOfSewer);
-    return `<tr><td style="padding:8px 0;border-bottom:1px solid #e5e7eb;font-size:14px;"><strong>${escapeHtml(structureLabel(loc.structureType))}: ${escapeHtml(loc.location)}</strong><br>${escapeHtml(loc.mosquitoesSeen)} · level ${escapeHtml(loc.mosquitoLevel)} · standing water ${escapeHtml(loc.standingWater)}${map && `<br>${map}`}</td></tr>`;
+    return `<tr><td style="padding:8px 0;border-bottom:1px solid #e5e7eb;font-size:14px;"><strong>${escapeHtml(structureLabel(loc.structureType))}: ${escapeHtml(spotInWords(loc.location))}</strong><br>${escapeHtml(loc.mosquitoesSeen)} · level ${escapeHtml(loc.mosquitoLevel)} · standing water ${escapeHtml(loc.standingWater)}${map && `<br>${map}`}</td></tr>`;
   }).join('');
   const attachments = found.flatMap(loc => loc.photos).slice(0, 5).map(photo => ({ filename: photo.filename, url: photo.url }));
   const result = await sendOutgoingEmail({
