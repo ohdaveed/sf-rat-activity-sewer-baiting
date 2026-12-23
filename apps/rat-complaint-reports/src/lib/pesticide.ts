@@ -74,3 +74,32 @@ export function readPesticides(saved: Record<string, unknown>): PesticideAnswer[
  */
 export const isTreatmentFailure = (waterSource: string, lifeStages: readonly string[]) =>
   waterSource.split('Other: ')[0].split(', ').includes('Catch basin') && lifeStages.some(stage => stage === 'Larvae' || stage === 'Pupae');
+
+export type SavedPesticide = { product: string; registration: string; amount: number | null; unit: string; mistake: boolean };
+/** One change to a saved application. The state's records have to show what was changed and why. */
+export type PesticideCorrection = { was: string; now: string; reason: string; by: string; at: string };
+
+const savedLine = (item: SavedPesticide) => (item.mistake
+  ? 'Entered by mistake'
+  : `${item.product} (${item.registration || 'no registration number'}), ${[item.amount, item.unit].filter(Boolean).join(' ')}`);
+
+/** The history with this change added, or null when nothing changed. */
+export function correctPesticide(saved: SavedPesticide, next: SavedPesticide, history: readonly PesticideCorrection[], by: { name: string; at: string; reason: string }): PesticideCorrection[] | null {
+  const [was, now] = [savedLine(saved), savedLine(next)];
+  return was === now ? null : [...history, { was, now, reason: by.reason.trim(), by: by.name, at: by.at }];
+}
+
+/** A saved application as the form's answer. Anything that doesn't match the list opens as "Other", with its own details. */
+export function pesticideAnswer(saved: Omit<SavedPesticide, 'mistake'>): PesticideAnswer {
+  const amount = saved.amount === null ? '' : String(saved.amount);
+  const listed = PESTICIDE_CHOICES.find(choice => choice === saved.product);
+  if (listed && listed !== 'Other' && PESTICIDES[listed].unit === saved.unit && PESTICIDES[listed].registration === saved.registration) return { product: listed, amount };
+  const unit = PESTICIDE_UNITS.find(option => option === saved.unit);
+  return { product: 'Other', name: saved.product, ...(saved.registration && { registration: saved.registration }), amount, ...(unit && { unit }) };
+}
+
+export function readCorrections(raw: unknown): PesticideCorrection[] {
+  if (typeof raw !== 'string' || !raw) return [];
+  const value: unknown = JSON.parse(raw);
+  return Array.isArray(value) ? value as PesticideCorrection[] : [];
+}

@@ -24,8 +24,8 @@ import { deleteDraftPhotos, loadDraftPhotos, saveDraftPhoto } from '../lib/draft
 import { lookupCrossStreet } from '../lib/location.functions';
 import { activityLevelBadgeClass } from '../lib/map-pins';
 import { TREATMENT_LABELS } from '../lib/locations';
-import { LIFE_STAGES, PESTICIDE_UNITS, REPORT_TYPES, ROACH_PLACES, STANDING_WATER, STREET_SIDES, WATER_SOURCES, type ReportType } from '../lib/pest-details';
-import { newPesticide, PESTICIDE_CHOICES, PESTICIDES, type PesticideAnswer } from '../lib/pesticide';
+import { LIFE_STAGES, REPORT_TYPES, ROACH_PLACES, STANDING_WATER, STREET_SIDES, WATER_SOURCES, type ReportType } from '../lib/pest-details';
+import { newPesticide, PESTICIDE_CHOICES } from '../lib/pesticide';
 import { newPlace, placePayload, placePins, type PinPlace } from '../lib/pin-place';
 import { createQueuedPhotoFile, generateSubmissionKey, isOfflineOrNetworkError, type OfflineActivityAreaPayload, type QueuedPhotoFile } from '../lib/offline-queue';
 import { addActivityArea } from '../lib/reports.functions';
@@ -35,12 +35,12 @@ import { locationChoicesQuery, LocationRadios, nearbyOption } from './LocationCh
 import { LocationPicker, type PickedPoint } from './LocationPicker';
 import { useOfflineSync } from './PendingSyncDrawer';
 import { SignLevelList } from './SignLevelList';
-import { ChoiceChips, Field, MultiChips, ToggleRow, fieldInputClass, fieldTextareaClass, nativeSelectClass } from './field-controls';
+import { ChoiceChips, Field, MultiChips, ToggleRow, fieldInputClass, fieldTextareaClass } from './field-controls';
+import { PesticideFields } from './PesticideFields';
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const MAX_PHOTOS = 10;
 const PEST_LABELS = { 'Other pest': 'Other' };
-const UNIT_LABELS: Partial<Record<(typeof PESTICIDE_UNITS)[number], string>> = { 'fl oz': 'fluid ounces', Briquets: 'briquets' };
 /** Now, in the form a datetime-local input takes. */
 const localNow = () => { const now = new Date(); return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 16); };
 const draftKey = (complaintId?: string) => `activity-draft:${complaintId ?? 'general'}`;
@@ -394,28 +394,6 @@ function SpotField({ pin, onChange }: { pin: DraftPin; onChange: (next: Partial<
       <ChoiceChips name="Corner or side of the street" options={STREET_SIDES} value={pin.side || null} onChange={side => onChange({ side: pin.side === side ? '' : side })} />
       <Input aria-label="Describe the spot" className={fieldInputClass} value={pin.exactSpot} maxLength={200} placeholder="Example: in front of the bus stop" onChange={event => onChange({ exactSpot: event.target.value })} />
     </Field>
-  );
-}
-
-/** How much of one product. The label details are asked only for a product that isn't on the list. */
-function PesticideFields({ item, id, onChange }: { item: PesticideAnswer; id: string; onChange: (next: Partial<PesticideAnswer>) => void }) {
-  const listed = item.product === 'Other' ? null : PESTICIDES[item.product];
-  const amount = (label: string) => <Field label={label} htmlFor={`${id}-amount`}><Input id={`${id}-amount`} inputMode="decimal" className={fieldInputClass} value={item.amount} maxLength={8} onChange={event => onChange({ amount: event.target.value })} /></Field>;
-  if (listed) return amount(`${item.product}: how many ${UNIT_LABELS[listed.unit] ?? listed.unit}?`);
-  return (
-    <>
-      <Field label="Other product name" htmlFor={`${id}-name`}><Input id={`${id}-name`} className={fieldInputClass} value={item.name ?? ''} maxLength={200} onChange={event => onChange({ name: event.target.value })} /></Field>
-      <Field label="Registration number" htmlFor={`${id}-registration`} hint="On the label, after “EPA Reg. No.”"><Input id={`${id}-registration`} className={fieldInputClass} value={item.registration ?? ''} maxLength={60} onChange={event => onChange({ registration: event.target.value })} /></Field>
-      <div className="grid grid-cols-[2fr_3fr] gap-3">
-        {amount('Amount')}
-        <Field label="Unit" htmlFor={`${id}-unit`}>
-          <select id={`${id}-unit`} className={nativeSelectClass} value={item.unit ?? ''} onChange={event => onChange({ unit: PESTICIDE_UNITS.find(unit => unit === event.target.value) })}>
-            <option value="" disabled>Choose…</option>
-            {PESTICIDE_UNITS.map(unit => <option key={unit} value={unit}>{unit}</option>)}
-          </select>
-        </Field>
-      </div>
-    </>
   );
 }
 

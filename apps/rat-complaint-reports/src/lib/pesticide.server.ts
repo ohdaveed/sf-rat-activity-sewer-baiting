@@ -1,11 +1,15 @@
 import { zite } from 'zitejs/db';
 import type { SaveActivityInput } from './activity.server';
 
-/** A row's pesticide as one line, for a query whose activity is `a`. Records entered by mistake are left out. */
-export const PESTICIDE_LINE_SQL = `(
+/**
+ * A row's pesticide as one line, for a query whose activity is `a`. Records entered by mistake are left out.
+ * Activity logged with the older form has its one product on the activity itself.
+ */
+export const PESTICIDE_LINE_SQL = `COALESCE((
   SELECT string_agg(p.product || ', ' || p.amount::float8::text || ' ' || p.unit, '; ' ORDER BY p."applicationKey")
   FROM "ActivityAreasPesticideApplications" ap JOIN "PesticideApplications" p ON p.id = ap."pesticideApplicationsId"
-  WHERE ap."activityAreasId" = a.id AND NOT COALESCE(p."enteredByMistake", false))`;
+  WHERE ap."activityAreasId" = a.id AND NOT COALESCE(p."enteredByMistake", false)),
+  NULLIF(CONCAT_WS(', ', NULLIF(a."pesticideProduct", ''), NULLIF(CONCAT_WS(' ', a."pesticideAmount"::float8::text, a."pesticideUnit"), '')), ''))`;
 
 export type AppliedPesticide = { product: string; registration: string; amount: number | null; unit: string };
 

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { statusAfterInspection } from './complaint-status.server';
 import { LIFE_STAGES } from './pest-details';
-import { isTreatmentFailure, newPesticide, pesticideProblem, pesticideRecords, readPesticides } from './pesticide';
+import { correctPesticide, isTreatmentFailure, newPesticide, pesticideAnswer, pesticideProblem, pesticideRecords, readPesticides } from './pesticide';
 
 const fourStar = { product: 'FourStar Briquets' as const, amount: '2' };
 const cocoBear = { product: 'CocoBear' as const, amount: '1.5' };
@@ -51,6 +51,27 @@ describe('reading saved pesticide answers', () => {
     assert.deepEqual(old, [{ product: 'Other', name: 'BTI Dunk', amount: '2', unit: 'Briquets' }]);
     assert.equal(pesticideProblem(old), 'Enter the registration number from the label.');
     assert.deepEqual(readPesticides({ pesticideProduct: 'Other', pesticideOther: 'XR', pesticideAmount: '1', pesticideUnit: '' }), [{ product: 'Other', name: 'XR', amount: '1' }]);
+  });
+});
+
+describe('correcting a saved application', () => {
+  const saved = { product: 'CocoBear', registration: '8329-93-AA', amount: 20, unit: 'fl oz', mistake: false };
+  const by = { name: 'Test Technician', at: '2026-12-22T18:00:00.000Z', reason: ' Typed 20 for 2 ' };
+  it('keeps the old value, the reason, who and when', () => {
+    const once = correctPesticide(saved, { ...saved, amount: 2 }, [], by);
+    assert.deepEqual(once, [{ was: 'CocoBear (8329-93-AA), 20 fl oz', now: 'CocoBear (8329-93-AA), 2 fl oz', reason: 'Typed 20 for 2', by: 'Test Technician', at: by.at }]);
+    const twice = correctPesticide({ ...saved, amount: 2 }, { ...saved, amount: 2, mistake: true }, once ?? [], { ...by, reason: 'Never applied' });
+    assert.equal(twice?.length, 2);
+    assert.equal(twice?.[1].now, 'Entered by mistake');
+  });
+  it('is nothing when nothing changed', () => {
+    assert.equal(correctPesticide(saved, saved, [], by), null);
+  });
+  it('opens a saved record for editing', () => {
+    assert.deepEqual(pesticideAnswer(saved), { product: 'CocoBear', amount: '20' });
+    assert.deepEqual(pesticideAnswer({ ...saved, product: 'BTI Dunk', registration: '', unit: 'Briquets' }), { product: 'Other', name: 'BTI Dunk', amount: '20', unit: 'Briquets' });
+    // A listed product saved in another unit keeps that unit.
+    assert.deepEqual(pesticideAnswer({ ...saved, unit: 'oz' }), { product: 'Other', name: 'CocoBear', registration: '8329-93-AA', amount: '20', unit: 'oz' });
   });
 });
 

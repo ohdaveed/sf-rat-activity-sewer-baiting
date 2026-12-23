@@ -129,7 +129,10 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
   };
   if (existingId) {
     // The first try may have stopped after the activity and before its pesticide. If so, finish what it left out.
-    if (await savePesticides(existingId, pesticides, input, appliedAt, user.id)) {
+    // Only for whoever logged it, so a key alone can't add pesticide to someone else's record.
+    const existing = pesticides.length ? await zite.activityAreas.findOne({ id: existingId, fields: ['addedBy'] }) : undefined;
+    const own = [existing?.addedBy ?? []].flat().includes(user.id);
+    if (own && await savePesticides(existingId, pesticides, input, appliedAt, user.id)) {
       const complaint = input.complaintId ? await loadVisibleComplaint(user, await zite.complaints.findOne({ id: input.complaintId })) : undefined;
       await afterSaving(existingId, complaint);
     }
