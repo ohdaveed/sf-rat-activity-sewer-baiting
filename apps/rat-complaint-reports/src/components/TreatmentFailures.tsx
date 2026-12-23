@@ -16,7 +16,7 @@ const OUTCOMES = {
   already_sent: ['info', 'This notice was already sent or settled.'],
   no_recipient: ['error', 'Not sent. Add Pestec’s email address in Settings first.'],
   send_failed: ['error', 'The email didn’t send. Try again.'],
-  test_inbox: ['info', 'Test mode is on, so this went to the test inbox. It still shows as waiting.'],
+  test_inbox: ['info', 'Test mode is on, so this went to the test address. It still shows as waiting.'],
   sent_not_saved: ['warning', 'Pestec got the notice, but it still shows as waiting because the app couldn’t save it. Send it again later to update it. Pestec may get a second copy.'],
 } as const;
 

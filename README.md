@@ -53,7 +53,7 @@ Both apps share one database. `apps/sf-rat-activity-survey` is older source code
 
 ## Email test mode
 
-While the workspace secrets `ZITE_MAILTRAP_API_KEY` and `ZITE_MAILTRAP_SANDBOX_ID` are both set, every Pestec email goes to a Mailtrap test inbox and reaches no one. The staff app shows a **Test mode** pill in the header and a banner in Settings. Test sends are marked "Test send" and do not start the 14-day clock. To go live, delete the `ZITE_MAILTRAP_API_KEY` secret in Zite.
+While the workspace secrets `ZITE_MAILTRAP_API_KEY` and `ZITE_MAILTRAP_SANDBOX_ID` are both set, every email from both apps goes only to the **Pestec replies** address in Settings, marked "[Test]", with a note saying who would have received it. If no address is saved, a Mailtrap test inbox catches it. The staff app shows a **Test mode** pill in the header and a banner in Settings. Test sends are marked "Test send" and do not start the 14-day clock. To go live, delete the `ZITE_MAILTRAP_API_KEY` secret in Zite.
 
 ## Repo layout
 

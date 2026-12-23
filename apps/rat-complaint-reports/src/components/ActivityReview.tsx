@@ -384,7 +384,7 @@ function BatchDraft({ items, onItems, onBack }: { items: ReviewLocation[]; onIte
 
 export const NOT_SENT_REASON: Record<string, string> = {
   no_recipient: 'Saved, not sent: no Pestec email is saved in Settings.',
-  test_inbox: 'Sent to the test inbox only. Nothing went to Pestec.',
+  test_inbox: 'Sent to the test address only. Nothing went to Pestec.',
 };
 
 function BatchSent({ result }: { result: BatchResult }) {

@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-23
+- While test mode is on, every email from both apps goes to the **Pestec replies** address in Settings, marked "[Test]", instead of the Mailtrap test inbox. A note at the top says who would have received it.
 - Entries waiting to send are tried again automatically, after 15 seconds and then less often, up to every 5 minutes. Before, one could wait until the page was reopened.
 - If a phone can't store an entry, the app says to keep the tab open instead of saying it was saved.
 - Baiting requests are only for rats and mice. Activity without them can't start, join or support a request, whatever was marked to treat.
