@@ -21,7 +21,7 @@ A look at standing water that found no mosquitoes.
 _Avoid_: Empty mosquito report
 
 **Treatment Failure**:
-Mosquito activity in a catch basin. Pestec treats every catch basin monthly, so mosquitoes there mean the treatment did not work, and Pestec must be told.
+Mosquito larvae or pupae in a catch basin. Pestec treats every catch basin monthly, so finding them means the treatment did not work, and Pestec must be told. An egg raft or adults alone are a mosquito report, not a failure.
 _Avoid_: Using it for a baiting request Pestec could not complete
 
 **Complaint**:
