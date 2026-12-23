@@ -4,8 +4,9 @@ import { mergeSpots, type ReviewSpot } from './activity-groups';
 import { requestsAt, reviewLocation, saveRequest, takenEarlier, type RequestPlan } from './activity-review.server';
 import { loadReviewSpots } from './activity-spots.server';
 import { needsTreatment } from './locations';
+import { isOtherPestsOnly } from './pest-details';
 import { createLocation, loadLocations, resolveLocation, toLocationSummary } from './locations.server';
-import { ensureRequestNumber, sendRequestsToPestec } from './reports.server';
+import { ensureRequestNumber, NO_RATS_PROBLEM, sendRequestsToPestec } from './reports.server';
 import { deleteRequestWithSupport } from './request-support.server';
 import { sourceProblem, streetSpotAt, supportProblem, type SourceType } from './source-request';
 
@@ -31,6 +32,7 @@ async function readSource(source: SourceRequestInput['source']): Promise<Source>
     if (!logged || logged.state !== 'unsent' || !needsTreatment(logged.treatmentPoint) || logged.latitude === null || logged.longitude === null) {
       throw new ZiteError('CONFLICT', 'This activity was sent, changed or removed since you opened it. Refresh the map and try again.');
     }
+    if (isOtherPestsOnly(logged)) throw new ZiteError('BAD_REQUEST', NO_RATS_PROBLEM);
     if (!logged.locationRecordId) throw new ZiteError('CONFLICT', 'Choose a location for this activity in Review first.');
     return { logged, placed: null, place: { latitude: logged.latitude, longitude: logged.longitude, address: logged.location, crossStreet: logged.crossStreet, zipCode: logged.zipCode } };
   }

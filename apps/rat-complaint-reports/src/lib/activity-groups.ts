@@ -65,14 +65,14 @@ export function reportGaps(spot: Pick<ReviewSpot, 'treatmentPoint' | 'photos' | 
 }
 
 /** What Pestec treats can change until the activity is on a request: by whoever logged it, or a supervisor. Without rats there is nothing to treat. */
-export const canChangeTreatment = (spot: Pick<ReviewSpot, 'state' | 'technicianId' | 'pests' | 'signs' | 'treatmentPoint'>, user: { id: string; isSupervisor: boolean }) =>
+export const canChangeTreatment = (spot: Pick<ReviewSpot, 'state' | 'technicianId' | 'pests' | 'signs' | 'otherActivity' | 'treatmentPoint'>, user: { id: string; isSupervisor: boolean }) =>
   !isOtherPestsOnly(spot) && (user.isSupervisor ? spot.state !== 'sent' : spot.state === 'unsent' && spot.technicianId === user.id);
 
 /**
  * Activity a supervisor still has to decide on. "Nothing" for Pestec (say, a burrow on private property)
  * is already decided, and so is activity another request covers, so it doesn't bring a location onto Review by itself. It still shows there beside other activity.
  */
-export const waitsForReview = (spot: Pick<ReviewSpot, 'state' | 'treatmentPoint' | 'coveredBy'>) => spot.state === 'unsent' && !spot.coveredBy && spot.treatmentPoint !== 'None';
+export const waitsForReview = (spot: Pick<ReviewSpot, 'state' | 'treatmentPoint' | 'coveredBy' | 'pests' | 'signs' | 'otherActivity'>) => !isOtherPestsOnly(spot) && spot.state === 'unsent' && !spot.coveredBy && spot.treatmentPoint !== 'None';
 
 export function activityState(input: { sentRequests: number; openRequestId: string }): ActivityState {
   if (input.sentRequests > 0) return 'sent';
@@ -126,7 +126,8 @@ export function mergeSpots(spots: readonly ReviewSpot[]): MergedActivity {
   const flags = spots.map(spot => parseCatchBasinNotes(spot.otherActivity));
   const catchBasin = {
     cockroachesInCatchBasin: flags.some(item => item.cockroachesInCatchBasin),
-    mosquitoLarvaeInCatchBasin: flags.some(item => item.mosquitoLarvaeInCatchBasin),
+    // Larvae go to Pestec in a treatment failure notice, never in a baiting request.
+    mosquitoLarvaeInCatchBasin: false,
   };
   return {
     signs,
@@ -143,4 +144,13 @@ export function mergeSpots(spots: readonly ReviewSpot[]): MergedActivity {
     complaintNumbers: [...new Set(spots.flatMap(spot => spot.complaintNumbers))],
     photos: [...new Map(spots.flatMap(spot => spot.photos).map(photo => [photo.url, photo])).values()],
   };
+}
+
+/**
+ * The pests, signs, level and date on a request. With no activity at the source itself, they come from what
+ * backs it. Nothing else about those places goes to Pestec.
+ */
+export function requestFindings(newSpots: readonly ReviewSpot[], supporting: readonly ReviewSpot[]): Pick<MergedActivity, 'pests' | 'signs' | 'signLevels' | 'activityLevel' | 'dateObserved'> {
+  const { pests, signs, signLevels, activityLevel, dateObserved } = mergeSpots(newSpots.length ? newSpots : supporting);
+  return { pests, signs, signLevels, activityLevel, dateObserved };
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { activityState, canChangeTreatment, isRodentActivity, mergeSpots, reportGaps, waitsForReview, type ReviewSpot } from './activity-groups';
+import { activityState, canChangeTreatment, isRodentActivity, mergeSpots, reportGaps, requestFindings, waitsForReview, type ReviewSpot } from './activity-groups';
 import { MOSQUITO_LARVAE_CATCH_BASIN_TAG } from './baiting-logic';
 
 const FOOT = 1 / 364_567; // degrees of latitude per foot, close enough at this scale
@@ -46,16 +46,20 @@ describe('changing what to treat without rats', () => {
 });
 
 describe('waitsForReview', () => {
+  const rats = { pests: ['Rats'], signs: [], otherActivity: '' };
+  it('leaves out activity without rats, even when a catch basin was marked to treat', () => {
+    assert.equal(waitsForReview({ ...rats, pests: ['Mosquitoes'], state: 'unsent', treatmentPoint: 'Catch basin', coveredBy: null }), false);
+  });
   it('leaves out activity with nothing for Pestec to treat', () => {
-    assert.equal(waitsForReview({ state: 'unsent', treatmentPoint: 'None', coveredBy: null }), false);
-    assert.equal(waitsForReview({ state: 'unsent', treatmentPoint: 'Burrow', coveredBy: null }), true);
-    assert.equal(waitsForReview({ state: 'sent', treatmentPoint: 'Burrow', coveredBy: null }), false);
+    assert.equal(waitsForReview({ ...rats, state: 'unsent', treatmentPoint: 'None', coveredBy: null }), false);
+    assert.equal(waitsForReview({ ...rats, state: 'unsent', treatmentPoint: 'Burrow', coveredBy: null }), true);
+    assert.equal(waitsForReview({ ...rats, state: 'sent', treatmentPoint: 'Burrow', coveredBy: null }), false);
   });
   it('keeps activity where nobody has chosen yet', () => {
-    assert.equal(waitsForReview({ state: 'unsent', treatmentPoint: '', coveredBy: null }), true);
+    assert.equal(waitsForReview({ ...rats, state: 'unsent', treatmentPoint: '', coveredBy: null }), true);
   });
   it('leaves out activity another request covers', () => {
-    assert.equal(waitsForReview({ state: 'unsent', treatmentPoint: 'Burrow', coveredBy: { id: 'r1', requestNumber: 'SBR-1' } }), false);
+    assert.equal(waitsForReview({ ...rats, state: 'unsent', treatmentPoint: 'Burrow', coveredBy: { id: 'r1', requestNumber: 'SBR-1' } }), false);
   });
 });
 
@@ -100,9 +104,26 @@ describe('mergeSpots', () => {
     assert.deepEqual(merged.complaintIds, ['c1', 'c2']);
     assert.ok(!JSON.stringify(merged).includes('Jane'));
   });
-  it('carries the mosquito flag', () => {
-    const merged = mergeSpots([spot('a', 0), spot('b', 0, { otherActivity: MOSQUITO_LARVAE_CATCH_BASIN_TAG })]);
-    assert.equal(merged.otherActivity, MOSQUITO_LARVAE_CATCH_BASIN_TAG);
-    assert.deepEqual(merged.pests, ['Other pest']);
+  it('leaves larvae out, because Pestec gets those in a treatment failure notice', () => {
+    const merged = mergeSpots([spot('a', 0, { pests: ['Rats'] }), spot('b', 0, { pests: ['Mosquitoes'], otherActivity: MOSQUITO_LARVAE_CATCH_BASIN_TAG })]);
+    assert.equal(merged.otherActivity, '');
+    assert.deepEqual(merged.pests, ['Rats']);
+  });
+});
+
+describe('requestFindings', () => {
+  const backing = [spot('a', 0, { pests: ['Rats'], signs: ['Droppings'], activityLevel: 'High' }), spot('b', 10, { pests: ['Cockroaches'] })];
+
+  it('takes pests as well as signs from supporting activity when the source has none of its own', () => {
+    const found = requestFindings([], backing);
+    assert.deepEqual(found.pests, ['Rats', 'Cockroaches']);
+    assert.deepEqual(found.signs, ['Droppings']);
+    assert.equal(found.activityLevel, 'High');
+  });
+
+  it('uses only the activity at the source when there is some', () => {
+    const found = requestFindings([spot('c', 0, { pests: ['Mice'] })], backing);
+    assert.deepEqual(found.pests, ['Mice']);
+    assert.deepEqual(found.signs, []);
   });
 });

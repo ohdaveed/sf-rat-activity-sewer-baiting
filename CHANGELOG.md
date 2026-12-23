@@ -1,6 +1,9 @@
 # Changelog
 
 ## 2026-12-23
+- Baiting requests are only for rats and mice. Activity without them can't start, join or support a request, whatever was marked to treat.
+- Mosquito larvae in a catch basin go to Pestec only as a treatment failure notice. If a basin has rats and larvae, the baiting request lists the rats only. The larvae switch is gone from the request's edit form.
+- A source placed on the map now lists the pests from its supporting activity in the email to Pestec.
 - The navigation bar is shorter and fits on one row on tablets and computers. "New complaint" is now only on the Complaint queue, and Settings is the icon at the top right.
 - The complaint queue has a List / Map switch. The map opens on your open complaints and shows where you are, with the nearest complaints listed first and directions to each one. The filters work on both.
 - On a phone, Get directions starts turn-by-turn navigation right away.

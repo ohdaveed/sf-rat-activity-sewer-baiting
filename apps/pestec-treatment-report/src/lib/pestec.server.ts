@@ -1,5 +1,6 @@
 import { ZiteError } from 'zitejs/start';
 import { zite, type SewerBaitingRequestsRecordType } from 'zitejs/db';
+import { isRatActivity } from './rat-activity';
 import { sendOutgoingEmail } from './outgoing-email.server';
 import { verifyPestecSignature } from './pestec-link.server';
 import { loadPestecStatus } from './pestec-status.server';
@@ -77,7 +78,7 @@ const SF_TIME = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angele
 
 /** What was logged at each pin on the request. Staff notes, photos, technician names and complaints stay out. */
 export async function listRequestSpots(request: SewerBaitingRequestsRecordType) {
-  const areas = await Promise.all([request.activityArea ?? []].flat().map(id => zite.activityAreas.findOne({ id })));
+  const areas = (await Promise.all([request.activityArea ?? []].flat().map(id => zite.activityAreas.findOne({ id })))).filter(area => area && isRatActivity(area));
   // Activity already sent on an earlier request is listed as history.
   const others = [...new Set(areas.flatMap(area => [area?.sewerBaitingRequests ?? []].flat()))].filter(id => id !== request.id);
   const sent = others.length
@@ -89,7 +90,7 @@ export async function listRequestSpots(request: SewerBaitingRequestsRecordType) 
   return [...(placed ? [placed] : []), ...areas.flatMap(area => (area ? [{
     date: area.dateObserved ? String(area.dateObserved).slice(0, 10) : '',
     time: area.loggedAt ? SF_TIME.format(new Date(area.loggedAt)) : '',
-    activity: [...(area.pestsObserved ?? []), ...signLabels(area.signsObserved ?? [], area.signLevels)].join(', ') || 'Rodent activity',
+    activity: [...(area.pestsObserved ?? []).filter(pest => pest !== 'Mosquitoes'), ...signLabels(area.signsObserved ?? [], area.signLevels)].join(', ') || 'Rodent activity',
     severity: area.activityLevel ?? '',
     treat: area.treatmentPoint ?? '',
     exactSpot: area.exactSpot ?? '',
