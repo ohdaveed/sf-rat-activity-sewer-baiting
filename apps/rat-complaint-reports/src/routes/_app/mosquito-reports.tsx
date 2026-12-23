@@ -8,6 +8,7 @@ import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { PesticideList } from '../../components/PesticideCorrection';
+import { directionsFromHere } from '../../lib/directions-from-here';
 import { activityLevelBadgeClass, directionsUrl, googleMapsUrl } from '../../lib/map-pins';
 import { listMosquitoReports } from '../../lib/mosquito-reports.functions';
 
@@ -80,7 +81,7 @@ function ReportCard({ report }: { report: Awaited<ReturnType<typeof listMosquito
       {report.notes && <p className="mt-2 whitespace-pre-wrap break-words text-sm text-muted-foreground">{report.notes}</p>}
       {report.latitude !== null && report.longitude !== null && (<>
         <a href={googleMapsUrl(report.latitude, report.longitude)} target="_blank" rel="noopener noreferrer" aria-label={`Open ${report.location} in Google Maps`} className="mt-1 inline-flex min-h-11 items-center gap-2 text-sm text-link underline underline-offset-2">Open in Google Maps<ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /></a>
-        <a href={directionsUrl(report.latitude, report.longitude)} target="_blank" rel="noopener noreferrer" aria-label={`Get directions to ${report.location}`} className="flex min-h-11 w-fit items-center gap-2 text-sm text-link underline underline-offset-2">Get directions<Navigation className="h-3.5 w-3.5" aria-hidden="true" /></a>
+        <a href={directionsUrl(report.latitude, report.longitude)} onClick={directionsFromHere} target="_blank" rel="noopener noreferrer" aria-label={`Get directions to ${report.location}`} className="flex min-h-11 w-fit items-center gap-2 text-sm text-link underline underline-offset-2">Get directions<Navigation className="h-3.5 w-3.5" aria-hidden="true" /></a>
       </>)}
     </li>
   );

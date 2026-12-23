@@ -28,6 +28,7 @@ import { getMyAccess } from '../lib/reports.functions';
 import { complaintStatusClass, complaintStatusLabel, pestecStatusLabel, requestStatusClass } from '../lib/status';
 import { DEFAULT_MAP_FILTERS, awaitsRequest, filterMapData, isDefaultMapFilters } from '../lib/map-filters';
 import { clusterStacks, groupBySharedGps, type GpsStack, type MapBounds, type MapRenderNode } from '../lib/map-clustering';
+import { directionsFromHere } from '../lib/directions-from-here';
 import {
   MAP_COLORS,
   pestPinUrl,
@@ -908,7 +909,7 @@ function SelectionSheet({
             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
           <a
-            href={directionsUrl(stack.latitude, stack.longitude)}
+            href={directionsUrl(stack.latitude, stack.longitude)} onClick={directionsFromHere}
             target="_blank"
             rel="noopener noreferrer"
             className="flex min-h-9 w-fit items-center gap-1.5 text-xs font-medium text-link underline underline-offset-2"
@@ -1121,7 +1122,7 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
         </a>
         <a
-          href={directionsUrl(lat, lng)}
+          href={directionsUrl(lat, lng)} onClick={directionsFromHere}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border bg-card px-3 text-sm font-medium text-link underline underline-offset-2 transition hover:bg-secondary sm:min-h-9"

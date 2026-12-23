@@ -4,6 +4,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { DatePicker } from '@project/components/ui/date-picker';
+import { directionsFromHere } from '../lib/directions-from-here';
 import { complaintDirectionsUrl } from '../lib/map-pins';
 import { addComplaintNote, archiveComplaint, listTechnicians, restoreComplaint, sendInspectionToPestec, updateComplaint } from '../lib/reports.functions';
 import { complaintStatusClass, complaintStatusLabel, requestStatusClass } from '../lib/status';
@@ -459,7 +460,7 @@ export function ComplaintDetail({
         </p>
         <div className="mt-5 grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
           {directions
-            ? <Button asChild variant="outline" className="h-12 sm:h-9"><a href={directions} target="_blank" rel="noreferrer"><Navigation className="mr-2 h-4 w-4" aria-hidden="true" />Directions</a></Button>
+            ? <Button asChild variant="outline" className="h-12 sm:h-9"><a href={directions} onClick={directionsFromHere} target="_blank" rel="noreferrer"><Navigation className="mr-2 h-4 w-4" aria-hidden="true" />Directions</a></Button>
             : <Button variant="outline" className="h-12 sm:h-9" disabled><Navigation className="mr-2 h-4 w-4" aria-hidden="true" />No address</Button>}
           <Button variant="outline" className="h-12 sm:h-9" onClick={() => void printForm()} disabled={printing}>
             {printing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Printer className="mr-2 h-4 w-4" aria-hidden="true" />}

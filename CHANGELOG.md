@@ -11,7 +11,8 @@
   - Review lists them, worst first, with a spreadsheet download. If a corner is missing, it shows as a possible repeat to check.
   - The map gives them a red ring and a count, and can show only them.
   - Pestec's notice and the SFDPH mosquito alert both say when a catch basin is a repeat.
-- "Get directions" sits under the Google Maps link on complaints, activity, locations, mosquito reports and the map.
+- "Get directions" sits under the Google Maps link on complaints, activity, locations, mosquito reports and the map. Directions start from the current location.
+- Tapping the small map on a complaint opens Google Maps.
 - On the map, activity without rats shows the pest: a mosquito in a dark circle or a cockroach in a brown one. Neither fades.
 - Egg raft is a life stage. It is a mosquito report, not a treatment failure.
 - A complaint where the technician saw other pests but no rats becomes No Activity. The form says so before sending.
