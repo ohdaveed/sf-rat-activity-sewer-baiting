@@ -52,7 +52,7 @@ export const markPestecVisitReviewed = signedInFn({ method: 'POST', description:
     });
   });
 
-export const getEmailTestMode = signedInFn({ method: 'GET', description: 'Says whether Pestec emails go to the Mailtrap test inbox instead of real people' })
+export const getEmailTestMode = signedInFn({ method: 'GET', description: 'Says whether Pestec emails go to the test address instead of real people' })
   .handler(async () => ({ testMode: isEmailTestMode() }));
 
 const contactType = z.enum(DPH_CONTACT_TYPES);

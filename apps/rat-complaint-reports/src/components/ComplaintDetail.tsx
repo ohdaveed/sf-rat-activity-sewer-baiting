@@ -119,7 +119,7 @@ export function ComplaintDetail({
     try {
       const result = await sendInspectionToPestec({ data: { requestId } });
       if (result.sent) toast.success('Baiting request emailed to Pestec.');
-      else if (result.reason === 'test_inbox') toast.info('Sent to the test inbox only. Nothing went to Pestec, and the request is still Not sent.');
+      else if (result.reason === 'test_inbox') toast.info('Sent to the test address only. Nothing went to Pestec, and the request is still Not sent.');
       else if (result.reason === 'no_recipient') toast.warning('Add a Pestec email in Settings before sending.');
       else toast.info('This request is already sent or could not be sent.');
       await Promise.all([queryClient.invalidateQueries({ queryKey: ['complaints'] }), queryClient.invalidateQueries({ queryKey: ['complaints', 'detail', id] })]);

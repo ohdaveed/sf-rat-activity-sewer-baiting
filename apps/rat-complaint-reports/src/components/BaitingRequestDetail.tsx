@@ -176,7 +176,7 @@ export function BaitingRequestDetailView({
             : `Request ${detail.requestNumber} emailed to Pestec.`,
         );
       } else if (result.reason === 'test_inbox') {
-        toast.info('Sent to the test inbox only. Nothing went to Pestec.');
+        toast.info('Sent to the test address only. Nothing went to Pestec.');
       } else if (result.reason === 'no_recipient') {
         toast.warning('Add a Pestec recipient in Settings before sending.');
       } else if (result.reason === 'already_sent') {
