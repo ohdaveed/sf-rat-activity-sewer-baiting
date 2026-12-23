@@ -21,7 +21,7 @@ A look at standing water that found no mosquitoes.
 _Avoid_: Empty mosquito report
 
 **Treatment Failure**:
-Mosquito larvae or pupae in a catch basin. Pestec treats every catch basin monthly, so finding them means the treatment did not work, and Pestec must be told. An egg raft or adults alone are a mosquito report, not a failure.
+Mosquito larvae or pupae in a public catch basin. Pestec treats every public catch basin monthly, so finding them means the treatment did not work, and Pestec must be told. An egg raft or adults alone are a mosquito report, not a failure.
 _Avoid_: Using it for a baiting request Pestec could not complete
 
 **Complaint**:
@@ -54,6 +54,14 @@ _Avoid_: Evidence, linked activity
 **Covered**:
 Supporting activity a supervisor has cleared from Review because a baiting request deals with it. It goes back to Review if that request fails.
 _Avoid_: Sent, treated
+
+**Treatment Failure Notice**:
+A notice a supervisor sends Pestec about one treatment failure. Pestec has 7 days to re-treat, and the notice is open until it does.
+_Avoid_: Baiting request, complaint
+
+**Pesticide Application**:
+One use of one pesticide by a technician at one place, whatever pest or water source it was for. Every one is recorded and reported to the state.
+_Avoid_: Treatment, which is Pestec's work
 
 **Treatment Visit**:
 Pestec's trip to carry out a baiting request.
