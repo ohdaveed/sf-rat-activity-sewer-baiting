@@ -646,6 +646,29 @@ function summarizeOutcomes(outcomes: OfflineItemSyncOutcome[]): OfflineSyncResul
   };
 }
 
+/** Runs one task at a time across every open tab. Gives null, without running it, when another tab is busy. */
+type TabLock = <T>(run: () => Promise<T>) => Promise<T | null>;
+
+const browserTabLock: TabLock = async run => {
+  if (typeof navigator === 'undefined' || !navigator.locks) return run();
+  return await navigator.locks.request('sf-rat-activity-offline-sync', { ifAvailable: true }, async lock => (lock ? run() : null));
+};
+
+/** A request that never answers would hold up everything behind it. */
+const SEND_TIMEOUT_MS = 120_000;
+
+async function withTimeout<T>(send: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const expired = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(Object.assign(new Error('The request took too long.'), { name: 'TimeoutError' })), ms);
+  });
+  try {
+    return await Promise.race([send, expired]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * Coordinates IndexedDB persistence, state subscriptions, and serialized background syncing
  * so reconnect bursts or repeated taps never double-submit the same queued item.
@@ -655,9 +678,13 @@ export function createOfflineQueueManager(config: {
   handlers: OfflineSyncHandlers;
   isOnline?: () => boolean;
   now?: () => string;
+  lock?: TabLock;
+  sendTimeoutMs?: number;
 }): OfflineQueueManager {
   const { store, handlers } = config;
   const checkOnline = config.isOnline ?? (() => (typeof navigator === 'undefined' ? true : navigator.onLine !== false));
+  const lock = config.lock ?? browserTabLock;
+  const sendTimeoutMs = config.sendTimeoutMs ?? SEND_TIMEOUT_MS;
   const nowIso = config.now ?? (() => new Date().toISOString());
 
   let items: OfflineQueueItem[] = [];
@@ -675,19 +702,15 @@ export function createOfflineQueueManager(config: {
   async function refreshFromStore(): Promise<OfflineQueueItem[]> {
     const stored = await store.getAll();
     savesToDevice = await store.savesToDevice();
-    // Recover any item left in "syncing" if the tab or browser closed mid-sync.
-    let recovered = false;
-    const normalized = stored.map(item => {
-      if (item.status === 'syncing' && !syncing) {
-        recovered = true;
-        return { ...item, status: 'queued' as const, updatedAt: nowIso() };
-      }
-      return item;
-    });
-    if (recovered) {
-      await Promise.all(normalized.filter((item, idx) => stored[idx]?.status === 'syncing').map(item => store.put(item)));
+    items = sortQueueItems(stored);
+    // Recover any item left in "syncing" if the tab or browser closed mid-sync, unless another tab is sending it now.
+    if (!syncing && stored.some(item => item.status === 'syncing')) {
+      await lock(async () => {
+        const recovered = (await store.getAll()).map(item => (item.status === 'syncing' ? { ...item, status: 'queued' as const, updatedAt: nowIso() } : item));
+        await Promise.all(recovered.filter(item => item.status === 'queued').map(item => store.put(item)));
+        items = sortQueueItems(recovered);
+      });
     }
-    items = sortQueueItems(normalized);
     loaded = true;
     emit();
     return items;
@@ -709,7 +732,7 @@ export function createOfflineQueueManager(config: {
         ordered.push(existing);
         continue;
       }
-      const ref = await handlers.uploadPhoto(file.blob, file.filename);
+      const ref = await withTimeout(handlers.uploadPhoto(file.blob, file.filename), sendTimeoutMs);
       uploadedByFileId[file.id] = ref;
       ordered.push(ref);
       current = {
@@ -767,24 +790,24 @@ export function createOfflineQueueManager(config: {
 
       let sentToPestec = false;
       if (working.kind === 'complaint_note') {
-        await handlers.submitNote({
+        await withTimeout(handlers.submitNote({
           ...working.payload,
           submissionKey: working.submissionKey,
-        });
+        }), sendTimeoutMs);
       } else if (working.kind === 'activity_area') {
         const photos = mergeUniqueAttachments(working.payload.photos, uploaded);
-        await handlers.submitActivityArea({
+        await withTimeout(handlers.submitActivityArea({
           ...working.payload,
           photos,
           submissionKey: working.submissionKey,
-        });
+        }), sendTimeoutMs);
       } else {
         const photosOrMaps = mergeUniqueAttachments(working.payload.photosOrMaps, uploaded);
-        const result = await handlers.submitBaitingRequest({
+        const result = await withTimeout(handlers.submitBaitingRequest({
           ...working.payload,
           photosOrMaps,
           submissionKey: working.submissionKey,
-        });
+        }), sendTimeoutMs);
         sentToPestec = Boolean(result && typeof result === 'object' && result.sent);
       }
 
@@ -834,7 +857,7 @@ export function createOfflineQueueManager(config: {
     const run = (async () => {
       try {
         await ensureLoaded();
-        return await task();
+        return (await lock(task)) ?? emptyResult();
       } finally {
         syncing = false;
         activeSyncPromise = null;
@@ -896,7 +919,11 @@ export function createOfflineQueueManager(config: {
         const current = sortQueueItems(await store.getAll());
         // Another tab may have sent or removed some of these.
         items = current;
-        const targets = current.filter(item => item.status === 'queued' || (includeFailed && item.status === 'failed'));
+        // Only one tab sends at a time, so an item still marked "syncing" here was left behind.
+        // Fewest tries first, so one item that keeps failing can't hold up the rest.
+        const targets = current
+          .filter(item => item.status !== 'failed' || includeFailed)
+          .sort((a, b) => a.attemptCount - b.attemptCount);
         if (!targets.length) return emptyResult();
 
         const outcomes: OfflineItemSyncOutcome[] = [];

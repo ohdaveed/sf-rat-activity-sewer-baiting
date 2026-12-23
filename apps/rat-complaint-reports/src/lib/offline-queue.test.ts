@@ -384,6 +384,58 @@ describe('where waiting items are kept', () => {
   });
 });
 
+describe('sending from more than one tab', () => {
+  const entry = (submissionKey: string) => ({ kind: 'complaint_note' as const, submissionKey, complaintId: 'c1', payload: { complaintId: 'c1', note: 'Test', noteDate: '2026-12-23' } });
+  const sharedLock = () => {
+    let held = false;
+    return async <T,>(run: () => Promise<T>): Promise<T | null> => {
+      if (held) return null;
+      held = true;
+      try { return await run(); } finally { held = false; }
+    };
+  };
+
+  it('sends a note once when a second tab opens in the middle of sending it', async () => {
+    const store = createMemoryQueueStore();
+    const lock = sharedLock();
+    let finish = () => {};
+    let sent = 0;
+    const handlers = makeHandlers({ submitNote: () => { sent += 1; return new Promise(resolve => { finish = () => resolve({}); }); } });
+    const first = createOfflineQueueManager({ store, handlers, isOnline: () => true, lock });
+    await first.enqueue(entry('n1'));
+    const sending = first.syncAll();
+    while (!sent) await new Promise(resolve => setTimeout(resolve, 0));
+    const second = createOfflineQueueManager({ store, handlers, isOnline: () => true, lock });
+    await second.load();
+    assert.equal((await second.syncAll()).outcomes.length, 0);
+    finish();
+    assert.equal((await sending).syncedCount, 1);
+    assert.equal(sent, 1);
+  });
+
+  it('picks up an item another tab left as syncing', async () => {
+    const store = createMemoryQueueStore();
+    const manager = createOfflineQueueManager({ store, handlers: makeHandlers(), isOnline: () => true });
+    const item = await manager.enqueue(entry('n1'));
+    await store.put({ ...item, status: 'syncing' });
+    assert.equal((await manager.syncAll()).syncedCount, 1);
+  });
+
+  it('gets past an item that keeps failing, and one that never answers', async () => {
+    const sent: string[] = [];
+    const manager = createOfflineQueueManager({
+      store: createMemoryQueueStore(), isOnline: () => true, sendTimeoutMs: 5,
+      handlers: makeHandlers({ submitNote: input => { if (input.submissionKey === 'stuck') return new Promise(() => {}); sent.push(input.submissionKey); return Promise.resolve({}); } }),
+    });
+    await manager.enqueue(entry('stuck'));
+    await manager.enqueue(entry('fine'));
+    assert.equal((await manager.syncAll()).deferredCount, 1);
+    await manager.syncAll();
+    assert.deepEqual(sent, ['fine']);
+    assert.deepEqual(manager.getSnapshot().items.map(item => [item.submissionKey, item.status]), [['stuck', 'queued']]);
+  });
+});
+
 describe('activityAreaRequest', () => {
   // Required<> makes typecheck fail here when a field is added to the payload without a value to test.
   const payload: Required<OfflineActivityAreaPayload> = {

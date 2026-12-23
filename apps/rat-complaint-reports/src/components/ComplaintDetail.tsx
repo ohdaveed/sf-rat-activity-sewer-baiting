@@ -11,7 +11,7 @@ import { addComplaintNote, archiveComplaint, listTechnicians, restoreComplaint, 
 import { complaintStatusClass, complaintStatusLabel, requestStatusClass } from '../lib/status';
 import { complaintDetailQuery } from '../lib/queries';
 import { formatDay } from '../lib/dates';
-import { generateSubmissionKey, isOfflineOrNetworkError, KEEP_TAB_OPEN, OFFLINE_SAVED_TOAST } from '../lib/offline-queue';
+import { generateSubmissionKey, isOfflineOrNetworkError, OFFLINE_SAVED_TOAST } from '../lib/offline-queue';
 import { PestecResponses } from './PestecResponses';
 import { NeedsAttention, isDemoOnly, requestAnchor } from './complaint-attention';
 import { CollapsibleSection, useMinWidth } from './complaint-section';
@@ -54,7 +54,7 @@ export function ComplaintDetail({
   onArchived: () => void;
 }) {
   const queryClient = useQueryClient();
-  const { isOnline, enqueueNote, pendingForComplaint, setDrawerOpen } = useOfflineSync();
+  const { isOnline, enqueueNote, pendingForComplaint, savesToDevice, setDrawerOpen } = useOfflineSync();
   const [note, setNote] = useState('');
   const [printing, setPrinting] = useState(false);
   const [areaDialogOpen, setAreaDialogOpen] = useState(false);
@@ -93,7 +93,6 @@ export function ComplaintDetail({
       setNote('');
       noteSubmissionKeyRef.current = null;
       if (stored) toast.info(OFFLINE_SAVED_TOAST);
-      else toast.warning(KEEP_TAB_OPEN, { duration: Infinity });
       return true;
     };
     try {
@@ -376,7 +375,7 @@ export function ComplaintDetail({
               </Button>
             </div>
             <p className="mt-1 whitespace-pre-wrap text-sm leading-6">{item.payload.note}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{formatDay(item.payload.noteDate)} · Field Note (saved on this device)</p>
+            <p className="mt-1 text-xs text-muted-foreground">{formatDay(item.payload.noteDate)} · Field Note ({savesToDevice ? 'saved on this device' : 'only in this tab'})</p>
           </article>
         ))}
         {notes.length > 0 && <NoteTimeline notes={notes} />}

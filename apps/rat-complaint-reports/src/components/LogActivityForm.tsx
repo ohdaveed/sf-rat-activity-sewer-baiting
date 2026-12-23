@@ -27,7 +27,7 @@ import { TREATMENT_LABELS } from '../lib/locations';
 import { LIFE_STAGES, REPORT_TYPES, ROACH_PLACES, STANDING_WATER, STREET_SIDES, WATER_SOURCES, type ReportType } from '../lib/pest-details';
 import { newPesticide, PESTICIDE_CHOICES } from '../lib/pesticide';
 import { newPlace, placePayload, placePins, type PinPlace } from '../lib/pin-place';
-import { createQueuedPhotoFile, generateSubmissionKey, isOfflineOrNetworkError, KEEP_TAB_OPEN, type OfflineActivityAreaPayload, type QueuedPhotoFile } from '../lib/offline-queue';
+import { createQueuedPhotoFile, generateSubmissionKey, isOfflineOrNetworkError, type OfflineActivityAreaPayload, type QueuedPhotoFile } from '../lib/offline-queue';
 import { addActivityArea } from '../lib/reports.functions';
 import type { ComplaintSummary } from '../lib/reports.types';
 import { highestSignLevel, SIGN_LEVELS, signLabels } from '../lib/sign-levels';
@@ -234,13 +234,13 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
         // Saved pins leave the draft right away, so a failure later on never sends them twice.
         removePin(pin.id);
       }
-      if (onlyInTab) toast.warning(KEEP_TAB_OPEN, { duration: Infinity });
-      else if (queued) toast.info(`${plural(queued, 'pin')} saved on this phone. ${queued === 1 ? 'It sends' : 'They send'} when signal returns.`);
-      else toast.success(`${plural(saved, 'pin')} sent.`);
+      // The offline provider shows its own warning when they're only in this tab.
+      if (queued && !onlyInTab) toast.info(`${plural(queued, 'pin')} saved on this phone. ${queued === 1 ? 'It sends' : 'They send'} when signal returns.`);
+      else if (!queued) toast.success(`${plural(saved, 'pin')} sent.`);
       onDone();
     } catch (error) {
       const left = pins.length - saved - queued;
-      toast.error(`${saved + queued ? `${plural(saved + queued, 'pin')} saved, ${left} left. ` : ''}${error instanceof Error ? error.message : 'Could not save this activity.'}`);
+      toast.error(`${saved + queued ? `${plural(saved + queued, 'pin')} ${onlyInTab ? 'sent or waiting in this tab' : 'saved'}, ${left} left. ` : ''}${error instanceof Error ? error.message : 'Could not save this activity.'}`);
     } finally {
       setSending(false);
       void refresh();
@@ -258,8 +258,7 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
         location: complaint.address || 'Complaint address', crossStreet: complaint.crossStreet || undefined, zipCode: complaint.zipCode || undefined,
         ...(hasPin ? { latitude, longitude } : {}), signsObserved: [], photos: [],
       }, []);
-      if (waited === 'in tab') toast.warning(KEEP_TAB_OPEN, { duration: Infinity });
-      else toast.success(waited === 'on phone' ? 'Saved on this phone. It syncs when signal returns.' : 'Recorded: no activity found.');
+      if (waited !== 'in tab') toast.success(waited === 'on phone' ? 'Saved on this phone. It syncs when signal returns.' : 'Recorded: no activity found.');
       onDone();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not save this.');

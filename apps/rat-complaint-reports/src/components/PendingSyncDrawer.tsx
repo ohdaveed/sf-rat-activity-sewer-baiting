@@ -45,6 +45,7 @@ import {
   countQueueByStatus,
   createIndexedDbQueueStore,
   createOfflineQueueManager,
+  KEEP_TAB_OPEN,
   type OfflineActivityAreaPayload,
   type OfflineEntryKind,
   type OfflineNotePayload,
@@ -255,7 +256,7 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
     setIsOnline(initialOnline);
 
     void manager.load().then(loadedItems => {
-      if (isOnlineRef.current && loadedItems.some(item => item.status === 'queued')) {
+      if (isOnlineRef.current && loadedItems.some(item => item.status !== 'failed')) {
         void runAutoSync();
       }
     });
@@ -276,7 +277,7 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
       if (document.visibilityState === 'visible' && navigator.onLine !== false) {
         isOnlineRef.current = true;
         setIsOnline(true);
-        if (manager.getSnapshot().items.some(item => item.status === 'queued')) {
+        if (manager.getSnapshot().items.some(item => item.status !== 'failed')) {
           void runAutoSync();
         }
       }
@@ -303,6 +304,10 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [onlyInThisTab]);
+  useEffect(() => {
+    if (onlyInThisTab) toast.warning(KEEP_TAB_OPEN, { id: 'offline-keep-tab-open', duration: Infinity });
+    else toast.dismiss('offline-keep-tab-open');
+  }, [onlyInThisTab, items.length]);
 
   const enqueueNote = useCallback(async (args: EnqueueNoteArgs) => {
     const manager = managerRef.current!;
@@ -447,7 +452,7 @@ export function PendingSyncHeaderButton() {
 
 /** Persistent status banner directly below the app header when offline or when items are waiting/failed. */
 export function OfflineStatusBanner() {
-  const { counts, isOnline, isSyncing, setDrawerOpen, syncNow } = useOfflineSync();
+  const { counts, isOnline, isSyncing, savesToDevice, setDrawerOpen, syncNow } = useOfflineSync();
 
   if (isOnline && counts.total === 0) return null;
 
@@ -463,8 +468,8 @@ export function OfflineStatusBanner() {
 
   const message = !isOnline
     ? counts.total > 0
-      ? `Offline mode. ${counts.total} ${itemNoun} saved on this device and waiting for signal.`
-      : 'Offline mode. New field notes and activity will save on this device until signal returns.'
+      ? `Offline mode. ${counts.total} ${itemNoun} ${savesToDevice ? 'saved on this device and waiting for signal' : 'waiting for signal, only in this tab. Keep it open'}.`
+      : `Offline mode. New field notes and activity will ${savesToDevice ? 'save on this device' : 'wait in this tab, so keep it open'} until signal returns.`
     : isSyncing
       ? `Syncing ${counts.total} offline ${itemNoun} now.`
       : hasFailures
@@ -598,7 +603,9 @@ export function PendingSyncDrawer() {
                 <p className="mt-1 text-sm text-muted-foreground">
                   {isOnline
                     ? 'When signal drops, new notes, activity, and baiting requests appear here until they finish syncing.'
-                    : 'Any field note or activity you submit while offline is kept safely on this device and sent once signal returns.'}
+                    : savesToDevice
+                      ? 'Any field note or activity you submit while offline is kept safely on this device and sent once signal returns.'
+                      : 'Any field note or activity you submit while offline waits in this tab and is sent once signal returns.'}
                 </p>
               </div>
             ) : (
