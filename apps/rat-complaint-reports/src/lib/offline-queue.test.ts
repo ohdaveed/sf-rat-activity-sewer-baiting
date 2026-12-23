@@ -1,3 +1,4 @@
+import { redirect } from '@tanstack/react-router';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -587,5 +588,36 @@ describe('Server idempotency helpers', () => {
       deliveryReason: 'no_activity',
       deduplicated: true,
     });
+  });
+});
+
+describe('an expired sign-in', () => {
+  const note = { kind: 'complaint_note' as const, submissionKey: 'n1', complaintId: 'c1', payload: { complaintId: 'c1', note: 'Test', noteDate: '2026-12-23' } };
+  const activity = { kind: 'activity_area' as const, submissionKey: 'a1', complaintId: '', payload: { location: '1 Test St', signsObserved: [], photos: [] } as unknown as OfflineActivityAreaPayload, files: [createQueuedPhotoFile(new Blob(['x']), 'a.jpg')] };
+
+  it('keeps an entry with a photo waiting, uploads nothing, and sends it once after signing in', async () => {
+    let signedIn = false;
+    let uploads = 0;
+    let submits = 0;
+    const manager = createOfflineQueueManager({
+      store: createMemoryQueueStore(), isOnline: () => true, isSignedIn: async () => signedIn,
+      handlers: makeHandlers({
+        uploadPhoto: async (_blob, filename) => { uploads += 1; return { url: 'u', filename }; },
+        submitActivityArea: async () => { submits += 1; return {}; },
+      }),
+    });
+    await manager.enqueue(activity);
+    await manager.syncAll();
+    assert.deepEqual([uploads, submits, manager.getSnapshot().items[0].status, manager.getSnapshot().needsSignIn], [0, 0, 'queued', true]);
+    signedIn = true;
+    assert.equal((await manager.syncAll()).syncedCount, 1);
+    assert.deepEqual([uploads, submits, manager.getSnapshot().needsSignIn], [1, 1, false]);
+  });
+
+  it('keeps an entry waiting when the sign-in lapses in the middle of sending', async () => {
+    const manager = createOfflineQueueManager({ store: createMemoryQueueStore(), isOnline: () => true, handlers: makeHandlers({ submitNote: async () => { throw redirect({ href: '/auth/login' }); } }) });
+    await manager.enqueue(note);
+    await manager.syncAll();
+    assert.equal(manager.getSnapshot().items[0].status, 'queued');
   });
 });

@@ -1,3 +1,4 @@
+import { isRedirect } from '@tanstack/react-router';
 import type { TreatmentPoint } from './locations';
 import type { LifeStage, PesticideUnit, ReportType, StandingWater } from './pest-details';
 import type { PesticideRecord } from './pesticide';
@@ -365,6 +366,7 @@ const NETWORK_ERROR_PATTERNS = [
   /network\s*error/i,
   /network request failed/i,
   /load failed/i,
+  /importing a module script failed/i,
   /fetch failed/i,
   /internet disconnected/i,
   /err_internet_disconnected/i,
@@ -596,6 +598,8 @@ export type OfflineQueueSnapshot = {
   syncing: boolean;
   /** False when waiting items are only in this tab and closing it loses them. */
   savesToDevice: boolean;
+  /** Waiting items can't send until this person signs in again. */
+  needsSignIn: boolean;
 };
 
 type QueueListener = (snapshot: OfflineQueueSnapshot) => void;
@@ -669,7 +673,7 @@ const browserTabLock: TabLock = async run => {
 /** How long one upload or save may hold up the items behind it. The request itself keeps going. */
 const SEND_TIMEOUT_MS = 120_000;
 
-async function withTimeout<T>(send: Promise<T>, ms: number): Promise<T> {
+export async function withTimeout<T>(send: Promise<T>, ms: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const expired = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(Object.assign(new Error('The request took too long.'), { name: 'TimeoutError' })), ms);
@@ -692,9 +696,12 @@ export function createOfflineQueueManager(config: {
   now?: () => string;
   lock?: TabLock;
   sendTimeoutMs?: number;
+  /** Asked before sending. A lapsed sign-in would otherwise fail uploads or pull someone off the page. */
+  isSignedIn?: () => Promise<boolean>;
 }): OfflineQueueManager {
   const { store, handlers } = config;
   const checkOnline = config.isOnline ?? (() => (typeof navigator === 'undefined' ? true : navigator.onLine !== false));
+  const isSignedIn = config.isSignedIn ?? (async () => true);
   const lock = config.lock ?? browserTabLock;
   const sendTimeoutMs = config.sendTimeoutMs ?? SEND_TIMEOUT_MS;
   const nowIso = config.now ?? (() => new Date().toISOString());
@@ -703,6 +710,7 @@ export function createOfflineQueueManager(config: {
   let loaded = false;
   let syncing = false;
   let savesToDevice = true;
+  let needsSignIn = false;
   let activeSyncPromise: Promise<OfflineSyncResult> | null = null;
   const listeners = new Set<QueueListener>();
   const inFlight = new Map<string, Promise<unknown>>();
@@ -721,7 +729,7 @@ export function createOfflineQueueManager(config: {
   }
 
   const emit = () => {
-    const snapshot: OfflineQueueSnapshot = { items: [...items], syncing, savesToDevice };
+    const snapshot: OfflineQueueSnapshot = { items: [...items], syncing, savesToDevice, needsSignIn };
     for (const listener of listeners) listener(snapshot);
   };
 
@@ -849,7 +857,8 @@ export function createOfflineQueueManager(config: {
         sentToPestec,
       };
     } catch (error) {
-      const offline = isOfflineOrNetworkError(error, checkOnline());
+      // A lapsed sign-in throws a redirect. The item is fine, so it waits.
+      const offline = isOfflineOrNetworkError(error, checkOnline()) || isRedirect(error);
       const message = error instanceof Error && error.message.trim()
         ? error.message.trim()
         : 'Could not sync this item. Try again when signal improves.';
@@ -876,6 +885,12 @@ export function createOfflineQueueManager(config: {
     }
   }
 
+  async function checkSignIn(): Promise<boolean> {
+    needsSignIn = !(await isSignedIn());
+    emit();
+    return !needsSignIn;
+  }
+
   function runSerialized(task: () => Promise<OfflineSyncResult>): Promise<OfflineSyncResult> {
     if (activeSyncPromise) return activeSyncPromise;
     syncing = true;
@@ -900,12 +915,12 @@ export function createOfflineQueueManager(config: {
     load: refreshFromStore,
 
     getSnapshot() {
-      return { items: [...items], syncing, savesToDevice };
+      return { items: [...items], syncing, savesToDevice, needsSignIn };
     },
 
     subscribe(listener) {
       listeners.add(listener);
-      listener({ items: [...items], syncing, savesToDevice });
+      listener({ items: [...items], syncing, savesToDevice, needsSignIn });
       return () => {
         listeners.delete(listener);
       };
@@ -951,7 +966,7 @@ export function createOfflineQueueManager(config: {
         const targets = current
           .filter(item => item.status !== 'failed' || includeFailed)
           .sort((a, b) => a.attemptCount - b.attemptCount);
-        if (!targets.length) return emptyResult();
+        if (!targets.length || !(await checkSignIn())) return emptyResult();
 
         const outcomes: OfflineItemSyncOutcome[] = [];
         for (const target of targets) {
@@ -969,7 +984,7 @@ export function createOfflineQueueManager(config: {
 
     syncItem(submissionKey) {
       return runSerialized(async () => {
-        if (!checkOnline()) return emptyResult();
+        if (!checkOnline() || !(await checkSignIn())) return emptyResult();
         const outcome = await syncSingleUnlocked(submissionKey);
         return outcome ? summarizeOutcomes([outcome]) : emptyResult();
       });

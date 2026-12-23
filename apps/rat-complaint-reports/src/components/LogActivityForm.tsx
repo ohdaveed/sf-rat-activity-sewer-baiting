@@ -27,7 +27,7 @@ import { TREATMENT_LABELS } from '../lib/locations';
 import { LIFE_STAGES, REPORT_TYPES, ROACH_PLACES, STANDING_WATER, STREET_SIDES, WATER_SOURCES, type ReportType } from '../lib/pest-details';
 import { newPesticide, PESTICIDE_CHOICES } from '../lib/pesticide';
 import { newPlace, placePayload, placePins, type PinPlace } from '../lib/pin-place';
-import { createQueuedPhotoFile, generateSubmissionKey, isOfflineOrNetworkError, type OfflineActivityAreaPayload, type QueuedPhotoFile } from '../lib/offline-queue';
+import { createQueuedPhotoFile, generateSubmissionKey, isOfflineOrNetworkError, withTimeout, type OfflineActivityAreaPayload, type QueuedPhotoFile } from '../lib/offline-queue';
 import { addActivityArea } from '../lib/reports.functions';
 import type { ComplaintSummary } from '../lib/reports.types';
 import { highestSignLevel, SIGN_LEVELS, signLabels } from '../lib/sign-levels';
@@ -44,6 +44,9 @@ const PEST_LABELS = { 'Other pest': 'Other' };
 /** Now, in the form a datetime-local input takes. */
 const localNow = () => { const now = new Date(); return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 16); };
 const draftKey = (complaintId?: string) => `activity-draft:${complaintId ?? 'general'}`;
+/** How long Send waits for the server, plus extra time for each photo. */
+const SEND_WAIT_MS = 20_000;
+const PHOTO_WAIT_MS = 30_000;
 const emptyDraft = (): ActivityDraft => ({ groupKey: generateSubmissionKey(), pins: [] });
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 const timeOf = (iso: string) => new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
@@ -52,7 +55,7 @@ const timeOf = (iso: string) => new Intl.DateTimeFormat('en-US', { hour: 'numeri
  * Logs what a technician saw: tap "Use my location" or the map for each spot, then send the pins
  * as one group. Each pest opens its own questions. Nothing here emails Pestec, but mosquitoes email the DPH alert list.
  */
-export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: ComplaintSummary; onCancel: () => void; onDone: () => void }) {
+export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: ComplaintSummary; onCancel: () => void; onDone: (waiting: boolean) => void }) {
   const queryClient = useQueryClient();
   const { isOnline, enqueueActivityArea } = useOfflineSync();
   const { upload, isUploading } = useUpload();
@@ -193,8 +196,12 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
     if (!isOnline) return queue();
     try {
       const photos = [...payload.photos];
-      for (const file of waiting) photos.push({ url: (await upload(file.blob, file.filename)).url, filename: file.filename });
-      await addActivityArea({ data: { ...payload, photos, submissionKey } });
+      const save = async () => {
+        for (const file of waiting) photos.push({ url: (await upload(file.blob, file.filename)).url, filename: file.filename });
+        await addActivityArea({ data: { ...payload, photos, submissionKey } });
+      };
+      // With a weak signal this can hang, so it waits on the phone instead. The server saves each submissionKey once.
+      await withTimeout(save(), SEND_WAIT_MS + waiting.length * PHOTO_WAIT_MS);
       return 'sent' as const;
     } catch (error) {
       if (isOfflineOrNetworkError(error, isOnline)) return queue();
@@ -237,7 +244,9 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
       // The offline provider shows its own warning when they're only in this tab.
       if (queued && !onlyInTab) toast.info(`${plural(queued, 'pin')} saved on this phone. ${queued === 1 ? 'It sends' : 'They send'} when signal returns.`);
       else if (!queued) toast.success(`${plural(saved, 'pin')} sent.`);
-      onDone();
+      // The next pins are a new group. Any added while these were sending stay.
+      setDraft(current => ({ ...current, groupKey: generateSubmissionKey() }));
+      onDone(queued > 0);
     } catch (error) {
       const left = pins.length - saved - queued;
       toast.error(`${saved + queued ? `${plural(saved + queued, 'pin')} ${onlyInTab ? 'sent or waiting in this tab' : 'saved'}, ${left} left. ` : ''}${error instanceof Error ? error.message : 'Could not save this activity.'}`);
@@ -259,7 +268,8 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
         ...(hasPin ? { latitude, longitude } : {}), signsObserved: [], photos: [],
       }, []);
       if (waited !== 'in tab') toast.success(waited === 'on phone' ? 'Saved on this phone. It syncs when signal returns.' : 'Recorded: no activity found.');
-      onDone();
+      noActivityKey.current = generateSubmissionKey();
+      onDone(waited !== 'sent');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not save this.');
     } finally {
