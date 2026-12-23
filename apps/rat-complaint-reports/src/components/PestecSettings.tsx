@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Bug, Eye, EyeOff, Mail, Package, Plus, Reply, Trash2 } from 'lucide-react';
+import { Bug, Eye, EyeOff, Mail, Map as MapIcon, Package, Plus, Reply, Trash2 } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Label } from '@project/components/ui/label';
 import { addBaitProduct, addDphContact, listBaitProducts, listDphContacts, removeDphContact, setBaitProductActive } from '../lib/pestec-staff.functions';
 import type { BaitProduct, DphContact } from '../lib/reports.types';
+import { MapLinkSettings } from './MapLinkSettings';
 
 const contactsKey = ['emailRecipients', 'dph'] as const;
 const productsKey = ['pestecOptions', 'bait'] as const;
@@ -27,6 +28,11 @@ export function PestecSettings({ canEdit }: { canEdit: boolean }) {
         <ContactList loading={contacts.isPending} items={mosquito} empty="No address set. Alerts go to david.arrizon@sfdph.org until one is added." removable={canEdit} />
       </Section>
       <BaitProducts canEdit={canEdit} />
+      {canEdit && (
+        <Section icon={<MapIcon className="h-5 w-5" />} title="Pestec map link" description="Opens a map of catch basins with mosquito larvae and of baiting requests sent to Pestec. No sign-in is needed, so anyone with the link can see it. It never shows complaints, residents or staff names.">
+          <MapLinkSettings />
+        </Section>
+      )}
     </>
   );
 }
