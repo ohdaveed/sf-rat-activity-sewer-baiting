@@ -214,6 +214,9 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
         const noun = result.syncedCount === 1 ? 'offline item' : 'offline items';
         toast.success(`Synced ${result.syncedCount} ${noun}.`, { id: 'offline-sync-complete' });
       }
+      if (source === 'manual' && result.busyInAnotherTab) {
+        toast.info('Another open tab is sending these. If they stay here, close that tab and try again.', { id: 'offline-sync-deferred' });
+      }
       if (result.failedCount > 0) {
         const noun = result.failedCount === 1 ? 'item needs' : 'items need';
         toast.error(`${result.failedCount} ${noun} retry in Pending Sync.`, { id: 'offline-sync-failed' });

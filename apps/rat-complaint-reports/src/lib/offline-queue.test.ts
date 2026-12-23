@@ -421,6 +421,59 @@ describe('sending from more than one tab', () => {
     assert.equal((await manager.syncAll()).syncedCount, 1);
   });
 
+  it('still sends when the browser refuses the lock, and runs a failing sync only once', async () => {
+    const original = Object.getOwnPropertyDescriptor(navigator, 'locks');
+    const useLocks = (request: unknown) => Object.defineProperty(navigator, 'locks', { configurable: true, value: { request } });
+    try {
+      useLocks(async () => { throw new DOMException('blocked', 'SecurityError'); });
+      const manager = createOfflineQueueManager({ store: createMemoryQueueStore(), handlers: makeHandlers(), isOnline: () => true });
+      await manager.enqueue(entry('n1'));
+      assert.equal((await manager.syncAll()).syncedCount, 1);
+
+      useLocks((_name: string, _options: unknown, run: (lock: object) => unknown) => run({}));
+      const store = createMemoryQueueStore();
+      let reads = 0;
+      const broken = createOfflineQueueManager({ store: { ...store, getAll: async () => { reads += 1; if (reads > 1) throw new Error('storage'); return []; } }, handlers: makeHandlers(), isOnline: () => true });
+      await assert.rejects(broken.syncAll(), /storage/);
+      assert.equal(reads, 2);
+    } finally {
+      if (original) Object.defineProperty(navigator, 'locks', original);
+      else Reflect.deleteProperty(navigator, 'locks');
+    }
+  });
+
+  it('waits for a slow photo or save instead of sending it again', async () => {
+    let uploads = 0;
+    let submits = 0;
+    let finishUpload = () => {};
+    let finishSave = () => {};
+    const manager = createOfflineQueueManager({
+      store: createMemoryQueueStore(), isOnline: () => true, sendTimeoutMs: 5,
+      handlers: makeHandlers({
+        uploadPhoto: (_blob, filename) => { uploads += 1; return new Promise(resolve => { finishUpload = () => resolve({ url: 'u', filename }); }); },
+        submitActivityArea: () => { submits += 1; return new Promise(resolve => { finishSave = () => resolve({}); }); },
+      }),
+    });
+    const payload = { location: '1 Test St', signsObserved: [], photos: [] } as unknown as OfflineActivityAreaPayload;
+    await manager.enqueue({ kind: 'activity_area', submissionKey: 'a1', complaintId: '', payload, files: [createQueuedPhotoFile(new Blob(['x']), 'a.jpg')] });
+    await manager.syncAll();
+    await manager.syncAll();
+    assert.equal(uploads, 1);
+    finishUpload();
+    await manager.syncAll();
+    await manager.syncAll();
+    assert.deepEqual([uploads, submits], [1, 1]);
+    finishSave();
+    assert.equal((await manager.syncAll()).syncedCount, 1);
+    assert.deepEqual([uploads, submits], [1, 1]);
+  });
+
+  it('says when another tab is already sending', async () => {
+    const manager = createOfflineQueueManager({ store: createMemoryQueueStore(), handlers: makeHandlers(), isOnline: () => true, lock: async () => null });
+    await manager.enqueue(entry('n1'));
+    assert.equal((await manager.syncAll()).busyInAnotherTab, true);
+  });
+
   it('gets past an item that keeps failing, and one that never answers', async () => {
     const sent: string[] = [];
     const manager = createOfflineQueueManager({

@@ -196,6 +196,8 @@ export type OfflineItemSyncOutcome = {
 };
 
 export type OfflineSyncResult = {
+  /** Nothing was tried, because another open tab is sending. */
+  busyInAnotherTab?: boolean;
   outcomes: OfflineItemSyncOutcome[];
   syncedCount: number;
   failedCount: number;
@@ -651,10 +653,20 @@ type TabLock = <T>(run: () => Promise<T>) => Promise<T | null>;
 
 const browserTabLock: TabLock = async run => {
   if (typeof navigator === 'undefined' || !navigator.locks) return run();
-  return await navigator.locks.request('sf-rat-activity-offline-sync', { ifAvailable: true }, async lock => (lock ? run() : null));
+  let answered = false;
+  try {
+    return await navigator.locks.request('sf-rat-activity-offline-sync', { ifAvailable: true }, async lock => {
+      answered = true;
+      return lock ? run() : null;
+    });
+  } catch (error) {
+    if (answered) throw error;
+    // A browser that blocks storage refuses the lock too. The items are only in this tab then, so no other tab can send them.
+    return run();
+  }
 };
 
-/** A request that never answers would hold up everything behind it. */
+/** How long one upload or save may hold up the items behind it. The request itself keeps going. */
 const SEND_TIMEOUT_MS = 120_000;
 
 async function withTimeout<T>(send: Promise<T>, ms: number): Promise<T> {
@@ -693,6 +705,20 @@ export function createOfflineQueueManager(config: {
   let savesToDevice = true;
   let activeSyncPromise: Promise<OfflineSyncResult> | null = null;
   const listeners = new Set<QueueListener>();
+  const inFlight = new Map<string, Promise<unknown>>();
+
+  /** Starts a request, or waits again for one that outlasted an earlier try, so a slow one is never sent twice. */
+  async function sendOnce<T>(key: string, start: () => Promise<T>): Promise<T> {
+    let request = inFlight.get(key) as Promise<T> | undefined;
+    if (!request) {
+      request = start();
+      inFlight.set(key, request);
+      request.catch(() => inFlight.delete(key));
+    }
+    const result = await withTimeout(request, sendTimeoutMs);
+    inFlight.delete(key);
+    return result;
+  }
 
   const emit = () => {
     const snapshot: OfflineQueueSnapshot = { items: [...items], syncing, savesToDevice };
@@ -732,7 +758,7 @@ export function createOfflineQueueManager(config: {
         ordered.push(existing);
         continue;
       }
-      const ref = await withTimeout(handlers.uploadPhoto(file.blob, file.filename), sendTimeoutMs);
+      const ref = await sendOnce(`${current.submissionKey}:${file.id}`, () => handlers.uploadPhoto(file.blob, file.filename));
       uploadedByFileId[file.id] = ref;
       ordered.push(ref);
       current = {
@@ -789,25 +815,26 @@ export function createOfflineQueueManager(config: {
       working = afterUploads;
 
       let sentToPestec = false;
-      if (working.kind === 'complaint_note') {
-        await withTimeout(handlers.submitNote({
-          ...working.payload,
-          submissionKey: working.submissionKey,
-        }), sendTimeoutMs);
-      } else if (working.kind === 'activity_area') {
-        const photos = mergeUniqueAttachments(working.payload.photos, uploaded);
-        await withTimeout(handlers.submitActivityArea({
-          ...working.payload,
+      const ready = working;
+      if (ready.kind === 'complaint_note') {
+        await sendOnce(ready.submissionKey, () => handlers.submitNote({
+          ...ready.payload,
+          submissionKey: ready.submissionKey,
+        }));
+      } else if (ready.kind === 'activity_area') {
+        const photos = mergeUniqueAttachments(ready.payload.photos, uploaded);
+        await sendOnce(ready.submissionKey, () => handlers.submitActivityArea({
+          ...ready.payload,
           photos,
-          submissionKey: working.submissionKey,
-        }), sendTimeoutMs);
+          submissionKey: ready.submissionKey,
+        }));
       } else {
-        const photosOrMaps = mergeUniqueAttachments(working.payload.photosOrMaps, uploaded);
-        const result = await withTimeout(handlers.submitBaitingRequest({
-          ...working.payload,
+        const photosOrMaps = mergeUniqueAttachments(ready.payload.photosOrMaps, uploaded);
+        const result = await sendOnce(ready.submissionKey, () => handlers.submitBaitingRequest({
+          ...ready.payload,
           photosOrMaps,
-          submissionKey: working.submissionKey,
-        }), sendTimeoutMs);
+          submissionKey: ready.submissionKey,
+        }));
         sentToPestec = Boolean(result && typeof result === 'object' && result.sent);
       }
 
@@ -857,7 +884,7 @@ export function createOfflineQueueManager(config: {
     const run = (async () => {
       try {
         await ensureLoaded();
-        return (await lock(task)) ?? emptyResult();
+        return (await lock(task)) ?? { ...emptyResult(), busyInAnotherTab: true };
       } finally {
         syncing = false;
         activeSyncPromise = null;
