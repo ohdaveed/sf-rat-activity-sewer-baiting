@@ -10,11 +10,12 @@ import { AlertTriangle, Bug, ChevronDown, CircleSlash, FileText, Flag, FlaskConi
 import { closeBaitingRequest, revokePestecLink } from '../lib/pestec-staff.functions';
 import { formatDay } from '../lib/dates';
 import { isRequestOpen, treatmentPointLabel } from '../lib/locations';
-import { PESTEC_ACK_BUSINESS_DAYS, PESTEC_RESPONSE_TARGET_DAYS, pestecTiming, sfDayOf } from '../lib/pestec-timing';
+import { PESTEC_ACK_BUSINESS_DAYS, PESTEC_RESPONSE_TARGET_DAYS, pestecLateWord, pestecTiming, sfDayOf } from '../lib/pestec-timing';
 import { isDemoOnly } from './complaint-attention';
 import { ReviewNote, VisitReviewActions } from './VisitReview';
 import { rowHasMosquitoes } from '../lib/visit-review';
-import { pestecStatusLabel, someBaited } from '../lib/status';
+import { requestPestecLabel } from '../lib/baiting-logic';
+import { someBaited } from '../lib/status';
 import type { PestecLocationView, PestecVisitView, RequestView } from '../lib/reports.types';
 
 const pill = 'shadow-none border-transparent';
@@ -23,6 +24,8 @@ const PESTEC_STATUS_CLASS: Record<string, string> = {
   Responded: `${pill} bg-accent text-accent-foreground`,
   Treated: `${pill} bg-secondary text-secondary-foreground`,
   'Could not treat': `${pill} bg-destructive/10 text-destructive`,
+  Overdue: `${pill} bg-destructive/10 text-destructive`,
+  'Not confirmed': `${pill} bg-destructive/10 text-destructive`,
   Closed: `${pill} bg-muted text-muted-foreground`,
 };
 export const pestecStatusClass = (status: string) => PESTEC_STATUS_CLASS[status] ?? `${pill} bg-muted text-muted-foreground`;
@@ -56,6 +59,7 @@ export function PestecResponses({
   const demoOnly = isDemoOnly(request);
   if (!sent && !demoOnly && !request.pestecVisits.length) return null;
   const timing = pestecTiming(request);
+  const late = pestecLateWord(timing);
   // Each visit folds to one line. Only the newest one nobody has reviewed starts open.
   const openVisitId = newestUnreviewed(request.pestecVisits)?.id;
 
@@ -64,7 +68,7 @@ export function PestecResponses({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-sm font-semibold"><Truck className="h-4 w-4 text-primary" />Pestec response</h3>
         <div className="flex flex-wrap items-center gap-2">
-          {request.pestecStatus && <Badge className={pestecStatusClass(request.pestecStatus)}>{pestecStatusLabel(request.pestecStatus, someBaited(request.pestecVisits))}</Badge>}
+          {(late || request.pestecStatus) && <Badge className={pestecStatusClass(late ?? request.pestecStatus)}>{requestPestecLabel({ ...timing, pestecStatus: request.pestecStatus, baited: someBaited(request.pestecVisits) })}</Badge>}
           {closable && <CloseRequestButton request={request} onClosed={refresh} />}
           {sent && (
             <AlertDialog>

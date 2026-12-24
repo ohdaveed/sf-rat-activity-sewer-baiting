@@ -2,7 +2,7 @@ import { PESTICIDE_LINE_SQL } from './pesticide.server';
 import { activityState, isRodentActivity } from './activity-groups';
 import { zite } from 'zitejs/db';
 import { areaBox, type AreaPoint } from './area-history';
-import { sfDayOf } from './pestec-timing';
+import { pestecTiming, sfDayOf } from './pestec-timing';
 import { supportByActivity } from './source-request';
 import { loadSupportLinks } from './support-links.server';
 import type {
@@ -168,6 +168,12 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
           r."requestedBy" AS "requestedBy",
           r.status AS status,
           r."pestecStatus" AS "pestecStatus",
+          r."acknowledgedAt" AS "acknowledgedAt",
+          (
+            SELECT to_char(MIN(fv."dateResponded"), 'YYYY-MM-DD') FROM "PestecTreatmentVisitsSewerBaitingRequests" fl
+            JOIN "PestecTreatmentVisits" fv ON fv.id = fl."pestecTreatmentVisitsId"
+            WHERE fl."sewerBaitingRequestsId" = r.id
+          ) AS "firstVisitDay",
           EXISTS (
           SELECT 1 FROM "PestecTreatmentVisitsSewerBaitingRequests" bv
           JOIN "PestecTreatmentLocationsPestecTreatmentVisits" bl ON bl."pestecTreatmentVisitsId" = bv."pestecTreatmentVisitsId"
@@ -320,6 +326,11 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
     const technicianId = firstId(raw.requestedBy);
     const sentToPestecAt = text(raw.sentToPestecAt);
     const demoSentAt = text(raw.demoSentAt);
+    const firstVisitDay = text(raw.firstVisitDay);
+    const { overdue, acknowledgementLate } = pestecTiming({
+      sentToPestecAt, emailFirstOpenedAt: '', acknowledgedAt: text(raw.acknowledgedAt), pestecStatus: text(raw.pestecStatus),
+      pestecVisits: firstVisitDay ? [{ dateResponded: firstVisitDay }] : [],
+    }, now);
     return {
       id: text(raw.id),
       kind: 'requests',
@@ -340,6 +351,8 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
       pestecStatus: text(raw.pestecStatus),
       baited: Boolean(raw.baited),
       sentToPestecAt,
+      overdue,
+      acknowledgementLate,
       isTestSendOnly: Boolean(demoSentAt && !sentToPestecAt),
       supportingIds: supportingIds.get(text(raw.id)) ?? [],
     };

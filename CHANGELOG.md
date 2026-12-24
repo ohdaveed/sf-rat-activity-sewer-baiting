@@ -6,6 +6,7 @@
   - Once a report is marked reviewed, its mosquitoes leave **Needs attention** on the complaint.
   - On Complaints, the count of reports now reads "to review" and includes the flagged ones.
 - With **Needs attention** on, Complaints says how many baiting requests with no complaint also need attention, with a link to **Pestec results**. The filters don't change that number.
+- A late request on a request's or complaint's Pestec response card, and in the Activity map popup, also says **Overdue** or **Not confirmed**.
 - A late request on a location page says **Overdue** or **Not confirmed** instead of "Awaiting Pestec".
 - A weekday morning email, at 7:30, tells supervisors what is waiting, with a link to each list. Add one person and a backup under **Daily summary** in Settings; while that list is empty, every supervisor gets it. It starts once the automation is set up in Zite.
 - Supervisors see how much is waiting next to **Review**, and on **More** on a phone. It counts the locations to review and the treatment failures still to send.

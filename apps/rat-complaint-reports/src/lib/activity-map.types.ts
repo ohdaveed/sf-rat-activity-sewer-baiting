@@ -107,6 +107,8 @@ export type MapBaitingRequestItem = {
   /** Pestec has baited at least one point. */
   baited: boolean;
   sentToPestecAt: string;
+  overdue: boolean;
+  acknowledgementLate: boolean;
   isTestSendOnly: boolean;
   /** Activity nearby that backs it. */
   supportingIds: string[];
