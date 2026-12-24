@@ -2,6 +2,7 @@ import { zite } from 'zitejs/db';
 import { daysBetween, responsePeriod, responseWeeks, type SentRequest } from './pestec-response';
 import { treatmentPointLabel } from './locations';
 import { addDays, pestecTiming, sfDayOf } from './pestec-timing';
+import { shownReviewNote } from './visit-review';
 import { HEAVY_TAKE, MOSQUITO_SEEN, UNRATED } from './pestec-dashboard.types';
 import type { AwaitingRow, DashboardRange, FindingRow, PeriodTotals, PestecDashboard, ProductRow, ReviewRow, UnfinishedRow } from './pestec-dashboard.types';
 
@@ -125,7 +126,7 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
     zite.sql({
       query: `
         SELECT v.id::text AS "visitId", to_char(v."dateResponded", 'YYYY-MM-DD') AS "dateResponded", v."visitType" AS "visitType",
-          v."pestecTechnician" AS technician, COALESCE(v."reviewStatus", 'New') AS "reviewStatus", v."submittedAt" AS "submittedAt",
+          v."pestecTechnician" AS technician, COALESCE(v."reviewStatus", 'New') AS "reviewStatus", v."reviewNote" AS "reviewNote", v."submittedAt" AS "submittedAt",
           MAX(counts.locations) AS locations, MAX(counts.obstructed) AS obstructed,
           MAX(counts."missingHardware") AS "missingHardware", MAX(counts.mosquito) AS mosquito,
           (array_agg(r.id::text ORDER BY r."requestNumber", r.id))[1] AS "requestId", MIN(r."requestNumber") AS "requestNumber", MIN(c.id::text) AS "complaintRecordId", MIN(c."complaintId") AS "complaintId"
@@ -221,7 +222,7 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
     visitId: text(raw.visitId), requestId: text(raw.requestId), requestNumber: text(raw.requestNumber),
     complaintRecordId: text(raw.complaintRecordId), complaintId: text(raw.complaintId),
     dateResponded: text(raw.dateResponded), visitType: text(raw.visitType), technician: text(raw.technician),
-    reviewStatus: text(raw.reviewStatus), submittedDay: raw.submittedAt ? sfDayOf(text(raw.submittedAt)) : '',
+    reviewStatus: text(raw.reviewStatus), reviewNote: shownReviewNote(text(raw.reviewStatus), text(raw.reviewNote)), submittedDay: raw.submittedAt ? sfDayOf(text(raw.submittedAt)) : '',
     locations: num(raw.locations), obstructed: num(raw.obstructed), missingHardware: num(raw.missingHardware), mosquito: num(raw.mosquito),
   }));
 

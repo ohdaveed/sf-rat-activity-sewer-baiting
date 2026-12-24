@@ -9,7 +9,7 @@ import { LIFE_STAGES, PESTICIDE_UNITS, REPORT_TYPES, STANDING_WATER } from './pe
 import { pesticideLines } from './pesticide.server';
 import { sendRequestToPestec, toActivityView, toComplaintSummary, toNoteView, toRequestView } from './reports.server';
 import { signLevelFields, signLevelsInput } from './sign-levels.server';
-import { loadPestecResponses } from './pestec-staff.server';
+import { loadStaffPestecResponses } from './pestec-staff.server';
 import { loadQueuePestecSummaries } from './queue-pestec.server';
 import { isAllowedPestecRecipient, RECIPIENT_RULE } from './pestec-recipients';
 import { complaintAccess, isSupervisor, loadVisibleComplaint, requireSupervisor, requireTeamMember } from './access.server';
@@ -99,7 +99,7 @@ export const getComplaintDetails = signedInFn({ method: 'GET', description: 'Loa
     const locationId = [complaint.locationRecord ?? []].flat()[0];
     const [location, pestecVisits, access, links, pesticides] = await Promise.all([
       locationId ? resolveLocation(locationId) : null,
-      loadPestecResponses(requests.records.map(request => request.id)),
+      loadStaffPestecResponses(requests.records.map(request => request.id)),
       complaintAccess(context.user, complaint),
       loadSupportLinks(areas.records.map(area => area.id)),
       pesticideLines(areas.records.map(area => area.id)),

@@ -168,7 +168,7 @@ export function BaitingRequestDetailView({
   const sendMutation = useMutation({
     mutationFn: () => sendInspectionToPestec({ data: { requestId: detail.id } }),
     onSuccess: async result => {
-      await refresh();
+      await Promise.all([refresh(), queryClient.invalidateQueries({ queryKey: ['review'] })]);
       if (result.sent) {
         toast.success(
           detail.needsResend
@@ -190,7 +190,7 @@ export function BaitingRequestDetailView({
   const deleteMutation = useMutation({
     mutationFn: () => deleteBaitingRequest({ data: { id: detail.id } }),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['baiting'] });
+      await Promise.all(['baiting', 'review'].map(name => queryClient.invalidateQueries({ queryKey: [name] })));
       toast.success('Baiting request deleted.');
       onDeleted();
     },
@@ -475,7 +475,7 @@ export function BaitingRequestDetailView({
             <PestecResponses
               request={toPestecRequestView(detail)}
               complaintId={detail.complaintRecordId}
-              canClose={detail.canSend}
+              isSupervisor={detail.canSend}
               onChanged={refresh}
             />
           </section>

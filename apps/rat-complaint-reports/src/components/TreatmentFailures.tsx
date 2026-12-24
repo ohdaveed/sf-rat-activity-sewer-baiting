@@ -11,7 +11,7 @@ import { Textarea } from '@project/components/ui/textarea';
 import { formatDay } from '../lib/dates';
 import { activityLevelBadgeClass } from '../lib/map-pins';
 import { bulkFailed, bulkSummary, isDemoText, MAX_BULK_NOTICES, repeatMarks, type BulkOutcome, type BulkSummary, type RepeatMark } from '../lib/review-board';
-import { sortFailures, type TreatmentFailure } from '../lib/treatment-failures';
+import { sortFailures, stillToSend, type TreatmentFailure } from '../lib/treatment-failures';
 import { listTreatmentFailures, sendTreatmentFailureNotice, settleTreatmentFailure } from '../lib/treatment-failures.functions';
 import { Field, fieldTextareaClass } from './field-controls';
 import { useDemoMode } from './queue-pestec';
@@ -71,7 +71,7 @@ export function TreatmentFailures({ hideDemo = false }: { hideDemo?: boolean }) 
   const rows = lists[filter];
   const marks = repeatMarks(basins.data ?? []);
   // A failure a correction took back has nothing to tell Pestec, so it is settled by hand, never sent.
-  const tickable = lists.waiting.filter(item => item.stillFailure);
+  const tickable = lists.waiting.filter(stillToSend);
   const chosen = tickable.filter(item => selected.includes(item.activityId));
   const full = chosen.length >= MAX_BULK_NOTICES;
   const firstBatch = tickable.slice(0, MAX_BULK_NOTICES);

@@ -12,6 +12,7 @@ How every email the apps send, and every report they create, should look and rea
 | Mosquito alert | Staff | `mosquito-alert-email.ts` |
 | Pestec treatment report; mosquitoes seen by Pestec | Staff | `pestec-emails.ts` (Pestec app) |
 | Monthly pesticide report | Staff | `pesticide-report-email.ts` |
+| Weekday waiting summary (counts and links only) | Staff | `waiting-email.ts` |
 | Complaint case file (PDF) | Staff | `complaint-print-pdf.ts`, with its text in `case-file-logic.ts` |
 | Spreadsheet downloads (CSV) | Staff | `download-csv.ts` and `csv-file.ts` |
 
@@ -87,7 +88,7 @@ Parts always come in this order. Build each with its helper instead of new HTML.
 | 4 | Buttons, when the reader must respond | `emailButtons()` + `fineNote()` | Baiting requests only |
 | 5 | Facts, two to a row | `infoGrid()`, starting with `placeCells()` | Every email about one place |
 | 6 | Section heading and place cards | `sectionHeading()`, `placeCard()` | When there are several places or findings |
-| 7 | Link into the staff app | `emailButton()` | Staff emails about one record. Never in an email to Pestec |
+| 7 | Link into the staff app | `emailButton()` | Staff emails about one record, and each line of the weekday summary. Never in an email to Pestec |
 | 8 | Footer, ending with the privacy line | `emailPage({ footer })` | Always |
 
 **Spacing:** 24px side padding, 16px on a phone. 12px under each fact. 14px by 16px inside a card, and 12px between cards.
@@ -110,14 +111,14 @@ Parts always come in this order. Build each with its helper instead of new HTML.
   such as "Pesticide Applied: None" or "Photos: None".
 - **Place card:** a title that names the thing and the corner, then up to about 8 short facts. Don't put a card in a card.
 - **Pill:** 1 to 3 words, next to the fact it describes: a level (red for high, grey for the rest) or a status such as "Backdated Entry". The words must make sense without the color.
-- **Button:** one main button, plus one quiet button at most. The label says what it does, such as "Report treatment results", never "Click here".
+- **Button:** one main button, plus one quiet button at most. The label says what it does, such as "Report treatment results", never "Click here". The weekday waiting summary is the exception: it has one quiet button per line, because each line opens a different list.
 - **Symbol:** `⚠` may start a warning, followed by words. No other symbols or emoji.
 
 ## Email wording
 
 | Part | Rule | Example |
 |---|---|---|
-| Subject | What it is, then the address. The monthly report names the month | `Sewer baiting request - 100 Sample St, 94110` |
+| Subject | What it is, then the address. The monthly report names the month, and the weekday summary gives the count and the app | `Sewer baiting request - 100 Sample St, 94110` |
 | Title | What it is, in the subject's words where they fit. Add the corner if there is one | `Sewer baiting request` |
 | Subtitle | 1 to 3 sentences: what happened, then what to do or that no reply is needed | `This is for your records, and no reply is needed.` |
 | Dates | Month, day and year. Add the time only when it matters | `Dec 22, 2026, 10:45 AM` |

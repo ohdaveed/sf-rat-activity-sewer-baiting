@@ -1,4 +1,5 @@
 import { haversineFeet } from './baiting-logic';
+import { pestecLateWord, pestecTiming } from './pestec-timing';
 
 // One location is one property or one street spot. These rules decide which location something belongs to.
 
@@ -150,6 +151,18 @@ export function groupByDate<T extends { date: string; time?: string }>(rows: rea
 /** Pestec has the request and hasn't treated the location, said they couldn't, or had it closed. */
 export const isRequestOpen = (request: { sentToPestecAt: string; pestecStatus: string }) =>
   Boolean(request.sentToPestecAt) && !['Treated', 'Closed'].includes(request.pestecStatus);
+
+/** How a request on a location page stands with Pestec: how it is late, or else what they said. Null shows the request's own status. */
+export function locationPestecState(
+  request: { status: string; pestecStatus: string; sentAt: string; acknowledgedAt: string; visits: Array<{ dateResponded: string }> },
+  now = new Date(),
+) {
+  const late = pestecLateWord(pestecTiming({
+    sentToPestecAt: request.sentAt, emailFirstOpenedAt: '', acknowledgedAt: request.acknowledgedAt,
+    pestecStatus: request.pestecStatus, pestecVisits: request.visits,
+  }, now));
+  return late ?? (request.status === 'Sent to Pestec' && request.pestecStatus ? request.pestecStatus : null);
+}
 
 /** Each location is its own request and its own email. */
 export const MAX_BATCH_LOCATIONS = 10;

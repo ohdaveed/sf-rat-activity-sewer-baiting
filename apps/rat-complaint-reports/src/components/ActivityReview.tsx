@@ -25,6 +25,7 @@ import { getMyAccess, listPestecRecipients } from '../lib/reports.functions';
 import { isDemoText, openingTab, type ReviewTab } from '../lib/review-board';
 import { SIGN_LEVELS, signLabels, type SignLevel } from '../lib/sign-levels';
 import { mainPoint, RECENT_BAIT_FEET, recentlyBaited } from '../lib/source-request';
+import { stillToSend } from '../lib/treatment-failures';
 import { ActivityTable, TreatmentPointSelect } from './ActivityTable';
 import { ChoiceChips, Field, fieldInputClass, fieldTextareaClass, nativeSelectClass } from './field-controls';
 import { RequestLink } from './RequestSupport';
@@ -148,7 +149,8 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
   const locations = review.data.locations.filter(item => !hiding || !isDemo.location(item));
   const needsLocation = review.data.needsLocation.filter(spot => !hiding || !isDemo.spot(spot));
   const saved = review.data.saved.filter(request => !hiding || !isDemo.request(request));
-  const openFailures = failures.data?.filter(item => (item.status === 'Waiting' || item.status === 'Sent') && (!hiding || !isDemo.failure(item))).length;
+  // The same count as the number beside Review: failures Pestec hasn't been told about yet.
+  const failuresToSend = failures.data?.filter(item => stillToSend(item) && (!hiding || !isDemo.failure(item))).length;
   const repeats = basins.data && visibleBasins(basins.data, hiding).length;
 
   // A location already on a request that hasn't been sent can't be sent again, so it is kept out of the way.
@@ -162,7 +164,7 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
   const tabs: Array<{ id: ReviewTab; label: string; count: number | undefined }> = [
     { id: 'ready', label: 'Ready to send', count: sendable.length },
     { id: 'location', label: 'Needs a location', count: needsLocation.length },
-    { id: 'failures', label: 'Treatment failures', count: openFailures },
+    { id: 'failures', label: 'Treatment failures', count: failuresToSend },
     { id: 'repeats', label: 'Repeat catch basins', count: repeats },
   ];
 
