@@ -12,12 +12,10 @@ import {
   normalizeLocationKey,
   normalizePestsWithCatchBasin,
   parseCatchBasinNotes,
-  requestListPestecLabel,
   requestPestecLabel,
-  isTestSendOnly,
-  PESTEC_NOT_SENT,
 } from './baiting-logic';
 import type { BaitingRequestListRow } from './baiting.types';
+import { PESTEC_NOT_SENT, isTestSendOnly, requestListPestecLabel } from './baiting-logic';
 
 describe('deleting a request', () => {
   it('allows requests Pestec never got, including test sends', () => {
