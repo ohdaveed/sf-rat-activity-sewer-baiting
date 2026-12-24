@@ -6,7 +6,8 @@ import { verifyPestecSignature } from './pestec-link.server';
 import { loadPestecStatus } from './pestec-status.server';
 import { signLabels } from './sign-levels';
 import { formatFullDay } from './dates';
-import { INTERNAL_APP_ID, pestecMosquitoEmail, treatmentReportEmail, pestecMosquitoSubject, treatmentReportSubject } from './pestec-emails';
+import { emailMapImage } from './email-map-image.server';
+import { INTERNAL_APP_ID, panelPin, pestecMosquitoEmail, treatmentReportEmail, pestecMosquitoSubject, treatmentReportSubject } from './pestec-emails';
 
 import { addDays, areaInstruction, dropHiddenAnswers, earliestVisitDay, FORM_VERSION, type LinkParams, mosquitoFound, OTHER_PRODUCT, placedSource, RESPONSE_TARGET_DAYS, sfDate, sfToday, structureLabel, structuresToTreat, type Submission, submissionSchema } from './pestec-form';
 
@@ -386,11 +387,13 @@ async function sendSummaryEmail(request: SewerBaitingRequestsRecordType, visitId
   const to = contacts.length ? contacts : [FALLBACK_DPH_CONTACT];
   const cc = techEmail && !to.includes(techEmail) ? [techEmail] : undefined;
   const number = requestLabel(request);
+  const pin = panelPin(request, submission.locations);
+  const mapImage = await emailMapImage(pin.latitude, pin.longitude);
   const result = await sendOutgoingEmail({
     to,
     cc,
     subject: treatmentReportSubject(request, number, submission, update),
-    html: treatmentReportEmail(request, number, submission),
+    html: treatmentReportEmail(request, number, submission, mapImage),
     idempotencyKey: emailKey('pestec-summary', visitId, update),
   });
   if (!result.success) throw new Error(`Summary email not accepted: ${(result.warnings ?? []).join('; ')}`);
@@ -403,10 +406,12 @@ async function sendMosquitoAlert(request: SewerBaitingRequestsRecordType, visitI
   const number = requestLabel(request);
   const found = submission.locations.filter(mosquitoFound);
   const attachments = found.flatMap(loc => loc.photos).slice(0, 5).map(photo => ({ filename: photo.filename, url: photo.url }));
+  const pin = panelPin(request, found);
+  const mapImage = await emailMapImage(pin.latitude, pin.longitude);
   const result = await sendOutgoingEmail({
     to,
     subject: pestecMosquitoSubject(request, number),
-    html: pestecMosquitoEmail(request, number, submission),
+    html: pestecMosquitoEmail(request, number, submission, mapImage),
     attachments: attachments.length ? attachments : undefined,
     idempotencyKey: emailKey('pestec-mosquito', visitId, update),
   });

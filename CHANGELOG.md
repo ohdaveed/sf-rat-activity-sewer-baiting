@@ -1,6 +1,14 @@
 # Changelog
 
 ## 2026-12-24
+- Every pin now gets its location when it is logged. If more than one location is possible, the technician chooses one before sending. "Decide later" is gone.
+  - With no signal a pin can still be saved without one. The app matches it when it sends. Only pins it can't match show under **Needs a location** in Review.
+- Activity map fixes:
+  - Mosquito and cockroach icons stay where the reports are. Before, zoomed out, they were moved aside and could land miles away, even in the Bay. One that would cover another marker is now a small badge on it.
+  - **Activity level** also finds mosquito reports by their own level. **Activity sign** is now **Rat sign**.
+  - Larvae or pupae in a catch basin show whether Pestec has been sent the mosquito notice, and supervisors can go to it. Before, they only said a request was "Not needed".
+  - The number tiles stay the same when a layer is hidden or only repeat catch basins are shown.
+- Mosquito reports is easier to use for PUR: "PUR needs updating" is yellow, a changed amount reads "from 1 briquet to 3 briquets", **Undo** is easier to tap, and an empty list offers **Show all reports**.
 - Mosquito reports has a **Still to enter in PUR** button. It shows only reports with pesticide to add, change or remove in the state's Pesticide Use Report.
   - Undoing a PUR mark now keeps who undid it and when, and the report shows it.
 - The Activity map opens on a new **Grid** view. It splits the city into cells about 3 blocks across and colors each by how many records it has: light for few, dark for many.
@@ -13,6 +21,10 @@
   - The **Top ZIP** number is replaced by **Busy grid cells**.
   - After logging activity, and from the complaint import, the map opens on Pins.
   - **Show pins here** now scrolls to the map. On a phone it left you below it, with the pins at the top edge of the screen.
+- The monthly pesticide report goes out on the 8th, for the month before.
+  - While test mode is on it goes only to the test address, like every other email.
+  - An entry with no ZIP and no map pin is now listed as "No ZIP recorded". Before, it was left out without a word.
+  - It has the same design as the other emails and fits on a phone.
 - New **Email samples** tab in the staff app. It shows every email the apps send, with made-up details, at phone or computer width. Nothing is sent from it.
   - Fixed: some samples had a scrollbar inside the email, or blank space under it.
 - All five emails have a new design (HHVC email templates v2): a navy header that says what to do, an amber or blue strip for warnings and due dates, and the details in two columns that stack on a phone.

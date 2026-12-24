@@ -8,6 +8,7 @@ import { isTreatmentFailure, readCorrections } from './pesticide';
 import { PESTICIDE_LINE_SQL } from './pesticide.server';
 import { sfDayOf } from './pestec-timing';
 import { findRepeatBasins, REPEAT_DAYS, repeatLines, type RepeatBasin } from './repeat-basins';
+import { emailMapImage } from './email-map-image.server';
 import { failureNoticeEmail, type NoticeDetails } from './failure-notice-email';
 import { amountText } from './pest-details';
 import { pestecAddresses } from './reports.server';
@@ -130,8 +131,8 @@ export async function sendFailureNotice(activityId: string, user: Supervisor): P
   if (failure.status !== 'Waiting') return 'already_sent';
   const { emails, replyTo, testMode, isTestSend, copy } = await pestecAddresses();
   if (!emails.length) return 'no_recipient';
-  const [basins, details] = await Promise.all([loadRepeatBasins(), loadNoticeDetails(failure)]);
-  const { subject, html } = failureNoticeEmail(failure, details, repeatLines(basins, activityId));
+  const [basins, details, mapImage] = await Promise.all([loadRepeatBasins(), loadNoticeDetails(failure), emailMapImage(failure.latitude, failure.longitude)]);
+  const { subject, html } = failureNoticeEmail(failure, { ...details, mapImage }, repeatLines(basins, activityId));
   try {
     const result = await sendOutgoingEmail({
       to: emails,

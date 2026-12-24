@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { z } from 'zod';
 import { Button } from '@project/components/ui/button';
 import { Label } from '@project/components/ui/label';
 import { emailSamples, SAMPLE_IDS, samplePage, type SampleId } from '../../lib/email-samples';
+import { getSampleMapImage } from '../../lib/email-samples.functions';
 
 /** `email` is the sample on screen, so a reviewer can share a link to it. */
 const searchSchema = z.object({ email: z.enum(SAMPLE_IDS).optional().catch(undefined) });
@@ -20,7 +22,10 @@ const WIDTHS = ['Phone', 'Computer'] as const;
 function EmailSamplesPage() {
   const { email } = Route.useSearch();
   const navigate = useNavigate();
-  const [samples] = useState(() => emailSamples());
+  const [now] = useState(() => new Date());
+  // The samples show without the map picture until its signed address arrives.
+  const { data } = useQuery({ queryKey: ['email-sample-map'], queryFn: () => getSampleMapImage(), staleTime: Infinity });
+  const samples = useMemo(() => emailSamples(now, data?.url ?? null), [now, data?.url]);
   const [width, setWidth] = useState<(typeof WIDTHS)[number]>('Computer');
   const shown = samples.find(sample => sample.id === email) ?? samples[0]!;
   return (

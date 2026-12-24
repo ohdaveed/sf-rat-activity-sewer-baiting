@@ -7,8 +7,10 @@ const sample = (id: string) => samples.find(item => item.id === id)!;
 describe('the email samples', () => {
   it('has one filled sample for each id, with no gaps in the text', () => {
     expect(samples.map(item => item.id)).toEqual([...SAMPLE_IDS]);
-    for (const { subject, html } of samples) {
-      expect(subject).toContain('100 Sample St');
+    for (const { id, subject, html } of samples) {
+      // The monthly report covers many places, so its subject names the month.
+      expect(subject).toContain(id === 'pesticide-report' ? 'November 2026' : '100 Sample St');
+      expect(html).toContain('100 Sample St');
       expect(`${subject} ${html}`).not.toMatch(/undefined|null|NaN|Invalid Date|\[object/);
     }
   });
@@ -24,10 +26,10 @@ describe('the email samples', () => {
     for (const part of ['Repeat catch basin — Southwest corner', 'Backdated Entry', '>None<']) expect(sample('failure-repeat').html).toContain(part);
   });
   it('turns off every link in the preview and keeps the words', () => {
-    for (const { html } of samples) {
+    for (const { id, html } of samples) {
       const page = samplePage(html);
       expect(page).not.toMatch(/<a\b[^>]*\shref=/);
-      expect(page).toContain('Google Maps');
+      if (id !== 'pesticide-report') expect(page).toContain('Google Maps');
     }
   });
   it('counts the places in the Pestec emails', () => {

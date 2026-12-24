@@ -4,7 +4,7 @@ import { CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@project/components/ui/button';
 import type { listMosquitoReports } from '../lib/mosquito-reports.functions';
-import { lastPurMark, lastPurUndo, purTask } from '../lib/pesticide';
+import { lastPurMark, lastPurUndo, purTask, purTaskText } from '../lib/pesticide';
 import { markPur } from '../lib/pesticide.functions';
 
 type Applied = Awaited<ReturnType<typeof listMosquitoReports>>['records'][number]['pesticides'][number];
@@ -24,7 +24,7 @@ export function PurStatus({ items, location }: { items: Applied[]; location: str
       // The report leaves the "Still to enter in PUR" list once it's marked, so the message has its own Undo.
       if (undo) toast.success('PUR mark undone.');
       else if (!at) toast.info('Someone already marked this in PUR.');
-      else toast.success('PUR mark saved.', { duration: 10_000, action: { label: 'Undo', onClick: () => save.mutate(at) } });
+      else toast.success('PUR mark saved.', { duration: 10_000, classNames: { actionButton: '!h-11 !px-4 !text-sm !bg-primary !text-primary-foreground' }, action: { label: 'Undo', onClick: () => save.mutate(at) } });
     },
     onError: error => toast.error(error instanceof Error ? error.message : 'That didn’t save. Try again.'),
     onSettled: async () => {
@@ -36,7 +36,7 @@ export function PurStatus({ items, location }: { items: Applied[]; location: str
       }, 100);
     },
   });
-  const tasks = items.map(item => ({ id: item.id, ...purTask(item) }));
+  const tasks = items.map(item => ({ id: item.id, ...purTask(item), text: purTaskText(item) }));
   const last = lastPurMark(items);
   const undone = lastPurUndo(items);
   const due = tasks.some(item => item.task !== 'none');
@@ -47,14 +47,12 @@ export function PurStatus({ items, location }: { items: Applied[]; location: str
   return (
     <section ref={section} tabIndex={-1} aria-label={`PUR for ${location}`} aria-busy={save.isPending} className="mt-3 space-y-2 text-sm outline-none">
       {due && !isNew && (
-        <>
+        <div className="rounded-lg bg-warning p-3 text-warning-foreground">
           <p className="font-medium">PUR needs updating</p>
-          <ul className="list-disc space-y-1 break-words pl-5">
-            {tasks.map(item => (item.task !== 'none' || item.inPur) && (
-              <li key={item.id}>{item.task === 'add' ? `Add ${item.now}` : item.task === 'remove' ? `Remove ${item.inPur}` : item.task === 'change' ? `Change ${item.inPur} to ${item.now}` : `Already there: ${item.now}`}</li>
-            ))}
+          <ul className="mt-1 list-disc space-y-1 break-words pl-5">
+            {tasks.map(item => item.text && <li key={item.id}>{item.text}</li>)}
           </ul>
-        </>
+        </div>
       )}
       {due && <Button type="button" className="h-11" disabled={save.isPending} aria-label={`${label}: ${location}`} onClick={() => save.mutate(undefined)}>{save.isPending ? 'Saving…' : label}</Button>}
       {last && (
@@ -63,7 +61,7 @@ export function PurStatus({ items, location }: { items: Applied[]; location: str
             {!due && <CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />}
             <span>{!due && <span className="font-medium">{isNew ? 'Removed from PUR' : 'Added to PUR'} </span>}<span className="text-muted-foreground">{due && 'Last marked: '}{last.by} · {dateTime.format(new Date(last.at))}</span></span>
           </p>
-          <Button type="button" variant="ghost" className="h-11" disabled={save.isPending} aria-label={`Undo PUR mark: ${location}`} onClick={() => save.mutate(last.at)}>Undo</Button>
+          <Button type="button" variant="link" className="h-11 min-w-11 justify-start px-0 text-link underline" disabled={save.isPending} aria-label={`Undo PUR mark: ${location}`} onClick={() => save.mutate(last.at)}>Undo</Button>
         </div>
       )}
       {undone && <p className="text-muted-foreground">Mark undone: {undone.by} · {dateTime.format(new Date(undone.at))}</p>}

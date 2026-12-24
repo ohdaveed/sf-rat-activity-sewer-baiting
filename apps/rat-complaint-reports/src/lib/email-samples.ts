@@ -4,20 +4,24 @@ import { formatFullDay } from './dates';
 import { failureNoticeEmail, type NoticeDetails } from './failure-notice-email';
 import { mosquitoAlertEmail, type MosquitoAlert } from './mosquito-alert-email';
 import { addDays, sfDayOf } from './pestec-timing';
+import { monthBefore, pesticideReportEmail } from './pesticide-report-email';
 
 // Every email the two apps send, filled with made-up details. Each one is built by the same code as the real email,
 // so a change to an email shows up here too. Nothing here is saved, looked up or sent.
 
-export const SAMPLE_IDS = ['baiting-request', 'baiting-update', 'failure-notice', 'failure-repeat', 'mosquito-applied', 'mosquito-action', 'mosquito-info', 'pestec-report', 'pestec-mosquito'] as const;
+export const SAMPLE_IDS = ['baiting-request', 'baiting-update', 'failure-notice', 'failure-repeat', 'mosquito-applied', 'mosquito-action', 'mosquito-info', 'pestec-report', 'pestec-mosquito', 'pesticide-report'] as const;
 export type SampleId = (typeof SAMPLE_IDS)[number];
 export type EmailSample = { id: SampleId; name: string; to: 'Pestec' | 'Staff'; when: string; subject: string; html: string };
 
-const PLACE = { location: '100 Sample St', crossStreet: 'Example Ave', zipCode: '94110', exactSpot: 'SW corner', latitude: 37.7528, longitude: -122.4091 };
+export const SAMPLE_PLACE = { location: '100 Sample St', crossStreet: 'Example Ave', zipCode: '94110', exactSpot: 'SW corner', latitude: 37.7528, longitude: -122.4091 };
 const SPOT_ADDRESS = '100 Sample St, near Example Ave, 94110';
 const RECORD_ID = '00000000-0000-4000-8000-000000000000';
 const NUMBER = 'SBR-SAMPLE';
 
-export function emailSamples(now = new Date()): EmailSample[] {
+const PLACE = SAMPLE_PLACE;
+
+/** `mapImage` is the signed map picture for SAMPLE_PLACE, or null to show the emails without one. */
+export function emailSamples(now = new Date(), mapImage: string | null = null): EmailSample[] {
   const today = sfDayOf(now);
   const seen = addDays(today, -1);
 
@@ -30,7 +34,7 @@ export function emailSamples(now = new Date()): EmailSample[] {
     return baitingRequestEmail({
       isUpdate, requestNumber: NUMBER, place: `${PLACE.location}, ${PLACE.zipCode}`, dateObserved: formatFullDay(seen), treat,
       link: { url: 'https://example.com/?sample=1', expiresAt: `${addDays(today, 60)}T20:00:00Z` },
-      ...requestRows(request, { requestNumber: NUMBER, treat, location: { locationId: 'L-SAMPLE', nearbyAddresses: ['102 Sample St', '104 Sample St'] }, supporting: '' }),
+      ...requestRows(request, { requestNumber: NUMBER, treat, location: { locationId: 'L-SAMPLE', nearbyAddresses: ['102 Sample St', '104 Sample St'] }, supporting: '', mapImage }),
       hasActivity: true,
       activity: activityCards([
         { date: seen, time: '10:20 AM', activity: 'Rats: droppings, burrows', severity: 'High', treat: 'Catch basin', address: SPOT_ADDRESS, ...PLACE },
@@ -41,7 +45,7 @@ export function emailSamples(now = new Date()): EmailSample[] {
   };
 
   const alert = (found: Partial<NonNullable<MosquitoAlert['found']>>) => mosquitoAlertEmail({
-    ...PLACE, requestId: RECORD_ID, requestNumber: '', dateObserved: seen, observedAt: `${seen}T18:30:00Z`, appliedAt: found.pesticide ? `${seen}T18:45:00Z` : undefined,
+    ...PLACE, mapImage, requestId: RECORD_ID, requestNumber: '', dateObserved: seen, observedAt: `${seen}T18:30:00Z`, appliedAt: found.pesticide ? `${seen}T18:45:00Z` : undefined,
     requesterName: 'Sample Technician', photos: [],
     found: { mosquitoReportType: 'Field visit', mosquitoStandingWater: 'Yes', standingWaterSource: 'Catch basin', mosquitoLifeStage: ['Larvae', 'Pupae'], mosquitoLevel: 'High', pesticide: '', ...found },
   }, true);
@@ -68,7 +72,10 @@ export function emailSamples(now = new Date()): EmailSample[] {
   const failure = (change: Partial<Parameters<typeof failureNoticeEmail>[0]>, details: NoticeDetails, repeats: string[]) => failureNoticeEmail({
     ...PLACE, activityId: RECORD_ID, recordId: '', noticeNumber: '', status: 'Waiting', dateObserved: seen, lifeStages: ['Larvae', 'Pupae'], level: 'High', pesticide: '',
     photos: [], photoSkipped: false, technicianName: '', sentDay: '', resolutionNote: '', stillFailure: true, correctedAfterSending: false, ...change,
-  }, details, repeats);
+  }, { ...details, mapImage }, repeats);
+
+  const month = monthBefore(today);
+  const applied = { appliedAt: `${month.start}T18:45:00Z`, location: PLACE.location, crossStreet: PLACE.crossStreet, zipCode: PLACE.zipCode };
 
   return [
     { id: 'baiting-request', name: 'Sewer baiting request', to: 'Pestec', when: 'A supervisor sends a baiting request.', ...baiting(false) },
@@ -84,8 +91,15 @@ export function emailSamples(now = new Date()): EmailSample[] {
     { id: 'mosquito-applied', name: 'Mosquitoes, pesticide applied', to: 'Staff', when: 'A technician logs larvae in a catch basin and applies pesticide.', ...alert({ pesticide: 'FourStar Briquet, 1 briquet' }) },
     { id: 'mosquito-action', name: 'Mosquitoes, action needed', to: 'Staff', when: 'A technician logs larvae in a catch basin and applies no pesticide.', ...alert({}) },
     { id: 'mosquito-info', name: 'Mosquitoes, for information', to: 'Staff', when: 'A technician logs only adult mosquitoes.', ...alert({ mosquitoLifeStage: ['Adults'], mosquitoLevel: 'Low' }) },
-    { id: 'pestec-report', name: 'Pestec treatment report', to: 'Staff', when: 'Pestec sends a treatment report.', subject: treatmentReportSubject(request, NUMBER, submission, false), html: treatmentReportEmail(request, NUMBER, submission) },
-    { id: 'pestec-mosquito', name: 'Mosquitoes seen by Pestec', to: 'Staff', when: 'Pestec reports mosquitoes during a visit.', subject: pestecMosquitoSubject(request, NUMBER), html: pestecMosquitoEmail(request, NUMBER, submission) },
+    { id: 'pestec-report', name: 'Pestec treatment report', to: 'Staff', when: 'Pestec sends a treatment report.', subject: treatmentReportSubject(request, NUMBER, submission, false), html: treatmentReportEmail(request, NUMBER, submission, mapImage) },
+    { id: 'pestec-mosquito', name: 'Mosquitoes seen by Pestec', to: 'Staff', when: 'Pestec reports mosquitoes during a visit.', subject: pestecMosquitoSubject(request, NUMBER), html: pestecMosquitoEmail(request, NUMBER, submission, mapImage) },
+    {
+      id: 'pesticide-report', name: 'Monthly pesticide report', to: 'Staff', when: 'On the 8th of each month at 9 AM, for the month before.',
+      ...pesticideReportEmail(month.label, [
+        { ...applied, product: 'FourStar Briquet', registrationNumber: '00000-0-SAMPLE', amount: 1, unit: 'Briquets' },
+        { ...applied, product: 'CocoBear Oil', registrationNumber: '00000-0-SAMPLE', amount: 2, unit: 'fl oz' },
+      ]),
+    },
   ];
 }
 
