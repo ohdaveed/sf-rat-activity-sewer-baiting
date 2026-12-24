@@ -4,14 +4,14 @@ import { stringList } from './activity-map.server';
 import { MOSQUITO_LARVAE_CATCH_BASIN_TAG } from './baiting-logic';
 import { sfToday } from './complaint-status.server';
 import { sendOutgoingEmail } from './outgoing-email.server';
+import { amountText } from './pest-details';
+import { mosquitoNotice, type NoticeInput } from './pestec-mosquito-notice';
 import { isTreatmentFailure, readCorrections } from './pesticide';
 import { PESTICIDE_LINE_SQL } from './pesticide.server';
 import { sfDayOf } from './pestec-timing';
-import { findRepeatBasins, REPEAT_DAYS, repeatLines, type RepeatBasin } from './repeat-basins';
-import { formatFullDay } from './dates';
-import { emailClosing, emailPage, factRows, keyPanel, paragraph, placeFacts, placeLines, sectionTitle } from './email-layout';
+import { findRepeatBasins, REPEAT_DAYS, type RepeatBasin } from './repeat-basins';
 import { pestecAddresses } from './reports.server';
-import { addDays, calendarDay, FAILURE_STATUSES, noticeMessage, noticeNumberFor, noticeRows, stagesFound, type TreatmentFailure } from './treatment-failures';
+import { addDays, calendarDay, FAILURE_STATUSES, noticeNumberFor, type TreatmentFailure } from './treatment-failures';
 
 type Supervisor = { id: string; email: string };
 
@@ -99,6 +99,30 @@ async function findFailure(activityId: string) {
   return failure;
 }
 
+/** What SFDPH applied, one entry for each product, and whether the report was entered later. Records entered by mistake are left out. */
+async function loadNoticeDetails(failure: TreatmentFailure): Promise<Pick<NoticeInput, 'pesticides' | 'backdated'>> {
+  const { rows } = await zite.sql({
+    query: `
+      SELECT a."mosquitoReportType" AS "reportType", p.product AS product, p.amount AS amount, p.unit AS unit, p."registrationNumber" AS registration, p."appliedAt" AS "appliedAt"
+      FROM "ActivityAreas" a
+      LEFT JOIN "ActivityAreasPesticideApplications" ap ON ap."activityAreasId" = a.id
+      LEFT JOIN "PesticideApplications" p ON p.id = ap."pesticideApplicationsId" AND NOT COALESCE(p."enteredByMistake", false)
+      WHERE a.id = $1::uuid
+      ORDER BY p."applicationKey"`,
+    params: [failure.activityId],
+  });
+  const pesticides = rows.filter(row => row.product).map(row => ({
+    text: [text(row.product), amountText(number(row.amount), text(row.unit))].filter(Boolean).join(', '),
+    registration: text(row.registration),
+    appliedAt: row.appliedAt ? new Date(row.appliedAt as string | Date).toISOString() : '',
+  }));
+  return {
+    backdated: rows[0]?.reportType === 'Backdated report',
+    // The older form saved one product on the activity itself, with no registration number or time.
+    pesticides: pesticides.length || !failure.pesticide ? pesticides : [{ text: failure.pesticide, registration: '', appliedAt: '' }],
+  };
+}
+
 export type NoticeOutcome = 'sent' | 'already_sent' | 'no_recipient' | 'send_failed' | 'test_inbox' | 'sent_not_saved';
 
 export async function sendFailureNotice(activityId: string, user: Supervisor): Promise<NoticeOutcome> {
@@ -106,24 +130,19 @@ export async function sendFailureNotice(activityId: string, user: Supervisor): P
   if (failure.status !== 'Waiting') return 'already_sent';
   const { emails, replyTo, testMode, isTestSend, copy } = await pestecAddresses();
   if (!emails.length) return 'no_recipient';
-  const message = noticeMessage(failure);
-  const facts = noticeRows(failure, repeatLines(await loadRepeatBasins(), activityId));
-  const headline = `Mosquito ${stagesFound(failure)} found`;
-  const html = emailPage({
-    preview: `${headline} at ${failure.location}${failure.dateObserved ? ` on ${formatFullDay(failure.dateObserved)}` : ''}. No reply is needed.`,
-    title: message.heading,
-    body: message.paragraphs.map(paragraph).join('')
-      + keyPanel({ label: failure.dateObserved ? `Seen on ${formatFullDay(failure.dateObserved)}` : 'Date not recorded', headline, lines: [placeLines(failure)] })
-      + sectionTitle('Details')
-      + factRows([...placeFacts(failure), ...facts])
-      + emailClosing(message.closing, 'signed'),
+  const [basins, details] = await Promise.all([loadRepeatBasins(), loadNoticeDetails(failure)]);
+  const { subject, html } = mosquitoNotice({
+    ...failure,
+    ...details,
+    photoCount: failure.photos.length,
+    repeats: basins.filter(basin => basin.confirmed && basin.sightings.some(item => item.activityId === activityId)),
   });
   try {
     const result = await sendOutgoingEmail({
       to: emails,
       cc: copy(user.email),
       replyTo,
-      subject: `${isTestSend && !testMode ? '[Demo] ' : ''}${message.subject}`,
+      subject: `${isTestSend && !testMode ? '[Demo] ' : ''}${subject}`,
       html,
       attachments: failure.photos,
       idempotencyKey: isTestSend ? `treatment-failure-test-${activityId}-${Date.now()}` : `treatment-failure-${activityId}`,

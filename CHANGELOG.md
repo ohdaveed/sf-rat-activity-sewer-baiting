@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-24
+- The mosquito notice to Pestec has a new design and a new name: "Mosquito Activity Detected in Catch Basin at" and the address. It opens by saying it is a courtesy notice and nothing is needed. An amber alert shows how often a repeat location was found. It lists each pesticide SFDPH applied, with its EPA number and time, and says when a report was entered later. It still has no staff names or notes.
 - Each mosquito report with pesticide has a **Mark as added to PUR** button, for whoever enters it in the state's Pesticide Use Report. The report then shows who marked it and when, with **Undo**. Any signed-in staff member can use it.
   - If the pesticide is corrected later, the report lists what to add, change or remove in PUR, until someone taps **Mark as updated in PUR**.
 - The mosquito alert email to staff shows the level, whether pesticide was applied and what happens next, starting in the subject line. **View this report** opens that one report. Backdated reports say when they were received.

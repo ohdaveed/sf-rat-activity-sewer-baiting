@@ -1,6 +1,3 @@
-import { formatFullDay } from './dates';
-import { basinPlace, spotInWords } from './email-map';
-
 /** Larvae or pupae in a public catch basin, which Pestec treats every month. */
 export type TreatmentFailure = {
   activityId: string;
@@ -58,32 +55,3 @@ export function sortFailures(failures: readonly TreatmentFailure[]) {
 }
 
 export const stagesFound = (failure: Pick<TreatmentFailure, 'lifeStages'>) => failure.lifeStages.join(' and ').toLowerCase() || 'larvae';
-
-/** The notice is only for Pestec's information. It never asks them to treat again or gives a date. */
-export function noticeMessage(failure: Pick<TreatmentFailure, 'lifeStages' | 'location' | 'exactSpot' | 'dateObserved'>) {
-  const place = basinPlace(failure.exactSpot, failure.location);
-  const day = formatFullDay(failure.dateObserved);
-  return {
-    subject: `Mosquito activity reported at ${failure.location}`,
-    heading: 'Mosquito activity in a catch basin',
-    paragraphs: [
-      'Hello Pestec team,',
-      `Our staff found live mosquito ${stagesFound(failure)} in ${place}${day ? ` on ${day}` : ''}. ${place.startsWith('catch basins') ? 'These catch basins are' : 'This catch basin is'} on your monthly treatment route.`,
-      'This is for your records, and no reply is needed. If you have questions, reply to this email.',
-    ],
-    closing: 'Thank you,',
-  };
-}
-
-/** Everything Pestec is told. Built from named fields, so staff notes, names and complaints can't slip in. */
-export function noticeRows(failure: Omit<TreatmentFailure, 'technicianName'>, repeats: readonly string[] = []): Array<[string, string]> {
-  const rows: Array<[string, string]> = [
-    ['Date observed', formatFullDay(failure.dateObserved)],
-    ['Found', `Mosquito ${stagesFound(failure)} in catch basin water`],
-    ['Repeat catch basin', repeats.map(spotInWords).join('. ')],
-    ['Mosquito level', failure.level],
-    ['Pesticide we applied', failure.pesticide || 'None'],
-    ['Photos', failure.photos.length ? `${failure.photos.length} attached` : 'None'],
-  ];
-  return rows.filter(([, value]) => Boolean(value));
-}

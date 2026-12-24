@@ -113,6 +113,8 @@ Line length for reading text: 60–75 characters (`max-w-prose` or `max-w-2xl`).
   - Headings go in order: title h1, section h2, card h3.
   - The same fact has the same label in every email ("Mosquito level", "Request number", "Photos: None").
   - Every email ends with a thank-you and "This email does not include complaint details."
+  - The mosquito notice to Pestec (`pestec-mosquito-notice.ts`) shows its facts in two columns that stack on phones,
+    with an amber alert (`#5c4100` on `#fff1d2`, `#d97706` edge) for a repeat location. Its labels match the other emails.
   - Links are `#1b519e` and underlined. A link in a row names its place, and a button says what it opens.
   - Values wrap anywhere, so a long web address can't widen the email. Labels never break inside a word.
 
