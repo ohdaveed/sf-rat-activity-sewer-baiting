@@ -1,6 +1,11 @@
 # Changelog
 
 ## 2026-12-24
+- The mosquito email to staff has a new design: a colored status bar, the details in a grid, and the technician's notes.
+  - The level is in the subject, like "Catch basin mosquito report (High): 100 Test St".
+  - "Action needed" shows only when a report is waiting for a supervisor and no pesticide was applied.
+- The Pestec report page is shorter. Each activity pin shows its date, level, findings, what to treat and a map link.
+  - Pestec must say why when a location was not baited.
 - Each mosquito report with pesticide has a **Mark as added to PUR** button, for whoever enters it in the state's Pesticide Use Report. The report then shows who marked it and when, with **Undo**. Any signed-in staff member can use it.
   - If the pesticide is corrected later, the report lists what to add, change or remove in PUR, until someone taps **Mark as updated in PUR**.
 - The mosquito alert email to staff shows the level, whether pesticide was applied and what happens next, starting in the subject line. **View this report** opens that one report. Backdated reports say when they were received.

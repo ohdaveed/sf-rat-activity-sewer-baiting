@@ -5,7 +5,7 @@ import { AlertTriangle, CalendarClock, CalendarDays, CheckCircle2, Loader2, MapP
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
-import { MAX_LOCATIONS, MAX_PHOTOS_PER_VISIT, RESPONSE_TARGET_DAYS, VISIT_TYPES, sfToday, structureKey, structuresAddedSince, structuresToTreat, submissionSchema, type LinkParams, type StructureToTreat } from '../lib/pestec-form';
+import { MAX_LOCATIONS, MAX_PHOTOS_PER_VISIT, RESPONSE_TARGET_DAYS, VISIT_TYPES, sfToday, structureKey, structureLabel, structuresAddedSince, structuresToTreat, submissionSchema, type LinkParams, type StructureToTreat } from '../lib/pestec-form';
 import { formatDay } from '../lib/dates';
 import { draftStore, phoneStorage } from '../lib/drafts';
 import { errorMap, newFormLocation, newKey, stateFromVisit, toSubmission, type FormLocation, type FormState, type SavedVisit } from '../lib/form-state';
@@ -387,16 +387,20 @@ function RequestHeader({ request, visits, allVisits, editingId, opening, busy, o
         {request.sentOn && <div><dt className="text-xs text-muted-foreground">Sent to Pestec</dt><dd className="mt-0.5 font-medium">{formatDay(request.sentOn)}</dd></div>}
       </dl>
       {request.spots.length > 0 && (
-        <div className="mt-3 space-y-2" aria-label="Activity pins">
+        <ul className="mt-3 space-y-2" aria-label="Activity pins">
           {request.spots.map((spot, index) => {
             const pinUrl = spot.latitude !== null && spot.longitude !== null ? `https://www.google.com/maps/search/?api=1&query=${spot.latitude},${spot.longitude}` : '';
-            return <div key={`${spot.date}-${spot.time}-${index}`} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border bg-muted/30 px-3 py-2">
-              <span className="text-sm font-semibold">{spot.time || formatDay(spot.date) || 'Activity pin'}</span>
+            return <li key={`${spot.date}-${spot.time}-${index}`} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border bg-muted/30 px-3 py-2">
+              <span className="text-sm font-semibold">{[formatDay(spot.date), spot.time].filter(Boolean).join(', ') || 'Activity pin'}</span>
               <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">{spot.severity || 'Severity not recorded'}</span>
-              {pinUrl && <a href={pinUrl} target="_blank" rel="noreferrer" className="ml-auto inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary underline underline-offset-4"> <MapPin className="h-4 w-4" />{request.spots.length === 1 ? 'Open spot pin in Google Maps' : `Open spot ${index + 1} pin in Google Maps`}</a>}
-            </div>;
+              <p className="basis-full text-sm">
+                {spot.activity && <span className="block">{spot.activity}</span>}
+                <span className="block"><span className="text-muted-foreground">Treat: </span><strong className="font-semibold">{spot.sentBefore ? 'Sent before' : spot.treat === 'None' ? 'Nothing to treat' : structureLabel(spot.treat) || 'Not recorded'}</strong></span>
+              </p>
+              {pinUrl && <a href={pinUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary underline underline-offset-4"><MapPin className="h-4 w-4" />{request.spots.length === 1 ? 'Open spot pin in Google Maps' : `Open spot ${index + 1} pin in Google Maps`}</a>}
+            </li>;
           })}
-        </div>
+        </ul>
       )}
       {request.dueBy && !request.closed && visits.length === 0 && (
         <p className="mt-4 flex items-start gap-2 rounded-lg bg-muted/60 px-3 py-2.5 text-sm"><CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span>DPH asks for treatment within {RESPONSE_TARGET_DAYS} days: <strong className="font-semibold">by {formatDay(request.dueBy)}</strong>.</span></p>
