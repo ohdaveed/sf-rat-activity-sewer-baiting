@@ -1,6 +1,13 @@
 # Changelog
 
 ## 2026-12-24
+- The PUR Log is easier to read, and can leave out demo and test records:
+  - **Hide demo and test records** is on the PUR Log too. It takes reports named DEMO or TEST off the list and out of the count, with or without **Still to enter in PUR**. It is the same switch as on Review, so one choice covers both pages, and it only shows while there are such records.
+  - A report that needs updating in PUR now shows one thing to do: the yellow list and **Mark as updated in PUR**. Who last marked it, **Undo** and who undid a mark are folded under **PUR history**. A report that is up to date still shows **Added to PUR** with **Undo**.
+  - Each report with pesticide has a badge beside its name: **Pending entry**, **Needs updating** or **Added to PUR**.
+  - A pesticide line entered by mistake is greyed and crossed out, with an **Entered by mistake** badge beside it.
+  - **Log activity** is no longer repeated beside the page heading. It is in the menu on every page.
+- The **X** that closes a pop-up is now 44 pixels to tap, in both apps. It was 16. It looks the same.
 - The **Baiting requests** page is easier to scan, and its filters use the same words as its rows:
   - **Delivery status** has a **Test send** option while any request has only been test sent. A test send now reads **Not sent** and **Test send**, because it never went to Pestec. **Not sent** still finds test sends.
   - **Pestec status** no longer shows a dash. A request that hasn't gone to Pestec says **Not sent**, and **Not sent** is a filter option. The CSV export says the same.
