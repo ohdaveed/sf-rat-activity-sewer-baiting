@@ -4,6 +4,7 @@
 - Log activity: the date seen is on every pin, and the form says what is missing before you tap Send.
   - **Date seen** is now on the pin for every pest, right under what you saw. It starts as the day you dropped the pin. Change it to log something you saw on an earlier day. A future day is refused. Before, only rats had it, and cockroaches and other pests were always dated the day they were typed in.
   - A pin seen earlier shows a **Backdated** pill, and its card shows the day seen in place of the time it was dropped.
+  - Review shows the same **Backdated** pill on a pin seen on an earlier day than it was entered, on **Ready to send**, **Needs a location** and **Treatment failures**. It works for records already saved.
   - Mosquitoes: a **time** sits beside the date. This replaces "Is this a field visit or a backdated report?". An earlier day or time saves the report as backdated, as before. If the phone isn't at the pin, or the app can't tell, the form asks: tap **Seen just now** or enter when. A desk entry is never stamped as seen now by itself.
   - A line above the Send button says what is still missing, such as "Pin 1: Choose what you saw." The button is outlined until every pin is complete and filled once it is. It still works when tapped: it jumps to the first answer to fix.
   - A line under **Location** says when saved locations are close, so the same place isn't saved twice, and when a pin was matched to one.

@@ -28,6 +28,7 @@ import { scrollBehavior } from '../lib/motion';
 import { TREATMENT_LABELS } from '../lib/locations';
 import { LIFE_STAGES, ROACH_PLACES, STANDING_WATER, STREET_SIDES, WATER_SOURCES } from '../lib/pest-details';
 import { newPesticide, PESTICIDE_CHOICES } from '../lib/pesticide';
+import { BackdatedPill } from './BackdatedPill';
 import { newPlace, placeHint, placePayload, placePins, type PinPlace } from '../lib/pin-place';
 import { createQueuedPhotoFile, generateSubmissionKey, isOfflineOrNetworkError, type OfflineActivityAreaPayload, type QueuedPhotoFile } from '../lib/offline-queue';
 import { addActivityArea } from '../lib/reports.functions';
@@ -667,7 +668,7 @@ function WhenSeen({ pin, id, onChange }: { pin: DraftPin; id: (name: string) => 
             onChange={event => onChange({ seenTime: event.target.value === dropTime && pin.dateObserved === dropDay ? '' : event.target.value })}
           />
         )}
-        {backdated && <Badge variant="outline" className="border-transparent bg-warning text-warning-foreground">Backdated</Badge>}
+        {backdated && <BackdatedPill />}
       </div>
       {unsure && (
         <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-warning p-3 text-sm text-warning-foreground">

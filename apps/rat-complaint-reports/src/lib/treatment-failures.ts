@@ -16,6 +16,8 @@ export type TreatmentFailure = {
   longitude: number | null;
   /** YYYY-MM-DD */
   dateObserved: string;
+  /** The technician entered it after the visit, with the time it was seen. */
+  backdated: boolean;
   lifeStages: string[];
   level: string;
   pesticide: string;
