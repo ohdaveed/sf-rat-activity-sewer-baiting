@@ -63,27 +63,17 @@ export const stagesFound = (failure: Pick<TreatmentFailure, 'lifeStages'>) => fa
 export function noticeMessage(failure: Pick<TreatmentFailure, 'lifeStages' | 'location' | 'exactSpot' | 'dateObserved'>) {
   const place = basinPlace(failure.exactSpot, failure.location);
   const day = formatFullDay(failure.dateObserved);
+  const corner = spotInWords(failure.exactSpot);
+  const several = place.startsWith('catch basins');
+  const name = `Mosquito Activity Detected in Catch Basin${several ? 's' : ''}`;
+  const at = (where: string) => (where ? `${name} at ${where}` : name);
   return {
-    subject: `Mosquito activity reported at ${failure.location}`,
-    heading: 'Mosquito activity in a catch basin',
-    paragraphs: [
-      'Hello Pestec team,',
-      `Our staff found live mosquito ${stagesFound(failure)} in ${place}${day ? ` on ${day}` : ''}. ${place.startsWith('catch basins') ? 'These catch basins are' : 'This catch basin is'} on your monthly treatment route.`,
-      'This is for your records, and no reply is needed. If you have questions, reply to this email.',
-    ],
-    closing: 'Thank you,',
+    subject: at(failure.location.trim()),
+    heading: at([failure.location.trim(), corner].filter(Boolean).join(', ')),
+    summary: `Our staff found live mosquito ${stagesFound(failure)} in ${place}${day ? ` on ${day}` : ''}. ${several ? 'These catch basins are' : 'This catch basin is'} on your monthly treatment route.`,
+    note: 'This is for your records, and no reply is needed.',
   };
 }
 
-/** Everything Pestec is told. Built from named fields, so staff notes, names and complaints can't slip in. */
-export function noticeRows(failure: Omit<TreatmentFailure, 'technicianName'>, repeats: readonly string[] = []): Array<[string, string]> {
-  const rows: Array<[string, string]> = [
-    ['Date observed', formatFullDay(failure.dateObserved)],
-    ['Found', `Mosquito ${stagesFound(failure)} in catch basin water`],
-    ['Repeat catch basin', repeats.map(spotInWords).join('. ')],
-    ['Mosquito level', failure.level],
-    ['Pesticide we applied', failure.pesticide || 'None'],
-    ['Photos', failure.photos.length ? `${failure.photos.length} attached` : 'None'],
-  ];
-  return rows.filter(([, value]) => Boolean(value));
-}
+/** The repeat strip: one line for each repeat catch basin, corners and dates only. */
+export const repeatBanner = (repeats: readonly string[]) => repeats.map(line => `Repeat catch basin — ${spotInWords(line)}`);

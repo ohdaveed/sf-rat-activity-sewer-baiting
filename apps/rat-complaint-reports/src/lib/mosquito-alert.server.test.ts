@@ -29,15 +29,16 @@ describe('the mosquito alert to staff', () => {
   it('says the level, the pesticide and what happens next before anything is opened', async () => {
     const { subject, text, html } = await send();
     expect(subject).toBe('Catch basin mosquito report (High): 100 Test St — pesticide applied');
-    for (const part of ['Egg raft, larvae, and pupae found in a catch basin', 'Activity Level High', 'waiting in Review for a supervisor', 'Standing Water Yes · Catch basin', 'Pesticide applied', 'FourStar Briquet, 1 briquet; CocoBear Oil, 2 fl oz', 'Mosquito alerts list', 'View Full Report']) expect(text).toContain(part);
+    for (const part of ['Egg raft, larvae, and pupae found in a catch basin', 'Mosquito Activity in Catch Basin at 100 Test St, Southwest corner', 'High level', 'waiting in Review for a supervisor', 'Standing Water In Catch basin', 'Date Observed Dec 10, 2026, 10:30 AM', 'Pesticide Applied FourStar Briquet, 1 briquet / CocoBear Oil, 2 fl oz / Applied Dec 10, 2026, 10:45 AM', 'Reported By Test Technician', 'Notes / Field Details Larvae along the grate.', 'Mosquito alerts list', 'View this report']) expect(text).toContain(part);
     expect(html).toContain(`https://4zm1c9duzo.zite.so/mosquito-reports?report=${args.requestId}`);
     expect(html).toContain('role="presentation"');
-    expect(html).toContain('#005ea2');
-    expect(text.split('100 Test St')).toHaveLength(2);
+    expect(text).not.toContain('Action needed');
+    // Once in the title, once in Where.
+    expect(text.split('100 Test St')).toHaveLength(3);
   });
   it('uses pesticide wording rather than saying Pestec has treated the basin', async () => {
     const { subject, text } = await send();
-    expect(`${subject} ${text}`).toContain('Pesticide applied');
+    expect(`${subject} ${text}`).toContain('pesticide applied');
     expect(`${subject} ${text}`).not.toMatch(/\btreated\b/i);
   });
   it('is only for information when no failure is waiting', async () => {
@@ -45,20 +46,19 @@ describe('the mosquito alert to staff', () => {
     expect(subject).toBe('Catch basin mosquito report (High): 100 Test St');
     expect(text).toContain('for your information');
     expect(text).not.toContain('Review');
-    expect(text).toContain('No pesticide applied');
+    expect(text).toContain('Pesticide Applied None');
     expect(text).not.toContain('Action needed');
-    expect(html).not.toContain('#fff1d2');
+    expect(html).not.toContain('#fff7e6');
   });
   it('asks for action when larvae are waiting for a supervisor and no pesticide went down', async () => {
     const { text, html } = await send({ found: { ...found, pesticide: '' } });
     expect(text).toContain('Action needed: No pesticide applied');
-    expect(html).toContain('#fff1d2');
+    expect(html).toContain('#fff7e6');
   });
   it('marks backdated reports and shows when no photos are attached', async () => {
-    const { text, html } = await send({ found: { ...found, mosquitoReportType: 'Backdated report' } });
-    expect(text).toContain('Backdated Entry');
-    expect(html).toContain('Backdated Entry');
-    expect(text).toContain('Photos None attached');
+    const { text } = await send({ found: { ...found, mosquitoReportType: 'Backdated report' } });
+    expect(text).toMatch(/Backdated Entry \/ Received \w+/);
+    expect(text).toContain('Photos None');
   });
   it('still works for the older form, which says only that a catch basin had larvae', async () => {
     const { subject, text, html } = await send({ found: { mosquitoReportType: '', mosquitoStandingWater: '', standingWaterSource: '', mosquitoLifeStage: [], mosquitoLevel: '', pesticide: '' } });
@@ -70,7 +70,8 @@ describe('the mosquito alert to staff', () => {
   it('names a repeat, and escapes what people type', async () => {
     const { subject, html } = await send({ repeats: ['SW corner: 2 findings'], location: '<b>1</b>', found: { ...found, pesticide: '<i>x</i>, 1 g' } });
     expect(subject).toContain('Catch basin mosquito report (High)');
-    expect(html).toContain('Repeat activity:');
+    expect(html).toContain('Repeat catch basin — Southwest corner: 2 findings');
+    expect(html).toContain('Repeat Mosquito Activity in Catch Basin');
     expect(html).not.toContain('<b>1</b>');
     expect(html).not.toContain('<i>x</i>');
   });

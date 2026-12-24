@@ -13,10 +13,15 @@ describe('the email samples', () => {
     }
   });
   it('shows each version of the mosquito email', () => {
-    expect(sample('mosquito-applied').html).toContain('Pesticide applied');
+    expect(sample('mosquito-applied').html).toContain('Applied Dec 19, 2026, 10:45 AM');
+    expect(sample('mosquito-applied').html).not.toContain('Action needed');
     expect(sample('mosquito-action').html).toContain('Action needed');
     expect(sample('mosquito-info').html).toContain('for your information');
     expect(sample('mosquito-info').html).not.toContain('Action needed');
+  });
+  it('shows the EPA number, time and repeat strip in the notices to Pestec', () => {
+    for (const part of ['EPA Reg. No. 00000-0-SAMPLE', 'Applied Dec 19, 2026, 10:45 AM']) expect(sample('failure-notice').html).toContain(part);
+    for (const part of ['Repeat catch basin — Southwest corner', 'Backdated Entry', '>None<']) expect(sample('failure-repeat').html).toContain(part);
   });
   it('turns off every link in the preview and keeps the words', () => {
     for (const { html } of samples) {
@@ -27,6 +32,6 @@ describe('the email samples', () => {
   });
   it('counts the places in the Pestec emails', () => {
     expect(sample('pestec-report').html).toContain('2 locations checked, 1 baited');
-    expect(sample('pestec-mosquito').html).toContain('Mosquitoes at 1 location');
+    expect(sample('pestec-mosquito').html).toContain('Mosquitoes detected at 1 location');
   });
 });

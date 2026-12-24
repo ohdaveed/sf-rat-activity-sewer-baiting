@@ -35,7 +35,7 @@ describe('the emails staff get from a Pestec report', () => {
   });
   it('lists only the places with mosquitoes', () => {
     const html = pestecMosquitoEmail(request, 'SBR-1', submission);
-    expect(html).toContain('Mosquitoes at 1 location');
+    expect(html).toContain('Mosquitoes detected at 1 location');
     expect(html).not.toContain('Northwest corner');
     expect(html.split('Open in Google Maps')).toHaveLength(2);
   });

@@ -2,7 +2,11 @@
 
 ## 2026-12-24
 - New **Email samples** tab in the staff app. It shows every email the apps send, with made-up details, at phone or computer width. Nothing is sent from it.
-- The mosquito email to staff has a new design: a colored status bar, the details in a grid, and the technician's notes.
+- All five emails have a new design (HHVC email templates v2): a navy header that says what to do, an amber or blue strip for warnings and due dates, and the details in two columns that stack on a phone.
+- The mosquito notice to Pestec is now called "Mosquito Activity Detected in Catch Basin at" and the address, in the subject line too.
+  - It lists each pesticide SFDPH applied, with its EPA number and the time it was applied.
+  - A report entered after the visit is marked "Backdated Entry".
+- The mosquito email to staff shows the technician's notes, when mosquitoes were seen and when pesticide was applied.
   - The level is in the subject, like "Catch basin mosquito report (High): 100 Test St".
   - "Action needed" shows only when a report is waiting for a supervisor and no pesticide was applied.
 - The Pestec report page is shorter. Each activity pin shows its date, level, findings, what to treat and a map link.

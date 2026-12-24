@@ -1,18 +1,19 @@
 import { pestecMosquitoEmail, pestecMosquitoSubject, treatmentReportEmail, treatmentReportSubject } from '../../../pestec-treatment-report/src/lib/pestec-emails';
 import { activityCards, baitingRequestEmail, requestRows } from './baiting-request-email';
-import { placeFacts, placeLines } from './email-layout';
-import { failureNoticeEmail } from './failure-notice-email';
+import { formatFullDay } from './dates';
+import { failureNoticeEmail, type NoticeDetails } from './failure-notice-email';
 import { mosquitoAlertEmail, type MosquitoAlert } from './mosquito-alert-email';
 import { addDays, sfDayOf } from './pestec-timing';
 
 // Every email the two apps send, filled with made-up details. Each one is built by the same code as the real email,
 // so a change to an email shows up here too. Nothing here is saved, looked up or sent.
 
-export const SAMPLE_IDS = ['baiting-request', 'baiting-update', 'failure-notice', 'mosquito-applied', 'mosquito-action', 'mosquito-info', 'pestec-report', 'pestec-mosquito'] as const;
+export const SAMPLE_IDS = ['baiting-request', 'baiting-update', 'failure-notice', 'failure-repeat', 'mosquito-applied', 'mosquito-action', 'mosquito-info', 'pestec-report', 'pestec-mosquito'] as const;
 export type SampleId = (typeof SAMPLE_IDS)[number];
 export type EmailSample = { id: SampleId; name: string; to: 'Pestec' | 'Staff'; when: string; subject: string; html: string };
 
 const PLACE = { location: '100 Sample St', crossStreet: 'Example Ave', zipCode: '94110', exactSpot: 'SW corner', latitude: 37.7528, longitude: -122.4091 };
+const SPOT_ADDRESS = '100 Sample St, near Example Ave, 94110';
 const RECORD_ID = '00000000-0000-4000-8000-000000000000';
 const NUMBER = 'SBR-SAMPLE';
 
@@ -27,16 +28,15 @@ export function emailSamples(now = new Date()): EmailSample[] {
     } as Parameters<typeof requestRows>[0];
     const treat = 'Catch basin';
     return baitingRequestEmail({
-      isUpdate, requestNumber: NUMBER, address: `${PLACE.location}, ${PLACE.zipCode}`, treat,
+      isUpdate, requestNumber: NUMBER, place: `${PLACE.location}, ${PLACE.zipCode}`, dateObserved: formatFullDay(seen), treat,
       link: { url: 'https://example.com/?sample=1', expiresAt: `${addDays(today, 60)}T20:00:00Z` },
-      place: placeLines(PLACE),
-      ...requestRows(request, { requestNumber: NUMBER, treat, hasLink: true, location: { locationId: 'L-SAMPLE', nearbyAddresses: ['102 Sample St', '104 Sample St'] }, supporting: '' }),
+      ...requestRows(request, { requestNumber: NUMBER, treat, location: { locationId: 'L-SAMPLE', nearbyAddresses: ['102 Sample St', '104 Sample St'] }, supporting: '' }),
       hasActivity: true,
       activity: activityCards([
-        { date: seen, time: '10:20 AM', activity: 'Rats: droppings, burrows', severity: 'High', treat: 'Catch basin', place: placeFacts(PLACE) },
-        { date: seen, time: '10:35 AM', activity: 'Rats: rub marks', severity: 'Low', treat: 'None', place: placeFacts({ ...PLACE, exactSpot: 'NE corner' }) },
+        { date: seen, time: '10:20 AM', activity: 'Rats: droppings, burrows', severity: 'High', treat: 'Catch basin', address: SPOT_ADDRESS, ...PLACE },
+        { date: seen, time: '10:35 AM', activity: 'Rats: rub marks', severity: 'Low', treat: 'None', address: SPOT_ADDRESS, ...PLACE, exactSpot: 'NE corner' },
       ]),
-      requestedBy: 'Sample Supervisor · supervisor@example.com · (415) 555-0100',
+      requester: { name: 'Sample Supervisor', email: 'supervisor@example.com', workPhone: '(415) 555-0100' },
     });
   };
 
@@ -65,15 +65,21 @@ export function emailSamples(now = new Date()): EmailSample[] {
     ],
   };
 
+  const failure = (change: Partial<Parameters<typeof failureNoticeEmail>[0]>, details: NoticeDetails, repeats: string[]) => failureNoticeEmail({
+    ...PLACE, activityId: RECORD_ID, recordId: '', noticeNumber: '', status: 'Waiting', dateObserved: seen, lifeStages: ['Larvae', 'Pupae'], level: 'High', pesticide: '',
+    photos: [], photoSkipped: false, technicianName: '', sentDay: '', resolutionNote: '', stillFailure: true, correctedAfterSending: false, ...change,
+  }, details, repeats);
+
   return [
     { id: 'baiting-request', name: 'Sewer baiting request', to: 'Pestec', when: 'A supervisor sends a baiting request.', ...baiting(false) },
     { id: 'baiting-update', name: 'Updated baiting request', to: 'Pestec', when: 'A supervisor changes a request and sends it again.', ...baiting(true) },
     {
       id: 'failure-notice', name: 'Mosquito treatment failure', to: 'Pestec', when: 'A supervisor sends a report from the Review page.',
-      ...failureNoticeEmail({
-        ...PLACE, activityId: RECORD_ID, recordId: '', noticeNumber: '', status: 'Waiting', dateObserved: seen, lifeStages: ['Larvae', 'Pupae'], level: 'High', pesticide: 'FourStar Briquet, 1 briquet',
-        photos: [], photoSkipped: false, technicianName: '', sentDay: '', resolutionNote: '', stillFailure: true, correctedAfterSending: false,
-      }, []),
+      ...failure({}, { backdated: false, pesticides: [{ text: 'FourStar Briquet, 1 briquet', registration: '00000-0-SAMPLE', appliedAt: `${seen}T18:45:00Z` }] }, []),
+    },
+    {
+      id: 'failure-repeat', name: 'Repeat treatment failure', to: 'Pestec', when: 'The same, for a repeat catch basin. This one was logged after the visit, with no pesticide.',
+      ...failure({ level: 'Moderate' }, { backdated: true, pesticides: [] }, [`SW corner: found 2 times in 12 months (${formatFullDay(addDays(today, -30))}; ${formatFullDay(seen)})`]),
     },
     { id: 'mosquito-applied', name: 'Mosquitoes, pesticide applied', to: 'Staff', when: 'A technician logs larvae in a catch basin and applies pesticide.', ...alert({ pesticide: 'FourStar Briquet, 1 briquet' }, 'Larvae along the grate.') },
     { id: 'mosquito-action', name: 'Mosquitoes, action needed', to: 'Staff', when: 'A technician logs larvae in a catch basin and applies no pesticide.', ...alert({}, 'Grate was stuck.') },
@@ -88,5 +94,5 @@ export function emailSamples(now = new Date()): EmailSample[] {
  * can't open anything.
  */
 export const samplePage = (html: string) => '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Email sample</title>'
-  + '<style>body{margin:0;padding:20px;background:#fff;color:#202124;font:14px/1.5 Inter,Helvetica,Arial,sans-serif}.frame{max-width:640px}a.button{display:inline-block;padding:10px 24px;font-size:16px;font-weight:600;text-decoration:none}</style></head>'
+  + '<style>body{margin:0;padding:20px;background:#fff;color:#202124;font:14px/1.5 Inter,Helvetica,Arial,sans-serif}.frame{max-width:640px}a.button{display:inline-block;padding:10px 24px;font-size:16px;line-height:24px;font-weight:600;text-decoration:none}</style></head>'
   + `<body><div class="frame">${html.replace(/(<a\b[^>]*?) href="[^"]*"/g, '$1')}</div></body></html>`;

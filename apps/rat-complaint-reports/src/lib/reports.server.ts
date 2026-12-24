@@ -11,7 +11,6 @@ import { sfToday } from './complaint-status.server';
 import { parseCatchBasinNotes } from './baiting-logic';
 import { formatFullDay } from './dates';
 import { activityCards, baitingRequestEmail, requestRows } from './baiting-request-email';
-import { placeFacts, placeLines } from './email-layout';
 import { cleanAttachments } from './attachments';
 import { groupByDate, needsTreatment, treatmentPointLabel, treatmentPointText } from './locations';
 import { loadSupport } from './request-support.server';
@@ -309,7 +308,7 @@ async function prepareRequest(request: SewerBaitingRequestsRecordType) {
     loadSupport(request.id),
   ]);
   const treat = treatmentSummary([request.sourceType ?? '', ...activity.filter(area => !earlier.has(area.id)).map(area => area.treatmentPoint ?? '')]) || areaInstruction(request);
-  const { found, about } = requestRows(request, { requestNumber, treat, hasLink: Boolean(link), location, supporting: supportSummary(support) });
+  const { found, about } = requestRows(request, { requestNumber, treat, location, supporting: supportSummary(support) });
   return {
     request,
     requestNumber,
@@ -317,11 +316,12 @@ async function prepareRequest(request: SewerBaitingRequestsRecordType) {
     treat,
     complaints: complaintRecords.filter(complaint => complaint !== undefined),
     isUpdate: Boolean(request.needsResend && request.sentToPestecAt),
-    place: placeLines({ ...request, location: request.locationOfSewer }),
+    place: [request.locationOfSewer, request.zipCode].filter(Boolean).join(', '),
+    dateObserved: formatFullDay(request.dateActivityObserved),
     found,
     about,
     hasActivity: activity.length > 0,
-    activity: activityCards(activity.map(area => ({ ...toPestecSpot(area), place: placeFacts(area), treat: earlier.has(area.id) ? 'Sent before' : area.treatmentPoint ?? '' }))),
+    activity: activityCards(activity.map(area => ({ ...toPestecSpot(area), treat: earlier.has(area.id) ? 'Sent before' : area.treatmentPoint ?? '' }))),
     attachments: (request.photosOrMaps ?? []).map(file => ({ filename: file.filename || file.originalName || 'activity-photo', url: file.url, contentType: file.mimeType })),
   };
 }
@@ -344,10 +344,8 @@ export async function sendRequestToPestec(requestId: string, senderId: string): 
   if (!emails.length) return nothingSent('no_recipient');
   const cc = addresses.copy(requester.email);
 
-  const requestedBy = [requester.name, requester.email, requester.workPhone].filter(Boolean).join(' · ');
   const subjectPrefix = `${isTestSend && !testMode ? '[Demo] ' : ''}`;
-  const place = [request.locationOfSewer, request.zipCode].filter(Boolean).join(', ') || 'New report';
-  const { subject, html } = baitingRequestEmail({ ...item, address: place, requestedBy });
+  const { subject, html } = baitingRequestEmail({ ...item, requester });
 
   try {
     const result = await sendOutgoingEmail({
