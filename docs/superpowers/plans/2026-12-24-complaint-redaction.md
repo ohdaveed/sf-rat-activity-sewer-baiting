@@ -43,5 +43,5 @@ Files: `components/RedactionCheck.tsx` (new), `components/BatchPdfIntakeQueue.ts
 ### Task 4: Proof in a real browser
 - [x] Made-up 5-page PDF, scanned PDF without text, and a sideways photo, run in a browser at phone and desktop size with upload and AI calls stubbed
 - [x] The uploaded file has no text layer, and its pixels are black where the details were
-- [ ] Fresh reviewer reads the branch; fix what holds up
-- [ ] PR opened with `Part of #129`. Ask David before merging or publishing in Zite
+- [x] Fresh reviewer reads the branch; fix what holds up
+- [x] PR opened with `Part of #129`. Ask David before merging or publishing in Zite

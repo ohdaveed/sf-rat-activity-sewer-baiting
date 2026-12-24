@@ -26,7 +26,7 @@ export function RedactionCheck({ check, fileName, onApprove, onFailed }: {
   check: FileCheck;
   fileName: string;
   onApprove: (prepared: PreparedFile) => Promise<void>;
-  /** The file can't be opened here, so it can't be checked or uploaded. */
+  /** Staff gave up on opening the file, so it can't be checked or uploaded. */
   onFailed: (message: string) => void;
 }) {
   const [prepared, setPrepared] = useState(check.prepared);
@@ -36,8 +36,8 @@ export function RedactionCheck({ check, fileName, onApprove, onFailed }: {
   const [busy, setBusy] = useState(false);
   const pageRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ index: number; resize: boolean; x: number; y: number; box: RedactionBox } | null>(null);
-  const failed = useRef(onFailed);
-  failed.current = onFailed;
+  const [openError, setOpenError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (check.prepared) return;
@@ -49,11 +49,22 @@ export function RedactionCheck({ check, fileName, onApprove, onFailed }: {
         check.prepared = result;
         if (current) setPrepared(result);
       },
-      error => { if (current) failed.current(error instanceof Error ? error.message : 'This file could not be opened. It was not uploaded.'); },
+      error => { if (current) setOpenError(error instanceof Error ? error.message : 'This file could not be opened. It was not uploaded.'); },
     );
     return () => { current = false; };
-  }, [check]);
+  }, [check, attempt]);
 
+  if (!prepared && openError) {
+    return (
+      <div role="alert" className="space-y-3 rounded-md bg-destructive-soft p-3.5 text-sm text-destructive">
+        <p className="font-medium">{openError}</p>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" className="h-11" onClick={() => { setOpenError(null); setAttempt(attempt + 1); }}>Try again</Button>
+          <Button type="button" variant="outline" className="h-11 text-foreground" onClick={() => onFailed(openError)}>Enter it by hand</Button>
+        </div>
+      </div>
+    );
+  }
   if (!prepared) {
     return (
       <div className="flex min-h-64 flex-col items-center justify-center gap-3 rounded-md border bg-muted/40 p-8 text-center" role="status">
@@ -127,6 +138,10 @@ export function RedactionCheck({ check, fileName, onApprove, onFailed }: {
             ? 'The app can’t read photos on your device. Move the black box over the complainant’s details yourself.'
             : 'Complainant details not found. Cover them yourself.'}
         </p>
+      )}
+
+      {prepared.labelsFound && page.unread && (
+        <p role="alert" className="rounded-md bg-warning p-3.5 text-sm font-medium text-warning-foreground">The app couldn’t read this page. Cover any complainant details on it yourself.</p>
       )}
 
       <div className="flex flex-wrap items-center gap-2">

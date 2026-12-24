@@ -174,6 +174,77 @@ describe('the notes', () => {
   });
 });
 
+describe('details written another way in the notes', () => {
+  const cases: [string, Parameters<typeof formPage>, string, string][] = [
+    ['accents dropped', ['José Muñoz'], 'Met Jose Munoz there', 'Jose Munoz'],
+    ['accents added', ['Jose Munoz'], 'Met José Muñoz there', 'José Muñoz'],
+    ['accents stored as separate marks', ['José Muñoz'], 'Met Jose\u0301 there', 'Jos'],
+    ['a two-letter name in capitals on the form', ['WEI NG'], 'Then Ng called', 'Ng'],
+    ['a two-letter name in capitals in the notes', ['Li Wu'], 'Then LI WU called', 'LI WU'],
+    ['no apostrophe', ["Sean O'Brien"], 'Then OBrien called', 'OBrien'],
+    ['a curly apostrophe', ["Sean O'Brien"], 'Then O’Brien called', 'O’Brien'],
+    ['a phone with an extension', [undefined, '415-555-0142 x204'], 'Call 555 0142 now', '555 0142'],
+    ['the first of two phones', [undefined, '415-555-0142 / 628-555-0177'], 'Call 555 0142 now', '555 0142'],
+    ['a phone with long dashes', [undefined], 'Call 415–555–0199 now', '415–555–0199'],
+    ['a phone with non-breaking hyphens', [undefined], 'Call 415‑555‑0199 now', '415‑555‑0199'],
+    ['the unit first', [undefined, undefined, undefined, 'Apt 4, 88 Fable St'], 'Went to 88 Fable St today', '88 Fable St'],
+    ['a # unit first', [undefined, undefined, undefined, '#4 88 Fable St'], 'Went to 88 Fable St today', '88 Fable St'],
+    ['a number range', [undefined, undefined, undefined, '88-90 Fable St'], 'Went to 88 Fable St today', '88 Fable St'],
+    ['a letter on the number', [undefined, undefined, undefined, '88A Fable St'], 'Went to 88 Fable St today', '88 Fable St'],
+    ['a direction', [undefined, undefined, undefined, '88 N Fable St'], 'Went to 88 Fable St today', '88 Fable St'],
+    ['a letter only in the notes', [undefined], 'Went to 88A Fable St today', '88A Fable St'],
+  ];
+  for (const [what, form, text, part] of cases) {
+    it(`covers ${what}`, () => { const line = at(text, 0.1, 0.1); expect(covered(check([line], formPage(...form)), line, part)).toBe(true); });
+  }
+  it('takes names only from the form, not from notes that mention one', () => {
+    const later = at('Went by the unit at the request of staff', 0.1, 0.1);
+    const notes = [at('Complainant name withheld by request of the tenant in unit 5', 0.067, 0.6)];
+    const { boxes } = findRedactionBoxes([[...formPage(), ...notes], notes, [later]]);
+    expect(boxes[2]).toEqual([]);
+  });
+  it('covers the address above a line that only mentions a label', () => {
+    const line = at('Complainant lives at 88 Fable St, unit 4', 0.1, 0.1);
+    expect(covered(check([line, at('Complainant phone number changed', 0.1, 0.5)]), line, '88 Fable St')).toBe(true);
+  });
+});
+
+describe('text the app can\'t place exactly', () => {
+  const field = (text: string): TextPiece => ({ text, left: 0.1, right: 0.9, top: 0.2, bottom: 0.4, whole: true });
+  it('covers a whole form field or typed comment when any of it matches', () => {
+    for (const text of ['Called Marisol at noon', 'Seen today\nCall 415-555-0199\nThanks']) {
+      const boxes = check([at('Notes', 0.1, 0.1), field(text)]);
+      expect(boxes.some(box => box.left <= 0.1 && box.right >= 0.9 && box.top <= 0.2 && box.bottom >= 0.4)).toBe(true);
+    }
+    expect(check([at('Notes', 0.1, 0.1), field('Rats by the bins')])).toEqual([]);
+  });
+  it('reads the answers of a fillable form, and leaves the facility phone and complaint address', () => {
+    const typed = ['Marisol Quade', '(415) 555-0142', 'mquade@example.com', '88 Fable St Apt 4'];
+    const page: TextPiece[] = formPage().map(piece => (typed.includes(piece.text) ? { ...piece, whole: true } : piece));
+    page.push(at('Facility Contact Phone', 0.067, 0.33));
+    page.push({ ...at('415-555-0177', 0.4, 0.33), whole: true }, { ...at('88 Fable St', 0.4, 0.2), whole: true });
+    const note = at('Marisol called', 0.1, 0.1);
+    const { boxes } = findRedactionBoxes([page, [note]]);
+    expect(covered(boxes[1]!, note, 'Marisol')).toBe(true);
+    for (const text of typed) expect(covered(boxes[0]!, page.find(piece => piece.text === text)!)).toBe(true);
+    for (const piece of page.slice(-2)) expect(boxes[0]!.some(box => box.left <= piece.left && box.right >= piece.right && box.top <= piece.top && box.bottom >= piece.bottom)).toBe(false);
+  });
+  it('says which pages it could not read', () => {
+    const sideways = formPage().map(piece => ({ ...piece, whole: true, sideways: true }));
+    expect(findRedactionBoxes([formPage(), [], [at('Rats seen by the bins again', 0.1, 0.1)]]).unread).toEqual([false, true, false]);
+    const turned = findRedactionBoxes([sideways]);
+    expect(turned.unread).toEqual([true]);
+    expect(turned.labelsFound).toBe(false);
+  });
+  it('covers every line of a long answer', () => {
+    const page = formPage().filter(piece => piece.text !== 'Complainant Contact Dates' && piece.top < 0.5);
+    const lines = ['c/o Fable Hall', 'Room 4', 'Floor 2', 'San Francisco CA 94110'].map((text, i) => at(text, 0.5, 0.446 + i * 0.013));
+    const { boxes } = findRedactionBoxes([[...page, ...lines, at('Rats seen by the bins', 0.5, 0.56)]]);
+    for (const line of lines) expect(covered(boxes[0]!, line)).toBe(true);
+    expect(boxes[0]!.every(box => box.bottom < 0.55)).toBe(true);
+  });
+});
+
 describe('rotateBox', () => {
   it('turns a box clockwise with its photo, and four turns bring it back', () => {
     const box: RedactionBox = { left: 0.1, top: 0.2, right: 0.4, bottom: 0.3 };

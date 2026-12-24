@@ -6,6 +6,10 @@ export type TextPiece = {
   text: string; left: number; top: number; right: number; bottom: number;
   /** Where each letter starts, and the last one ends, from 0 to 1 across the piece. Without it, letters count as equally wide. */
   stops?: readonly number[];
+  /** The text is somewhere inside this area, but not exactly where. A match covers all of it. */
+  whole?: boolean;
+  /** Reads up, down or upside down on the page. */
+  sideways?: boolean;
 };
 export type RedactionBox = { left: number; top: number; right: number; bottom: number };
 
@@ -29,7 +33,7 @@ const EMAIL = /[\w.+-]+\s?@\s?[\w-]+(?:\s?\.\s?[\w-]+)*\.[a-z]{2,}/gi;
 /** The app fills these two in from the form, so they stay readable there. */
 const FACILITY_CONTACT = /facility\s+contact\s+(?:phone|e-?mail)[^\d@]{0,12}$/i;
 const FIELDS = ['name', 'email', 'phone', 'address'];
-const NOT_A_NAME = new Set(['unknown', 'anonymous', 'anon', 'none', 'refused', 'declined', 'tenant', 'resident', 'neighbor', 'caller', 'owner', 'manager', 'the', 'and', 'not', 'given', 'provided', 'n/a', 'na', 'mr', 'mrs', 'ms', 'dr']);
+const NOT_A_NAME = new Set(['unknown', 'anonymous', 'anon', 'none', 'refused', 'declined', 'tenant', 'resident', 'neighbor', 'caller', 'owner', 'manager', 'the', 'and', 'not', 'given', 'provided', 'n/a', 'na', 'withheld', 'confidential', 'private', 'mr', 'mrs', 'ms', 'dr']);
 
 type Line = { pieces: TextPiece[]; top: number; bottom: number };
 /** `each` is the average letter width around it. */
@@ -53,6 +57,12 @@ function linesOf(pieces: readonly TextPiece[]): Line[] {
   return lines;
 }
 
+/**
+ * One letter, written the plain way, so José matches Jose and any kind of dash or apostrophe matches the usual one.
+ * An accent stored on its own gives nothing.
+ */
+const plain = (char: string) => char.normalize('NFKD').replace(/[\p{M}\u00ad\u200b-\u200d]/gu, '').replace(/[\u2010-\u2015\u2212]/g, '-').replace(/[\u2018\u2019\u02bc`\u00b4]/g, "'");
+
 function flowOf(lines: readonly Line[], from = 0): Flow {
   let text = '';
   const places: Flow['places'] = [];
@@ -67,8 +77,10 @@ function flowOf(lines: readonly Line[], from = 0): Flow {
       // A PDF can split one word into several pieces, so only a real gap is a space.
       if (before && piece.left - before.right > Math.max(0.0015, Math.abs(each) * 0.3)) space();
       for (let c = 0; c < piece.text.length; c += 1) {
-        text += piece.text[c];
-        places.push({ line: from + index, left: stop(c), right: stop(c + 1), each });
+        for (const char of plain(piece.text[c]!)) {
+          text += char;
+          places.push({ line: from + index, left: stop(c), right: stop(c + 1), each });
+        }
       }
     });
   });
@@ -111,13 +123,25 @@ function labelsOf(lines: readonly Line[]): Label[] {
 }
 
 /** The space for a label's answer: across to the next label, and down to the next row of labels. */
-function cellOf(label: Label, labels: readonly Label[]): RedactionBox {
+function cellOf(label: Label, labels: readonly Label[], lines: readonly Line[]): RedactionBox {
   const beside = labels.filter(other => other.line === label.line && other.left > label.left).map(other => other.left);
   const below = labels.filter(other => other.line > label.line).map(other => other.top);
   const right = beside.length ? Math.min(...beside) - PAD_X : RIGHT_EDGE;
-  const bottom = Math.min(label.bottom + MAX_CELL_HEIGHT, ...below.map(top => top - PAD_Y * 2));
+  // A long answer goes on for as long as its lines follow each other.
+  let end = label.bottom;
+  for (const line of lines.slice(label.line + 1)) {
+    if (!line.pieces.some(piece => piece.left < right && piece.right > label.left)) continue;
+    if (line.top - end > (line.bottom - line.top) * 0.8) break;
+    end = line.bottom;
+  }
+  const bottom = Math.min(Math.max(label.bottom + MAX_CELL_HEIGHT, end + PAD_Y), ...below.map(top => top - PAD_Y * 2));
   return { left: clamp(label.left - PAD_X), top: clamp(label.top - PAD_Y), right, bottom: Math.max(bottom, label.bottom + PAD_Y) };
 }
+
+const isInside = (piece: TextPiece, box: RedactionBox) => {
+  const x = (piece.left + piece.right) / 2;
+  return x >= box.left && x <= box.right && middle(piece) >= box.top && middle(piece) <= box.bottom;
+};
 
 /** What was typed in a cell, without its label. */
 function answerIn(cell: RedactionBox, label: Label, lines: readonly Line[]): string {
@@ -138,73 +162,108 @@ function answerIn(cell: RedactionBox, label: Label, lines: readonly Line[]): str
   return answer.trim();
 }
 
+const plainText = (text: string) => Array.from(text, plain).join('');
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-/** Words in order, with any punctuation or line break between them. */
-const phrase = (words: readonly string[]) => words.map(escaped).join('[^\\p{L}\\p{N}]+');
-const wholeWord = (pattern: string, flags: string) => new RegExp(`(?<![\\p{L}\\p{N}])${pattern}(?![\\p{L}\\p{N}])`, flags);
+const GAP = '[^\\p{L}\\p{N}]+';
+const wholeWord = (pattern: string, flags: string) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${pattern})(?![\\p{L}\\p{N}])`, flags);
+const DIRECTION = '(?:north|south|east|west|[nsew])';
+/** A house number, maybe a range or with a letter, then the street. "Apt 4, 88 Fable St" is number 88. */
+const STREET = new RegExp(`(?<![\\p{L}\\p{N}])(\\d+)\\s?[a-z]?(?:\\s*-\\s*(\\d+)[a-z]?)?\\.?\\s+(?:${DIRECTION}\\.?\\s+(?=\\S*\\p{L}))?((?=[\\p{N}]*\\p{L})[\\p{L}\\p{N}]+(?:${GAP}[\\p{L}\\p{N}]+){0,4})`, 'giu');
 
 function patternsFor(field: string, answer: string): RegExp[] {
-  const words = answer.match(/[\p{L}\p{N}]+/gu) ?? [];
   if (field === 'name') {
-    const names = words.filter(word => word.length > 1 && !NOT_A_NAME.has(word.toLowerCase()) && !/^\d+$/.test(word));
-    // Two letters could be an ordinary word, so those have to match exactly.
-    return names.map(word => wholeWord(escaped(word), word.length > 2 ? 'giu' : 'gu'));
+    const words = answer.match(/[\p{L}\p{N}]+(?:'[\p{L}]+)*/gu) ?? [];
+    const names = words.map(word => word.replace(/'/g, '')).filter(word => word.length > 1 && !NOT_A_NAME.has(word.toLowerCase()) && !/^\d+$/.test(word));
+    return names.map(name => {
+      const spelled = (word: string) => [...word].map(escaped).join("'?");
+      if (name.length > 2) return wholeWord(spelled(name), 'giu');
+      // Two letters could be an ordinary word, so those have to look like a name.
+      return wholeWord([name, name.toUpperCase(), name[0]!.toUpperCase() + name.slice(1).toLowerCase()].map(spelled).join('|'), 'gu');
+    });
   }
   if (field === 'address') {
-    // House number and street name. Notes often leave out the unit and city.
-    const street = words.slice(0, 3);
-    return street.length > 1 && /^\d/.test(street[0]!) ? [wholeWord(phrase(street.slice(0, 2)) + (street[2] ? `(?:[^\\p{L}\\p{N}]+${escaped(street[2])})?` : ''), 'giu')] : [];
+    return [...answer.matchAll(STREET)].map(([, first, last, street]) => {
+      const [name, ...rest] = street!.split(new RegExp(GAP, 'u')).map(escaped);
+      const number = `(?:${last ? `${first}|${last}` : first})(?:\\s*-\\s*\\d+)?\\s?[a-z]?`;
+      return wholeWord(`${number}${GAP}(?:${DIRECTION}${GAP})?${name}${rest.reduceRight((after, word) => `(?:${GAP}${word}${after})?`, '')}`, 'giu');
+    });
   }
   if (field === 'phone') {
-    // Any punctuation, and with or without the area code.
-    const digits = answer.replace(/\D/g, '').slice(-10);
-    if (digits.length < 7) return [];
+    // Every number given, in any punctuation, with or without the area code. An extension comes after the number.
+    const given = (answer.match(PHONE) ?? [answer]).map(phone => phone.replace(/\D/g, '').replace(/^1(?=\d{10})/, '').slice(0, 10)).filter(digits => digits.length >= 7);
     const spaced = (run: string) => [...run].join('[^\\p{L}\\p{N}]*');
-    return [new RegExp(`(?<!\\d)${digits.length === 10 ? `(?:\\(?${spaced(digits.slice(0, 3))}[^\\p{L}\\p{N}]*)?` : ''}${spaced(digits.slice(-7))}(?!\\d)`, 'gu')];
+    return given.map(digits => new RegExp(`(?<!\\d)${digits.length === 10 ? `(?:\\(?${spaced(digits.slice(0, 3))}[^\\p{L}\\p{N}]*)?` : ''}${spaced(digits.slice(-7))}(?!\\d)`, 'gu'));
   }
   if (field === 'email') return (answer.match(EMAIL) ?? []).map(email => new RegExp([...email.replace(/\s/g, '')].map(escaped).join('\\s?'), 'gi'));
   return [];
 }
 
-/** Boxes for each page. `labelsFound` is false when the complainant section can't be found, so staff must cover it. */
-export function findRedactionBoxes(pages: readonly (readonly TextPiece[])[]): { boxes: RedactionBox[][]; labelsFound: boolean } {
-  const read = pages.map(pieces => {
-    const lines = linesOf(pieces);
-    const labels = labelsOf(lines);
-    return { lines, labels, cells: labels.filter(label => label.field !== 'contact').map(label => ({ label, box: cellOf(label, labels) })) };
-  });
-  // The form has all four. Fewer could be a changed form, or notes that only mention one.
-  const labelsFound = read.some(page => FIELDS.every(field => page.cells.some(cell => cell.label.field === field)));
-  const patterns = read.flatMap(page => page.cells.flatMap(({ label, box }) => (
-    patternsFor(label.field, answerIn(box, label, page.lines)).map(pattern => ({ field: label.field, pattern }))
-  )));
+type Page = { lines: Line[]; whole: TextPiece[]; cells: { label: Label; box: RedactionBox }[]; isForm: boolean; unread: boolean };
 
-  const boxes = read.map(({ lines, cells }) => {
+function readPage(pieces: readonly TextPiece[]): Page {
+  const lines = linesOf(pieces.filter(piece => !piece.whole));
+  const labels = labelsOf(lines);
+  const cells = labels.filter(label => label.field !== 'contact').map(label => ({ label, box: cellOf(label, labels, lines) }));
+  const letters = (some: readonly TextPiece[]) => some.reduce((sum, piece) => sum + piece.text.replace(/\s/g, '').length, 0);
+  const upright = letters(pieces.filter(piece => !piece.sideways));
+  return {
+    lines, cells,
+    whole: pieces.filter(piece => piece.whole && piece.text.trim()),
+    // The form has all four labels. Fewer could be a changed form, or notes that only mention one.
+    isForm: FIELDS.every(field => cells.some(cell => cell.label.field === field)),
+    unread: upright < 12 || upright < letters(pieces) / 2,
+  };
+}
+
+/** The form's own four cells. Notes further down can mention a label again. */
+const formCells = (page: Page) => FIELDS.flatMap(field => page.cells.find(cell => cell.label.field === field) ?? []);
+
+/**
+ * Boxes for each page. `labelsFound` is false when the complainant section can't be found, so staff must cover it.
+ * `unread` marks pages with little or no text the app could read, such as a scan.
+ */
+export function findRedactionBoxes(pages: readonly (readonly TextPiece[])[]): { boxes: RedactionBox[][]; labelsFound: boolean; unread: boolean[] } {
+  const read = pages.map(readPage);
+  const labelsFound = read.some(page => page.isForm);
+  const patterns = read.filter(page => page.isForm || !labelsFound).flatMap(page => formCells(page).flatMap(({ label, box }) => {
+    const answers = [answerIn(box, label, page.lines), ...page.whole.filter(piece => isInside(piece, box)).map(piece => plainText(piece.text))];
+    return answers.flatMap(answer => patternsFor(label.field, answer).map(pattern => ({ field: label.field, pattern })));
+  }));
+
+  const boxes = read.map(({ lines, whole, cells, isForm }, index) => {
     const found = cells.map(cell => cell.box);
     const flow = flowOf(lines);
-    const formTop = cells.length ? Math.min(...cells.map(cell => cell.box.top)) : null;
-    const add = (start: number, length: number) => {
-      for (const box of boxesFor(flow, lines, start, start + length)) {
-        const inside = found.some(other => box.left >= other.left && box.right <= other.right && box.top >= other.top && box.bottom <= other.bottom);
-        if (!inside) found.push(box);
+    const formTop = isForm ? Math.min(...formCells(read[index]!).map(cell => cell.box.top)) : null;
+    const add = (box: RedactionBox) => {
+      const inside = found.some(other => box.left >= other.left && box.right <= other.right && box.top >= other.top && box.bottom <= other.bottom);
+      if (!inside) found.push(box);
+    };
+    const eachMatch = (text: string, topAt: (at: number) => number, before: (at: number) => string, cover: (start: number, end: number) => void) => {
+      const all = [...patterns, { field: 'any', pattern: PHONE }, { field: 'any', pattern: EMAIL }];
+      for (const { field, pattern } of all) {
+        for (const match of text.matchAll(pattern)) {
+          // Above the complainant section are the complaint's own address and the facility's contact, which the app
+          // needs to read. The complainant's own phone and email have their own patterns, so those are covered anywhere.
+          const above = formTop !== null && topAt(match.index) < formTop;
+          if (above && (field === 'address' || (field === 'any' && FACILITY_CONTACT.test(before(match.index))))) continue;
+          cover(match.index, match.index + match[0].length);
+        }
       }
     };
-    for (const { field, pattern } of patterns) {
-      for (const match of flow.text.matchAll(pattern)) {
-        const place = flow.places[match.index];
-        // Above the complainant section is the complaint's own address, which the app needs to read.
-        if (field === 'address' && formTop !== null && place && lines[place.line]!.top < formTop) continue;
-        add(match.index, match[0].length);
-      }
-    }
-    for (const pattern of [PHONE, EMAIL]) {
-      for (const match of flow.text.matchAll(pattern)) {
-        // The complainant's own were covered above, wherever they are.
-        const place = flow.places[match.index];
-        const onForm = formTop !== null && place && lines[place.line]!.top < formTop;
-        if (onForm && FACILITY_CONTACT.test(flow.text.slice(Math.max(0, match.index - 60), match.index))) continue;
-        add(match.index, match[0].length);
-      }
+    eachMatch(
+      flow.text,
+      at => { const place = flow.places[at]; return place ? lines[place.line]!.top : 1; },
+      at => flow.text.slice(Math.max(0, at - 60), at),
+      (start, end) => boxesFor(flow, lines, start, end).forEach(add),
+    );
+    for (const piece of whole) {
+      const area = padded(piece);
+      if (cells.some(cell => isInside(piece, cell.box))) add(area);
+      const text = plainText(piece.text);
+      // What the form says just before this field.
+      const beside = lines.filter(line => (line.top + line.bottom) / 2 >= piece.top && (line.top + line.bottom) / 2 <= piece.bottom)
+        .map(line => flowOf([{ ...line, pieces: line.pieces.filter(other => (other.left + other.right) / 2 < piece.left) }]).text).join(' ');
+      eachMatch(text, () => piece.top, at => `${beside} ${text.slice(0, at)}`.slice(-60), () => add(area));
     }
     return found;
   });
@@ -214,7 +273,7 @@ export function findRedactionBoxes(pages: readonly (readonly TextPiece[])[]): { 
     const page = Math.max(0, read.findIndex(({ cells }) => cells.length === most));
     boxes[page] = [...FIXED_PDF_BOXES.map(box => ({ ...box })), ...boxes[page]!];
   }
-  return { boxes, labelsFound };
+  return { boxes, labelsFound, unread: read.map(page => page.unread) };
 }
 
 /** Where a box ends up when its photo is turned a quarter turn clockwise. */

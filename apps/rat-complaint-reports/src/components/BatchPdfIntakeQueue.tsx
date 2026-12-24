@@ -627,7 +627,8 @@ export function BatchPdfIntakeQueue({
     }
 
     const nextId = pickNextActionableId(itemsRef.current);
-    if (nextId) setActiveId(nextId);
+    // Don't pull staff out of a file they are checking.
+    if (nextId) setActiveId(current => (itemsRef.current.some(item => item.id === current && item.status === 'queued') ? current : nextId));
   };
 
   const handleCheckActiveIdBlur = () => {

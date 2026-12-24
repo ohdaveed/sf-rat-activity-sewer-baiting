@@ -5,7 +5,7 @@ import { PHOTO_BOX, findRedactionBoxes, rotateBox, type RedactionBox, type TextP
 // Only the result of buildCoveredFile may leave the device: flat images, with no text or photo details behind them.
 
 /** `width` and `height` are the page's own size: points for a PDF, pixels for a photo. */
-export type PreparedPage = { image: Blob; url: string; width: number; height: number; boxes: RedactionBox[] };
+export type PreparedPage = { image: Blob; url: string; width: number; height: number; boxes: RedactionBox[]; /** The app found little or no text to search here. */ unread: boolean };
 export type PreparedFile = { kind: BatchFileKind; pages: PreparedPage[]; /** False when staff have to find the details themselves. */ labelsFound: boolean };
 
 const MAX_SIDE = 2200;
@@ -63,8 +63,8 @@ async function preparePdf(file: File): Promise<PreparedFile> {
       const page = await source.getPage(number);
       const { width, height, transform } = page.getViewport({ scale: 1 });
       const pieces: TextPiece[] = [];
-      const addPiece = (value: string, xs: number[], ys: number[], stops?: number[]) => {
-        if (value.trim()) pieces.push({ text: value, left: Math.min(...xs) / width, right: Math.max(...xs) / width, top: Math.min(...ys) / height, bottom: Math.max(...ys) / height, stops });
+      const addPiece = (value: string, xs: number[], ys: number[], more: Pick<TextPiece, 'stops' | 'whole' | 'sideways'>) => {
+        if (value.trim()) pieces.push({ text: value, left: Math.min(...xs) / width, right: Math.max(...xs) / width, top: Math.min(...ys) / height, bottom: Math.max(...ys) / height, ...more });
       };
       const content = await page.getTextContent();
       for (const item of content.items) {
@@ -73,15 +73,18 @@ async function preparePdf(file: File): Promise<PreparedFile> {
         const along = Math.hypot(a, b) || 1;
         // From a little below the line the letters sit on, up to their full height.
         const corners = [[0, -0.22], [0, 0.9], [item.width, -0.22], [item.width, 0.9]].map(([w, h]) => [x + (a / along) * w! + c * h!, y + (b / along) * w! + d * h!]);
-        addPiece(item.str, corners.map(corner => corner[0]!), corners.map(corner => corner[1]!), letterStops(ruler, item.str, content.styles[item.fontName]?.fontFamily ?? 'sans-serif'));
+        addPiece(item.str, corners.map(corner => corner[0]!), corners.map(corner => corner[1]!), a > 0 && Math.abs(b) < a / 5
+          ? { stops: letterStops(ruler, item.str, content.styles[item.fontName]?.fontFamily ?? 'sans-serif') }
+          : { whole: true, sideways: true });
       }
-      // Typed answers in a fillable form are drawn on the page but aren't part of its text.
+      // Typed answers in a fillable form, and comments typed on the page, are drawn but aren't part of its text.
       for (const note of await page.getAnnotations()) {
-        if (typeof note.fieldValue !== 'string' || !Array.isArray(note.rect)) continue;
+        if (!Array.isArray(note.rect) || note.subtype === 'Popup') continue;
+        const value = [note.fieldValue, note.contentsObj?.str].flat().filter(part => typeof part === 'string').join('\n');
         const [x1, y1, x2, y2] = note.rect as [number, number, number, number];
         const [left, top] = Util.applyTransform([x1, y1], transform) as [number, number];
         const [right, bottom] = Util.applyTransform([x2, y2], transform) as [number, number];
-        addPiece(note.fieldValue, [left, right], [top, bottom]);
+        addPiece(value, [left, right], [top, bottom], { whole: true });
       }
       text.push(pieces);
 
@@ -89,7 +92,7 @@ async function preparePdf(file: File): Promise<PreparedFile> {
       const { canvas, context } = blankCanvas(viewport.width, viewport.height);
       await page.render({ canvasContext: context, viewport }).promise;
       const image = await saveCanvas(canvas);
-      pages.push({ image, url: URL.createObjectURL(image), width, height, boxes: [] });
+      pages.push({ image, url: URL.createObjectURL(image), width, height, boxes: [], unread: false });
       page.cleanup();
     }
   } catch (error) {
@@ -98,8 +101,8 @@ async function preparePdf(file: File): Promise<PreparedFile> {
   } finally {
     await source.destroy();
   }
-  const { boxes, labelsFound } = findRedactionBoxes(text);
-  return { kind: 'pdf', pages: pages.map((page, i) => ({ ...page, boxes: boxes[i] ?? [] })), labelsFound };
+  const { boxes, labelsFound, unread } = findRedactionBoxes(text);
+  return { kind: 'pdf', pages: pages.map((page, i) => ({ ...page, boxes: boxes[i] ?? [], unread: unread[i] ?? true })), labelsFound };
 }
 
 async function preparePhoto(file: File): Promise<PreparedFile> {
@@ -111,7 +114,7 @@ async function preparePhoto(file: File): Promise<PreparedFile> {
     const { width, height } = canvas;
     context.drawImage(photo, 0, 0, width, height);
     const image = await saveCanvas(canvas);
-    return { kind: 'image', pages: [{ image, url: URL.createObjectURL(image), width, height, boxes: [{ ...PHOTO_BOX }] }], labelsFound: false };
+    return { kind: 'image', pages: [{ image, url: URL.createObjectURL(image), width, height, boxes: [{ ...PHOTO_BOX }], unread: true }], labelsFound: false };
   } finally { URL.revokeObjectURL(original); }
 }
 
@@ -127,7 +130,7 @@ export async function rotatePage(page: PreparedPage): Promise<PreparedPage> {
   context.drawImage(source, 0, 0);
   const image = await saveCanvas(canvas);
   URL.revokeObjectURL(page.url);
-  return { image, url: URL.createObjectURL(image), width: page.height, height: page.width, boxes: page.boxes.map(rotateBox) };
+  return { image, url: URL.createObjectURL(image), width: page.height, height: page.width, boxes: page.boxes.map(rotateBox), unread: page.unread };
 }
 
 async function paintPage(page: PreparedPage): Promise<Blob> {
