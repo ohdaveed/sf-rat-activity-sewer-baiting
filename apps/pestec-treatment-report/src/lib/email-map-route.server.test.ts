@@ -5,6 +5,7 @@ import { decodePng, encodePng } from './static-map';
 
 const SECRET = 'c'.repeat(40);
 const realFetch = globalThis.fetch;
+const realSecret = process.env.ZITE_PESTEC_LINK_SECRET;
 let tileRequests: Request[] = [];
 
 beforeEach(async () => {
@@ -18,7 +19,7 @@ beforeEach(async () => {
 });
 afterEach(() => {
   globalThis.fetch = realFetch;
-  delete process.env.ZITE_PESTEC_LINK_SECRET;
+  process.env.ZITE_PESTEC_LINK_SECRET = realSecret ?? '';
 });
 
 describe('serveEmailMap', () => {
@@ -46,7 +47,7 @@ describe('serveEmailMap', () => {
 
   test('says the picture is unavailable while the secret is missing', async () => {
     const url = await emailMapImage(37.7793, -122.4193, SECRET);
-    delete process.env.ZITE_PESTEC_LINK_SECRET;
+    process.env.ZITE_PESTEC_LINK_SECRET = '';
     expect((await serveEmailMap(new Request(url!))).status).toBe(503);
   });
 

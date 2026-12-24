@@ -43,6 +43,20 @@ describe('tiles', () => {
 });
 
 describe('renderStaticMap', () => {
+  test('lines the tiles up exactly, so streets meet across tile edges', async () => {
+    // Every tile pixel says where it is on the world map, so each picture pixel must say its own place.
+    const size = { width: 256, height: 192, zoom: 17 };
+    const code = (wx: number, wy: number) => [wx % 251, wy % 241, (wx + wy) % 239];
+    const { left, top } = tilesFor(37.7528, -122.4091, size);
+    const png = await renderStaticMap(37.7528, -122.4091, size, async (_zoom, tx, ty) => {
+      const pixels = new Uint8Array(256 * 256 * 3);
+      for (let y = 0; y < 256; y += 1) for (let x = 0; x < 256; x += 1) pixels.set(code(tx * 256 + x, ty * 256 + y), (y * 256 + x) * 3);
+      return encodePng({ width: 256, height: 256, pixels });
+    });
+    const image = await decodePng(png);
+    for (const [x, y] of [[0, 0], [255, 0], [0, 191], [255, 191], [40, 150], [200, 20]]) expect(at(image, x, y)).toEqual(code(left + x, top + y));
+  });
+
   test('crops grey tiles to size and draws a red dot in the middle', async () => {
     const grey = await encodePng({ width: 256, height: 256, pixels: new Uint8Array(256 * 256 * 3).fill(200) });
     const asked: string[] = [];
