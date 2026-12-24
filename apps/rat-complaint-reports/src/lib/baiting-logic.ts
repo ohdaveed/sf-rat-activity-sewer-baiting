@@ -277,12 +277,30 @@ export function compareBaitingRows(
 export const requestPestecLabel = (row: Pick<BaitingRequestListRow, 'overdue' | 'acknowledgementLate' | 'pestecStatus' | 'baited'>) =>
   pestecLateWord(row) ?? pestecStatusLabel(row.pestecStatus, row.baited);
 
+/** A test send went to a test address only. It never counts as sent, so the request stays "Not sent". */
+export const isTestSendOnly = (row: { demoSentAt?: string | null; sentToPestecAt?: string | null }) =>
+  Boolean(row.demoSentAt && !row.sentToPestecAt);
+
+/** Pestec's side of a request that has nothing from Pestec, because it never went to them. Test sends included. */
+export const PESTEC_NOT_SENT = 'Not sent';
+
+/**
+ * Where a request stands with Pestec, for the Requests list. A saved status wins: a report can come in through
+ * a test send's link. With none saved, a request that was sent is awaiting Pestec, and any other was never sent.
+ */
+export const requestPestecState = (row: Pick<BaitingRequestListRow, 'pestecStatus' | 'sentToPestecAt'>) =>
+  row.pestecStatus || (row.sentToPestecAt ? 'Awaiting Pestec' : PESTEC_NOT_SENT);
+
+/** The "Pestec status" of a row in the Requests list and its CSV. Never blank, and always a word the filter offers. */
+export const requestListPestecLabel = (row: Pick<BaitingRequestListRow, 'overdue' | 'acknowledgementLate' | 'pestecStatus' | 'sentToPestecAt' | 'baited'>) =>
+  pestecLateWord(row) ?? pestecStatusLabel(requestPestecState(row), row.baited);
+
 // A late request is still awaiting Pestec, so it is found under both.
 function matchesPestecStatus(row: BaitingRequestListRow, wanted: BaitingListFilters['pestecStatus']) {
   if (wanted === 'All') return true;
   if (wanted === 'Overdue') return row.overdue;
   if (wanted === 'Not confirmed') return row.acknowledgementLate;
-  return row.pestecStatus === wanted;
+  return requestPestecState(row) === wanted;
 }
 
 /** Filters and sorts baiting request rows consistently for both table paging and filtered CSV export. */
@@ -300,6 +318,8 @@ export function filterAndSortBaitingRows(
     if (filters.tech && row.requestedById !== filters.tech) return false;
     if (filters.status === 'Needs resend') {
       if (!row.needsResend) return false;
+    } else if (filters.status === 'Test send') {
+      if (!isTestSendOnly(row)) return false;
     } else if (filters.status !== 'All' && row.status !== filters.status) {
       return false;
     }
@@ -371,7 +391,7 @@ export function baitingRequestsToCsv(rows: readonly BaitingRequestListRow[]): st
       row.catchBasinsWithActivity ?? '',
       row.requestedByName,
       row.status,
-      requestPestecLabel(row),
+      requestListPestecLabel(row),
       row.needsResend ? 'Yes' : 'No',
       row.sentToPestecAt,
       row.latitude ?? '',
@@ -381,3 +401,13 @@ export function baitingRequestsToCsv(rows: readonly BaitingRequestListRow[]): st
   }
   return serializeCsv([...CSV_HEADERS], cells);
 }
+
+/** Why a request that was already sent has to be sent again. */
+export type ResendReason = 'edited' | 'no_link';
+
+/**
+ * Two things ask for a resend. An edit leaves Pestec's link working, with the earlier answers behind it.
+ * Revoke link ends the link and clears the day it runs out, so no day means no link, edited or not.
+ */
+export const resendReason = (request: { needsResend: boolean; pestecLinkExpiresAt?: string | null }): ResendReason | null =>
+  (!request.needsResend ? null : request.pestecLinkExpiresAt ? 'edited' : 'no_link');

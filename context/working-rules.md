@@ -27,10 +27,11 @@ Rules from David, the workspace owner, for anyone or any agent changing these ap
 
 - Follow `DESIGN.md`, and `docs/emails-and-reports/DESIGN.md` for emails, PDFs and spreadsheets. Use the named color tokens, never raw hex values.
 - **Check every screen on a phone** (390 px wide). Most users are outdoors on a phone.
+- Badges: draw every badge with `<Badge tone="...">` or `badgeClass(...)`, using a tone from `packages/components/lib/badge-tones.ts`. A status gets its words and tone from `src/lib/status.ts` in the staff app. Do not color a badge by hand.
 - Meet WCAG 2.2 AA: tap targets at least 44 px, visible focus, status shown with words and not color alone.
 - Write in plain language, at about a grade 5 to 8 reading level: short sentences, common words, sentence case.
 - Use the words in `context/glossary.md`. For example: "activity", not "activity area"; "visit", never "inspection" for a trip to a location; "baiting request", not "referral".
-- Some stored values differ from what people see. Change the label, never the stored value: "Sewer manhole" is shown as "PG&E vault", "Burrow" as "Tree well burrow", complaint status "Inspected" as "Activity logged".
+- Some stored values differ from what people see. Change the label, never the stored value: "Sewer manhole" is shown as "PG&E vault", "Burrow" as "Tree well burrow", complaint status "Inspected" as "Activity logged", Pestec status "Responded" as "Not finished" or "Partly treated".
 - **A form must not start with an answer nobody gave.** Ask before adding a preset answer.
 
 ## Decided: do not undo without asking

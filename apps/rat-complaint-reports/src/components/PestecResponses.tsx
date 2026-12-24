@@ -14,21 +14,12 @@ import { PESTEC_ACK_BUSINESS_DAYS, PESTEC_RESPONSE_TARGET_DAYS, pestecLateWord, 
 import { isDemoOnly } from './complaint-attention';
 import { ReviewNote, VisitReviewActions } from './VisitReview';
 import { rowHasMosquitoes } from '../lib/visit-review';
-import { requestPestecLabel } from '../lib/baiting-logic';
-import { someBaited } from '../lib/status';
+import { requestPestecLabel, resendReason } from '../lib/baiting-logic';
+import { pestecStatusClass, someBaited } from '../lib/status';
 import type { PestecLocationView, PestecVisitView, RequestView } from '../lib/reports.types';
 
-const pill = 'shadow-none border-transparent';
-const PESTEC_STATUS_CLASS: Record<string, string> = {
-  'Awaiting Pestec': `${pill} bg-secondary text-secondary-foreground`,
-  Responded: `${pill} bg-accent text-accent-foreground`,
-  Treated: `${pill} bg-secondary text-secondary-foreground`,
-  'Could not treat': `${pill} bg-destructive/10 text-destructive`,
-  Overdue: `${pill} bg-destructive/10 text-destructive`,
-  'Not confirmed': `${pill} bg-destructive/10 text-destructive`,
-  Closed: `${pill} bg-muted text-muted-foreground`,
-};
-export const pestecStatusClass = (status: string) => PESTEC_STATUS_CLASS[status] ?? `${pill} bg-muted text-muted-foreground`;
+// The colors live in lib/status.ts. Exported from here as well, for the screens that already import it from this file.
+export { pestecStatusClass };
 
 const mosquito = rowHasMosquitoes;
 
@@ -86,8 +77,9 @@ export function PestecResponses({
       </div>
       {request.pestecStatus === 'Closed' && request.closeReason && <p className="mt-3 whitespace-pre-wrap rounded-lg bg-muted/60 px-3 py-2.5 text-sm"><span className="font-medium">Closed by a supervisor: </span>{request.closeReason}</p>}
       {demoOnly && <p className="mt-3 flex items-start gap-2 rounded-lg bg-accent px-3 py-2.5 text-sm font-medium text-accent-foreground"><FlaskConical className="mt-0.5 h-4 w-4 shrink-0" />Sent to the test address on {formatDay(sfDayOf(request.demoSentAt))}. Not sent to Pestec.</p>}
-      {sent && request.pestecLinkExpiresAt && !request.needsResend && <p className="mt-1 text-xs text-muted-foreground">Pestec’s link works until {formatDay(request.pestecLinkExpiresAt.slice(0, 10))}.</p>}
-      {request.needsResend && <p className="mt-1 text-xs text-accent-foreground">Pestec doesn’t have a working link. A supervisor needs to send this again.</p>}
+      {sent && request.pestecLinkExpiresAt && <p className="mt-1 text-xs text-muted-foreground">Pestec’s link works until {formatDay(request.pestecLinkExpiresAt.slice(0, 10))}.</p>}
+      {resendReason(request) === 'no_link' && <p className="mt-1 text-xs text-accent-foreground">Pestec doesn’t have a working link. A supervisor needs to send this again.</p>}
+      {resendReason(request) === 'edited' && <p className="mt-1 text-xs text-accent-foreground">Edited since last sent. Pestec still has the earlier version. A supervisor needs to send this again.</p>}
       {sent && timing.sentDay && (
         <div className="[container-type:inline-size]"><dl className="mt-3 grid grid-cols-2 gap-2 [@container_(min-width:26rem)]:grid-cols-4">
           <DateTile label="Sent" day={timing.sentDay} />
@@ -167,8 +159,8 @@ function VisitCard({ visit, isSupervisor, defaultOpen = false }: { visit: Pestec
             <span className="mt-0.5 block text-xs text-muted-foreground">{visit.pestecTechnician || 'Pestec'} · {visit.locations.length} location{visit.locations.length === 1 ? '' : 's'}, {baited} baited</span>
           </span>
           <span className="flex flex-wrap items-center gap-1.5">
-            {hasMosquito && <Badge className={`${pill} bg-destructive/10 text-destructive`}><Bug className="mr-1 h-3 w-3" />Mosquitoes</Badge>}
-            <Badge className={reviewed ? `${pill} bg-muted text-muted-foreground` : `${pill} bg-accent text-accent-foreground`}>{flagged && <Flag className="mr-1 h-3 w-3" />}{reviewed ? 'Reviewed' : flagged ? 'Needs follow-up' : 'Unreviewed'}</Badge>
+            {hasMosquito && <Badge tone="danger"><Bug className="h-3 w-3" aria-hidden="true" />Mosquitoes</Badge>}
+            <Badge tone={reviewed ? 'neutral' : flagged ? 'caution' : 'review'}>{flagged && <Flag className="h-3 w-3" aria-hidden="true" />}{reviewed ? 'Reviewed' : flagged ? 'Needs follow-up' : 'Unreviewed'}</Badge>
             <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
           </span>
         </CollapsibleTrigger>

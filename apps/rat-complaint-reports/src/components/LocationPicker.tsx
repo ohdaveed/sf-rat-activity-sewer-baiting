@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Loader } from '@googlemaps/js-api-loader';
 import { MapPin, Search } from 'lucide-react';
 import { Input } from '@project/components/ui/input';
+import { BUSINESS_TYPES, isCityOwnerProperty, isNamedPlace, locationTypeForTypes, type LocationType } from '../lib/place-type';
 
-type LocationType = 'Residential' | 'Business' | 'Park' | 'City Owned Property' | 'Street / Sidewalk' | 'Other';
 export type PickedPoint = {
   latitude: number;
   longitude: number;
@@ -44,7 +44,6 @@ type GeocoderLike = { geocode: (request: { location: unknown }) => Promise<{ res
 type PlaceDetailsLike = { name?: string; formatted_phone_number?: string; website?: string };
 type PlacesServiceLike = { getDetails: (request: { placeId: string; fields: string[] }, callback: (place: PlaceDetailsLike | null) => void) => void };
 const SF_CENTER = { lat: 37.7749, lng: -122.4194 };
-const BUSINESS_TYPES = ['establishment', 'point_of_interest', 'store', 'restaurant', 'food', 'shopping_mall', 'department_store', 'bank', 'hospital', 'school', 'university', 'lodging', 'museum'];
 
 function streetFields(components: AddressComponent[] = [], resultTypes: string[] = []) {
   const routes = components.filter(component => component.types.includes('route')).map(component => component.long_name);
@@ -60,24 +59,8 @@ function businessResult(results: GeocodeResult[]) {
   return results.find(result => result.place_id && result.types?.some(type => BUSINESS_TYPES.includes(type)));
 }
 
-function isCityOwnerProperty(types: string[] = [], placeName = '') {
-  const cityOwnerTypes = ['athletic_field', 'sports_complex', 'recreational_area', 'school', 'university', 'primary_school', 'secondary_school', 'preschool'];
-  const recreationFieldName = /\b(?:playing\s+fields?|playfields?|recreation(?:al)?\s+fields?|athletic\s+fields?|sports?\s+fields?|(?:soccer|baseball|softball|football|cricket|lacrosse|rugby)\s+fields?)\b/i;
-  const schoolName = /\b(?:school|academy|university|college)\b/i;
-  return types.some(type => cityOwnerTypes.includes(type)) || recreationFieldName.test(placeName) || schoolName.test(placeName);
-}
-
-function locationTypeForTypes(types: string[] = [], placeName = ''): LocationType {
-  if (isCityOwnerProperty(types, placeName)) return 'City Owned Property';
-  if (types.includes('park') || types.includes('campground') || /\bpark$/i.test(placeName.trim())) return 'Park';
-  if (types.some(type => BUSINESS_TYPES.includes(type))) return 'Business';
-  if (types.includes('route') || types.includes('intersection')) return 'Street / Sidewalk';
-  return 'Residential';
-}
-
-/** A street address ("123 College Ave") is not a place name, so only a place's own result is checked by name. */
-const placeNameOf = (result: GeocodeResult | undefined) =>
-  (result?.types?.some(type => type === 'establishment' || type === 'point_of_interest') ? result.formatted_address : '');
+/** Only a place's own result is checked by name: see isNamedPlace. */
+const placeNameOf = (result: GeocodeResult | undefined) => (isNamedPlace(result?.types) ? result?.formatted_address : '');
 
 function locationTypeFor(results: GeocodeResult[]): LocationType {
   if (results.some(result => isCityOwnerProperty(result.types, placeNameOf(result)))) return 'City Owned Property';

@@ -1,6 +1,6 @@
 SF VECTOR ACTIVITY AND TREATMENT TRACKER — APP SPECIFICATION
 
-Updated 2026-12-24 to match the code on GitHub main (commit c5566d2) and the live database. Earlier title: SF Rat Activity Survey — Updated App Specification.
+Updated 2026-12-24 to match the code on GitHub main (commit cd1fa8d) and the live database. Earlier title: SF Rat Activity Survey — Updated App Specification.
 - This file says what is built. "Planned, not built" marks something an earlier version of this specification asked for that the code does not do.
 - Merged is not the same as live: an app changes for users only when it is published in Zite.
 - The words used here are defined in context/glossary.md.
@@ -20,6 +20,7 @@ Two apps and two scheduled emails for San Francisco Department of Public Health 
 - Every pesticide a technician applies is recorded, listed in the PUR Log, and reported in a monthly email.
 - The team sees complaints, activity, baiting requests and Pestec's treatment visits on a map of San Francisco.
 - Branding: the SF.gov brand kit. The rules are in DESIGN.md, and in docs/emails-and-reports/DESIGN.md for emails, PDFs and spreadsheets.
+- Badges: every badge in both apps is the same bordered pill, on one line. Green means fine, yellow means worth a look, red means bad, and a test is yellow with a dashed outline. The staff app's src/lib/status.ts decides each badge's words and color, the tones are in packages/components/lib/badge-tones.ts, and DESIGN.md lists them. A stored value never changes for a badge: only the word on screen does.
 - Integrations: Google Maps (address search and every map), Zite's built-in email sender (no outside email account), Gemini (reads complaint PDFs after they are redacted), and the city's open data (DataSF) for cross streets, parcels, census tracts and neighborhoods.
 - Formal inspections are kept in a separate system. This app records visits and activity, not inspections.
 
@@ -32,7 +33,7 @@ Two apps and two scheduled emails for San Francisco Department of Public Health 
 - Complaint edits: technicians edit details, status, inspector and dates only on complaints assigned to them. Supervisors edit and reassign any complaint, and can reassign several at once.
 - Complaint notes: any signed-in staff member can add a dated note to any complaint that is not archived. Each note records its author and date. Notes cannot be edited after saving. Planned, not built: editing a note by its author or a supervisor.
 - Activity: any staff member can log activity, with or without a complaint. On a complaint, the assigned inspector and supervisors can edit activity until it is on a baiting request. What Pestec should treat at a pin can be changed by the person who logged it or a supervisor, until it is on a request. After that, log new activity. Activity logged without a complaint cannot be corrected yet (GitHub issue #125).
-- Mosquito reports and pesticide records are corrected, not overwritten: the person who logged or applied it, or a supervisor, gives a reason, and the earlier answers are kept.
+- Mosquito reports and pesticide records are corrected, not overwritten: the person who logged or applied it, or a supervisor, corrects it, and the earlier answers are kept with who and when. A pesticide correction also asks what was wrong (see 4.12).
 - Baiting requests: only supervisors create, send and resend them, always from logged activity. A supervisor can edit or delete any request; other staff only a request they filed. A request Pestec already has cannot be deleted: a supervisor closes it with a reason. Requests not sent, and test sends, can be deleted.
 - Supervisors only: Review; treatment failure notices; repeat catch basins; area history; archiving and restoring complaints; the Archived filter; merging and archiving locations; marking supporting activity as covered; closing a request; importing Pestec data from CSV; every change in Settings.
 - Any staff member can mark a Pestec report reviewed, flag it as Needs follow-up (only a supervisor can clear the flag), and revoke a Pestec link.
@@ -75,7 +76,7 @@ Also in the header: a Pending Sync button when items saved without signal are wa
 - Search: Complaint ID, address, ZIP, facility.
 - Filters: Status (Active leaves out closed complaints; Active and closed; each status; Needs attention; Archived for supervisors only), Inspector, Date received, Needs Pin only, Sort order.
 - Needs attention: complaints with a request that is Overdue or Not Confirmed, or with Pestec reports to review.
-- Columns: Complaint, Location, Received, Type, Status, Pestec, Inspector. The Pestec column shows a badge (Overdue, Not confirmed, Awaiting Pestec, Responded, Treated, Could not treat, Closed, Test send) and how many Pestec reports need review.
+- Columns: Complaint, Location, Received, Type, Status, Pestec, Inspector. The Pestec column shows a badge (Overdue, Not confirmed, Awaiting Pestec, Not finished or Partly treated (both stored as Responded), Treated, Could not treat, Closed, Test send) and how many Pestec reports need review.
 - Search, filters and sort run on the server. 25 per page with Previous and Next. The view is kept in the page address, so links and Back return to it. Phones get stacked rows.
 - Map view (/?view=map): every complaint that matches the filters, nearest first, with the technician's live location and directions. The location stays on the device.
 - Buttons: New complaint, Import CSV, Export. Export has the filtered rows only and never has complainant details. Supervisors can reassign several complaints at once.
@@ -169,11 +170,13 @@ The stand-alone 8-question survey form is gone. /baiting-requests/new now opens 
   - Each layer has its own pin shape, with a map key. Pest icons sit beside their reports. Mosquito pins show their notice status.
   - Pins are grouped when zoomed out, so many records stay fast and readable.
   - Tapping reports a few feet apart lists each one, with a link to its page.
+  - Fit pins and Near me are on the map. Google's full screen button is turned off, because full screen hid pin details and those two buttons. A phone outside San Francisco keeps the citywide map, and the page says why.
   - Complainant details never appear on the map.
 
 4.9 Baiting Requests List & Request Page (/baiting-requests, /baiting-requests/$id)
-- List: search by location, ZIP, Complaint ID or request number; All / Mine; filters for Delivery status, Pestec status, Activity sign, Activity level, Requested by and Date observed; 25 per page; Export CSV (filtered rows only).
-- Columns: Location, Complaint, Activity observed, Level, Requested by, Observed, Delivery, Pestec status.
+- List: search by location, ZIP, Complaint ID or request number; All / Mine; filters for Delivery status (with Test send while any request has only been test sent), Pestec status (with Not sent), Activity sign, Activity level, Requested by and Date observed; 25 per page; Export CSV (filtered rows only).
+- Columns: Location, Complaint, Activity observed, Level, Requested by, Observed, Delivery, Pestec status. On screens narrower than 1536 px the complaint number sits under the location.
+- A request that has not gone to Pestec shows Not sent under Pestec status, on the page and in the CSV. A test send shows Not sent and Test send. A request to send again shows Needs resend, with why: "No link: resend" (Pestec's link was revoked) or "Edited: resend" (edited since it was sent).
 - Request page: the request details, linked complaint, Location ID, photos, map pin, supporting activity (with Mark as covered and Put back in Review), the Pestec delivery card, and the Pestec response card (see 4.11).
 - Edit (the person who filed it, or a supervisor). Editing a sent request marks it "Edited since last sent" until a supervisor resends it. The edit screen warns about another request within 500 feet, or for the same Complaint ID or intersection, in the last 30 days.
 - Delete request (the person who filed it, or a supervisor; with a confirmation; not once Pestec has the request).
@@ -216,27 +219,30 @@ The stand-alone 8-question survey form is gone. /baiting-requests/new now opens 
 - Staff app, Pestec response card on each request: Sent, Opened, Confirmed and Reported dates; Pestec's visits, newest first, one row per place; New / Reviewed / Needs follow-up; Mark reviewed; Needs follow-up (asks for a note that only DPH staff see); Revoke link; Close request (supervisors).
 - Not Confirmed: no receipt 2 business days after sending. Overdue: no report 14 days after sending. A closed request is never overdue.
 - Test send: a send in email test mode or to a test address records Demo Sent At and shows "Test send". The request stays Not sent, no 14-day clock starts, and it can be sent to Pestec for real later.
-- Supervisors can import Pestec treatment data from a CSV file on the Pestec results page.
+- Supervisors can import Pestec treatment data from a CSV file on the Pestec results page. An import that stopped part way is finished by importing the same file again.
 - Not built: Pestec sign-in by emailed code (see 6).
 
 4.12 PUR Log and Pesticide Records (/mosquito-reports)
 - PUR Log: every mosquito report from logged activity, newest first, with or without pesticide. Search by location, Complaint ID, water source, product and note. Activity on archived complaints is left out.
-- Staff use it to enter pesticide in the state's Pesticide Use Report (PUR), then tap "Mark as added to PUR". A later correction asks for PUR to be updated. "Still to enter in PUR" (/mosquito-reports?pur=todo) lists only the reports that need either.
-- Each product applied is its own Pesticide Application record. It is never deleted: a wrong one is marked "Entered by mistake", and a correction keeps the earlier value, the reason, who and when.
+- Staff use it to enter pesticide in the state's Pesticide Use Report (PUR), then tap "Mark as added to PUR". A later correction asks for PUR to be updated, with "Mark as updated in PUR". "Still to enter in PUR" (/mosquito-reports?pur=todo) lists only the reports that need either.
+- Each report with pesticide has a badge: Pending entry, Needs updating or Added to PUR. Who marked it, Undo and who undid a mark are under "PUR history".
+- Each product applied is its own Pesticide Application record. It is never deleted, and a correction keeps the earlier value, the reason, who and when.
+- Correcting a pesticide record starts with "What was wrong?": Wrong amount, Wrong product details, Duplicate entry, Nothing was applied, or Other. Nothing is picked in advance, and a note is needed only for Other. Duplicate entry and Nothing was applied take the application out of what is reported: it stays on the page, crossed out, with an "Entered by mistake" badge. Corrections made before this list keep the reason people typed.
+- While records named DEMO or TEST exist, "Hide demo and test records" takes them off the list and out of the count. It is the same switch as on Review, so one choice covers both pages.
 
 4.13 Treatment Failures and Repeat Catch Basins (Review tabs, supervisors)
 - A Treatment Failure is mosquito larvae or pupae in a public catch basin. An egg raft or adults alone are a mosquito report, not a failure.
 - Tab "Treatment failures": rows filtered by To send, Sent and Settled. A supervisor sends Pestec a Treatment Failure Notice (number TF-date-code), one at a time or up to 25 ticked together after a confirmation. In a bulk send, one failure never stops the rest.
 - The notice is a friendly FYI email. It gives Pestec the place, corner, map pin, date, life stage, level, photos and any pesticide applied. It never has names, staff notes or complaint details. It does not ask Pestec to treat again and has no due date. It stays on the list until a supervisor settles it as Resolved or Not a failure.
 - Tab "Repeat catch basins": a catch basin with treatment failures on 2 or more days in 12 months. It is the same catch basin when the corner matches and the pins are within about 100 feet. The list can be downloaded as a spreadsheet.
-- While records named DEMO or TEST exist, a "Hide demo and test records" switch takes them off all four Review tabs on that device.
+- While records named DEMO or TEST exist, a "Hide demo and test records" switch takes them off all four Review tabs and the PUR Log on that device.
 
 4.14 Pestec Results, Emails and Scheduled Emails
-- Pestec results (/pestec): pick 30 days, 90 days (default), 6 months or 12 months. Key numbers compare with the period before: Awaiting Pestec, the share of requests answered within 14 days, places reported, heavy bait take, sewer problems and mosquito reports. Work lists: Awaiting Pestec, Not finished, To review, Sewer problems, Mosquitoes, Bait used. Charts have a "Show as table" option.
+- Pestec results (/pestec): pick 30 days, 90 days (default), 6 months or 12 months. Three key numbers compare with the period before: Answered within 14 days, Locations reported and Heavy bait take (over half the bait eaten). Work lists are tabs, each with its count: Awaiting Pestec (with a second, red count when requests are overdue or not confirmed), Not finished, To review, Sewer problems, Mosquitoes, Bait used. Two charts, Days to respond and Bait eaten, each have a "Show as table" option and say why they are empty. A test send never starts the 14-day clock, so it is never timed, and the page says how many reports are on test sends or unsent requests.
 - Email samples (/email-samples): a sample of every email the two apps send, with made-up details, built by the same code as the real emails. Nothing is sent.
 - Email test mode: while the workspace secrets ZITE_MAILTRAP_API_KEY and ZITE_MAILTRAP_SANDBOX_ID are both set, every email from both apps and both scheduled emails goes only to the Pestec replies address in Settings, marked "[Test]", with a note saying who would have received it. If no address is saved, a Mailtrap test inbox catches it. To go live, delete the ZITE_MAILTRAP_API_KEY secret in Zite.
 - Weekday waiting summary: at 7:30 AM San Francisco time, Monday to Friday, emails the Daily summary list what is waiting (activity to review, treatment failures to send, requests that are overdue or not confirmed, and requests Pestec could not treat), with a link to each list. Nothing is sent when nothing waits.
-- Monthly SF Pesticide Report: on the 8th at 9:00 AM San Francisco time, emails the previous month's pesticide applications in San Francisco to one SFDPH address set in the automation's code. Records marked "Entered by mistake" and locations that start with TEST are left out.
+- Monthly SF Pesticide Report: on the 8th at 9:00 AM San Francisco time, emails the previous month's pesticide applications in San Francisco to one SFDPH address set in the automation's code. Records marked "Entered by mistake" and locations that start with TEST or DEMO are left out, and the email says so.
 
 ====================================================================
 5. DATABASE SCHEMA
@@ -524,7 +530,7 @@ Table 15: Pesticide Applications (16 fields) [one row per product applied; staff
 - Latitude (Number)
 - Longitude (Number)
 - Entered By Mistake (Checkbox)
-- Corrections (Long text) [JSON: was, now, reason, by, at]
+- Corrections (Long text) [JSON: was, now, code (the Correction Reason), reason, by, at]
 - PUR History (Long text) [JSON: when it was marked as added to the state report]
 
 Table 16: Treatment Failures (9 fields) [added when a supervisor acts on larvae or pupae in a catch basin]

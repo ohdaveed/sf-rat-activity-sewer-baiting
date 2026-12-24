@@ -20,11 +20,13 @@ export type BaitingPest = (typeof BAITING_PESTS)[number];
 export const BAITING_LEVELS = ['Low', 'Moderate', 'High'] as const;
 export type BaitingLevel = (typeof BAITING_LEVELS)[number];
 
-export const BAITING_STATUS_FILTERS = ['All', 'Sent to Pestec', 'Not sent', 'Needs resend'] as const;
+// The options are the words the Delivery column shows. "Test send" and "Needs resend" narrow "Not sent" and "Sent to Pestec".
+export const BAITING_STATUS_FILTERS = ['All', 'Sent to Pestec', 'Not sent', 'Test send', 'Needs resend'] as const;
 export type BaitingStatusFilter = (typeof BAITING_STATUS_FILTERS)[number];
 
 export const BAITING_PESTEC_STATUS_FILTERS = [
   'All',
+  'Not sent',
   'Awaiting Pestec',
   'Overdue',
   'Not confirmed',
@@ -74,6 +76,8 @@ export type BaitingRequestListRow = {
   demoSentAt: string;
   lastEditedAt: string;
   needsResend: boolean;
+  /** Empty once the link is revoked, until the request is sent again. */
+  pestecLinkExpiresAt: string;
   latitude: number | null;
   longitude: number | null;
   createdAt: string;
