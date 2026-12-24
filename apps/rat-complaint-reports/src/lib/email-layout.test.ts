@@ -54,7 +54,7 @@ describe('the shared email layout', () => {
   it('gives every link outside a button the same color', () => {
     const links = infoGrid(placeCells(place)).match(/<a [^>]*>/g)!;
     expect(links).toHaveLength(1);
-    expect(links.every(link => link.includes('color:#005a9c'))).toBe(true);
+    expect(links.every(link => link.includes('color:#1b519e'))).toBe(true);
   });
   it('uses real buttons, which Outlook needs, with the main action first', () => {
     const html = emailButtons([{ href: 'https://a.example', label: 'Report' }, { href: 'https://b.example', label: 'Confirm', look: 'quiet' }]);
@@ -65,10 +65,10 @@ describe('the shared email layout', () => {
     expect(sectionHeading('x')).toStartWith('<h2');
     expect(placeCard({ title: 'x', rows: [['a', 'b']] })).toContain('<h3');
   });
-  it('colors a level by how bad it is', () => {
-    expect(levelPill('High')).toContain('#991b1b');
-    expect(levelPill('Moderate')).toContain('#92400e');
-    expect(levelPill('Low')).toContain('#334155');
+  it('shows only a high level in red', () => {
+    expect(levelPill('High')).toContain('#9b3921');
+    expect(levelPill('Moderate')).toContain('#0b0c0c');
+    expect(levelPill('Low')).toContain('#0b0c0c');
     expect(levelPill('')).toBe('');
   });
   it('always ends with the privacy line', () => {

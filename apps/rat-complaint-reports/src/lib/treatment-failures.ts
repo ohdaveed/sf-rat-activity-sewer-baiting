@@ -65,7 +65,7 @@ export function noticeMessage(failure: Pick<TreatmentFailure, 'lifeStages' | 'lo
   const day = formatFullDay(failure.dateObserved);
   const corner = spotInWords(failure.exactSpot);
   const several = place.startsWith('catch basins');
-  const name = `Mosquito Activity Detected in Catch Basin${several ? 's' : ''}`;
+  const name = `Mosquito activity detected in catch basin${several ? 's' : ''}`;
   const at = (where: string) => (where ? `${name} at ${where}` : name);
   return {
     subject: at(failure.location.trim()),

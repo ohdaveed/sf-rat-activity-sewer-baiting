@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Loader } from '@googlemaps/js-api-loader';
 import { toast } from 'sonner';
+import { withExcelMark } from '../lib/csv-file';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -51,7 +52,7 @@ function todaySfIso(): string {
 }
 
 function triggerCsvDownload(csv: string, filename: string) {
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const blob = new Blob([withExcelMark(csv)], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;

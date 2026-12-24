@@ -94,6 +94,7 @@ Being in this repo doesn't mean a feature is live. Check Zite for what has been 
 ## More docs
 
 - [DESIGN.md](DESIGN.md): colors, type, spacing and components
+- [Emails and reports design](docs/emails-and-reports/DESIGN.md): layout, wording and privacy rules for emails, PDFs and spreadsheets
 - [CHANGELOG.md](CHANGELOG.md): changes by date with PR numbers
 - [SF Vector Activity and Treatment Tracker overview](apps/rat-complaint-reports/OVERVIEW.md)
 - [Pestec Treatment Report overview](apps/pestec-treatment-report/OVERVIEW.md)
