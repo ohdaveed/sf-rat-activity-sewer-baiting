@@ -15,7 +15,7 @@ type Args = Parameters<typeof sendTechnicianMosquitoAlert>[0];
 const found: NonNullable<Args['found']> = { mosquitoReportType: 'Field visit', mosquitoStandingWater: 'Yes', standingWaterSource: 'Catch basin', mosquitoLifeStage: ['Egg raft', 'Larvae', 'Pupae'], mosquitoLevel: 'High', pesticide: 'FourStar Briquet, 1 briquet; CocoBear Oil, 2 fl oz' };
 const args: Args = {
   requestId: '11111111-1111-4111-8111-111111111111', requestNumber: '', found, repeats: [], exactSpot: 'SW corner', location: '100 Test St', crossStreet: 'Sample Ave', zipCode: '94110',
-  latitude: 37.75, longitude: -122.42, dateObserved: '2026-12-10', observedAt: '2026-12-10T18:30:00.000Z', appliedAt: '2026-12-10T18:45:00.000Z', notes: 'Larvae along the grate.', requesterName: 'Test Technician', photos: [],
+  latitude: 37.75, longitude: -122.42, dateObserved: '2026-12-10', observedAt: '2026-12-10T18:30:00.000Z', appliedAt: '2026-12-10T18:45:00.000Z', requesterName: 'Test Technician', photos: [],
 };
 const words = (html: string) => html.replace(/<br>/g, ' / ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 const send = async (change: Partial<Args> = {}) => {
@@ -29,10 +29,11 @@ describe('the mosquito alert to staff', () => {
   it('says the level, the pesticide and what happens next before anything is opened', async () => {
     const { subject, text, html } = await send();
     expect(subject).toBe('Catch basin mosquito report (High): 100 Test St — pesticide applied');
-    for (const part of ['Egg raft, larvae, and pupae found in a catch basin', 'Mosquito Activity in Catch Basin at 100 Test St, Southwest corner', 'High level', 'waiting in Review for a supervisor', 'Standing Water In Catch basin', 'Date Observed Dec 10, 2026, 10:30 AM', 'Pesticide Applied FourStar Briquet, 1 briquet / CocoBear Oil, 2 fl oz / Applied Dec 10, 2026, 10:45 AM', 'Reported By Test Technician', 'Notes / Field Details Larvae along the grate.', 'Mosquito alerts list', 'View this report']) expect(text).toContain(part);
+    for (const part of ['Egg raft, larvae, and pupae found in a catch basin', 'Mosquito Activity in Catch Basin at 100 Test St, Southwest corner', 'High level', 'waiting in Review for a supervisor', 'Standing Water In Catch basin', 'Date Observed Dec 10, 2026, 10:30 AM', 'Pesticide Applied FourStar Briquet, 1 briquet / CocoBear Oil, 2 fl oz / Applied Dec 10, 2026, 10:45 AM', 'Reported By Test Technician', 'Mosquito alerts list', 'View this report']) expect(text).toContain(part);
     expect(html).toContain(`https://4zm1c9duzo.zite.so/mosquito-reports?report=${args.requestId}`);
     expect(html).toContain('role="presentation"');
     expect(text).not.toContain('Action needed');
+    expect(text).not.toContain('Notes');
     // Once in the title, once in Where.
     expect(text.split('100 Test St')).toHaveLength(3);
   });
