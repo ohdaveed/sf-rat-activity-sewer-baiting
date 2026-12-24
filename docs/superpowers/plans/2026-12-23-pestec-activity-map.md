@@ -1,6 +1,6 @@
 # Pestec Activity Map Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** A map page Pestec opens with one shared link, showing larvae catch basins and baiting sites.
 
@@ -28,19 +28,19 @@
 
 **Produces:** `MAP_LINK_LABEL`, `signMapLink(secret, version)`, `verifyMapSignature(secret, { v, sig })`, `buildMapLinkUrl(baseUrl, { v, sig })`; `loadMapLink()`, `renewMapLink()`, `turnOffMapLink()`, each returning `{ ready: boolean; url: string }`.
 
-- [ ] Failing tests: none, create, replace, off, on again, duplicate rows, no secret, signatures don't cross over
-- [ ] Implement, run, commit
+- [x] Failing tests: none, create, replace, off, on again, duplicate rows, no secret, signatures don't cross over
+- [x] Implement, run, commit
 
 ### Task 2: Public data
 **Files:** create Pestec `src/lib/activity-map.ts`, `activity-map.server.ts`, `activity-map.functions.ts`, `activity-map.server.test.ts`.
 
 **Produces:** `MapSites = { today, mosquito: MosquitoSite[], baiting: BaitingSite[], capped }`, `visibleSites(sites, filters)`, `pinsFor(visible)`, `loadMapSites()`, `checkMapLink(link)`, `getPestecMap`.
 
-- [ ] Failing tests: field allow-list, "Not a failure", closed, unsent and test sends, a pin for each place, range keeps waiting baiting, no coordinates
-- [ ] Implement, run, commit
+- [x] Failing tests: field allow-list, "Not a failure", closed, unsent and test sends, a pin for each place, range keeps waiting baiting, no coordinates
+- [x] Implement, run, commit
 
 ### Task 3: The page
 **Files:** create Pestec `src/routes/map.tsx`, `src/components/SiteMap.tsx`, `src/vite-env.d.ts`; modify `PageShell.tsx`; docs.
 
-- [ ] Build the page, then check it in a browser at phone and desktop width, with the map working and failing
-- [ ] Update `CHANGELOG.md`, both `OVERVIEW.md` files and `CONTEXT.md`, run everything, commit
+- [x] Build the page, then check it in a browser at phone and desktop width, with the map working and failing
+- [x] Update `CHANGELOG.md`, both `OVERVIEW.md` files and `CONTEXT.md`, run everything, commit
