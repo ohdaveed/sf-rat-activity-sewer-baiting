@@ -1,6 +1,6 @@
 /// <reference types="bun-types/test" />
 import { describe, expect, it } from 'bun:test';
-import { countLabel, countRequests, countToReview } from './attention';
+import { countLabel, countRequests, countToReview, withoutComplaintText } from './attention';
 
 const now = new Date('2026-12-24T18:00:00Z');
 const row = (extra = {}) => ({ sentToPestecAt: '2026-12-23T18:00:00Z', emailFirstOpenedAt: '', acknowledgedAt: '', pestecStatus: 'Awaiting Pestec', firstVisitDay: '', hasComplaint: true, ...extra });
@@ -29,4 +29,12 @@ describe('activity to review', () => {
 
 describe('the count on Review', () => {
   it('keeps the label short', () => expect([0, 1, 99, 100].map(countLabel)).toEqual(['', '1', '99', '99+']));
+});
+
+describe('the line on Needs attention', () => {
+  it('names requests the queue cannot show', () => {
+    expect(withoutComplaintText(0)).toBe('');
+    expect(withoutComplaintText(1)).toBe('1 request with no complaint also needs attention.');
+    expect(withoutComplaintText(3)).toBe('3 requests with no complaint also need attention.');
+  });
 });

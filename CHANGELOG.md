@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-12-24
+- With **Needs attention** on, Complaints says how many baiting requests with no complaint also need attention, with a link to **Pestec results**. The filters don't change that number.
+- A late request on a location page says **Overdue** or **Not confirmed** instead of "Awaiting Pestec".
 - A weekday morning email, at 7:30, tells supervisors what is waiting, with a link to each list. Add one person and a backup under **Daily summary** in Settings; while that list is empty, every supervisor gets it. It starts once the automation is set up in Zite.
 - Supervisors see how much is waiting next to **Review**, and on **More** on a phone. It counts the locations to review and the treatment failures still to send.
 - Late requests use the same two words on every page. **Overdue** means no report from Pestec 14 days after sending. **Not confirmed** means Pestec didn't confirm receipt within 2 business days.

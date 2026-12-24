@@ -33,3 +33,7 @@ export function countToReview(spots: ReadonlyArray<Parameters<typeof waitsForRev
 
 /** The number beside Review. Nothing waiting shows nothing. */
 export const countLabel = (count: number) => (count <= 0 ? '' : count > 99 ? '99+' : String(count));
+
+/** For requests the complaint queue can't list. Empty when there are none. */
+export const withoutComplaintText = (count: number) =>
+  count === 0 ? '' : count === 1 ? '1 request with no complaint also needs attention.' : `${count} requests with no complaint also need attention.`;
