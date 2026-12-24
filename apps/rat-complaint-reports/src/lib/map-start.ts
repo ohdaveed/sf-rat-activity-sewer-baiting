@@ -1,0 +1,58 @@
+import type { MapView } from './map-areas';
+
+/** Street level. On a phone this shows about 3 blocks in every direction. */
+export const NEAR_ME_ZOOM = 16;
+/** A phone that takes longer than this counts as slow, and the map stays citywide. */
+export const NEAR_ME_TIMEOUT_MS = 8_000;
+/** A location the phone found this recently is used as is, so coming back to the map is quick. */
+const NEAR_ME_MAX_AGE_MS = 60_000;
+
+export type NearMePlace = { lat: number; lng: number };
+export type NearMeProblem = 'blocked' | 'slow' | 'outside' | 'unavailable';
+export type NearMeResult = { ok: true; place: NearMePlace } | { ok: false; problem: NearMeProblem };
+/** The part of the browser's location service this needs. */
+export type PhoneLocator = Pick<Geolocation, 'getCurrentPosition'>;
+
+/**
+ * On a phone the Activity Map opens on Pins around the phone. On a computer it opens on the citywide Grid.
+ * A link that asks for Grid or Neighborhoods stays citywide.
+ */
+export function opensNearPhone({ phone, linkView }: { phone: boolean; linkView: MapView | undefined }): boolean {
+  return phone && (linkView === undefined || linkView === 'pins');
+}
+
+/** San Francisco with a margin. */
+const inSanFrancisco = (latitude: number, longitude: number) =>
+  latitude >= 37.6 && latitude <= 37.85 && longitude >= -122.56 && longitude <= -122.33;
+
+/** Asks the phone where it is. Never rejects: the map opens citywide when there is no place. */
+export function findPhone(
+  locator: PhoneLocator | undefined = typeof navigator === 'undefined' ? undefined : navigator.geolocation,
+): Promise<NearMeResult> {
+  return new Promise(resolve => {
+    if (!locator) {
+      resolve({ ok: false, problem: 'unavailable' });
+      return;
+    }
+    try {
+      locator.getCurrentPosition(
+        ({ coords: { latitude, longitude } }) =>
+          resolve(inSanFrancisco(latitude, longitude) ? { ok: true, place: { lat: latitude, lng: longitude } } : { ok: false, problem: 'outside' }),
+        error => resolve({ ok: false, problem: error.code === error.PERMISSION_DENIED ? 'blocked' : error.code === error.TIMEOUT ? 'slow' : 'unavailable' }),
+        { enableHighAccuracy: true, timeout: NEAR_ME_TIMEOUT_MS, maximumAge: NEAR_ME_MAX_AGE_MS },
+      );
+    } catch {
+      resolve({ ok: false, problem: 'unavailable' });
+    }
+  });
+}
+
+const HINTS: Record<NearMeProblem, string> = {
+  blocked: 'Location is off.',
+  slow: 'Location is slow.',
+  outside: "You're outside San Francisco.",
+  unavailable: "Location isn't available.",
+};
+
+/** One line for when the map could not open around the phone. */
+export const nearMeHint = (problem: NearMeProblem) => `${HINTS[problem]} Showing the whole city.`;
