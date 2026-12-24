@@ -5,7 +5,7 @@ import type { LocationSummary } from './locations';
 import { newPlace, placePayload, placePins } from './pin-place';
 
 const pin = (id: string, over: Partial<DraftPin> = {}): DraftPin => ({ ...newPin(id, { latitude: 37.79, longitude: -122.39 }, new Date('2026-12-22T18:00:00Z')), location: '100 Main St', ...over });
-const known: LocationSummary = { id: 'loc1', locationId: '123951', kind: 'Property', address: '100 Main Street', crossStreet: '', zipCode: '', blockLot: '', latitude: 37.7901, longitude: -122.39 };
+const known: LocationSummary = { id: 'loc1', locationId: 'L-1001', legacyId: '123951', kind: 'Property', address: '100 Main Street', crossStreet: '', zipCode: '', blockLot: '', latitude: 37.7901, longitude: -122.39 };
 const choices = (...args: Parameters<typeof placePins>) => [...placePins(...args).values()].map(place => place.choice);
 
 describe('placePins', () => {

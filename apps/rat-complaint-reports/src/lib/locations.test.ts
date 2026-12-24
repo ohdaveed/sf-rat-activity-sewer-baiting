@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   addressKey, appLocationId, batchProblem, duplicateLocationIds, groupByDate, inspectionKey, isAppLocationId, isRequestOpen, kindForPin, likelyLocation,
-  locationPestecState, matchComplaint, nearbyLocations, sameAddress, tidyAddress, TREATMENT_POINTS, treatmentPointLabel, treatmentPointText, visitsByDay, type LocationSummary,
+  legacyIdOf, locationPestecState, matchComplaint, nearbyLocations, sameAddress, tidyAddress, TREATMENT_POINTS, treatmentPointLabel, treatmentPointText, visitsByDay, type LocationSummary,
 } from './locations';
 
 const place = (id: string, over: Partial<LocationSummary> = {}): LocationSummary => ({
-  id, locationId: id.toUpperCase(), kind: 'Property', address: '100 Main St', crossStreet: '', zipCode: '94105', blockLot: '', latitude: 37.79, longitude: -122.39, ...over,
+  id, locationId: id.toUpperCase(), legacyId: '', kind: 'Property', address: '100 Main St', crossStreet: '', zipCode: '94105', blockLot: '', latitude: 37.79, longitude: -122.39, ...over,
 });
 
 describe('location IDs', () => {
@@ -66,6 +66,12 @@ describe('matchComplaint', () => {
   it('suggests by block and lot, then by address, and never links those by itself', () => {
     assert.deepEqual(matchComplaint({ locationId: '', address: '9 Elm St', blockLot: '123045' }, known), { type: 'ask', reason: 'block_lot', ids: ['a'] });
     assert.deepEqual(matchComplaint({ locationId: '777', address: '200 Oak Street', blockLot: '' }, known), { type: 'ask', reason: 'address', ids: ['b'] });
+  });
+  it('links by the legacy ID once the location has an L- number', () => {
+    const moved = [place('a', { locationId: 'L-1001', legacyId: '123951' })];
+    assert.deepEqual(matchComplaint({ locationId: ' 123951 ', address: '100 Main Street', blockLot: '' }, moved), { type: 'link', id: 'a' });
+    assert.deepEqual(matchComplaint({ locationId: '123951', address: '9 Elm St', blockLot: '' }, moved), { type: 'ask', reason: 'different_address', ids: ['a'] });
+    assert.deepEqual(matchComplaint({ locationId: '555', address: '9 Elm St', blockLot: '' }, moved), { type: 'none' });
   });
   it('never suggests a street spot by address', () => {
     assert.deepEqual(matchComplaint({ locationId: '', address: '100 Main St', blockLot: '' }, [place('s', { kind: 'Street spot' })]), { type: 'none' });
@@ -155,6 +161,21 @@ describe('duplicate Location IDs', () => {
       place('d', { locationId: '' }), place('e', { locationId: '' }),
     ]);
     assert.deepEqual(found.map(group => [group.locationId, group.locations.map(location => location.id)]), [['L-1002', ['a', 'b']]]);
+  });
+  it('groups locations that share a legacy ID, whichever field holds it', () => {
+    const found = duplicateLocationIds([
+      place('a', { locationId: 'L-1001', legacyId: '123951' }), place('b', { locationId: '123951' }), place('c', { locationId: 'L-1003', legacyId: '777' }),
+    ]);
+    assert.deepEqual(found.map(group => [group.locationId, group.locations.map(location => location.id)]), [['123951', ['a', 'b']]]);
+  });
+});
+
+describe('legacyIdOf', () => {
+  it('reads the legacy ID, or an older Location ID the app did not make', () => {
+    assert.equal(legacyIdOf({ locationId: 'L-1001', legacyId: ' 123951 ' }), '123951');
+    assert.equal(legacyIdOf({ locationId: '123951' }), '123951');
+    assert.equal(legacyIdOf({ locationId: 'L-1002', legacyId: null }), '');
+    assert.equal(legacyIdOf({ locationId: '' }), '');
   });
 });
 

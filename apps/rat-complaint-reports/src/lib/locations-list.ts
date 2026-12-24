@@ -1,4 +1,4 @@
-import { isAppLocationId, type LocationListItem } from './locations';
+import { isAppLocationId, legacyIdOf, type LocationListItem } from './locations';
 import { isDemoText } from './review-board';
 
 // Rules for the Locations list that need no server: what a row says, and which rows a search or filter keeps.
@@ -20,11 +20,12 @@ export type LocationFilters = {
 
 /**
  * The two numbers a location can carry. Ours starts with "L-" and is made by the app. The other is the number
- * printed on a complaint from the older system, which staff still search by.
+ * printed on a complaint from the older system, which staff still search by. A location made before Legacy ID
+ * existed has only the older number until it is given an L- number.
  */
-export function locationIds(location: Pick<LocationListItem, 'locationId'>): { appId: string; legacyId: string } {
-  const id = location.locationId.trim();
-  return isAppLocationId(id) ? { appId: id.toUpperCase(), legacyId: '' } : { appId: '', legacyId: id };
+export function locationIds(location: Pick<LocationListItem, 'locationId'> & { legacyId?: string | null }): { appId: string; legacyId: string } {
+  const id = location.locationId.trim().toUpperCase();
+  return { appId: isAppLocationId(id) ? id : '', legacyId: legacyIdOf(location) };
 }
 
 /** "Demo" or "Test" for a location made for practice, by the same rule as the Review page's switch. */
@@ -43,7 +44,7 @@ export function rowSummary(location: Pick<LocationListItem, 'complaints' | 'insp
   ].filter(Boolean).join(' · ');
 }
 
-const searchText = (location: LocationListItem) => [location.locationId, location.address, location.crossStreet, location.zipCode, location.blockLot].join(' ').toLowerCase();
+const searchText = (location: LocationListItem) => [location.locationId, location.legacyId, location.address, location.crossStreet, location.zipCode, location.blockLot].join(' ').toLowerCase();
 
 /** Locations that match the search words and aren't hidden as demo. The filter buttons count these. */
 export function searchLocations<T extends LocationListItem>(locations: readonly T[], filters: Pick<LocationFilters, 'search' | 'hideDemo'>): T[] {

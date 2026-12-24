@@ -7,7 +7,10 @@
   - **Hide demo and test records**, the same switch as on Review. Turning it on in one place turns it on in the other. Locations named DEMO or TEST also carry a **Demo** or **Test** tag.
   - Each row now counts baiting requests, as the line under the heading says: "1 complaint · 2 visits · 1 request".
   - Each row has an arrow at the right, and "1 to review" uses the same badge style as the rest of the app.
-  - A Location ID that came from an older complaint, such as 123951, is labelled **Legacy ID**. IDs the app made (L-1002) look as before. Search finds either.
+  - Every new location now gets a Location ID the app makes, such as L-1027. Nobody types it and it never changes. A location made from a complaint used to take the number printed on the complaint instead.
+  - That printed number is kept in a new **Legacy ID** field. It shows as a grey **Legacy ID 123951** tag beside the L- number, on the list and at the top of the location's page. Search finds a location by either number.
+  - Complaints still find their location by the printed number: a new complaint with Location ID 123951 at the same address links to the location whose Legacy ID is 123951.
+  - A location made before this change keeps its printed number as its Location ID until it is moved by hand. It still links complaints, and the list labels the number as a Legacy ID.
   - An address printed in capitals, such as "884 47TH AVE", is shown as "884 47th Ave" on every page that names the location, and new locations are saved that way. An address typed in mixed case is left alone.
 - Review is now four tabs instead of one long page: **Ready to send**, **Needs a location**, **Treatment failures** and **Repeat catch basins**. It opens on Ready to send. Links from the map and from a request still open the right tab.
   - **Treatment failures** are short rows instead of tall cards, with **To send**, **Sent** and **Settled** to choose which ones show. **Not a failure**, the map and photos are under **More**.

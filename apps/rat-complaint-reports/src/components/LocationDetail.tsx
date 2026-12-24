@@ -4,6 +4,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Archive, ArchiveRestore, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@project/components/ui/alert-dialog';
+import { badgeClass } from '@project/components/lib/badge-tones';
+import { cn } from '@project/components/lib/utils';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Checkbox } from '@project/components/ui/checkbox';
@@ -14,6 +16,7 @@ import { activityRow, sfTime, sfTimeOn } from '../lib/activity-row';
 import { formatDay } from '../lib/dates';
 import { LOCATION_KINDS, locationPestecState, treatmentPointLabel, type LocationSummary, type TreatmentPoint } from '../lib/locations';
 import { archiveLocation, getLocation, mergeLocation, setInspectionNumber, setTreatmentPoint, updateLocation } from '../lib/locations.functions';
+import { locationIds } from '../lib/locations-list';
 import { isMissingRecord } from '../lib/missing-record';
 import { directionsFromHere } from '../lib/directions-from-here';
 import { activityLevelBadgeClass, directionsUrl, googleMapsUrl } from '../lib/map-pins';
@@ -41,6 +44,7 @@ export function LocationDetail({ id }: { id: string }) {
   if (details.isError) return <RecordProblem kind="location" error={details.error} onRetry={() => void details.refetch()} />;
   const { data } = details;
   const { location } = data;
+  const ids = locationIds(location);
   const setArchived = async (archived: boolean) => {
     try {
       await archiveLocation({ data: { id: location.id, archived } });
@@ -54,7 +58,11 @@ export function LocationDetail({ id }: { id: string }) {
       <div>
         {back}
         <header className="rounded-lg border bg-card p-4 sm:p-5">
-          <p className="font-mono text-sm font-semibold text-primary">{location.locationId}{data.archived ? ' · Archived' : ''}</p>
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-sm font-semibold text-primary">
+            {ids.appId && <span>{ids.appId}</span>}
+            {ids.legacyId && <span className={cn(badgeClass('neutral'), 'font-mono font-medium')}>Legacy ID {ids.legacyId}</span>}
+            {data.archived && <span>{ids.appId || ids.legacyId ? '· ' : ''}Archived</span>}
+          </p>
           <h1 className="mt-1 break-words text-2xl font-semibold tracking-tight sm:text-3xl">{location.address || 'No address'}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{[location.kind, location.crossStreet ? `near ${location.crossStreet}` : '', location.zipCode, location.blockLot ? `block/lot ${location.blockLot}` : ''].filter(Boolean).join(' · ')}</p>
           {location.latitude !== null && location.longitude !== null

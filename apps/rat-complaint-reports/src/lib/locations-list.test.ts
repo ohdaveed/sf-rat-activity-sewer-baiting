@@ -4,7 +4,7 @@ import type { LocationListItem } from './locations';
 import { demoWord, filterCounts, filterLocations, locationIds, rowSummary, searchLocations, showingText } from './locations-list';
 
 const row = (id: string, over: Partial<LocationListItem> = {}): LocationListItem => ({
-  id, locationId: `L-10${id}`, kind: 'Property', address: `${id} Main St`, crossStreet: '', zipCode: '94105', blockLot: '', latitude: 37.79, longitude: -122.39,
+  id, locationId: `L-10${id}`, legacyId: '', kind: 'Property', address: `${id} Main St`, crossStreet: '', zipCode: '94105', blockLot: '', latitude: 37.79, longitude: -122.39,
   complaints: 0, openComplaints: 0, inspections: 0, requests: 0, unsent: 0, lastInspected: '', ...over,
 });
 
@@ -22,6 +22,10 @@ describe('locationIds', () => {
     assert.deepEqual(locationIds({ locationId: ' l-1022 ' }), { appId: 'L-1022', legacyId: '' });
     assert.deepEqual(locationIds({ locationId: '123951' }), { appId: '', legacyId: '123951' });
     assert.deepEqual(locationIds({ locationId: '' }), { appId: '', legacyId: '' });
+  });
+  it('gives both numbers once the older one is kept as the legacy ID', () => {
+    assert.deepEqual(locationIds({ locationId: 'L-1001', legacyId: ' 123951 ' }), { appId: 'L-1001', legacyId: '123951' });
+    assert.deepEqual(locationIds({ locationId: 'L-1001', legacyId: null }), { appId: 'L-1001', legacyId: '' });
   });
 });
 
@@ -51,6 +55,9 @@ describe('rowSummary', () => {
 describe('searchLocations', () => {
   it('finds a location by either kind of ID, by address and by block and lot', () => {
     assert.deepEqual(ids(searchLocations(list, { search: '123951' })), ['01']);
+    const moved = [row('01', { locationId: 'L-1001', legacyId: '123951' }), row('02')];
+    assert.deepEqual(ids(searchLocations(moved, { search: '123951' })), ['01']);
+    assert.deepEqual(ids(searchLocations(moved, { search: 'l-1001' })), ['01']);
     assert.deepEqual(ids(searchLocations(list, { search: 'l-1024' })), ['24']);
     assert.deepEqual(ids(searchLocations(list, { search: 'washington 1870' })), ['02']);
     assert.deepEqual(ids(searchLocations(list, { search: '1689/029' })), ['01']);
