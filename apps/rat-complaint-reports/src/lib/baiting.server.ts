@@ -15,7 +15,7 @@ import { canCover, supportSummary } from './source-request';
 import { waitsForReview } from './activity-groups';
 import { staffPestDetails } from './baiting-logic';
 import { activityRow } from './activity-row';
-import { sfDayOf, addDays } from './pestec-timing';
+import { sfDayOf, addDays, pestecTiming } from './pestec-timing';
 import {
   BAITING_PAGE_SIZE,
   DUPLICATE_WINDOW_DAYS,
@@ -79,7 +79,7 @@ async function loadStaffDirectory() {
   return { staff, byId: new Map(staff.map(member => [member.id, member.name])) };
 }
 
-async function loadAllBaitingRows() {
+async function loadAllBaitingRows(now: Date) {
   const [res, directory] = await Promise.all([
     zite.sql({
       query: `
@@ -108,6 +108,12 @@ async function loadAllBaitingRows() {
           WHERE bv."sewerBaitingRequestsId" = r.id AND b.treated = 'Baited'
         ) AS "baited",
           r."sentToPestecAt" AS "sentToPestecAt",
+          r."acknowledgedAt" AS "acknowledgedAt",
+          (
+            SELECT to_char(MIN(v."dateResponded"), 'YYYY-MM-DD') FROM "PestecTreatmentVisitsSewerBaitingRequests" vl
+            JOIN "PestecTreatmentVisits" v ON v.id = vl."pestecTreatmentVisitsId"
+            WHERE vl."sewerBaitingRequestsId" = r.id
+          ) AS "firstVisitDay",
           r."demoSentAt" AS "demoSentAt",
           r."lastEditedAt" AS "lastEditedAt",
           COALESCE(r."needsResend", false) AS "needsResend",
@@ -130,6 +136,11 @@ async function loadAllBaitingRows() {
     const otherActivity = text(raw.otherActivity);
     const catchBasin = parseCatchBasinNotes(otherActivity);
     const createdAt = text(raw.createdAt);
+    const firstVisitDay = text(raw.firstVisitDay);
+    const { overdue, acknowledgementLate } = pestecTiming({
+      sentToPestecAt: text(raw.sentToPestecAt), emailFirstOpenedAt: '', acknowledgedAt: text(raw.acknowledgedAt),
+      pestecStatus: text(raw.pestecStatus), pestecVisits: firstVisitDay ? [{ dateResponded: firstVisitDay }] : [],
+    }, now);
     const dateObserved = text(raw.dateActivityObserved).slice(0, 10) || (createdAt ? sfDayOf(createdAt) : '');
     return {
       id: text(raw.id),
@@ -155,6 +166,8 @@ async function loadAllBaitingRows() {
       status: text(raw.status) || 'Not sent',
       pestecStatus: text(raw.pestecStatus),
       baited: Boolean(raw.baited),
+      overdue,
+      acknowledgementLate,
       sentToPestecAt: text(raw.sentToPestecAt),
       demoSentAt: text(raw.demoSentAt),
       lastEditedAt: text(raw.lastEditedAt),
@@ -169,7 +182,7 @@ async function loadAllBaitingRows() {
 }
 
 export async function listBaitingRequestsPage(filters: BaitingListFilters, userId: string, now = new Date()) {
-  const { rows, staff, truncated } = await loadAllBaitingRows();
+  const { rows, staff, truncated } = await loadAllBaitingRows(now);
   const today = sfDayOf(now);
   const filtered = filterAndSortBaitingRows(rows, filters, userId, today);
   const start = filters.page * BAITING_PAGE_SIZE;
@@ -184,7 +197,7 @@ export async function listBaitingRequestsPage(filters: BaitingListFilters, userI
 }
 
 export async function exportFilteredBaitingCsv(filters: Omit<BaitingListFilters, 'page'>, userId: string, now = new Date()) {
-  const { rows } = await loadAllBaitingRows();
+  const { rows } = await loadAllBaitingRows(now);
   const filtered = filterAndSortBaitingRows(rows, filters, userId, sfDayOf(now));
   return { csv: baitingRequestsToCsv(filtered), count: filtered.length };
 }

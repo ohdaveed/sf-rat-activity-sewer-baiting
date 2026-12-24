@@ -1,4 +1,5 @@
 import { queryOptions } from '@tanstack/react-query';
+import { isMissingRecord } from './missing-record';
 import { getComplaintDetails } from './reports.functions';
 
 // Shared by the complaint page and the inspection page, so both read one cache entry.
@@ -11,6 +12,6 @@ export const complaintDetailQuery = (id: string) => queryOptions({
   // A missing complaint won't appear on retry, and offline checks should fall back immediately.
   retry: (failureCount, error) => {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
-    return !error.message.includes('No such complaint') && failureCount < 2;
+    return !isMissingRecord(error) && failureCount < 2;
   },
 });

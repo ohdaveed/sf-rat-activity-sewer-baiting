@@ -75,7 +75,7 @@ import { QueuePestecBadges, useDemoMode } from '../../components/queue-pestec';
 import type { ComplaintSummary, TeamMember } from '../../lib/reports.types';
 
 type Who = 'mine' | 'all';
-const STATUS_OPTIONS = ['Active', 'Needs attention', 'Open', 'Inspected', 'No Activity', 'Request Sent', 'Closed', 'Archived'] as const;
+const STATUS_OPTIONS = ['Active', 'Needs attention', 'Open', 'Inspected', 'No Activity', 'Request Sent', 'Closed', 'Active and closed', 'Archived'] as const;
 type Status = (typeof STATUS_OPTIONS)[number];
 
 type ListInput = {
@@ -752,12 +752,12 @@ function ReportsPage({
           <QueueMap filters={mapFilters} />
         ) : reports.length === 0 ? (
           who === 'mine' && !hasFilters
-            ? <EmptyState title="Nothing assigned to you" body="Complaints assigned to you show up here." action={<Button className="mt-5 h-11" onClick={() => setWho('all')}>Show all complaints</Button>} />
+            ? <EmptyState title="No active complaints assigned to you" body="Complaints assigned to you show up here until they are closed." action={<Button className="mt-5 h-11" onClick={() => setWho('all')}>Show all complaints</Button>} />
             : hasFilters
-              ? <EmptyState title="No matching complaints" body="Try changing the search, inspector, date range, or status filters." action={<div className="mt-5 flex flex-wrap justify-center gap-2"><Button className="h-11" variant="outline" onClick={clearFilters}>Clear filters</Button>{who === 'mine' && <Button className="h-11" variant="outline" onClick={() => setWho('all')}>Show all complaints</Button>}</div>} />
+              ? <EmptyState title="No matching complaints" body="Try changing the search, inspector, date range, or status filters." action={<div className="mt-5 flex flex-wrap justify-center gap-2"><Button className="h-11" variant="outline" onClick={clearFilters}>Clear filters</Button>{status === 'Active' && search.trim() && <Button className="h-11" variant="outline" onClick={() => setStatus('Active and closed')}>Search closed complaints too</Button>}{who === 'mine' && <Button className="h-11" variant="outline" onClick={() => setWho('all')}>Show all complaints</Button>}</div>} />
               : who === 'mine'
-                ? <EmptyState title="No active complaints assigned to you" body="Your assigned complaints are archived." action={<Button className="mt-5 h-11" onClick={() => setWho('all')}>Show all complaints</Button>} />
-                : <EmptyState title="No active complaints yet" body="Enter an HHP complaint to start the queue. A technician can then add field observations and send activity to Pestec." action={<Button className="mt-5 h-11" onClick={onNew}><FilePlus2 className="mr-2 h-4 w-4" aria-hidden="true" />Create first complaint</Button>} />
+                ? <EmptyState title="No active complaints assigned to you" body="Yours are closed or archived." action={<Button className="mt-5 h-11" onClick={() => setWho('all')}>Show all complaints</Button>} />
+                : <EmptyState title="No active complaints" body="New complaints show up here until they are closed." action={<Button className="mt-5 h-11" onClick={onNew}><FilePlus2 className="mr-2 h-4 w-4" aria-hidden="true" />New complaint</Button>} />
         ) : (
           <div className={`overflow-x-auto transition-opacity ${refreshing ? 'opacity-60' : ''}`}>
             <table className="hidden w-full min-w-[940px] text-left text-sm lg:table">

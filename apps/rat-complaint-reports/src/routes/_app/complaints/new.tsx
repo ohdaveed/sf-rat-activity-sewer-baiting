@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { COMPLAINTS, useGoBack } from '../../../components/BackLink';
 import { ComplaintIntake } from '../../../components/ComplaintIntake';
 
 export const Route = createFileRoute('/_app/complaints/new')({
@@ -11,9 +12,10 @@ export const Route = createFileRoute('/_app/complaints/new')({
 function NewComplaintPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { goBack } = useGoBack('/complaints/new', COMPLAINTS);
   return (
     <ComplaintIntake
-      onBack={() => navigate({ to: '/' })}
+      onBack={goBack}
       onCreated={async complaint => {
         await queryClient.invalidateQueries({ queryKey: ['complaints'] });
         await navigate({ to: '/complaints/$id', params: { id: complaint.id } });

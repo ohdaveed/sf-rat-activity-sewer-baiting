@@ -159,6 +159,7 @@ describe('page selection & active filter helpers', () => {
     assert.equal(hasActiveQueueFilters({ q: '', status: 'Active', dateRange: 'all', needsPinOnly: false }), false);
     assert.equal(hasActiveQueueFilters({ q: 'market', status: 'Active' }), true);
     assert.equal(hasActiveQueueFilters({ q: '', status: 'Open' }), true);
+    assert.equal(hasActiveQueueFilters({ q: '', status: 'Active and closed' }), true);
     assert.equal(hasActiveQueueFilters({ q: '', status: 'Active', inspectorId: 'u2' }), true);
     assert.equal(hasActiveQueueFilters({ q: '', status: 'Active', dateRange: '30' }), true);
     assert.equal(hasActiveQueueFilters({ q: '', status: 'Active', needsPinOnly: true }), true);

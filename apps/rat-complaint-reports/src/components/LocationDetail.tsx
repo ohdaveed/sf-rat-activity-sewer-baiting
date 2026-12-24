@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, ArchiveRestore, ArrowLeft, Pencil } from 'lucide-react';
+import { Archive, ArchiveRestore, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@project/components/ui/alert-dialog';
 import { Badge } from '@project/components/ui/badge';
@@ -14,9 +14,12 @@ import { activityRow, sfTime } from '../lib/activity-row';
 import { formatDay } from '../lib/dates';
 import { LOCATION_KINDS, treatmentPointLabel, type LocationSummary, type TreatmentPoint } from '../lib/locations';
 import { archiveLocation, getLocation, mergeLocation, setInspectionNumber, setTreatmentPoint, updateLocation } from '../lib/locations.functions';
+import { isMissingRecord } from '../lib/missing-record';
 import { directionsFromHere } from '../lib/directions-from-here';
 import { activityLevelBadgeClass, directionsUrl, googleMapsUrl } from '../lib/map-pins';
 import { complaintStatusClass, complaintStatusLabel, pestecStatusLabel, requestStatusClass, someBaited } from '../lib/status';
+import { BackLink, LOCATIONS } from './BackLink';
+import { RecordProblem } from './RecordProblem';
 import { ActivityTable, TreatmentPointSelect } from './ActivityTable';
 import { AssignLocation, LocationRadios, nearbyOption } from './LocationChoice';
 import { LocationPicker } from './LocationPicker';
@@ -29,24 +32,13 @@ const message = (error: unknown, fallback: string) => (error instanceof Error ? 
 /** Everything known about one property or street spot. */
 export function LocationDetail({ id }: { id: string }) {
   const queryClient = useQueryClient();
-  const details = useQuery({ queryKey: ['locations', 'detail', id], queryFn: () => getLocation({ data: { id } }) });
+  const details = useQuery({ queryKey: ['locations', 'detail', id], queryFn: () => getLocation({ data: { id } }), retry: (count, error) => !isMissingRecord(error) && count < 2 });
   const [editing, setEditing] = useState(false);
   const refresh = () => Promise.all(['locations', 'review', 'complaints', 'activityMap'].map(name => queryClient.invalidateQueries({ queryKey: [name] })));
 
-  const back = <Button asChild variant="ghost" className="-ml-3 mb-2 h-11"><Link to="/locations"><ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />All locations</Link></Button>;
+  const back = <BackLink record={`/locations/${id}`} fallback={LOCATIONS} className="mb-2" />;
   if (details.isPending) return <div className="mx-auto max-w-4xl">{back}<div className="h-64 animate-pulse rounded-lg bg-muted" aria-label="Loading location" /></div>;
-  if (details.isError) {
-    return (
-      <div className="mx-auto max-w-4xl">
-        {back}
-        <div className="rounded-lg border bg-card p-6 text-center">
-          <p className="font-semibold">Could not load this location.</p>
-          <p className="mt-1 text-sm text-muted-foreground">{message(details.error, '')}</p>
-          <Button variant="outline" className="mt-4 h-11" onClick={() => void details.refetch()}>Try again</Button>
-        </div>
-      </div>
-    );
-  }
+  if (details.isError) return <RecordProblem kind="location" error={details.error} onRetry={() => void details.refetch()} />;
   const { data } = details;
   const { location } = data;
   const setArchived = async (archived: boolean) => {

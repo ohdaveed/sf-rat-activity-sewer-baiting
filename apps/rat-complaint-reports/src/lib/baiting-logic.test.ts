@@ -12,6 +12,7 @@ import {
   normalizeLocationKey,
   normalizePestsWithCatchBasin,
   parseCatchBasinNotes,
+  requestPestecLabel,
 } from './baiting-logic';
 import type { BaitingRequestListRow } from './baiting.types';
 
@@ -139,7 +140,7 @@ describe('filterAndSortBaitingRows and CSV export', () => {
       requestedByName: 'Alex Rivera',
       dateActivityObserved: '2026-12-20',
       status: 'Sent to Pestec',
-      pestecStatus: 'Awaiting Pestec', baited: false,
+      pestecStatus: 'Awaiting Pestec', baited: false, overdue: false, acknowledgementLate: false,
       sentToPestecAt: '2026-12-20T18:00:00Z',
       demoSentAt: '',
       lastEditedAt: '2026-12-21T10:00:00Z',
@@ -170,7 +171,7 @@ describe('filterAndSortBaitingRows and CSV export', () => {
       requestedByName: 'Jordan Lee',
       dateActivityObserved: '2026-12-21',
       status: 'Not sent',
-      pestecStatus: '', baited: false,
+      pestecStatus: '', baited: false, overdue: false, acknowledgementLate: false,
       sentToPestecAt: '',
       demoSentAt: '',
       lastEditedAt: '',
@@ -205,6 +206,22 @@ describe('filterAndSortBaitingRows and CSV export', () => {
       '2026-12-22',
     );
     assert.deepEqual(awaitingOnly.map(r => r.id), ['r1']);
+  });
+
+  it('finds late requests by their late words, and still under Awaiting Pestec', () => {
+    const [sent] = sampleRows;
+    const rows = [
+      { ...sent!, id: 'waiting' },
+      { ...sent!, id: 'both', overdue: true, acknowledgementLate: true },
+      { ...sent!, id: 'overdue', overdue: true },
+      { ...sent!, id: 'unconfirmed', acknowledgementLate: true },
+      { ...sent!, id: 'done', pestecStatus: 'Treated', baited: true },
+    ];
+    const found = (pestecStatus: 'Awaiting Pestec' | 'Overdue' | 'Not confirmed') => filterAndSortBaitingRows(rows, { who: 'all', q: '', status: 'All', pestecStatus, sign: '', level: '', tech: '', range: 'all', sortBy: 'dateObserved', sortDir: 'desc' }, 'u1', '2026-12-22').map(row => row.id);
+    assert.deepEqual(found('Awaiting Pestec'), ['waiting', 'both', 'overdue', 'unconfirmed']);
+    assert.deepEqual(found('Overdue'), ['both', 'overdue']);
+    assert.deepEqual(found('Not confirmed'), ['both', 'unconfirmed']);
+    assert.deepEqual(rows.map(requestPestecLabel), ['Awaiting Pestec', 'Overdue', 'Overdue', 'Not confirmed', 'Treated']);
   });
 
   it('exports formula-safe CSV with catch-basin flags and zero complainant columns', () => {

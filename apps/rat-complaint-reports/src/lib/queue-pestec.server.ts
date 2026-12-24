@@ -1,11 +1,11 @@
 import { zite } from 'zitejs/db';
-import { pestecTiming } from './pestec-timing';
+import { pestecLateWord, pestecTiming } from './pestec-timing';
 import type { QueuePestecState, QueuePestecSummary } from './reports.types';
 
 // Most urgent first: a complaint with several baiting requests shows the most urgent one.
-const PRIORITY: QueuePestecState[] = ['Overdue', 'Not acknowledged', 'Could not treat', 'Responded', 'Awaiting Pestec', 'Treated', 'Closed', 'Test send'];
+const PRIORITY: QueuePestecState[] = ['Overdue', 'Not confirmed', 'Could not treat', 'Responded', 'Awaiting Pestec', 'Treated', 'Closed', 'Test send'];
 // Someone has to act: Pestec is late, or reported without finishing the job.
-const UNFINISHED: QueuePestecState[] = ['Overdue', 'Not acknowledged', 'Could not treat', 'Responded'];
+const UNFINISHED: QueuePestecState[] = ['Overdue', 'Not confirmed', 'Could not treat', 'Responded'];
 const REPORTED: QueuePestecState[] = ['Could not treat', 'Responded', 'Treated', 'Closed'];
 
 type RequestRow = {
@@ -21,10 +21,10 @@ function requestState(row: RequestRow, now: Date): QueuePestecState | null {
   if (row.sentToPestecAt) {
     const timing = pestecTiming({
       sentToPestecAt: row.sentToPestecAt, emailFirstOpenedAt: row.emailFirstOpenedAt, acknowledgedAt: row.acknowledgedAt,
-      pestecVisits: row.firstVisitDay ? [{ dateResponded: row.firstVisitDay }] : [],
+      pestecStatus: row.pestecStatus, pestecVisits: row.firstVisitDay ? [{ dateResponded: row.firstVisitDay }] : [],
     }, now);
-    if (timing.overdue) return 'Overdue';
-    if (timing.acknowledgementLate) return 'Not acknowledged';
+    const late = pestecLateWord(timing);
+    if (late) return late;
     if (reported) return reported;
     return row.visitCount > 0 ? 'Responded' : 'Awaiting Pestec';
   }

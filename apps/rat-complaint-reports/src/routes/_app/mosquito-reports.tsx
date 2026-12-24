@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Check, ChevronLeft, ChevronRight, ExternalLink, Navigation, Search } from 'lucide-react';
-import { useDebounce } from 'use-debounce';
 import { z } from 'zod';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
@@ -14,10 +13,11 @@ import { PesticideList } from '../../components/PesticideCorrection';
 import { MOSQUITO_RESULTS_ID, PurStatus } from '../../components/PurStatus';
 import { directionsFromHere } from '../../lib/directions-from-here';
 import { activityLevelBadgeClass, directionsUrl, googleMapsUrl } from '../../lib/map-pins';
+import { useSearchText } from '../../lib/use-search-text';
 import { listMosquitoReports } from '../../lib/mosquito-reports.functions';
 
-/** `report` is one report's id, from the button in its email. `pur` keeps the PUR filter on after a reload. */
-const searchSchema = z.object({ report: z.string().uuid().optional().catch(undefined), pur: z.literal('todo').optional().catch(undefined) });
+/** `report` is one report's id, from the button in its email. `pur` and `q` keep the PUR filter and the search after a reload. */
+const searchSchema = z.object({ report: z.string().uuid().optional().catch(undefined), pur: z.literal('todo').optional().catch(undefined), q: z.string().max(100).optional().catch(undefined) });
 
 export const Route = createFileRoute('/_app/mosquito-reports')({
   validateSearch: search => searchSchema.parse(search),
@@ -29,13 +29,12 @@ const dateTime = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeSty
 const showTime = (value: string) => (Number.isFinite(Date.parse(value)) ? dateTime.format(new Date(value)) : 'Time not recorded');
 
 function MosquitoReportsPage() {
-  const { report, pur } = Route.useSearch();
+  const { report, pur, q } = Route.useSearch();
   const navigate = Route.useNavigate();
   const purToDo = pur === 'todo' && !report;
-  const [search, setSearch] = useState('');
-  const [typed] = useDebounce(search.trim(), 300);
-  // Clearing the search takes effect right away.
-  const query = search.trim() && typed;
+  // The list follows the address, which follows the search box.
+  const query = q ?? '';
+  const [search, setSearch] = useSearchText(query, next => void navigate({ search: prev => ({ ...prev, q: next }), replace: true, resetScroll: false }));
   const [page, setPage] = useState(0);
   const reports = useQuery({
     queryKey: ['mosquitoReports', page, query, report ?? '', purToDo],
@@ -69,7 +68,7 @@ function MosquitoReportsPage() {
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <Input type="search" aria-label="Search mosquito reports" value={search} maxLength={100} onChange={event => { setSearch(event.target.value); setPage(0); }} placeholder="Location, complaint or product" className="h-11 pl-9 text-base sm:text-sm" />
         </div>
-        <Button type="button" variant={purToDo ? 'secondary' : 'outline'} aria-pressed={purToDo} className={`h-11 border hover:bg-secondary hover:text-secondary-foreground ${purToDo ? 'border-primary' : ''}`} onClick={() => { setPage(0); void navigate({ search: { pur: purToDo ? undefined : 'todo' }, replace: true }); }}>{purToDo && <Check className="mr-1 h-4 w-4" aria-hidden="true" />}Still to enter in PUR</Button>
+        <Button type="button" variant={purToDo ? 'secondary' : 'outline'} aria-pressed={purToDo} className={`h-11 border hover:bg-secondary hover:text-secondary-foreground ${purToDo ? 'border-primary' : ''}`} onClick={() => { setPage(0); void navigate({ search: { pur: purToDo ? undefined : 'todo', q: search.trim() || undefined }, replace: true }); }}>{purToDo && <Check className="mr-1 h-4 w-4" aria-hidden="true" />}Still to enter in PUR</Button>
       </div>}
       <p role="status" className="sr-only">{!data ? '' : data.total ? `${data.total} ${data.total === 1 ? 'report' : 'reports'}` : emptyText}</p>
       <div id={MOSQUITO_RESULTS_ID} tabIndex={-1} aria-label="Mosquito reports" role="region" className="space-y-5 outline-none">

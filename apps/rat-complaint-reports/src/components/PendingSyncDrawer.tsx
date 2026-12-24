@@ -463,7 +463,7 @@ export function PendingSyncHeaderButton() {
       type="button"
       onClick={() => setDrawerOpen(true)}
       aria-label={ariaLabel}
-      className={`inline-flex min-h-11 items-center gap-2 rounded px-3 py-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-soft focus-visible:ring-offset-2 focus-visible:ring-offset-brand sm:text-sm ${pillClasses}`}
+      className={`inline-flex min-h-11 items-center gap-2 rounded px-3 py-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-brand sm:text-sm ${pillClasses}`}
     >
       {!isOnline ? (
         <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />

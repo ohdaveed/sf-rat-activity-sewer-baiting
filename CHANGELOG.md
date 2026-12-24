@@ -1,6 +1,16 @@
 # Changelog
 
 ## 2026-12-24
+- Late requests use the same two words on every page. **Overdue** means no report from Pestec 14 days after sending. **Not confirmed** means Pestec didn't confirm receipt within 2 business days.
+  - The Requests page shows them, and **Pestec status** can filter by them. Before, a late request there said only "Awaiting Pestec". The download says the same as the page.
+  - When both apply, Complaints and Requests show Overdue. Pestec results shows both.
+  - Fixed: a request closed before Pestec reported showed as Overdue on the Complaints page.
+- **Open complaints** on the Activity map counts complaints that still need a visit, from all dates. It matches the **Open** filter on Complaints. Before, it changed with the dates and counted some that were already visited.
+- The **Active** filter on Complaints leaves out closed complaints. If a search finds nothing, **Search closed complaints too** looks in both.
+- **Back** returns to the page you came from, with its search and filters, and says which page that is. From an email link it opens the full list.
+- Locations and Mosquito reports keep your search when you leave and come back.
+- A complaint, request or location that can't be found says so and links to the list. One that didn't load has a **Try again** button.
+- The outline that shows where the keyboard is on the page is now white in the navy header, so it can be seen.
 - Emails use the app's SF.gov colors, with the same navy header as the app. A Moderate level is now grey instead of amber, as in the app.
   - Email titles and subjects use sentence case, with " - " between parts. The mosquito alert's subject is now like "Catch basin mosquito report (High) - 100 Test St".
   - The Pestec treatment report email has the address in its title instead of the request number, and says "Updated" when it is an update.

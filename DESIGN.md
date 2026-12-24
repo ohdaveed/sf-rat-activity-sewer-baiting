@@ -86,7 +86,8 @@ Line length for reading text: 60–75 characters (`max-w-prose` or `max-w-2xl`).
 
 - **Buttons**: primary (blue fill, white text), secondary (light-blue wash, navy text), quiet
   (text only, underlined on hover), destructive (red fill). 44px tall on phones, 16px text,
-  weight 500. Hover darkens to `#1B519E`; focus shows a 2px `ring` with 2px offset; disabled is
+  weight 500. Hover darkens to `#1B519E`; focus shows a 2px `ring` with 2px offset (white in the
+  navy header, where blue can't be seen); disabled is
   50% opacity and not clickable. A button stays disabled while its own request runs.
 - **Links**: `link` color, underlined. SF.gov "link row" for lists of destinations: full-width row,
   blue text, arrow at the right, 44px+ tall.
