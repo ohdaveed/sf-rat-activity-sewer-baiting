@@ -2294,7 +2294,7 @@
                   "color": "gray"
                 },
                 {
-                  "value": "PENDING-daily-summary",
+                  "value": "ocUR",
                   "label": "Daily summary",
                   "color": "green"
                 }
@@ -2580,15 +2580,6 @@
           }
         },
         {
-          "id": "PENDING-review-note",
-          "sdkName": "reviewNote",
-          "definition": {
-            "name": "Review Note",
-            "type": "long_text",
-            "template": {}
-          }
-        },
-        {
           "id": "f4gGP3vNeVE",
           "sdkName": "formVersion",
           "definition": {
@@ -2686,6 +2677,15 @@
               "allowMultiple": true,
               "inverseFieldId": "f5FqX5ZwUxn"
             }
+          }
+        },
+        {
+          "id": "f12SSrQ5PZ7",
+          "sdkName": "reviewNote",
+          "definition": {
+            "name": "Review Note",
+            "type": "long_text",
+            "template": {}
           }
         }
       ]

@@ -568,7 +568,6 @@ export type PestecTreatmentVisitsRecordType = {
   reviewedBy?: string | string[];
   /** "Reviewed At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
   reviewedAt?: string;
-  reviewNote?: string;
   /** "Form Version". 0 decimal places, format: local (e.g. 1,000,000.50) */
   formVersion?: number;
   extraData?: string;
@@ -583,6 +582,7 @@ export type PestecTreatmentVisitsRecordType = {
   summaryEmailedAt?: string;
   /** Links to pestecTreatmentLocations ("Pestec Treatment Locations"). "Pestec Treatment Locations" */
   pestecTreatmentLocations?: string | string[];
+  reviewNote?: string;
 };
 
 /** What you may write when creating or updating a record in the "Pestec Treatment Visits" table. */
@@ -598,7 +598,6 @@ export type PestecTreatmentVisitsRecordInput = {
   reviewStatus: "New" | "Reviewed" | "Needs follow-up" | string | null;
   reviewedBy: string | string[] | null;
   reviewedAt: string | Date | null;
-  reviewNote: string | null;
   formVersion: string | number | null;
   extraData: string | null;
   submissionKey: string | null;
@@ -607,6 +606,7 @@ export type PestecTreatmentVisitsRecordInput = {
   mosquitoAlertSentAt: string | Date | null;
   summaryEmailedAt: string | Date | null;
   pestecTreatmentLocations: string | string[] | null;
+  reviewNote: string | null;
 };
 
 /** A record in the "Pestec Treatment Locations" table, as it is read back. */
