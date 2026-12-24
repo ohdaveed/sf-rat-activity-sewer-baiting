@@ -84,6 +84,7 @@ Each app folder has an `OVERVIEW.md` with its screens and how it works.
   - `ZITE_PESTEC_LINK_SECRET` signs the Pestec form links (needed for the email buttons to work).
   - `ZITE_MAILTRAP_API_KEY` and `ZITE_MAILTRAP_SANDBOX_ID` turn on email test mode.
 - **Type check:** `npm run typecheck` runs `zitejs check`. The apps build and run inside Zite.
+- **Run an app on your computer:** from the app's folder, run `npx vite dev --config ../../vite.local.config.ts`. Plain `npx vite dev` shows pages, but nothing on them responds; `vite.local.config.ts` says why. The Pestec form's start page works this way. The staff app stops at sign-in, which Zite handles.
 
 ## Build plan and status
 
