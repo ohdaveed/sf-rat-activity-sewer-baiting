@@ -17,7 +17,7 @@ export type GpsStack = {
   items: MapRecord[];
 };
 
-export type MapRenderNode =
+export type MapRenderNode = (
   | {
       type: 'single';
       id: string;
@@ -53,7 +53,11 @@ export type MapRenderNode =
       stackCount: number;
       bounds: MapBounds;
       items: MapRecord[];
-    };
+    }
+) & {
+  /** A pest icon drawn on the corner of the marker at the same spot, because it would cover it. */
+  badge?: boolean;
+};
 
 const LAYER_ORDER: Record<MapLayer, number> = {
   complaints: 0,
@@ -144,29 +148,60 @@ function groupByDistance(parts: Part[], zoom: number): Part[][] {
   return groups.map(group => group.parts);
 }
 
-const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
+/** Marker centers closer than this overlap: a pest icon's radius plus a count circle's. */
+const OVERLAP_PX = 36;
 
-/** Moves a pest icon beside whatever it would cover, within `reach` pixels. Everything else stays where it is. */
-function placePestNodes(pestNodes: MapRenderNode[], others: MapRenderNode[], zoom: number, reach: number): MapRenderNode[] {
-  const taken = others.map(node => projectToPixels(node.latitude, node.longitude, zoom));
-  const degreesPerPx = 360 / (256 * Math.pow(2, zoom));
-  const room = (spot: Point) => Math.min(...taken.map(point => Math.hypot(point.x - spot.x, point.y - spot.y)));
-  return pestNodes.map(node => {
-    const at = projectToPixels(node.latitude, node.longitude, zoom);
-    const blocker = taken.find(point => Math.hypot(point.x - at.x, point.y - at.y) < reach);
-    let spot = at;
-    if (blocker) {
-      const spots = AROUND.map(([x, y]) => ({ x: blocker.x + x * ICON_GAP_PX, y: blocker.y + y * ICON_GAP_PX }));
-      // When it's crowded all round, the spot with the most room.
-      spot = spots.find(option => room(option) >= ICON_GAP_PX - 0.5) ?? spots.reduce((best, option) => (room(option) > room(best) ? option : best));
+type PestGroup = { pest: PinPest; parts: Part[] };
+
+/** The average position of the reports a marker counts. */
+function centerOf(parts: Part[]): { latitude: number; longitude: number } {
+  const total = parts.reduce((sum, part) => sum + part.items.length, 0);
+  const mean = (key: 'latitude' | 'longitude') => parts.reduce((sum, part) => sum + part.stack[key] * part.items.length, 0) / total;
+  return { latitude: mean('latitude'), longitude: mean('longitude') };
+}
+
+/**
+ * A pest icon stays where its reports are. One that would cover another marker becomes a badge on that marker instead.
+ * Moving it aside would put it miles away with the whole city in view, even in the Bay.
+ */
+function placePests(groups: PestGroup[], others: MapRenderNode[], zoom: number, reach: number, id: (group: PestGroup) => string): MapRenderNode[] {
+  const pixels = (place: { latitude: number; longitude: number }) => projectToPixels(place.latitude, place.longitude, zoom);
+  const nearest = <T extends { latitude: number; longitude: number }>(places: T[], parts: Part[]): T | undefined => {
+    const at = pixels(centerOf(parts));
+    return places
+      .map(place => ({ place, px: Math.hypot(pixels(place).x - at.x, pixels(place).y - at.y) }))
+      .filter(entry => entry.px < reach)
+      .sort((a, b) => a.px - b.px)[0]?.place;
+  };
+
+  const badges: Array<PestGroup & { on: MapRenderNode }> = [];
+  const addBadge = (on: MapRenderNode, group: PestGroup) => {
+    const same = badges.find(badge => badge.on === on && badge.pest === group.pest);
+    if (same) same.parts.push(...group.parts);
+    else badges.push({ pest: group.pest, parts: [...group.parts], on });
+  };
+  const alone: PestGroup[] = [];
+  for (const group of groups) {
+    const on = nearest(others, group.parts);
+    if (on) {
+      addBadge(on, group);
+      continue;
     }
-    taken.push(spot);
-    return {
-      ...node,
-      longitude: node.longitude + (spot.x - at.x) * degreesPerPx,
-      latitude: node.latitude - (spot.y - at.y) * degreesPerPx * Math.cos((node.latitude * Math.PI) / 180),
-    };
-  });
+    const same = nearest(alone.filter(item => item.pest === group.pest).map(item => ({ ...centerOf(item.parts), item })), group.parts);
+    if (same) same.item.parts.push(...group.parts);
+    else alone.push({ pest: group.pest, parts: [...group.parts] });
+  }
+
+  const nodes: MapRenderNode[] = [];
+  for (const group of alone) {
+    const on = nearest(nodes.filter(node => node.pest !== group.pest), group.parts);
+    if (on) addBadge(on, group);
+    else nodes.push(groupToNode(group.parts, group.pest, id(group)));
+  }
+  return [
+    ...nodes,
+    ...badges.map(badge => ({ ...groupToNode(badge.parts, badge.pest, id(badge)), latitude: badge.on.latitude, longitude: badge.on.longitude, badge: true })),
+  ];
 }
 
 function partToNode({ stack, items }: Part, pest: PinPest | null): MapRenderNode {
@@ -191,10 +226,11 @@ export function clusterStacks(
 ): MapRenderNode[] {
   const visible = bounds ? stacks.filter(stack => inPaddedBounds(stack.latitude, stack.longitude, bounds)) : stacks;
   const pests = ['Mosquitoes', 'Cockroaches'] as const;
+  const pestId = ({ pest, parts }: PestGroup) => `cluster:${zoom}:${parts[0].stack.key}:${pest}`;
   if (zoom >= 16) {
-    // Close up, pins stay where the reports are. Only pins on the very same spot move apart.
+    // Close up, only pins on the very same spot share a marker.
     const others = partsFor(visible, null).map(part => partToNode(part, null));
-    return [...others, ...placePestNodes(pests.flatMap(pest => partsFor(visible, pest).map(part => partToNode(part, pest))), others, zoom, 2)];
+    return [...others, ...placePests(pests.flatMap(pest => partsFor(visible, pest).map(part => ({ pest, parts: [part] }))), others, zoom, 2, pestId)];
   }
 
   const buckets = new Map<string, Part[]>();
@@ -212,11 +248,11 @@ export function clusterStacks(
 
   // Pest groups use every report, so a number doesn't change while the map is moved.
   const onScreen = new Set(visible);
-  const pestNodes = pests.flatMap(pest =>
+  const pestGroups = pests.flatMap(pest =>
     groupByDistance(partsFor(stacks, pest), zoom)
       .filter(group => group.some(part => onScreen.has(part.stack)))
-      .map(group => groupToNode(group, pest, `cluster:${zoom}:${group[0].stack.key}:${pest}`)));
-  return [...others, ...placePestNodes(pestNodes, others, zoom, ICON_GAP_PX - 0.5)];
+      .map(parts => ({ pest, parts })));
+  return [...others, ...placePests(pestGroups, others, zoom, OVERLAP_PX, pestId)];
 }
 
 function groupToNode(group: Part[], pest: PinPest | null, id: string): MapRenderNode {

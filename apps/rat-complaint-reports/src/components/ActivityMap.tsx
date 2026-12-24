@@ -45,6 +45,7 @@ import {
   pinFillColor,
   recordTitle,
 } from '../lib/map-pins';
+import type { FailureStatus } from '../lib/treatment-failures';
 import { MAP_LAYERS, MAP_LEVELS, MAP_RANGES, MAP_SIGNS } from '../lib/activity-map.types';
 import {
   AREA_MEASURE_LABELS,
@@ -102,14 +103,16 @@ function readBounds(map: GoogleMapInstance): MapBounds | null {
 
 /** `outlined` marks the activity that backs the chosen request. */
 function makeMarkerIcon(node: MapRenderNode, selected: boolean, outlined: boolean): google.maps.Symbol | google.maps.Icon {
+  // On the marker's right corner, clear of its number: mosquitoes at the top, cockroaches at the bottom.
+  const anchorFor = (size: number) => (node.badge ? new google.maps.Point(size / 2 - 17, size / 2 + (node.pest === 'Mosquitoes' ? 15 : -15)) : new google.maps.Point(size / 2, size / 2));
   const items = node.type === 'single' ? [node.item] : node.items;
   const plainStroke = items.some(repeatCountOf) ? MAP_COLORS.repeat : MAP_COLORS.stroke;
   if (node.type !== 'single' && node.pest) {
-    const size = selected ? 44 : 38;
+    const size = (selected ? 44 : 38) - (node.badge ? 12 : 0);
     return {
       url: pestPinUrl(node.pest, { ring: selected || outlined ? MAP_COLORS.selectedStroke : undefined, count: Math.max(...items.map(repeatCountOf)), total: node.count }),
       scaledSize: new google.maps.Size(size * 1.5, size),
-      anchor: new google.maps.Point(size / 2, size / 2),
+      anchor: anchorFor(size),
     };
   }
   if (node.type === 'cluster') {
@@ -135,11 +138,11 @@ function makeMarkerIcon(node: MapRenderNode, selected: boolean, outlined: boolea
   }
   const { pest } = node;
   if (pest) {
-    const size = selected ? 40 : 32;
+    const size = (selected ? 40 : 32) - (node.badge ? 6 : 0);
     return {
       url: pestPinUrl(pest, { ring: selected || outlined ? MAP_COLORS.selectedStroke : undefined, count: repeatCountOf(node.item) }),
       scaledSize: new google.maps.Size(size, size),
-      anchor: new google.maps.Point(size / 2, size / 2),
+      anchor: anchorFor(size),
     };
   }
   const silhouette = PIN_SVG_PATHS[node.item.kind];
@@ -206,7 +209,7 @@ export function ActivityMapView({
 
   // Area views count one kind of record. The other filters still apply; the dates are cut in summarizeAreas.
   const measured = useMemo(
-    () => recordsForMeasure(filterMapData(data, { ...filters, range: 'all', repeats: false, layers: [measure] }).visibleRecords, measure),
+    () => recordsForMeasure(filterMapData(data, { ...filters, range: 'all', repeats: false, layers: [measure] }).visibleRecords, measure, filters.level),
     [data, filters, measure],
   );
   const cells = useMemo(() => summarizeAreas(measured, { today: data.today, range: filters.range, by: 'grid' }), [measured, data.today, filters.range]);
@@ -664,7 +667,7 @@ export function ActivityMapView({
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
           <FilterSelect
             id="map-filter-sign"
-            label="Activity sign"
+            label="Rat sign"
             value={filters.sign}
             onChange={sign => onFiltersChange({ ...filters, sign })}
             emptyLabel="All signs"
@@ -1102,10 +1105,18 @@ function SelectionSheet({
 
 type MapArea = Extract<MapRecord, { kind: 'areas' }>;
 
+/** Larvae or pupae in a catch basin mean Pestec's treatment failed, so Pestec gets a notice instead of a baiting request. */
+const FAILURE_LABELS: Record<FailureStatus, string> = {
+  Waiting: 'Not sent to Pestec yet',
+  Sent: 'Sent to Pestec',
+  Resolved: 'Resolved',
+  'Not a failure': 'Not needed: not a treatment failure',
+};
+
 function areaStateLabel(area: MapArea): string {
   if (area.noActivityObserved) return 'No activity found';
   if (area.state === 'sent') return 'Sent to Pestec';
-  if (area.otherPestsOnly) return 'Not needed';
+  if (area.otherPestsOnly) return 'None: no rats reported';
   if (area.coveredBy) return `Covered by ${area.coveredBy.requestNumber || 'a request'}`;
   return area.state === 'in_request' ? 'On a request, not sent' : 'Needs a request';
 }
@@ -1165,6 +1176,11 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
           <Link to="/map/request" search={{ area: record.id, lat, lng }}><Target className="h-4 w-4" aria-hidden="true" />Request sewer baiting here</Link>
         </Button>
       )}
+      {record.kind === 'areas' && record.failureStatus === 'Waiting' && access.data?.isSupervisor && (
+        <Button asChild className="h-11 w-full">
+          <Link to="/review" hash="treatment-failures">Go to the mosquito notice<ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" /></Link>
+        </Button>
+      )}
       {needsRequest && alsoHere > 0 && (
         <p className="text-xs text-muted-foreground">{alsoHere} more {alsoHere === 1 ? 'pin' : 'pins'} without a request at this location.</p>
       )}
@@ -1196,11 +1212,12 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
         )}
         {record.kind === 'areas' && (
           <>
-            <MetaRow label="Request" value={areaStateLabel(record)} />
+            <MetaRow label="Baiting request" value={areaStateLabel(record)} />
             <MetaRow label="Observed" value={formatDay(record.dateDay) || '-'} />
             <MetaRow label="Added by" value={record.technicianName || '-'} />
             <MetaRow label="Complaint ID" value={record.complaintId || '-'} mono />
             <MetaRow label="Location type" value={record.locationType || '-'} />
+            {record.failureStatus && <MetaRow label="Mosquito notice" value={FAILURE_LABELS[record.failureStatus]} />}
             {record.pests.length > 0 && <MetaRow label="Seen" value={record.pests.join(', ')} />}
           </>
         )}

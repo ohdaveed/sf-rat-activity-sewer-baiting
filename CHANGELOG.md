@@ -1,6 +1,11 @@
 # Changelog
 
 ## 2026-12-24
+- Activity map fixes:
+  - Mosquito and cockroach icons stay where the reports are. Before, zoomed out, they were moved aside and could land miles away, even in the Bay. One that would cover another marker is now a small badge on it.
+  - **Activity level** also finds mosquito reports by their own level. **Activity sign** is now **Rat sign**.
+  - Larvae or pupae in a catch basin show whether Pestec has been sent the mosquito notice, and supervisors can go to it. Before, they only said a request was "Not needed".
+  - The number tiles stay the same when a layer is hidden or only repeat catch basins are shown.
 - Mosquito reports is easier to use for PUR: "PUR needs updating" is yellow, a changed amount reads "from 1 briquet to 3 briquets", **Undo** is easier to tap, and an empty list offers **Show all reports**.
 - Mosquito reports has a **Still to enter in PUR** button. It shows only reports with pesticide to add, change or remove in the state's Pesticide Use Report.
   - Undoing a PUR mark now keeps who undid it and when, and the report shows it.

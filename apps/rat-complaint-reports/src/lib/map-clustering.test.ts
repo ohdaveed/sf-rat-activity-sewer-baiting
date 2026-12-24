@@ -72,10 +72,9 @@ describe('clusterStacks', () => {
     assert.deepEqual(mosquitoes(15), [1, 2]);
     assert.deepEqual(mosquitoes(16), [1, 1, 1]);
     assert.ok(at(15).some(node => node.type === 'cluster' && node.pest === 'Cockroaches' && node.count === 2));
-    // The three kinds sit side by side, at least 48 pixels apart.
-    const across = at(10).map(node => (node.longitude * 256 * 2 ** 10) / 360).sort((a, b) => a - b);
-    assert.equal(across.length, 3);
-    assert.ok(across[1] - across[0] > 47.9 && across[2] - across[1] > 47.9);
+    // Zoomed out they would cover the complaint, so both are badges on its pin.
+    assert.deepEqual(at(10).map(node => [node.pest, Boolean(node.badge)]), [[null, false], ['Mosquitoes', true], ['Cockroaches', true]]);
+    assert.ok(at(10).every(node => node.latitude === 37.7751 && node.longitude === -122.419));
     assert.ok(decodeURIComponent(pestPinUrl('Cockroaches', { total: 120 })).includes('>99+<'));
   });
 
@@ -89,8 +88,28 @@ describe('clusterStacks', () => {
       assert.deepEqual(kinds([report('m1'), makePoint('c1', 37.775, -122.419)], zoom), [[null, 1], ['Mosquitoes', 1]]);
       assert.deepEqual(kinds([report('m1'), both], zoom), [[null, 1], ['Mosquitoes', 2], ['Cockroaches', 1]]);
       const spots = clusterStacks(groupBySharedGps([report('m1'), both]), zoom, null);
-      assert.equal(new Set(spots.map(node => `${node.latitude},${node.longitude}`)).size, 3);
+      assert.ok(spots.every(node => node.latitude === 37.775 && node.longitude === -122.419));
+      assert.deepEqual(spots.map(node => Boolean(node.badge)), [false, true, true]);
       assert.ok(spots.every(node => node.type !== 'cluster' && node.stack.items.length === 2));
+    }
+  });
+
+  it('never draws a pest icon away from its reports', () => {
+    const report = (id: string, lat: number, lng: number) => ({ ...makePoint(id, lat, lng), kind: 'areas', pests: ['Mosquitoes'], signsObserved: [], repeatCount: 0 }) as unknown as MapRecord;
+    // Ocean Beach and the Bayview shore, each with complaints a few blocks away. Icons used to land in the water.
+    const records = [report('west', 37.7605, -122.5038), report('east', 37.734, -122.391), makePoint('c1', 37.762, -122.499), makePoint('c2', 37.7345, -122.395), makePoint('c3', 37.736, -122.394)];
+    for (const zoom of [10, 11, 12, 13, 14, 15, 16, 18]) {
+      const px = (lat: number, lng: number) => [((lng + 180) / 360) * 256 * 2 ** zoom, (-Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / (2 * Math.PI)) * 256 * 2 ** zoom];
+      const nodes = clusterStacks(groupBySharedGps(records), zoom, null);
+      const pests = nodes.filter(node => node.pest);
+      assert.equal(pests.reduce((sum, node) => sum + (node.type === 'single' ? 1 : node.count), 0), 2);
+      for (const node of pests) {
+        const mine = node.type === 'single' ? [node.item] : node.items;
+        const nearest = Math.min(...mine.map(item => Math.hypot(px(node.latitude, node.longitude)[0] - px(item.latitude!, item.longitude!)[0], px(node.latitude, node.longitude)[1] - px(item.latitude!, item.longitude!)[1])));
+        // Alone, it's exactly on its report. As a badge, it's on a marker it would have covered.
+        assert.ok(node.badge ? nearest < 36 : nearest < 0.01 || mine.length > 1, `zoom ${zoom}: ${nearest}`);
+        if (node.badge) assert.ok(nodes.some(other => !other.badge && other.latitude === node.latitude && other.longitude === node.longitude));
+      }
     }
   });
 

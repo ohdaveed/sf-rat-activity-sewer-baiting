@@ -43,6 +43,10 @@ export const awaitsRequest = (area: Pick<MapActivityAreaItem, 'state' | 'noActiv
 const matchesSignAndLevel = (signsObserved: string[], activityLevel: string, sign: string, level: string) =>
   (!sign || signsObserved.includes(sign)) && (!level || activityLevel === level);
 
+/** Rats and mosquitoes each have their own level, so either one can match. */
+const areaMatches = (area: Pick<MapActivityAreaItem, 'signsObserved' | 'activityLevel' | 'mosquitoLevel'>, sign: string, level: string) =>
+  matchesSignAndLevel(area.signsObserved, area.activityLevel, sign, level) || matchesSignAndLevel(area.signsObserved, area.mosquitoLevel, sign, level);
+
 export function filterMapData(payload: ActivityMapPayload, filters: MapFilterState): FilteredMapResult {
   const activeLayers = new Set<MapLayer>(filters.layers);
   const cutoff = cutoffDayForRange(payload.today, filters.range);
@@ -52,16 +56,17 @@ export function filterMapData(payload: ActivityMapPayload, filters: MapFilterSta
   const areas = payload.areas.filter(
     area => (filters.repeats ? area.repeatCount > 0 : awaitsRequest(area) || matchesDate(area.dateDay, cutoff))
       && (!filters.tech || area.technicianId === filters.tech)
-      && matchesSignAndLevel(area.signsObserved, area.activityLevel, filters.sign, filters.level),
+      && areaMatches(area, filters.sign, filters.level),
   );
 
-  const requests = payload.requests.filter(
+  const matchingRequests = payload.requests.filter(
     request =>
-      !filters.repeats
-      && matchesDate(request.dateDay, cutoff)
+      matchesDate(request.dateDay, cutoff)
       && (!filters.tech || request.technicianId === filters.tech)
       && matchesSignAndLevel(request.signsObserved, request.activityLevel, filters.sign, filters.level),
   );
+
+  const requests = filters.repeats ? [] : matchingRequests;
 
   // When a sign or level filter is active, keep only complaints linked to a matching activity area or baiting request
   // in the active date window (without requiring the area/request author to match the complaint's assigned inspector).
@@ -71,7 +76,7 @@ export function filterMapData(payload: ActivityMapPayload, filters: MapFilterSta
     matchingComplaintIds = new Set<string>();
     matchingRequestIds = new Set<string>();
     for (const area of payload.areas) {
-      if (area.complaintRecordId && (awaitsRequest(area) || matchesDate(area.dateDay, cutoff)) && matchesSignAndLevel(area.signsObserved, area.activityLevel, filters.sign, filters.level)) {
+      if (area.complaintRecordId && (awaitsRequest(area) || matchesDate(area.dateDay, cutoff)) && areaMatches(area, filters.sign, filters.level)) {
         matchingComplaintIds.add(area.complaintRecordId);
       }
     }
@@ -85,13 +90,14 @@ export function filterMapData(payload: ActivityMapPayload, filters: MapFilterSta
     }
   }
 
-  const complaints = payload.complaints.filter(
+  const matchingComplaints = payload.complaints.filter(
     complaint =>
-      !filters.repeats
-      && matchesDate(complaint.dateDay, cutoff)
+      matchesDate(complaint.dateDay, cutoff)
       && (!filters.tech || complaint.technicianId === filters.tech)
       && (!matchingComplaintIds || matchingComplaintIds.has(complaint.id)),
   );
+
+  const complaints = filters.repeats ? [] : matchingComplaints;
 
   const pestec = (payload.pestec ?? []).filter(
     loc =>
@@ -142,20 +148,19 @@ export function filterMapData(payload: ActivityMapPayload, filters: MapFilterSta
     },
   };
 
-  // KPIs reflect active filters (layer, sign, level, technician, and date window).
-  const openComplaints = visibleComplaints.filter(item => item.status !== 'Closed').length;
-  const strictlyOpenComplaints = visibleComplaints.filter(item => item.status === 'Open').length;
+  // The number tiles follow the sign, level, technician and date filters. Hiding a layer or showing only repeat
+  // catch basins changes the pins, not how many complaints are open.
+  const openComplaints = matchingComplaints.filter(item => item.status !== 'Closed').length;
+  const strictlyOpenComplaints = matchingComplaints.filter(item => item.status === 'Open').length;
 
-  const baitingRequestsLast30Days = activeLayers.has('requests') && !filters.repeats
-    ? payload.requests.filter(
-        request =>
-          matchesDate(request.dateDay, last30Cutoff)
-          && (!filters.tech || request.technicianId === filters.tech)
-          && matchesSignAndLevel(request.signsObserved, request.activityLevel, filters.sign, filters.level),
-      ).length
-    : 0;
+  const baitingRequestsLast30Days = payload.requests.filter(
+    request =>
+      matchesDate(request.dateDay, last30Cutoff)
+      && (!filters.tech || request.technicianId === filters.tech)
+      && matchesSignAndLevel(request.signsObserved, request.activityLevel, filters.sign, filters.level),
+  ).length;
 
-  const requestsNotSent = visibleRequests.filter(item => item.status !== 'Sent to Pestec').length;
+  const requestsNotSent = matchingRequests.filter(item => item.status !== 'Sent to Pestec').length;
 
   const zipCounts = new Map<string, number>();
   for (const record of visibleRecords) {
