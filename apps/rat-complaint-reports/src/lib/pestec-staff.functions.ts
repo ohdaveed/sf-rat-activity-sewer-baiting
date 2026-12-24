@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { signedInFn, ZiteError } from 'zitejs/start';
 import { zite } from 'zitejs/db';
-import { DPH_CONTACT_TYPES } from './pestec-staff.server';
+import { DPH_CONTACT_TYPES, REMOVABLE_CONTACT_TYPES } from './pestec-staff.server';
 import { isEmailTestMode } from './outgoing-email.server';
 import { requireSupervisor } from './access.server';
 import { isRequestOpen } from './locations';
@@ -82,8 +82,7 @@ export const removeDphContact = signedInFn({ method: 'POST', description: 'Remov
   .handler(async ({ data, context }) => {
     await requireSupervisor(context.user, 'change DPH contacts');
     const recipient = await zite.emailRecipients.findOne({ id: data.id });
-    // "Pestec replies" is replaced, never removed.
-    if (!recipient || !['Mosquito alerts', 'Daily summary'].includes(recipient.recipientType ?? '')) throw new ZiteError('NOT_FOUND', 'No such mosquito alert or daily summary address');
+    if (!recipient || !REMOVABLE_CONTACT_TYPES.includes(recipient.recipientType ?? '')) throw new ZiteError('NOT_FOUND', 'No such mosquito alert or daily summary address');
     await zite.emailRecipients.delete({ id: data.id });
   });
 

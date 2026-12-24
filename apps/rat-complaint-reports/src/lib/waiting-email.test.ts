@@ -37,6 +37,10 @@ describe('the weekday summary of waiting work', () => {
     }
   });
 
+  it('makes each link a button, so it is big enough to tap', () => {
+    expect(waitingEmail(every, '2026-12-24')!.html.match(/<a class="button"/g)).toHaveLength(5);
+  });
+
   it('says why the lines add up to more than the total', () => {
     const one = words(waitingEmail({ ...none, overdue: 2, notConfirmed: 1, late: 2 }, '2026-12-24')!.html);
     expect(one).toContain('1 request is both overdue and not confirmed. It is on both lines and counts once in the total.');

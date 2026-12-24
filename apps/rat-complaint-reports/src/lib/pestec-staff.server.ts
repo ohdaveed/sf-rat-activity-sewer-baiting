@@ -71,3 +71,5 @@ export async function loadPestecResponses(requestIds: string[]) {
 
 export const DPH_CONTACT_TYPES = ['Mosquito alerts', 'Pestec replies', 'Daily summary'] as const;
 export type DphContactType = (typeof DPH_CONTACT_TYPES)[number];
+/** "Pestec replies" holds one address, which is replaced, never removed. */
+export const REMOVABLE_CONTACT_TYPES: readonly string[] = ['Mosquito alerts', 'Daily summary'] satisfies DphContactType[];

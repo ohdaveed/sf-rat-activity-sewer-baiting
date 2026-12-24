@@ -6,6 +6,7 @@ import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Label } from '@project/components/ui/label';
 import { addBaitProduct, addDphContact, listBaitProducts, listDphContacts, removeDphContact, setBaitProductActive } from '../lib/pestec-staff.functions';
+import type { DphContactType } from '../lib/pestec-staff.server';
 import type { BaitProduct, DphContact } from '../lib/reports.types';
 import { MapLinkSettings } from './MapLinkSettings';
 
@@ -51,7 +52,7 @@ function Section({ icon, title, description, children }: { icon: React.ReactNode
   );
 }
 
-function ContactForm({ type, buttonLabel }: { type: 'Pestec replies' | 'Mosquito alerts' | 'Daily summary'; buttonLabel: string }) {
+function ContactForm({ type, buttonLabel }: { type: DphContactType; buttonLabel: string }) {
   const queryClient = useQueryClient();
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');

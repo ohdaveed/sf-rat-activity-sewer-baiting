@@ -1,7 +1,7 @@
 import { APP_URL } from './app-id';
 import type { WaitingCounts } from './attention';
 import { formatFullDay } from './dates';
-import { emailPage, html, infoGrid, paragraph, strong, withLinkColor } from './email-layout';
+import { emailButton, emailPage, html, infoGrid, paragraph, strong } from './email-layout';
 
 // The weekday morning email about waiting work. `automations/weekday-waiting-summary` counts and sends it.
 // Counts and links only: nothing from any one complaint, request or place.
@@ -25,7 +25,7 @@ export function waitingEmail(counts: WaitingCounts, day: string): { subject: str
     ? '1 request is both overdue and not confirmed. It is on both lines and counts once in the total.'
     : `${both} requests are both overdue and not confirmed. Each is on both lines and counts once in the total.`;
   const cells = LINES.filter(line => counts[line.key] > 0)
-    .map(line => [line.label, html(withLinkColor(`${strong(String(counts[line.key]))}<br><a href="${APP_URL}${line.path}">${line.link}</a>`))] as const);
+    .map(line => [line.label, html(strong(String(counts[line.key])) + emailButton(`${APP_URL}${line.path}`, line.link, 'quiet'))] as const);
   return {
     subject: `${title} - SF Vector Activity and Treatment Tracker`,
     html: emailPage({
