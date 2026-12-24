@@ -33,6 +33,16 @@ export function sfTimeOn(day: string, iso: string): string {
   return day && sfDayOf(new Date(time)) !== day.slice(0, 10) ? '' : sfTime(iso);
 }
 
+/**
+ * Seen before it was entered: on an earlier San Francisco day than it was logged, or a mosquito report the
+ * technician gave an earlier time. A record with no day or no logged time has nothing to compare, so it isn't marked.
+ */
+export function wasBackdated(item: { dateObserved: string; loggedAt: string; reportType?: string }): boolean {
+  if (item.reportType === 'Backdated report') return true;
+  const time = Date.parse(item.loggedAt);
+  return Boolean(item.dateObserved) && Number.isFinite(time) && item.dateObserved.slice(0, 10) < sfDayOf(new Date(time));
+}
+
 const DATE_TIME = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 /** "Dec 22, 2026, 10:15 AM" in San Francisco, or '' when the time wasn't recorded. */

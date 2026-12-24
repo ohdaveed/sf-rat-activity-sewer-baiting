@@ -5,6 +5,7 @@ import { formatDay } from '../lib/dates';
 import { PESTEC_ACK_BUSINESS_DAYS, pestecTiming } from '../lib/pestec-timing';
 import type { RequestView } from '../lib/reports.types';
 import { mosquitoesToReview } from '../lib/visit-review';
+import { scrollBehavior } from '../lib/motion';
 
 /** The DOM id of a request card, so other parts of the page can jump to it. */
 export const requestAnchor = (requestId: string) => `request-${requestId}`;
@@ -17,7 +18,7 @@ export const scrollToRequest = (requestId: string) => (event: MouseEvent<HTMLAnc
   const target = document.getElementById(requestAnchor(requestId));
   if (!target) return;
   event.preventDefault();
-  target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  target.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
 };
 
 type Tone = 'late' | 'action';
