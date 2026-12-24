@@ -325,7 +325,7 @@ function HistoryRow({ entry, active, sameSpot, onSelect }: { entry: HistoryEntry
           {(record.kind === 'areas' || record.kind === 'requests') && record.activityLevel && <Badge className={activityLevelBadgeClass(record.activityLevel)}>{record.activityLevel}</Badge>}
           {record.kind === 'complaints' && <Badge className={complaintStatusClass(record.status)}>{complaintStatusLabel(record.status)}</Badge>}
           {record.kind === 'pestec' && record.treated && <Badge className={pestecTreatedBadgeClass(record.treated)}>{record.treated}</Badge>}
-          {recent && <Badge variant="outline" className="shadow-none">Recent</Badge>}
+          {recent && <Badge tone="outline">Recent</Badge>}
         </span>
         <span className="block text-sm">{recordTitle(record)}</span>
         <span className="block text-xs text-muted-foreground">{[formatDay(record.dateDay) || 'No date recorded', signs].filter(Boolean).join(' · ')}</span>

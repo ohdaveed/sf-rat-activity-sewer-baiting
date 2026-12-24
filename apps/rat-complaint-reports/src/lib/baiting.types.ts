@@ -74,6 +74,8 @@ export type BaitingRequestListRow = {
   demoSentAt: string;
   lastEditedAt: string;
   needsResend: boolean;
+  /** Empty once the link is revoked, until the request is sent again. */
+  pestecLinkExpiresAt: string;
   latitude: number | null;
   longitude: number | null;
   createdAt: string;

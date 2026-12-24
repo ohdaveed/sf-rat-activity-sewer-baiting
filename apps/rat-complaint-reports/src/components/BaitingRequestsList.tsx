@@ -39,7 +39,7 @@ import type {
   BaitingSortField,
   BaitingStatusFilter,
 } from '../lib/baiting.types';
-import { requestPestecLabel } from '../lib/baiting-logic';
+import { requestPestecLabel, resendReason } from '../lib/baiting-logic';
 import { pestecLateWord } from '../lib/pestec-timing';
 import { PESTEC_STATE_TITLE, pestecStateClass } from './queue-pestec';
 
@@ -409,7 +409,7 @@ export function BaitingRequestsListView({
                           </Badge>
                           {row.needsResend && (
                             <Badge className="border-transparent bg-accent text-accent-foreground shadow-none">
-                              Edited: resend
+                              {resendReason(row) === 'no_link' ? 'No link: resend' : 'Edited: resend'}
                             </Badge>
                           )}
                         </div>
@@ -457,7 +457,7 @@ export function BaitingRequestsListView({
                       )}
                       {row.needsResend && (
                         <Badge className="border-transparent bg-accent text-accent-foreground shadow-none">
-                          Edited: resend
+                          {resendReason(row) === 'no_link' ? 'No link: resend' : 'Edited: resend'}
                         </Badge>
                       )}
                       {row.cockroachesInCatchBasin && (

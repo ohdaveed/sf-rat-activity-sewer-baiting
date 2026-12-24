@@ -26,7 +26,7 @@ import { treatmentPointLabel } from '../lib/locations';
 import { formatDay } from '../lib/dates';
 import { RequestLink } from './RequestSupport';
 import { getMyAccess } from '../lib/reports.functions';
-import { complaintStatusClass, complaintStatusLabel, requestStatusClass } from '../lib/status';
+import { BADGE_TONES, DELIVERY_BADGES, badgeClass, complaintStatusClass, complaintStatusLabel, treatedTone } from '../lib/status';
 import { DEFAULT_MAP_FILTERS, awaitsRequest, filterMapData, isDefaultMapFilters } from '../lib/map-filters';
 import { clusterStacks, groupBySharedGps, opensAsList, type GpsStack, type MapBounds, type MapRenderNode } from '../lib/map-clustering';
 import { directionsFromHere } from '../lib/directions-from-here';
@@ -307,8 +307,10 @@ export function ActivityMapView({
     );
   };
 
-  /** `asked` is a tap on Near me. Without it, a map that was already moved stays where it is. */
+  /** `asked` is a tap on Near me. A map moved while the phone was being found stays where it was put. */
   const findMe = (asked: boolean) => {
+    // A tap on Near me asks to move the map. Only what happens after the tap counts as moving it since.
+    if (asked) placed.current = false;
     setNearMe({ state: 'finding' });
     void findPhone().then(result => {
       if (!alive.current) return;
@@ -317,7 +319,7 @@ export function ActivityMapView({
         return;
       }
       setMe(result.place);
-      if (!asked && placed.current) {
+      if (placed.current) {
         setNearMe({ state: 'off' });
         return;
       }
@@ -411,7 +413,9 @@ export function ActivityMapView({
           zoom: SF_DEFAULT_ZOOM,
           mapTypeControl: false,
           streetViewControl: false,
-          fullscreenControl: true,
+          // Google's full screen shows only the map itself. The details of a tapped pin and the Fit pins and Near me
+          // buttons sit beside it, so they would be hidden and a tap on a pin would seem to do nothing.
+          fullscreenControl: false,
           clickableIcons: false,
           gestureHandling: 'greedy',
         });
@@ -1165,10 +1169,10 @@ function SelectionSheet({
                           <Badge className={pestecTreatedBadgeClass(item.treated)}>{item.treated}</Badge>
                         )}
                         {item.kind === 'pestec' && item.obstructed && (
-                          <Badge className="border-transparent bg-accent text-accent-foreground shadow-none">Obstructed</Badge>
+                          <Badge tone="caution">Obstructed</Badge>
                         )}
                         {item.kind === 'pestec' && item.mosquitoesSeen && item.mosquitoesSeen !== 'None' && (
-                          <Badge className="border-transparent bg-destructive-soft text-destructive shadow-none">Mosquitoes</Badge>
+                          <Badge tone="danger">Mosquitoes</Badge>
                         )}
                       </div>
                       <p className="truncate text-sm text-foreground">{recordTitle(item)}</p>
@@ -1247,7 +1251,7 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
   return (
     <div className="space-y-3 text-sm">
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-foreground">
+        <span className={badgeClass('neutral')}>
           <RecordGlyph record={record} />
           {layerLabel(record.kind)}
         </span>
@@ -1258,19 +1262,17 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
           <Badge className={activityLevelBadgeClass(record.activityLevel)}>{record.activityLevel} activity</Badge>
         )}
         {record.kind === 'requests' && (
-          <Badge className={requestStatusClass(record.status, true)}>
-            {record.isTestSendOnly ? 'Test send' : record.status}
-          </Badge>
+          <RequestDeliveryBadge status={record.status} testOnly={record.isTestSendOnly} />
         )}
-        {repeatCountOf(record) > 0 && <Badge variant="destructive">Repeat catch basin: {repeatCountOf(record)} times in 12 months</Badge>}
+        {repeatCountOf(record) > 0 && <Badge tone="danger">Repeat catch basin: {repeatCountOf(record)} times in 12 months</Badge>}
         {record.kind === 'pestec' && record.treated && (
           <Badge className={pestecTreatedBadgeClass(record.treated)}>{record.treated}</Badge>
         )}
         {record.kind === 'pestec' && record.obstructed && (
-          <Badge className="border-transparent bg-accent text-accent-foreground shadow-none">Obstructed</Badge>
+          <Badge tone="caution">Obstructed</Badge>
         )}
         {record.kind === 'pestec' && record.mosquitoesSeen && record.mosquitoesSeen !== 'None' && (
-          <Badge className="border-transparent bg-destructive-soft text-destructive shadow-none">
+          <Badge tone="danger">
             Mosquitoes: {record.mosquitoesSeen}
             {record.mosquitoLevel ? ` (${record.mosquitoLevel})` : ''}
           </Badge>
@@ -1361,7 +1363,7 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
           <p className="mb-1.5 text-xs font-medium text-muted-foreground">Signs observed</p>
           <div className="flex flex-wrap gap-1.5">
             {record.signsObserved.map(sign => (
-              <span key={sign} className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground">
+              <span key={sign} className={`${badgeClass('neutral')} font-medium`}>
                 {sign}
               </span>
             ))}
@@ -1374,7 +1376,7 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
           <p className="mb-1.5 text-xs font-medium text-muted-foreground">Obstructions reported</p>
           <div className="flex flex-wrap gap-1.5">
             {record.obstructionTypes.map(item => (
-              <span key={item} className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-medium text-accent-foreground">
+              <span key={item} className={`${badgeClass('caution')} font-medium`}>
                 {item}
               </span>
             ))}
@@ -1442,9 +1444,12 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
   );
 }
 
-export function pestecTreatedBadgeClass(treated: string): string {
-  if (treated === 'Baited') return 'border-transparent bg-success-soft text-success shadow-none';
-  return 'border-transparent bg-accent text-accent-foreground shadow-none';
+export const pestecTreatedBadgeClass = (treated: string) => BADGE_TONES[treatedTone(treated)];
+
+/** A request on the map carries its status and whether it only ever went to a test address. */
+function RequestDeliveryBadge({ status, testOnly }: { status: string; testOnly: boolean }) {
+  const delivery = DELIVERY_BADGES[testOnly ? 'test_send' : status === 'Sent to Pestec' ? 'sent' : 'not_sent'];
+  return <Badge tone={delivery.tone}>{delivery.label}</Badge>;
 }
 
 function MetaRow({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {

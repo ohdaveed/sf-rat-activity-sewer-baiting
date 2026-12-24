@@ -557,7 +557,7 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
                         <td className="px-3 py-2 font-medium text-foreground">{col.header}</td>
                         <td className="px-3 py-2">
                           {blocked ? (
-                            <Badge variant="secondary" className="font-normal">
+                            <Badge tone="neutral" className="font-normal">
                               Ignored (complainant PII)
                             </Badge>
                           ) : (
