@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-24
+- New **Email samples** tab in the staff app. It shows every email the apps send, with made-up details, at phone or computer width. Nothing is sent from it.
 - The mosquito email to staff has a new design: a colored status bar, the details in a grid, and the technician's notes.
   - The level is in the subject, like "Catch basin mosquito report (High): 100 Test St".
   - "Action needed" shows only when a report is waiting for a supervisor and no pesticide was applied.

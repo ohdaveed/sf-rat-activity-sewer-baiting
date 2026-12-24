@@ -1,0 +1,109 @@
+import { useEffect, useRef, useState } from 'react';
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
+import { z } from 'zod';
+import { Button } from '@project/components/ui/button';
+import { Label } from '@project/components/ui/label';
+import { emailSamples, SAMPLE_IDS, samplePage, type SampleId } from '../../lib/email-samples';
+
+/** `email` is the sample on screen, so a reviewer can share a link to it. */
+const searchSchema = z.object({ email: z.enum(SAMPLE_IDS).optional().catch(undefined) });
+
+export const Route = createFileRoute('/_app/email-samples')({
+  validateSearch: search => searchSchema.parse(search),
+  head: () => ({ meta: [{ title: 'Email samples · SF Vector Activity and Treatment Tracker' }] }),
+  component: EmailSamplesPage,
+});
+
+const GROUPS = ['Pestec', 'Staff'] as const;
+const WIDTHS = ['Phone', 'Computer'] as const;
+
+function EmailSamplesPage() {
+  const { email } = Route.useSearch();
+  const navigate = useNavigate();
+  const [samples] = useState(() => emailSamples());
+  const [width, setWidth] = useState<(typeof WIDTHS)[number]>('Computer');
+  const shown = samples.find(sample => sample.id === email) ?? samples[0]!;
+  return (
+    <div className="space-y-5">
+      <header>
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Email samples</h1>
+        <p className="mt-2 max-w-2xl text-sm text-muted-foreground">Every email the apps send, filled with made-up details. Nothing is sent from this page, and the links in the samples are off.</p>
+      </header>
+      <div className="gap-6 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
+        <div className="mb-4 space-y-2 lg:hidden">
+          <Label htmlFor="emailSample">Email</Label>
+          <select
+            id="emailSample"
+            value={shown.id}
+            onChange={event => void navigate({ to: '/email-samples', search: { email: event.target.value as SampleId }, replace: true })}
+            className="h-11 w-full rounded-md border border-input bg-background px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {GROUPS.map(to => <optgroup key={to} label={`To ${to}`}>{samples.filter(sample => sample.to === to).map(sample => <option key={sample.id} value={sample.id}>{sample.name}</option>)}</optgroup>)}
+          </select>
+        </div>
+        <nav aria-label="Email samples" className="hidden space-y-5 lg:block">
+          {GROUPS.map(to => (
+            <div key={to}>
+              <h2 className="px-3 text-sm font-semibold text-muted-foreground">To {to}</h2>
+              <ul className="mt-1 space-y-1">
+                {samples.filter(sample => sample.to === to).map(sample => (
+                  <li key={sample.id}>
+                    <Link
+                      to="/email-samples"
+                      search={{ email: sample.id }}
+                      replace
+                      aria-current={sample.id === shown.id ? 'page' : undefined}
+                      className={`flex min-h-11 items-center rounded-md px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${sample.id === shown.id ? 'bg-secondary text-secondary-foreground' : 'hover:bg-muted'}`}
+                    >{sample.name}</Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </nav>
+        <section aria-labelledby="sampleName" className="min-w-0 overflow-hidden rounded-2xl border bg-card">
+          <div className="flex flex-wrap items-start justify-between gap-4 border-b p-4 sm:p-5">
+            <div className="min-w-0 flex-1 basis-72">
+              <h2 id="sampleName" className="text-xl font-semibold">{shown.name}</h2>
+              <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
+                <dt className="text-muted-foreground">Subject</dt><dd className="break-words font-medium">{shown.subject}</dd>
+                <dt className="text-muted-foreground">To</dt><dd>{shown.to}</dd>
+                <dt className="text-muted-foreground">Sent when</dt><dd>{shown.when}</dd>
+              </dl>
+            </div>
+            {/* On a phone the sample is already phone width. */}
+            <div role="group" aria-label="Preview width" className="hidden gap-2 sm:flex">
+              {WIDTHS.map(option => <Button key={option} type="button" variant={width === option ? 'default' : 'outline'} aria-pressed={width === option} className="h-11" onClick={() => setWidth(option)}>{option}</Button>)}
+            </div>
+          </div>
+          <div className="bg-muted sm:p-5">
+            <EmailFrame key={shown.id} name={shown.name} html={shown.html} phone={width === 'Phone'} />
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+/** The sandbox blocks scripts and forms. Same-origin access is only for measuring the height, so the page scrolls and not the frame. */
+function EmailFrame({ name, html, phone }: { name: string; html: string; phone: boolean }) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [height, setHeight] = useState(600);
+  const measure = () => {
+    const body = frame.current?.contentDocument?.body;
+    if (body?.scrollHeight) setHeight(body.scrollHeight);
+  };
+  useEffect(() => {
+    const element = frame.current;
+    if (!element) return;
+    let width = 0;
+    const observer = new ResizeObserver(([entry]) => {
+      if (!entry || entry.contentRect.width === width) return;
+      width = entry.contentRect.width;
+      measure();
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  return <iframe ref={frame} title={`Sample: ${name}`} sandbox="allow-same-origin" srcDoc={samplePage(html)} onLoad={measure} style={{ height }} className={`mx-auto block w-full bg-white ${phone ? 'max-w-[375px]' : 'max-w-[680px]'}`} />;
+}

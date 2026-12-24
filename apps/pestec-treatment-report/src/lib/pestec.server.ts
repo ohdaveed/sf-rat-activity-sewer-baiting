@@ -6,7 +6,7 @@ import { verifyPestecSignature } from './pestec-link.server';
 import { loadPestecStatus } from './pestec-status.server';
 import { signLabels } from './sign-levels';
 import { formatFullDay } from './dates';
-import { INTERNAL_APP_ID, pestecMosquitoEmail, treatmentReportEmail } from './pestec-emails';
+import { INTERNAL_APP_ID, pestecMosquitoEmail, treatmentReportEmail, pestecMosquitoSubject, treatmentReportSubject } from './pestec-emails';
 
 import { addDays, areaInstruction, dropHiddenAnswers, earliestVisitDay, FORM_VERSION, type LinkParams, mosquitoFound, OTHER_PRODUCT, placedSource, RESPONSE_TARGET_DAYS, sfDate, sfToday, structureLabel, structuresToTreat, type Submission, submissionSchema } from './pestec-form';
 
@@ -378,9 +378,6 @@ async function saveVisit({ request, submission, existing, submissionKey, source,
   return { visitId, requestNumber: number, mosquitoAlert: alerted, duplicate: Boolean(existing) };
 }
 
-/** What staff emails say in the subject: the address, or the request number when there is none. */
-const subjectPlace = (request: SewerBaitingRequestsRecordType) => (request.locationOfSewer ? [request.locationOfSewer, request.zipCode].filter(Boolean).join(', ') : requestLabel(request));
-
 /** Each update needs its own key, or the mail service drops it as a repeat of the first email. */
 const emailKey = (name: string, visitId: string, update: boolean) => `${name}-${visitId}${update ? `-${Date.now()}` : ''}`;
 
@@ -392,7 +389,7 @@ async function sendSummaryEmail(request: SewerBaitingRequestsRecordType, visitId
   const result = await sendOutgoingEmail({
     to,
     cc,
-    subject: `${update ? 'Updated ' : ''}Pestec ${submission.visit.visitType.toLowerCase()} report - ${subjectPlace(request)}`,
+    subject: treatmentReportSubject(request, number, submission, update),
     html: treatmentReportEmail(request, number, submission),
     idempotencyKey: emailKey('pestec-summary', visitId, update),
   });
@@ -408,7 +405,7 @@ async function sendMosquitoAlert(request: SewerBaitingRequestsRecordType, visitI
   const attachments = found.flatMap(loc => loc.photos).slice(0, 5).map(photo => ({ filename: photo.filename, url: photo.url }));
   const result = await sendOutgoingEmail({
     to,
-    subject: `Mosquito activity reported by Pestec - ${subjectPlace(request)}`,
+    subject: pestecMosquitoSubject(request, number),
     html: pestecMosquitoEmail(request, number, submission),
     attachments: attachments.length ? attachments : undefined,
     idempotencyKey: emailKey('pestec-mosquito', visitId, update),
