@@ -67,6 +67,8 @@ export function ComplaintDetail({
   const team = useQuery({ queryKey: ['staff', 'technicians'], queryFn: () => listTechnicians() });
   const complaint = details.data?.complaint;
   const invalidate = () => Promise.all([queryClient.invalidateQueries({ queryKey: ['complaints'] })]);
+  // Archiving hides a complaint's activity from Review, and restoring brings it back.
+  const invalidateWithReview = () => Promise.all([invalidate(), queryClient.invalidateQueries({ queryKey: ['review'] })]);
   const save = async (data: { status?: ReportStatus; assignedInspectorId?: string; dateAssigned?: string | null; dateClosed?: string | null }) => {
     if (!complaint) return;
     try {
@@ -122,17 +124,17 @@ export function ComplaintDetail({
       else if (result.reason === 'test_inbox') toast.info('Sent to the test address only. Nothing went to Pestec, and the request is still Not sent.');
       else if (result.reason === 'no_recipient') toast.warning('Add a Pestec email in Settings before sending.');
       else toast.info('This request is already sent or could not be sent.');
-      await Promise.all([queryClient.invalidateQueries({ queryKey: ['complaints'] }), queryClient.invalidateQueries({ queryKey: ['complaints', 'detail', id] })]);
+      await Promise.all([queryClient.invalidateQueries({ queryKey: ['complaints'] }), queryClient.invalidateQueries({ queryKey: ['complaints', 'detail', id] }), queryClient.invalidateQueries({ queryKey: ['review'] })]);
     } catch (error) { toast.error(error instanceof Error ? error.message : 'Could not send the baiting request.'); }
   };
   const archive = async () => {
     if (!complaint) return;
-    try { await archiveComplaint({ data: { id: complaint.id } }); toast.success('Complaint archived.'); await invalidate(); onArchived(); }
+    try { await archiveComplaint({ data: { id: complaint.id } }); toast.success('Complaint archived.'); await invalidateWithReview(); onArchived(); }
     catch (error) { toast.error(error instanceof Error ? error.message : 'Could not archive the complaint.'); }
   };
   const restore = async () => {
     if (!complaint) return;
-    try { await restoreComplaint({ data: { id: complaint.id } }); toast.success('Complaint restored to the active queue.'); await invalidate(); }
+    try { await restoreComplaint({ data: { id: complaint.id } }); toast.success('Complaint restored to the active queue.'); await invalidateWithReview(); }
     catch (error) { toast.error(error instanceof Error ? error.message : 'Could not restore the complaint.'); }
   };
   const printForm = async () => {
@@ -522,6 +524,7 @@ export function ComplaintDetail({
         onSaved={async () => {
           await queryClient.invalidateQueries({ queryKey: ['complaints', 'detail', id] });
           await queryClient.invalidateQueries({ queryKey: ['complaints'] });
+          await queryClient.invalidateQueries({ queryKey: ['review'] });
         }}
       />}
     </div>
