@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-12-24
+- PUR Log: correcting a pesticide record starts with **What was wrong?**: Wrong amount, Wrong product details, Duplicate entry, Nothing was applied, or Other. Nothing is picked for you, and a note is needed only for Other. Before, a reason had to be typed every time. **Duplicate entry** and **Nothing was applied** take the application out of the count, as "Entered by mistake" did. Older corrections keep the reason people typed.
+- The monthly pesticide email now leaves out records at a location named DEMO, as it already did for TEST, and says so at the bottom.
 - Log activity: the date seen is on every pin, and the form says what is missing before you tap Send.
   - **Date seen** is now on the pin for every pest, right under what you saw. It starts as the day you dropped the pin. Change it to log something you saw on an earlier day. A future day is refused. Before, only rats had it, and cockroaches and other pests were always dated the day they were typed in.
   - A pin seen earlier shows a **Backdated** pill, and its card shows the day seen in place of the time it was dropped.
