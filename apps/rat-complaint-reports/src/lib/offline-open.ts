@@ -1,8 +1,5 @@
 import { useEffect, useState } from 'react';
 
-/** Set in vite.config.ts. False when opening with no signal is switched off. */
-declare const __OPEN_OFFLINE__: boolean;
-
 /** Whether the app can open on this device with no signal. "framed" is inside another site's page, where it can't. */
 export type OfflineOpen = 'checking' | 'ready' | 'not ready' | 'framed';
 
@@ -50,14 +47,16 @@ export function useOfflineOpen(active: boolean): OfflineOpen {
   const [state, setState] = useState<OfflineOpen>('checking');
   useEffect(() => {
     // Zite builds with its own vite.config.ts, so there this is never set.
-    if (!active || typeof __OPEN_OFFLINE__ === 'undefined' || !__OPEN_OFFLINE__) return;
+    if (!active) return;
     if (window.top !== window) return setState('framed');
     let timer: ReturnType<typeof setTimeout>;
     let current = true;
     const check = async () => {
       const ready = await hasStoredPage().catch(() => false);
+      // With no worker at all, it's switched off or this browser can't, so nothing is said.
+      const worker = await navigator.serviceWorker?.getRegistration();
       if (!current) return;
-      setState(ready ? 'ready' : 'not ready');
+      setState(ready ? 'ready' : worker ? 'not ready' : 'checking');
       if (!ready) timer = setTimeout(check, 3000);
     };
     void check();
