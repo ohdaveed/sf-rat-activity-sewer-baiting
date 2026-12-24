@@ -1,41 +1,46 @@
 import { zite } from 'zitejs/db';
 import { loadReviewSpots } from './activity-spots.server';
-import { countRequests, countToReview, type RequestCounts, type SentRequest, type WaitingCounts } from './attention';
+import { countRequests, countToReview, type RequestCounts, type CountedRequest, type WaitingCounts } from './attention';
 import { PAGE_SIZE, readAllPages } from './sql-pages';
+import { stillToSend } from './treatment-failures';
 import { loadTreatmentFailures } from './treatment-failures.server';
 import { summaryRecipients } from './waiting-email';
 
 const text = (value: unknown) => (value === null || value === undefined ? '' : value instanceof Date ? value.toISOString() : String(value));
 
-/** Requests Pestec has and hasn't finished. */
+/** Requests Pestec has and hasn't finished, and any with a report still to review. */
 export async function loadRequestCounts(now = new Date()): Promise<RequestCounts> {
   const rows = await readAllPages(async afterId => (await zite.sql({
     query: `
       SELECT r.id::text AS id, r."pestecStatus" AS "pestecStatus",
         r."sentToPestecAt" AS "sentToPestecAt", r."acknowledgedAt" AS "acknowledgedAt", r."emailFirstOpenedAt" AS "emailFirstOpenedAt",
         to_char(MIN(v."dateResponded"), 'YYYY-MM-DD') AS "firstVisitDay",
+        COUNT(v.id) > 0 AS "hasVisit",
+        COUNT(DISTINCT v.id) FILTER (WHERE v."reviewStatus" IS DISTINCT FROM 'Reviewed') AS "unreviewed",
         COUNT(c.id) > 0 AS "hasComplaint"
       FROM "SewerBaitingRequests" r
       LEFT JOIN "PestecTreatmentVisitsSewerBaitingRequests" vl ON vl."sewerBaitingRequestsId" = r.id
       LEFT JOIN "PestecTreatmentVisits" v ON v.id = vl."pestecTreatmentVisitsId"
       LEFT JOIN "ComplaintsSewerBaitingRequests" cl ON cl."sewerBaitingRequestsId" = r.id
       LEFT JOIN "Complaints" c ON c.id = cl."complaintsId" AND NOT COALESCE(c."archived", false)
-      WHERE r."sentToPestecAt" IS NOT NULL AND COALESCE(r."pestecStatus", '') NOT IN ('Treated', 'Closed') AND r.id > $1::uuid
+      WHERE r.id > $1::uuid
       GROUP BY r.id
+      HAVING (COALESCE(r."pestecStatus", '') NOT IN ('Treated', 'Closed') AND (r."sentToPestecAt" IS NOT NULL OR COUNT(v.id) > 0))
+        OR COUNT(DISTINCT v.id) FILTER (WHERE v."reviewStatus" IS DISTINCT FROM 'Reviewed') > 0
       ORDER BY r.id
       LIMIT ${PAGE_SIZE}
     `,
     params: [afterId],
   })).rows);
-  return countRequests(rows.map((raw): SentRequest => ({
+  return countRequests(rows.map((raw): CountedRequest => ({
     sentToPestecAt: text(raw.sentToPestecAt), emailFirstOpenedAt: text(raw.emailFirstOpenedAt), acknowledgedAt: text(raw.acknowledgedAt),
-    pestecStatus: text(raw.pestecStatus), firstVisitDay: text(raw.firstVisitDay), hasComplaint: Boolean(raw.hasComplaint),
+    pestecStatus: text(raw.pestecStatus), firstVisitDay: text(raw.firstVisitDay), hasVisit: Boolean(raw.hasVisit), unreviewed: Number(raw.unreviewed ?? 0), hasComplaint: Boolean(raw.hasComplaint),
   })), now);
 }
 
 export async function loadReviewCount(): Promise<{ toReview: number; failures: number }> {
   const [spots, failures] = await Promise.all([loadReviewSpots(), loadTreatmentFailures()]);
-  return { toReview: countToReview(spots), failures: failures.filter(item => item.status === 'Waiting' && item.stillFailure).length };
+  return { toReview: countToReview(spots), failures: failures.filter(stillToSend).length };
 }
 
 export async function loadWaitingCounts(now = new Date()): Promise<WaitingCounts> {

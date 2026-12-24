@@ -677,7 +677,7 @@ function ReportsPage({
         <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/80 bg-accent/35 p-4 text-sm text-accent-foreground">
           <div>
             <p className="font-medium">{withoutComplaintText(withoutComplaint)}</p>
-            <p className="mt-0.5 text-xs">Counted across all requests, whatever the filters.</p>
+            <p className="mt-0.5 text-xs">Counted across all requests, whatever the filters. Look under Awaiting Pestec, Not finished and To review.</p>
           </div>
           <Button asChild variant="outline" size="sm" className="h-11 bg-card"><Link to="/pestec">See Pestec results</Link></Button>
         </div>

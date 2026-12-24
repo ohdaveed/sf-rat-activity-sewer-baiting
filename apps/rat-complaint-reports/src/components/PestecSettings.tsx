@@ -29,7 +29,7 @@ export function PestecSettings({ canEdit }: { canEdit: boolean }) {
         {canEdit && <ContactForm type="Mosquito alerts" buttonLabel="Add address" />}
         <ContactList loading={contacts.isPending} items={mosquito} empty="No address set. Alerts go to david.arrizon@sfdph.org until one is added." removable={canEdit} />
       </Section>
-      <Section icon={<CalendarDays className="h-5 w-5" />} title="Daily summary" description="Who gets the weekday morning email about waiting work. Add one person who checks each day and one backup.">
+      <Section icon={<CalendarDays className="h-5 w-5" />} title="Daily summary" description="Who gets the weekday morning email about waiting work. Add one person who checks each day and one backup. They should be supervisors, because the Review links open only for them.">
         {canEdit && <ContactForm type="Daily summary" buttonLabel="Add address" />}
         <ContactList loading={contacts.isPending} items={summary} empty="No address set. Every supervisor gets it." removable={canEdit} />
       </Section>

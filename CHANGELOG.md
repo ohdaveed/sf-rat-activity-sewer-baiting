@@ -5,11 +5,11 @@
   - Anyone can flag a report. Only a supervisor can mark a flagged one reviewed.
   - Once a report is marked reviewed, its mosquitoes leave **Needs attention** on the complaint.
   - On Complaints, the count of reports now reads "to review" and includes the flagged ones.
-- With **Needs attention** on, Complaints says how many baiting requests with no complaint also need attention, with a link to **Pestec results**. The filters don't change that number.
+- With **Needs attention** on, Complaints says how many baiting requests with no complaint also need attention, including reports still to review, with a link to **Pestec results** and the tabs to look under. The filters don't change that number.
 - A late request on a request's or complaint's Pestec response card, and in the Activity map popup, also says **Overdue** or **Not confirmed**.
 - A late request on a location page says **Overdue** or **Not confirmed** instead of "Awaiting Pestec".
-- A weekday morning email, at 7:30, tells supervisors what is waiting, with a link to each list. Add one person and a backup under **Daily summary** in Settings; while that list is empty, every supervisor gets it. It starts once the automation is set up in Zite.
-- Supervisors see how much is waiting next to **Review**, and on **More** on a phone. It counts the locations to review and the treatment failures still to send.
+- A weekday morning email, at 7:30, tells supervisors what is waiting, with a link to each list. Add one person and a backup, both supervisors, under **Daily summary** in Settings; while that list is empty, every supervisor gets it. It starts once the automation is set up in Zite.
+- Supervisors see how much is waiting next to **Review**, and on **More** on a phone. It counts the locations to review and the treatment failures still to send. The **Treatment failures** heading on Review now shows how many are still to send.
 - On a phone, the Activity map opens on **Pins** around where you are, at street level (about 3 blocks in every direction), with a blue dot for you. On a computer it still opens on the citywide **Grid**.
   - The citywide map shows while your phone finds its location, so nothing waits. If location is off or takes more than 8 seconds, the map stays citywide and says why in one line.
   - **Near me** on the phone map tries again, and brings the map back to you after you move it.

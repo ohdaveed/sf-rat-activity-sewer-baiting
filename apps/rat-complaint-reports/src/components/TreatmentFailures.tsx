@@ -6,7 +6,7 @@ import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Textarea } from '@project/components/ui/textarea';
 import { formatDay } from '../lib/dates';
-import { sortFailures, type TreatmentFailure } from '../lib/treatment-failures';
+import { sortFailures, stillToSend, type TreatmentFailure } from '../lib/treatment-failures';
 import { listTreatmentFailures, sendTreatmentFailureNotice, settleTreatmentFailure } from '../lib/treatment-failures.functions';
 import { Field, fieldTextareaClass } from './field-controls';
 
@@ -39,9 +39,10 @@ export function TreatmentFailures() {
   }
   if (!failures.data?.length) return null;
   const { waiting, sent, settled } = sortFailures(failures.data);
+  const toSend = waiting.filter(stillToSend).length;
   return (
     <section className="mb-6" aria-labelledby="treatment-failures">
-      <h2 id="treatment-failures" className="scroll-mt-2 sm:scroll-mt-12 text-base font-semibold">Treatment failures ({waiting.length + sent.length})</h2>
+      <h2 id="treatment-failures" className="scroll-mt-2 sm:scroll-mt-12 text-base font-semibold">Treatment failures ({toSend} to send)</h2>
       <p className="mb-2 text-sm text-muted-foreground">Larvae or pupae in catch basins Pestec treats every month. Send a report to let Pestec know. It doesn’t ask them to treat again.</p>
       <ul className="space-y-2">{[...waiting, ...sent].map(item => <FailureCard key={item.activityId} item={item} />)}</ul>
       {settled.length > 0 && (
