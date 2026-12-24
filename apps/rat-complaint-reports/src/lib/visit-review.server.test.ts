@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, mock } from 'bun:test';
 // Runs the real save and loaders against pretend tables.
 let visit: Record<string, unknown> | undefined;
 let updates: Array<Record<string, unknown>> = [];
+mock.module('zitejs/start', () => ({ ZiteError: class extends Error { constructor(public code: string, message: string) { super(message); } } }));
 mock.module('zitejs/db', () => ({
   zite: {
     sql: async ({ params }: { params: string[] }) => ({ rows: params[0] === 'boss@sfdph.org' ? [{}] : [] }),
