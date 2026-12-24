@@ -2,6 +2,7 @@ import { encodeCatchBasinNotes, normalizePestsWithCatchBasin, parseCatchBasinNot
 import { BAITING_PESTS, type BaitingPest } from './baiting.types';
 import { needsTreatment } from './locations';
 import { isOtherPestsOnly } from './pest-details';
+import type { PesticideCorrection } from './pesticide';
 import type { SupportRef } from './source-request';
 import { highestSignLevel, pickSignLevels, SIGN_LEVELS, type SignLevel, type SignLevelMap } from './sign-levels';
 
@@ -53,6 +54,8 @@ export type ReviewSpot = {
   exactSpot: string;
   photoSkipped: boolean;
   noActivity: boolean;
+  /** Old answers kept each time this was edited. Staff only. */
+  edits: PesticideCorrection[];
   /** Requests this activity is evidence for. */
   supports: SupportRef[];
   /** Set when a supervisor marked it covered by a request that still stands. */
@@ -69,6 +72,14 @@ export function reportGaps(spot: Pick<ReviewSpot, 'treatmentPoint' | 'photos' | 
 /** What Pestec treats can change until the activity is on a request: by whoever logged it, or a supervisor. Without rats there is nothing to treat. */
 export const canChangeTreatment = (spot: Pick<ReviewSpot, 'state' | 'technicianId' | 'pests' | 'signs' | 'otherActivity' | 'treatmentPoint'>, user: { id: string; isSupervisor: boolean }) =>
   !isOtherPestsOnly(spot) && (user.isSupervisor ? spot.state !== 'sent' : spot.state === 'unsent' && spot.technicianId === user.id);
+
+/** Signs, exact spot, note and photos can be corrected until the activity is on a request: by whoever logged it, or a supervisor. */
+export const canEditActivity = (spot: Pick<ReviewSpot, 'state' | 'technicianId' | 'noActivity'>, user: { id: string; isSupervisor: boolean }) =>
+  !spot.noActivity && spot.state === 'unsent' && (user.isSupervisor || spot.technicianId === user.id);
+
+/** Where exactly mosquitoes were is part of the mosquito report, which keeps its own history. Older reports say it only with a tag. */
+export const hasMosquitoes = (spot: Pick<ReviewSpot, 'pests' | 'otherActivity'>) =>
+  spot.pests.includes('Mosquitoes') || parseCatchBasinNotes(spot.otherActivity).mosquitoLarvaeInCatchBasin;
 
 /**
  * Activity a supervisor still has to decide on. "Nothing" for Pestec (say, a burrow on private property)
