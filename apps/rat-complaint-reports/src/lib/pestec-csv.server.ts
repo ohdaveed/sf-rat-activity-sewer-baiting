@@ -92,6 +92,15 @@ async function findRequestByNumber(
   return (await zite.sewerBaitingRequests.findOne({ id: matchId })) ?? null;
 }
 
+/** The last steps of an import are the visit's locations and, when the request has a complaint, its note. */
+async function importFinished(visitId: string, visit: NormalizedPestecVisitImport, complaintId: string | undefined) {
+  const [locations, note] = await Promise.all([
+    zite.pestecTreatmentLocations.findAll({ filters: { visit: visitId }, limit: 100 }),
+    complaintId ? zite.complaintNotes.findOne({ filters: { submissionKey: `pestec-${visit.submissionKey}` } }) : Promise.resolve(true),
+  ]);
+  return locations.records.length >= visit.locations.length && Boolean(note);
+}
+
 export async function importPestecVisitsBatchServer(
   user: { id: string; email: string },
   visits: NormalizedPestecVisitImport[],
@@ -119,16 +128,19 @@ export async function importPestecVisitsBatchServer(
         continue;
       }
 
+      const complaintId = [request.complaint ?? []].flat()[0];
       const existing = await zite.pestecTreatmentVisits.findOne({
         filters: { submissionKey: visit.submissionKey },
       });
-      if (existing) {
+      // An earlier import can stop after saving the visit. Only a visit with all its steps done is a duplicate;
+      // otherwise the steps below run again on the same visit (each one is keyed, so nothing is saved twice).
+      if (existing && await importFinished(existing.id, visit, complaintId)) {
         skippedDuplicates += 1;
         continue;
       }
 
       const requestNum = request.requestNumber?.trim() || visit.requestNumber;
-      const visitResult = await zite.pestecTreatmentVisits.bulkCreate({
+      const visitResult = existing ? { records: [existing] } : await zite.pestecTreatmentVisits.bulkCreate({
         records: [
           {
             visitLabel: `${requestNum} · ${visit.visitType} · ${visit.dateResponded}`,
@@ -202,7 +214,6 @@ export async function importPestecVisitsBatchServer(
         },
       });
 
-      const complaintId = [request.complaint ?? []].flat()[0];
       if (complaintId) {
         const baitedCount = visit.locations.filter(loc => loc.treated === 'Baited').length;
         const hasMosquitoes = visit.locations.some(

@@ -39,3 +39,10 @@ describe('correcting a mosquito report', () => {
     assert.equal(toMosquitoAnswers({ ...form, standingWater: 'No' }).waterSource, '');
   });
 });
+
+describe('saving water sources', () => {
+  it('keeps every source when Other comes first', () => {
+    const answers = toMosquitoAnswers({ ...form, waterSources: ['Other', 'Catch basin'], waterOther: 'birdbath' });
+    assert.deepEqual(splitWater(answers.waterSource), { waterSources: ['Catch basin', 'Other'], waterOther: 'birdbath' });
+  });
+});

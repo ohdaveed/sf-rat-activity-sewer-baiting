@@ -98,6 +98,10 @@ describe('parseCsvText & serializeCsv', () => {
     ]);
   });
 
+  it('keeps negative numbers, such as a longitude, as numbers', () => {
+    assert.equal(serializeCsv(['Longitude', 'Typed'], [[-122.41, '-122.41']]), 'Longitude,Typed\r\n-122.41,\'-122.41\r\n');
+  });
+
   it('neutralizes spreadsheet formula injection in serialized CSV', () => {
     const out = serializeCsv(['Address', 'Details'], [
       ['=HYPERLINK("http://evil")', '+SUM(A1:A2)'],
@@ -284,6 +288,12 @@ describe('normalizers, intersections & footer detection', () => {
     assert.equal(matchStaffInspector('Alex Rivera', SYNTHETIC_STAFF)?.id, 'u1');
     assert.equal(matchStaffInspector('Chen, Maya', SYNTHETIC_STAFF)?.id, 'u2');
     assert.equal(matchStaffInspector('Unknown Person', SYNTHETIC_STAFF), null);
+  });
+
+  it('matches the part of an email before the @', () => {
+    const staff = [{ id: 'u3', name: 'D. Arrizon', email: 'david.arrizon@sfdph.org' }];
+    assert.equal(matchStaffInspector('david.arrizon', staff)?.id, 'u3');
+    assert.equal(matchStaffInspector('David_Arrizon', staff)?.id, 'u3');
   });
 });
 

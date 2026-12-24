@@ -542,8 +542,8 @@ export function normalizeMosquitoLevel(raw: string): PestecMosquitoLevel | null 
 export function parseNonNegativeNumber(raw: string): { ok: true; value: number | null } | { ok: false } {
   const cleaned = cleanCellText(raw);
   if (!cleaned) return { ok: true, value: null };
-  // Strip optional trailing unit text like "4 blocks" -> "4"
-  const numericToken = cleaned.match(/^(-?\d+(?:\.\d+)?)/)?.[1];
+  // Strip optional trailing unit text like "4 blocks" -> "4". "1,000" or "1e3" is refused, not read as 1.
+  const numericToken = cleaned.match(/^(-?\d+(?:\.\d+)?)(?![\d.,]|[eE][+-]?\d)/)?.[1];
   if (!numericToken) return { ok: false };
   const num = Number(numericToken);
   if (!Number.isFinite(num) || num < 0 || num > 100_000) return { ok: false };

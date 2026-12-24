@@ -76,6 +76,10 @@ export function ComplaintEditForm({
     setLongitude(point.longitude);
     if (point.address && !address.trim()) setAddress(point.address);
     if (point.zipCode) setZipCode(point.zipCode);
+    // These belonged to the old pin. Clear them so a lookup that finds nothing doesn't save them with the new one.
+    setCrossStreet('');
+    setBlockLot('');
+    setCensusTract('');
 
     const seq = ++lookupSeq.current;
     const [cross, details] = await Promise.all([

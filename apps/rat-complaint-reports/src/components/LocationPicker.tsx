@@ -75,12 +75,16 @@ function locationTypeForTypes(types: string[] = [], placeName = ''): LocationTyp
   return 'Residential';
 }
 
+/** A street address ("123 College Ave") is not a place name, so only a place's own result is checked by name. */
+const placeNameOf = (result: GeocodeResult | undefined) =>
+  (result?.types?.some(type => type === 'establishment' || type === 'point_of_interest') ? result.formatted_address : '');
+
 function locationTypeFor(results: GeocodeResult[]): LocationType {
-  if (results.some(result => isCityOwnerProperty(result.types, result.formatted_address))) return 'City Owned Property';
+  if (results.some(result => isCityOwnerProperty(result.types, placeNameOf(result)))) return 'City Owned Property';
   if (results.some(result => result.types?.some(type => type === 'park' || type === 'campground'))) return 'Park';
   if (businessResult(results)) return 'Business';
   if (results.some(result => result.types?.some(type => type === 'route' || type === 'intersection'))) return 'Street / Sidewalk';
-  return locationTypeForTypes(results[0]?.types, results[0]?.formatted_address);
+  return locationTypeForTypes(results[0]?.types, placeNameOf(results[0]));
 }
 
 function getPlaceDetails(service: PlacesServiceLike, placeId: string) {

@@ -149,6 +149,12 @@ describe('the map and list', () => {
     expect((await show({ mosquito: false })).map(site => site.id)).toEqual(['late', 'r1', 'done']);
   });
 
+  it('lists finished baiting and mosquito sites together, newest first', async () => {
+    failures = [larvae({ id: 'older', dateObserved: ago(90) })];
+    requests = [request({ id: 'newer', pestecStatus: 'Treated', dateObserved: ago(20) })];
+    expect((await show()).map(site => site.id)).toEqual(['newer', 'older']);
+  });
+
   it('puts a pin at each place to treat, and shares one between findings at the same point', async () => {
     failures = [larvae(), larvae({ id: 'a2', dateObserved: ago(9) })];
     places = [place(), place({ latitude: 37.7705 })];

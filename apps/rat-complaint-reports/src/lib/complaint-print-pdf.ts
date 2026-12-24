@@ -199,8 +199,12 @@ export async function generateComplaintFormPdf(payload: PrintableComplaintPayloa
       page.drawText(pdfSafe(req.heading), { x: MARGIN, y, size: 9.5, font: bold, color: INK });
       y -= 13;
       if (req.meta) {
-        page.drawText(pdfSafe(req.meta), { x: MARGIN + 8, y, size: 8.5, font: regular, color: MUTED });
-        y -= 14;
+        for (const line of wrapLines(req.meta, regular, 8.5, CONTENT_WIDTH - 8)) {
+          ensureSpace(12);
+          page.drawText(line, { x: MARGIN + 8, y, size: 8.5, font: regular, color: MUTED });
+          y -= 12;
+        }
+        y -= 2;
       }
     }
   }

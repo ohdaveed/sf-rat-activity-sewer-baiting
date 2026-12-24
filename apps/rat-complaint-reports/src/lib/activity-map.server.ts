@@ -42,6 +42,8 @@ export const stringList = (value: unknown): string[] => {
     try {
       const parsed = JSON.parse(value);
       if (Array.isArray(parsed)) return parsed.map(item => String(item)).filter(Boolean);
+      // A plain value such as "5" or "true" also parses as JSON, and is still one item.
+      return typeof parsed === 'string' ? [parsed.trim()].filter(Boolean) : [value.trim()];
     } catch {
       return [value.trim()];
     }

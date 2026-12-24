@@ -333,9 +333,11 @@ export async function saveGeocodedBatchServer(
       crossStreet: existing.crossStreet,
       blockLot: existing.blockLot,
     }).catch(() => null);
+    // A ZIP from the row wins, but an empty one must not wipe out the ZIP the lookup found.
+    const zipCode = item.zipCode?.trim();
     await zite.complaints.update({
       id: item.id,
-      record: locationPatch(existing, { ...details, ...pin, zipCode: item.zipCode?.trim() }),
+      record: locationPatch(existing, { ...details, ...pin, ...(zipCode ? { zipCode } : {}) }),
     });
     updatedIds.push(item.id);
   }));

@@ -287,6 +287,8 @@ export function parseCsvText(rawText: string): string[][] {
 
 /** Neutralize spreadsheet formula injection and RFC-4180 quote any CSV cell. */
 export function csvCell(value: unknown): string {
+  // A number, such as a negative longitude, is not a formula and stays a number in the spreadsheet.
+  if (typeof value === 'number') return String(value);
   const raw = String(value ?? '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
   const safe = /^[=+\-@\t]/.test(raw) ? `'${raw}` : raw;
   if (/[",\n]/.test(safe)) {
@@ -607,9 +609,10 @@ export function matchStaffInspector(
   if (byName) return byName;
 
   // 3. Local-part email fallback (e.g. "david.arrizon").
+  const targetWords = targetName.replace(/[._-]+/g, ' ').replace(/\s+/g, ' ').trim();
   const byEmailPrefix = staff.find(member => {
     const prefix = member.email.split('@')[0]?.replace(/[._-]+/g, ' ').toLowerCase().trim();
-    return prefix && prefix === targetName;
+    return prefix && prefix === targetWords;
   });
   return byEmailPrefix ?? null;
 }

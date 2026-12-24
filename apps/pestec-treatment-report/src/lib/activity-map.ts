@@ -54,7 +54,7 @@ export function visibleSites(sites: MapSites, filters: MapFilters): Site[] {
   const waiting = sites.baiting.filter(site => site.status === 'Waiting').sort((a, b) => a.dueBy.localeCompare(b.dueBy));
   const finished = sites.baiting.filter(site => site.status !== 'Waiting' && site.day > since).sort(newest);
   const mosquito = sites.mosquito.filter(site => site.day > since).sort(newest);
-  return [...(filters.baiting ? waiting : []), ...(filters.mosquito ? mosquito : []), ...(filters.baiting ? finished : [])];
+  return [...(filters.baiting ? waiting : []), ...[...(filters.mosquito ? mosquito : []), ...(filters.baiting ? finished : [])].sort(newest)];
 }
 
 export type SitePin = { key: string; kind: Site['kind']; latitude: number; longitude: number; sites: Site[] };

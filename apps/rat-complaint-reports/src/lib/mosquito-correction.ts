@@ -50,7 +50,7 @@ export const toMosquitoForm = (saved: MosquitoAnswers, standingWater: StandingWa
 export const toMosquitoAnswers = (form: MosquitoForm): MosquitoAnswers => ({
   observedAt: form.observedAt,
   standingWater: form.standingWater,
-  waterSource: form.standingWater === 'Yes' ? joinPlaces(form.waterSources, form.waterOther) : '',
+  waterSource: form.standingWater === 'Yes' ? joinPlaces(WATER_SOURCES.filter(source => form.waterSources.includes(source)), form.waterOther) : '',
   lifeStages: form.lifeStages,
   level: form.level,
   exactSpot: sidesAndNote(form.sides, form.spotNote),
