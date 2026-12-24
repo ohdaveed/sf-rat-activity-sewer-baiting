@@ -86,7 +86,7 @@ export async function savePurMark(input: { records: readonly { id: string; seen:
   if (input.undo && lastPurMark(found)?.at !== input.undo) throw new ZiteError('CONFLICT', 'Someone else just changed this. Check it, then try again.');
   const at = new Date().toISOString();
   for (const item of found) {
-        const next = input.undo
+    const next = input.undo
       ? item.purHistory.at(-1)?.at === input.undo && item.purHistory.slice(0, -1)
       : purTask(item).task !== 'none' && [...item.purHistory, { inPur: forPur(item), by, at }];
     if (next) await zite.pesticideApplications.update({ id: item.id, record: { purHistory: JSON.stringify(next) } });
