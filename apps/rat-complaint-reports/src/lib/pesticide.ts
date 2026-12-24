@@ -105,15 +105,21 @@ export function readCorrections(raw: unknown): PesticideCorrection[] {
   return Array.isArray(value) ? value as PesticideCorrection[] : [];
 }
 
-/** One time someone said PUR was up to date: what it holds for this application since then. Empty means not in PUR. */
-export type PurMark = { line: string; by: string; at: string };
+type InPur = Omit<SavedPesticide, 'mistake'>;
+/** One time someone said PUR was up to date: what it holds for this application since then. Null means not in PUR. */
+export type PurMark = { inPur: InPur | null; by: string; at: string };
 type PurRecord = SavedPesticide & { purHistory: readonly PurMark[] };
+
+/** What PUR should hold for this application. */
+export const forPur = ({ mistake, product, registration, amount, unit }: SavedPesticide): InPur | null => (mistake ? null : { product, registration, amount, unit });
 
 /** What staff still have to do in the state's Pesticide Use Report (PUR), where they enter each application by hand. */
 export function purTask(item: PurRecord): { task: 'add' | 'change' | 'remove' | 'none'; inPur: string; now: string } {
-  const inPur = item.purHistory.at(-1)?.line ?? '';
-  const now = item.mistake ? '' : savedLine(item);
-  return { task: inPur === now ? 'none' : !inPur ? 'add' : now ? 'change' : 'remove', inPur, now };
+  const [had, wanted] = [item.purHistory.at(-1)?.inPur ?? null, forPur(item)];
+  // Compares the values, not the wording, so rewording the line never makes an old mark look out of date.
+  const same = had && wanted ? had.product === wanted.product && had.registration === wanted.registration && had.amount === wanted.amount && had.unit === wanted.unit : had === wanted;
+  const line = (value: InPur | null) => (value ? savedLine({ ...value, mistake: false }) : '');
+  return { task: same ? 'none' : !had ? 'add' : wanted ? 'change' : 'remove', inPur: line(had), now: line(wanted) };
 }
 
 /** The latest mark on any of a report's records. One tap gives all of them the same time, so Undo can find them. */

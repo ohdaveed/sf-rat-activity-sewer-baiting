@@ -408,7 +408,7 @@ David asked for this on 2026-12-23: staff use the Mosquito reports page to enter
 **Decisions**
 - One button for each report. It marks every pesticide record on it. Reports without pesticide don't show it.
 - Any signed-in staff member can mark or undo. The name and time are kept.
-- Each mark saves exactly what was entered in PUR. A later correction is compared with it, so the page lists what to add, change or remove, and Undo goes back one mark.
+- Each mark saves the values entered in PUR (not the wording). A later correction is compared with it, so the page lists what to add, change or remove, and Undo goes back one mark.
 - Marking is refused if the record was corrected after the page loaded.
 
 - [x] 1. Rules, saving, button, tests.

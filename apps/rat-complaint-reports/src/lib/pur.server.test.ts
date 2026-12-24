@@ -32,7 +32,7 @@ describe('marking pesticide as added to PUR', () => {
     expect(tasks()).toEqual(['add', 'add']);
     await save();
     expect(tasks()).toEqual(['none', 'none']);
-    expect(last()).toEqual({ line: 'Product p1 (1-2-AA), 1 oz', by: 'Nader', at: expect.any(String) });
+    expect(last()).toEqual({ inPur: { product: 'Product p1', registration: '1-2-AA', amount: 1, unit: 'oz' }, by: 'Nader', at: expect.any(String) });
     await save(last()!.at);
     expect(tasks()).toEqual(['add', 'add']);
     expect(last()).toBeNull();
