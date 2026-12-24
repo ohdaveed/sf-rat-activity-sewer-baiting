@@ -1,21 +1,36 @@
-import { mapLines, spotInWords } from './email-map';
+import { mapHref, spotInWords } from './email-map';
 
 /**
- * The shared look of every email: a navy department header, one panel with the main facts, then grouped details, then a thank-you and the same privacy line.
+ * The shared look of every email (HHVC email templates v2): a navy header with the title and one line on what to do,
+ * an optional colored banner, a two-column grid of facts, cards for each place, then a footer with the privacy line.
  * The same file lives in both apps; keep them in step.
  *
- * Zite cleans the HTML and adds the outer frame, font and text color. So layout is tables with inline styles, every
- * colored block sets its own background and text color, and buttons are `<a class="button">`, which Outlook needs.
+ * Zite cleans the HTML and sends it with the plain layout. So layout is tables with inline styles, every colored
+ * block sets its own background and text color, and buttons are `<a class="button">`, which Outlook needs.
+ * On a phone the two columns stack, through the one `@media` rule in STYLE.
  */
 
-const NAVY = '#043578';
-const PANEL = 'background-color:#e9f1fe;color:#001d4e;';
-const LINE = '1px solid #d3dae4';
+export const COLORS = {
+  navy: '#1d3c5a',
+  navyText: '#e2ecf5',
+  blue: '#005a9c',
+  blueSoft: '#eff6ff',
+  blueText: '#1e3a5f',
+  amberBorder: '#d97706',
+  amberBg: '#fff7e6',
+  amberText: '#5a3400',
+  label: '#52606d',
+  text: '#111827',
+  border: '#e5e7eb',
+  cardBg: '#f4f6f8',
+  muted: '#5c6b7a',
+} as const;
+const C = COLORS;
+
 /** A long web address in a note has to wrap. Without this it pushes the whole email sideways on a phone. */
 const WRAP = 'word-break:break-word;';
-const table = (style = '', kind: 'layout' | 'data' = 'layout') =>
-  `<table${kind === 'layout' ? ' role="presentation"' : ''} width="100%" cellpadding="0" cellspacing="0" border="0" style="${WRAP}${kind === 'data' ? 'color:#202124;' : ''}${style}">`;
-const LINK = 'color:#1b519e;text-decoration:underline;';
+const table = (style = '') => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="${WRAP}${style}">`;
+const LINK = `color:${C.blue};text-decoration:underline;`;
 /** Mail apps give a bare link their own blue, so every link outside a button gets ours. */
 export const withLinkColor = (html: string) => html.replace(/<a (?!style)/g, `<a style="${LINK}" `);
 
@@ -24,32 +39,111 @@ export const escapeEmail = (value: unknown) => String(value ?? '')
 
 /** HTML built here or in email-map. Anything else is escaped. */
 export type Html = { html: string };
-type Text = string | Html;
+export type Text = string | Html;
 const render = (value: Text) => (typeof value === 'string' ? escapeEmail(value) : value.html);
 const isEmpty = (value: Text) => !(typeof value === 'string' ? value : value.html).trim();
+export const html = (value: string): Html => ({ html: value });
+/** Bold, like every value in the grid. */
+export const strong = (value: Text) => `<strong>${render(value)}</strong>`;
+/** Smaller grey text under a value, such as an email address under a name. */
+export const small = (value: Text) => `<span style="font-size:13px;line-height:18px;color:${C.muted};">${render(value)}</span>`;
 
-export const paragraph = (value: Text) => `<p style="margin:0 0 14px;font-size:16px;line-height:24px;${WRAP}">${render(value)}</p>`;
+/** The columns stack on a phone. Outlook on Windows ignores it and keeps two columns, which still read side by side. */
+const STYLE = '<style type="text/css">@media only screen and (max-width:600px){'
+  + '.hhvc-col{display:block!important;width:100%!important;padding-left:0!important;padding-right:0!important;}'
+  + '.hhvc-pad{padding-left:16px!important;padding-right:16px!important;}}</style>';
 
-/** Level 3 is for a section inside one location of a batch, under that location's own level 2 title. */
-export const sectionTitle = (value: string, level: 2 | 3 = 2) => `<h${level} style="margin:28px 0 4px;font-size:18px;line-height:26px;font-weight:600;">${escapeEmail(value)}</h${level}>`;
+export const paragraph = (value: Text) => `<p style="margin:0 0 14px;font-size:15px;line-height:22px;color:${C.text};${WRAP}">${render(value)}</p>`;
+
+const PILLS = {
+  neutral: 'background-color:#f8fafc;border:1px solid #cbd5e1;color:#334155;',
+  high: 'background-color:#fef2f2;border:1px solid #fecaca;color:#991b1b;',
+  moderate: 'background-color:#fffbeb;border:1px solid #fde68a;color:#92400e;',
+  info: `background-color:${C.blueSoft};border:1px solid #bfdbfe;color:${C.blue};`,
+};
+export type PillTone = keyof typeof PILLS;
+export const pill = (label: string, tone: PillTone = 'neutral') =>
+  `<span style="display:inline-block;margin-top:6px;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;line-height:18px;${PILLS[tone]}">${escapeEmail(label)}</span>`;
+/** "High level" in red, "Moderate level" in amber, anything else grey. Empty without a level. */
+export function levelPill(level: string | null | undefined, word = 'level') {
+  const value = level?.trim() ?? '';
+  if (!value) return '';
+  const tone: PillTone = /^high/i.test(value) ? 'high' : /^(moderate|medium)/i.test(value) ? 'moderate' : 'neutral';
+  return pill(word ? `${value} ${word}` : value, tone);
+}
+
+/** The strip under the header. Amber is for a warning, such as a repeat catch basin. Blue is for the main facts. */
+export function banner(content: Text, tone: 'amber' | 'blue' = 'blue') {
+  if (isEmpty(content)) return '';
+  const [bg, border, text] = tone === 'amber' ? [C.amberBg, C.amberBorder, C.amberText] : [C.blueSoft, C.blue, C.blueText];
+  return `<tr><td class="hhvc-pad" bgcolor="${bg}" style="background-color:${bg};border-left:4px solid ${border};padding:12px 20px;font-size:14px;line-height:21px;color:${text};${WRAP}">${render(content)}</td></tr>`;
+}
+
+export type Cell = [string, Text];
+const cell = ([label, value]: readonly [string, Text], side: 'left' | 'right') =>
+  `<td class="hhvc-col" width="50%" valign="top" style="padding:0 ${side === 'left' ? '12px 16px 0' : '0 16px 12px'};">`
+  + (label ? `<div style="font-size:13px;line-height:18px;color:${C.label};margin-bottom:3px;">${escapeEmail(label)}</div>`
+    + `<div style="font-size:15px;line-height:22px;color:${C.text};">${render(value)}</div>` : '')
+  + '</td>';
+
+/**
+ * Facts two to a row, each a label over its value. Cells with nothing in them are left out, and the rest close up.
+ * A plain string value is shown in bold; pass HTML to style it yourself.
+ */
+export function infoGrid(cells: ReadonlyArray<readonly [string, Text]>): string {
+  const filled = cells.filter(([, value]) => !isEmpty(value)).map(([label, value]): Cell => [label, typeof value === 'string' ? { html: strong(value) } : value]);
+  if (!filled.length) return '';
+  const rows: string[] = [];
+  for (let index = 0; index < filled.length; index += 2) rows.push(`<tr>${cell(filled[index]!, 'left')}${cell(filled[index + 1] ?? ['', ''], 'right')}</tr>`);
+  return `${table()}${rows.join('')}</table>`;
+}
+
+/** Small capitals over a rule. Card titles sit one level under it. */
+export const sectionHeading = (value: string) =>
+  `<h2 style="margin:6px 0 10px;padding-top:14px;border-top:1px solid ${C.border};font-size:13px;line-height:18px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:${C.label};">${escapeEmail(value)}</h2>`;
 
 type Rows = ReadonlyArray<readonly [string, Text]>;
 /** The colon keeps the label apart from the value when the email is copied or read as plain text. */
-const row = (label: string, value: Text, labelStyle: string, valueStyle: string, first: boolean) =>
-  // The first row sets the column width. Rows repeat many times, and Gmail cuts off a long email, so they carry no extra styles.
-  `<tr><th scope="row" align="left"${first ? ' width="36%"' : ''} valign="top" style="${labelStyle}font-weight:400;word-break:normal;">${escapeEmail(label)}: </th><td valign="top" style="${valueStyle}">${render(value)}</td></tr>`;
-const CELL = 'font-size:16px;line-height:24px;';
+const line = ([label, value]: readonly [string, Text]) =>
+  `<span style="color:${C.label};">${escapeEmail(label)}:</span> <strong>${render(value)}</strong>`;
 
 /**
- * One label and one plain value per row, so people and programs can both read it. The label is a real header cell.
- * Rows with nothing in them are left out.
+ * One place in a list, on grey with a navy edge: a small line on top, a title, then its facts in two columns.
+ * Rows with nothing in them are left out. A row labelled '' is shown as it is, such as a map link.
  */
-export function factRows(rows: Rows): string {
-  const filled = rows.filter(([, value]) => !isEmpty(value));
-  if (!filled.length) return '';
-  const cell = `padding:10px 0;border-bottom:${LINE};${CELL}`;
-  return `${table('', 'data')}${filled.map(([label, value], index) => row(label, value, `${cell}padding-right:12px;`, cell, !index)).join('')}</table>`;
+export function placeCard({ eyebrow = '', title, rows }: { eyebrow?: string; title: string; rows: Rows }): string {
+  const filled = rows.filter(([, value]) => !isEmpty(value)).map(row => (row[0] ? line(row) : render(row[1])));
+  const half = Math.ceil(filled.length / 2);
+  const column = (items: string[], side: 'left' | 'right') =>
+    `<td class="hhvc-col" width="50%" valign="top" style="font-size:14px;line-height:22px;color:${C.text};padding-${side === 'left' ? 'right' : 'left'}:8px;">${items.join('<br>')}</td>`;
+  return `${table(`margin:4px 0 12px;background-color:${C.cardBg};border-left:3px solid ${C.navy};`)}<tr><td bgcolor="${C.cardBg}" style="padding:14px 16px;background-color:${C.cardBg};color:${C.text};">`
+    + (eyebrow ? `<p style="margin:0 0 4px;font-size:12px;line-height:16px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:${C.label};">${escapeEmail(eyebrow)}</p>` : '')
+    + `<h3 style="margin:0 0 8px;font-size:15px;line-height:22px;font-weight:700;color:${C.text};">${escapeEmail(title)}</h3>`
+    + (filled.length ? `${table()}<tr>${column(filled.slice(0, half), 'left')}${column(filled.slice(half), 'right')}</tr></table>` : '')
+    + '</td></tr></table>';
 }
+
+/** A note on grey, such as field notes. */
+export const noteCard = (label: string, value: string) => (value.trim()
+  ? `${table(`margin:6px 0 16px;background-color:${C.cardBg};border-left:3px solid ${C.navy};`)}<tr><td bgcolor="${C.cardBg}" style="padding:14px 16px;background-color:${C.cardBg};color:${C.text};">`
+    + `<p style="margin:0 0 4px;font-size:13px;line-height:18px;font-weight:600;color:${C.label};">${escapeEmail(label)}</p>`
+    + `<p style="margin:0;font-size:14px;line-height:21px;color:${C.text};">${escapeEmail(value.trim()).replace(/\n/g, '<br>')}</p></td></tr></table>`
+  : '');
+
+export type Button = { href: string; label: string; look?: 'main' | 'quiet' };
+const buttonStyle = (look: Button['look']) => (look === 'quiet'
+  ? `background-color:${C.blueSoft};color:${C.blue};border-radius:6px;`
+  : `background-color:${C.blue};color:#ffffff;border-radius:6px;`);
+/** The main action first. Zite turns each into an Outlook-safe button; they sit side by side where there is room and wrap on a phone. */
+export function emailButtons(buttons: readonly Button[]): string {
+  if (!buttons.length) return '';
+  const link = (button: Button) => `<a class="button" href="${escapeEmail(button.href)}" style="${buttonStyle(button.look)}">${escapeEmail(button.label)}</a>`;
+  return `<div style="text-align:left;padding:0 0 10px;line-height:52px;">${buttons.map(link).join('&nbsp; ')}</div>`;
+}
+export const emailButton = (href: string, label: string, look: Button['look'] = 'main') => emailButtons([{ href, label, look }]);
+
+/** Small grey words, such as how long the buttons work. */
+export const fineNote = (value: Text) => `<p style="margin:2px 0 18px;font-size:13px;line-height:19px;color:${C.muted};">${render(value)}</p>`;
 
 export type EmailPlace = {
   location?: string | null;
@@ -60,68 +154,47 @@ export type EmailPlace = {
   longitude?: number | null;
 };
 
-/** Where to go, said once: the corner, then the map link, the address and the coordinates. */
-export function placeLines(place: EmailPlace): Html {
-  const address = [place.location?.trim(), place.zipCode?.trim()].filter(Boolean).join(', ');
-  const [link = '', ...rest] = mapLines(place.latitude, place.longitude).split('<br>');
+const hasPin = (place: EmailPlace) => place.latitude != null && place.longitude != null;
+/** "Open in Google Maps", or empty without a pin. */
+export const mapLink = (place: EmailPlace, label = 'Open in Google Maps') =>
+  (hasPin(place) ? `<a href="${mapHref(place.latitude!, place.longitude!)}" style="${LINK}">${escapeEmail(label)}</a>` : '');
+
+/** Where to go, said once: the address and corner in bold, the cross street, then the map link. */
+export function placeCells(place: EmailPlace, label = 'Where (Location / Cross Streets)'): Cell[] {
+  const where = [place.location?.trim(), spotInWords(place.exactSpot), place.zipCode?.trim()].filter(Boolean).join(', ');
   const lines = [
-    place.exactSpot?.trim() ? escapeEmail(spotInWords(place.exactSpot)) : '',
-    withLinkColor(link),
-    address ? `<span style="font-size:18px;line-height:26px;font-weight:600;">${escapeEmail(address)}</span>` : '',
+    where ? strong(where) : '',
     place.crossStreet?.trim() ? escapeEmail(`Near ${place.crossStreet.trim()}`) : '',
-    ...rest,
-  ];
-  return { html: lines.filter(Boolean).join('<br>') };
-}
-
-/** The same place as rows, one fact in each, always with these labels in this order. */
-export const placeFacts = (place: EmailPlace): Array<[string, Text]> => {
-  // A row is often read alone, so its link says where it goes. The panel's link has the address beside it.
-  const [link = '', ...rest] = mapLines(place.latitude, place.longitude).split('<br>');
-  const named = place.location?.trim() ? link.replace('Open in Google Maps', () => `Open ${escapeEmail(place.location!.trim())} in Google Maps`) : link;
+    mapLink(place),
+  ].filter(Boolean);
   return [
-    ['Address', place.location ?? ''],
-    ['Cross street', place.crossStreet ?? ''],
-    ['ZIP code', place.zipCode ?? ''],
-    ['Where exactly', spotInWords(place.exactSpot)],
-    ['Coordinates', { html: rest.join('') }],
-    ['Map', { html: withLinkColor(named) }],
+    [label, { html: lines.join('<br>') }],
+    ['GPS Coordinates', { html: hasPin(place) ? `Latitude: <strong>${place.latitude}</strong><br>Longitude: <strong>${place.longitude}</strong>` : '' }],
   ];
-};
-
-/** The one thing to notice first, on light blue. */
-export function keyPanel({ label, headline, lines }: { label: string; headline: string; lines: ReadonlyArray<Text> }): string {
-  const line = (value: Text) => `<p style="margin:12px 0 0;font-size:16px;line-height:24px;color:#001d4e;">${render(value)}</p>`;
-  return `${table('margin:20px 0;')}<tr><td bgcolor="#e9f1fe" style="${PANEL}padding:18px 20px;border-left:4px solid #2a60af;">`
-    + `<p style="margin:0;font-size:14px;line-height:20px;color:#001d4e;">${escapeEmail(label)}</p>`
-    + `<p style="margin:2px 0 0;font-size:22px;line-height:28px;font-weight:600;color:#001d4e;">${escapeEmail(headline)}</p>`
-    + `${lines.filter(value => !isEmpty(value)).map(line).join('')}</td></tr></table>`;
 }
-
-/** One place in a list, with what was found or done there. The first row stands out. Its title sits one level under the section's. */
-export function itemCard({ title, rows, level = 3 }: { title: string; rows: Rows; level?: 3 | 4 }): string {
-  const cell = `padding:0 0 8px;${CELL}`;
-  return `${table('margin:12px 0 0;')}<tr><td style="padding:14px 16px 6px;border:${LINE};">`
-    + `<h${level} style="margin:0;font-size:16px;line-height:24px;font-weight:600;">${escapeEmail(title)}</h${level}>`
-    + `${table('margin:6px 0 0;', 'data')}${rows.filter(([, value]) => !isEmpty(value)).map(([label, value], index) => row(label, value, `${cell}padding-right:12px;`, index ? cell : `${cell}font-weight:600;`, !index)).join('')}</table></td></tr></table>`;
-}
-
-/** Quiet is for a second button beside the main one. */
-export const emailButton = (href: string, label: string, look: 'main' | 'quiet' = 'main') =>
-  `<div style="text-align:left;padding:4px 0 12px;"><a class="button" href="${escapeEmail(href)}" style="${look === 'main' ? 'background-color:#2a60af;color:#ffffff;' : 'background-color:#e9f1fe;color:#001d4e;'}border-radius:4px;">${escapeEmail(label)}</a></div>`;
-
-/** How every email ends. Emails to Pestec are signed. */
-export const emailClosing = (thanks: string, signed: 'signed' | 'unsigned' = 'unsigned') => `<div style="height:20px;line-height:20px;">&nbsp;</div>${paragraph(thanks)}`
-  + (signed === 'signed' ? '<p style="margin:16px 0 0;font-size:16px;line-height:24px;">San Francisco Department of Public Health<br>Healthy Housing and Vector Control</p>' : '');
 
 export const PRIVACY_NOTE = 'This email does not include complaint details.';
 
-/** The whole email. `preview` is the line an inbox shows beside the subject. `body` is HTML built with the helpers above. */
-export function emailPage({ preview, title, body }: { preview: string; title: string; body: string }): string {
-  return `<div style="display:none;max-height:0;overflow:hidden;">${escapeEmail(preview)}</div>`
-    + `${table()}<tr><td bgcolor="${NAVY}" style="background-color:${NAVY};color:#ffffff;padding:14px 20px;">`
-    + '<p style="margin:0;font-size:16px;line-height:22px;font-weight:600;color:#ffffff;">San Francisco Department of Public Health</p>'
-    + '<p style="margin:0;font-size:14px;line-height:20px;color:#ffffff;">Healthy Housing and Vector Control</p></td></tr></table>'
-    + `<h1 style="margin:24px 0 14px;font-size:24px;line-height:32px;font-weight:600;">${escapeEmail(title)}</h1>${body}`
-    + `<p style="margin:20px 0 0;padding:12px 0 0;border-top:${LINE};font-size:14px;line-height:20px;">${PRIVACY_NOTE}</p>`;
+/**
+ * The whole email. `preview` is the line an inbox shows beside the subject. `subtitle` says what to do, in the header.
+ * `banner` comes from banner(). `body` is HTML built with the helpers above. `footer` lines come before the privacy line.
+ */
+export function emailPage({ preview, title, subtitle, banner: strip = '', body, footer = [] }: {
+  preview: string; title: string; subtitle: Text; banner?: string; body: string; footer?: ReadonlyArray<Text>;
+}): string {
+  const foot = [...footer.filter(value => !isEmpty(value)).map(render), PRIVACY_NOTE];
+  return STYLE
+    + `<div style="display:none;max-height:0;overflow:hidden;">${escapeEmail(preview)}</div>`
+    + `${table(`color:${C.text};`)}`
+    + `<tr><td class="hhvc-pad" bgcolor="${C.navy}" style="background-color:${C.navy};color:#ffffff;padding:22px 24px 20px;">`
+    + `<p style="margin:0;font-size:13px;line-height:18px;color:${C.navyText};">San Francisco Department of Public Health</p>`
+    + `<p style="margin:0 0 10px;font-size:13px;line-height:18px;color:${C.navyText};">Healthy Housing and Vector Control</p>`
+    + `<h1 style="margin:0;font-size:22px;line-height:29px;font-weight:700;color:#ffffff;${WRAP}">${escapeEmail(title)}</h1>`
+    + (isEmpty(subtitle) ? '' : `<p style="margin:8px 0 0;font-size:14px;line-height:21px;color:${C.navyText};${WRAP}">${render(subtitle)}</p>`)
+    + '</td></tr>'
+    + strip
+    + `<tr><td class="hhvc-pad" style="padding:22px 24px 8px;">${body}</td></tr>`
+    + `<tr><td class="hhvc-pad" style="border-top:1px solid ${C.border};padding:14px 24px 18px;">`
+    + foot.map(value => `<p style="margin:0 0 2px;font-size:13px;line-height:19px;color:${C.muted};">${value}</p>`).join('')
+    + '</td></tr></table>';
 }

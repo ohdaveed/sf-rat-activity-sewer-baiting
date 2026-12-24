@@ -8,10 +8,13 @@ export const streetAddress = (location: string | null | undefined) => {
   return /^\d+[A-Za-z]?\s/.test(text) ? text : '';
 };
 
+/** A Google Maps search for one pin, already escaped for an href. */
+export const mapHref = (latitude: number, longitude: number) => `https://www.google.com/maps/search/?api=1&amp;query=${latitude},${longitude}`;
+
 /** "Open in Google Maps", then the street address if there is one, then the coordinates. Empty without a pin. */
 export function mapLines(latitude: number | null | undefined, longitude: number | null | undefined, location?: string | null): string {
   if (latitude == null || longitude == null) return '';
-  const link = `<a href="https://www.google.com/maps/search/?api=1&amp;query=${latitude},${longitude}">Open in Google Maps</a>`;
+  const link = `<a href="${mapHref(latitude, longitude)}">Open in Google Maps</a>`;
   return [link, escapeText(streetAddress(location)), `${latitude}, ${longitude}`].filter(Boolean).join('<br>');
 }
 

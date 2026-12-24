@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'bun:test';
+import { emailSamples, SAMPLE_IDS, samplePage } from './email-samples';
+
+const samples = emailSamples(new Date('2026-12-20T20:00:00Z'));
+const sample = (id: string) => samples.find(item => item.id === id)!;
+
+describe('the email samples', () => {
+  it('has one filled sample for each id, with no gaps in the text', () => {
+    expect(samples.map(item => item.id)).toEqual([...SAMPLE_IDS]);
+    for (const { subject, html } of samples) {
+      expect(subject).toContain('100 Sample St');
+      expect(`${subject} ${html}`).not.toMatch(/undefined|null|NaN|Invalid Date|\[object/);
+    }
+  });
+  it('shows each version of the mosquito email', () => {
+    expect(sample('mosquito-applied').html).toContain('Applied Dec 19, 2026, 10:45 AM');
+    expect(sample('mosquito-applied').html).not.toContain('Action needed');
+    expect(sample('mosquito-action').html).toContain('Action needed');
+    expect(sample('mosquito-info').html).toContain('for your information');
+    expect(sample('mosquito-info').html).not.toContain('Action needed');
+  });
+  it('shows the EPA number, time and repeat strip in the notices to Pestec', () => {
+    for (const part of ['EPA Reg. No. 00000-0-SAMPLE', 'Applied Dec 19, 2026, 10:45 AM']) expect(sample('failure-notice').html).toContain(part);
+    for (const part of ['Repeat catch basin — Southwest corner', 'Backdated Entry', '>None<']) expect(sample('failure-repeat').html).toContain(part);
+  });
+  it('turns off every link in the preview and keeps the words', () => {
+    for (const { html } of samples) {
+      const page = samplePage(html);
+      expect(page).not.toMatch(/<a\b[^>]*\shref=/);
+      expect(page).toContain('Google Maps');
+    }
+  });
+  it('counts the places in the Pestec emails', () => {
+    expect(sample('pestec-report').html).toContain('2 locations checked, 1 baited');
+    expect(sample('pestec-mosquito').html).toContain('Mosquitoes detected at 1 location');
+  });
+});
