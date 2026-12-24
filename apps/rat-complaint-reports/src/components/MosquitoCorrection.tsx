@@ -1,0 +1,94 @@
+import { useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { Button } from '@project/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@project/components/ui/dialog';
+import { Input } from '@project/components/ui/input';
+import { Textarea } from '@project/components/ui/textarea';
+import { mosquitoFormProblem, toMosquitoForm, type MosquitoForm } from '../lib/mosquito-correction';
+import { saveMosquitoCorrection } from '../lib/mosquito-correction.functions';
+import type { listMosquitoReports } from '../lib/mosquito-reports.functions';
+import { LIFE_STAGES, STANDING_WATER, STREET_SIDES, WATER_SOURCES } from '../lib/pest-details';
+import { SIGN_LEVELS } from '../lib/sign-levels';
+import { ChoiceChips, Field, fieldInputClass, fieldTextareaClass, MultiChips } from './field-controls';
+
+type Report = Awaited<ReturnType<typeof listMosquitoReports>>['records'][number];
+
+/** An ISO time as the date and time box shows it, in the phone's own time zone. */
+const toLocal = (iso: string) => {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? '' : new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+};
+const fromLocal = (value: string) => (Number.isNaN(Date.parse(value)) ? '' : new Date(value).toISOString());
+
+export function CorrectMosquitoReport({ report }: { report: Report }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild><Button type="button" variant="outline" className="h-11" aria-label={`Correct this report: ${report.location}`}>Correct this report</Button></DialogTrigger>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
+        <CorrectForm report={report} onDone={() => setOpen(false)} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Mounted when the dialog opens, so it always starts from the saved answers. */
+function CorrectForm({ report, onDone }: { report: Report; onDone: () => void }) {
+  const queryClient = useQueryClient();
+  const { answers } = report;
+  const [form, setForm] = useState<MosquitoForm>(() => toMosquitoForm(answers, STANDING_WATER.find(item => item === answers.standingWater) ?? '', SIGN_LEVELS.find(item => item === answers.level) ?? ''));
+  // Kept from when the form opened. The list refreshes behind it, and saving must not pass for having seen someone else's change.
+  const [seen] = useState(report.corrections.length);
+  const [reason, setReason] = useState('');
+  const [showProblem, setShowProblem] = useState(false);
+  const change = (next: Partial<MosquitoForm>) => setForm(current => ({ ...current, ...next }));
+  const id = (name: string) => `${name}-${report.id}`;
+  const save = useMutation({
+    mutationFn: () => {
+      const { standingWater, level } = form;
+      if (!standingWater || !level) throw new Error('Answer every question first.');
+      return saveMosquitoCorrection({ data: { id: report.id, seen, answers: { ...form, standingWater, level }, reason } });
+    },
+    onSuccess: ({ newFailure }) => { toast.success(newFailure ? 'Correction saved. This is now a treatment failure, waiting in Review for a supervisor.' : 'Correction saved.'); onDone(); },
+    onError: error => toast.error(error instanceof Error ? error.message : 'The correction didn’t save.'),
+    onSettled: () => Promise.all(['mosquitoReports', 'activityMap', 'review', 'locations', 'complaints'].map(name => queryClient.invalidateQueries({ queryKey: [name] }))),
+  });
+  const problem = mosquitoFormProblem(form) || (!reason.trim() && 'Say why you are changing this.') || '';
+  return (
+    <form className="space-y-4" onSubmit={event => { event.preventDefault(); if (problem) setShowProblem(true); else save.mutate(); }}>
+      <DialogHeader>
+        <DialogTitle>Correct mosquito report</DialogTitle>
+        <DialogDescription>The old answers stay in the record, with your name and reason. No email is sent.</DialogDescription>
+      </DialogHeader>
+      <Field label="When were they seen?" htmlFor={id('seen')}>
+        <Input id={id('seen')} type="datetime-local" className={fieldInputClass} value={toLocal(form.observedAt)} onChange={event => change({ observedAt: fromLocal(event.target.value) })} />
+      </Field>
+      <Field label="Is there standing water?">
+        <ChoiceChips name="Is there standing water?" columns={3} options={STANDING_WATER} value={form.standingWater || null} onChange={standingWater => change({ standingWater })} />
+      </Field>
+      {form.standingWater === 'Yes' && (
+        <Field label="Where is the standing water?" hint="Choose all that apply.">
+          <MultiChips name="Where is the standing water?" options={WATER_SOURCES} value={form.waterSources} onChange={waterSources => change({ waterSources: WATER_SOURCES.filter(item => waterSources.includes(item)) })} />
+          {form.waterSources.includes('Other') && <Input aria-label="Describe where the water is" className={fieldInputClass} value={form.waterOther} maxLength={300} onChange={event => change({ waterOther: event.target.value })} />}
+        </Field>
+      )}
+      <Field label="Life stage" hint="Choose all that apply.">
+        <MultiChips name="Life stage" options={LIFE_STAGES} value={form.lifeStages} onChange={lifeStages => change({ lifeStages: LIFE_STAGES.filter(item => lifeStages.includes(item)) })} />
+      </Field>
+      <Field label="How many?">
+        <ChoiceChips name="How many?" columns={3} options={SIGN_LEVELS} value={form.level || null} onChange={level => change({ level })} />
+      </Field>
+      <Field label="Where exactly?" hint="Pestec sees this if it is a treatment failure.">
+        <MultiChips name="Corner or side of the street" options={STREET_SIDES} value={form.sides} onChange={sides => change({ sides })} />
+        <Input aria-label="Describe the spot" className={fieldInputClass} value={form.spotNote} maxLength={250} placeholder="Example: in front of the bus stop" onChange={event => change({ spotNote: event.target.value })} />
+      </Field>
+      <Field label="Reason" htmlFor={id('reason')}><Textarea id={id('reason')} className={fieldTextareaClass} rows={2} maxLength={500} value={reason} onChange={event => setReason(event.target.value)} /></Field>
+      {showProblem && problem && <p role="alert" className="text-sm font-medium text-destructive">{problem}</p>}
+      <DialogFooter className="gap-2">
+        <Button type="button" variant="outline" className="h-11" onClick={onDone}>Cancel</Button>
+        <Button type="submit" className="h-11" disabled={save.isPending}>{save.isPending ? 'Saving…' : 'Save correction'}</Button>
+      </DialogFooter>
+    </form>
+  );
+}

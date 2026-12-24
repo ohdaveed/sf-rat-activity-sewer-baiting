@@ -34,6 +34,7 @@ export const listMosquitoReports = signedInFn({ method: 'GET', description: 'Sea
             a."pestsObserved" AS "pestsObserved", a."mosquitoReportType" AS "mosquitoReportType", a."mosquitoObservedAt" AS "mosquitoObservedAt",
             a."mosquitoStandingWater" AS "mosquitoStandingWater", a."standingWaterSource" AS "standingWaterSource",
             a."mosquitoLifeStage" AS "mosquitoLifeStage", a."mosquitoLevel" AS "mosquitoLevel",
+            a."exactSpot" AS "exactSpot", a."mosquitoCorrections" AS "mosquitoCorrections", a."addedBy"->>0 AS "addedBy",
             ${PESTICIDE_LINE_SQL} AS "pesticide",
             u."name" AS "technicianName"
           FROM "ActivityAreas" a
@@ -74,6 +75,13 @@ export const listMosquitoReports = signedInFn({ method: 'GET', description: 'Sea
         // The page shows the level and report type as badges, and lists pesticide records below. Phones with the older form only say larvae in a catch basin.
         summary: staffPestDetails({ ...row, mosquitoLevel: '', mosquitoReportType: '', mosquitoLifeStage: stringList(row.mosquitoLifeStage), pesticide: pesticides.some(item => item.activityId === text(row.id)) ? undefined : row.pesticide }, stringList(row.pestsObserved), '').find(line => line.startsWith('Mosquitoes: '))?.slice('Mosquitoes: '.length) ?? 'Larvae in a catch basin',
         pesticides: pesticides.filter(item => item.activityId === text(row.id)),
+        answers: {
+          observedAt: row.mosquitoObservedAt ? new Date(text(row.mosquitoObservedAt)).toISOString() : '',
+          standingWater: text(row.mosquitoStandingWater), waterSource: text(row.standingWaterSource),
+          lifeStages: stringList(row.mosquitoLifeStage), level: text(row.mosquitoLevel), exactSpot: text(row.exactSpot),
+        },
+        corrections: readCorrections(row.mosquitoCorrections),
+        canCorrect: supervisor || text(row.addedBy) === context.user.id,
         notes: text(row.details),
         technicianName: text(row.technicianName),
       })),

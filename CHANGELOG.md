@@ -6,6 +6,11 @@
 - The map never shows complaints, residents, staff names, notes, close reasons or photos. Closed and unsent requests stay off it. While emails are test sends, test-sent requests show too.
 
 ## 2026-12-23
+- Mosquito reports can be corrected after sending. The technician who logged one, or a supervisor, taps **Correct this report** on the Mosquito reports page and gives a reason. The old answers, name and time are kept, and no email is sent.
+  - Review, the map and repeat catch basins follow the corrected answers.
+  - A notice already sent to Pestec stays on the list, marked "Corrected after sending".
+- If two people correct the same mosquito or pesticide record at once, the second is told to close it and open it again. Before, pressing Save again on a pesticide record replaced the first person's change.
+- The internal notice code (such as TF-261222-CDEF01) no longer shows on Treatment failures, repeat catch basins or their download. The download gives each notice's date and status instead.
 - Each location gets its own baiting request email, so emails are shorter. You can still choose up to 10 locations in Review and send them at once. If one email fails, the others still go, and trying again sends only the ones that failed.
 - All five emails have a new design: a department header, a panel with the main facts (what, when and where), then the details in groups. Activity in a baiting request is a list of cards instead of a wide table, so it reads well on a phone. Emails to Pestec list every fact on its own labelled row, in the same order each time, so the data can be copied out or read by a program.
 - Pestec's report page no longer loses or changes what they send:

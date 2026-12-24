@@ -88,6 +88,14 @@ describe('a baiting request to Pestec', () => {
     expect(sent).toHaveLength(1);
   });
 
+  it('greets Pestec, thanks them and says plainly when a request was updated', async () => {
+    tables.sewerBaitingRequests = [{ id: 'r1', requestNumber: 'SBR-1', status: 'Sent to Pestec', needsResend: true, sentToPestecAt: '2026-12-20T18:00:00Z', locationOfSewer: '1 Test St', pestsObserved: ['Rats'] }];
+    await sendRequestToPestec('r1', 'u1');
+    expect(sent[0]!.subject).toContain('Updated baiting request SBR-1: 1 Test St');
+    expect(sent[0]!.subject).not.toContain('UPDATED');
+    for (const part of ['Hello Pestec team,', 'in place of the earlier email', 'Thank you. If you have questions']) expect(sent[0]!.html).toContain(part);
+  });
+
   it('sends one email per location, and a retry sends only the one that failed', async () => {
     const requests = [1, 2, 3].map(n => ({ id: `r${n}`, requestNumber: `SBR-${n}`, locationOfSewer: `${n} Test St`, status: 'Not sent', pestsObserved: ['Rats'], activityArea: [] }));
     tables.sewerBaitingRequests = requests;

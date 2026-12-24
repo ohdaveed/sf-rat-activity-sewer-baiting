@@ -85,10 +85,12 @@ function FailureCard({ item }: { item: TreatmentFailure }) {
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="min-w-0 break-words font-semibold">{item.location}</h3>
         <Badge variant="outline">{waiting ? 'Waiting to send' : `FYI sent ${formatDay(item.sentDay)}`}</Badge>
+        {item.correctedAfterSending && <Badge variant="outline">Corrected after sending</Badge>}
       </div>
       <p className="mt-1 break-words text-muted-foreground">{[item.exactSpot || 'No corner given', item.crossStreet && `Near ${item.crossStreet}`, item.zipCode].filter(Boolean).join(' · ')}</p>
       <p className="mt-1 break-words">{[`Seen ${formatDay(item.dateObserved)}`, item.lifeStages.join(', ') || 'Larvae', item.level, item.pesticide ? `We applied ${item.pesticide}` : 'No pesticide applied'].filter(Boolean).join(' · ')}</p>
-      <p className="mt-1 text-muted-foreground">{[item.technicianName && `Logged by ${item.technicianName}`, !waiting && item.noticeNumber].filter(Boolean).join(' · ')}</p>
+      {item.technicianName && <p className="mt-1 text-muted-foreground">Logged by {item.technicianName}</p>}
+      {!item.stillFailure && <p className="mt-1 font-medium">The corrected answers no longer show a treatment failure. Mark it “Not a failure” to close it, and tell Pestec if they need to know.</p>}
       <div className="mt-1 flex flex-wrap items-center gap-x-4">
         {item.photos.map((photo, index) => <a key={photo.url} href={photo.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-link underline underline-offset-4">Photo {index + 1}</a>)}
         {!item.photos.length && <span className="py-3 text-muted-foreground">No photo</span>}

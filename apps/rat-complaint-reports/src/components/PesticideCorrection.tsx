@@ -7,6 +7,7 @@ import { Textarea } from '@project/components/ui/textarea';
 import type { listMosquitoReports } from '../lib/mosquito-reports.functions';
 import { newPesticide, PESTICIDE_CHOICES, pesticideAnswer, pesticideProblem, pesticideRecords } from '../lib/pesticide';
 import { correctPesticideApplication } from '../lib/pesticide.functions';
+import { CorrectionHistory } from './CorrectionHistory';
 import { ChoiceChips, Field, fieldTextareaClass, ToggleRow } from './field-controls';
 import { PesticideFields } from './PesticideFields';
 
@@ -27,14 +28,7 @@ export function PesticideList({ items }: { items: Applied[] }) {
             <p className="text-muted-foreground">{[item.mistake && 'Entered by mistake', item.registration ? `Reg. No. ${item.registration}` : 'No registration number', showTime(item.appliedAt)].filter(Boolean).join(' · ')}</p>
           </div>
           {item.canCorrect && <CorrectDialog item={item} />}
-          {item.corrections.length > 0 && (
-            <details className="w-full">
-              <summary className="cursor-pointer py-3 text-muted-foreground">Corrected {item.corrections.length === 1 ? 'once' : `${item.corrections.length} times`}</summary>
-              <ol className="space-y-2 pb-2">
-                {item.corrections.map(change => <li key={change.at} className="break-words">{change.was} → {change.now}<span className="block text-muted-foreground">{change.reason} · {change.by} · {showTime(change.at)}</span></li>)}
-              </ol>
-            </details>
-          )}
+          <CorrectionHistory items={item.corrections} />
         </li>
       ))}
     </ul>
@@ -58,9 +52,11 @@ function CorrectForm({ item, onDone }: { item: Applied; onDone: () => void }) {
   const queryClient = useQueryClient();
   const [answer, setAnswer] = useState(() => pesticideAnswer(item));
   const [mistake, setMistake] = useState(item.mistake);
+  // Kept from when the form opened, so a refresh behind it can't hide someone else's change.
+  const [seen] = useState(item.corrections.length);
   const [reason, setReason] = useState('');
   const save = useMutation({
-    mutationFn: () => correctPesticideApplication({ data: { id: item.id, seen: item.corrections.length, applied: mistake ? null : pesticideRecords([answer])[0], reason } }),
+    mutationFn: () => correctPesticideApplication({ data: { id: item.id, seen, applied: mistake ? null : pesticideRecords([answer])[0], reason } }),
     onSuccess: () => { toast.success('Correction saved.'); onDone(); },
     onError: error => toast.error(error instanceof Error ? error.message : 'The correction didn’t save.'),
     onSettled: () => Promise.all(['mosquitoReports', 'activityMap', 'review', 'locations'].map(name => queryClient.invalidateQueries({ queryKey: [name] }))),

@@ -304,6 +304,7 @@ export type ActivityAreasRecordType = {
   pesticideApplications?: string | string[];
   /** Links to treatmentFailures ("Treatment Failures"). Single record only. "Treatment Failures" */
   treatmentFailures?: string | string[];
+  mosquitoCorrections?: string;
 };
 
 /** What you may write when creating or updating a record in the "Activity Areas" table. */
@@ -358,6 +359,7 @@ export type ActivityAreasRecordInput = {
   mosquitoNotes: string | null;
   pesticideApplications: string | string[] | null;
   treatmentFailures: string | string[] | null;
+  mosquitoCorrections: string | null;
 };
 
 /** A record in the "Sewer Baiting Requests" table, as it is read back. */

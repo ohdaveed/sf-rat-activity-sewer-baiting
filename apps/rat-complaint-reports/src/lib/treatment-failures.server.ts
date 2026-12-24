@@ -4,7 +4,7 @@ import { stringList } from './activity-map.server';
 import { MOSQUITO_LARVAE_CATCH_BASIN_TAG } from './baiting-logic';
 import { sfToday } from './complaint-status.server';
 import { sendOutgoingEmail } from './outgoing-email.server';
-import { isTreatmentFailure } from './pesticide';
+import { isTreatmentFailure, readCorrections } from './pesticide';
 import { PESTICIDE_LINE_SQL } from './pesticide.server';
 import { sfDayOf } from './pestec-timing';
 import { findRepeatBasins, REPEAT_DAYS, repeatLines, type RepeatBasin } from './repeat-basins';
@@ -25,6 +25,12 @@ const text = (value: unknown) => (value === null || value === undefined ? '' : S
 const number = (value: unknown) => (value === null || value === undefined || value === '' ? null : Number(value));
 const sfDay = (value: unknown) => (value ? sfDayOf(value as string | Date) : '');
 
+/** Older records have no life stage, only the tag. */
+const showsFailure = (row: Record<string, unknown>) => {
+  const stages = stringList(row.mosquitoLifeStage);
+  return stages.length ? isTreatmentFailure(text(row.standingWaterSource), stages) : row.olderForm === true;
+};
+
 /**
  * Failures come from the logged activity itself, so logging one saves nothing extra. A record is added only when a
  * supervisor acts on it. Archiving the complaint doesn't hide a failure, because Pestec still has to be told.
@@ -35,21 +41,23 @@ export async function loadTreatmentFailures({ activityId, since }: { activityId?
       SELECT a.id::text AS id, a.location AS location, a."crossStreet" AS "crossStreet", a."zipCode" AS "zipCode", a."exactSpot" AS "exactSpot",
         a.latitude AS latitude, a.longitude AS longitude, a."dateObserved"::text AS "dateObserved", a."mosquitoObservedAt" AS "mosquitoObservedAt",
         a."standingWaterSource" AS "standingWaterSource", a."mosquitoLifeStage" AS "mosquitoLifeStage", a."mosquitoLevel" AS "mosquitoLevel",
-        ${OLDER_FORM} AS "olderForm", a.photos AS photos, a."photoSkipped" AS "photoSkipped",
+        ${OLDER_FORM} AS "olderForm", a.photos AS photos, a."photoSkipped" AS "photoSkipped", a."mosquitoCorrections" AS "mosquitoCorrections",
         ${PESTICIDE_LINE_SQL} AS pesticide, u."name" AS "technicianName",
         f.id::text AS "recordId", f."noticeNumber" AS "noticeNumber", f.status AS status, f."sentAt" AS "sentAt", f."resolutionNote" AS "resolutionNote"
       FROM "ActivityAreas" a
       LEFT JOIN "ziteUsers" u ON u.id = a."addedBy"->>0
       LEFT JOIN "ActivityAreasTreatmentFailures" af ON af."activityAreasId" = a.id
       LEFT JOIN "TreatmentFailures" f ON f.id = af."treatmentFailuresId"
-      WHERE ${activityId ? 'a.id = $1::uuid AND ' : since ? '(a."mosquitoObservedAt" >= $1::date OR a."dateObserved" >= $1::date) AND ' : ''}(${OLDER_FORM} OR a."standingWaterSource" LIKE '%Catch basin%')
+      WHERE ${activityId ? 'a.id = $1::uuid AND ' : since ? '(a."mosquitoObservedAt" >= $1::date OR a."dateObserved" >= $1::date) AND ' : ''}(${OLDER_FORM} OR a."standingWaterSource" LIKE '%Catch basin%' OR f.id IS NOT NULL)
       ORDER BY (COALESCE(f.status, 'Waiting') IN ('Waiting', 'Sent')) DESC, a."loggedAt" DESC
       LIMIT ${since ? YEAR_LIMIT : LIMIT}`,
     params: activityId ? [activityId] : since ? [since] : [],
   });
   return rows
-    .filter(row => (stringList(row.mosquitoLifeStage).length ? isTreatmentFailure(text(row.standingWaterSource), stringList(row.mosquitoLifeStage)) : row.olderForm === true))
+    // Once a supervisor has acted on one, it stays listed even if a correction shows it wasn't a failure.
+    .filter(row => showsFailure(row) || Boolean(row.recordId))
     .map(row => {
+      const corrected = readCorrections(row.mosquitoCorrections).at(-1);
       const dateObserved = sfDay(row.mosquitoObservedAt) || calendarDay(row.dateObserved);
       const photos = typeof row.photos === 'string' ? JSON.parse(row.photos) as unknown : row.photos;
       return {
@@ -72,6 +80,8 @@ export async function loadTreatmentFailures({ activityId, since }: { activityId?
         technicianName: text(row.technicianName),
         sentDay: sfDay(row.sentAt),
         resolutionNote: text(row.resolutionNote),
+        stillFailure: showsFailure(row),
+        correctedAfterSending: Boolean(corrected && row.sentAt) && Date.parse(corrected!.at) > new Date(row.sentAt as string | Date).getTime(),
       };
     });
 }

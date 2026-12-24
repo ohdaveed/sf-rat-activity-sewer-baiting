@@ -25,6 +25,10 @@ export type TreatmentFailure = {
   technicianName: string;
   sentDay: string;
   resolutionNote: string;
+  /** False when a correction means the answers no longer show a failure. Only a failure someone already acted on is kept after that. */
+  stillFailure: boolean;
+  /** Pestec was told something that has since been corrected. */
+  correctedAfterSending: boolean;
 };
 
 export const FAILURE_STATUSES = ['Waiting', 'Sent', 'Resolved', 'Not a failure'] as const;
