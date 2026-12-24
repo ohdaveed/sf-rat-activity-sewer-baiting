@@ -16,6 +16,8 @@ export type ReviewSpot = {
   groupKey: string;
   loggedAt: string;
   dateObserved: string;
+  /** Seen before it was entered. Review marks it, so a supervisor knows the time shown is not when it was seen. */
+  backdated: boolean;
   location: string;
   crossStreet: string;
   zipCode: string;

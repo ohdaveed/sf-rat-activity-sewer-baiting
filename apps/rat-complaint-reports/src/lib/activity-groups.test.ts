@@ -5,7 +5,7 @@ import { MOSQUITO_LARVAE_CATCH_BASIN_TAG } from './baiting-logic';
 
 const FOOT = 1 / 364_567; // degrees of latitude per foot, close enough at this scale
 const spot = (id: string, feetNorth: number, extra: Partial<ReviewSpot> = {}): ReviewSpot => ({
-  id, groupKey: 'g1', loggedAt: '2026-12-22T18:00:00.000Z', dateObserved: '2026-12-22', location: `${id} St`, crossStreet: '', zipCode: '94110',
+  id, groupKey: 'g1', loggedAt: '2026-12-22T18:00:00.000Z', dateObserved: '2026-12-22', backdated: false, location: `${id} St`, crossStreet: '', zipCode: '94110',
   latitude: 37.76 + feetNorth * FOOT, longitude: -122.42, signs: [], signLevels: {}, activityLevel: '', pests: [], pestDetails: [], otherActivity: '',
   foodAndGarbageSources: '', harborageSitesObserved: '', treeWellsWithActivity: null, catchBasinsWithActivity: null, details: '', photos: [],
   technicianId: 'u1', technicianName: 'Tech', complaintIds: [], complaintNumbers: [], state: 'unsent', requestId: '', requestNumber: '', inspectionId: '', locationRecordId: '', treatmentPoint: '', exactSpot: '', photoSkipped: false, supports: [], coveredBy: null, noActivity: false, ...extra,

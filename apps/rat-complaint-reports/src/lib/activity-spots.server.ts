@@ -1,6 +1,7 @@
 import { PESTICIDE_LINE_SQL } from './pesticide.server';
 import { zite } from 'zitejs/db';
 import { activityState, isRodentActivity, type ReviewSpot } from './activity-groups';
+import { wasBackdated } from './activity-row';
 import { APP_ID } from './app-id';
 import { sfDayOf } from './pestec-timing';
 import { cleanAttachments } from './attachments';
@@ -111,13 +112,15 @@ export async function loadReviewSpots(filter?: SpotFilter): Promise<ReviewSpot[]
     const noActivity = Boolean(row.noActivityObserved);
     if (!(includeNone && noActivity) && !isRodentActivity({ noActivityObserved: noActivity, groupKey, signs, pests })) return [];
     const loggedAt = iso(row.loggedAt) || iso(row.createdAt);
+    const dateObserved = text(row.dateObserved) || (loggedAt ? sfDayOf(loggedAt) : '');
     const requestId = text(row.openRequestId);
     const addedBy = Array.isArray(parsed(row.addedBy)) ? strings(row.addedBy)[0] : text(row.addedBy);
     return [{
       id: text(row.id),
       groupKey,
       loggedAt,
-      dateObserved: text(row.dateObserved) || (loggedAt ? sfDayOf(loggedAt) : ''),
+      dateObserved,
+      backdated: wasBackdated({ dateObserved, loggedAt, reportType: text(row.mosquitoReportType) }),
       location: text(row.location),
       crossStreet: text(row.crossStreet),
       zipCode: text(row.zipCode),
