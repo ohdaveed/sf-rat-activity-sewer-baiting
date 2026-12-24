@@ -5,6 +5,7 @@ import { ChevronRight } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Label } from '@project/components/ui/label';
+import { badgeClass } from '@project/components/lib/badge-tones';
 import { cn } from '@project/components/lib/utils';
 import { formatDay } from '../lib/dates';
 import { useHideDemo } from '../lib/hide-demo';
@@ -20,11 +21,10 @@ const PAGE = 100;
 
 type ListFilters = Pick<LocationFilters, 'kind' | 'toReview' | 'openComplaints'>;
 
-// Small labels on a row. They share one shape: a pill with a border, a light fill and dark text that never wraps.
-const tagClass = 'inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold leading-tight';
-const toReviewClass = `${tagClass} border-primary/40 bg-secondary text-secondary-foreground`;
-const demoClass = `${tagClass} border-dashed border-warning-foreground/60 bg-warning text-warning-foreground`;
-const legacyClass = 'inline-flex items-center whitespace-nowrap rounded border bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground';
+// Row labels come from the shared badge registry, as spans because they sit inside the row's link text.
+const toReviewClass = badgeClass('review');
+const demoClass = badgeClass('test');
+const legacyClass = cn(badgeClass('neutral'), 'font-mono font-medium');
 
 const pillClass = (on: boolean) => cn(
   'inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
@@ -147,6 +147,8 @@ function LocationRow({ location }: { location: LocationListItem }) {
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="min-w-0 break-words font-semibold">{location.address || 'No address'}</span>
             {demo && <span className={demoClass}>{demo}</span>}
+            {/* On a phone the badge sits with the name, so the name keeps the row's full width. */}
+            {location.unsent > 0 && <span className={cn(toReviewClass, 'sm:hidden')}>{location.unsent} to review</span>}
           </span>
           <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-muted-foreground">
             {appId && <span className="font-mono font-medium text-foreground">{appId}</span>}
@@ -157,7 +159,7 @@ function LocationRow({ location }: { location: LocationListItem }) {
           </span>
           <span className="mt-0.5 block text-xs text-muted-foreground">{rowSummary(location, location.lastInspected ? formatDay(location.lastInspected) : '')}</span>
         </span>
-        {location.unsent > 0 && <span className={toReviewClass}>{location.unsent} to review</span>}
+        {location.unsent > 0 && <span className={cn(toReviewClass, 'hidden shrink-0 sm:inline-flex')}>{location.unsent} to review</span>}
         <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
       </Link>
     </li>

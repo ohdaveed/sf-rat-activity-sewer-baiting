@@ -1,6 +1,14 @@
 # Changelog
 
 ## 2026-12-24
+- The Locations page is easier to narrow down and to scan.
+  - Filter buttons under the search box: **All**, **Property** and **Street spot**, plus **To review** and **Open complaints**. Each shows how many locations it has. The choice stays in the page address, so Back from a location brings it back.
+  - A line above the list says how many locations are showing, such as "Showing 15 locations".
+  - **Hide demo and test records**, the same switch as on Review. Turning it on in one place turns it on in the other. Locations named DEMO or TEST also carry a **Demo** or **Test** tag.
+  - Each row now counts baiting requests, as the line under the heading says: "1 complaint · 2 visits · 1 request".
+  - Each row has an arrow at the right, and "1 to review" uses the same badge style as the rest of the app.
+  - A Location ID that came from an older complaint, such as 123951, is labelled **Legacy ID**. IDs the app made (L-1002) look as before. Search finds either.
+  - An address printed in capitals, such as "884 47TH AVE", is shown as "884 47th Ave" on every page that names the location, and new locations are saved that way. An address typed in mixed case is left alone.
 - Review is now four tabs instead of one long page: **Ready to send**, **Needs a location**, **Treatment failures** and **Repeat catch basins**. It opens on Ready to send. Links from the map and from a request still open the right tab.
   - **Treatment failures** are short rows instead of tall cards, with **To send**, **Sent** and **Settled** to choose which ones show. **Not a failure**, the map and photos are under **More**.
   - Tick up to 25 treatment failures and send their reports together. The app asks first, sends them one at a time, and says how many went. Any that fail stay ticked, so trying again sends only those.
