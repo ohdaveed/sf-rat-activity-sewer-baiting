@@ -77,7 +77,7 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
         note={data.awaiting.length ? [
           data.awaiting.filter(row => row.overdue).length ? `${data.awaiting.filter(row => row.overdue).length} overdue` : '',
           data.awaiting.filter(row => row.acknowledgementLate).length ? `${data.awaiting.filter(row => row.acknowledgementLate).length} not confirmed` : '',
-        ].filter(Boolean).join(' · ') || 'None late' : 'Nothing outstanding'}
+        ].filter(Boolean).join(' · ') || 'None overdue' : 'Nothing outstanding'}
         alert={data.awaiting.some(row => row.overdue || row.acknowledgementLate)}
         onClick={openList('awaiting')}
       />
@@ -85,7 +85,7 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
         label={`Answered within ${PESTEC_RESPONSE_TARGET_DAYS} days`} value={share(response.withinTarget, response.due)} unit=""
         note={response.due
           ? `${response.withinTarget} of ${plural(response.due, 'request')} sent and now due${response.unanswered ? ` · ${response.unanswered} still unanswered` : ''}`
-          : `No request sent in this period is past ${PESTEC_RESPONSE_TARGET_DAYS} days yet`}
+          : 'No request sent in this period is due yet'}
         detail={response.medianDays === null ? '' : `Answers took a median of ${plural(response.medianDays, 'day')}`}
         compare={versusShare(response.withinTarget, response.due, previous.withinTarget, previous.due, rangeLabel)}
       />
@@ -118,7 +118,7 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
     <div className="space-y-5 sm:space-y-8">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <p className="flex items-center gap-2 text-sm font-semibold text-primary"><BarChart3 className="h-4 w-4" aria-hidden="true" />Sewer baiting</p>
+          <p className="flex items-center gap-2 text-sm font-semibold text-primary"><BarChart3 className="h-4 w-4" aria-hidden="true" />Baiting requests</p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Pestec results</h1>
           <p className="mt-1 text-sm text-muted-foreground">Results from {formatDay(data.range.from)} to {formatDay(data.range.to)}. Awaiting Pestec, Not finished and To review always show everything outstanding.</p>
         </div>

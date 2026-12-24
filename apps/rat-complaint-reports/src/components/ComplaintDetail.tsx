@@ -134,7 +134,7 @@ export function ComplaintDetail({
   };
   const restore = async () => {
     if (!complaint) return;
-    try { await restoreComplaint({ data: { id: complaint.id } }); toast.success('Complaint restored to the active queue.'); await invalidateWithReview(); }
+    try { await restoreComplaint({ data: { id: complaint.id } }); toast.success('Complaint restored.'); await invalidateWithReview(); }
     catch (error) { toast.error(error instanceof Error ? error.message : 'Could not restore the complaint.'); }
   };
   const printForm = async () => {
@@ -225,7 +225,7 @@ export function ComplaintDetail({
               <div key={item.submissionKey} className="rounded border bg-card px-3 py-2 text-sm">
                 <p className="font-medium text-foreground">{item.summary}</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  {item.status === 'failed' ? 'Needs retry' : item.status === 'syncing' ? 'Syncing now' : 'Waiting for signal'}
+                  {item.status === 'failed' ? 'Didn’t sync' : item.status === 'syncing' ? 'Syncing now' : 'Waiting for signal'}
                   {item.files.length > 0 ? ` · ${item.files.length} ${item.files.length === 1 ? 'photo' : 'photos'} stored on device` : ''}
                 </p>
               </div>
@@ -370,7 +370,7 @@ export function ComplaintDetail({
           <article key={item.submissionKey} className="rounded border border-border bg-warning/35 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Badge className={item.status === 'failed' ? 'border-transparent bg-destructive-soft text-destructive shadow-none' : 'border-transparent bg-accent text-accent-foreground shadow-none'}>
-                {item.status === 'failed' ? 'Needs retry' : item.status === 'syncing' ? 'Syncing' : 'Waiting for signal'}
+                {item.status === 'failed' ? 'Didn’t sync' : item.status === 'syncing' ? 'Syncing' : 'Waiting for signal'}
               </Badge>
               <Button type="button" variant="ghost" className="min-h-11 px-2 text-xs text-link underline" onClick={() => setDrawerOpen(true)}>
                 Pending Sync
@@ -428,7 +428,7 @@ export function ComplaintDetail({
           <AlertDialog>
             <AlertDialogTrigger asChild><Button variant="ghost" className={`-mr-3 text-muted-foreground ${touch}`}><Archive className="h-4 w-4" />Archive</Button></AlertDialogTrigger>
             <AlertDialogContent>
-              <AlertDialogHeader><AlertDialogTitle>Archive this complaint?</AlertDialogTitle><AlertDialogDescription>It leaves the queue for technicians, along with its notes and activity. Its baiting requests stay as they are. Supervisors can find it under the Archived filter and restore it.</AlertDialogDescription></AlertDialogHeader>
+              <AlertDialogHeader><AlertDialogTitle>Archive this complaint?</AlertDialogTitle><AlertDialogDescription>Technicians can no longer see it, or its notes and activity. Its baiting requests stay as they are. Supervisors can find it under the Archived filter and restore it.</AlertDialogDescription></AlertDialogHeader>
               <AlertDialogFooter><AlertDialogCancel className={touch}>Keep active</AlertDialogCancel><AlertDialogAction className={touch} onClick={archive}>Archive complaint</AlertDialogAction></AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>

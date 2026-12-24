@@ -155,6 +155,12 @@ describe('draftFieldsFromParsedPdf & classifyParsedPdfItem', () => {
     assert.equal(keys.includes('complainant'), false);
   });
 
+  it('leaves the complaint type blank unless the PDF names one', () => {
+    assert.equal(createEmptyDraftFields().complaintType, '');
+    assert.equal(draftFieldsFromParsedPdf({ complaintId: '9-112569', address: '1234 Mission St' }, [], '2026-12-24').draftFields.complaintType, '');
+    assert.equal(draftFieldsFromParsedPdf({ complaintType: 'Animals and Pests / Mice' }, [], '2026-12-24').draftFields.complaintType, 'Mice');
+  });
+
   it('flags an existing Complaint ID in the app as duplicate regardless of case or whitespace', () => {
     const { draftFields } = draftFieldsFromParsedPdf(
       {
@@ -251,7 +257,7 @@ describe('reclassifyBatchQueue, summarizeBatchQueue & batchStatusLabel', () => {
     assert.equal(classified[0]?.status, 'ready');
     assert.equal(classified[1]?.status, 'duplicate');
     assert.equal(classified[1]?.duplicateSource, 'batch');
-    assert.equal(batchStatusLabel(classified[1]!), 'Duplicate in queue');
+    assert.equal(batchStatusLabel(classified[1]!), 'Duplicate in batch');
 
     // Skipping the first file allows the second copy to become ready.
     const afterSkip = reclassifyBatchQueue(

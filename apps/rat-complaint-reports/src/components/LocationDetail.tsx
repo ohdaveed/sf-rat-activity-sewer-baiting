@@ -10,7 +10,7 @@ import { Checkbox } from '@project/components/ui/checkbox';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
 import { canChangeTreatment, highestLevel } from '../lib/activity-groups';
-import { activityRow, sfTime } from '../lib/activity-row';
+import { activityRow, sfTime, sfTimeOn } from '../lib/activity-row';
 import { formatDay } from '../lib/dates';
 import { LOCATION_KINDS, locationPestecState, treatmentPointLabel, type LocationSummary, type TreatmentPoint } from '../lib/locations';
 import { archiveLocation, getLocation, mergeLocation, setInspectionNumber, setTreatmentPoint, updateLocation } from '../lib/locations.functions';
@@ -211,7 +211,7 @@ function Inspection({ inspection, user }: { inspection: Details['inspections'][n
         <details className="mt-3 rounded-lg border">
           <summary className="flex min-h-11 cursor-pointer items-center px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Move activity to another location</summary>
           <div className="space-y-5 border-t p-3">
-            {movable.map(spot => <div key={spot.id}><p className="mb-2 text-sm text-muted-foreground">{[sfTime(spot.loggedAt), activityRow(spot).activity, spot.location].filter(Boolean).join(' · ')}</p><AssignLocation spot={spot} /></div>)}
+            {movable.map(spot => <div key={spot.id}><p className="mb-2 text-sm text-muted-foreground">{[sfTimeOn(spot.dateObserved, spot.loggedAt), activityRow(spot).activity, spot.location].filter(Boolean).join(' · ')}</p><AssignLocation spot={spot} /></div>)}
           </div>
         </details>
       )}

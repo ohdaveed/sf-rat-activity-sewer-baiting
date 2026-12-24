@@ -18,7 +18,7 @@ import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
-import { COUNT_LABELS, COUNTED_SIGNS, DRAFT_PESTS, DRAFT_SIGNS, DRAFT_TREATMENT_POINTS, isFailedBasin, isToTreat, needsSpot, newPin, pickSides, pinPayload, pinProblem, pinTitle, readActivityDraft, suggestReportType, type ActivityDraft, type DraftPin } from '../lib/activity-draft';
+import { COUNT_LABELS, COUNTED_SIGNS, DRAFT_PESTS, DRAFT_SIGNS, DRAFT_TREATMENT_POINTS, isFailedBasin, isToTreat, localDay, needsSpot, newPin, pickSides, pickWaterSources, pinPayload, pinProblem, pinTitle, readActivityDraft, suggestReportType, type ActivityDraft, type DraftPin } from '../lib/activity-draft';
 import { captureDeviceGps } from '../lib/device-gps';
 import { deleteDraftPhotos, loadDraftPhotos, saveDraftPhoto } from '../lib/draft-photos';
 import { lookupCrossStreet } from '../lib/location.functions';
@@ -463,6 +463,9 @@ function PinCard({ pin, number, open, problem, place, listLoaded, pins, places, 
           </Field>
           {has('Rats') && (
             <PestSection title="Rats">
+              <Field label="Date seen" htmlFor={id('rats-date')} hint="Change it if you saw the rats on an earlier day.">
+                <Input id={id('rats-date')} type="date" className={`${fieldInputClass} sm:max-w-xs`} max={localDay(Date.now())} value={pin.dateObserved} onChange={event => onChange({ dateObserved: event.target.value })} />
+              </Field>
               <Field label="Signs seen">
                 <SignLevelList options={DRAFT_SIGNS} signs={pin.signs} levels={pin.signLevels} onChange={(next, signLevels) => onChange({ signs: next, signLevels })} showMissing={Boolean(problem)} counts={{ signs: COUNTED_SIGNS, labels: COUNT_LABELS }} />
               </Field>
@@ -487,8 +490,9 @@ function PinCard({ pin, number, open, problem, place, listLoaded, pins, places, 
               <Field label="Is there standing water?">
                 <ChoiceChips name="Is there standing water?" columns={3} options={STANDING_WATER} value={pin.standingWater || null} onChange={standingWater => onChange({ standingWater })} />
               </Field>
-              {pin.standingWater === 'Yes' && <Field label="Where is the standing water?" hint="Choose all that apply.">
-                <MultiChips name="Where is the standing water?" options={WATER_SOURCES} value={pin.waterSources} onChange={next => onChange({ waterSources: WATER_SOURCES.filter(item => next.includes(item)) })} />
+              {/* Shown before the question is answered, so the choices are in view and one tap answers both. */}
+              {(pin.standingWater === '' || pin.standingWater === 'Yes') && <Field label="Where is the standing water?" hint={pin.standingWater ? 'Choose all that apply.' : 'Choose all that apply. Picking one answers Yes.'}>
+                <MultiChips name="Where is the standing water?" options={WATER_SOURCES} value={pin.waterSources} onChange={next => onChange(pickWaterSources(pin, next))} />
                 {pin.waterSources.includes('Other') && <Input aria-label="Describe where the water is" className={fieldInputClass} value={pin.waterOther} maxLength={100} placeholder="Example: birdbath" onChange={event => onChange({ waterOther: event.target.value })} />}
               </Field>}
               <Field label="Life stage" hint="Choose all that apply.">

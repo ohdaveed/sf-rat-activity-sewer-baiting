@@ -779,7 +779,7 @@ export function BatchPdfIntakeQueue({
               : `Batch limit reached (${MAX_BATCH_FILES} files)`}
           </p>
           <p className="text-xs text-muted-foreground">
-            PDF, JPG, PNG, or WebP · Up to 20 MB each · {items.length} of {MAX_BATCH_FILES} queued
+            PDF, JPG, PNG, or WebP · Up to 20 MB each · {items.length} of {MAX_BATCH_FILES} added
           </p>
         </div>
 
@@ -866,8 +866,8 @@ export function BatchPdfIntakeQueue({
           {/* Queue sidebar */}
           <aside className="flex flex-col rounded-lg border bg-card shadow-sm">
             <div className="border-b p-3 sm:p-4">
-              <h3 className="text-base font-semibold text-foreground">Review queue</h3>
-              <div className="mt-2.5 flex flex-wrap gap-1.5" role="group" aria-label="Filter review queue">
+              <h3 className="text-base font-semibold text-foreground">Files in this batch</h3>
+              <div className="mt-2.5 flex flex-wrap gap-1.5" role="group" aria-label="Filter files in this batch">
                 {(
                   [
                     { key: 'all', label: `All (${summary.total})` },
@@ -1014,7 +1014,7 @@ export function BatchPdfIntakeQueue({
                     <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>
                       {activeItem.duplicateSource === 'batch'
-                        ? `Complaint ID ${activeItem.duplicateComplaintId} already appears earlier in this queue. Skip this duplicate or update the ID.`
+                        ? `Complaint ID ${activeItem.duplicateComplaintId} already appears earlier in this batch. Skip this duplicate or update the ID.`
                         : `Complaint ID ${activeItem.duplicateComplaintId} is already in the app. Skip this file or enter a different Complaint ID.`}
                     </span>
                   </p>
@@ -1071,7 +1071,7 @@ export function BatchPdfIntakeQueue({
                   <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden="true" />
                   <p className="text-sm font-medium text-foreground">
                     {activeItem.status === 'queued'
-                      ? 'Waiting in queue for on-device redaction...'
+                      ? 'Waiting for on-device redaction...'
                       : 'Masking complainant fields on device and extracting form data...'}
                   </p>
                 </div>

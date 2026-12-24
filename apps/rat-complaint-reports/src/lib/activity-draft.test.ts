@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { newPin, pickSides, pinPayload, pinProblem, pinTitle, readActivityDraft, suggestReportType } from './activity-draft';
+import { newPin, pickSides, pickWaterSources, pinPayload, pinProblem, pinTitle, readActivityDraft, suggestReportType } from './activity-draft';
 
 const now = new Date('2026-12-22T18:00:00.000Z');
 const pin = () => newPin('pin-00001', { latitude: 37.76, longitude: -122.42 }, now);
@@ -21,8 +21,34 @@ describe('logging a pin', () => {
     assert.equal(pinProblem(ready, 0, now), '');
     const sent = pinPayload(ready, 'group-0001');
     assert.deepEqual([sent.mosquitoReportType, sent.mosquitoObservedAt, sent.dateObserved], ['Backdated report', new Date(2026, 11, 20, 21, 30).toISOString(), '2026-12-20']);
-    // Rats on the same pin were seen when it was logged.
+    // Rats on the same pin keep their own day.
     assert.equal(pinPayload({ ...ready, pests: ['Rats', 'Mosquitoes'] }, 'group-0001').dateObserved, pin().dateObserved);
+  });
+  it('lets a rat sighting carry the day it was seen, and refuses the future', () => {
+    const now = new Date(2026, 11, 22, 12).getTime();
+    const earlier = { ...basin(), dateObserved: '2026-12-20' };
+    assert.equal(pinProblem(earlier, 0, now), '');
+    assert.equal(pinPayload(earlier, 'group-0001').dateObserved, '2026-12-20');
+    assert.equal(pinProblem({ ...basin(), dateObserved: '2026-12-23' }, 0, now), 'The date the rats were seen can’t be in the future.');
+    assert.equal(pinProblem({ ...basin(), dateObserved: '' }, 0, now), 'Enter the date the rats were seen.');
+    // The date belongs to the rats. Without them the pin keeps the day it was logged.
+    const roaches = { ...earlier, pests: ['Cockroaches' as const], roachPlaces: ['Catch basin' as const] };
+    assert.equal(pinProblem({ ...roaches, dateObserved: '' }, 0, now), '');
+    assert.equal(pinPayload(roaches, 'group-0001').dateObserved, pin().dateObserved);
+    assert.equal(readActivityDraft(JSON.stringify({ groupKey: 'group-0001', pins: [earlier] }))?.pins[0]?.dateObserved, '2026-12-20');
+    assert.equal(readActivityDraft(JSON.stringify({ groupKey: 'group-0001', pins: [{ ...earlier, dateObserved: 'last week' }] }))?.pins[0]?.dateObserved, pin().dateObserved);
+  });
+  it('answers Yes to standing water when a source is tapped first, and never changes an answer', () => {
+    const unanswered = { ...water(), standingWater: '' as const, waterSources: [] };
+    assert.equal(pinProblem(unanswered), 'Say whether there is standing water.');
+    assert.deepEqual(pickWaterSources(unanswered, ['Drain', 'Catch basin']), { standingWater: 'Yes', waterSources: ['Catch basin', 'Drain'] });
+    assert.equal(pinProblem({ ...unanswered, ...pickWaterSources(unanswered, ['Bucket']) }), '');
+    // Nothing tapped leaves the question open.
+    assert.deepEqual(pickWaterSources(unanswered, []), { standingWater: '', waterSources: [] });
+    // Untapping the last source keeps Yes, and the pin still can't be sent without a source.
+    const cleared = { ...water(), ...pickWaterSources(water(), []) };
+    assert.equal(cleared.standingWater, 'Yes');
+    assert.equal(pinProblem(cleared), 'Say where the standing water is.');
   });
   it('asks where the water is only when there is some', () => {
     assert.equal(pinProblem({ ...water(), standingWater: '' }), 'Say whether there is standing water.');

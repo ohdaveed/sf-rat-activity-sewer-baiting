@@ -1,3 +1,4 @@
+import { sfDayOf } from './pestec-timing';
 import { signLabels, type SignLevelMap } from './sign-levels';
 
 /** One logged pin as it appears in the table on a baiting request. The same rows go to Pestec. */
@@ -22,6 +23,16 @@ export function sfTime(iso: string): string {
   return Number.isFinite(time) ? TIME.format(time) : '';
 }
 
+/**
+ * The time of day beside a date, or '' when the time is from another San Francisco day. A sighting entered on a
+ * later day has no time of its own: the saved time is when it was typed in.
+ */
+export function sfTimeOn(day: string, iso: string): string {
+  const time = Date.parse(iso);
+  if (!Number.isFinite(time)) return '';
+  return day && sfDayOf(new Date(time)) !== day.slice(0, 10) ? '' : sfTime(iso);
+}
+
 const DATE_TIME = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 /** "Dec 22, 2026, 10:15 AM" in San Francisco, or '' when the time wasn't recorded. */
@@ -36,7 +47,7 @@ export function activityRow(input: {
 }): ActivityRow {
   return {
     date: input.dateObserved.slice(0, 10),
-    time: sfTime(input.loggedAt),
+    time: sfTimeOn(input.dateObserved, input.loggedAt),
     activity: [...input.pests, ...signLabels(input.signs, input.signLevels)].join(', ') || 'Rodent activity',
     severity: input.activityLevel,
     latitude: input.latitude,

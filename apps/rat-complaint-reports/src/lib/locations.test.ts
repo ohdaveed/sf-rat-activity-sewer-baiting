@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   addressKey, appLocationId, batchProblem, duplicateLocationIds, groupByDate, inspectionKey, isAppLocationId, isRequestOpen, kindForPin, likelyLocation,
-  locationPestecState, matchComplaint, nearbyLocations, sameAddress, TREATMENT_POINTS, treatmentPointLabel, treatmentPointText, type LocationSummary,
+  locationPestecState, matchComplaint, nearbyLocations, sameAddress, TREATMENT_POINTS, treatmentPointLabel, treatmentPointText, visitsByDay, type LocationSummary,
 } from './locations';
 
 const place = (id: string, over: Partial<LocationSummary> = {}): LocationSummary => ({
@@ -80,6 +80,22 @@ describe('inspections', () => {
   it('groups activity by date, newest first', () => {
     const groups = groupByDate([{ date: '2026-12-01', id: 1 }, { date: '2026-12-03', id: 2 }, { date: '2026-12-01', id: 3 }]);
     assert.deepEqual(groups.map(group => [group.date, group.rows.map(row => row.id)]), [['2026-12-03', [2]], ['2026-12-01', [1, 3]]]);
+  });
+});
+
+describe('visits', () => {
+  const sfDay = (at: string) => at.slice(0, 10);
+  it('puts the newest day first, and drops a time that is from another day', () => {
+    const visits = [
+      // Entered on the 24th about the 20th: the time is when it was typed.
+      { id: 'late', date: '2026-12-20', at: '2026-12-24T15:00' },
+      { id: 'morning', date: '2026-12-22', at: '2026-12-22T09:00' },
+      { id: 'afternoon', date: '2026-12-22', at: '2026-12-22T14:00' },
+      { id: 'undated', date: '', at: '2026-12-23T08:00' },
+    ];
+    assert.deepEqual(visitsByDay(visits, sfDay).map(visit => [visit.id, visit.at]), [
+      ['afternoon', '2026-12-22T14:00'], ['morning', '2026-12-22T09:00'], ['late', ''], ['undated', '2026-12-23T08:00'],
+    ]);
   });
 });
 

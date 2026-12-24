@@ -65,7 +65,7 @@ describe('the words on a back link', () => {
     const names: Record<string, string> = {
       '/?q=pine': 'Back to complaints', '/map?view=pins': 'Back to map', '/map/history?lat=1': 'Back to area history', '/review': 'Back to review',
       '/locations?q=a': 'Back to locations', '/locations/l1': 'Back to location', '/baiting-requests': 'Back to requests', '/baiting-requests/r1': 'Back to request',
-      '/complaints/c1': 'Back to complaint', '/complaints/import': 'Back to import', '/pestec?tab=review': 'Back to Pestec results', '/mosquito-reports': 'Back to mosquito reports',
+      '/complaints/c1': 'Back to complaint', '/complaints/import': 'Back to import', '/pestec?tab=review': 'Back to Pestec results', '/mosquito-reports': 'Back to PUR Log',
       '/something-new': 'Back',
     };
     for (const [href, label] of Object.entries(names)) assert.equal(backLabel(href), label, href);
