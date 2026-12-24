@@ -23,6 +23,21 @@ describe('the shared email layout', () => {
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(html.split('2800 24th St')).toHaveLength(2);
   });
+  it('shows the map picture under the coordinates, linked to Google Maps, with its credit and alt text', () => {
+    const html = infoGrid(placeCells({ ...place, mapImage: 'https://8egyt2wsfk.zite.so/api/email-map.png?lat=37.75000&lng=-122.42000&sig=ab"cd' }));
+    const img = html.match(/<img [^>]*>/)![0];
+    expect(img).toContain('src="https://8egyt2wsfk.zite.so/api/email-map.png?lat=37.75000&amp;lng=-122.42000&amp;sig=ab&quot;cd"');
+    expect(img).toContain('width="256"');
+    expect(img).toContain('alt="Map with a red dot on the pin at 2800 24th St, Southeast corner, 94110"');
+    expect(img).toContain('max-width:100%');
+    expect(html.indexOf('Longitude:')).toBeLessThan(html.indexOf('<img'));
+    expect(html).toContain('OpenStreetMap</a> contributors');
+    expect(html.slice(html.lastIndexOf('<a ', html.indexOf('<img')), html.indexOf('<img'))).toContain('google.com/maps');
+  });
+  it('shows no map picture without one, or without a pin', () => {
+    expect(infoGrid(placeCells(place))).not.toContain('<img');
+    expect(infoGrid(placeCells({ ...place, latitude: null, mapImage: 'https://x.example/m.png' }))).not.toContain('<img');
+  });
   it('puts two facts on each row, leaves out empty ones, and stacks them on a phone', () => {
     const html = infoGrid([['A', 'one'], ['Empty', ''], ['B', 'two'], ['C', 'three']]);
     expect(html.match(/<tr>/g)).toHaveLength(2);
@@ -60,7 +75,7 @@ describe('the shared email layout', () => {
     expect(emailPage({ preview: '', title: 'x', subtitle: '', body: '', footer: ['Request 1'] })).toContain(PRIVACY_NOTE);
   });
   it('is the same file in both apps', () => {
-    for (const file of ['email-layout.ts', 'email-map.ts']) {
+    for (const file of ['email-layout.ts', 'email-map.ts', 'email-map-image.server.ts']) {
       expect(read(`../../../pestec-treatment-report/src/lib/${file}`)).toBe(read(`./${file}`));
     }
   });

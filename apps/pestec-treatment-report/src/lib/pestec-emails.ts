@@ -18,15 +18,23 @@ const staffButton = (requestId: string) => emailButton(`https://${INTERNAL_APP_I
  * same pin, the panel shows it once and the cards leave it out. The request's own corner is never shown: Pestec may
  * have found something at another one, and each card says where.
  */
-function mapsFor(request: EmailRequest, locations: readonly Loc[]) {
-  const { locationOfSewer: location, crossStreet, zipCode } = request;
+function pinsFor(request: EmailRequest, locations: readonly Loc[]) {
   const pins = locations.map(loc => (loc.latitude !== null && loc.longitude !== null
     ? { latitude: loc.latitude, longitude: loc.longitude, location: loc.location }
-    : { latitude: request.latitude, longitude: request.longitude, location }));
+    : { latitude: request.latitude, longitude: request.longitude, location: request.locationOfSewer }));
   const shared = pins.every(pin => pin.latitude === pins[0]?.latitude && pin.longitude === pins[0]?.longitude);
   const { latitude, longitude } = shared && pins[0] ? pins[0] : request;
+  return { pins, shared, panel: { latitude, longitude } };
+}
+
+/** The pin the top panel shows, and so the one its map picture needs. Pass the same locations the email gets. */
+export const panelPin = (request: EmailRequest, locations: readonly Loc[]) => pinsFor(request, locations).panel;
+
+function mapsFor(request: EmailRequest, locations: readonly Loc[], mapImage: string | null) {
+  const { locationOfSewer: location, crossStreet, zipCode } = request;
+  const { pins, shared, panel: { latitude, longitude } } = pinsFor(request, locations);
   return {
-    panel: placeCells({ location, crossStreet, zipCode, latitude, longitude }),
+    panel: placeCells({ location, crossStreet, zipCode, latitude, longitude, mapImage }),
     cards: pins.map(pin => ({ html: shared ? '' : withLinkColor(mapLines(pin.latitude, pin.longitude, pin.location)) })),
   };
 }
@@ -66,8 +74,9 @@ export const treatmentReportSubject = (request: EmailRequest, number: string, { 
   `${update ? 'Updated ' : ''}Pestec ${visit.visitType.toLowerCase()} report - ${subjectPlace(request, number)}`;
 export const pestecMosquitoSubject = (request: EmailRequest, number: string) => `Mosquito activity reported by Pestec - ${subjectPlace(request, number)}`;
 
-export function treatmentReportEmail(request: EmailRequest, number: string, { visit, locations }: Submission): string {
-  const maps = mapsFor(request, locations);
+/** `mapImage` is the signed map picture for panelPin(request, locations), from emailMapImage. */
+export function treatmentReportEmail(request: EmailRequest, number: string, { visit, locations }: Submission, mapImage: string | null = null): string {
+  const maps = mapsFor(request, locations, mapImage);
   const baited = locations.filter(loc => loc.treated === 'Baited').length;
   const photoCount = visit.photos.length + locations.reduce((sum, loc) => sum + loc.photos.length, 0);
   const headline = `${count(locations.length, 'location')} checked, ${baited} baited`;
@@ -93,9 +102,10 @@ export function treatmentReportEmail(request: EmailRequest, number: string, { vi
   });
 }
 
-export function pestecMosquitoEmail(request: EmailRequest, number: string, { visit, locations }: Submission): string {
+/** `mapImage` is the signed map picture for panelPin(request, only the places with mosquitoes), from emailMapImage. */
+export function pestecMosquitoEmail(request: EmailRequest, number: string, { visit, locations }: Submission, mapImage: string | null = null): string {
   const found = locations.filter(mosquitoFound);
-  const maps = mapsFor(request, found);
+  const maps = mapsFor(request, found, mapImage);
   const day = formatFullDay(visit.dateResponded);
   const where = [request.locationOfSewer, request.zipCode].filter(Boolean).join(', ');
   return emailPage({

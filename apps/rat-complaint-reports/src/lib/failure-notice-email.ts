@@ -8,6 +8,8 @@ export type NoticeDetails = {
   backdated: boolean;
   /** What SFDPH applied. Empty means none. `registration` and `appliedAt` are '' when not recorded. */
   pesticides: ReadonlyArray<{ text: string; registration: string; appliedAt: string }>;
+  /** The signed map picture for the catch basin's pin, from emailMapImage. */
+  mapImage?: string | null;
 };
 
 const pesticideLines = ({ text, registration, appliedAt }: NoticeDetails['pesticides'][number]) => [
@@ -20,7 +22,7 @@ const pesticideLines = ({ text, registration, appliedAt }: NoticeDetails['pestic
  * The email that tells Pestec about one treatment failure (design 6). Only the place, the finding and our pesticide, each from a
  * named field: never the technician, staff notes or a link into the staff app.
  */
-export function failureNoticeEmail(failure: TreatmentFailure, { backdated, pesticides }: NoticeDetails, repeats: readonly string[]): { subject: string; html: string } {
+export function failureNoticeEmail(failure: TreatmentFailure, { backdated, pesticides, mapImage }: NoticeDetails, repeats: readonly string[]): { subject: string; html: string } {
   const message = noticeMessage(failure);
   const day = formatFullDay(failure.dateObserved);
   return {
@@ -31,7 +33,7 @@ export function failureNoticeEmail(failure: TreatmentFailure, { backdated, pesti
       subtitle: `${message.summary} ${message.note}`,
       banner: banner(html(repeatBanner(repeats).map(line => `<strong>&#9888; ${escapeEmail(line)}</strong>`).join('<br>')), 'amber'),
       body: infoGrid([
-        ...placeCells(failure),
+        ...placeCells({ ...failure, mapImage }),
         ['When (Date Observed)', html([day && strong(day), backdated && pill('Backdated Entry')].filter(Boolean).join('<br>'))],
         ['Pesticide Applied by SFDPH', pesticides.length ? html(pesticides.map(pesticideLines).join('<br>')) : 'None'],
         ['Life Stages Observed', `Mosquito ${stagesFound(failure)} in catch basin water`],

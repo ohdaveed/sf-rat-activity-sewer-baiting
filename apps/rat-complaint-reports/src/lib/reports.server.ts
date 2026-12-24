@@ -11,6 +11,7 @@ import { sfToday } from './complaint-status.server';
 import { parseCatchBasinNotes } from './baiting-logic';
 import { formatFullDay } from './dates';
 import { activityCards, baitingRequestEmail, requestRows } from './baiting-request-email';
+import { emailMapImage } from './email-map-image.server';
 import { cleanAttachments } from './attachments';
 import { groupByDate, needsTreatment, treatmentPointLabel, treatmentPointText } from './locations';
 import { loadSupport } from './request-support.server';
@@ -299,16 +300,17 @@ async function prepareRequest(request: SewerBaitingRequestsRecordType) {
     throw new ZiteError('BAD_REQUEST', `${request.requestNumber ? `${request.requestNumber}: ` : ''}${NO_RATS_PROBLEM}`);
   }
   if (!(request.pestsObserved?.length || request.observedRodentActivity?.length || request.sourceType || activity.some(area => area.groupKey))) return null;
-  const [complaintRecords, requestNumber, link, location, earlier, support] = await Promise.all([
+  const [complaintRecords, requestNumber, link, location, earlier, support, mapImage] = await Promise.all([
     Promise.all([...new Set([request.complaint ?? []].flat())].map(id => zite.complaints.findOne({ id }))),
     ensureRequestNumber(request),
     pestecLinkFor(request),
     loadRequestLocation(request),
     earlierActivityIds(request, activity),
     loadSupport(request.id),
+    emailMapImage(request.latitude, request.longitude),
   ]);
   const treat = treatmentSummary([request.sourceType ?? '', ...activity.filter(area => !earlier.has(area.id)).map(area => area.treatmentPoint ?? '')]) || areaInstruction(request);
-  const { found, about } = requestRows(request, { requestNumber, treat, location, supporting: supportSummary(support) });
+  const { found, about } = requestRows(request, { requestNumber, treat, location, supporting: supportSummary(support), mapImage });
   return {
     request,
     requestNumber,
