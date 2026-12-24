@@ -13,15 +13,22 @@ const PIN = /^-?\d{1,3}\.\d{5}$/;
 
 const workersCache = () => (globalThis.caches as unknown as { default?: Cache } | undefined)?.default;
 
+// Some Workers (such as Zite's one-off scripts) throw on the cache. The picture still draws, only uncached.
+async function cacheGet(key: string) {
+  try { return await workersCache()?.match(key); } catch { return undefined; }
+}
+async function cachePut(key: string, response: Response) {
+  try { await workersCache()?.put(key, response); } catch { /* not cached */ }
+}
+
 async function fetchTile(zoom: number, x: number, y: number) {
   const url = `${TILE_URL}/${zoom}/${x}/${y}.png`;
-  const cache = workersCache();
-  const kept = await cache?.match(url);
+  const kept = await cacheGet(url);
   if (kept) return new Uint8Array(await kept.arrayBuffer());
   const response = await fetch(url, { headers: { 'User-Agent': USER_AGENT } });
   if (!response.ok) throw new Error(`Tile ${zoom}/${x}/${y}: HTTP ${response.status}`);
   const bytes = new Uint8Array(await response.arrayBuffer());
-  await cache?.put(url, new Response(bytes, { headers: { 'Content-Type': 'image/png', 'Cache-Control': `public, max-age=${WEEK}` } }));
+  await cachePut(url, new Response(bytes, { headers: { 'Content-Type': 'image/png', 'Cache-Control': `public, max-age=${WEEK}` } }));
   return bytes;
 }
 
@@ -42,14 +49,13 @@ export async function serveEmailMap(request: Request) {
   if (!(await verifyEmailMap(secret, lat, lng, sig))) return empty(404);
 
   // The same pin always has the same address, so one cached picture serves every email that shows it.
-  const cache = workersCache();
   const cacheKey = `${url.origin}${url.pathname}?lat=${lat}&lng=${lng}&sig=${sig}`;
-  const kept = await cache?.match(cacheKey);
+  const kept = await cacheGet(cacheKey);
   if (kept) return kept;
   try {
     const png = await renderStaticMap(Number(lat), Number(lng), EMAIL_MAP, fetchTile);
     const response = new Response(png, { headers: { 'Content-Type': 'image/png', 'Cache-Control': `public, max-age=${MONTH}` } });
-    await cache?.put(cacheKey, response.clone());
+    await cachePut(cacheKey, response.clone());
     return response;
   } catch (error) {
     console.error('Email map picture failed.', error);

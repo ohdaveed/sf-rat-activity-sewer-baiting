@@ -51,6 +51,19 @@ describe('serveEmailMap', () => {
     expect((await serveEmailMap(new Request(url!))).status).toBe(503);
   });
 
+  test('still draws the picture where the Workers cache throws', async () => {
+    const g = globalThis as unknown as { caches?: unknown };
+    const before = g.caches;
+    const boom = async () => { throw new Error('Cache API is not yet supported'); };
+    g.caches = { default: { match: boom, put: boom } };
+    try {
+      const url = await emailMapImage(37.7793, -122.4193, SECRET);
+      expect((await serveEmailMap(new Request(url!))).status).toBe(200);
+    } finally {
+      g.caches = before;
+    }
+  });
+
   test('a failed tile gives an error, not a broken picture', async () => {
     globalThis.fetch = mock(async () => new Response('busy', { status: 429 })) as unknown as typeof fetch;
     const url = await emailMapImage(37.7793, -122.4193, SECRET);
