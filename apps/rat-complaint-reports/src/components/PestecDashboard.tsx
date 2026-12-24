@@ -1,41 +1,27 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { ClientOnly, Link } from '@tanstack/react-router';
-import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@project/components/ui/tabs';
-import { BarChart3, Bug, ClipboardList, Download, Search, Truck } from 'lucide-react';
+import { AlertTriangle, BarChart3, Bug, ClipboardList, Download, Search, Truck } from 'lucide-react';
 import { ReviewNote, VisitReviewActions } from './VisitReview';
 import { PestecCsvImportDialog } from './PestecCsvImport';
 import { useMinWidth } from './complaint-section';
 import { downloadCsv } from '../lib/download-csv';
 import { formatDay } from '../lib/dates';
-import { pestecStatusLabel } from '../lib/status';
-import { pestecStatusClass } from './PestecResponses';
+import { levelTone, pestecBadge, type BadgeTone } from '../lib/status';
 import { PESTEC_ACK_BUSINESS_DAYS, PESTEC_RESPONSE_TARGET_DAYS } from '../lib/pestec-timing';
-import { BAIT_EATEN_ORDER, UNRATED } from '../lib/pestec-dashboard.types';
+import { BAIT_BANDS, baitChartRows, responseGap, type BaitBand, type BaitChartRow } from '../lib/pestec-bait-chart';
 import type { AwaitingRow, DashboardRange, FindingRow, PestecDashboard as Dashboard, ProductRow, ReviewRow, UnfinishedRow } from '../lib/pestec-dashboard.types';
-import { scrollBehavior } from '../lib/motion';
 
 export const DASHBOARD_TABS = ['awaiting', 'unfinished', 'review', 'sewer', 'mosquito', 'bait'] as const;
 export type DashboardTab = (typeof DASHBOARD_TABS)[number];
 
 const RANGE_LABELS: Record<DashboardRange, string> = { 30: '30 days', 90: '90 days', 180: '6 months', 365: '12 months' };
-const pill = 'shadow-none border-transparent';
 const PAGE = 25;
-
-// Bait eaten chart: blues get darker as more bait is taken; the answers that can't be rated share one grey.
-const TAKE_SERIES = [
-  { key: 'None eaten', label: 'None eaten', color: '#DCE6F4' },
-  { key: '1-25%', label: '1–25%', color: '#A9C1E6' },
-  { key: '26-50%', label: '26–50%', color: '#6F96D3' },
-  { key: '51-75%', label: '51–75%', color: '#2A60AF' },
-  { key: '76-100%', label: '76–100%', color: '#1B4580' },
-  { key: 'All gone - station empty', label: 'All gone', color: '#0B2A55' },
-  { key: 'unrated', label: 'Couldn’t rate', color: '#B4BBC6' },
-] as const;
 
 const percent = (part: number, whole: number) => (whole ? Math.round((part / whole) * 100) : null);
 /** Below this many, a percentage hides how little it stands on, so cards show the count instead. */
@@ -65,25 +51,16 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
   const previous = data.response.previous;
   const sewerRows = useMemo(() => data.findings.filter(row => row.obstructed || (row.missingHardware.length > 0 && !row.hardwareReplaced)), [data.findings]);
   const mosquitoRows = useMemo(() => data.findings.filter(row => row.mosquitoesSeen && row.mosquitoesSeen !== 'None'), [data.findings]);
-  const openList = (next: DashboardTab) => () => {
-    onTabChange(next);
-    document.getElementById('pestec-work-lists')?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
-  };
+  const needAction = data.awaiting.filter(row => row.overdue || row.acknowledgementLate).length;
+  const unsentVisits = data.current.unsentVisits;
 
+  // The counts of open work are on the tabs, so these cards only hold what a tab doesn't show.
   // Phones show the lists first: they are the work, and the numbers are background.
   const keyNumbers = (
-    <section aria-label="Key numbers" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-6">
+    <section aria-label="Key numbers" className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
       <Stat
-        label="Awaiting Pestec now" value={data.awaiting.length.toLocaleString()} unit={data.awaiting.length === 1 ? 'request' : 'requests'}
-        note={data.awaiting.length ? [
-          data.awaiting.filter(row => row.overdue).length ? `${data.awaiting.filter(row => row.overdue).length} overdue` : '',
-          data.awaiting.filter(row => row.acknowledgementLate).length ? `${data.awaiting.filter(row => row.acknowledgementLate).length} not confirmed` : '',
-        ].filter(Boolean).join(' · ') || 'None overdue' : 'Nothing outstanding'}
-        alert={data.awaiting.some(row => row.overdue || row.acknowledgementLate)}
-        onClick={openList('awaiting')}
-      />
-      <Stat
-        label={`Answered within ${PESTEC_RESPONSE_TARGET_DAYS} days`} value={share(response.withinTarget, response.due)} unit=""
+        className="col-span-2 sm:col-span-1"
+        label={`Answered within ${PESTEC_RESPONSE_TARGET_DAYS} days`} value={share(response.withinTarget, response.due)}
         note={response.due
           ? `${response.withinTarget} of ${plural(response.due, 'request')} sent and now due${response.unanswered ? ` · ${response.unanswered} still unanswered` : ''}`
           : 'No request sent in this period is due yet'}
@@ -91,26 +68,15 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
         compare={versusShare(response.withinTarget, response.due, previous.withinTarget, previous.due, rangeLabel)}
       />
       <Stat
-        label="Locations reported" value={data.current.locations.toLocaleString()} unit=""
+        label="Locations reported" value={data.current.locations.toLocaleString()}
         note={plural(data.current.visits, 'visit')}
+        detail={unsentVisits ? `${unsentVisits === data.current.visits ? 'All' : unsentVisits.toLocaleString()} on test sends or unsent requests` : ''}
         compare={versus(data.current.locations, data.previous.locations, '', rangeLabel)}
       />
       <Stat
-        label="Heavy bait take" value={share(data.current.heavy, data.current.rated)} unit=""
+        label="Heavy bait take" value={share(data.current.heavy, data.current.rated)}
         note={data.current.rated ? `${data.current.heavy} of ${plural(data.current.rated, 'rated location')} over half eaten` : 'No bait readings yet'}
         compare={versusShare(data.current.heavy, data.current.rated, data.previous.heavy, data.previous.rated, rangeLabel)}
-      />
-      <Stat
-        label="Sewer problems" value={data.current.sewerProblems.toLocaleString()} unit="locations"
-        note={`${data.current.obstructed} obstructed · ${data.current.missingHardware} missing wire or PVC, not replaced`}
-        alert={data.current.sewerProblems > 0}
-        onClick={openList('sewer')}
-      />
-      <Stat
-        label="Mosquito reports" value={data.current.mosquito.toLocaleString()} unit="locations"
-        note={data.current.mosquito ? 'Larvae or adults seen' : 'None reported'}
-        alert={data.current.mosquito > 0}
-        onClick={openList('mosquito')}
       />
     </section>
   );
@@ -121,7 +87,7 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
         <div className="min-w-0">
           <p className="flex items-center gap-2 text-sm font-semibold text-primary"><BarChart3 className="h-4 w-4" aria-hidden="true" />Baiting requests</p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Pestec results</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Results from {formatDay(data.range.from)} to {formatDay(data.range.to)}. Awaiting Pestec, Not finished and To review always show everything outstanding.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Results from {formatDay(data.range.from)} to {formatDay(data.range.to)}. <TabName>Awaiting Pestec</TabName>, <TabName>Not finished</TabName>, and <TabName>To review</TabName> always show all open work.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:justify-end">
           {data.isSupervisor && <PestecCsvImportDialog />}
@@ -133,11 +99,11 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
         <>
           {wide && keyNumbers}
 
-          <section id="pestec-work-lists" aria-label="Work lists" className="scroll-mt-24">
+          <section aria-label="Work lists">
             <Tabs value={tab} onValueChange={value => onTabChange(value as DashboardTab)}>
               <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
                 <TabsList className="h-auto w-max gap-1 p-1">
-                  <WorkTab value="awaiting" count={data.awaiting.length}>Awaiting Pestec</WorkTab>
+                  <WorkTab value="awaiting" count={data.awaiting.length} needAction={needAction}>Awaiting Pestec</WorkTab>
                   <WorkTab value="unfinished" count={data.unfinished.length}>Not finished</WorkTab>
                   <WorkTab value="review" count={data.review.length}>To review</WorkTab>
                   <WorkTab value="sewer" count={sewerRows.length}>Sewer problems</WorkTab>
@@ -148,7 +114,7 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
               <TabsContent value="awaiting" className="mt-4"><AwaitingList rows={data.awaiting} /></TabsContent>
               <TabsContent value="unfinished" className="mt-4"><UnfinishedList rows={data.unfinished} /></TabsContent>
               <TabsContent value="review" className="mt-4"><ReviewList rows={data.review} isSupervisor={Boolean(data.isSupervisor)} /></TabsContent>
-              <TabsContent value="sewer" className="mt-4"><SewerList rows={sewerRows} rangeLabel={rangeLabel} /></TabsContent>
+              <TabsContent value="sewer" className="mt-4"><SewerList rows={sewerRows} rangeLabel={rangeLabel} obstructed={data.current.obstructed} missingHardware={data.current.missingHardware} /></TabsContent>
               <TabsContent value="mosquito" className="mt-4"><MosquitoList rows={mosquitoRows} rangeLabel={rangeLabel} /></TabsContent>
               <TabsContent value="bait" className="mt-4"><ProductList rows={data.products} rangeLabel={rangeLabel} /></TabsContent>
             </Tabs>
@@ -158,11 +124,20 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
           {!wide && keyNumbers}
 
           <section aria-label="Charts" className="grid gap-4 lg:grid-cols-2 lg:gap-6">
-            <ChartCard title="Days to respond" subtitle={`Median for answered requests, by the week sent.${data.response.weeks.some(week => week.waiting) ? ' Hollow dots: some requests from that week are still waiting.' : ''}`} table={responseTable(data.response.weeks)}>
-              {data.response.weeks.some(week => week.answered) ? <ResponseChart weeks={data.response.weeks} /> : <ChartEmpty>No request sent in this period has a Pestec report yet.</ChartEmpty>}
+            <ChartCard
+              title="Days to respond" table={responseTable(data.response.weeks)}
+              subtitle={`Median for answered requests, by the week sent. Test sends aren’t timed.${data.response.weeks.some(week => week.waiting) ? ' Hollow dots: some requests from that week are still waiting.' : ''}`}
+            >
+              {data.response.weeks.some(week => week.answered)
+                ? <ResponseChart weeks={data.response.weeks} />
+                : <ResponseEmpty waiting={data.response.weeks.reduce((sum, week) => sum + week.waiting, 0)} visits={data.current.visits} unsentVisits={unsentVisits} range={range} />}
             </ChartCard>
-            <ChartCard title="Bait eaten" subtitle="Share of locations by how much bait was gone, by the week Pestec responded." table={baitTable(data.baitWeeks)}>
-              {data.baitWeeks.length ? <BaitChart weeks={data.baitWeeks} /> : <ChartEmpty>No bait readings in this period.</ChartEmpty>}
+            <ChartCard
+              title="Bait eaten" table={baitTable(data.baitWeeks)}
+              subtitle={`Share of locations by how much bait was gone, by the week Pestec responded.${unsentVisits ? ` Includes ${plural(unsentVisits, 'report')} on test sends or unsent requests.` : ''}`}
+              chartKey={data.baitWeeks.length ? <BaitKey /> : undefined}
+            >
+              {data.baitWeeks.length ? <BaitChart weeks={data.baitWeeks} /> : <ChartEmpty title="No bait readings in this period" />}
             </ChartCard>
           </section>
         </>
@@ -175,7 +150,7 @@ export function PestecDashboardLoading() {
   return (
     <div className="space-y-5 sm:space-y-8">
       <Skeleton className="h-16 w-64 sm:h-20 sm:w-96" />
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-6">{Array.from({ length: 6 }, (_, index) => <Skeleton key={index} className="h-32 rounded-lg" />)}</div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">{Array.from({ length: 3 }, (_, index) => <Skeleton key={index} className={`h-32 rounded-lg ${index ? '' : 'col-span-2 sm:col-span-1'}`} />)}</div>
       <div className="grid gap-4 lg:grid-cols-2 lg:gap-6"><Skeleton className="h-72 rounded-lg" /><Skeleton className="h-72 rounded-lg" /></div>
       <Skeleton className="h-80 rounded-lg" />
     </div>
@@ -208,35 +183,30 @@ function FirstUse() {
   );
 }
 
-function Stat({ label, value, unit, note, detail, compare, alert, onClick }: {
-  label: string; value: string; unit: string; note: string; detail?: string; compare?: string; alert?: boolean; onClick?: () => void;
+const TabName = ({ children }: { children: ReactNode }) => <strong className="font-semibold text-foreground">{children}</strong>;
+
+function Stat({ label, value, note, detail, compare, className = '' }: {
+  label: string; value: string; note: string; detail?: string; compare?: string; className?: string;
 }) {
-  const body = (
-    <>
+  return (
+    <div className={`rounded-lg border bg-card p-4 shadow-sm sm:p-5 ${className}`}>
       <span className="block text-sm font-medium text-muted-foreground">{label}</span>
-      <span className="mt-2 flex items-baseline gap-1.5">
-        <span className={`text-3xl font-semibold tabular-nums tracking-tight ${alert ? 'text-destructive' : ''}`}>{value}</span>
-        {unit && <span className="text-sm text-muted-foreground">{unit}</span>}
-      </span>
+      <span className="mt-2 block text-3xl font-semibold tabular-nums tracking-tight">{value}</span>
       <span className="mt-1 block text-xs text-muted-foreground">{note}</span>
       {detail && <span className="mt-1 block text-xs text-muted-foreground">{detail}</span>}
       {compare && <span className="mt-1 block text-xs text-muted-foreground">{compare}</span>}
-    </>
+    </div>
   );
-  // Buttons centre their content by default; keep every card's text at the top so the numbers line up.
-  const box = 'flex h-full flex-col justify-start rounded-lg border bg-card p-4 text-left shadow-sm sm:p-5';
-  return onClick
-    ? <button type="button" onClick={onClick} className={`${box} transition-colors hover:border-primary/50 hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}>{body}</button>
-    : <div className={box}>{body}</div>;
 }
 
 type ChartTable = { headers: string[]; rows: string[][] };
 
-function ChartCard({ title, subtitle, table, children }: { title: string; subtitle: string; table: ChartTable; children: ReactNode }) {
+function ChartCard({ title, subtitle, table, chartKey, children }: { title: string; subtitle: string; table: ChartTable; chartKey?: ReactNode; children: ReactNode }) {
   return (
     <div className="min-w-0 rounded-lg border bg-card p-4 shadow-sm sm:p-6">
       <h2 className="text-lg font-semibold">{title}</h2>
       <p className="text-sm text-muted-foreground">{subtitle}</p>
+      {chartKey}
       <div className="mt-4 h-64" {...(table.rows.length ? { role: 'img', 'aria-label': `${title} chart. The table below has the same numbers.` } : {})}>
         <ClientOnly fallback={<Skeleton className="h-full w-full" />}>{children}</ClientOnly>
       </div>
@@ -267,11 +237,32 @@ const responseTable = (weeks: Dashboard['response']['weeks']): ChartTable => ({
   rows: weeks.map(week => [formatDay(week.week), week.medianDays === null ? '—' : String(week.medianDays), String(week.answered), String(week.waiting)]),
 });
 const baitTable = (weeks: Dashboard['baitWeeks']): ChartTable => ({
-  headers: ['Week', ...TAKE_SERIES.map(series => series.label)],
-  rows: baitRows(weeks).map(row => [formatDay(String(row.week)), ...TAKE_SERIES.map(series => String(row[series.key]))]),
+  headers: ['Week', ...BAIT_BANDS.map(band => band.label), 'Heavy take'],
+  rows: baitChartRows(weeks).map(row => [formatDay(row.week), ...BAIT_BANDS.map(band => String(row[band.key])), share(row.heavy, row.rated)]),
 });
 
-const ChartEmpty = ({ children }: { children: ReactNode }) => <div className="grid h-full place-items-center rounded-md bg-muted/40 px-6 text-center text-sm text-muted-foreground">{children}</div>;
+function ChartEmpty({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <div className="flex h-full flex-col items-center justify-center rounded-md border border-dashed bg-muted/40 px-5 text-center">
+      <p className="text-sm font-semibold text-foreground">{title}</p>
+      {children && <p className="mt-1 max-w-sm text-sm text-muted-foreground">{children}</p>}
+    </div>
+  );
+}
+
+/** Says why there is no response time to draw, so an empty chart beside a full Bait eaten chart isn't a puzzle. */
+function ResponseEmpty({ waiting, visits, unsentVisits, range }: { waiting: number; visits: number; unsentVisits: number; range: DashboardRange }) {
+  const gap = responseGap({ waiting, visits, unsentVisits });
+  const reports = unsentVisits === visits ? `The ${plural(unsentVisits, 'Pestec report')} in this period` : `${unsentVisits.toLocaleString()} of the ${visits.toLocaleString()} Pestec reports in this period`;
+  return (
+    <ChartEmpty title="No response times for this period">
+      {gap === 'waiting' && `${plural(waiting, 'request')} sent in this period ${waiting === 1 ? 'is' : 'are'} still waiting for a report.`}
+      {gap === 'not-sent' && `${reports} ${unsentVisits === 1 ? 'answers a request' : 'answer requests'} that never really went to Pestec, such as a test send. The ${PESTEC_RESPONSE_TARGET_DAYS}-day clock starts at a real send, so there is no response time to show. Bait eaten still counts ${unsentVisits === 1 ? 'it' : 'them'}.`}
+      {gap === 'sent-earlier' && `No request was sent to Pestec in this period. The reports under Bait eaten answer requests sent earlier.${range < 365 ? ' Choose a longer period to see their response times.' : ''}`}
+      {gap === 'none-sent' && 'No request was sent to Pestec in this period.'}
+    </ChartEmpty>
+  );
+}
 
 const axisProps = { tick: { fontSize: 12, fill: '#4A5261' }, tickLine: false, axisLine: false } as const;
 
@@ -297,43 +288,83 @@ function ResponseChart({ weeks }: { weeks: Dashboard['response']['weeks'] }) {
   );
 }
 
-/** Each week's bait answers, one number for each part of the bar. */
-function baitRows(weeks: Dashboard['baitWeeks']) {
-  return weeks.map(week => {
-    const row: Record<string, string | number> = { week: week.week, total: week.total };
-    for (const series of TAKE_SERIES) row[series.key] = 0;
-    for (const [answer, count] of Object.entries(week.counts)) {
-      const key = (UNRATED as readonly string[]).includes(answer) || !(BAIT_EATEN_ORDER as readonly string[]).includes(answer) ? 'unrated' : answer;
-      row[key] = Number(row[key]) + count;
-    }
-    return row;
-  });
+const unratedBand = BAIT_BANDS.find(band => band.key === 'unrated')!;
+const KEY_HATCH = 'bait-key-hatch';
+const CHART_HATCH = 'bait-chart-hatch';
+
+/** Diagonal lines for "Couldn't rate", so it reads as no reading and not as one more color. */
+const Hatch = ({ id }: { id: string }) => (
+  <pattern id={id} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+    <rect width="6" height="6" fill={unratedBand.fill} />
+    <line x1="0" y1="0" x2="0" y2="6" stroke={unratedBand.stroke} strokeWidth="2" />
+  </pattern>
+);
+const bandFill = (band: BaitBand, hatch: string) => (band.key === 'unrated' ? `url(#${hatch})` : band.fill);
+
+const Swatch = ({ band }: { band: BaitBand }) => (
+  <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" className="shrink-0">
+    <rect x="0.5" y="0.5" width="13" height="13" rx="2" fill={bandFill(band, KEY_HATCH)} stroke={band.stroke} />
+  </svg>
+);
+
+/** The key sits above the chart and names the heavy bands in words, so nobody has to judge them by color. */
+function BaitKey() {
+  const item = (band: BaitBand) => <span key={band.key} className="inline-flex items-center gap-1.5"><Swatch band={band} />{band.label}</span>;
+  return (
+    <div className="mt-3 space-y-1.5 text-sm text-muted-foreground">
+      <svg aria-hidden="true" width="0" height="0" className="absolute"><defs><Hatch id={KEY_HATCH} /></defs></svg>
+      <ul aria-label="Bait eaten key" className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+        {BAIT_BANDS.filter(band => !band.heavy && band.key !== 'unrated').map(band => <li key={band.key}>{item(band)}</li>)}
+        <li className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md bg-muted px-2 py-1"><span className="font-semibold text-foreground">Heavy take:</span>{BAIT_BANDS.filter(band => band.heavy).map(item)}</li>
+        <li>{item(unratedBand)}</li>
+      </ul>
+      <p className="text-xs">Heavy take is over half the bait eaten. It can mean heavy rodent activity. Couldn’t rate: the bait was spoiled, missing or not checked.</p>
+    </div>
+  );
+}
+
+function BaitTooltip({ active, payload }: { active?: boolean; payload?: Array<{ payload: BaitChartRow }> }) {
+  const row = payload?.[0]?.payload;
+  if (!active || !row) return null;
+  return (
+    <div className="rounded-md border bg-popover p-3 text-sm text-popover-foreground shadow-md">
+      <p className="font-semibold">Week of {formatDay(row.week)}</p>
+      <ul className="mt-1.5 space-y-1">
+        {[...BAIT_BANDS].reverse().filter(band => row[band.key] > 0).map(band => (
+          <li key={band.key} className="flex items-center gap-2"><Swatch band={band} />{band.label}<span className="ml-auto pl-4 tabular-nums">{row[band.key]} of {row.total}</span></li>
+        ))}
+      </ul>
+      <p className="mt-2 border-t pt-2 text-muted-foreground">Heavy take: {row.rated ? `${row.heavy} of ${plural(row.rated, 'rated location')}` : 'no rated locations'}</p>
+    </div>
+  );
 }
 
 function BaitChart({ weeks }: { weeks: Dashboard['baitWeeks'] }) {
-  const rows = baitRows(weeks);
+  const rows = baitChartRows(weeks);
   return (
     <ResponsiveContainer width="100%" height="100%">
       <BarChart data={rows} accessibilityLayer={false} stackOffset="expand" margin={{ top: 8, right: 4, bottom: 0, left: -16 }}>
+        <defs><Hatch id={CHART_HATCH} /></defs>
         <CartesianGrid vertical={false} stroke="#D3DAE4" />
-        <XAxis dataKey="week" tickFormatter={formatDay} {...axisProps} minTickGap={16} />
+        <XAxis dataKey="week" tickFormatter={formatDay} {...axisProps} minTickGap={16} interval={rows.length <= 5 ? 0 : 'preserveStartEnd'} />
         <YAxis tickFormatter={value => `${Math.round(Number(value) * 100)}%`} {...axisProps} />
-        <Tooltip
-          labelFormatter={week => `Week of ${formatDay(String(week))}`}
-          formatter={(value, name, item) => [`${value} of ${item.payload.total}`, name]}
-        />
-        <Legend iconType="square" iconSize={10} wrapperStyle={{ fontSize: 12 }} formatter={value => <span style={{ color: '#4A5261' }}>{value}</span>} />
-        {TAKE_SERIES.map(series => <Bar key={series.key} dataKey={series.key} name={series.label} stackId="take" fill={series.color} isAnimationActive={false} />)}
+        <Tooltip content={<BaitTooltip />} cursor={{ fill: '#EEF1F5', fillOpacity: 0.6 }} />
+        {BAIT_BANDS.map(band => <Bar key={band.key} dataKey={band.key} name={band.label} stackId="take" fill={bandFill(band, CHART_HATCH)} stroke={band.stroke} strokeWidth={1} isAnimationActive={false} />)}
       </BarChart>
     </ResponsiveContainer>
   );
 }
 
-function WorkTab({ value, count, children }: { value: DashboardTab; count?: number; children: ReactNode }) {
+function WorkTab({ value, count, needAction = 0, children }: { value: DashboardTab; count?: number; needAction?: number; children: ReactNode }) {
   return (
-    <TabsTrigger value={value} className="min-h-10 gap-2 px-3">
+    <TabsTrigger value={value} className="min-h-11 gap-2 px-3">
       {children}
       {count !== undefined && <span className="rounded-full bg-muted px-1.5 text-xs font-semibold tabular-nums text-muted-foreground">{count}</span>}
+      {needAction > 0 && (
+        <span className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-1.5 text-xs font-semibold tabular-nums text-destructive">
+          <AlertTriangle className="h-3 w-3" aria-hidden="true" />{needAction}<span className="sr-only"> overdue or not confirmed</span>
+        </span>
+      )}
     </TabsTrigger>
   );
 }
@@ -407,24 +438,22 @@ function RequestLinks({ row }: { row: { requestId: string; requestNumber: string
   );
 }
 
-const Flag = ({ tone, children }: { tone: 'late' | 'warn' | 'ok' | 'muted'; children: ReactNode }) => {
-  const toneClass = { late: 'bg-destructive/10 text-destructive', warn: 'bg-accent text-accent-foreground', ok: 'bg-success-soft text-success', muted: 'bg-muted text-muted-foreground' }[tone];
-  return <Badge className={`${pill} ${toneClass} whitespace-nowrap`}>{children}</Badge>;
-};
+/** A badge in one of the shared tones (DESIGN.md, "Status badges"). */
+const Flag = ({ tone, children }: { tone: BadgeTone; children: ReactNode }) => <Badge tone={tone}>{children}</Badge>;
 
 function AwaitingFlags({ row }: { row: AwaitingRow }) {
   return (
-    <span className="flex flex-wrap gap-1.5">
-      {row.overdue && <Flag tone="late">Overdue</Flag>}
-      {row.acknowledgementLate && <Flag tone="late">Not confirmed</Flag>}
-      {!row.overdue && !row.acknowledgementLate && (row.acknowledged ? <Flag tone="ok">Receipt confirmed</Flag> : <Flag tone="muted">Waiting</Flag>)}
-    </span>
+    <div className="flex flex-wrap gap-1.5">
+      {row.overdue && <Flag tone="danger">Overdue</Flag>}
+      {row.acknowledgementLate && <Flag tone="danger">Not confirmed</Flag>}
+      {!row.overdue && !row.acknowledgementLate && (row.acknowledged ? <Flag tone="done">Receipt confirmed</Flag> : <Flag tone="outline">Waiting</Flag>)}
+    </div>
   );
 }
 
 function UnfinishedList({ rows }: { rows: UnfinishedRow[] }) {
-  const label = (row: UnfinishedRow) => pestecStatusLabel(row.pestecStatus, row.baited);
-  const status = (row: UnfinishedRow) => <Badge className={`${pestecStatusClass(row.pestecStatus)} whitespace-nowrap`}>{label(row)}</Badge>;
+  const label = (row: UnfinishedRow) => pestecBadge(row.pestecStatus, row.baited).label;
+  const status = (row: UnfinishedRow) => <Flag tone={pestecBadge(row.pestecStatus, row.baited).tone}>{label(row)}</Flag>;
   return (
     <WorkList
       rows={rows} rowKey={row => row.requestId} csvName="pestec-not-finished"
@@ -453,8 +482,11 @@ function UnfinishedList({ rows }: { rows: UnfinishedRow[] }) {
 }
 
 function AwaitingList({ rows }: { rows: AwaitingRow[] }) {
+  const overdue = rows.filter(row => row.overdue).length;
+  const notConfirmed = rows.filter(row => row.acknowledgementLate).length;
   return (
     <>
+    {rows.length > 0 && <p className="mb-1 text-sm font-semibold">{[overdue ? `${overdue} overdue` : '', notConfirmed ? `${notConfirmed} not confirmed` : ''].filter(Boolean).join(' · ') || 'None overdue'}</p>}
     <p className="mb-3 text-sm text-muted-foreground"><strong className="font-semibold text-foreground">Overdue</strong> means no report {PESTEC_RESPONSE_TARGET_DAYS} days after sending. <strong className="font-semibold text-foreground">Not confirmed</strong> means Pestec didn’t confirm receipt within {PESTEC_ACK_BUSINESS_DAYS} business days.</p>
     <WorkList
       rows={rows} rowKey={row => row.requestId} csvName="pestec-awaiting"
@@ -487,11 +519,11 @@ function AwaitingList({ rows }: { rows: AwaitingRow[] }) {
 
 function FindingCounts({ row }: { row: ReviewRow }) {
   return (
-    <span className="flex flex-wrap gap-1.5">
-      {row.obstructed > 0 && <Flag tone="warn">{row.obstructed} obstructed</Flag>}
-      {row.missingHardware > 0 && <Flag tone="warn">{row.missingHardware} missing wire/PVC</Flag>}
-      {row.mosquito > 0 && <Flag tone="late"><Bug className="mr-1 h-3 w-3" />{row.mosquito} mosquito</Flag>}
-    </span>
+    <div className="flex flex-wrap gap-1.5">
+      {row.obstructed > 0 && <Flag tone="caution">{row.obstructed} obstructed</Flag>}
+      {row.missingHardware > 0 && <Flag tone="caution">{row.missingHardware} missing wire/PVC</Flag>}
+      {row.mosquito > 0 && <Flag tone="danger"><Bug className="h-3 w-3" aria-hidden="true" />{row.mosquito} mosquito</Flag>}
+    </div>
   );
 }
 
@@ -509,13 +541,13 @@ function ReviewList({ rows, isSupervisor }: { rows: ReviewRow[]; isSupervisor: b
         { header: 'Visit', cell: row => <><span className="block">{row.visitType || '—'}</span>{row.technician && <span className="text-xs text-muted-foreground">{row.technician}</span>}</>, csv: row => [row.visitType, row.technician].filter(Boolean).join(' · ') },
         { header: 'Locations', cell: row => <span className="tabular-nums">{row.locations}</span>, csv: row => row.locations, className: 'text-right' },
         { header: 'Findings', cell: row => <FindingCounts row={row} />, csv: row => `${row.obstructed} obstructed; ${row.missingHardware} missing hardware; ${row.mosquito} mosquito` },
-        { header: 'Review', cell: row => <div className="space-y-2">{row.reviewStatus === 'Needs follow-up' && <Flag tone="warn">Needs follow-up</Flag>}<ReviewNote status={row.reviewStatus} note={row.reviewNote} /><div className="flex flex-wrap gap-2">{actions(row)}</div></div>, csv: row => row.reviewStatus, className: 'min-w-[13rem] max-w-xs' },
+        { header: 'Review', cell: row => <div className="space-y-2">{row.reviewStatus === 'Needs follow-up' && <Flag tone="caution">Needs follow-up</Flag>}<ReviewNote status={row.reviewStatus} note={row.reviewNote} /><div className="flex flex-wrap gap-2">{actions(row)}</div></div>, csv: row => row.reviewStatus, className: 'min-w-[13rem] max-w-xs' },
       ]}
       card={row => (
         <div className="space-y-2">
           <div className="flex items-start justify-between gap-3">
             <RequestLinks row={row} />
-            {row.reviewStatus === 'Needs follow-up' && <Flag tone="warn">Needs follow-up</Flag>}
+            {row.reviewStatus === 'Needs follow-up' && <Flag tone="caution">Needs follow-up</Flag>}
           </div>
           <p className="text-sm">{row.visitType || 'Visit'} · responded {formatDay(row.dateResponded) || '—'} · {plural(row.locations, 'location')}</p>
           {row.technician && <p className="text-xs text-muted-foreground">{row.technician}</p>}
@@ -536,32 +568,34 @@ const findingColumns = (extra: Column<FindingRow>[]): Column<FindingRow>[] => [
   ...extra,
 ];
 
-function SewerList({ rows, rangeLabel }: { rows: FindingRow[]; rangeLabel: string }) {
+function SewerList({ rows, rangeLabel, obstructed, missingHardware }: { rows: FindingRow[]; rangeLabel: string; obstructed: number; missingHardware: number }) {
   const obstruction = (row: FindingRow) => (row.obstructed ? [row.obstructionTypes.join(', ') || 'Obstructed', row.obstructionNotes].filter(Boolean).join(' · ') : '');
   const hardware = (row: FindingRow) => (row.missingHardware.length ? `Missing ${row.missingHardware.map(item => (item === 'Wire' ? 'wire' : item)).join(' and ')}${row.hardwareReplaced ? ' (replaced)' : ''}` : '');
   return (
+    <>
+    {rows.length > 0 && <p className="mb-3 text-sm text-muted-foreground">In the last {rangeLabel}: {obstructed} obstructed · {missingHardware} missing wire or PVC, not replaced.</p>}
     <WorkList
       rows={rows} rowKey={row => row.locationId} csvName="pestec-sewer-problems"
       empty={`No obstructed PG&E vaults or catch basins, and no missing wire or PVC in the last ${rangeLabel}.`}
       searchText={row => [row.requestNumber, row.complaintId, row.structure, obstruction(row), hardware(row)].join(' ')}
       columns={findingColumns([
         { header: 'Obstruction', cell: row => obstruction(row) || '—', csv: obstruction },
-        { header: 'Hardware', cell: row => (hardware(row) ? <Flag tone={row.hardwareReplaced ? 'ok' : 'warn'}>{hardware(row)}</Flag> : '—'), csv: hardware },
+        { header: 'Hardware', cell: row => (hardware(row) ? <Flag tone={row.hardwareReplaced ? 'done' : 'caution'}>{hardware(row)}</Flag> : '—'), csv: hardware },
       ])}
       card={row => (
         <div className="space-y-1.5">
           <div className="flex items-start justify-between gap-3"><RequestLinks row={row} /><span className="shrink-0 text-xs text-muted-foreground">{formatDay(row.dateResponded)}</span></div>
           <p className="text-sm font-medium">{row.structure || 'Location'}</p>
           {obstruction(row) && <p className="text-sm text-muted-foreground">Obstructed: {obstruction(row)}</p>}
-          {hardware(row) && <Flag tone={row.hardwareReplaced ? 'ok' : 'warn'}>{hardware(row)}</Flag>}
+          {hardware(row) && <Flag tone={row.hardwareReplaced ? 'done' : 'caution'}>{hardware(row)}</Flag>}
         </div>
       )}
     />
+    </>
   );
 }
 
 function MosquitoList({ rows, rangeLabel }: { rows: FindingRow[]; rangeLabel: string }) {
-  const levelTone = (level: string) => (level === 'High' ? 'late' : 'muted');
   return (
     <WorkList
       rows={rows} rowKey={row => row.locationId} csvName="pestec-mosquitoes"
@@ -576,7 +610,7 @@ function MosquitoList({ rows, rangeLabel }: { rows: FindingRow[]; rangeLabel: st
         <div className="space-y-1.5">
           <div className="flex items-start justify-between gap-3"><RequestLinks row={row} /><span className="shrink-0 text-xs text-muted-foreground">{formatDay(row.dateResponded)}</span></div>
           <p className="text-sm font-medium">{row.structure || 'Location'}</p>
-          <p className="flex flex-wrap items-center gap-2 text-sm"><Bug className="h-4 w-4 text-destructive" />{row.mosquitoesSeen}{row.mosquitoLevel && <Flag tone={levelTone(row.mosquitoLevel)}>{row.mosquitoLevel}</Flag>}</p>
+          <div className="flex flex-wrap items-center gap-2 text-sm"><Bug className="h-4 w-4 text-destructive" />{row.mosquitoesSeen}{row.mosquitoLevel && <Flag tone={levelTone(row.mosquitoLevel)}>{row.mosquitoLevel}</Flag>}</div>
           {row.standingWater && <p className="text-xs text-muted-foreground">Standing water: {row.standingWater}</p>}
         </div>
       )}
