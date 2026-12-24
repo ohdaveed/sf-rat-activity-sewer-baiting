@@ -11,6 +11,8 @@ declare namespace NodeJS {
     ZITE_GEMINI_ACCESS_TOKEN: string;
     /** notion access token (notion) */
     ZITE_NOTION_ACCESS_TOKEN: string;
+    /** anthropic access token (anthropic) */
+    ZITE_ANTHROPIC_ACCESS_TOKEN: string;
     ZITE_MAILTRAP_API_KEY: string;
     ZITE_MAILTRAP_SANDBOX_ID: string;
     ZITE_PESTEC_LINK_SECRET: string;
