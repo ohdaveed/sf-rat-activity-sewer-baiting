@@ -399,7 +399,7 @@ export function PestecCsvImportDialog() {
                           <td className="px-3 py-2 font-medium text-foreground">{header || `Column ${idx + 1}`}</td>
                           <td className="px-3 py-2">
                             {blocked ? (
-                              <Badge variant="secondary" className="font-normal">
+                              <Badge tone="neutral" className="font-normal">
                                 Ignored (complainant PII)
                               </Badge>
                             ) : (

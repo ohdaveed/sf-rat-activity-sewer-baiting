@@ -41,6 +41,35 @@
     --destructive-foreground: 0 0% 100%; /* #FFFFFF · 7:1 on destructive */
     --destructive-soft: 15 44.4% 92.9%; /* #F5E9E5 · error banner background; text uses destructive */
 
+    /* Badge tones: the bordered pills in packages/components/lib/badge-tones.ts.
+       Each tone is a light fill, an outline and dark text (all text 7:1 or better on its fill). */
+    --tone-neutral: 214.3 25.9% 94.7%; /* #EEF1F5 · grey fill · not started, nothing eaten, closed, plain tags */
+    --tone-neutral-border: 216.4 15.5% 58.2%; /* #8491A5 · grey outline, 3:1 on a card so the pill shape shows outdoors */
+    --tone-neutral-border-strong: 215.3 14.3% 46.7%; /* #667488 · dashed outline for "couldn’t rate" */
+    --tone-neutral-foreground: 215.2 22.1% 25.7%; /* #333F50 */
+    --tone-neutral-foreground-soft: 219.1 13.5% 33.5%; /* #4A5261 · text on the dashed outline pill */
+    --tone-info: 217.1 91.3% 95.5%; /* #E9F1FE · SF blue · sent, handed off */
+    --tone-info-border: 215.9 57.1% 59.8%; /* #5E8DD3 */
+    --tone-info-foreground: 216.5 76.2% 29.6%; /* #123F85 */
+    --tone-caution: 45.7 91.3% 91%; /* #FDF3D3 · SF yellow, light · unfinished, moderate, test */
+    --tone-caution-strong: 44.7 87.8% 80.8%; /* #F9E3A3 · SF yellow, full · staff have to act (same as accent) */
+    --tone-caution-border: 45.7 100% 34.5%; /* #B08600 */
+    --tone-caution-border-strong: 44.4 100% 30.2%; /* #9A7200 · Needs updating, and the dashed Test outline */
+    --tone-caution-foreground: 43 100% 18%; /* #5C4200 */
+    --tone-caution-foreground-strong: 43.8 100% 12.4%; /* #3F2E00 */
+    --tone-danger: 16.4 68.7% 93.7%; /* #FAEAE4 · SF red · failed, late, blocked, high */
+    --tone-danger-strong: 15 70% 84.3%; /* #F3C9BB · top of a scale: all gone */
+    --tone-danger-border: 11.7 57% 49.2%; /* #C55236 */
+    --tone-danger-border-strong: 11.8 64.9% 36.9%; /* #9B3921 */
+    --tone-danger-foreground: 12.8 73% 27.6%; /* #7A2913 */
+    --tone-danger-foreground-strong: 11.8 80.5% 16.1%; /* #4A1508 */
+    --tone-review: 263.1 52% 95.1%; /* #F1ECF9 · SF purple · waiting for a supervisor to review */
+    --tone-review-border: 260 39% 60.8%; /* #8E74C2 */
+    --tone-review-foreground: 258.8 51.2% 32.9%; /* #44297F */
+    --tone-done: 132.9 46.7% 94.1%; /* #E9F7EC · SF green · done, treated, added, low */
+    --tone-done-border: 158.3 40.5% 40.2%; /* #3D9072 */
+    --tone-done-foreground: 159.7 60.8% 20%; /* #14523D */
+
     /* Brand chrome */
     --brand: 214.7 93.5% 24.3%; /* #043578 · SF.gov header navy: app bar, splash, sign-in */
     --brand-foreground: 0 0% 100%; /* #FFFFFF · 11.8:1 on brand */
@@ -120,6 +149,33 @@
     --destructive: 13.6 71.4% 68.4%; /* #E88F75 */
     --destructive-foreground: 180 4.3% 4.5%; /* #0B0C0C */
     --destructive-soft: 218.3 45% 15.7%; /* #16233A */
+    /* Badge tones */
+    --tone-neutral: 218 40.6% 19.8%; /* #1E2D47 */
+    --tone-neutral-border: 216.8 17.9% 51.8%; /* #6E7F9A */
+    --tone-neutral-border-strong: 216.3 23.8% 64.5%; /* #8FA0BA */
+    --tone-neutral-foreground: 215 31.6% 92.5%; /* #E6EBF2 */
+    --tone-neutral-foreground-soft: 215.5 23.4% 81.6%; /* #C5CEDB */
+    --tone-info: 216.6 68.1% 22.2%; /* #12305F */
+    --tone-info-border: 215.9 57.1% 59.8%; /* #5E8DD3 */
+    --tone-info-foreground: 215.7 77% 88%; /* #C9DCF8 */
+    --tone-caution: 46.1 84.8% 12.9%; /* #3D3005 */
+    --tone-caution-strong: 43 100% 18%; /* #5C4200 */
+    --tone-caution-border: 45.1 68.8% 39%; /* #A8861F */
+    --tone-caution-border-strong: 43 79.2% 49%; /* #E0A81A */
+    --tone-caution-foreground: 44.7 87.8% 80.8%; /* #F9E3A3 */
+    --tone-caution-foreground-strong: 46.2 92.9% 89%; /* #FDF1C9 */
+    --tone-danger: 12.9 68.3% 16.1%; /* #45190D */
+    --tone-danger-strong: 12.8 73% 27.6%; /* #7A2913 */
+    --tone-danger-border: 11.7 57% 49.2%; /* #C55236 */
+    --tone-danger-border-strong: 13.6 71.4% 68.4%; /* #E88F75 */
+    --tone-danger-foreground: 15 74.3% 86.3%; /* #F6CFC2 */
+    --tone-danger-foreground-strong: 15.5 88.6% 93.1%; /* #FDE6DE */
+    --tone-review: 253.6 37.9% 22.7%; /* #2E2450 */
+    --tone-review-border: 260 39% 60.8%; /* #8E74C2 */
+    --tone-review-foreground: 260 57.9% 88.8%; /* #DDD2F3 */
+    --tone-done: 160.5 58.9% 14.3%; /* #0F3A2C */
+    --tone-done-border: 158.3 40.5% 40.2%; /* #3D9072 */
+    --tone-done-foreground: 147.8 47.1% 82.9%; /* #BFE8D2 */
     --brand: 225.4 100% 7.3%; /* #000925 */
     --brand-foreground: 0 0% 100%; /* #FFFFFF */
     --brand-soft: 215.8 81.8% 82.7%; /* #AFCCF7 */
