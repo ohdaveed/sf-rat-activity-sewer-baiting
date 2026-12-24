@@ -2,13 +2,15 @@
 
 ## 2026-12-24
 - Every badge in both apps is now the same bordered pill: an outline, a light fill and dark text, on one line. Badges no longer wrap in tables, and the colors mean the same thing on every page.
-  - **Delivery**: Not sent is grey, Sent to Pestec is blue, Needs resend is red, and Test send is amber with a dashed outline, so a test is never taken for a real send. A request that needs resending now shows **Needs resend** in place of Sent to Pestec on the complaint and request pages.
-  - **Pestec status**: Awaiting Pestec is white with a grey outline, Not finished and Partly treated are amber, Treated is green, and Overdue, Not confirmed and Could not treat are red. Counts such as "2 to review" are indigo.
-  - **Level**: Low is blue, Moderate is amber and High is orange. Before, they were green, grey and red.
-  - **Complaints**: Open is white with an outline, Activity logged is indigo, Request Sent is blue, and closed or archived ones are grey.
+  - The colors are the app's own SF.gov colors, with an outline dark enough to show in sunlight. Green means fine, yellow means worth a look and red means bad, on every page.
+  - **Delivery**: Not sent is grey, Sent to Pestec is blue, Needs resend is red, and Test send is yellow with a dashed outline, so a test is never taken for a real send. A request that needs resending now shows **Needs resend** in place of Sent to Pestec on the complaint and request pages.
+  - **Pestec status**: Awaiting Pestec is white with a grey outline, Not finished and Partly treated are yellow, Treated is green, and Overdue, Not confirmed and Could not treat are red. Counts such as "2 to review" are purple.
+  - **Level**: Low is green, Moderate is yellow and High is red, the same as the map pins. Before, Moderate was grey.
+  - **Bait eaten**: None is grey, 1–25% is green, 26–50% is yellow, 51–75% is red, and 76–100% or All gone is a stronger red.
+  - **Complaints**: Open is white with an outline, Activity logged is purple, Request Sent is blue, and closed or archived ones are grey.
   - The words on the badges are the same as before, and nothing saved in the database changed.
-  - **Test mode** in the header and test addresses in Settings use the same dashed amber as Test send.
-  - For builders: `src/lib/status.ts` in the staff app decides each badge's words and color, the twelve tones are in `packages/components/lib/badge-tones.ts`, and `DESIGN.md` lists them. Colors for the Bait eaten chart are in the same file.
+  - **Test mode** in the header and test addresses in Settings use the same dashed yellow as Test send. The **Backdated** pill and the **Done** mark on Pestec's cards are badges too.
+  - For builders: `src/lib/status.ts` in the staff app decides each badge's words and color, the tones are in `packages/components/lib/badge-tones.ts`, and `DESIGN.md` lists them. Colors for the Bait eaten chart are in the same file.
 - Log activity: the date seen is on every pin, and the form says what is missing before you tap Send.
   - **Date seen** is now on the pin for every pest, right under what you saw. It starts as the day you dropped the pin. Change it to log something you saw on an earlier day. A future day is refused. Before, only rats had it, and cockroaches and other pests were always dated the day they were typed in.
   - A pin seen earlier shows a **Backdated** pill, and its card shows the day seen in place of the time it was dropped.
