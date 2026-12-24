@@ -100,6 +100,15 @@ async function loadAllBaitingRows(now: Date) {
           r."treeWellsWithActivity" AS "treeWellsWithActivity",
           r."catchBasinsWithActivity" AS "catchBasinsWithActivity",
           r."requestedBy" AS "requestedBy",
+          (
+            SELECT json_agg(DISTINCT a."addedBy"->>0) FROM "ActivityAreas" a
+            WHERE a.id IN (SELECT ar."activityAreasId" FROM "ActivityAreasSewerBaitingRequests" ar WHERE ar."sewerBaitingRequestsId" = r.id)
+              OR a.id IN (
+                SELECT sa."activityAreasId" FROM "RequestSupportSewerBaitingRequests" sr
+                JOIN "ActivityAreasRequestSupport" sa ON sa."requestSupportId" = sr."requestSupportId"
+                WHERE sr."sewerBaitingRequestsId" = r.id
+              )
+          ) AS "loggedByIds",
           to_char(r."dateActivityObserved", 'YYYY-MM-DD') AS "dateActivityObserved",
           r.status AS status,
           r."pestecStatus" AS "pestecStatus",
@@ -164,6 +173,7 @@ async function loadAllBaitingRows(now: Date) {
       treeWellsWithActivity: maybeNum(raw.treeWellsWithActivity),
       catchBasinsWithActivity: maybeNum(raw.catchBasinsWithActivity),
       requestedById,
+      loggedByIds: stringList(raw.loggedByIds),
       requestedByName: directory.byId.get(requestedById) ?? 'Staff member',
       dateActivityObserved: dateObserved,
       status: text(raw.status) || 'Not sent',

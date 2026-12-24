@@ -175,7 +175,7 @@ The stand-alone 8-question survey form is gone. /baiting-requests/new now opens 
   - Complainant details never appear on the map.
 
 4.9 Baiting Requests List & Request Page (/baiting-requests, /baiting-requests/$id)
-- List: search by location, ZIP, Complaint ID or request number; All / Mine; filters for Delivery status (with Test send while any request has only been test sent), Pestec status (with Not sent), Activity sign, Activity level, Requested by and Date observed; 25 per page; Export CSV (filtered rows only).
+- List: search by location, ZIP, Complaint ID or request number; All / Mine (requests you sent, or with activity you logged, supporting activity included); filters for Delivery status (with Test send while any request has only been test sent), Pestec status (with Not sent), Activity sign, Activity level, Requested by and Date observed; 25 per page; Export CSV (filtered rows only).
 - Columns: Location, Complaint, Activity observed, Level, Requested by, Observed, Delivery, Pestec status. On screens narrower than 1536 px the complaint number sits under the location.
 - A request that has not gone to Pestec shows Not sent under Pestec status, on the page and in the CSV. A test send shows Not sent and Test send. A request to send again shows Needs resend, with why: "No link: resend" (Pestec's link was revoked) or "Edited: resend" (edited since it was sent).
 - Request page: the request details, linked complaint, Location ID, photos, map pin, supporting activity (with Mark as covered and Put back in Review), the Pestec delivery card, and the Pestec response card (see 4.11).

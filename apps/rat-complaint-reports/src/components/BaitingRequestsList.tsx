@@ -271,6 +271,7 @@ export function BaitingRequestsListView({
             </Button>
           )}
         </div>
+        {filters.who === 'mine' && <p className="text-sm text-muted-foreground">Requests you sent, or with activity you logged.</p>}
 
         <div id="request-filters" className={`${filtersOpen ? 'grid' : 'hidden sm:grid'} grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-6`}>
           <FilterSelect

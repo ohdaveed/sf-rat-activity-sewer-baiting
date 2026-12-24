@@ -63,6 +63,8 @@ export type BaitingRequestListRow = {
   treeWellsWithActivity: number | null;
   catchBasinsWithActivity: number | null;
   requestedById: string;
+  /** Who logged the activity on it, or the activity that supports it. */
+  loggedByIds: string[];
   requestedByName: string;
   dateActivityObserved: string;
   status: string;
