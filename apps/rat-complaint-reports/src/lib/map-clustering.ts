@@ -150,6 +150,10 @@ function groupByDistance(parts: Part[], zoom: number): Part[][] {
 
 /** Marker centers closer than this overlap: a pest icon's radius plus a count circle's. */
 const OVERLAP_PX = 36;
+/** Badges closer than this cover each other: a badge's width. */
+const BADGE_PX = 26;
+/** From this zoom, every spot has its own marker. */
+const CLOSE_ZOOM = 16;
 
 type PestGroup = { pest: PinPest; parts: Part[] };
 
@@ -176,7 +180,9 @@ function placePests(groups: PestGroup[], others: MapRenderNode[], zoom: number, 
 
   const badges: Array<PestGroup & { on: MapRenderNode }> = [];
   const addBadge = (on: MapRenderNode, group: PestGroup) => {
-    const same = badges.find(badge => badge.on === on && badge.pest === group.pest);
+    // Two markers can sit almost on top of each other, so their badges would too.
+    const same = badges.find(badge => badge.pest === group.pest
+      && Math.hypot(pixels(badge.on).x - pixels(on).x, pixels(badge.on).y - pixels(on).y) < Math.min(BADGE_PX, reach));
     if (same) same.parts.push(...group.parts);
     else badges.push({ pest: group.pest, parts: [...group.parts], on });
   };
@@ -227,7 +233,7 @@ export function clusterStacks(
   const visible = bounds ? stacks.filter(stack => inPaddedBounds(stack.latitude, stack.longitude, bounds)) : stacks;
   const pests = ['Mosquitoes', 'Cockroaches'] as const;
   const pestId = ({ pest, parts }: PestGroup) => `cluster:${zoom}:${parts[0].stack.key}:${pest}`;
-  if (zoom >= 16) {
+  if (zoom >= CLOSE_ZOOM) {
     // Close up, only pins on the very same spot share a marker.
     const others = partsFor(visible, null).map(part => partToNode(part, null));
     return [...others, ...placePests(pests.flatMap(pest => partsFor(visible, pest).map(part => ({ pest, parts: [part] }))), others, zoom, 2, pestId)];
@@ -253,6 +259,12 @@ export function clusterStacks(
       .filter(group => group.some(part => onScreen.has(part.stack)))
       .map(parts => ({ pest, parts })));
   return [...others, ...placePests(pestGroups, others, zoom, OVERLAP_PX, pestId)];
+}
+
+/** True when zooming in won't split a cluster, so tapping it should list its reports instead. */
+export function opensAsList({ bounds }: { bounds: MapBounds }, zoom: number): boolean {
+  return zoom >= CLOSE_ZOOM
+    || (Math.abs(bounds.north - bounds.south) < 0.00002 && Math.abs(bounds.east - bounds.west) < 0.00002);
 }
 
 function groupToNode(group: Part[], pest: PinPest | null, id: string): MapRenderNode {

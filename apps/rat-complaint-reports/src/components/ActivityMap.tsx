@@ -27,7 +27,7 @@ import { RequestLink } from './RequestSupport';
 import { getMyAccess } from '../lib/reports.functions';
 import { complaintStatusClass, complaintStatusLabel, pestecStatusLabel, requestStatusClass } from '../lib/status';
 import { DEFAULT_MAP_FILTERS, awaitsRequest, filterMapData, isDefaultMapFilters } from '../lib/map-filters';
-import { clusterStacks, groupBySharedGps, type GpsStack, type MapBounds, type MapRenderNode } from '../lib/map-clustering';
+import { clusterStacks, groupBySharedGps, opensAsList, type GpsStack, type MapBounds, type MapRenderNode } from '../lib/map-clustering';
 import { directionsFromHere } from '../lib/directions-from-here';
 import {
   MAP_COLORS,
@@ -397,10 +397,7 @@ export function ActivityMapView({
 
       marker.addListener('click', () => {
         if (node.type === 'cluster') {
-          const samePoint =
-            Math.abs(node.bounds.north - node.bounds.south) < 0.00002
-            && Math.abs(node.bounds.east - node.bounds.west) < 0.00002;
-          if (samePoint) {
+          if (opensAsList(node, map.getZoom() ?? 0)) {
             setSelected({
               stack: {
                 id: node.id,

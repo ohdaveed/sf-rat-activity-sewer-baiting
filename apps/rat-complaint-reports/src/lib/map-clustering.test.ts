@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { clusterStacks, groupBySharedGps } from './map-clustering';
+import { clusterStacks, groupBySharedGps, opensAsList } from './map-clustering';
 import { pestPinUrl } from './map-pins';
 import type { MapComplaintItem, MapRecord } from './activity-map.types';
 
@@ -111,6 +111,27 @@ describe('clusterStacks', () => {
         if (node.badge) assert.ok(nodes.some(other => !other.badge && other.latitude === node.latitude && other.longitude === node.longitude));
       }
     }
+  });
+
+  it('lists same-pest reports a few feet apart when zooming in cannot split them', () => {
+    const report = (id: string, lng: number) => ({ ...makePoint(id, 37.775, lng), kind: 'areas', pests: ['Mosquitoes'], signsObserved: [], repeatCount: 0 }) as unknown as MapRecord;
+    const [node, ...rest] = clusterStacks(groupBySharedGps([report('m1', -122.419), report('m2', -122.418979)]), 17, null);
+    assert.ok(rest.length === 0 && node.type === 'cluster' && node.items.length === 2);
+    assert.equal(opensAsList(node, 17), true);
+    assert.equal(opensAsList(node, 12), false);
+  });
+
+  it('never draws one badge over another of the same pest', () => {
+    const report = (id: string, lng: number) => ({ ...makePoint(id, 37.775, lng), kind: 'areas', pests: ['Mosquitoes'], signsObserved: [], repeatCount: 0 }) as unknown as MapRecord;
+    const zoom = 15;
+    const lngAt = (x: number) => (x / (256 * 2 ** zoom)) * 360 - 180;
+    const edge = Math.ceil((((-122.42 + 180) / 360) * 256 * 2 ** zoom) / 64) * 64;
+    // Two complaints 1 px apart across a grid line, with a mosquito report 25 px to each side.
+    const records = [makePoint('c1', 37.775, lngAt(edge - 0.5)), makePoint('c2', 37.775, lngAt(edge + 0.5)), report('m1', lngAt(edge - 25.5)), report('m2', lngAt(edge + 25.5))];
+    const nodes = clusterStacks(groupBySharedGps(records), zoom, null);
+    const badges = nodes.filter(node => node.badge);
+    assert.equal(nodes.length - badges.length, 2);
+    assert.deepEqual(badges.map(node => (node.type === 'single' ? 1 : node.count)), [2]);
   });
 
   it('clusters 1,500 SF points cleanly and quickly', () => {
