@@ -1,35 +1,64 @@
 import { useMemo, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
-import { Badge } from '@project/components/ui/badge';
+import { ChevronRight } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Label } from '@project/components/ui/label';
+import { badgeClass } from '@project/components/lib/badge-tones';
+import { cn } from '@project/components/lib/utils';
 import { formatDay } from '../lib/dates';
-import { duplicateLocationIds } from '../lib/locations';
+import { duplicateLocationIds, type LocationListItem } from '../lib/locations';
 import { listLocations } from '../lib/locations.functions';
+import { demoWord, filterCounts, filterLocations, locationIds, rowSummary, searchLocations, showingText, type KindFilter, type LocationFilters } from '../lib/locations-list';
 import { useSearchText } from '../lib/use-search-text';
 import { getMyAccess } from '../lib/reports.functions';
 import { fieldInputClass } from './field-controls';
+import { HideDemoSwitch, useHideDemo } from './HideDemoSwitch';
 
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 const PAGE = 100;
 
+type ListFilters = Pick<LocationFilters, 'kind' | 'toReview' | 'openComplaints'>;
+
+// Row labels come from the shared badge registry, as spans because they sit inside the row's link text.
+const toReviewClass = badgeClass('review');
+const demoClass = badgeClass('test');
+const legacyClass = cn(badgeClass('neutral'), 'font-mono font-medium');
+
+const pillClass = (on: boolean) => cn(
+  'inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+  on ? 'border-primary bg-secondary font-semibold text-secondary-foreground' : 'border-input bg-card text-foreground hover:bg-muted',
+);
+
 /** Every property and street spot, with the ones that have unsent activity first. */
-export function LocationsList({ query, onQueryChange }: { query: string; onQueryChange: (query: string | undefined) => void }) {
+export function LocationsList({ query, onQueryChange, filters, onFiltersChange }: {
+  query: string;
+  onQueryChange: (query: string | undefined) => void;
+  filters: ListFilters;
+  onFiltersChange: (filters: ListFilters) => void;
+}) {
   const locations = useQuery({ queryKey: ['locations', 'list'], queryFn: () => listLocations() });
   const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
   // Only supervisors can merge locations.
   const duplicates = useMemo(() => (access.data?.isSupervisor ? duplicateLocationIds(locations.data ?? []) : []), [access.data, locations.data]);
   const [search, setSearch] = useSearchText(query, onQueryChange);
   const [shown, setShown] = useState(PAGE);
-  const found = useMemo(() => {
-    const words = search.toLowerCase().split(/\s+/).filter(Boolean);
-    return (locations.data ?? []).filter(location => {
-      const text = [location.locationId, location.address, location.crossStreet, location.zipCode, location.blockLot].join(' ').toLowerCase();
-      return words.every(word => text.includes(word));
-    });
-  }, [locations.data, search]);
+  const [hideDemo, setHideDemo] = useHideDemo();
+
+  const all = locations.data ?? [];
+  const demoCount = useMemo(() => all.filter(location => demoWord(location)).length, [all]);
+  const hiding = hideDemo && demoCount > 0;
+  // The buttons count what the search found, so a count never promises rows the search has already ruled out.
+  const searched = useMemo(() => searchLocations(all, { search, hideDemo: hiding }), [all, search, hiding]);
+  const counts = useMemo(() => filterCounts(searched), [searched]);
+  const found = useMemo(() => filterLocations(all, { ...filters, search, hideDemo: hiding }), [all, filters, search, hiding]);
+  const filtering = Boolean(search.trim() || filters.kind || filters.toReview || filters.openComplaints);
+  const change = (next: Partial<ListFilters>) => { onFiltersChange({ ...filters, ...next }); setShown(PAGE); };
+  const kinds: Array<{ id: KindFilter | undefined; label: string; count: number }> = [
+    { id: undefined, label: 'All', count: counts.all },
+    { id: 'property', label: 'Property', count: counts.property },
+    { id: 'street', label: 'Street spot', count: counts.street },
+  ];
 
   return (
     <div className="mx-auto w-full max-w-3xl">
@@ -54,37 +83,84 @@ export function LocationsList({ query, onQueryChange }: { query: string; onQuery
         </div>
       )}
       <Label htmlFor="location-search" className="mb-1.5 block text-sm font-semibold">Search</Label>
-      <Input id="location-search" type="search" className={`${fieldInputClass} mb-4`} maxLength={100} placeholder="Location ID, address or block/lot" value={search} onChange={event => { setSearch(event.target.value); setShown(PAGE); }} />
+      <Input id="location-search" type="search" className={fieldInputClass} maxLength={100} placeholder="Location ID, address or block/lot" value={search} onChange={event => { setSearch(event.target.value); setShown(PAGE); }} />
 
-      {locations.isPending ? <div className="h-48 animate-pulse rounded-lg bg-muted" aria-label="Loading locations" />
-        : locations.isError ? (
-          <div className="rounded-lg border bg-card p-6 text-center">
-            <p className="font-semibold">Could not load the locations.</p>
-            <Button variant="outline" className="mt-4 h-11" onClick={() => void locations.refetch()}>Try again</Button>
+      {locations.data && (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <div role="group" aria-label="Type of location" className="flex flex-wrap gap-2">
+            {kinds.map(kind => (
+              <button key={kind.label} type="button" aria-pressed={filters.kind === kind.id} className={pillClass(filters.kind === kind.id)} onClick={() => change({ kind: kind.id })}>
+                {kind.label} <span className="ml-1.5 font-normal text-muted-foreground">{kind.count}</span>
+              </button>
+            ))}
           </div>
-        ) : found.length === 0 ? (
-          <p className="rounded-lg border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">{search ? 'No location matches that search.' : 'No locations yet.'}</p>
-        ) : (
-          <>
-            <ul className="divide-y rounded-lg border bg-card">
-              {found.slice(0, shown).map(location => (
-                <li key={location.id}>
-                  <Link to="/locations/$id" params={{ id: location.id }} className="flex min-h-14 items-center justify-between gap-3 px-4 py-3 text-sm hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                    <span className="min-w-0">
-                      <span className="block break-words font-semibold">{location.address || 'No address'}</span>
-                      <span className="block text-muted-foreground">{location.locationId} · {location.kind}</span>
-                      <span className="block text-xs text-muted-foreground">
-                        {[plural(location.complaints, 'complaint'), plural(location.inspections, 'visit'), location.lastInspected ? `last visited ${formatDay(location.lastInspected)}` : ''].filter(Boolean).join(' · ')}
-                      </span>
-                    </span>
-                    {location.unsent > 0 && <Badge className="shrink-0 border-transparent bg-warning text-warning-foreground shadow-none">{location.unsent} to review</Badge>}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            {found.length > shown && <Button variant="outline" className="mt-3 h-11 w-full" onClick={() => setShown(shown + PAGE)}>Show more ({found.length - shown} left)</Button>}
-          </>
-        )}
+          <div role="group" aria-label="Show only" className="flex flex-wrap gap-2">
+            <button type="button" aria-pressed={Boolean(filters.toReview)} className={pillClass(Boolean(filters.toReview))} onClick={() => change({ toReview: !filters.toReview })}>
+              To review <span className="ml-1.5 font-normal text-muted-foreground">{counts.toReview}</span>
+            </button>
+            <button type="button" aria-pressed={Boolean(filters.openComplaints)} className={pillClass(Boolean(filters.openComplaints))} onClick={() => change({ openComplaints: !filters.openComplaints })}>
+              Open complaints <span className="ml-1.5 font-normal text-muted-foreground">{counts.openComplaints}</span>
+            </button>
+          </div>
+        </div>
+      )}
+      <HideDemoSwitch className="mt-1" hide={hideDemo} count={demoCount} onChange={next => { setHideDemo(next); setShown(PAGE); }} />
+
+      <div className="mt-3">
+        {locations.isPending ? <div className="h-48 animate-pulse rounded-lg bg-muted" aria-label="Loading locations" />
+          : locations.isError ? (
+            <div className="rounded-lg border bg-card p-6 text-center">
+              <p className="font-semibold">Could not load the locations.</p>
+              <Button variant="outline" className="mt-4 h-11" onClick={() => void locations.refetch()}>Try again</Button>
+            </div>
+          ) : (
+            <>
+              <p role="status" className="mb-2 text-sm text-muted-foreground">{showingText(Math.min(shown, found.length), found.length)}</p>
+              {found.length === 0 ? (
+                <div className="rounded-lg border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">
+                  <p>{filtering ? 'No location matches. Try fewer words or filters.' : hiding ? 'Every location here is a demo or test record.' : 'No locations yet.'}</p>
+                  {filtering && <Button variant="outline" className="mt-4 h-11" onClick={() => { setSearch(''); change({ kind: undefined, toReview: false, openComplaints: false }); }}>Clear search and filters</Button>}
+                </div>
+              ) : (
+                <>
+                  <ul className="divide-y rounded-lg border bg-card">
+                    {found.slice(0, shown).map(location => <LocationRow key={location.id} location={location} />)}
+                  </ul>
+                  {found.length > shown && <Button variant="outline" className="mt-3 h-11 w-full" onClick={() => setShown(shown + PAGE)}>Show more ({found.length - shown} left)</Button>}
+                </>
+              )}
+            </>
+          )}
+      </div>
     </div>
+  );
+}
+
+function LocationRow({ location }: { location: LocationListItem }) {
+  const { appId, legacyId } = locationIds(location);
+  const demo = demoWord(location);
+  return (
+    <li>
+      <Link to="/locations/$id" params={{ id: location.id }} className="flex min-h-14 items-center gap-3 px-4 py-3 text-sm hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+        <span className="min-w-0 flex-1">
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="min-w-0 break-words font-semibold">{location.address || 'No address'}</span>
+            {demo && <span className={demoClass}>{demo}</span>}
+            {/* On a phone the badge sits with the name, so the name keeps the row's full width. */}
+            {location.unsent > 0 && <span className={cn(toReviewClass, 'sm:hidden')}>{location.unsent} to review</span>}
+          </span>
+          <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-muted-foreground">
+            {appId && <span className="font-mono font-medium text-foreground">{appId}</span>}
+            {legacyId && <span className={legacyClass}>Legacy ID {legacyId}</span>}
+            {!appId && !legacyId && <span>No ID</span>}
+            <span aria-hidden="true">·</span>
+            <span>{location.kind}</span>
+          </span>
+          <span className="mt-0.5 block text-xs text-muted-foreground">{rowSummary(location, location.lastInspected ? formatDay(location.lastInspected) : '')}</span>
+        </span>
+        {location.unsent > 0 && <span className={cn(toReviewClass, 'hidden shrink-0 sm:inline-flex')}>{location.unsent} to review</span>}
+        <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+      </Link>
+    </li>
   );
 }

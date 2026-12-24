@@ -707,6 +707,7 @@ export type LocationsRecordType = {
   sewerBaitingRequests?: string | string[];
   /** Links to locations ("Locations"). "Nearby Locations" */
   nearbyLocations?: string | string[];
+  legacyId?: string;
 };
 
 /** What you may write when creating or updating a record in the "Locations" table. */
@@ -728,6 +729,7 @@ export type LocationsRecordInput = {
   complaints: string | string[] | null;
   sewerBaitingRequests: string | string[] | null;
   nearbyLocations: string | string[] | null;
+  legacyId: string | null;
 };
 
 /** A record in the "Request Batches" table, as it is read back. */

@@ -1,6 +1,6 @@
 SF VECTOR ACTIVITY AND TREATMENT TRACKER — APP SPECIFICATION
 
-Updated 2026-12-24 to match the code on GitHub main (commit 0b280f0) and the live database. Earlier title: SF Rat Activity Survey — Updated App Specification.
+Updated 2026-12-24 to match the code on GitHub main (commit 2d736e6) and the live database. Earlier title: SF Rat Activity Survey — Updated App Specification.
 - This file says what is built. "Planned, not built" marks something an earlier version of this specification asked for that the code does not do.
 - Merged is not the same as live: an app changes for users only when it is published in Zite.
 - The words used here are defined in context/glossary.md.
@@ -89,7 +89,7 @@ Also in the header: a Pending Sync button when items saved without signal are wa
 - Optional: 311 Case #, Location ID, Cross street, Unit #, Block / Lot, ZIP, Complaint type (Rats, Mice, Other pest; starts blank), Method received (311, Phone, Email, Walk-in, Referral), and business details (facility name, website, ownership, contact name, phone and email).
 - Location type: Residential, Business, Park, City Owned Property, Street / Sidewalk, Other.
 - Dropping the map pin fills the nearest cross street, the parcel (block/lot) and the census tract from DataSF, unless staff typed them.
-- A complaint links to a Location (see 4.6) by its Location ID, or staff confirm a suggested one by block/lot or address. Status starts as Open.
+- A complaint links to a Location (see 4.6) by the Location ID printed on it, which the location keeps as its Legacy ID, or staff confirm a suggested one by block/lot or address. Status starts as Open.
 - Planned, not built: checking that a 311 Case # is unique.
 
 4.3 Import Complaint — PDF or Camera
@@ -130,7 +130,8 @@ Also in the header: a Pending Sync button when items saved without signal are wa
 - Cockroaches: where. Other pest: what it was.
 - A form does not start with an answer nobody gave. What still starts filled in: Date seen (the day the pin was dropped), Date complaint received (today), the assigned inspector (you), FourStar briquets (1 for each catch basin corner), and on Pestec's form "Replaced on this visit?" (No) and the name from the last report sent from that phone.
 - Location: every pin belongs to a Location. Existing ones within 500 feet are offered, nearest first, or a new one is made. The form fills in a clear match; otherwise the technician must choose before sending. Only when the list cannot load, such as with no signal, can a pin be sent without one; the server then matches it by the same rules, or it waits in Review under Needs a location.
-- Locations: one Location ID per property (an apartment building is one) or street spot. The ID on a PDF is kept; otherwise the app makes one (L-1001 and up). Street spots link to nearby addresses, whose complaints show as related. Locations and each location's page (/locations, /locations/$id) list its complaints, visits with their activity, and baiting requests. Anyone can correct an address or link nearby addresses; only supervisors merge or archive.
+- Locations: one Location ID per property (an apartment building is one) or street spot. The app makes it (L- and a number, such as L-1027). Nobody types it, and it never changes. The number printed on a complaint from the older system is kept as the location's Legacy ID, shown as a tag beside the L- number, and a new complaint with the same number and address links to that location. A location made before this change keeps its printed number as its Location ID until it is moved by hand; the app treats it as a Legacy ID. An address printed in capitals is shown and saved in mixed case. Street spots link to nearby addresses, whose complaints show as related. Locations and each location's page (/locations, /locations/$id) list its complaints, visits with their activity, and baiting requests. Anyone can correct an address or link nearby addresses; only supervisors merge or archive.
+- Locations list (/locations): search by address or either number. Filter buttons with counts: All, Property, Street spot, To review, Open complaints. Each row counts complaints, visits and requests. "Hide demo and test records" is the same switch as on Review and the PUR Log, and locations named DEMO or TEST carry a Demo or Test tag.
 - Several pins are sent together. They share a group key and time. The pins at one location on one day are saved as one Visit (the Inspections table), which can hold the number from the separate inspections system.
 - Pins with rats wait in Review. A pin without rats is saved with treatment point None: it does not wait in Review and cannot support a request. If no pin on an open complaint has rats, the complaint becomes No Activity, and the form says so before sending.
 - Photos: up to 10 per pin, 10 MB each. The form reminds staff to avoid photos that show names, unit numbers or private information.
@@ -228,14 +229,14 @@ The stand-alone 8-question survey form is gone. /baiting-requests/new now opens 
 - Each report with pesticide has a badge: Pending entry, Needs updating or Added to PUR. Who marked it, Undo and who undid a mark are under "PUR history".
 - Each product applied is its own Pesticide Application record. It is never deleted, and a correction keeps the earlier value, the reason, who and when.
 - Correcting a pesticide record starts with "What was wrong?": Wrong amount, Wrong product details, Duplicate entry, Nothing was applied, or Other. Nothing is picked in advance, and a note is needed only for Other. Duplicate entry and Nothing was applied take the application out of what is reported: it stays on the page, crossed out, with an "Entered by mistake" badge. Corrections made before this list keep the reason people typed.
-- While records named DEMO or TEST exist, "Hide demo and test records" takes them off the list and out of the count. It is the same switch as on Review, so one choice covers both pages.
+- While records named DEMO or TEST exist, "Hide demo and test records" takes them off the list and out of the count. It is the same switch as on Review and Locations, so one choice covers all three.
 
 4.13 Treatment Failures and Repeat Catch Basins (Review tabs, supervisors)
 - A Treatment Failure is mosquito larvae or pupae in a public catch basin. An egg raft or adults alone are a mosquito report, not a failure.
 - Tab "Treatment failures": rows filtered by To send, Sent and Settled. A supervisor sends Pestec a Treatment Failure Notice (number TF-date-code), one at a time or up to 25 ticked together after a confirmation. In a bulk send, one failure never stops the rest.
 - The notice is a friendly FYI email. It gives Pestec the place, corner, map pin, date, life stage, level, photos and any pesticide applied. It never has names, staff notes or complaint details. It does not ask Pestec to treat again and has no due date. It stays on the list until a supervisor settles it as Resolved or Not a failure.
 - Tab "Repeat catch basins": a catch basin with treatment failures on 2 or more days in 12 months. It is the same catch basin when the corner matches and the pins are within about 100 feet. The list can be downloaded as a spreadsheet.
-- While records named DEMO or TEST exist, a "Hide demo and test records" switch takes them off all four Review tabs and the PUR Log on that device.
+- While records named DEMO or TEST exist, a "Hide demo and test records" switch takes them off all four Review tabs, the PUR Log and the Locations list on that device.
 
 4.14 Pestec Results, Emails and Scheduled Emails
 - Pestec results (/pestec): pick 30 days, 90 days (default), 6 months or 12 months. Three key numbers compare with the period before: Answered within 14 days, Locations reported and Heavy bait take (over half the bait eaten). Work lists are tabs, each with its count: Awaiting Pestec (with a second, red count when requests are overdue or not confirmed), Not finished, To review, Sewer problems, Mosquitoes, Bait used. Two charts, Days to respond and Bait eaten, each have a "Show as table" option and say why they are empty. A test send never starts the 14-day clock, so it is never timed, and the page says how many reports are on test sends or unsent requests.
@@ -474,8 +475,8 @@ Table 10: Pestec Treatment Locations (26 fields) [one row per burrow, catch basi
 - Sort Order (Number)
 - Row Key (Text)
 
-Table 11: Locations (17 fields) [one row per property or street spot]
-- Location ID (Text) [kept from the PDF, or made by the app: L-1001 and up]
+Table 11: Locations (18 fields) [one row per property or street spot]
+- Location ID (Text) [made by the app: L- and a number. Older locations may still hold the number printed on a complaint]
 - Kind (Single select: Property, Street spot)
 - Address (Text)
 - Cross Street (Text)
@@ -492,6 +493,7 @@ Table 11: Locations (17 fields) [one row per property or street spot]
 - Complaints (Link from Complaints)
 - Sewer Baiting Requests (Link from Sewer Baiting Requests)
 - Nearby Locations (Link to Locations)
+- Legacy ID (Text) [the Location ID printed on a complaint from the older system]
 
 Table 12: Request Batches (5 fields) [requests a supervisor sent together from Review]
 - Batch Number (Text)

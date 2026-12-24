@@ -5,8 +5,8 @@ import { APP_ID } from './app-id';
 import { loadReviewSpots } from './activity-spots.server';
 import { sfToday } from './complaint-status.server';
 import {
-  appLocationId, autoPlace, cleanLocationId, feetBetween, inspectionKey, isAppLocationId, kindForPin, matchComplaint, nearbyLocations, NEARBY_FEET, sameAddress, visitsByDay,
-  type LocationKind, type LocationSummary,
+  appLocationId, autoPlace, cleanLocationId, feetBetween, inspectionKey, isAppLocationId, kindForPin, matchComplaint, nearbyLocations, NEARBY_FEET, sameAddress, tidyAddress, visitsByDay,
+  type LocationKind, type LocationListItem, type LocationSummary,
 } from './locations';
 import { loadPestecResponses } from './pestec-staff.server';
 import { sfDayOf } from './pestec-timing';
@@ -25,8 +25,10 @@ const kindOf = (value: unknown): LocationKind => (value === 'Street spot' ? 'Str
 export const toLocationSummary = (record: LocationsRecordType): LocationSummary => ({
   id: record.id,
   locationId: record.locationId ?? '',
+  legacyId: record.legacyId ?? '',
   kind: kindOf(record.kind),
-  address: record.address ?? '',
+  // Older records hold the address in capitals, as the complaint PDF printed it.
+  address: tidyAddress(record.address ?? ''),
   crossStreet: record.crossStreet ?? '',
   zipCode: record.zipCode ?? '',
   blockLot: record.blockLot ?? '',
@@ -37,17 +39,17 @@ export const toLocationSummary = (record: LocationsRecordType): LocationSummary 
 /** Every location that isn't archived. */
 export async function loadLocations(): Promise<LocationSummary[]> {
   const rows = await readAllPages(async afterId => (await zite.sql({
-    query: `SELECT id::text AS id, "locationId", kind, address, "crossStreet", "zipCode", "blockLot", latitude, longitude
+    query: `SELECT id::text AS id, "locationId", "legacyId", kind, address, "crossStreet", "zipCode", "blockLot", latitude, longitude
       FROM "Locations" WHERE id > $1::uuid AND NOT COALESCE(archived, false) ORDER BY id LIMIT ${PAGE_SIZE}`,
     params: [afterId],
   })).rows as Array<Record<string, unknown>>);
   return rows.map(row => ({
-    id: text(row.id), locationId: text(row.locationId), kind: kindOf(row.kind), address: text(row.address), crossStreet: text(row.crossStreet),
+    id: text(row.id), locationId: text(row.locationId), legacyId: text(row.legacyId), kind: kindOf(row.kind), address: tidyAddress(text(row.address)), crossStreet: text(row.crossStreet),
     zipCode: text(row.zipCode), blockLot: text(row.blockLot), latitude: num(row.latitude), longitude: num(row.longitude),
   })).sort((a, b) => a.address.localeCompare(b.address) || a.id.localeCompare(b.id));
 }
 
-export type LocationListItem = LocationSummary & { complaints: number; inspections: number; unsent: number; lastInspected: string };
+export type { LocationListItem };
 
 /** The Locations list: each location with what has happened there. */
 export async function listLocationsWithCounts(): Promise<LocationListItem[]> {
@@ -56,13 +58,17 @@ export async function listLocationsWithCounts(): Promise<LocationListItem[]> {
     readAllPages(async afterId => (await zite.sql({
       query: `SELECT l.id::text AS id,
           COUNT(DISTINCT c.id) AS complaints,
+          COUNT(DISTINCT c.id) FILTER (WHERE c.status = 'Open') AS "openComplaints",
           COUNT(DISTINCT i.id) AS inspections,
+          COUNT(DISTINCT r.id) AS requests,
           to_char(MAX(i."dateObserved"), 'YYYY-MM-DD') AS "lastInspected"
         FROM "Locations" l
         LEFT JOIN "ComplaintsLocations" cl ON cl."locationsId" = l.id
         LEFT JOIN "Complaints" c ON c.id = cl."complaintsId" AND NOT COALESCE(c.archived, false)
         LEFT JOIN "InspectionsLocations" il ON il."locationsId" = l.id
         LEFT JOIN "Inspections" i ON i.id = il."inspectionsId"
+        LEFT JOIN "LocationsSewerBaitingRequests" lr ON lr."locationsId" = l.id
+        LEFT JOIN "SewerBaitingRequests" r ON r.id = lr."sewerBaitingRequestsId"
         WHERE l.id > $1::uuid AND NOT COALESCE(l.archived, false)
         GROUP BY l.id ORDER BY l.id LIMIT ${PAGE_SIZE}`,
       params: [afterId],
@@ -75,7 +81,10 @@ export async function listLocationsWithCounts(): Promise<LocationListItem[]> {
   return locations
     .map(location => {
       const row = counts.get(location.id);
-      return { ...location, complaints: Number(row?.complaints ?? 0), inspections: Number(row?.inspections ?? 0), unsent: unsent.get(location.id) ?? 0, lastInspected: text(row?.lastInspected) };
+      return {
+        ...location, complaints: Number(row?.complaints ?? 0), openComplaints: Number(row?.openComplaints ?? 0), inspections: Number(row?.inspections ?? 0),
+        requests: Number(row?.requests ?? 0), unsent: unsent.get(location.id) ?? 0, lastInspected: text(row?.lastInspected),
+      };
     })
     .sort((a, b) => Number(b.unsent > 0) - Number(a.unsent > 0) || b.lastInspected.localeCompare(a.lastInspected) || a.address.localeCompare(b.address));
 }
@@ -93,10 +102,10 @@ async function requireLocation(id: string) {
   return record;
 }
 
-/** Locations holding this ID, archived and merged ones included, oldest first. */
+/** Locations holding this number as their legacy ID or their Location ID, archived and merged ones included, oldest first. */
 async function holdersOf(locationId: string) {
   const { rows } = await zite.sql({
-    query: `SELECT id::text AS id FROM "Locations" WHERE UPPER(TRIM("locationId")) = $1 ORDER BY created_at, id LIMIT 5`,
+    query: `SELECT id::text AS id FROM "Locations" WHERE UPPER(TRIM("legacyId")) = $1 OR UPPER(TRIM("locationId")) = $1 ORDER BY created_at, id LIMIT 5`,
     params: [cleanLocationId(locationId)],
   });
   return rows.map(row => text(row.id));
@@ -116,16 +125,17 @@ export type NewLocation = {
 
 const idTaken = (locationId: string) => `Location ID ${locationId} is already used. Choose that location instead.`;
 
-/** Creates a location with the ID from the complaint PDF, or the next L- number when there isn't one. */
+/** Creates a location with the next L- number. The Location ID from the complaint PDF, when there is one, is kept as its legacy ID. */
 export async function createLocation(input: NewLocation, user: User, pdfId = ''): Promise<LocationsRecordType> {
   const [existing] = (await zite.locations.findAll({ filters: { submissionKey: input.key }, limit: 1 })).records;
   const number = isAppLocationId(pdfId) ? '' : cleanLocationId(pdfId);
   if (!existing && number && (await holdersOf(number)).length) throw new ZiteError('CONFLICT', idTaken(number));
   const created = existing ?? (await zite.locations.bulkCreate({
     records: [{
-      locationId: number || null,
+      locationId: null,
+      legacyId: number || null,
       kind: input.kind,
-      address: input.address.trim(),
+      address: tidyAddress(input.address),
       crossStreet: input.crossStreet?.trim() || null,
       zipCode: input.zipCode?.trim() || null,
       blockLot: input.blockLot?.trim() || null,
@@ -140,16 +150,19 @@ export async function createLocation(input: NewLocation, user: User, pdfId = '')
   if (!created) throw new ZiteError('CONFLICT', 'The location could not be saved. Try again.');
   if (existing?.mergedIntoId) return requireLocation(existing.id);
 
-  if (created.locationId?.trim()) {
-    // Zite can't enforce unique IDs, so two saves can both pass the check above. The earliest one keeps the ID.
-    const [owner] = number ? await holdersOf(number) : [];
-    if (!owner || owner === created.id) return created;
+  // Zite can't enforce unique IDs, so two saves can both pass the check above. The earliest one keeps the legacy ID.
+  const [owner] = number && created.legacyId?.trim() ? await holdersOf(number) : [];
+  const lostLegacyId = Boolean(owner && owner !== created.id);
+  const numbered = Boolean(created.locationId?.trim());
+  if (numbered && !lostLegacyId) return created;
+  let locationId = created.locationId ?? '';
+  if (!numbered) {
+    const { rows } = await zite.sql({ query: `SELECT autonumber_id FROM "Locations" WHERE id = $1`, params: [created.id] });
+    if (!rows[0]) throw new Error('Location not found when numbering it');
+    locationId = appLocationId(Number(rows[0].autonumber_id));
   }
-  const { rows } = await zite.sql({ query: `SELECT autonumber_id FROM "Locations" WHERE id = $1`, params: [created.id] });
-  const locationId = appLocationId(Number(rows[0]?.autonumber_id));
-  if (!rows[0]) throw new Error('Location not found when numbering it');
-  await zite.locations.update({ id: created.id, record: { locationId } });
-  return { ...created, locationId };
+  await zite.locations.update({ id: created.id, record: lostLegacyId ? { locationId, legacyId: null } : { locationId } });
+  return { ...created, locationId, legacyId: lostLegacyId ? undefined : created.legacyId };
 }
 
 /** The inspection for pins sent together at one location on one day. Made once, then reused. */
@@ -283,10 +296,10 @@ export async function autoLinkComplaint(complaint: ComplaintsRecordType) {
     const [holder] = await holdersOf(complaint.locationId ?? '');
     const location = holder ? await resolveLocation(holder) : null;
     if (!location || location.archived) return false;
-    // A merged location keeps its old number, so compare against the number the complaint carries.
+    // A merged location keeps its old numbers, so compare against the number the complaint carries.
     const match = matchComplaint(
       { locationId: complaint.locationId ?? '', address: complaint.address ?? '', blockLot: '' },
-      [{ ...toLocationSummary(location), locationId: cleanLocationId(complaint.locationId) }],
+      [{ ...toLocationSummary(location), legacyId: cleanLocationId(complaint.locationId) }],
     );
     if (match.type !== 'link') return false;
     await linkComplaintToLocation(complaint, location);

@@ -23,8 +23,10 @@ export const treatmentPointText = (point: string) => (point === 'Sewer manhole' 
 
 export type LocationSummary = {
   id: string;
-  /** The number staff see: the one printed on the complaint PDF, or an L- number this app made. */
+  /** The number staff see. The app makes it, as L- and a number, and nobody types it. */
   locationId: string;
+  /** The Location ID printed on a complaint from the older system, when the location came from one. Complaints find their location by it. */
+  legacyId: string;
   kind: LocationKind;
   address: string;
   crossStreet: string;
@@ -32,6 +34,18 @@ export type LocationSummary = {
   blockLot: string;
   latitude: number | null;
   longitude: number | null;
+};
+
+/** One row of the Locations list: the location and what has happened there. */
+export type LocationListItem = LocationSummary & {
+  complaints: number;
+  /** Complaints still marked Open, the same count as "Open complaints" on the Activity map. */
+  openComplaints: number;
+  inspections: number;
+  /** Baiting requests for this location, sent or not. */
+  requests: number;
+  unsent: number;
+  lastInspected: string;
 };
 
 type Point = { latitude: number | null; longitude: number | null };
@@ -43,6 +57,46 @@ export const cleanLocationId = (value: string | null | undefined) => (value ?? '
 /** The letter keeps these apart from the all-number IDs on older PDFs. */
 export const appLocationId = (sequence: number) => `L-${1000 + sequence}`;
 export const isAppLocationId = (value: string) => /^L-\d+$/.test(cleanLocationId(value));
+
+type LocationNumbers = Pick<LocationSummary, 'locationId'> & { legacyId?: string | null };
+/**
+ * A location's number from the older system, or ''. Locations made before Legacy ID existed hold that number
+ * as their Location ID, so a Location ID the app didn't make counts too.
+ */
+export const legacyIdOf = (location: LocationNumbers) =>
+  cleanLocationId(location.legacyId) || (isAppLocationId(location.locationId) ? '' : cleanLocationId(location.locationId));
+/** Whether a number, already cleaned, is this location's Location ID or its legacy ID. */
+const hasNumber = (location: LocationNumbers, number: string) => cleanLocationId(location.locationId) === number || legacyIdOf(location) === number;
+
+/** Street names that title case gets wrong. Only these, so nothing is guessed. */
+const STREET_SPELLINGS: Record<string, string> = { MACARTHUR: 'MacArthur' };
+/** Words that stay in capitals: compass points, the state, a few names, and the labels on demo and GPS-only records. */
+const KEEP_CAPITALS = new Set(['N', 'S', 'E', 'W', 'NE', 'NW', 'SE', 'SW', 'CA', 'SF', 'PO', 'PG', 'BART', 'UCSF', 'GPS', 'DEMO', 'TEST']);
+
+/** Joining words in a corner or a description: "16th St and Mission St". */
+const SMALL_WORDS = new Set(['AND', 'AT', 'NEAR', 'OF', 'BETWEEN']);
+
+function tidyWord(word: string): string {
+  if (KEEP_CAPITALS.has(word)) return word;
+  if (SMALL_WORDS.has(word)) return word.toLowerCase();
+  if (STREET_SPELLINGS[word]) return STREET_SPELLINGS[word];
+  // 47TH becomes 47th. A unit such as 3B or 12A keeps its letter.
+  if (/^\d+(ST|ND|RD|TH)$/.test(word)) return word.toLowerCase();
+  if (/\d/.test(word)) return word;
+  const title = word.charAt(0) + word.slice(1).toLowerCase();
+  // McAllister, McCoppin, O'Farrell.
+  return title.replace(/^(Mc|O')([a-z])/, (_match, start: string, letter: string) => start + letter.toUpperCase());
+}
+
+/**
+ * An address typed in capitals, the way complaint PDFs print it, in ordinary case: "884 47TH AVE" becomes
+ * "884 47th Ave". An address that already has a lower-case letter was typed that way on purpose and is left alone.
+ */
+export function tidyAddress(address: string): string {
+  const trimmed = address.trim().replace(/\s+/g, ' ');
+  if (!/[A-Z]/.test(trimmed) || /[a-z]/.test(trimmed)) return trimmed;
+  return trimmed.replace(/[A-Z0-9']+/g, tidyWord);
+}
 
 const SUFFIXES: Record<string, string> = {
   STREET: 'ST', AVENUE: 'AVE', AV: 'AVE', BOULEVARD: 'BLVD', DRIVE: 'DR', COURT: 'CT', PLACE: 'PL', ROAD: 'RD', LANE: 'LN',
@@ -86,12 +140,12 @@ export type ComplaintMatch =
   | { type: 'none' };
 
 /**
- * Which location a complaint belongs to. Only the same Location ID at the same address links by itself.
- * Anything less certain is a suggestion for staff to confirm.
+ * Which location a complaint belongs to. Only a location with the complaint's Location ID, as its legacy ID or
+ * its own, at the same address links by itself. Anything less certain is a suggestion for staff to confirm.
  */
 export function matchComplaint(complaint: ComplaintPlace, locations: readonly LocationSummary[]): ComplaintMatch {
   const number = cleanLocationId(complaint.locationId);
-  const byNumber = number ? locations.find(location => cleanLocationId(location.locationId) === number) : undefined;
+  const byNumber = number ? locations.find(location => hasNumber(location, number)) : undefined;
   if (byNumber) {
     return sameAddress(byNumber.address, complaint.address)
       ? { type: 'link', id: byNumber.id }
@@ -188,12 +242,13 @@ export function batchProblem(location: Point & { address: string }, newSpots: re
   return '';
 }
 
-/** Locations that share a Location ID with another. Zite can't enforce unique ids, so staff merge any that slip through. */
-export function duplicateLocationIds<T extends Pick<LocationSummary, 'locationId'>>(locations: readonly T[]) {
+/** Locations that share a Location ID or a legacy ID with another. Zite can't enforce unique ids, so staff merge any that slip through. */
+export function duplicateLocationIds<T extends LocationNumbers>(locations: readonly T[]) {
   const holders = new Map<string, T[]>();
   for (const location of locations) {
-    const id = cleanLocationId(location.locationId);
-    if (id) holders.set(id, [...(holders.get(id) ?? []), location]);
+    for (const id of new Set([cleanLocationId(location.locationId), legacyIdOf(location)])) {
+      if (id) holders.set(id, [...(holders.get(id) ?? []), location]);
+    }
   }
   return [...holders].filter(([, same]) => same.length > 1).map(([locationId, same]) => ({ locationId, locations: same }));
 }
