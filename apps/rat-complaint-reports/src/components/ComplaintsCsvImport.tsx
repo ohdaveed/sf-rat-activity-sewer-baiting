@@ -812,7 +812,7 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
                     <Link to="/">Open complaint queue</Link>
                   </Button>
                   <Button asChild variant="outline" className="min-h-11">
-                    <Link to="/map">View on SF activity map</Link>
+                    <Link to="/map" search={{ view: 'pins' }}>View on SF activity map</Link>
                   </Button>
                 </div>
               )}

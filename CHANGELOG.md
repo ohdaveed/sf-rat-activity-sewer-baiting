@@ -3,6 +3,15 @@
 ## 2026-12-24
 - Mosquito reports has a **Still to enter in PUR** button. It shows only reports with pesticide to add, change or remove in the state's Pesticide Use Report.
   - Undoing a PUR mark now keeps who undid it and when, and the report shows it.
+- The Activity map opens on a new **Grid** view. It splits the city into cells about 3 blocks across and colors each by how many records it has: light for few, dark for many.
+  - **Show as** switches between **Grid**, **Neighborhoods** and **Pins**. Pins is the map as it was.
+  - **Count** picks rat activity, complaints or baiting requests.
+  - **Neighborhoods** colors the city's 41 neighborhoods by records per square mile. A neighborhood with fewer than 5 records is gray, because its rate would not mean much.
+  - **Compare with the period before** shows where there is more (orange) or less (blue) than in the same number of days before.
+  - Tap a cell or neighborhood to see its count, activity levels, the last 12 weeks, and **Show pins here**. Supervisors can start a baiting request from a cell.
+  - A table under the map lists the busiest areas.
+  - The **Top ZIP** number is replaced by **Busy grid cells**.
+  - After logging activity, and from the complaint import, the map opens on Pins.
 - New **Email samples** tab in the staff app. It shows every email the apps send, with made-up details, at phone or computer width. Nothing is sent from it.
 - All five emails have a new design (HHVC email templates v2): a navy header that says what to do, an amber or blue strip for warnings and due dates, and the details in two columns that stack on a phone.
 - The mosquito notice to Pestec is now called "Mosquito Activity Detected in Catch Basin at" and the address, in the subject line too.

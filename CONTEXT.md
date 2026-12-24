@@ -35,6 +35,10 @@ A report from the public about rodents at a property or street spot. It is finis
 The marker that shows a point on the map.
 _Avoid_: Using it for the activity itself
 
+**Grid Cell**:
+A fixed six-sided piece of the Activity Map, about 3 blocks across, used to count records in a period. The same place is always in the same cell. A busy grid cell is one in the two darkest colors for the period.
+_Avoid_: Hot spot, hex, zone
+
 **Visit**:
 One trip by a technician to one location. Two trips on the same day are two visits.
 _Avoid_: Inspection
