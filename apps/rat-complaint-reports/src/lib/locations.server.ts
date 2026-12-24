@@ -5,7 +5,7 @@ import { APP_ID } from './app-id';
 import { loadReviewSpots } from './activity-spots.server';
 import { sfToday } from './complaint-status.server';
 import {
-  appLocationId, autoPlace, cleanLocationId, feetBetween, inspectionKey, isAppLocationId, kindForPin, matchComplaint, nearbyLocations, NEARBY_FEET, sameAddress, tidyAddress, visitsByDay,
+  appLocationId, autoPlace, cleanLocationId, feetBetween, hasAddress, inspectionKey, isAppLocationId, kindForPin, matchComplaint, nearbyLocations, NEARBY_FEET, sameAddress, tidyAddress, visitsByDay,
   type LocationKind, type LocationListItem, type LocationSummary,
 } from './locations';
 import { loadPestecResponses } from './pestec-staff.server';
@@ -217,7 +217,10 @@ export async function locationForActivity(
   // Anyone can log activity for a complaint, but only its inspector or a supervisor can change the complaint.
   const canLink = Boolean(complaint && !linkedId && (await complaintAccess(user, complaint)).canEdit);
   let location: LocationsRecordType | null = null;
-  let input = activity;
+  // Phones with an older form, or with pins still waiting to sync, can ask for a location named only by its coordinates.
+  const asked = activity.newLocation;
+  const named = asked && hasAddress({ location: asked.address, latitude: asked.latitude ?? null, longitude: asked.longitude ?? null });
+  let input = named ? activity : { ...activity, newLocation: undefined };
   if (!input.locationRecordId && !input.newLocation) {
     // Nobody chose a location. Use the complaint's own, unless the pin is somewhere else.
     const own = linkedId ? await resolveLocation(linkedId) : null;

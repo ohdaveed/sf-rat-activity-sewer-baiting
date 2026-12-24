@@ -1,6 +1,7 @@
 import { ZiteError } from 'zitejs/start';
 import { zite, type ComplaintsRecordType } from 'zitejs/db';
 import { loadVisibleComplaint } from './access.server';
+import { activityLocationType } from './case-file-logic';
 import { encodeCatchBasinNotes } from './baiting-logic';
 import { sendTechnicianMosquitoAlert } from './baiting.server';
 import { repeatLines } from './repeat-basins';
@@ -184,7 +185,7 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
       location: input.location.trim(),
       crossStreet: input.crossStreet?.trim() || null,
       complaint: complaint ? [complaint.id] : null,
-      locationType: input.locationType || complaint?.locationType || null,
+      locationType: activityLocationType(input.locationType || complaint?.locationType),
       latitude: input.latitude ?? null,
       longitude: input.longitude ?? null,
       zipCode: input.zipCode?.trim() || complaint?.zipCode || null,

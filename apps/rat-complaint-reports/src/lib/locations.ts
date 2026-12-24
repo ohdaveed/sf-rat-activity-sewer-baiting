@@ -179,6 +179,10 @@ export const isDrain = (treatmentPoint: string) => treatmentPoint === 'Catch bas
 /** What a pin is called when its address couldn't be looked up. */
 export const gpsTitle = (latitude: number, longitude: number) => `GPS ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
 
+/** Whether a place is named by an address, not only by its coordinates. A location named by coordinates isn't worth making without someone looking at it. */
+export const hasAddress = (place: Point & { location: string }) =>
+  Boolean(place.location.trim()) && !(place.latitude !== null && place.longitude !== null && place.location.trim() === gpsTitle(place.latitude, place.longitude));
+
 /**
  * Where a pin that arrived without a location belongs, by the same rules as the Log activity form: the id of the
  * nearby location with its address, 'new' when nothing is close by, or null when a supervisor has to say.
@@ -188,8 +192,7 @@ export function autoPlace(pin: Point & { location: string; treatmentPoint: strin
   const nearby = nearbyLocations(pin, locations);
   const likely = isDrain(pin.treatmentPoint) ? null : likelyLocation(pin, nearby);
   if (likely) return { id: likely };
-  // A location named only by its coordinates isn't worth making without someone looking at it.
-  return nearby.length || !pin.location.trim() || pin.location === gpsTitle(pin.latitude, pin.longitude) ? null : 'new';
+  return nearby.length || !hasAddress(pin) ? null : 'new';
 }
 
 /** One inspection is one group of pins sent together, at one location, on one day. */

@@ -690,8 +690,8 @@ function locationOptions(pin: DraftPin, { nearby, shared, choice }: PinPlace, li
     ...near.map(nearbyOption),
     ...shared.map(place => ({ value: `new:${place.key}`, title: place.address, detail: `New ${place.kind.toLowerCase()}, same as another pin` })),
     ...(own ? [{ value: `new:${pin.id}`, title: `New location: ${own.address}`, detail: own.kind }] : []),
-    // Only when there is no list to choose from, such as with no signal.
-    ...(listLoaded ? [] : [{ value: 'later', title: 'Match it later', detail: 'The list of locations isn’t available. The app matches the pin when it sends, or a supervisor picks.' }]),
+    // Only when there is no list to choose from, such as with no signal, or no address to name a new location.
+    ...(listLoaded ? (own ? [] : [{ value: 'later', title: 'Let a supervisor pick', detail: 'This pin has no address, so it waits in Review.' }]) : [{ value: 'later', title: 'Match it later', detail: 'The list of locations isn’t available. The app matches the pin when it sends, or a supervisor picks.' }]),
   ];
 }
 
