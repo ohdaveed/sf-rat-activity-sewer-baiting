@@ -105,22 +105,23 @@ export function readCorrections(raw: unknown): PesticideCorrection[] {
   return Array.isArray(value) ? value as PesticideCorrection[] : [];
 }
 
-/** The state's Pesticide Use Report (PUR). Staff enter each application there by hand, then mark it here. */
-export type PurRecord = { id: string; mistake: boolean; corrections: readonly PesticideCorrection[]; purAddedAt: string; purAddedBy: string };
+/** One time someone said PUR was up to date: what it holds for this application since then. Empty means not in PUR. */
+export type PurMark = { line: string; by: string; at: string };
+type PurRecord = SavedPesticide & { purHistory: readonly PurMark[] };
 
-const correctedSincePur = (item: PurRecord) => {
-  const changed = item.corrections.at(-1)?.at;
-  return Boolean(item.purAddedAt && changed && Date.parse(changed) > Date.parse(item.purAddedAt));
-};
+/** What staff still have to do in the state's Pesticide Use Report (PUR), where they enter each application by hand. */
+export function purTask(item: PurRecord): { task: 'add' | 'change' | 'remove' | 'none'; inPur: string; now: string } {
+  const inPur = item.purHistory.at(-1)?.line ?? '';
+  const now = item.mistake ? '' : savedLine(item);
+  return { task: inPur === now ? 'none' : !inPur ? 'add' : now ? 'change' : 'remove', inPur, now };
+}
 
-/** Whether PUR is missing this application or has its old details. A mistake only matters once PUR has it. */
-export const isPurDue = (item: PurRecord) => (item.mistake ? correctedSincePur(item) : !item.purAddedAt || correctedSincePur(item));
+/** The latest mark on any of a report's records. One tap gives all of them the same time, so Undo can find them. */
+export const lastPurMark = (items: readonly PurRecord[]) =>
+  items.flatMap(item => item.purHistory.at(-1) ?? []).reduce<PurMark | null>((last, mark) => (!last || mark.at > last.at ? mark : last), null);
 
-/** Where one report's pesticide stands. Null when there is nothing for PUR. */
-export function purStatus(items: readonly PurRecord[]): { state: 'due' | 'corrected' | 'added'; at: string; by: string } | null {
-  const added = items.filter(item => item.purAddedAt).sort((a, b) => Date.parse(b.purAddedAt) - Date.parse(a.purAddedAt));
-  const last = { at: added[0]?.purAddedAt ?? '', by: added[0]?.purAddedBy ?? '' };
-  if (added.some(correctedSincePur)) return { state: 'corrected', ...last };
-  if (items.some(isPurDue)) return { state: 'due', ...last };
-  return added.length ? { state: 'added', ...last } : null;
+export function readPurHistory(raw: unknown): PurMark[] {
+  if (typeof raw !== 'string' || !raw) return [];
+  const value: unknown = JSON.parse(raw);
+  return Array.isArray(value) ? value as PurMark[] : [];
 }

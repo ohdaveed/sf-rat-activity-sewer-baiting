@@ -2,7 +2,7 @@
 
 ## 2026-12-24
 - Each mosquito report with pesticide has a **Mark as added to PUR** button, for whoever enters it in the state's Pesticide Use Report. The report then shows who marked it and when, with **Undo**. Any signed-in staff member can use it.
-  - If the pesticide is corrected later, the report says to update PUR too, until someone taps **Mark as updated in PUR**.
+  - If the pesticide is corrected later, the report lists what to add, change or remove in PUR, until someone taps **Mark as updated in PUR**.
 - Correcting a mosquito report no longer asks for a reason. The change log on the report still shows the old and new answers, who changed them and when. Reasons already given stay there. Pesticide corrections still ask for one.
 - Pestec can open a map with one shared link and no sign-in. It shows public catch basins where larvae or pupae were found in the last 12 months, marks repeat catch basins, and shows baiting requests sent to Pestec as waiting, treated or could not treat. Each place to treat has its own pin and directions, and everything is also in a list under the map.
 - Supervisors create, copy, replace or turn off the map link in **Settings**. Replacing it or turning it off stops the old link at once.

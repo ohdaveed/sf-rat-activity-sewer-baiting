@@ -4,7 +4,7 @@ import { signedInFn, ZiteError } from 'zitejs/start';
 import { isSupervisor } from './access.server';
 import { PESTICIDE_UNITS } from './pest-details';
 import { correctPesticide, readCorrections } from './pesticide';
-import { setAddedToPur } from './pesticide.server';
+import { savePurMark } from './pesticide.server';
 
 export const correctPesticideApplication = signedInFn({ method: 'POST', description: 'Corrects a logged pesticide application and keeps the old value' })
   .validator(z.object({
@@ -43,9 +43,10 @@ export const correctPesticideApplication = signedInFn({ method: 'POST', descript
     return { ok: true };
   });
 
-export const markAddedToPur = signedInFn({ method: 'POST', description: "Marks a mosquito report's pesticide as added to the state's Pesticide Use Report, or undoes it" })
+export const markPur = signedInFn({ method: 'POST', description: "Records that the state's Pesticide Use Report matches a mosquito report's pesticide, or undoes that" })
   .validator(z.object({
     records: z.array(z.object({ id: z.string().uuid(), seen: z.number().int().min(0) })).min(1).max(50),
-    added: z.boolean(),
+    /** The time of the mark to take back. */
+    undo: z.string().datetime().optional(),
   }))
-  .handler(({ data, context }) => setAddedToPur(data, context.user.name?.trim() || context.user.email));
+  .handler(({ data, context }) => savePurMark(data, context.user.name?.trim() || context.user.email));

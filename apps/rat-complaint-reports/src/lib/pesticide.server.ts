@@ -1,7 +1,7 @@
 import { zite } from 'zitejs/db';
 import { ZiteError } from 'zitejs/start';
 import type { SaveActivityInput } from './activity.server';
-import { isPurDue, readCorrections } from './pesticide';
+import { lastPurMark, purTask, readCorrections, readPurHistory } from './pesticide';
 
 /**
  * A row's pesticide as one line, for a query whose activity is `a`. Records entered by mistake are left out.
@@ -65,21 +65,28 @@ export async function savePesticides(activityId: string, used: readonly AppliedP
 }
 
 /**
- * Marks one report's pesticide as added to PUR, or takes the mark off. `seen` is how many corrections the person saw on each
- * record, so nobody marks an amount they didn't see. Safe to repeat: a record already marked keeps its first name and time.
+ * Records that PUR now matches one report's pesticide, or with `undo`, takes back the mark made at that time. `seen` is how
+ * many corrections the person saw on each record, so nobody marks an amount they didn't see. Safe to repeat.
  */
-export async function setAddedToPur(input: { records: readonly { id: string; seen: number }[]; added: boolean }, by: string): Promise<{ ok: true }> {
+export async function savePurMark(input: { records: readonly { id: string; seen: number }[]; undo?: string }, by: string): Promise<{ ok: true }> {
   const { records } = await zite.pesticideApplications.findAll({ filters: { id: { in: input.records.map(item => item.id) } } });
   const found = input.records.map(item => {
     const record = records.find(row => row.id === item.id);
     if (!record) throw new ZiteError('NOT_FOUND', 'This pesticide record no longer exists.');
-    const corrections = readCorrections(record.corrections);
-    if (corrections.length !== item.seen) throw new ZiteError('CONFLICT', 'Someone just corrected this pesticide record. Check the new details, then try again.');
-    return { id: record.id, mistake: Boolean(record.enteredByMistake), corrections, purAddedAt: record.purAddedAt ?? '', purAddedBy: record.purAddedBy ?? '' };
+    if (readCorrections(record.corrections).length !== item.seen) throw new ZiteError('CONFLICT', 'Someone just corrected this pesticide record. Check the new details, then try again.');
+    return {
+      id: record.id, product: record.product ?? '', registration: record.registrationNumber ?? '', amount: record.amount ?? null, unit: record.unit ?? '',
+      mistake: Boolean(record.enteredByMistake), purHistory: readPurHistory(record.purHistory),
+    };
   });
-  const change = input.added ? { purAddedAt: new Date().toISOString(), purAddedBy: by } : { purAddedAt: null, purAddedBy: null };
-  for (const item of found.filter(row => (input.added ? isPurDue(row) : row.purAddedAt))) {
-    await zite.pesticideApplications.update({ id: item.id, record: change });
+  if (input.undo && lastPurMark(found)?.at !== input.undo) throw new ZiteError('CONFLICT', 'Someone else just changed this. Check it, then try again.');
+  const at = new Date().toISOString();
+  for (const item of found) {
+    const { task, now } = purTask(item);
+    const next = input.undo
+      ? item.purHistory.at(-1)?.at === input.undo && item.purHistory.slice(0, -1)
+      : task !== 'none' && [...item.purHistory, { line: now, by, at }];
+    if (next) await zite.pesticideApplications.update({ id: item.id, record: { purHistory: JSON.stringify(next) } });
   }
   return { ok: true };
 }
