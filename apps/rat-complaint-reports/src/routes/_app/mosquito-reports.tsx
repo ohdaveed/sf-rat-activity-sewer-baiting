@@ -49,7 +49,7 @@ function MosquitoReportsPage() {
   const data = reports.data;
   // Kept from the last answer, so the switch doesn't blink off while a filter loads.
   const [demoTotal, setDemoTotal] = useState(0);
-  if (data && data.demoTotal !== demoTotal) setDemoTotal(data.demoTotal);
+  if (data && (data.demoTotal ?? 0) !== demoTotal) setDemoTotal(data.demoTotal ?? 0);
   // Marking the last report on the last page empties it.
   if (page > 0 && data && !data.records.length) setPage(page - 1);
   const showAll = () => {
