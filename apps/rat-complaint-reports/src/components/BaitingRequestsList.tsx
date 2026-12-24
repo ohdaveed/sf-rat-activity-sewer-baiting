@@ -39,7 +39,7 @@ import type {
   BaitingSortField,
   BaitingStatusFilter,
 } from '../lib/baiting.types';
-import { requestPestecLabel } from '../lib/baiting-logic';
+import { PESTEC_NOT_SENT, isTestSendOnly, requestListPestecLabel, requestPestecState } from '../lib/baiting-logic';
 import { pestecLateWord } from '../lib/pestec-timing';
 import { PESTEC_STATE_TITLE, pestecStateClass } from './queue-pestec';
 
@@ -71,7 +71,21 @@ export type BaitingListData = {
   pageSize: number;
   staff: Array<{ id: string; name: string }>;
   truncated: boolean;
+  /** Some request, on any page, has only been test sent. */
+  hasTestSends?: boolean;
 };
+
+/**
+ * Pestec's side of a row. "Not sent" has no state to colour, so the table says it in plain words.
+ * A phone card leaves it out: the Delivery pill beside it already says so.
+ */
+function PestecStatus({ row, showNotSent = false }: { row: BaitingRequestListRow; showNotSent?: boolean }) {
+  const state = pestecLateWord(row) ?? requestPestecState(row);
+  if (state === PESTEC_NOT_SENT) return showNotSent ? <span className="whitespace-nowrap text-xs font-medium text-muted-foreground">{PESTEC_NOT_SENT}</span> : null;
+  return <Badge className={pestecStateClass(state)} title={PESTEC_STATE_TITLE[state]}>{requestListPestecLabel(row)}</Badge>;
+}
+
+const TestSendPill = () => <Badge className={pestecStateClass('Test send')} title={PESTEC_STATE_TITLE['Test send']}>Test send</Badge>;
 
 export function BaitingRequestsListView({
   data,
@@ -100,6 +114,8 @@ export function BaitingRequestsListView({
   }, [searchInput, filters, onFiltersChange]);
 
   const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize));
+  // "Test send" is offered only while a test send exists, or a link asked for it.
+  const statusOptions = BAITING_STATUS_FILTERS.filter(option => option !== 'Test send' || data.hasTestSends || filters.status === 'Test send');
   const hasFilters = Boolean(
     filters.who === 'mine'
     || filters.q.trim()
@@ -179,8 +195,9 @@ export function BaitingRequestsListView({
             <Download className="mr-2 h-4 w-4" aria-hidden="true" />
             {exporting ? 'Exporting...' : 'Export CSV'}
           </Button>
+          {/* From 640px the top bar already has Review, so this would be a second button for it. On a phone Review sits under More. */}
           {access.data?.isSupervisor && (
-            <Button asChild className="h-11">
+            <Button asChild className="h-11 sm:hidden">
               <Link to="/review"><ListChecks className="mr-2 h-4 w-4" aria-hidden="true" />Review activity</Link>
             </Button>
           )}
@@ -189,15 +206,15 @@ export function BaitingRequestsListView({
 
       <div className="space-y-3 rounded-lg border bg-card p-3 panel-shadow sm:p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div role="group" aria-label="Show requests" className="inline-flex shrink-0 rounded-md border bg-muted p-1">
+          <div role="group" aria-label="Show requests" className="inline-flex shrink-0 gap-1 rounded-lg border bg-card p-1">
             {(['all', 'mine'] as const).map(scope => (
               <button
                 key={scope}
                 type="button"
                 aria-pressed={filters.who === scope}
                 onClick={() => onFiltersChange({ ...filters, who: scope, page: 0 })}
-                className={`min-h-10 cursor-pointer rounded px-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                  filters.who === scope ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+                className={`min-h-11 min-w-[3.75rem] cursor-pointer rounded-md px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+                  filters.who === scope ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                 }`}
               >
                 {scope === 'all' ? 'All' : 'Mine'}
@@ -263,7 +280,7 @@ export function BaitingRequestsListView({
             label="Delivery status"
             value={filters.status}
             onChange={status => onFiltersChange({ ...filters, status: status as BaitingStatusFilter, page: 0 })}
-            options={BAITING_STATUS_FILTERS.map(s => ({ value: s, label: s }))}
+            options={statusOptions.map(s => ({ value: s, label: s }))}
           />
           <FilterSelect
             id="br-pestec-status"
@@ -363,7 +380,7 @@ export function BaitingRequestsListView({
                           {row.zipCode && <span className="font-mono">{row.zipCode}</span>}
                         </div>
                       </td>
-                      <td className="px-4 py-3 font-mono text-xs">
+                      <td className="whitespace-nowrap px-4 py-3 font-mono text-xs">
                         {row.complaintRecordId ? (
                           <Link
                             to="/complaints/$id"
@@ -402,11 +419,10 @@ export function BaitingRequestsListView({
                       <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">
                         {formatDay(row.dateActivityObserved) || '-'}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="whitespace-nowrap px-4 py-3">
                         <div className="flex flex-wrap gap-1">
-                          <Badge className={requestStatusClass(row.status, true)}>
-                            {row.demoSentAt && !row.sentToPestecAt ? 'Test send' : row.status}
-                          </Badge>
+                          <Badge className={requestStatusClass(row.status, true)}>{row.status}</Badge>
+                          {isTestSendOnly(row) && <TestSendPill />}
                           {row.needsResend && (
                             <Badge className="border-transparent bg-accent text-accent-foreground shadow-none">
                               Edited: resend
@@ -415,11 +431,8 @@ export function BaitingRequestsListView({
                         </div>
                       </td>
                       <td className="px-4 py-3">
-                        {requestPestecLabel(row) ? (
-                          <Badge className={pestecStateClass(pestecLateWord(row) ?? row.pestecStatus)} title={PESTEC_STATE_TITLE[pestecLateWord(row) ?? row.pestecStatus]}>{requestPestecLabel(row)}</Badge>
-                        ) : (
-                          <span className="text-xs text-muted-foreground">-</span>
-                        )}
+                        {/* Never a bare dash: every word here is one the Pestec status filter offers. */}
+                        <PestecStatus row={row} showNotSent />
                       </td>
                     </tr>
                   ))}
@@ -448,13 +461,10 @@ export function BaitingRequestsListView({
                       {row.activityLevel && <Badge className={`shrink-0 whitespace-nowrap ${levelClass(row.activityLevel)}`}>{row.activityLevel}</Badge>}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <Badge className={requestStatusClass(row.status, true)}>
-                        {row.demoSentAt && !row.sentToPestecAt ? 'Test send' : row.status}
-                      </Badge>
-                      {requestPestecLabel(row) && (
-                        <Badge className={pestecStateClass(pestecLateWord(row) ?? row.pestecStatus)} title={PESTEC_STATE_TITLE[pestecLateWord(row) ?? row.pestecStatus]}>{requestPestecLabel(row)}</Badge>
-                      )}
+                    <div className="flex flex-wrap items-center gap-1.5 whitespace-nowrap">
+                      <Badge className={requestStatusClass(row.status, true)}>{row.status}</Badge>
+                      {isTestSendOnly(row) && <TestSendPill />}
+                      <PestecStatus row={row} />
                       {row.needsResend && (
                         <Badge className="border-transparent bg-accent text-accent-foreground shadow-none">
                           Edited: resend

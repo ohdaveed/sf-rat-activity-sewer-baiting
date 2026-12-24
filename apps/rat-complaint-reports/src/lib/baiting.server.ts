@@ -24,6 +24,7 @@ import {
   filterAndSortBaitingRows,
   findDuplicateBaitingMatches,
   isDeletableRequest,
+  isTestSendOnly,
   normalizePestsWithCatchBasin,
   parseCatchBasinNotes,
   type DuplicateCandidate,
@@ -193,6 +194,8 @@ export async function listBaitingRequestsPage(filters: BaitingListFilters, userI
     pageSize: BAITING_PAGE_SIZE,
     staff,
     truncated,
+    // Whatever the filters, so the "Test send" option shows only while there is something to find.
+    hasTestSends: rows.some(isTestSendOnly),
   };
 }
 
