@@ -8,6 +8,7 @@ import { Label } from '@project/components/ui/label';
 import { formatDay } from '../lib/dates';
 import { duplicateLocationIds } from '../lib/locations';
 import { listLocations } from '../lib/locations.functions';
+import { useSearchText } from '../lib/use-search-text';
 import { getMyAccess } from '../lib/reports.functions';
 import { fieldInputClass } from './field-controls';
 
@@ -15,12 +16,12 @@ const plural = (count: number, word: string) => `${count} ${word}${count === 1 ?
 const PAGE = 100;
 
 /** Every property and street spot, with the ones that have unsent activity first. */
-export function LocationsList() {
+export function LocationsList({ query, onQueryChange }: { query: string; onQueryChange: (query: string | undefined) => void }) {
   const locations = useQuery({ queryKey: ['locations', 'list'], queryFn: () => listLocations() });
   const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
   // Only supervisors can merge locations.
   const duplicates = useMemo(() => (access.data?.isSupervisor ? duplicateLocationIds(locations.data ?? []) : []), [access.data, locations.data]);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useSearchText(query, onQueryChange);
   const [shown, setShown] = useState(PAGE);
   const found = useMemo(() => {
     const words = search.toLowerCase().split(/\s+/).filter(Boolean);
@@ -53,7 +54,7 @@ export function LocationsList() {
         </div>
       )}
       <Label htmlFor="location-search" className="mb-1.5 block text-sm font-semibold">Search</Label>
-      <Input id="location-search" type="search" className={`${fieldInputClass} mb-4`} placeholder="Location ID, address or block/lot" value={search} onChange={event => { setSearch(event.target.value); setShown(PAGE); }} />
+      <Input id="location-search" type="search" className={`${fieldInputClass} mb-4`} maxLength={100} placeholder="Location ID, address or block/lot" value={search} onChange={event => { setSearch(event.target.value); setShown(PAGE); }} />
 
       {locations.isPending ? <div className="h-48 animate-pulse rounded-lg bg-muted" aria-label="Loading locations" />
         : locations.isError ? (

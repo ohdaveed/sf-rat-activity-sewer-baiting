@@ -4,6 +4,7 @@ import { Badge } from '@project/components/ui/badge';
 import { listPestecRecipients } from '../lib/reports.functions';
 import { getEmailTestMode } from '../lib/pestec-staff.functions';
 import { isTestRecipient } from '../lib/pestec-recipients';
+import { PESTEC_ACK_BUSINESS_DAYS, PESTEC_RESPONSE_TARGET_DAYS } from '../lib/pestec-timing';
 import { pestecStatusLabel } from '../lib/status';
 import { pestecStatusClass } from './PestecResponses';
 import type { QueuePestecSummary } from '../lib/reports.types';
@@ -30,12 +31,12 @@ const LATE = `${pill} bg-destructive/10 text-destructive`;
 const DEMO = 'shadow-none whitespace-nowrap border-dashed border-muted-foreground/40 bg-transparent text-muted-foreground';
 const UNREVIEWED = `${pill} bg-primary/10 text-primary`;
 
-const stateClass = (state: string) =>
-  state === 'Overdue' || state === 'Not acknowledged' ? LATE : state === 'Test send' ? DEMO : `${pestecStatusClass(state)} whitespace-nowrap`;
+export const pestecStateClass = (state: string) =>
+  state === 'Overdue' || state === 'Not confirmed' ? LATE : state === 'Test send' ? DEMO : `${pestecStatusClass(state)} whitespace-nowrap`;
 
-const STATE_TITLE: Record<string, string> = {
-  Overdue: 'No Pestec treatment report 14 days after the request was sent',
-  'Not acknowledged': 'Pestec has not confirmed receipt within 2 business days',
+export const PESTEC_STATE_TITLE: Record<string, string> = {
+  Overdue: `No Pestec treatment report ${PESTEC_RESPONSE_TARGET_DAYS} days after the request was sent`,
+  'Not confirmed': `Pestec has not confirmed receipt within ${PESTEC_ACK_BUSINESS_DAYS} business days`,
   'Awaiting Pestec': 'Request sent; waiting for Pestec',
   Responded: 'Pestec reported, but some points are still waiting',
   'Could not treat': 'Pestec reported every point and baited none',
@@ -47,7 +48,7 @@ export function QueuePestecBadges({ pestec, empty = null }: { pestec: QueuePeste
   if (!pestec || (!pestec.state && !pestec.unreviewed)) return <>{empty}</>;
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
-      {pestec.state && <Badge className={stateClass(pestec.state)} title={STATE_TITLE[pestec.state]}>{pestecStatusLabel(pestec.state, pestec.baited)}</Badge>}
+      {pestec.state && <Badge className={pestecStateClass(pestec.state)} title={PESTEC_STATE_TITLE[pestec.state]}>{pestecStatusLabel(pestec.state, pestec.baited)}</Badge>}
       {pestec.unreviewed > 0 && <Badge className={UNREVIEWED} title="Pestec reports marked New">{pestec.unreviewed} unreviewed</Badge>}
     </span>
   );

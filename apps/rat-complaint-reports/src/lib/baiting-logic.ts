@@ -1,5 +1,5 @@
 import { serializeCsv } from './complaints-csv';
-import { addDays } from './pestec-timing';
+import { addDays, pestecLateWord } from './pestec-timing';
 import { pestecStatusLabel } from './status';
 import type {
   BaitingListFilters,
@@ -273,6 +273,18 @@ export function compareBaitingRows(
   return b.createdAt.localeCompare(a.createdAt);
 }
 
+/** What the Requests page shows for Pestec's side of a request: how it is late, or else its status. */
+export const requestPestecLabel = (row: Pick<BaitingRequestListRow, 'overdue' | 'acknowledgementLate' | 'pestecStatus' | 'baited'>) =>
+  pestecLateWord(row) ?? pestecStatusLabel(row.pestecStatus, row.baited);
+
+// A late request is still awaiting Pestec, so it is found under both.
+function matchesPestecStatus(row: BaitingRequestListRow, wanted: BaitingListFilters['pestecStatus']) {
+  if (wanted === 'All') return true;
+  if (wanted === 'Overdue') return row.overdue;
+  if (wanted === 'Not confirmed') return row.acknowledgementLate;
+  return row.pestecStatus === wanted;
+}
+
 /** Filters and sorts baiting request rows consistently for both table paging and filtered CSV export. */
 export function filterAndSortBaitingRows(
   rows: readonly BaitingRequestListRow[],
@@ -291,7 +303,7 @@ export function filterAndSortBaitingRows(
     } else if (filters.status !== 'All' && row.status !== filters.status) {
       return false;
     }
-    if (filters.pestecStatus !== 'All' && row.pestecStatus !== filters.pestecStatus) return false;
+    if (!matchesPestecStatus(row, filters.pestecStatus)) return false;
     if (filters.sign && !row.observedRodentActivity.includes(filters.sign)) return false;
     if (filters.level && row.activityLevel !== filters.level) return false;
     if (cutoff && (!row.dateActivityObserved || row.dateActivityObserved < cutoff)) return false;
@@ -359,7 +371,7 @@ export function baitingRequestsToCsv(rows: readonly BaitingRequestListRow[]): st
       row.catchBasinsWithActivity ?? '',
       row.requestedByName,
       row.status,
-      pestecStatusLabel(row.pestecStatus, row.baited),
+      requestPestecLabel(row),
       row.needsResend ? 'Yes' : 'No',
       row.sentToPestecAt,
       row.latitude ?? '',

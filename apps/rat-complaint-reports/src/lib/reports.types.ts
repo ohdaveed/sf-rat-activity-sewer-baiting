@@ -45,7 +45,7 @@ export type ComplaintSummary = {
 };
 
 /** Pestec state for one complaint in the queue, from its linked Baiting Requests. */
-export type QueuePestecState = 'Overdue' | 'Not acknowledged' | 'Awaiting Pestec' | 'Could not treat' | 'Responded' | 'Treated' | 'Closed' | 'Test send';
+export type QueuePestecState = 'Overdue' | 'Not confirmed' | 'Awaiting Pestec' | 'Could not treat' | 'Responded' | 'Treated' | 'Closed' | 'Test send';
 export type QueuePestecSummary = {
   state: QueuePestecState | null;
   /** Pestec has baited at least one point on the request `state` describes. */

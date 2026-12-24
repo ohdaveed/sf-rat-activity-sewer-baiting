@@ -2,10 +2,10 @@ import { useMemo, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Loader } from '@googlemaps/js-api-loader';
 import { toast } from 'sonner';
+import { BackLink, COMPLAINTS } from './BackLink';
 import { withExcelMark } from '../lib/csv-file';
 import {
   AlertTriangle,
-  ArrowLeft,
   CheckCircle2,
   Download,
   FileSpreadsheet,
@@ -419,13 +419,7 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <Link
-            to="/"
-            className="mb-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-link underline underline-offset-2"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Back to complaint queue
-          </Link>
+          <BackLink record="/complaints/import" fallback={COMPLAINTS} className="mb-2" />
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Import existing complaints</h1>
           <p className="mt-1.5 max-w-2xl text-sm text-muted-foreground">
             Upload a CSV or Excel (.xlsx) export to batch-import complaints, split dated notes, link matching baiting requests, and geocode San Francisco locations.

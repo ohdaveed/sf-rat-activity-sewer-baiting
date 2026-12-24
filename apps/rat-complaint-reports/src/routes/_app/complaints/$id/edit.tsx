@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@project/components/ui/button';
+import { RecordProblem } from '../../../../components/RecordProblem';
 import { ComplaintEditForm } from '../../../../components/ComplaintEditForm';
 import { complaintDetailQuery } from '../../../../lib/queries';
 
@@ -25,16 +26,7 @@ function EditComplaintPage() {
       </div>
     );
   }
-  if (details.isError || !details.data) {
-    return (
-      <div className="mx-auto max-w-3xl rounded-2xl border bg-card p-8 text-center">
-        <p className="font-semibold">Could not load this complaint.</p>
-        <Button className="mt-4 min-h-11" variant="outline" onClick={() => navigate({ to: '/' })}>
-          Back to complaints
-        </Button>
-      </div>
-    );
-  }
+  if (details.isError || !details.data) return <RecordProblem kind="complaint" error={details.error} onRetry={() => void details.refetch()} />;
   if (!details.data.access.canEdit) {
     return (
       <div className="mx-auto max-w-3xl rounded-2xl border bg-card p-8 text-center">

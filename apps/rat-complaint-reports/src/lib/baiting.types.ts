@@ -26,6 +26,8 @@ export type BaitingStatusFilter = (typeof BAITING_STATUS_FILTERS)[number];
 export const BAITING_PESTEC_STATUS_FILTERS = [
   'All',
   'Awaiting Pestec',
+  'Overdue',
+  'Not confirmed',
   'Responded',
   'Treated',
   'Could not treat',
@@ -65,6 +67,9 @@ export type BaitingRequestListRow = {
   pestecStatus: string;
   /** Pestec has baited at least one point. */
   baited: boolean;
+  /** Late, by the same rules as Pestec results. Both can be true. */
+  overdue: boolean;
+  acknowledgementLate: boolean;
   sentToPestecAt: string;
   demoSentAt: string;
   lastEditedAt: string;

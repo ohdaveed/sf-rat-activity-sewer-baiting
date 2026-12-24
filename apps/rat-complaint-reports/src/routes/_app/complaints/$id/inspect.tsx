@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
-import { Button } from '@project/components/ui/button';
+import { RecordProblem } from '../../../../components/RecordProblem';
 import { LogActivityForm } from '../../../../components/LogActivityForm';
 import { complaintDetailQuery } from '../../../../lib/queries';
 
@@ -17,7 +17,7 @@ function InspectPage() {
   const backToComplaint = () => navigate({ to: '/complaints/$id', params: { id } });
 
   if (details.isPending) return <div className="mx-auto max-w-4xl animate-pulse space-y-4"><div className="h-8 w-56 rounded bg-muted" /><div className="h-96 rounded-2xl bg-muted" /></div>;
-  if (details.isError || !details.data) return <div className="mx-auto max-w-3xl rounded-2xl border bg-card p-8 text-center"><p className="font-semibold">Could not load this complaint.</p><Button className="mt-4" variant="outline" onClick={() => navigate({ to: '/' })}>Back to reports</Button></div>;
+  if (details.isError || !details.data) return <RecordProblem kind="complaint" error={details.error} onRetry={() => void details.refetch()} />;
 
-  return <LogActivityForm key={id} complaint={details.data.complaint} onCancel={backToComplaint} onDone={waiting => { if (!waiting) void backToComplaint(); }} />;
+  return <LogActivityForm key={id} complaint={details.data.complaint} backLabel="Back to complaint" onCancel={backToComplaint} onDone={waiting => { if (!waiting) void backToComplaint(); }} />;
 }

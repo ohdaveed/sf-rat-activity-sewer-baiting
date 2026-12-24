@@ -89,7 +89,8 @@ function AppLayout() {
     <OfflineSyncProvider>
       <div className={`flex min-h-[100dvh] flex-col bg-background ${navHeight}`}>
         <a href="#main-content" className="skip-link">Skip to main content</a>
-        <header className="sticky top-0 z-20 bg-brand text-brand-foreground">
+        {/* The blue focus ring is too faint on navy, so the ring is white here. */}
+        <header className="sticky top-0 z-20 bg-brand text-brand-foreground [--ring:var(--brand-foreground)]">
           <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-4 py-2.5 sm:px-8">
             <Link to="/" className="flex min-h-11 min-w-0 items-center gap-3 text-left">
               <img src={sfSeal} alt="City and County of San Francisco seal" width={40} height={40} className="h-9 w-9 shrink-0 sm:h-10 sm:w-10" />

@@ -514,11 +514,7 @@ export function ActivityMapView({
       <KpiCard
         label="Open complaints"
         value={filtered.kpis.openComplaints.toLocaleString()}
-        note={
-          filtered.kpis.openComplaints > 0
-            ? `${filtered.kpis.strictlyOpenComplaints.toLocaleString()} with no activity logged`
-            : 'No open complaints in view'
-        }
+        note={filtered.kpis.openComplaints > 0 ? 'All dates. Still need a visit.' : 'All dates. None need a visit.'}
       />
       <KpiCard
         label="Baiting requests (30 days)"
