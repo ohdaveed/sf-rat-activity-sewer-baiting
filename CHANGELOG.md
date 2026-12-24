@@ -197,6 +197,7 @@
 - **No more treatment needed** settles the places Pestec didn't bait on a treated request, with a required reason that Pestec never sees.
 - Treated requests with a place Pestec didn't bait now stay on Pestec results, under **Not finished**, as "Treated, 1 place not baited". The weekday email counts them on a new line, "Partly treated: places not baited". They leave both once Pestec is asked again or a supervisor says no more treatment is needed.
 - On Requests, **Mine** now also lists requests with activity you logged, not only the ones you sent. It says so under the button.
+- Pestec's treatment reports are now copied to the technicians who logged the activity, as well as the supervisor who sent the request. Each person gets one copy, and activity Pestec already had from an earlier request doesn't count.
 - On a complaint, "Pestec couldn't treat this" now opens the request's page, where these buttons are.
 - Email samples has the second request email.
 

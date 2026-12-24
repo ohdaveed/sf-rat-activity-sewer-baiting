@@ -21,7 +21,7 @@ export function PestecSettings({ canEdit }: { canEdit: boolean }) {
   const summary = (contacts.data ?? []).filter((item: DphContact) => item.type === 'Daily summary');
   return (
     <>
-      <Section icon={<Reply className="h-5 w-5" />} title="Pestec replies and report copies" description="Replies to Pestec emails, and a copy of every treatment report Pestec sends, go to this one @sfdph.org address. The requesting technician is copied too.">
+      <Section icon={<Reply className="h-5 w-5" />} title="Pestec replies and report copies" description="Replies to Pestec emails, and a copy of every treatment report Pestec sends, go to this one @sfdph.org address. The supervisor who sent the request and the technicians who logged the activity are copied too.">
         {canEdit && <ContactForm type="Pestec replies" buttonLabel="Replace address" />}
         <ContactList loading={contacts.isPending} items={replies} empty="No address set. Replies go to david.arrizon@sfdph.org until one is added." removable={false} />
       </Section>

@@ -162,16 +162,15 @@ async function recipientsOf(type: 'Pestec replies' | 'Mosquito alerts') {
   return [...new Set(records.map(record => record.email?.trim().toLowerCase()).filter((email): email is string => Boolean(email)))];
 }
 
-async function requesterEmail(request: SewerBaitingRequestsRecordType) {
-  const userId = [request.requestedBy ?? []].flat()[0];
-  if (!userId) return undefined;
-  try {
-    const { records } = await zite.auth.findAllUsers({ appIds: [INTERNAL_APP_ID], filters: { id: userId }, limit: 1 });
-    return records[0]?.email?.trim().toLowerCase() || undefined;
-  } catch (error) {
-    console.error('Could not look up the requesting technician for the Pestec summary Cc.', error);
-    return undefined;
-  }
+/** The supervisor who sent the request and the technicians whose activity is new on it. A failed lookup never stops the report. */
+export async function reportCopies(request: SewerBaitingRequestsRecordType): Promise<string[]> {
+  const failed = (error: unknown) => { console.error('Could not look up who to copy on the Pestec report.', error); return []; };
+  const pins: Awaited<ReturnType<typeof loadRequestPins>> = await loadRequestPins(request).catch(failed);
+  const technicians = pins.filter(pin => !pin.sentBefore).flatMap(({ area }) => [area.addedBy ?? []].flat());
+  const ids = [...new Set([...[request.requestedBy ?? []].flat().slice(0, 1), ...technicians])];
+  const emails = await Promise.all(ids.map(id => zite.auth.findAllUsers({ appIds: [INTERNAL_APP_ID], filters: { id }, limit: 1 })
+    .then(({ records }) => records.map(user => user.email?.trim().toLowerCase() ?? '')).catch(failed)));
+  return [...new Set(emails.flat().filter(Boolean))];
 }
 
 /** Checks a submission against the form's rules and the request's dates. */
@@ -399,15 +398,15 @@ async function saveVisit({ request, submission, existing, submissionKey, source,
 const emailKey = (name: string, visitId: string, update: boolean) => `${name}-${visitId}${update ? `-${Date.now()}` : ''}`;
 
 async function sendSummaryEmail(request: SewerBaitingRequestsRecordType, visitId: string, submission: Submission, update: boolean) {
-  const [contacts, techEmail] = await Promise.all([recipientsOf('Pestec replies'), requesterEmail(request)]);
+  const [contacts, copies] = await Promise.all([recipientsOf('Pestec replies'), reportCopies(request)]);
   const to = contacts.length ? contacts : [FALLBACK_DPH_CONTACT];
-  const cc = techEmail && !to.includes(techEmail) ? [techEmail] : undefined;
+  const others = copies.filter(email => !to.includes(email));
   const number = requestLabel(request);
   const pin = panelPin(request, submission.locations);
   const mapImage = await emailMapImage(pin.latitude, pin.longitude);
   const result = await sendOutgoingEmail({
     to,
-    cc,
+    cc: others.length ? others : undefined,
     subject: treatmentReportSubject(request, number, submission, update),
     html: treatmentReportEmail(request, number, submission, mapImage, update),
     idempotencyKey: emailKey('pestec-summary', visitId, update),

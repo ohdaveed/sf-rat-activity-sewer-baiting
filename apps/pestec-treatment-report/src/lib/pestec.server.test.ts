@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it, mock } from 'bun:test';
 // Runs the real saving code against a pretend database and mailbox. Nothing leaves this file.
 type Row = Record<string, unknown>;
 let tables: Record<string, Row[]> = {};
-let sent: Array<{ subject: string; html: string; idempotencyKey: string }> = [];
+let sent: Array<{ to: string[]; cc?: string[]; subject: string; html: string; idempotencyKey: string }> = [];
+let usersDown = false;
 let mailDown = false;
 let placesDown = false;
 
@@ -28,7 +29,7 @@ const table = (name: string) => {
     delete: async ({ id }: { id: string }) => { tables[name] = rows().filter(row => row.id !== id); },
   };
 };
-const zite = new Proxy({} as Row, { get: (_, name: string) => (name === 'auth' ? { findAllUsers: async () => ({ records: [] }) } : table(name)) });
+const zite = new Proxy({} as Row, { get: (_, name: string) => (name === 'auth' ? { findAllUsers: async ({ filters }: { filters: { id: string } }) => { if (usersDown) throw new Error('staff list is down'); return { records: tables.users?.filter(user => user.id === filters.id) ?? [] }; } } : table(name)) });
 class ZiteError extends Error { constructor(public code: string, message: string) { super(message); } }
 
 mock.module('zitejs/db', () => ({ zite }));
@@ -54,6 +55,7 @@ beforeEach(() => {
   sent = [];
   mailDown = false;
   placesDown = false;
+  usersDown = false;
   tables = { sewerBaitingRequests: [{ id: 'r1', requestNumber: 'SBR-1', locationOfSewer: '50 Request St', zipCode: '94110', createdAt: '2026-12-10T18:00:00Z', sentToPestecAt: '2026-12-22T18:00:00Z', complaint: ['c1'] }] };
 });
 
@@ -240,5 +242,32 @@ describe('a second request for the same place', () => {
     const shown = toPublicRequest(repeat({ previousRequestId: 'r1', whatsDifferent: 'Other: Tree removed', additionalInformation: 'STAFF NOTE', closeReason: 'CLOSE REASON' }));
     expect(shown.whatsDifferent).toBe('Other: Tree removed');
     expect(JSON.stringify(shown)).not.toMatch(/STAFF NOTE|CLOSE REASON/);
+  });
+});
+
+describe('who gets a copy of the report', () => {
+  const summary = () => sent[0]!;
+  beforeEach(() => {
+    const pin = (id: string, by: string, on: string[]) => ({ id, addedBy: [by], pestsObserved: ['Rats'], signsObserved: [], sewerBaitingRequests: on });
+    tables.users = ['boss', 'tech', 'earlier'].map(id => ({ id, email: `${id}@SFDPH.org` }));
+    tables.emailRecipients = [{ recipientType: 'Pestec replies', email: 'replies@sfdph.org' }];
+    tables.activityAreas = [pin('a1', 'tech', ['r1']), pin('a2', 'tech', ['r1']), pin('a3', 'earlier', ['r0', 'r1'])];
+    Object.assign(tables.sewerBaitingRequests![0]!, { requestedBy: ['boss'], activityArea: ['a1', 'a2', 'a3'] });
+    tables.sewerBaitingRequests!.push({ id: 'r0', sentToPestecAt: '2026-12-01T18:00:00Z' });
+  });
+  it('copies the sender and each technician once', async () => {
+    await send(report());
+    expect(summary().cc?.sort()).toEqual(['boss@sfdph.org', 'tech@sfdph.org']);
+  });
+  it('leaves out anyone the report already goes to', async () => {
+    tables.emailRecipients![0]!.email = 'tech@sfdph.org';
+    await send(report());
+    expect(summary().cc).toEqual(['boss@sfdph.org']);
+  });
+  it('still sends the report when staff cannot be looked up', async () => {
+    usersDown = true;
+    await send(report());
+    expect(summary().to).toEqual(['replies@sfdph.org']);
+    expect(summary().cc).toBeUndefined();
   });
 });
