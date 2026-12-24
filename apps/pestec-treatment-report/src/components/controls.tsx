@@ -3,10 +3,10 @@ import { Check } from 'lucide-react';
 import { cn } from '@project/components/lib/utils';
 import { Label } from '@project/components/ui/label';
 
-/** A labelled question with its error under it. */
+/** A labelled question with its error under it. `data-field` lets a failed Send find the question to jump to. */
 export function Field({ label, htmlFor, hint, error, children, className }: { label: string; htmlFor?: string; hint?: string; error?: string; children: ReactNode; className?: string }) {
   return (
-    <div className={cn('min-w-0 space-y-1.5', className)}>
+    <div data-field className={cn('min-w-0 space-y-1.5', className)}>
       <Label htmlFor={htmlFor} className="text-sm font-semibold">{label}</Label>
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
       {children}
@@ -15,9 +15,12 @@ export function Field({ label, htmlFor, hint, error, children, className }: { la
   );
 }
 
+// The `active:` styles show a press while the finger is still down, so a gloved tap is seen to land.
+export const pressedClass = 'active:scale-[0.97]';
 const chipClass = (selected: boolean) => cn(
   'min-h-12 rounded-lg border px-3 py-2 text-left text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-  selected ? 'border-primary bg-primary text-primary-foreground shadow-sm' : 'border-input bg-background hover:bg-muted',
+  pressedClass,
+  selected ? 'border-primary bg-primary text-primary-foreground shadow-sm active:bg-primary/85' : 'border-input bg-background hover:bg-muted active:bg-muted',
 );
 
 /** Pick one. Big tap targets for gloves and phones. */

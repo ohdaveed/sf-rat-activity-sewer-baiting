@@ -9,6 +9,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
       theme={theme as ToasterProps['theme']}
+      // On a phone, messages sit above a Send bar when a page has one (see hooks/use-toast-clearance).
+      mobileOffset={{ bottom: 'calc(var(--toast-clearance, 0px) + 16px)' }}
       className="toaster group"
       toastOptions={{
         classNames: {
