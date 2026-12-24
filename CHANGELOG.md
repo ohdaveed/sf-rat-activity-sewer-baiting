@@ -1,6 +1,11 @@
 # Changelog
 
 ## 2026-12-24
+- The PUR Log is easier to read, and can leave out demo and test records:
+  - **Hide demo and test records** is on the PUR Log too. It takes reports named DEMO or TEST off the list and out of the count, with or without **Still to enter in PUR**. It is the same switch as on Review, so one choice covers both pages, and it only shows while there are such records.
+  - A report that needs updating in PUR now shows one thing to do: the yellow list and **Mark as updated in PUR**. Who last marked it, **Undo** and who undid a mark are folded under **PUR history**. A report that is up to date still shows **Added to PUR** with **Undo**.
+  - A pesticide line entered by mistake is greyed and crossed out, with an **Entered by mistake** label beside it. A line with no registration number has a yellow **No registration number** label.
+  - **Log activity** is no longer repeated beside the page heading. It is in the menu on every page.
 - Review is now four tabs instead of one long page: **Ready to send**, **Needs a location**, **Treatment failures** and **Repeat catch basins**. It opens on Ready to send. Links from the map and from a request still open the right tab.
   - **Treatment failures** are short rows instead of tall cards, with **To send**, **Sent** and **Settled** to choose which ones show. **Not a failure**, the map and photos are under **More**.
   - Tick up to 25 treatment failures and send their reports together. The app asks first, sends them one at a time, and says how many went. Any that fail stay ticked, so trying again sends only those.

@@ -14,8 +14,11 @@ const dateTime = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeSty
 /** The list this sits in, which takes focus when the report leaves it. */
 export const MOSQUITO_RESULTS_ID = 'mosquito-results';
 
-/** Whether the state's Pesticide Use Report (PUR) has this report's pesticide, and the button that says so. */
-export function PurStatus({ items, location }: { items: Applied[]; location: string }) {
+/**
+ * Whether the state's Pesticide Use Report (PUR) has this report's pesticide, and the button that says so.
+ * `blocked` says why it can't be marked yet. The button is then switched off, with the reason above it.
+ */
+export function PurStatus({ items, location, blocked }: { items: Applied[]; location: string; blocked?: string }) {
   const queryClient = useQueryClient();
   const section = useRef<HTMLElement>(null);
   const save = useMutation({
@@ -44,6 +47,8 @@ export function PurStatus({ items, location }: { items: Applied[]; location: str
   // Nothing from this report is in PUR yet, so the list above already says what to add.
   const isNew = tasks.every(item => !item.inPur);
   const label = isNew ? 'Mark as added to PUR' : 'Mark as updated in PUR';
+  const undo = last && <Button type="button" variant="link" className="h-11 min-w-11 justify-start px-0 text-link underline" disabled={save.isPending} aria-label={`Undo PUR mark: ${location}`} onClick={() => save.mutate(last.at)}>Undo</Button>;
+  const earlier = (due && last ? 1 : 0) + (undone ? 1 : 0);
   return (
     <section ref={section} tabIndex={-1} aria-label={`PUR for ${location}`} aria-busy={save.isPending} className="mt-3 space-y-2 text-sm outline-none">
       {due && !isNew && (
@@ -54,17 +59,27 @@ export function PurStatus({ items, location }: { items: Applied[]; location: str
           </ul>
         </div>
       )}
-      {due && <Button type="button" className="h-11" disabled={save.isPending} aria-label={`${label}: ${location}`} onClick={() => save.mutate(undefined)}>{save.isPending ? 'Saving…' : label}</Button>}
-      {last && (
+      {due && blocked && <p className="rounded-lg bg-destructive-soft p-3 text-destructive"><span className="font-medium">Can’t be marked yet.</span> {blocked}</p>}
+      {due && <Button type="button" className="h-11" disabled={save.isPending || Boolean(blocked)} aria-label={`${label}: ${location}`} onClick={() => save.mutate(undefined)}>{save.isPending ? 'Saving…' : label}</Button>}
+      {!due && last && (
         <div className="flex flex-wrap items-center gap-x-3">
           <p className="flex items-center gap-2">
-            {!due && <CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />}
-            <span>{!due && <span className="font-medium">{isNew ? 'Removed from PUR' : 'Added to PUR'} </span>}<span className="text-muted-foreground">{due && 'Last marked: '}{last.by} · {dateTime.format(new Date(last.at))}</span></span>
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+            <span><span className="font-medium">{isNew ? 'Removed from PUR' : 'Added to PUR'} </span><span className="text-muted-foreground">{last.by} · {dateTime.format(new Date(last.at))}</span></span>
           </p>
-          <Button type="button" variant="link" className="h-11 min-w-11 justify-start px-0 text-link underline" disabled={save.isPending} aria-label={`Undo PUR mark: ${location}`} onClick={() => save.mutate(last.at)}>Undo</Button>
+          {undo}
         </div>
       )}
-      {undone && <p className="text-muted-foreground">Mark undone: {undone.by} · {dateTime.format(new Date(undone.at))}</p>}
+      {/* Earlier marks stay out of the way, so the one thing to do next stands alone. */}
+      {earlier > 0 && (
+        <details className="text-muted-foreground">
+          <summary className="cursor-pointer py-3">PUR history ({earlier})</summary>
+          <ul className="space-y-1 pb-2">
+            {due && last && <li className="flex flex-wrap items-center gap-x-3"><span>Last marked: {last.by} · {dateTime.format(new Date(last.at))}</span>{undo}</li>}
+            {undone && <li>Mark undone: {undone.by} · {dateTime.format(new Date(undone.at))}</li>}
+          </ul>
+        </details>
+      )}
     </section>
   );
 }

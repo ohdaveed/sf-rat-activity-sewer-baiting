@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@project/components/ui/dialog';
 import { Textarea } from '@project/components/ui/textarea';
@@ -17,6 +18,8 @@ type Applied = Awaited<ReturnType<typeof listMosquitoReports>>['records'][number
 const dateTime = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Los_Angeles' });
 const showTime = (value: string) => (Number.isFinite(Date.parse(value)) ? dateTime.format(new Date(value)) : 'Time not recorded');
 
+const flagClass = 'border-transparent shadow-none';
+
 /** Each product applied, what was corrected, and a way to correct it. */
 export function PesticideList({ items }: { items: Applied[] }) {
   if (!items.length) return null;
@@ -25,8 +28,13 @@ export function PesticideList({ items }: { items: Applied[] }) {
       {items.map(item => (
         <li key={item.id} className="flex flex-wrap items-center justify-between gap-x-3 px-3 py-2 text-sm">
           <div className="min-w-0">
-            <p className={item.mistake ? 'line-through' : 'font-medium'}>{item.product}, {amountText(item.amount, item.unit)}</p>
-            <p className="text-muted-foreground">{[item.mistake && 'Entered by mistake', item.registration ? `Reg. No. ${item.registration}` : 'No registration number', showTime(item.appliedAt)].filter(Boolean).join(' · ')}</p>
+            <div className={`flex flex-wrap items-center gap-x-2 gap-y-1 ${item.mistake ? 'text-muted-foreground' : 'font-medium'}`}>
+              <span className={item.mistake ? 'line-through' : undefined}>{item.product}, {amountText(item.amount, item.unit)}</span>
+              {item.mistake && <Badge className={`${flagClass} bg-destructive-soft text-destructive`}>Entered by mistake</Badge>}
+              {/* PUR asks for the number on the label. A mistake is never entered there, so it needs none. */}
+              {!item.mistake && !item.registration && <Badge className={`${flagClass} bg-warning text-warning-foreground`}>No registration number</Badge>}
+            </div>
+            <p className="text-muted-foreground">{[item.registration && `Reg. No. ${item.registration}`, showTime(item.appliedAt)].filter(Boolean).join(' · ')}</p>
           </div>
           {item.canCorrect && <CorrectDialog item={item} />}
           <CorrectionHistory items={item.corrections} />
