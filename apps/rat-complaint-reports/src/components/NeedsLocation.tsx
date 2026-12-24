@@ -1,0 +1,72 @@
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ChevronDown } from 'lucide-react';
+import { toast } from 'sonner';
+import { Button } from '@project/components/ui/button';
+import { signLabels } from '../lib/sign-levels';
+import type { ReviewSpot } from '../lib/activity-groups';
+import { sfTimeOn } from '../lib/activity-row';
+import { formatDay } from '../lib/dates';
+import type { LocationSummary, NearbyLocation } from '../lib/locations';
+import { assignActivityLocation } from '../lib/locations.functions';
+import { closestMatchFirst, quickMatch } from '../lib/review-board';
+import { AssignLocation, locationChoicesQuery, nearbyOption } from './LocationChoice';
+
+const spotSigns = (spot: ReviewSpot) => [...spot.pests, ...signLabels(spot.signs, spot.signLevels)].join(', ') || 'No sign recorded';
+
+/** Activity the app couldn't file under a location. The closest matches come first, each with one tap to accept it. */
+export function NeedsLocation({ spots, focusId }: { spots: ReviewSpot[]; focusId?: string }) {
+  const choices = useQuery(locationChoicesQuery);
+  if (!spots.length) return <p className="rounded-lg border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">Every pin has a location.</p>;
+  // Sorting needs the locations, so wait for them and don't let the rows jump around.
+  if (choices.isPending) return <div className="animate-pulse space-y-2" aria-label="Loading locations"><div className="h-20 rounded-lg bg-muted" /><div className="h-20 rounded-lg bg-muted" /></div>;
+  const matches = new Map(spots.map(spot => [spot.id, quickMatch(spot, choices.data ?? [])]));
+  // The pin the supervisor came for goes first.
+  const ordered = closestMatchFirst(spots, spot => (spot.id === focusId ? -1 : matches.get(spot.id)?.feet ?? null));
+  const matched = [...matches.values()].filter(Boolean).length;
+  return (
+    <div>
+      <h2 className="sr-only">Needs a location</h2>
+      <p className="mb-3 text-sm text-muted-foreground">
+        The app couldn’t match this activity to a location. Choose where it belongs before it can be sent.
+        {matched > 0 && ' Pins with a location close by are first.'}
+      </p>
+      <ul className="divide-y rounded-lg border bg-card">
+        {ordered.map(spot => <PinRow key={spot.id} spot={spot} match={matches.get(spot.id) ?? null} startOpen={spot.id === focusId} />)}
+      </ul>
+    </div>
+  );
+}
+
+function PinRow({ spot, match, startOpen }: { spot: ReviewSpot; match: NearbyLocation<LocationSummary> | null; startOpen: boolean }) {
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState(startOpen);
+  const panelId = `assign-${spot.id}`;
+  const option = match && nearbyOption(match);
+  const accept = useMutation({
+    mutationFn: () => assignActivityLocation({ data: { activityIds: [spot.id], locationRecordId: match!.id } }),
+    onSuccess: async () => {
+      toast.success(`Filed under ${match!.locationId}.`);
+      await Promise.all(['review', 'locations', 'activityMap', 'complaints'].map(name => queryClient.invalidateQueries({ queryKey: [name] })));
+    },
+    onError: error => toast.error(error instanceof Error ? error.message : 'Could not save the location.'),
+  });
+  return (
+    <li className="p-3 text-sm sm:px-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="min-w-0 flex-1 basis-64">
+          <p className="break-words font-semibold">{spot.location}</p>
+          <p className="break-words text-muted-foreground lg:text-xs">{[formatDay(spot.dateObserved), sfTimeOn(spot.dateObserved, spot.loggedAt), spotSigns(spot), spot.technicianName].filter(Boolean).join(' · ')}</p>
+          {option && <p className="mt-1 break-words">Closest location: <span className="font-medium">{option.title}</span> · {option.detail}</p>}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {match && <Button type="button" className="h-11 lg:h-9" disabled={accept.isPending} aria-label={`File under ${match.locationId}: ${spot.location}`} onClick={() => accept.mutate()}>{accept.isPending ? 'Saving…' : `File under ${match.locationId}`}</Button>}
+          <Button type="button" variant={match ? 'outline' : 'default'} className="h-11 lg:h-9" aria-expanded={open} aria-controls={open ? panelId : undefined} aria-label={`${match ? 'Choose another location' : 'Choose a location'} for ${spot.location}`} onClick={() => setOpen(current => !current)}>
+            {match ? 'Choose another' : 'Choose a location'}<ChevronDown className={`ml-1 h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+          </Button>
+        </div>
+      </div>
+      {open && <div id={panelId} className="mt-3 border-t pt-3"><AssignLocation spot={spot} /></div>}
+    </li>
+  );
+}
