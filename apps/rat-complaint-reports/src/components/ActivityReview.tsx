@@ -12,7 +12,7 @@ import { parseCatchBasinNotes } from '../lib/baiting-logic';
 import { highestLevel, mergeSpots, reportGaps, type MergedActivity, type ReviewSpot } from '../lib/activity-groups';
 import { getActivityMapData } from '../lib/activity-map.functions';
 import type { ActivityMapPayload } from '../lib/activity-map.types';
-import { activityRow, sfTime } from '../lib/activity-row';
+import { activityRow, sfTimeOn } from '../lib/activity-row';
 import { listActivityToReview, sendRequestBatch } from '../lib/activity-review.functions';
 import type { ReviewLocation } from '../lib/activity-review.server';
 import { formatDay } from '../lib/dates';
@@ -153,7 +153,7 @@ export function ActivityReview({ areaId }: { areaId?: string }) {
           <li key={spot.id} className="rounded-lg border bg-card">
             <details className="group" open={spot.id === areaId || undefined}>
               <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-                <span className="min-w-0"><span className="block break-words font-medium">{spot.location}</span><span className="block text-xs text-muted-foreground">{[formatDay(spot.dateObserved), sfTime(spot.loggedAt), spotSigns(spot), spot.technicianName].filter(Boolean).join(' · ')}</span></span>
+                <span className="min-w-0"><span className="block break-words font-medium">{spot.location}</span><span className="block text-xs text-muted-foreground">{[formatDay(spot.dateObserved), sfTimeOn(spot.dateObserved, spot.loggedAt), spotSigns(spot), spot.technicianName].filter(Boolean).join(' · ')}</span></span>
                 <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
               </summary>
               <div className="border-t p-4"><AssignLocation spot={spot} /></div>
@@ -256,7 +256,7 @@ function LocationCard({ item, checked, onToggle }: { item: ReviewLocation; check
             <ul>
               {rows.map(({ spot }) => (
                 <li key={spot.id} className="mt-1 text-sm">
-                  {[sfTime(spot.loggedAt), spotSigns(spot), spot.treatmentPoint === 'None' ? 'nothing to treat' : spot.treatmentPoint ? `treat ${treatmentPointText(spot.treatmentPoint)}` : 'choose what to treat', spot.photos.length ? plural(spot.photos.length, 'photo') : ''].filter(Boolean).join(' · ')}
+                  {[sfTimeOn(spot.dateObserved, spot.loggedAt), spotSigns(spot), spot.treatmentPoint === 'None' ? 'nothing to treat' : spot.treatmentPoint ? `treat ${treatmentPointText(spot.treatmentPoint)}` : 'choose what to treat', spot.photos.length ? plural(spot.photos.length, 'photo') : ''].filter(Boolean).join(' · ')}
                 </li>
               ))}
             </ul>

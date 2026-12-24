@@ -5,7 +5,7 @@ import { APP_ID } from './app-id';
 import { loadReviewSpots } from './activity-spots.server';
 import { sfToday } from './complaint-status.server';
 import {
-  appLocationId, autoPlace, cleanLocationId, feetBetween, inspectionKey, isAppLocationId, kindForPin, matchComplaint, nearbyLocations, NEARBY_FEET, sameAddress,
+  appLocationId, autoPlace, cleanLocationId, feetBetween, inspectionKey, isAppLocationId, kindForPin, matchComplaint, nearbyLocations, NEARBY_FEET, sameAddress, visitsByDay,
   type LocationKind, type LocationSummary,
 } from './locations';
 import { loadPestecResponses } from './pestec-staff.server';
@@ -381,14 +381,14 @@ export async function loadLocationPage(id: string, supervisor: boolean) {
     nearby: nearbyLocations(location, locations.filter(item => item.id !== record.id)).slice(0, 20),
     complaints,
     related,
-    inspections: inspectionRows.records.map(inspection => ({
+    inspections: visitsByDay(inspectionRows.records.map(inspection => ({
       id: inspection.id,
       date: inspection.dateObserved ? text(inspection.dateObserved).slice(0, 10) : '',
       at: inspection.inspectedAt ? new Date(inspection.inspectedAt).toISOString() : '',
       technicianName: names.get(firstId(inspection.technician)) ?? 'Staff member',
       externalNumber: inspection.externalInspectionNumber ?? '',
       activity: spots.filter(spot => spot.inspectionId === inspection.id),
-    })),
+    })), sfDayOf),
     requests: requestRows.records.map(request => ({
       id: request.id, requestNumber: request.requestNumber ?? '', status: request.status ?? 'Not sent', pestecStatus: request.pestecStatus ?? '',
       sentAt: request.sentToPestecAt ? text(request.sentToPestecAt) : '', visits: visits.filter(visit => visit.requestId === request.id),

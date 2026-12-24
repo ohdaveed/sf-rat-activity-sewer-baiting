@@ -223,7 +223,8 @@ export function createEmptyDraftFields(): BatchDraftFields {
     dateReceived: '',
     dateClosed: '',
     locationType: '',
-    complaintType: 'Rats',
+    // Blank until the PDF or a person says: a guess here would file a mouse complaint as rats.
+    complaintType: '',
     methodReceived: '',
     address: '',
     crossStreet: '',
@@ -411,7 +412,7 @@ export function draftFieldsFromParsedPdf(
   draft.dateReceived = parseFlexibleDate(cleanScalar(parsed.dateReceived)) ?? '';
   draft.dateClosed = parseFlexibleDate(cleanScalar(parsed.dateClosed)) ?? '';
   draft.locationType = normalizeParsedLocationType(parsed.locationType);
-  draft.complaintType = normalizeParsedComplaintType(parsed.complaintType) || 'Rats';
+  draft.complaintType = normalizeParsedComplaintType(parsed.complaintType);
   draft.methodReceived = normalizeMethodReceived(cleanScalar(parsed.methodReceived));
   draft.address = cleanAddressValue(cleanScalar(parsed.address));
   draft.crossStreet = cleanAddressValue(cleanScalar(parsed.crossStreet));

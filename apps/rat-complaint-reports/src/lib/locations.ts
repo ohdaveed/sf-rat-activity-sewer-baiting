@@ -140,6 +140,16 @@ export function autoPlace(pin: Point & { location: string; treatmentPoint: strin
 /** One inspection is one group of pins sent together, at one location, on one day. */
 export const inspectionKey = (groupKey: string, locationRecordId: string, day: string) => `${groupKey}:${locationRecordId}:${day}`;
 
+/**
+ * Visits, newest day first. A visit entered on a later day has no time of its own: the saved time is when it
+ * was typed in, so it is left out. `dayOf` gives a time's San Francisco day.
+ */
+export function visitsByDay<T extends { date: string; at: string }>(visits: readonly T[], dayOf: (at: string) => string): T[] {
+  return visits
+    .map(visit => (visit.at && visit.date && dayOf(visit.at) !== visit.date ? { ...visit, at: '' } : visit))
+    .sort((a, b) => b.date.localeCompare(a.date) || b.at.localeCompare(a.at));
+}
+
 /** Rows by inspection date, newest date first. Rows keep their time order inside a date. */
 export function groupByDate<T extends { date: string; time?: string }>(rows: readonly T[]): Array<{ date: string; rows: T[] }> {
   const dates = new Map<string, T[]>();
