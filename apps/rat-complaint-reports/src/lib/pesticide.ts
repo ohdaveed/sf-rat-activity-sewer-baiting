@@ -104,3 +104,23 @@ export function readCorrections(raw: unknown): PesticideCorrection[] {
   const value: unknown = JSON.parse(raw);
   return Array.isArray(value) ? value as PesticideCorrection[] : [];
 }
+
+/** The state's Pesticide Use Report (PUR). Staff enter each application there by hand, then mark it here. */
+export type PurRecord = { id: string; mistake: boolean; corrections: readonly PesticideCorrection[]; purAddedAt: string; purAddedBy: string };
+
+const correctedSincePur = (item: PurRecord) => {
+  const changed = item.corrections.at(-1)?.at;
+  return Boolean(item.purAddedAt && changed && Date.parse(changed) > Date.parse(item.purAddedAt));
+};
+
+/** Whether PUR is missing this application or has its old details. A mistake only matters once PUR has it. */
+export const isPurDue = (item: PurRecord) => (item.mistake ? correctedSincePur(item) : !item.purAddedAt || correctedSincePur(item));
+
+/** Where one report's pesticide stands. Null when there is nothing for PUR. */
+export function purStatus(items: readonly PurRecord[]): { state: 'due' | 'corrected' | 'added'; at: string; by: string } | null {
+  const added = items.filter(item => item.purAddedAt).sort((a, b) => Date.parse(b.purAddedAt) - Date.parse(a.purAddedAt));
+  const last = { at: added[0]?.purAddedAt ?? '', by: added[0]?.purAddedBy ?? '' };
+  if (added.some(correctedSincePur)) return { state: 'corrected', ...last };
+  if (items.some(isPurDue)) return { state: 'due', ...last };
+  return added.length ? { state: 'added', ...last } : null;
+}

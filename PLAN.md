@@ -400,3 +400,17 @@ David approved starting on 2026-12-23, after a review of the Pestec page. Mergin
 - [x] 1. Rules and saving: hidden answers, dates, edits that tell staff, retries that save changes, with tests.
 - [x] 2. The page: separate drafts, latest version before an edit, photos that can't go missing, closed notice, spot on each card.
 - [x] 3. Browser check on a phone-sized screen, independent review, docs, CI.
+
+## Added to PUR button (branch `feat/added-to-pur`)
+
+David asked for this on 2026-12-23: staff use the Mosquito reports page to enter pesticide in the state's Pesticide Use Report (PUR), so each report needs a button that marks it as added. The live database change, merging, copying to Zite and publishing each need a new yes.
+
+**Decisions**
+- One button for each report. It marks every pesticide record on it. Reports without pesticide don't show it.
+- Any signed-in staff member can mark or undo. The name and time are kept.
+- A correction made after marking asks for PUR to be updated. Marking is refused if the record was corrected after the page loaded.
+
+- [x] 1. Rules, saving, button, tests.
+- [ ] 2. Browser check at phone size, independent review, CI.
+- [ ] 3. Ask David, then add two fields to Pesticide Applications in the live database: "PUR Added At" (date and time) and "PUR Added By" (short text). Copy their ids into `zite.schema.json`. The list won't load without them, so this comes before publishing.
+- [ ] 4. Ask David, then merge, copy to Zite and publish.

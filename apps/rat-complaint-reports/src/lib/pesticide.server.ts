@@ -1,6 +1,7 @@
 import { zite } from 'zitejs/db';
 import { ZiteError } from 'zitejs/start';
 import type { SaveActivityInput } from './activity.server';
+import { isPurDue, readCorrections } from './pesticide';
 
 /**
  * A row's pesticide as one line, for a query whose activity is `a`. Records entered by mistake are left out.
@@ -61,4 +62,24 @@ export async function savePesticides(activityId: string, used: readonly AppliedP
     matchOn: ['applicationKey'],
   });
   return missing.length;
+}
+
+/**
+ * Marks one report's pesticide as added to PUR, or takes the mark off. `seen` is how many corrections the person saw on each
+ * record, so nobody marks an amount they didn't see. Safe to repeat: a record already marked keeps its first name and time.
+ */
+export async function setAddedToPur(input: { records: readonly { id: string; seen: number }[]; added: boolean }, by: string): Promise<{ ok: true }> {
+  const { records } = await zite.pesticideApplications.findAll({ filters: { id: { in: input.records.map(item => item.id) } } });
+  const found = input.records.map(item => {
+    const record = records.find(row => row.id === item.id);
+    if (!record) throw new ZiteError('NOT_FOUND', 'This pesticide record no longer exists.');
+    const corrections = readCorrections(record.corrections);
+    if (corrections.length !== item.seen) throw new ZiteError('CONFLICT', 'Someone just corrected this pesticide record. Check the new details, then try again.');
+    return { id: record.id, mistake: Boolean(record.enteredByMistake), corrections, purAddedAt: record.purAddedAt ?? '', purAddedBy: record.purAddedBy ?? '' };
+  });
+  const change = input.added ? { purAddedAt: new Date().toISOString(), purAddedBy: by } : { purAddedAt: null, purAddedBy: null };
+  for (const item of found.filter(row => (input.added ? isPurDue(row) : row.purAddedAt))) {
+    await zite.pesticideApplications.update({ id: item.id, record: change });
+  }
+  return { ok: true };
 }
