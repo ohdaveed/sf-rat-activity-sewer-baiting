@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { statusAfterInspection } from './complaint-status.server';
 import { LIFE_STAGES } from './pest-details';
-import { correctPesticide, isTreatmentFailure, newPesticide, pesticideAnswer, pesticideProblem, pesticideRecords, readPesticides } from './pesticide';
+import { correctPesticide, isTreatmentFailure, newPesticide, pesticideAnswer, pesticideProblem, pesticideRecords, purStatus, readPesticides } from './pesticide';
 
 const fourStar = { product: 'FourStar Briquet' as const, amount: '2' };
 const cocoBear = { product: 'CocoBear Oil' as const, amount: '1.5' };
@@ -73,6 +73,27 @@ describe('correcting a saved application', () => {
     assert.deepEqual(pesticideAnswer({ ...saved, product: 'BTI Dunk', registration: '', unit: 'Briquets' }), { product: 'Other', name: 'BTI Dunk', amount: '20', unit: 'Briquets' });
     // A listed product saved in another unit keeps that unit.
     assert.deepEqual(pesticideAnswer({ ...saved, unit: 'oz' }), { product: 'Other', name: 'CocoBear Oil', registration: '8329-93-AA', amount: '20', unit: 'oz' });
+  });
+});
+
+describe('purStatus, the badge on a PUR Log report', () => {
+  const briquet = { product: 'FourStar Briquet', registration: '83362-3-AA', amount: 1, unit: 'Briquets' };
+  const record = (more: object = {}) => ({ ...briquet, mistake: false, purHistory: [], ...more });
+  const marked = (inPur: typeof briquet | null, undone = false) => ({ inPur, by: 'A', at: '2026-12-24T01:00:00.000Z', ...(undone && { undone: { by: 'B', at: '2026-12-24T02:00:00.000Z' } }) });
+  it('has none for a report with no pesticide', () => assert.equal(purStatus([]), null));
+  it('is pending until someone marks it, and again after that mark is undone', () => {
+    assert.equal(purStatus([record()]), 'pending');
+    assert.equal(purStatus([record({ purHistory: [marked(briquet, true)] })]), 'pending');
+  });
+  it('is added once PUR holds what was applied', () => assert.equal(purStatus([record({ purHistory: [marked(briquet)] })]), 'added'));
+  it('needs updating after a correction, or when one product of two is still to add', () => {
+    assert.equal(purStatus([record({ amount: 2, purHistory: [marked(briquet)] })]), 'needs_updating');
+    assert.equal(purStatus([record({ mistake: true, purHistory: [marked(briquet)] })]), 'needs_updating');
+    assert.equal(purStatus([record({ purHistory: [marked(briquet)] }), record({ product: 'CocoBear Oil' })]), 'needs_updating');
+  });
+  it('has none for a mistake that never reached PUR, or was taken back out', () => {
+    assert.equal(purStatus([record({ mistake: true })]), null);
+    assert.equal(purStatus([record({ mistake: true, purHistory: [marked(briquet), { ...marked(null), at: '2026-12-24T03:00:00.000Z' }] })]), null);
   });
 });
 

@@ -14,6 +14,8 @@ import { PesticideList } from '../../components/PesticideCorrection';
 import { MOSQUITO_RESULTS_ID, PurStatus } from '../../components/PurStatus';
 import { directionsFromHere } from '../../lib/directions-from-here';
 import { activityLevelBadgeClass, directionsUrl, googleMapsUrl } from '../../lib/map-pins';
+import { purStatus } from '../../lib/pesticide';
+import { PUR_BADGES } from '../../lib/status';
 import { useSearchText } from '../../lib/use-search-text';
 import { listMosquitoReports } from '../../lib/mosquito-reports.functions';
 
@@ -110,12 +112,14 @@ function MosquitoReportsPage() {
 }
 
 function ReportCard({ report }: { report: Awaited<ReturnType<typeof listMosquitoReports>>['records'][number] }) {
+  const pur = purStatus(report.pesticides);
   return (
     <li className="rounded-md border bg-card p-4">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="min-w-0 break-words text-base font-semibold">{report.location}</h2>
         {report.level && <Badge className={activityLevelBadgeClass(report.level)}>{report.level}</Badge>}
         <Badge variant="outline">{report.reportType}</Badge>
+        {pur && <Badge tone={PUR_BADGES[pur].tone}>{PUR_BADGES[pur].label}</Badge>}
       </div>
       <p className="mt-1 text-sm text-muted-foreground">{[report.answers.exactSpot, report.crossStreet && `Near ${report.crossStreet}`, report.zipCode, showTime(report.observedAt), report.technicianName].filter(Boolean).join(' · ')}</p>
       {/* The capital is set here, not with ::first-letter, which tools that read the page's text split from the word: "E gg raft". */}

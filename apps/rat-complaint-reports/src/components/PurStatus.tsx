@@ -14,11 +14,8 @@ const dateTime = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeSty
 /** The list this sits in, which takes focus when the report leaves it. */
 export const MOSQUITO_RESULTS_ID = 'mosquito-results';
 
-/**
- * Whether the state's Pesticide Use Report (PUR) has this report's pesticide, and the button that says so.
- * `blocked` says why it can't be marked yet. The button is then switched off, with the reason above it.
- */
-export function PurStatus({ items, location, blocked }: { items: Applied[]; location: string; blocked?: string }) {
+/** Whether the state's Pesticide Use Report (PUR) has this report's pesticide, and the button that says so. */
+export function PurStatus({ items, location }: { items: Applied[]; location: string }) {
   const queryClient = useQueryClient();
   const section = useRef<HTMLElement>(null);
   const save = useMutation({
@@ -59,8 +56,7 @@ export function PurStatus({ items, location, blocked }: { items: Applied[]; loca
           </ul>
         </div>
       )}
-      {due && blocked && <p className="rounded-lg bg-destructive-soft p-3 text-destructive"><span className="font-medium">Can’t be marked yet.</span> {blocked}</p>}
-      {due && <Button type="button" className="h-11" disabled={save.isPending || Boolean(blocked)} aria-label={`${label}: ${location}`} onClick={() => save.mutate(undefined)}>{save.isPending ? 'Saving…' : label}</Button>}
+      {due && <Button type="button" className="h-11" disabled={save.isPending} aria-label={`${label}: ${location}`} onClick={() => save.mutate(undefined)}>{save.isPending ? 'Saving…' : label}</Button>}
       {!due && last && (
         <div className="flex flex-wrap items-center gap-x-3">
           <p className="flex items-center gap-2">

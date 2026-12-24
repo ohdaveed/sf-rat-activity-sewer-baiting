@@ -141,6 +141,14 @@ export function purTaskText(item: PurRecord): string {
     : `Change ${inPur} to ${now}`;
 }
 
+/** Where a report stands with PUR, for its badge. Null when nothing of it is in PUR and nothing has to go in. */
+export function purStatus(items: readonly PurRecord[]): 'pending' | 'needs_updating' | 'added' | null {
+  const tasks = items.map(purTask);
+  const inPur = tasks.some(item => item.inPur);
+  if (tasks.some(item => item.task !== 'none')) return inPur ? 'needs_updating' : 'pending';
+  return inPur ? 'added' : null;
+}
+
 const latest = <T extends { at: string }>(events: readonly T[]) => events.reduce<T | null>((last, event) => (!last || event.at > last.at ? event : last), null);
 
 /** The latest mark that counts on any of a report's records. One tap gives all of them the same time, so Undo can find them. */
