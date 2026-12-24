@@ -5,8 +5,12 @@ import type { loadSentVisits } from './pestec.server';
 export type SavedVisit = Awaited<ReturnType<typeof loadSentVisits>>[number];
 
 // What the page edits. Numbers stay as typed text until submit, so "0." or "1.5" can be typed.
-export type FormLocation = Omit<LocationInput, 'baitPlaced' | 'baitConsumed' | 'latitude' | 'longitude' | 'treated'> & {
+export type FormLocation = Omit<LocationInput, 'baitPlaced' | 'baitConsumed' | 'latitude' | 'longitude' | 'treated' | 'structureType' | 'obstructed'> & {
   key: string;
+  /** Null when DPH didn't say what to treat and nobody has picked. A card added by hand copies the one before it. */
+  structureType: LocationInput['structureType'] | null;
+  /** Null until they answer, so a "No" is always something Pestec said. */
+  obstructed: boolean | null;
   /** Null until they answer: a guess here would report bait nobody placed. */
   treated: LocationInput['treated'] | null;
   baitPlaced: string;
@@ -24,7 +28,7 @@ export const newKey = () => (typeof crypto !== 'undefined' && 'randomUUID' in cr
 
 export function newFormLocation(seed: Partial<FormLocation> = {}): FormLocation {
   const base = emptyLocation();
-  return { ...base, treated: null, key: newKey(), baitPlaced: '', baitConsumed: '', latitude: '', longitude: '', showMosquito: false, ...seed };
+  return { ...base, structureType: null, treated: null, obstructed: null, key: newKey(), baitPlaced: '', baitConsumed: '', latitude: '', longitude: '', showMosquito: false, ...seed };
 }
 
 const toNumber = (value: string) => {

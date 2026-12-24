@@ -31,6 +31,16 @@ export function phoneStorage(): Store {
   try { return window.localStorage; } catch { return { getItem: () => null, setItem: () => {}, removeItem: () => {} }; }
 }
 
+const NAME_KEY = 'pestec-technician';
+
+/** The name on the last report sent from this phone, so the next one starts with it. It never leaves the phone. */
+export function technicianName(store: Store) {
+  return {
+    get() { const saved = read<unknown>(store, NAME_KEY); return typeof saved === 'string' ? saved.trim().slice(0, 120) : ''; },
+    save(name: string) { if (name.trim()) write(store, NAME_KEY, name.trim()); },
+  };
+}
+
 export function draftStore(store: Store, requestId: string, version: number) {
   const newKey = `pestec-draft:${requestId}:${version}`;
   const editsKey = `${newKey}:edits`;

@@ -150,7 +150,7 @@ export function layerLabel(kind: MapLayer): string {
     case 'requests':
       return 'Baiting request';
     case 'pestec':
-      return 'Pestec treatment';
+      return 'Treatment visit';
   }
 }
 

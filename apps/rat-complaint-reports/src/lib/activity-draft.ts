@@ -25,6 +25,7 @@ export type DraftPin = {
   /** Also the record's submissionKey, so a retry never saves the pin twice. */
   id: string;
   loggedAt: string;
+  /** The day the rats were seen. Starts as the day the pin was dropped, and the technician can make it earlier. */
   dateObserved: string;
   latitude: number;
   longitude: number;
@@ -70,10 +71,15 @@ export type DraftPin = {
 /** `places` keeps new locations known after the pin they came from has been sent. */
 export type ActivityDraft = { groupKey: string; pins: DraftPin[]; places?: Record<string, NewPlace> };
 
+/** A time as the phone's own calendar day, YYYY-MM-DD. */
+export const localDay = (time: Date | number) => {
+  const date = new Date(time);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+};
+
 export function newPin(id: string, point: { latitude: number; longitude: number }, now: Date): DraftPin {
-  const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   return {
-    id, loggedAt: now.toISOString(), dateObserved: day, latitude: point.latitude, longitude: point.longitude,
+    id, loggedAt: now.toISOString(), dateObserved: localDay(now), latitude: point.latitude, longitude: point.longitude,
     location: '', crossStreet: '', zipCode: '', locationType: '', signs: [], signLevels: {}, pests: [],
     reportType: '', seenAt: '', standingWater: '',
     waterSources: [], waterOther: '', lifeStages: [], mosquitoLevel: '', pesticideApplied: '', pesticides: [], appliedAt: '',
@@ -100,6 +106,14 @@ export function pickSides(pin: DraftPin, sides: StreetSide[]): Pick<DraftPin, 's
   };
 }
 
+/**
+ * Changes where the water is. The choices show before the question is answered, so tapping one answers Yes.
+ * It never changes an answer already given.
+ */
+export function pickWaterSources(pin: Pick<DraftPin, 'standingWater'>, sources: readonly WaterSource[]): Pick<DraftPin, 'standingWater' | 'waterSources'> {
+  return { standingWater: pin.standingWater || (sources.length ? 'Yes' : ''), waterSources: WATER_SOURCES.filter(item => sources.includes(item)) };
+}
+
 /** How close the phone must be for a pin dropped on the map to count as a visit. */
 const VISIT_FEET = 100;
 
@@ -112,10 +126,13 @@ export function suggestReportType(pin: Pick<DraftPin, 'latitude' | 'longitude'>,
 }
 
 const seenTime = (pin: DraftPin) => Date.parse(pin.seenAt);
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 const spotProblem = (pin: DraftPin) => (sidesAndNote(pin.sides, pin.exactSpot) ? '' : 'Choose a corner or side of the street, or describe the spot.');
 
-function ratsProblem(pin: DraftPin) {
+function ratsProblem(pin: DraftPin, now: number) {
+  if (!DAY.test(pin.dateObserved)) return 'Enter the date the rats were seen.';
+  if (pin.dateObserved > localDay(now)) return 'The date the rats were seen can’t be in the future.';
   if (!pin.signs.length) return 'Add at least one sign of rats.';
   const missing = signsMissingLevel(pin.signs, pin.signLevels);
   if (missing.length) return `Choose an amount for ${missing.join(', ')}.`;
@@ -149,7 +166,7 @@ function roachProblem(pin: DraftPin) {
 /** What still needs fixing before this pin can be sent. `waitingPhotos` counts photos kept on the phone until there's signal. */
 export function pinProblem(pin: DraftPin, waitingPhotos = 0, now = Date.now()): string {
   if (!pin.pests.length) return 'Choose what you saw.';
-  return (pin.pests.includes('Rats') && ratsProblem(pin))
+  return (pin.pests.includes('Rats') && ratsProblem(pin, now))
     || (pin.pests.includes('Mosquitoes') && mosquitoProblem(pin, now))
     || (pin.pests.includes('Cockroaches') && roachProblem(pin))
     || (pin.pests.includes('Other pest') && !pin.otherPest.trim() && 'Say what the other pest was.')
@@ -169,8 +186,8 @@ export function pinPayload(pin: DraftPin, groupKey: string, complaintId?: string
     complaintId: complaintId || undefined,
     groupKey,
     loggedAt: pin.loggedAt,
-    // A pin with rats keeps the day the rats were seen.
-    dateObserved: backdated && !rats ? pin.seenAt.slice(0, 10) : pin.dateObserved,
+    // A pin with rats keeps the day the rats were seen. That day is asked only for rats, so any other pin keeps its own.
+    dateObserved: rats ? pin.dateObserved : backdated ? pin.seenAt.slice(0, 10) : localDay(Date.parse(pin.loggedAt)),
     location: pinTitle(pin),
     crossStreet: pin.crossStreet || undefined,
     zipCode: pin.zipCode || undefined,
@@ -232,6 +249,7 @@ export function readActivityDraft(raw: string | null): ActivityDraft | null {
     for (const key of ['location', 'crossStreet', 'zipCode', 'locationType', 'foodAndGarbageSources', 'harborageSitesObserved', 'details', 'exactSpot', 'place', 'seenAt', 'waterOther', 'appliedAt', 'roachOther', 'otherPest'] as const) {
       if (typeof saved[key] === 'string') pin[key] = saved[key];
     }
+    if (typeof saved.dateObserved === 'string' && DAY.test(saved.dateObserved)) pin.dateObserved = saved.dateObserved;
     if (Array.isArray(saved.signs)) pin.signs = DRAFT_SIGNS.filter(sign => (saved.signs as unknown[]).includes(sign));
     pin.signLevels = pickSignLevels(pin.signs, parseSignLevels(saved.signLevels));
     const picked = <T extends string>(options: readonly T[], value: unknown) => options.filter(option => Array.isArray(value) && value.includes(option));

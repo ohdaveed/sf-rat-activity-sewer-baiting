@@ -72,8 +72,8 @@ export function mosquitoAlertEmail(args: MosquitoAlert, onAlertsList: boolean): 
         ['Photos', args.photos.length ? `${args.photos.length} attached` : 'None'],
         ['Request Number', args.requestNumber],
       ])
-        // The Mosquito reports page doesn't list records from the older form.
-        + emailButton(`${APP_URL}/mosquito-reports${reportType ? `?report=${encodeURIComponent(args.requestId)}` : ''}`, reportType ? 'View this report' : 'Open mosquito reports'),
+        // The PUR Log page doesn't list records from the older form.
+        + emailButton(`${APP_URL}/mosquito-reports${reportType ? `?report=${encodeURIComponent(args.requestId)}` : ''}`, reportType ? 'View this report' : 'Open PUR Log'),
       footer: ['For staff only.', onAlertsList ? 'You get this email because your address is on the Mosquito alerts list in Settings.' : ''],
     }),
   };

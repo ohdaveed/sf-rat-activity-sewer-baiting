@@ -16,12 +16,12 @@ const said = (change: Partial<TreatmentFailure> = {}, details: Partial<NoticeDet
 };
 
 describe('the treatment failure notice to Pestec', () => {
-  it('says the place, the finding and what SFDPH applied', () => {
+  it('says the place, the finding and what DPH applied', () => {
     const { subject, text } = said();
     assert.equal(subject, 'Mosquito activity detected in catch basin at 100 Test St');
     for (const part of [
       '100 Test St, Northwest corner, 94103', 'Date Observed Dec 22, 2026', 'Mosquito larvae and pupae in catch basin water', 'High level', '1 attached',
-      'Pesticide Applied by SFDPH FourStar Briquet, 1 briquet / EPA Reg. No. 83362-3-AA / Applied Dec 22, 2026, 10:15 AM',
+      'Pesticide Applied by DPH FourStar Briquet, 1 briquet / EPA Reg. No. 83362-3-AA / Applied Dec 22, 2026, 10:15 AM',
     ]) assert.ok(text.includes(part), part);
   });
   it('asks for nothing, and never has a notice number, a name or a staff note', () => {
@@ -35,7 +35,7 @@ describe('the treatment failure notice to Pestec', () => {
     assert.equal(text.split('Applied Dec').length, 2);
   });
   it('says None when no pesticide was applied', () => {
-    assert.ok(said({}, { pesticides: [] }).text.includes('Pesticide Applied by SFDPH None'));
+    assert.ok(said({}, { pesticides: [] }).text.includes('Pesticide Applied by DPH None'));
   });
   it('marks a backdated entry and a repeat only when it is one', () => {
     assert.doesNotMatch(said().text, /Backdated|Repeat/);

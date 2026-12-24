@@ -164,7 +164,7 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
   const heading = (
     <>
       <BackLink record="/map/request" fallback={MAP} className="mb-2" />
-      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{result ? result.requestNumber : 'Request sewer baiting'}</h1>
+      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{result ? result.requestNumber : 'Request baiting'}</h1>
     </>
   );
 

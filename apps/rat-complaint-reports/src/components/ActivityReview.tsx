@@ -14,7 +14,7 @@ import { parseCatchBasinNotes } from '../lib/baiting-logic';
 import { highestLevel, mergeSpots, reportGaps, type MergedActivity, type ReviewSpot } from '../lib/activity-groups';
 import { getActivityMapData } from '../lib/activity-map.functions';
 import type { ActivityMapPayload } from '../lib/activity-map.types';
-import { activityRow, sfTime } from '../lib/activity-row';
+import { activityRow, sfTimeOn } from '../lib/activity-row';
 import { listActivityToReview, sendRequestBatch } from '../lib/activity-review.functions';
 import type { ReviewLocation } from '../lib/activity-review.server';
 import { formatDay } from '../lib/dates';
@@ -285,7 +285,7 @@ function LocationCard({ item, checked, onToggle }: { item: ReviewLocation; check
             <ul>
               {rows.map(({ spot }) => (
                 <li key={spot.id} className="mt-1 text-sm">
-                  {[sfTime(spot.loggedAt), spotSigns(spot), spot.treatmentPoint === 'None' ? 'nothing to treat' : spot.treatmentPoint ? `treat ${treatmentPointText(spot.treatmentPoint)}` : 'choose what to treat', spot.photos.length ? plural(spot.photos.length, 'photo') : ''].filter(Boolean).join(' · ')}
+                  {[sfTimeOn(spot.dateObserved, spot.loggedAt), spotSigns(spot), spot.treatmentPoint === 'None' ? 'nothing to treat' : spot.treatmentPoint ? `treat ${treatmentPointText(spot.treatmentPoint)}` : 'choose what to treat', spot.photos.length ? plural(spot.photos.length, 'photo') : ''].filter(Boolean).join(' · ')}
                 </li>
               ))}
             </ul>

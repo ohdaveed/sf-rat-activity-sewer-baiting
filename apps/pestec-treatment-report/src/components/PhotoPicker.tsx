@@ -63,7 +63,7 @@ export function PhotoPicker({ photos, remaining, onAdd, onRemove, onStatus }: Pr
         if (removed || !alive.current) return;
         console.error('Photo upload failed', error);
         setPending(current => current.map(other => (other.id === item.id ? { ...other, failed: true } : other)));
-        toast.error(`Could not upload ${item.file.name}. Check your signal, then tap Retry.`);
+        toast.error(`Could not upload ${item.file.name}. Check your signal, then tap Try again.`);
       } finally {
         clearTimeout(timer);
       }
@@ -106,7 +106,7 @@ export function PhotoPicker({ photos, remaining, onAdd, onRemove, onStatus }: Pr
             <li key={item.id} data-photo-failed={item.failed || undefined} className={`flex max-w-full items-center gap-1 rounded-lg border py-1 pl-3 pr-1 text-sm ${item.failed ? 'border-destructive bg-destructive/5' : 'bg-muted/40'}`}>
               {!item.failed && <Loader2 className="h-4 w-4 shrink-0 animate-spin" />}
               <span className="min-w-0"><span className="block truncate">{item.file.name}</span><span className={`block text-xs ${item.failed ? 'font-medium text-destructive' : 'text-muted-foreground'}`}>{item.failed ? 'Not uploaded' : 'Uploading…'}</span></span>
-              {item.failed && <Button type="button" variant="outline" className="h-11 shrink-0" aria-label={`Retry ${item.file.name}`} onClick={() => retry(item)}><RotateCw className="mr-1.5 h-4 w-4" />Retry</Button>}
+              {item.failed && <Button type="button" variant="outline" className="h-11 shrink-0" aria-label={`Try ${item.file.name} again`} onClick={() => retry(item)}><RotateCw className="mr-1.5 h-4 w-4" />Try again</Button>}
               <Button type="button" variant="ghost" size="icon" className="h-11 w-11 shrink-0" aria-label={`Remove ${item.file.name}`} onClick={() => drop(item)}><X className="h-4 w-4" /></Button>
             </li>
           ))}

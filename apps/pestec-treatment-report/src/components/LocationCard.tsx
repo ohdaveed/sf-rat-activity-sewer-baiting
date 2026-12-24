@@ -65,7 +65,7 @@ export function LocationCard({ index, value, onChange, onRemove, baitProducts, e
   return (
     <section className="rounded-2xl border bg-card p-4 shadow-sm sm:p-6" aria-labelledby={id('title')}>
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h3 id={id('title')} className="text-base font-bold">{index + 1}. {value.structureType === 'Other' ? 'Other structure' : structureLabel(value.structureType ?? '')}</h3>
+        <h3 id={id('title')} className="text-base font-bold">{index + 1}. {value.structureType === 'Other' ? 'Other structure' : value.structureType ? structureLabel(value.structureType) : 'Structure'}</h3>
         {onRemove && <Button type="button" variant="ghost" size="sm" className="h-10 text-muted-foreground" onClick={onRemove}><Trash2 className="mr-1.5 h-4 w-4" />Remove</Button>}
       </div>
 
@@ -137,7 +137,7 @@ export function LocationCard({ index, value, onChange, onRemove, baitProducts, e
         </Field>
 
         <div className="grid gap-5 border-t pt-5">
-          <Field label="Was it obstructed?">
+          <Field label="Was it obstructed?" error={err('obstructed')}>
             <YesNo name="Obstructed" value={value.obstructed} onChange={obstructed => onChange({ obstructed })} />
           </Field>
           {value.obstructed && (

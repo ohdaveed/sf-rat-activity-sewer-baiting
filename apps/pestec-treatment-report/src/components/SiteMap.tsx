@@ -58,7 +58,7 @@ export function SiteMap({ sites }: { sites: MapSites }) {
 
       <div className="flex flex-wrap items-center gap-2">
         <KindToggle icon={pestPinUrl('Mosquitoes')} label="Mosquito larvae" count={counts.mosquito} on={filters.mosquito} onToggle={() => change({ mosquito: !filters.mosquito })} />
-        <KindToggle icon={baitingPinUrl('Waiting')} label="Sewer baiting" count={counts.baiting} on={filters.baiting} onToggle={() => change({ baiting: !filters.baiting })} />
+        <KindToggle icon={baitingPinUrl('Waiting')} label="Baiting requests" count={counts.baiting} on={filters.baiting} onToggle={() => change({ baiting: !filters.baiting })} />
         <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
           <span>Dates</span>
           <select value={filters.range} onChange={event => change({ range: event.target.value as MapRange })} className="h-11 rounded-md border border-input bg-card px-3 text-base sm:text-sm">
@@ -89,7 +89,7 @@ export function SiteMap({ sites }: { sites: MapSites }) {
           </section>
         )}
         {others.length > 0 && <><h2 className="sr-only">{picked.length ? 'Other sites' : 'Sites'}</h2><ul className="divide-y">{others.map(site => <SiteRow key={site.id} site={site} />)}</ul></>}
-        {!shown.length && <p className="p-5 text-sm text-muted-foreground">{filters.mosquito || filters.baiting ? 'No sites in this date range.' : 'Turn on mosquito larvae or sewer baiting to see sites.'}</p>}
+        {!shown.length && <p className="p-5 text-sm text-muted-foreground">{filters.mosquito || filters.baiting ? 'No sites in this date range.' : 'Turn on mosquito larvae or baiting requests to see sites.'}</p>}
       </div>
     </div>
   );
@@ -133,7 +133,7 @@ function SiteRow({ site }: { site: Site }) {
           <Pin src={mosquito ? pestPinUrl('Mosquitoes', { count: site.times }) : baitingPinUrl(site.status)} />
           <div className="min-w-0 space-y-0.5">
             <h3 className="break-words text-base font-semibold">{site.address || 'Address not recorded'}</h3>
-            <p className="font-medium">{mosquito ? `${site.found} in a catch basin` : `Sewer baiting: ${statusLabel(site).toLowerCase()}`}</p>
+            <p className="font-medium">{mosquito ? `${site.found} in a catch basin` : `Baiting request: ${statusLabel(site).toLowerCase()}`}</p>
             {site.exactSpot && <p>{spotInWords(site.exactSpot)}</p>}
             {mosquito && site.times > 0 && <p className="font-medium text-destructive">Repeat catch basin: found {site.times} times in 12 months</p>}
             {!mosquito && <p>{site.requestNumber}{site.found && ` · Found: ${site.found}`}</p>}
