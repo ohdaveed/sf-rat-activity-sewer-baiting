@@ -11,12 +11,12 @@ import { listTreatmentFailures, sendTreatmentFailureNotice, settleTreatmentFailu
 import { Field, fieldTextareaClass } from './field-controls';
 
 const OUTCOMES = {
-  sent: ['success', 'FYI sent to Pestec.'],
-  already_sent: ['info', 'This notice was already sent or settled.'],
+  sent: ['success', 'Report sent to Pestec.'],
+  already_sent: ['info', 'This report was already sent or settled.'],
   no_recipient: ['error', 'Not sent. Add Pestec’s email address in Settings first.'],
   send_failed: ['error', 'The email didn’t send. Try again.'],
   test_inbox: ['info', 'Test mode is on, so this went to the test address. It still shows as waiting.'],
-  sent_not_saved: ['warning', 'Pestec got the notice, but it still shows as waiting because the app couldn’t save it. Send it again later to update it. Pestec may get a second copy.'],
+  sent_not_saved: ['warning', 'Pestec got the report, but it still shows as waiting because the app couldn’t save it. Send it again later to update it. Pestec may get a second copy.'],
 } as const;
 
 /** Catch basins where Pestec's monthly treatment didn't work. Hidden when there are none. */
@@ -42,7 +42,7 @@ export function TreatmentFailures() {
   return (
     <section className="mb-6" aria-labelledby="treatment-failures">
       <h2 id="treatment-failures" className="scroll-mt-2 sm:scroll-mt-12 text-base font-semibold">Treatment failures ({waiting.length + sent.length})</h2>
-      <p className="mb-2 text-sm text-muted-foreground">Larvae or pupae in catch basins Pestec treats every month. Each notice is a friendly FYI email. It doesn’t ask Pestec to treat again.</p>
+      <p className="mb-2 text-sm text-muted-foreground">Larvae or pupae in catch basins Pestec treats every month. Send a report to let Pestec know. It doesn’t ask them to treat again.</p>
       <ul className="space-y-2">{[...waiting, ...sent].map(item => <FailureCard key={item.activityId} item={item} />)}</ul>
       {settled.length > 0 && (
         <details className="group mt-2 rounded-lg border bg-card">
@@ -84,7 +84,7 @@ function FailureCard({ item }: { item: TreatmentFailure }) {
     <li className="rounded-lg border bg-card p-4 text-sm">
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="min-w-0 break-words font-semibold">{item.location}</h3>
-        <Badge variant="outline">{waiting ? 'Waiting to send' : `FYI sent ${formatDay(item.sentDay)}`}</Badge>
+        <Badge variant="outline">{waiting ? 'Waiting to send' : `Report sent ${formatDay(item.sentDay)}`}</Badge>
         {item.correctedAfterSending && <Badge variant="outline">Corrected after sending</Badge>}
       </div>
       <p className="mt-1 break-words text-muted-foreground">{[item.exactSpot || 'No corner given', item.crossStreet && `Near ${item.crossStreet}`, item.zipCode].filter(Boolean).join(' · ')}</p>
@@ -107,7 +107,7 @@ function FailureCard({ item }: { item: TreatmentFailure }) {
       ) : (
         <div className="mt-2 flex flex-wrap gap-2">
           {waiting
-            ? <Button type="button" className="h-11" disabled={busy} onClick={() => send.mutate()}><Send className="mr-2 h-4 w-4" aria-hidden="true" />{send.isPending ? 'Sending…' : 'Send FYI to Pestec'}</Button>
+            ? <Button type="button" className="h-11" disabled={busy} onClick={() => send.mutate()}><Send className="mr-2 h-4 w-4" aria-hidden="true" />{send.isPending ? 'Sending…' : 'Send report'}</Button>
             : <Button type="button" className="h-11" disabled={busy} onClick={() => setSettling('Resolved')}>Mark resolved</Button>}
           <Button type="button" variant="outline" className="h-11" disabled={busy} onClick={() => setSettling('Not a failure')}>Not a failure</Button>
         </div>

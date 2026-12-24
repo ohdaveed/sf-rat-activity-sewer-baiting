@@ -471,7 +471,7 @@ function LocationEditor({ item, nearby, edits, position, problem, onEdit, onPoin
       <fieldset className="min-w-0">
         <legend className="mb-1 text-sm font-semibold">Activity at this location</legend>
         <p className="mb-2 text-xs text-muted-foreground">{hasMosquitoes
-            ? 'Pestec gets this activity by visit date, without mosquitoes, staff notes or technician names. Larvae in a catch basin go in a separate notice, under Treatment failures.'
+            ? 'Pestec gets this activity by visit date, without mosquitoes, staff notes or technician names. Larvae in a catch basin go in a separate report, under Treatment failures.'
             : 'Pestec gets all of it by visit date, without the staff notes and technician names.'} Choose what they should treat at each new pin.</p>
         <ActivityTable
           label={`Activity at ${location.address || location.locationId}`}

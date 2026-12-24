@@ -3,6 +3,8 @@
 ## 2026-12-24
 - The mosquito alert email to staff shows the level, whether pesticide was applied and what happens next, starting in the subject line. **View this report** opens that one report. Backdated reports say when they were received.
 - The subject of a baiting request email is now "Sewer baiting request - " and the address. The request number is still in the email.
+- Emails to staff about a Pestec report or mosquitoes Pestec found have the address in the subject instead of the request number.
+- On the Review page, the button on a treatment failure says **Send report** instead of "Send FYI to Pestec". It still emails Pestec.
 - Pesticide amounts read "1 briquet" instead of "1 Briquets", in the app, its downloads and emails.
 - Correcting a mosquito report no longer asks for a reason. The change log on the report still shows the old and new answers, who changed them and when. Reasons already given stay there. Pesticide corrections still ask for one.
 - Pestec can open a map with one shared link and no sign-in. It shows public catch basins where larvae or pupae were found in the last 12 months, marks repeat catch basins, and shows baiting requests sent to Pestec as waiting, treated or could not treat. Each place to treat has its own pin and directions, and everything is also in a list under the map.

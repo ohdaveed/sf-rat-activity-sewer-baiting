@@ -378,6 +378,9 @@ async function saveVisit({ request, submission, existing, submissionKey, source,
   return { visitId, requestNumber: number, mosquitoAlert: alerted, duplicate: Boolean(existing) };
 }
 
+/** What staff emails say in the subject: the address, or the request number when there is none. */
+const subjectPlace = (request: SewerBaitingRequestsRecordType) => (request.locationOfSewer ? [request.locationOfSewer, request.zipCode].filter(Boolean).join(', ') : requestLabel(request));
+
 /** Each update needs its own key, or the mail service drops it as a repeat of the first email. */
 const emailKey = (name: string, visitId: string, update: boolean) => `${name}-${visitId}${update ? `-${Date.now()}` : ''}`;
 
@@ -389,7 +392,7 @@ async function sendSummaryEmail(request: SewerBaitingRequestsRecordType, visitId
   const result = await sendOutgoingEmail({
     to,
     cc,
-    subject: `${update ? 'Updated ' : ''}Pestec ${submission.visit.visitType.toLowerCase()} report: ${number}`,
+    subject: `${update ? 'Updated ' : ''}Pestec ${submission.visit.visitType.toLowerCase()} report - ${subjectPlace(request)}`,
     html: treatmentReportEmail(request, number, submission),
     idempotencyKey: emailKey('pestec-summary', visitId, update),
   });
@@ -405,7 +408,7 @@ async function sendMosquitoAlert(request: SewerBaitingRequestsRecordType, visitI
   const attachments = found.flatMap(loc => loc.photos).slice(0, 5).map(photo => ({ filename: photo.filename, url: photo.url }));
   const result = await sendOutgoingEmail({
     to,
-    subject: `Mosquito activity reported by Pestec: ${number}`,
+    subject: `Mosquito activity reported by Pestec - ${subjectPlace(request)}`,
     html: pestecMosquitoEmail(request, number, submission),
     attachments: attachments.length ? attachments : undefined,
     idempotencyKey: emailKey('pestec-mosquito', visitId, update),
