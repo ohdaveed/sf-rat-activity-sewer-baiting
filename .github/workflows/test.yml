@@ -9,6 +9,12 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request stops the run for the push before it.
+# Runs on main always finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -23,11 +29,23 @@ jobs:
           cache: npm
       - run: npm ci --legacy-peer-deps --no-audit --no-fund
       - name: Unit tests
+        # Every *.test.ts in the apps, automations and shared packages, not
+        # only the ones in each app's src/lib.
         run: |
           npm install --global bun@1.3.14
-          (cd apps/rat-complaint-reports/src/lib && bun test ./*.test.ts)
-          (cd apps/pestec-treatment-report/src/lib && bun test ./*.test.ts)
+          bun test apps automations packages
       - name: Type check
         run: |
           npm install --global @typescript/native-preview@7.0.0-dev.20260707.2
           npm run typecheck
+      - name: Build
+        # `zitejs check` type-checks each app but doesn't bundle it, so an
+        # import that only breaks in the bundler would first fail in Zite.
+        # This builds every app and automation the way `vite build` does.
+        # Nothing is uploaded or published.
+        run: |
+          for dir in apps/*/ automations/*/; do
+            echo "::group::vite build $dir"
+            (cd "$dir" && npx vite build) || exit 1
+            echo "::endgroup::"
+          done
