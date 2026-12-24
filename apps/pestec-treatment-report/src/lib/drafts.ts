@@ -22,8 +22,9 @@ function read<T>(store: Store, key: string): T | undefined {
   // A broken draft, or a browser that blocks storage, reads as no draft.
   try { return (JSON.parse(store.getItem(key) ?? 'null') as T) ?? undefined; } catch { return undefined; }
 }
+/** False when the phone is full or blocks storage, so the page can say the answers aren't kept. */
 function write(store: Store, key: string, value: unknown) {
-  try { store.setItem(key, JSON.stringify(value)); } catch { /* storage full or blocked */ }
+  try { store.setItem(key, JSON.stringify(value)); return true; } catch { return false; }
 }
 
 /** The browser's storage, or one that keeps nothing when the browser blocks it. */
@@ -55,7 +56,7 @@ export function draftStore(store: Store, requestId: string, version: number) {
     edit(visitId: string) { const draft = edits().drafts[visitId]; return usable(draft) ? draft : undefined; },
     /** The visit being corrected when the page was last used. */
     openEdit: () => edits().open,
-    saveEdit(visitId: string, draft: Draft) { write(store, editsKey, { open: visitId, drafts: { ...edits().drafts, [visitId]: draft } }); },
+    saveEdit: (visitId: string, draft: Draft) => write(store, editsKey, { open: visitId, drafts: { ...edits().drafts, [visitId]: draft } }),
     closeEdit() { const current = edits(); if (current.open) write(store, editsKey, { ...current, open: null }); },
     clearEdit(visitId: string) {
       const { [visitId]: _gone, ...drafts } = edits().drafts;

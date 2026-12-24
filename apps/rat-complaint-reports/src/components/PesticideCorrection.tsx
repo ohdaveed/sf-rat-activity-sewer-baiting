@@ -66,7 +66,7 @@ function CorrectForm({ item, onDone }: { item: Applied; onDone: () => void }) {
     onError: error => toast.error(error instanceof Error ? error.message : 'The correction didn’t save.'),
     onSettled: () => Promise.all(['mosquitoReports', 'activityMap', 'review', 'locations'].map(name => queryClient.invalidateQueries({ queryKey: [name] }))),
   });
-  const problem = (code && !removes && pesticideProblem([answer])) || correctionProblem(code, note, item, applied);
+  const problem = (code && !removes && pesticideProblem([answer])) || correctionProblem(code, note, removes);
   const [showProblem, setShowProblem] = useState(false);
   return (
     <form className="space-y-4" onSubmit={event => { event.preventDefault(); if (problem || !code) setShowProblem(true); else save.mutate(code); }}>

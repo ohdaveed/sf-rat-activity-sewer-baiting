@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { statusAfterInspection } from './complaint-status.server';
 import { LIFE_STAGES } from './pest-details';
-import { CORRECTION_REASONS, correctionProblem, correctPesticide, isTreatmentFailure, newPesticide, pesticideAnswer, pesticideProblem, pesticideRecords, purGap, readPesticides, registrationProblem, removesApplication } from './pesticide';
+import { CORRECTION_REASONS, correctionProblem, correctPesticide, isTreatmentFailure, newPesticide, pesticideAnswer, pesticideProblem, pesticideRecords, readPesticides, removesApplication } from './pesticide';
 
 const fourStar = { product: 'FourStar Briquet' as const, amount: '2' };
 const cocoBear = { product: 'CocoBear Oil' as const, amount: '1.5' };
@@ -21,17 +21,6 @@ describe('pesticide a technician applied', () => {
     assert.equal(pesticideProblem([{ ...other, name: 'XR' }]), 'Enter the registration number from the label.');
     assert.equal(pesticideProblem([{ ...other, name: 'XR', registration: '1-2' }]), 'Choose the unit for XR.');
     assert.equal(pesticideProblem([{ ...other, name: 'XR', registration: '1-2', unit: 'oz' }]), '');
-  });
-  it('takes the registration number as the label prints it', () => {
-    for (const number of ['83362-3-AA', '8329-93', '1051208-50001-AA', 'CA-050012']) assert.equal(registrationProblem(number), '');
-    assert.equal(registrationProblem(' '), 'Enter the registration number from the label.');
-  });
-  it('refuses an answer that is not a number, such as N/A', () => {
-    for (const number of ['N/A', 'none', 'unknown']) assert.equal(registrationProblem(number), 'Enter the registration number from the label.');
-  });
-  it('catches the establishment number, which the state form does not take', () => {
-    for (const number of ['2724-TX-1', '83362-tx-001', '12345-CHN-2']) assert.equal(registrationProblem(number), 'That looks like the establishment number (EPA Est. No.). Enter the registration number (EPA Reg. No.).');
-    assert.equal(pesticideProblem([{ product: 'Other', name: 'XR', registration: '2724-TX-1', amount: '1', unit: 'oz' }]), 'That looks like the establishment number (EPA Est. No.). Enter the registration number (EPA Reg. No.).');
   });
   it('makes one record for each product, with its registration number and unit', () => {
     assert.deepEqual(pesticideRecords([fourStar, cocoBear]), [
@@ -85,46 +74,24 @@ describe('correcting a saved application', () => {
   });
   it('asks what was wrong, from a short list', () => {
     assert.deepEqual(CORRECTION_REASONS, ['Wrong amount', 'Wrong product details', 'Duplicate entry', 'Nothing was applied', 'Other']);
-    assert.equal(correctionProblem('', '', saved, { ...saved, amount: 2 }), 'Choose what was wrong.');
-    assert.equal(correctionProblem('Wrong amount', '', saved, { ...saved, amount: 2 }), '');
+    assert.equal(correctionProblem('', '', false), 'Choose what was wrong.');
+    assert.equal(correctionProblem('Wrong amount', '', false), '');
   });
   it('asks for a note only for Other', () => {
-    assert.equal(correctionProblem('Other', ' ', saved, { ...saved, amount: 2 }), 'Say what was wrong.');
-    assert.equal(correctionProblem('Other', 'Weighed, not poured', saved, { ...saved, unit: 'oz' }), '');
+    assert.equal(correctionProblem('Other', ' ', false), 'Say what was wrong.');
+    assert.equal(correctionProblem('Other', 'Weighed, not poured', false), '');
   });
   it('takes an application out of the count only for a duplicate or when nothing was applied', () => {
     assert.deepEqual(CORRECTION_REASONS.filter(removesApplication), ['Duplicate entry', 'Nothing was applied']);
-    assert.equal(correctionProblem('Duplicate entry', '', saved, null), '');
-    assert.equal(correctionProblem('Duplicate entry', '', saved, { ...saved, amount: 2 }), 'A duplicate or an application that never happened is taken out, not changed.');
-    assert.equal(correctionProblem('Wrong amount', '', saved, null), 'Choose “Duplicate entry” or “Nothing was applied” to take this out.');
-  });
-  it('does not file a changed product under Wrong amount', () => {
-    assert.equal(correctionProblem('Wrong amount', '', saved, { ...saved, product: 'FourStar Briquet', registration: '83362-3-AA' }), 'You changed the product. Choose “Wrong product details”.');
-    assert.equal(correctionProblem('Wrong product details', '', saved, { ...saved, product: 'FourStar Briquet', registration: '83362-3-AA' }), '');
+    assert.equal(correctionProblem('Duplicate entry', '', true), '');
+    assert.equal(correctionProblem('Duplicate entry', '', false), 'A duplicate or an application that never happened is taken out, not changed.');
+    assert.equal(correctionProblem('Wrong amount', '', true), 'Choose “Duplicate entry” or “Nothing was applied” to take this out.');
   });
   it('opens a saved record for editing', () => {
     assert.deepEqual(pesticideAnswer(saved), { product: 'CocoBear Oil', amount: '20' });
     assert.deepEqual(pesticideAnswer({ ...saved, product: 'BTI Dunk', registration: '', unit: 'Briquets' }), { product: 'Other', name: 'BTI Dunk', amount: '20', unit: 'Briquets' });
     // A listed product saved in another unit keeps that unit.
     assert.deepEqual(pesticideAnswer({ ...saved, unit: 'oz' }), { product: 'Other', name: 'CocoBear Oil', registration: '8329-93-AA', amount: '20', unit: 'oz' });
-  });
-});
-
-describe('what a record needs before it goes in PUR', () => {
-  const saved = { product: 'BTI Dunk', registration: '6218-47', amount: 1, unit: 'Briquets', mistake: false };
-  it('is nothing for a complete record', () => {
-    assert.equal(purGap(saved), '');
-  });
-  it('names the registration number, amount or unit that is missing', () => {
-    assert.equal(purGap({ ...saved, registration: ' ' }), 'BTI Dunk has no registration number.');
-    assert.equal(purGap({ ...saved, amount: null }), 'BTI Dunk has no amount.');
-    assert.equal(purGap({ ...saved, amount: 0 }), 'BTI Dunk has no amount.');
-    assert.equal(purGap({ ...saved, unit: '' }), 'BTI Dunk has no unit.');
-    assert.equal(purGap({ ...saved, registration: '', amount: null, unit: '' }), 'BTI Dunk has no registration number, amount or unit.');
-    assert.equal(purGap({ ...saved, product: '', registration: '' }), 'This product has no name or registration number.');
-  });
-  it('is nothing for a record entered by mistake, which is not entered in PUR', () => {
-    assert.equal(purGap({ ...saved, registration: '', mistake: true }), '');
   });
 });
 

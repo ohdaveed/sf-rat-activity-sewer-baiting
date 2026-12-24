@@ -39,6 +39,13 @@ describe('failures after a correction', () => {
   });
 });
 
+describe('a failure entered later', () => {
+  it('is marked backdated, and one logged on the spot is not', async () => {
+    rows = [row({ id: 'late', reportType: 'Backdated report' }), row({ id: 'live', reportType: 'Field visit' }), row({ id: 'older' })];
+    expect((await loadTreatmentFailures()).map(item => [item.activityId, item.backdated])).toEqual([['late', true], ['live', false], ['older', false]]);
+  });
+});
+
 describe('the whole list', () => {
   const id = (n: number) => `00000000-0000-0000-0000-${String(n).padStart(12, '0')}`;
   it('finds an old failure behind any number of other catch basin reports', async () => {

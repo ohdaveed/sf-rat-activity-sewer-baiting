@@ -3,7 +3,7 @@ import { zite } from 'zitejs/db';
 import { signedInFn, ZiteError } from 'zitejs/start';
 import { isSupervisor } from './access.server';
 import { PESTICIDE_UNITS } from './pest-details';
-import { CORRECTION_REASONS, correctionProblem, correctPesticide, readCorrections, registrationProblem } from './pesticide';
+import { CORRECTION_REASONS, correctionProblem, correctPesticide, readCorrections } from './pesticide';
 import { savePurMark } from './pesticide.server';
 
 export const correctPesticideApplication = signedInFn({ method: 'POST', description: 'Corrects a logged pesticide application and keeps the old value' })
@@ -31,7 +31,7 @@ export const correctPesticideApplication = signedInFn({ method: 'POST', descript
     const history = readCorrections(record.corrections);
     if (history.length !== data.seen) throw new ZiteError('CONFLICT', 'Someone else just corrected this. Close this and open it again.');
     const saved = { product: record.product ?? '', registration: record.registrationNumber ?? '', amount: record.amount ?? null, unit: record.unit ?? '', mistake: Boolean(record.enteredByMistake) };
-    const problem = correctionProblem(data.code, data.note, saved, data.applied) || (data.applied ? registrationProblem(data.applied.registration) : '');
+    const problem = correctionProblem(data.code, data.note, data.applied === null);
     if (problem) throw new ZiteError('BAD_REQUEST', problem);
     const next = data.applied ? { ...data.applied, mistake: false } : { ...saved, mistake: true };
     const corrections = correctPesticide(saved, next, history, { name: context.user.name?.trim() || context.user.email, at: new Date().toISOString(), code: data.code, note: data.note });

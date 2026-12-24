@@ -77,3 +77,17 @@ export function placePayload(choice: PlaceChoice, pins: readonly DraftPin[], pla
   const place = choice.startsWith('new:') ? newPlace(choice.slice(4), pins, places) : null;
   return place ? { newLocation: place } : {};
 }
+
+/**
+ * One line under a pin's location choices, so the technician can see the app looked for a saved location first.
+ * It never stops a send by itself: the choice does that, as before.
+ */
+export function placeHint(pin: Pick<DraftPin, 'place'>, { choice, nearby, shared }: PinPlace, listLoaded: boolean): string {
+  if (!listLoaded || pin.place) return '';
+  if (choice.startsWith('id:')) return 'Matched to a saved location close by. Choose another if that is wrong.';
+  if (!nearby.length) return shared.length ? '' : `No saved location within ${NEARBY_FEET} feet, so this pin makes a new one.`;
+  if (choice) return '';
+  return nearby.length === 1
+    ? `1 saved location is within ${NEARBY_FEET} feet. Choose it if this is the same place, so it isn’t saved twice.`
+    : `${nearby.length} saved locations are within ${NEARBY_FEET} feet. Choose one if this is the same place, so it isn’t saved twice.`;
+}

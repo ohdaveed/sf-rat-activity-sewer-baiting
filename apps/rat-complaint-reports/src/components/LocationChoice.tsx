@@ -19,10 +19,11 @@ export const nearbyOption = (location: LocationSummary & { feet: number }): Loca
 export const locationChoicesQuery = { queryKey: ['locations', 'choices'], queryFn: () => listLocationChoices(), staleTime: 60_000 };
 
 /** Pick which location something belongs to. */
-export function LocationRadios({ name, legend, options, value, onChange }: { name: string; legend: string; options: LocationOption[]; value: string; onChange: (value: string) => void }) {
+export function LocationRadios({ name, legend, options, value, hint, onChange }: { name: string; legend: string; options: LocationOption[]; value: string; hint?: string; onChange: (value: string) => void }) {
   return (
     <fieldset className="min-w-0">
       <legend className="mb-1.5 text-sm font-semibold">{legend}</legend>
+      {hint && <p className="mb-1.5 text-xs text-muted-foreground">{hint}</p>}
       <div className="divide-y rounded-lg border bg-background">
         {options.map(option => (
           <label key={option.value} className="flex min-h-12 cursor-pointer items-center gap-3 px-3 py-2 text-sm focus-within:ring-2 focus-within:ring-ring">

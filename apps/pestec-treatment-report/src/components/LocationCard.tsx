@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bug, Crosshair, Droplets, Loader2, Trash2 } from 'lucide-react';
+import { Bug, Check, Crosshair, Droplets, Loader2, Trash2 } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
@@ -8,7 +8,7 @@ import {
   MOSQUITO_LEVEL_HELP, OBSTRUCTION_TYPES, OTHER_PRODUCT, STANDING_WATER, STRUCTURE_LABELS, STRUCTURE_TYPES, structureLabel, TREATED,
 } from '../lib/pestec-form';
 import { mosquitoShown, type FormLocation } from '../lib/form-state';
-import { ChoiceChips, Field, MultiChips, YesNo, nativeSelectClass } from './controls';
+import { ChoiceChips, Field, MultiChips, YesNo, nativeSelectClass, pressedClass } from './controls';
 import { PhotoPicker, type Photo, type PhotoStatus } from './PhotoPicker';
 
 type Props = {
@@ -16,6 +16,8 @@ type Props = {
   value: FormLocation;
   onChange: (patch: Partial<FormLocation>) => void;
   onRemove?: () => void;
+  /** True once Send would accept this card as it is. */
+  done: boolean;
   baitProducts: string[];
   errors: Record<string, string>;
   photosRemaining: number;
@@ -25,7 +27,7 @@ type Props = {
   onLocating: (locating: boolean) => void;
 };
 
-export function LocationCard({ index, value, onChange, onRemove, baitProducts, errors, photosRemaining, onAddPhoto, onPhotoStatus, onLocating }: Props) {
+export function LocationCard({ index, value, onChange, onRemove, done, baitProducts, errors, photosRemaining, onAddPhoto, onPhotoStatus, onLocating }: Props) {
   const err = (field: string) => errors[`locations.${index}.${field}`];
   const id = (field: string) => `loc-${value.key}-${field}`;
   const [locating, setLocating] = useState(false);
@@ -64,9 +66,13 @@ export function LocationCard({ index, value, onChange, onRemove, baitProducts, e
 
   return (
     <section className="rounded-2xl border bg-card p-4 shadow-sm sm:p-6" aria-labelledby={id('title')}>
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h3 id={id('title')} className="text-base font-bold">{index + 1}. {value.structureType === 'Other' ? 'Other structure' : value.structureType ? structureLabel(value.structureType) : 'Structure'}</h3>
-        {onRemove && <Button type="button" variant="ghost" size="sm" className="h-10 text-muted-foreground" onClick={onRemove}><Trash2 className="mr-1.5 h-4 w-4" />Remove</Button>}
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <h3 id={id('title')} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-base font-bold">
+          <span>{index + 1}. {value.structureType === 'Other' ? 'Other structure' : value.structureType ? structureLabel(value.structureType) : 'Structure'}</span>
+          {/* In the heading, so a screen reader hears "Done" with the card's name. */}
+          {done && <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2 py-0.5 font-sans text-xs font-semibold text-success"><Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />Done</span>}
+        </h3>
+        {onRemove && <Button type="button" variant="ghost" size="sm" className="h-11 shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground" onClick={onRemove}><Trash2 className="mr-1.5 h-4 w-4" />Remove</Button>}
       </div>
 
       <div className="space-y-5">
@@ -178,7 +184,7 @@ export function LocationCard({ index, value, onChange, onRemove, baitProducts, e
               <div className="grid gap-2">
                 {MOSQUITO_LEVELS.map(level => (
                   <button key={level} type="button" role="radio" aria-checked={value.mosquitoLevel === level} onClick={() => onChange({ mosquitoLevel: level })}
-                    className={`min-h-11 rounded-lg border px-3 py-2 text-left text-sm transition ${value.mosquitoLevel === level ? 'border-primary bg-primary text-primary-foreground' : 'border-input bg-background hover:bg-muted'}`}>
+                    className={`min-h-11 rounded-lg border px-3 py-2 text-left text-sm transition ${pressedClass} ${value.mosquitoLevel === level ? 'border-primary bg-primary text-primary-foreground active:bg-primary/85' : 'border-input bg-background hover:bg-muted active:bg-muted'}`}>
                     <span className="font-semibold">{level}</span><span className="block text-xs opacity-80">{MOSQUITO_LEVEL_HELP[level]}</span>
                   </button>
                 ))}

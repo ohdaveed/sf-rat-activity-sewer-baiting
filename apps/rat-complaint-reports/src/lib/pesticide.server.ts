@@ -1,7 +1,7 @@
 import { zite } from 'zitejs/db';
 import { ZiteError } from 'zitejs/start';
 import type { SaveActivityInput } from './activity.server';
-import { currentPurMark, forPur, lastPurMark, purGap, purTask, readCorrections, readPurHistory } from './pesticide';
+import { currentPurMark, forPur, lastPurMark, purTask, readCorrections, readPurHistory } from './pesticide';
 
 /** The unit as `amountText` writes it: "1 briquet", "2 briquets", "1.5 fl oz". */
 const unitSql = (amount: string, unit: string) =>
@@ -72,7 +72,6 @@ export async function savePesticides(activityId: string, used: readonly AppliedP
  * Records that PUR now matches one report's pesticide, or with `undo`, takes back the mark made at that time. `seen` is how
  * many corrections the person saw on each record, so nobody marks an amount they didn't see. Marking twice is safe. Returns
  * the time of the mark, so it can be undone, or null when someone had already marked everything.
- * A report can't be marked while any record in it lacks what the state's form asks for. Correcting the record clears that.
  */
 export async function savePurMark(input: { records: readonly { id: string; seen: number }[]; undo?: string }, by: string): Promise<{ at: string | null }> {
   const { records } = await zite.pesticideApplications.findAll({ filters: { id: { in: input.records.map(item => item.id) } } });
@@ -86,8 +85,6 @@ export async function savePurMark(input: { records: readonly { id: string; seen:
     };
   });
   if (input.undo && lastPurMark(found)?.at !== input.undo) throw new ZiteError('CONFLICT', 'Someone else just changed this. Check it, then try again.');
-  const gap = !input.undo && found.filter(item => purTask(item).task !== 'none').map(purGap).find(Boolean);
-  if (gap) throw new ZiteError('BAD_REQUEST', `${gap} Correct it, then mark it.`);
   const at = new Date().toISOString();
   let saved = false;
   for (const item of found) {

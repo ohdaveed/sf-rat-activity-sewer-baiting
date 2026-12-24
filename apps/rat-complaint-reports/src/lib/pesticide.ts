@@ -19,16 +19,6 @@ export const newPesticide = (product: PesticideAnswer['product'], waterSources: 
   product, amount: product === 'FourStar Briquet' && waterSources.length === 1 && waterSources[0] === 'Catch basin' ? String(Math.max(corners, 1)) : '',
 });
 
-/**
- * What is wrong with a registration number someone typed. The state's form takes the number after "EPA Reg. No." and
- * says not to use the establishment number, which has a state's letters in the middle: 2724-TX-1.
- */
-export function registrationProblem(value: string): string {
-  const number = value.trim();
-  if (/^\d+-[a-z]{2,3}-\d+$/i.test(number)) return 'That looks like the establishment number (EPA Est. No.). Enter the registration number (EPA Reg. No.).';
-  return /\d/.test(number) ? '' : 'Enter the registration number from the label.';
-}
-
 const amountOf = (value: string) => (/^\d{1,5}(\.\d{1,2})?$/.test(value.trim()) && Number(value) > 0 ? Number(value) : null);
 
 export function pesticideProblem(used: readonly PesticideAnswer[]): string {
@@ -36,7 +26,7 @@ export function pesticideProblem(used: readonly PesticideAnswer[]): string {
   for (const item of used) {
     const name = item.product === 'Other' ? item.name?.trim() : item.product;
     if (!name) return 'Enter the product name.';
-    if (item.product === 'Other' && registrationProblem(item.registration ?? '')) return registrationProblem(item.registration ?? '');
+    if (item.product === 'Other' && !item.registration?.trim()) return 'Enter the registration number from the label.';
     if (amountOf(item.amount) === null) return `Enter how much ${name} you applied, such as 1.5.`;
     if (item.product === 'Other' && !item.unit) return `Choose the unit for ${name}.`;
   }
@@ -99,13 +89,10 @@ export const removesApplication = (code: CorrectionReason) => code === 'Duplicat
  */
 export type PesticideCorrection = { was: string; now: string; code?: CorrectionReason; reason?: string; by: string; at: string };
 
-type ProductOnLabel = Pick<SavedPesticide, 'product' | 'registration'> & Partial<SavedPesticide>;
-/** What still needs fixing in a correction. `next` is null when the application is being taken out. */
-export function correctionProblem(code: CorrectionReason | '', note: string, saved: ProductOnLabel, next: ProductOnLabel | null): string {
+/** What still needs answering in a correction. `removing` is true when the application is being taken out, not changed. */
+export function correctionProblem(code: CorrectionReason | '', note: string, removing: boolean): string {
   if (!code) return 'Choose what was wrong.';
-  if (removesApplication(code)) return next ? 'A duplicate or an application that never happened is taken out, not changed.' : '';
-  if (!next) return 'Choose “Duplicate entry” or “Nothing was applied” to take this out.';
-  if (code === 'Wrong amount' && (next.product !== saved.product || next.registration !== saved.registration)) return 'You changed the product. Choose “Wrong product details”.';
+  if (removesApplication(code) !== removing) return removing ? 'Choose “Duplicate entry” or “Nothing was applied” to take this out.' : 'A duplicate or an application that never happened is taken out, not changed.';
   return code === 'Other' && !note.trim() ? 'Say what was wrong.' : '';
 }
 
@@ -148,18 +135,6 @@ export const currentPurMark = (history: readonly PurMark[]) => history.filter(ma
 
 /** What PUR should hold for this application. */
 export const forPur = ({ mistake, product, registration, amount, unit }: SavedPesticide): InPur | null => (mistake ? null : { product, registration, amount, unit });
-
-/**
- * What a record still lacks before staff can enter it in PUR, as a sentence, or nothing. The state's form asks for each
- * product's registration number and amount. A record entered by mistake is not entered, so it lacks nothing.
- */
-export function purGap(item: SavedPesticide): string {
-  if (item.mistake) return '';
-  const missing = [!item.product.trim() && 'name', !item.registration.trim() && 'registration number', !(item.amount !== null && item.amount > 0) && 'amount', !item.unit && 'unit'].filter(part => typeof part === 'string');
-  if (!missing.length) return '';
-  const list = missing.length > 1 ? `${missing.slice(0, -1).join(', ')} or ${missing.at(-1)}` : missing[0];
-  return `${item.product.trim() || 'This product'} has no ${list}.`;
-}
 
 /** What staff still have to do in the state's Pesticide Use Report (PUR), where they enter each application by hand. */
 export function purTask(item: PurRecord): { task: 'add' | 'change' | 'remove' | 'none'; inPur: string; now: string } {

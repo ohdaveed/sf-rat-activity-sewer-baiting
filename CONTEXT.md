@@ -91,10 +91,6 @@ _Avoid_: Treatment, which is Pestec's work
 What was wrong with a saved pesticide application, picked from a short list when it is corrected: Wrong amount, Wrong product details, Duplicate entry, Nothing was applied, or Other. Duplicate entry and Nothing was applied take the application out of what is reported to the state. The others change it.
 _Avoid_: Reason code
 
-**Not Ready for PUR**:
-A pesticide application that lacks a registration number, an amount or a unit, which the state's monthly form (PR-ENF-060) asks for. It can't be marked as added to PUR until someone corrects it.
-_Avoid_: Blocked, invalid
-
 **Treatment Visit**:
 Pestec's trip to carry out a baiting request.
 _Avoid_: Visit on its own
