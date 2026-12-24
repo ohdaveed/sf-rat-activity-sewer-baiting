@@ -1,6 +1,11 @@
 # Changelog
 
 ## 2026-12-24
+- On a phone, the Activity map opens on **Pins** around where you are, at street level (about 3 blocks in every direction), with a blue dot for you. On a computer it still opens on the citywide **Grid**.
+  - The citywide map shows while your phone finds its location, so nothing waits. If location is off or takes more than 8 seconds, the map stays citywide and says why in one line.
+  - **Near me** on the phone map tries again, and brings the map back to you after you move it.
+  - If you move the map or use **Show pins here** before your location arrives, the map stays where you put it.
+  - Your location stays on your phone. The map does not remember where you left it.
 - Late requests use the same two words on every page. **Overdue** means no report from Pestec 14 days after sending. **Not confirmed** means Pestec didn't confirm receipt within 2 business days.
   - The Requests page shows them, and **Pestec status** can filter by them. Before, a late request there said only "Awaiting Pestec". The download says the same as the page.
   - When both apply, Complaints and Requests show Overdue. Pestec results shows both.
