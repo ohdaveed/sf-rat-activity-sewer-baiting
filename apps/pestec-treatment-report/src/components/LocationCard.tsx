@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Bug, Check, Crosshair, Droplets, Loader2, Trash2 } from 'lucide-react';
+import { badgeClass } from '@project/components/lib/badge-tones';
+import { cn } from '@project/components/lib/utils';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
@@ -70,7 +72,7 @@ export function LocationCard({ index, value, onChange, onRemove, done, baitProdu
         <h3 id={id('title')} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-base font-bold">
           <span>{index + 1}. {value.structureType === 'Other' ? 'Other structure' : value.structureType ? structureLabel(value.structureType) : 'Structure'}</span>
           {/* In the heading, so a screen reader hears "Done" with the card's name. */}
-          {done && <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2 py-0.5 font-sans text-xs font-semibold text-success"><Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />Done</span>}
+          {done && <span className={cn(badgeClass('done'), 'font-sans')}><Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />Done</span>}
         </h3>
         {onRemove && <Button type="button" variant="ghost" size="sm" className="h-11 shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground" onClick={onRemove}><Trash2 className="mr-1.5 h-4 w-4" />Remove</Button>}
       </div>
