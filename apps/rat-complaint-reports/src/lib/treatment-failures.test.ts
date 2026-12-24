@@ -21,16 +21,16 @@ describe('treatment failures', () => {
   });
   it('is an FYI: no request to treat again, no due date', () => {
     const { subject, heading, summary, note } = noticeMessage(failure);
-    assert.equal(subject, 'Mosquito Activity Detected in Catch Basin at 100 Test St');
-    assert.equal(heading, 'Mosquito Activity Detected in Catch Basin at 100 Test St, Northwest corner');
+    assert.equal(subject, 'Mosquito activity detected in catch basin at 100 Test St');
+    assert.equal(heading, 'Mosquito activity detected in catch basin at 100 Test St, Northwest corner');
     const said = [subject, heading, summary, note].join('|');
     assert.ok(said.includes('for your records, and no reply is needed'));
     assert.ok(said.includes('in a catch basin at the northwest corner near 100 Test St on Dec 22, 2026. This catch basin is on your monthly treatment route.'));
     assert.ok(noticeMessage({ ...failure, exactSpot: '', dateObserved: '', lifeStages: ['Pupae'] }).summary.startsWith('Our staff found live mosquito pupae in a catch basin near 100 Test St. This'));
     assert.ok(noticeMessage({ ...failure, exactSpot: 'NW corner, NE corner' }).summary.includes('These catch basins are on'));
     const several = noticeMessage({ ...failure, exactSpot: 'NW corner, NE corner' });
-    assert.equal(several.subject, 'Mosquito Activity Detected in Catch Basins at 100 Test St');
-    assert.equal(noticeMessage({ ...failure, location: '', exactSpot: '' }).heading, 'Mosquito Activity Detected in Catch Basin');
+    assert.equal(several.subject, 'Mosquito activity detected in catch basins at 100 Test St');
+    assert.equal(noticeMessage({ ...failure, location: '', exactSpot: '' }).heading, 'Mosquito activity detected in catch basin');
     assert.doesNotMatch(said, /re-?treat|please|again|due|failure/i);
   });
   it('tells Pestec when a catch basin is a repeat', () => {

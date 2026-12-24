@@ -19,3 +19,9 @@ The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready
 ### Domain docs
 
 Single-context: one `CONTEXT.md` and `docs/adr/` at the repo root, shared by both apps. See `docs/agents/domain.md`.
+
+The glossary here is `CONTEXT.md`. Where a skill such as `domain-modeling` or `grill-with-docs` names `GLOSSARY.md`, read and update `CONTEXT.md` and don't create a second glossary file.
+
+### Installed skills
+
+`grill-me` and `grill-with-docs`, with the `grilling` and `domain-modeling` skills they call, are in `.claude/skills/`. Source, pinned commit and license: `docs/agents/third-party-skills.md`.

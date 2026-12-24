@@ -55,10 +55,10 @@ export function mosquitoAlertEmail(args: MosquitoAlert, onAlertsList: boolean): 
     ...repeats.map(line => `Repeat catch basin — ${spotInWords(line)}`),
   ].filter(Boolean);
   return {
-    subject: `${inBasin ? 'Catch basin mosquito report' : 'Mosquito activity report'}${level ? ` (${level})` : ''}: ${subjectLocation}${pesticide ? ' — pesticide applied' : ''}`,
+    subject: `${inBasin ? 'Catch basin mosquito report' : 'Mosquito activity report'}${level ? ` (${level})` : ''} - ${subjectLocation}${pesticide ? ' - pesticide applied' : ''}`,
     html: emailPage({
       preview: `${headline}${seen ? ` on ${seen}` : ''}.${waits ? ' Waiting in Review for a supervisor.' : ''}`,
-      title: `${repeats.length ? 'Repeat ' : ''}Mosquito Activity${inBasin ? ' in Catch Basin' : ''}${where ? ` at ${where}` : ''}`,
+      title: `${repeats.length ? 'Repeat mosquito' : 'Mosquito'} activity${inBasin ? ' in catch basin' : ''}${where ? ` at ${where}` : ''}`,
       subtitle: `${headline}. ${waits ? 'This report is waiting in Review for a supervisor.' : 'This report is for your information.'}`,
       banner: banner(html(warnings.map(line => `<strong>&#9888; ${escapeEmail(line)}</strong>`).join('<br>')), 'amber'),
       body: infoGrid([

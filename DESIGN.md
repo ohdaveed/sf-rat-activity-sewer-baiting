@@ -106,20 +106,7 @@ Line length for reading text: 60–75 characters (`max-w-prose` or `max-w-2xl`).
   active item in `primary`).
 - **Map**: layers use `chart-*` colors and distinct pin shapes, with a legend.
 
-- **Emails** (`src/lib/email-layout.ts`, the same file in both apps): a navy header with the department, the title
-  and one line on what to do. Then an optional strip, a grid of facts, a card for each place, and a footer.
-  Tables and inline styles only, because Outlook needs them. Each colored block sets its own background and text.
-  - Header `#1d3c5a` with white text. The strip is amber (`#5a3400` on `#fff7e6`, `#d97706` edge) for a warning or an
-    update, and blue (`#1e3a5f` on `#eff6ff`) for the main facts.
-  - Facts sit two to a row, a label over its value in bold. The columns stack on a phone.
-  - Sizes: title 22/29, values 15/22, cards 14/22, labels and small print 13/18, pills 12/18.
-  - Headings go in order: title h1, section h2, card h3.
-  - Pills show a level (red for high, amber for moderate, grey for the rest) or a status such as "Backdated Entry".
-    The words always say it, so color is never the only sign.
-  - The same fact has the same label in emails to the same reader, and is said once.
-  - Every email ends with "This email does not include complaint details."
-  - Links are `#005a9c` and underlined. A button says what it opens.
-  - Values wrap anywhere, so a long web address can't widen the email.
+- **Emails and reports** have their own guide: [docs/emails-and-reports/DESIGN.md](docs/emails-and-reports/DESIGN.md).
 
 ## Icons and imagery
 

@@ -1,6 +1,13 @@
 # Changelog
 
 ## 2026-12-24
+- Emails use the app's SF.gov colors, with the same navy header as the app. A Moderate level is now grey instead of amber, as in the app.
+  - Email titles and subjects use sentence case, with " - " between parts. The mosquito alert's subject is now like "Catch basin mosquito report (High) - 100 Test St".
+  - The Pestec treatment report email has the address in its title instead of the request number, and says "Updated" when it is an update.
+- The complaint case file PDF has larger text and written-out dates, and leaves out facts nobody recorded.
+- Spreadsheet downloads are dated by the day in San Francisco. Before, files saved from late afternoon on had the next day's date.
+  - The baiting requests download now saves longitude as a number instead of text, and it and the complaints download show accents correctly in Excel.
+- New [design guide for emails and reports](docs/emails-and-reports/DESIGN.md).
 - Every pin now gets its location when it is logged. If more than one location is possible, the technician chooses one before sending. "Decide later" is gone.
   - With no signal a pin can still be saved without one. The app matches it when it sends. Only pins it can't match show under **Needs a location** in Review.
 - Activity map fixes:
@@ -20,11 +27,13 @@
   - A table under the map lists the busiest areas.
   - The **Top ZIP** number is replaced by **Busy grid cells**.
   - After logging activity, and from the complaint import, the map opens on Pins.
+  - **Show pins here** now scrolls to the map. On a phone it left you below it, with the pins at the top edge of the screen.
 - The monthly pesticide report goes out on the 8th, for the month before.
   - While test mode is on it goes only to the test address, like every other email.
   - An entry with no ZIP and no map pin is now listed as "No ZIP recorded". Before, it was left out without a word.
   - It has the same design as the other emails and fits on a phone.
 - New **Email samples** tab in the staff app. It shows every email the apps send, with made-up details, at phone or computer width. Nothing is sent from it.
+  - Fixed: some samples had a scrollbar inside the email, or blank space under it.
 - All five emails have a new design (HHVC email templates v2): a navy header that says what to do, an amber or blue strip for warnings and due dates, and the details in two columns that stack on a phone.
 - The mosquito notice to Pestec is now called "Mosquito Activity Detected in Catch Basin at" and the address, in the subject line too.
   - It lists each pesticide SFDPH applied, with its EPA number and the time it was applied.

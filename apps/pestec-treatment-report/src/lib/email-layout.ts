@@ -10,27 +10,29 @@ import { mapHref, spotInWords } from './email-map';
  * On a phone the two columns stack, through the one `@media` rule in STYLE.
  */
 
+/** The app's colors, from src/index.css. Mail apps can't read CSS variables, so the values are written out here. */
 export const COLORS = {
-  navy: '#1d3c5a',
-  navyText: '#e2ecf5',
-  blue: '#005a9c',
-  blueSoft: '#eff6ff',
-  blueText: '#1e3a5f',
-  amberBorder: '#d97706',
-  amberBg: '#fff7e6',
-  amberText: '#5a3400',
-  label: '#52606d',
-  text: '#111827',
-  border: '#e5e7eb',
-  cardBg: '#f4f6f8',
-  muted: '#5c6b7a',
+  navy: '#043578',
+  navyText: '#e9f1fe',
+  blue: '#2a60af',
+  link: '#1b519e',
+  blueSoft: '#e9f1fe',
+  blueText: '#001d4e',
+  amberBorder: '#e0a81a',
+  amberBg: '#f9e3a3',
+  amberText: '#5c4200',
+  label: '#4a5261',
+  text: '#0b0c0c',
+  border: '#d3dae4',
+  cardBg: '#eef1f5',
+  muted: '#4a5261',
 } as const;
 const C = COLORS;
 
 /** A long web address in a note has to wrap. Without this it pushes the whole email sideways on a phone. */
 const WRAP = 'word-break:break-word;';
 const table = (style = '') => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="${WRAP}${style}">`;
-const LINK = `color:${C.blue};text-decoration:underline;`;
+const LINK = `color:${C.link};text-decoration:underline;`;
 /** Mail apps give a bare link their own blue, so every link outside a button gets ours. */
 export const withLinkColor = (html: string) => html.replace(/<a (?!style)/g, `<a style="${LINK}" `);
 
@@ -56,19 +58,18 @@ const STYLE = '<style type="text/css">@media only screen and (max-width:600px){'
 export const paragraph = (value: Text) => `<p style="margin:0 0 14px;font-size:15px;line-height:22px;color:${C.text};${WRAP}">${render(value)}</p>`;
 
 const PILLS = {
-  neutral: 'background-color:#f8fafc;border:1px solid #cbd5e1;color:#334155;',
-  high: 'background-color:#fef2f2;border:1px solid #fecaca;color:#991b1b;',
-  moderate: 'background-color:#fffbeb;border:1px solid #fde68a;color:#92400e;',
-  info: `background-color:${C.blueSoft};border:1px solid #bfdbfe;color:${C.blue};`,
+  neutral: `background-color:${C.cardBg};border:1px solid ${C.border};color:${C.text};`,
+  high: 'background-color:#f5e9e5;border:1px solid #d9aea2;color:#9b3921;',
+  info: `background-color:${C.blueSoft};border:1px solid #afccf7;color:${C.blueText};`,
 };
 export type PillTone = keyof typeof PILLS;
 export const pill = (label: string, tone: PillTone = 'neutral') =>
   `<span style="display:inline-block;margin-top:6px;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;line-height:18px;${PILLS[tone]}">${escapeEmail(label)}</span>`;
-/** "High level" in red, "Moderate level" in amber, anything else grey. Empty without a level. */
+/** "High level" in red, anything else grey, because yellow only means someone has to act. Empty without a level. */
 export function levelPill(level: string | null | undefined, word = 'level') {
   const value = level?.trim() ?? '';
   if (!value) return '';
-  const tone: PillTone = /^high/i.test(value) ? 'high' : /^(moderate|medium)/i.test(value) ? 'moderate' : 'neutral';
+  const tone: PillTone = /^high/i.test(value) ? 'high' : 'neutral';
   return pill(word ? `${value} ${word}` : value, tone);
 }
 
@@ -125,7 +126,7 @@ export function placeCard({ eyebrow = '', title, rows }: { eyebrow?: string; tit
 
 export type Button = { href: string; label: string; look?: 'main' | 'quiet' };
 const buttonStyle = (look: Button['look']) => (look === 'quiet'
-  ? `background-color:${C.blueSoft};color:${C.blue};border-radius:6px;`
+  ? `background-color:${C.blueSoft};color:${C.blueText};border-radius:6px;`
   : `background-color:${C.blue};color:#ffffff;border-radius:6px;`);
 /** The main action first. Zite turns each into an Outlook-safe button; they sit side by side where there is room and wrap on a phone. */
 export function emailButtons(buttons: readonly Button[]): string {
