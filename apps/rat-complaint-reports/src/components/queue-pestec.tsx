@@ -5,8 +5,7 @@ import { listPestecRecipients } from '../lib/reports.functions';
 import { getEmailTestMode } from '../lib/pestec-staff.functions';
 import { isTestRecipient } from '../lib/pestec-recipients';
 import { PESTEC_ACK_BUSINESS_DAYS, PESTEC_RESPONSE_TARGET_DAYS } from '../lib/pestec-timing';
-import { pestecStatusLabel } from '../lib/status';
-import { pestecStatusClass } from './PestecResponses';
+import { PESTEC_BADGES, pestecStatusClass, pestecStatusLabel } from '../lib/status';
 import type { QueuePestecSummary } from '../lib/reports.types';
 
 /** Same key and function as Settings, so adding or removing a recipient there updates every screen. */
@@ -26,13 +25,8 @@ export function useDemoMode() {
   return { recipients, demoMode };
 }
 
-const pill = 'shadow-none border-transparent whitespace-nowrap';
-const LATE = `${pill} bg-destructive/10 text-destructive`;
-const DEMO = 'shadow-none whitespace-nowrap border-dashed border-muted-foreground/40 bg-transparent text-muted-foreground';
-const UNREVIEWED = `${pill} bg-primary/10 text-primary`;
-
-export const pestecStateClass = (state: string) =>
-  state === 'Overdue' || state === 'Not confirmed' ? LATE : state === 'Test send' ? DEMO : `${pestecStatusClass(state)} whitespace-nowrap`;
+/** Late, test and stored states all get their color from lib/status.ts. */
+export const pestecStateClass = pestecStatusClass;
 
 export const PESTEC_STATE_TITLE: Record<string, string> = {
   Overdue: `No Pestec treatment report ${PESTEC_RESPONSE_TARGET_DAYS} days after the request was sent`,
@@ -49,7 +43,7 @@ export function QueuePestecBadges({ pestec, empty = null }: { pestec: QueuePeste
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
       {pestec.state && <Badge className={pestecStateClass(pestec.state)} title={PESTEC_STATE_TITLE[pestec.state]}>{pestecStatusLabel(pestec.state, pestec.baited)}</Badge>}
-      {pestec.unreviewed > 0 && <Badge className={UNREVIEWED} title="Pestec reports not marked Reviewed, including follow-ups">{pestec.unreviewed} to review</Badge>}
+      {pestec.unreviewed > 0 && <Badge tone={PESTEC_BADGES.to_review.tone} title="Pestec reports not marked Reviewed, including follow-ups">{pestec.unreviewed} to review</Badge>}
     </span>
   );
 }
