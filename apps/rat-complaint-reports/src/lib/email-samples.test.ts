@@ -8,10 +8,12 @@ describe('the email samples', () => {
   it('has one filled sample for each id, with no gaps in the text', () => {
     expect(samples.map(item => item.id)).toEqual([...SAMPLE_IDS]);
     for (const { id, subject, html } of samples) {
+      expect(`${subject} ${html}`).not.toMatch(/undefined|null|NaN|Invalid Date|\[object/);
+      // The weekday summary is counts only, with no place in it.
+      if (id === 'waiting-summary') continue;
       // The monthly report covers many places, so its subject names the month.
       expect(subject).toContain(id === 'pesticide-report' ? 'November 2026' : '100 Sample St');
       expect(html).toContain('100 Sample St');
-      expect(`${subject} ${html}`).not.toMatch(/undefined|null|NaN|Invalid Date|\[object/);
     }
   });
   it('shows each version of the mosquito email', () => {
@@ -29,8 +31,12 @@ describe('the email samples', () => {
     for (const { id, html } of samples) {
       const page = samplePage(html);
       expect(page).not.toMatch(/<a\b[^>]*\shref=/);
-      if (id !== 'pesticide-report') expect(page).toContain('Google Maps');
+      if (id !== 'pesticide-report' && id !== 'waiting-summary') expect(page).toContain('Google Maps');
     }
+  });
+  it('shows the weekday summary with every line and the overlap note', () => {
+    expect(sample('waiting-summary').subject).toBe('6 items waiting - SF Vector Activity and Treatment Tracker');
+    for (const part of ['Activity to review', 'Treatment failures to send', 'Overdue: no report', 'Not confirmed by Pestec', 'Pestec could not treat', 'counts once']) expect(sample('waiting-summary').html).toContain(part);
   });
   it('counts the places in the Pestec emails', () => {
     expect(sample('pestec-report').html).toContain('2 locations checked, 1 baited');

@@ -5,11 +5,12 @@ import { failureNoticeEmail, type NoticeDetails } from './failure-notice-email';
 import { mosquitoAlertEmail, type MosquitoAlert } from './mosquito-alert-email';
 import { addDays, sfDayOf } from './pestec-timing';
 import { monthBefore, pesticideReportEmail } from './pesticide-report-email';
+import { waitingEmail } from './waiting-email';
 
 // Every email the two apps send, filled with made-up details. Each one is built by the same code as the real email,
 // so a change to an email shows up here too. Nothing here is saved, looked up or sent.
 
-export const SAMPLE_IDS = ['baiting-request', 'baiting-update', 'failure-notice', 'failure-repeat', 'mosquito-applied', 'mosquito-action', 'mosquito-info', 'pestec-report', 'pestec-mosquito', 'pesticide-report'] as const;
+export const SAMPLE_IDS = ['baiting-request', 'baiting-update', 'failure-notice', 'failure-repeat', 'mosquito-applied', 'mosquito-action', 'mosquito-info', 'pestec-report', 'pestec-mosquito', 'pesticide-report', 'waiting-summary'] as const;
 export type SampleId = (typeof SAMPLE_IDS)[number];
 export type EmailSample = { id: SampleId; name: string; to: 'Pestec' | 'Staff'; when: string; subject: string; html: string };
 
@@ -99,6 +100,10 @@ export function emailSamples(now = new Date(), mapImage: string | null = null): 
         { ...applied, product: 'FourStar Briquet', registrationNumber: '00000-0-SAMPLE', amount: 1, unit: 'Briquets' },
         { ...applied, product: 'CocoBear Oil', registrationNumber: '00000-0-SAMPLE', amount: 2, unit: 'fl oz' },
       ]),
+    },
+    {
+      id: 'waiting-summary', name: 'Weekday waiting summary', to: 'Staff', when: 'Each weekday at 7:30 AM, when work is waiting.',
+      ...waitingEmail({ toReview: 2, failures: 1, overdue: 2, notConfirmed: 1, late: 2, couldNotTreat: 1 }, today)!,
     },
   ];
 }

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { signedInFn } from 'zitejs/start';
 import { isSupervisor } from './access.server';
+import { loadRequestCounts } from './attention.server';
 import { loadPestecDashboard } from './pestec-dashboard.server';
 
 export const rangeDaysSchema = z.union([z.literal(30), z.literal(90), z.literal(180), z.literal(365)]);
@@ -17,3 +18,9 @@ export const getPestecDashboard = signedInFn({
     ]);
     return { ...dashboard, isSupervisor: supervisor };
   });
+
+export const getRequestsWithoutComplaint = signedInFn({
+  method: 'GET',
+  description: 'Counts baiting requests with no complaint that need attention, which the complaint queue cannot list',
+})
+  .handler(async () => ({ count: (await loadRequestCounts()).withoutComplaint }));
