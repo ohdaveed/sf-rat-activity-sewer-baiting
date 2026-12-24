@@ -1,8 +1,8 @@
 import { dropHiddenAnswers, emptyLocation, notesWithSpot, OTHER_PRODUCT, splitSpot, type LocationInput, type VisitInput } from './pestec-form';
-import type { loadPestecResponses } from '../../../rat-complaint-reports/src/lib/pestec-staff.server';
+import type { loadSentVisits } from './pestec.server';
 
 /** A visit already sent to DPH, as the page loads it. */
-export type SavedVisit = Awaited<ReturnType<typeof loadPestecResponses>>[number];
+export type SavedVisit = Awaited<ReturnType<typeof loadSentVisits>>[number];
 
 // What the page edits. Numbers stay as typed text until submit, so "0." or "1.5" can be typed.
 export type FormLocation = Omit<LocationInput, 'baitPlaced' | 'baitConsumed' | 'latitude' | 'longitude' | 'treated'> & {
