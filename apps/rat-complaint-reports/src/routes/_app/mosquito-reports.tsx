@@ -3,6 +3,7 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, ExternalLink, Navigation, Search } from 'lucide-react';
 import { useDebounce } from 'use-debounce';
+import { z } from 'zod';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
@@ -14,7 +15,11 @@ import { directionsFromHere } from '../../lib/directions-from-here';
 import { activityLevelBadgeClass, directionsUrl, googleMapsUrl } from '../../lib/map-pins';
 import { listMosquitoReports } from '../../lib/mosquito-reports.functions';
 
+/** `report` is one report's id, from the button in its email. */
+const searchSchema = z.object({ report: z.string().uuid().optional().catch(undefined) });
+
 export const Route = createFileRoute('/_app/mosquito-reports')({
+  validateSearch: search => searchSchema.parse(search),
   head: () => ({ meta: [{ title: 'Mosquito reports · SF Vector Activity and Treatment Tracker' }] }),
   component: MosquitoReportsPage,
 });
@@ -23,12 +28,13 @@ const dateTime = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeSty
 const showTime = (value: string) => (Number.isFinite(Date.parse(value)) ? dateTime.format(new Date(value)) : 'Time not recorded');
 
 function MosquitoReportsPage() {
+  const { report } = Route.useSearch();
   const [search, setSearch] = useState('');
   const [query] = useDebounce(search.trim(), 300);
   const [page, setPage] = useState(0);
   const reports = useQuery({
-    queryKey: ['mosquitoReports', page, query],
-    queryFn: () => listMosquitoReports({ data: { page, query } }),
+    queryKey: ['mosquitoReports', page, query, report ?? ''],
+    queryFn: () => listMosquitoReports({ data: { page, query, report } }),
     placeholderData: keepPreviousData,
   });
   const data = reports.data;
@@ -38,10 +44,12 @@ function MosquitoReportsPage() {
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Mosquito reports</h1>
         <Button asChild className="h-11"><Link to="/log">Log activity</Link></Button>
       </header>
-      <div className="relative max-w-xl">
+      {report ? (
+        <Button asChild variant="outline" className="h-11"><Link to="/mosquito-reports" search={{}}>Show all mosquito reports</Link></Button>
+      ) : <div className="relative max-w-xl">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
         <Input type="search" aria-label="Search mosquito reports" value={search} maxLength={100} onChange={event => { setSearch(event.target.value); setPage(0); }} placeholder="Location, complaint, water, product or note" className="h-11 pl-9 text-base sm:text-sm" />
-      </div>
+      </div>}
       {reports.isPending ? (
         <div role="status" aria-label="Loading mosquito reports" className="space-y-3">{[0, 1, 2].map(row => <Skeleton key={row} className="h-24 w-full" />)}</div>
       ) : !data ? (
@@ -63,7 +71,7 @@ function MosquitoReportsPage() {
           </div>
         </>
       ) : (
-        <p className="rounded-md border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">{query ? 'No reports match that search.' : 'No mosquito reports yet. They appear here when someone picks Mosquitoes in Log activity.'}</p>
+        <p className="rounded-md border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">{report ? 'This report isn’t on the list. It may have been deleted, or its complaint archived.' : query ? 'No reports match that search.' : 'No mosquito reports yet. They appear here when someone picks Mosquitoes in Log activity.'}</p>
       )}
     </div>
   );

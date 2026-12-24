@@ -2,15 +2,19 @@ import { zite } from 'zitejs/db';
 import { ZiteError } from 'zitejs/start';
 import type { SaveActivityInput } from './activity.server';
 
+/** The unit as `amountText` writes it: "1 briquet", "2 briquets", "1.5 fl oz". */
+const unitSql = (amount: string, unit: string) =>
+  `CASE WHEN ${unit} IN ('Briquets', 'Tablets') THEN lower(CASE WHEN ${amount} = 1 THEN rtrim(${unit}, 's') ELSE ${unit} END) ELSE ${unit} END`;
+
 /**
  * A row's pesticide as one line, for a query whose activity is `a`. Records entered by mistake are left out.
  * Activity logged with the older form has its one product on the activity itself.
  */
 export const PESTICIDE_LINE_SQL = `COALESCE((
-  SELECT string_agg(p.product || ', ' || p.amount::float8::text || ' ' || p.unit, '; ' ORDER BY p."applicationKey")
+  SELECT string_agg(p.product || ', ' || p.amount::float8::text || ' ' || ${unitSql('p.amount', 'p.unit')}, '; ' ORDER BY p."applicationKey")
   FROM "ActivityAreasPesticideApplications" ap JOIN "PesticideApplications" p ON p.id = ap."pesticideApplicationsId"
   WHERE ap."activityAreasId" = a.id AND NOT COALESCE(p."enteredByMistake", false)),
-  NULLIF(CONCAT_WS(', ', NULLIF(a."pesticideProduct", ''), NULLIF(CONCAT_WS(' ', a."pesticideAmount"::float8::text, a."pesticideUnit"), '')), ''))`;
+  NULLIF(CONCAT_WS(', ', NULLIF(a."pesticideProduct", ''), NULLIF(CONCAT_WS(' ', a."pesticideAmount"::float8::text, ${unitSql('a."pesticideAmount"', 'a."pesticideUnit"')}), '')), ''))`;
 
 /** The same line for records read without SQL. Null means none. */
 export async function pesticideLines(activityIds: readonly string[]): Promise<Map<string, string | null>> {

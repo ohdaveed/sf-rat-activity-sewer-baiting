@@ -391,7 +391,7 @@ export async function sendRequestToPestec(requestId: string, senderId: string): 
   const requestedBy = [requester.name, requester.email, requester.workPhone].filter(Boolean).join(' · ');
   const subjectPrefix = `${isTestSend && !testMode ? '[Demo] ' : ''}`;
   const place = [request.locationOfSewer, request.zipCode].filter(Boolean).join(', ') || 'New report';
-  const title = item.isUpdate ? 'Updated baiting request' : 'Baiting request';
+  const title = item.isUpdate ? 'Updated sewer baiting request' : 'Sewer baiting request';
   // A source placed on the map has no activity cards, so there is no Treat line to point to.
   const askToTreat = item.treat && !item.hasActivity
     ? 'We found rodent activity nearby. Please treat the place described below.'
@@ -421,7 +421,7 @@ export async function sendRequestToPestec(requestId: string, senderId: string): 
       to: emails,
       cc,
       replyTo,
-      subject: `${subjectPrefix}${title} ${item.requestNumber}: ${place}`,
+      subject: `${subjectPrefix}${title} - ${place}`,
       html,
       attachments: item.attachments,
       // Test sends get their own key, so a later real send is never taken for a repeat of one.

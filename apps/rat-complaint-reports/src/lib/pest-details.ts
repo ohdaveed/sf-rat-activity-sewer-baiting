@@ -38,8 +38,14 @@ export type PestDetails = {
   otherPest: string;
 };
 
+/** "1 briquet", "2 briquets", "1.5 fl oz". PESTICIDE_LINE_SQL writes amounts the same way. */
+export const amountText = (amount: number | null, unit: string) => {
+  const word = unit === 'Briquets' || unit === 'Tablets' ? unit.toLowerCase() : unit;
+  return [amount, amount === 1 && word !== unit ? word.slice(0, -1) : word].filter(Boolean).join(' ');
+};
+
 export const pesticideText = (used: ReadonlyArray<{ product: string; amount: number | null; unit: string }>) =>
-  used.map(item => [item.product, [item.amount, item.unit].filter(Boolean).join(' ')].filter(Boolean).join(', ')).filter(Boolean).join('; ');
+  used.map(item => [item.product, amountText(item.amount, item.unit)].filter(Boolean).join(', ')).filter(Boolean).join('; ');
 
 /** One line for each pest with something recorded. For staff only. */
 export function pestDetails(item: PestDetails & { pests: readonly string[] }): string[] {
