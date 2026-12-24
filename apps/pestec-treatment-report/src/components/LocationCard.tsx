@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bug, Crosshair, Droplets, Loader2, MapPin, Trash2 } from 'lucide-react';
+import { Bug, Crosshair, Droplets, Loader2, Trash2 } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
@@ -33,7 +33,6 @@ export function LocationCard({ index, value, onChange, onRemove, baitProducts, e
   const burrow = isBurrow(value.structureType);
   const amountsOptional = burrow || value.baitEaten !== null && AMOUNTS_OPTIONAL.has(value.baitEaten);
   const mosquitoVisible = mosquitoShown(value);
-  const pinUrl = value.latitude.trim() && value.longitude.trim() ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${value.latitude.trim()},${value.longitude.trim()}`)}` : '';
   const mosquitoesFound = Boolean(value.mosquitoesSeen && value.mosquitoesSeen !== 'None');
 
   const useMyLocation = () => {
@@ -70,13 +69,6 @@ export function LocationCard({ index, value, onChange, onRemove, baitProducts, e
         {onRemove && <Button type="button" variant="ghost" size="sm" className="h-10 text-muted-foreground" onClick={onRemove}><Trash2 className="mr-1.5 h-4 w-4" />Remove</Button>}
       </div>
 
-      {(value.exactSpot || pinUrl) && (
-        <div className="mb-5 rounded-lg bg-muted/60 px-3 py-2 text-sm">
-          {value.exactSpot && <p><span className="text-muted-foreground">Spot from DPH: </span><strong className="font-semibold">{value.exactSpot}</strong></p>}
-          {pinUrl && <a href={pinUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-primary underline-offset-4 hover:underline"><MapPin className="h-4 w-4" />Open this spot in Google Maps</a>}
-        </div>
-      )}
-
       <div className="space-y-5">
         <Field label="What did you treat or check?" error={err('structureType')}>
           <ChoiceChips name="Structure" columns={2} options={STRUCTURE_TYPES} labels={STRUCTURE_LABELS} value={value.structureType} onChange={structureType => onChange(isBurrow(structureType)
@@ -92,9 +84,9 @@ export function LocationCard({ index, value, onChange, onRemove, baitProducts, e
           </Field>
         </div>}
         <Field label="GPS (optional)" hint="Prefilled from DPH's pin. Tap the button while standing there to use your phone's location." error={err('latitude') ?? err('longitude')}>
-          <div className="grid grid-cols-2 gap-2">
-            <Input aria-label="Latitude" inputMode="decimal" className="h-11 text-base sm:text-sm" placeholder="Latitude" value={value.latitude} onChange={event => onChange({ latitude: event.target.value })} />
-            <Input aria-label="Longitude" inputMode="decimal" className="h-11 text-base sm:text-sm" placeholder="Longitude" value={value.longitude} onChange={event => onChange({ longitude: event.target.value })} />
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1"><span className="text-xs font-semibold text-foreground">Latitude</span><Input id={id('latitude')} aria-label="Latitude" inputMode="decimal" className="h-12 text-base sm:text-sm" placeholder="37.732144" value={value.latitude} onChange={event => onChange({ latitude: event.target.value })} /></div>
+            <div className="space-y-1"><span className="text-xs font-semibold text-foreground">Longitude</span><Input id={id('longitude')} aria-label="Longitude" inputMode="decimal" className="h-12 text-base sm:text-sm" placeholder="-122.447295" value={value.longitude} onChange={event => onChange({ longitude: event.target.value })} /></div>
           </div>
           <Button type="button" variant="outline" className="mt-2 h-11" onClick={useMyLocation} disabled={locating}>
             {locating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Crosshair className="mr-2 h-4 w-4" />}Use my location
@@ -105,6 +97,7 @@ export function LocationCard({ index, value, onChange, onRemove, baitProducts, e
           <Field label="Did you bait it?" error={err('treated')}>
             <ChoiceChips name="Treated" options={TREATED} value={value.treated} onChange={treated => onChange({ treated })} />
           </Field>
+          {value.treated === 'Not baited' && <p role="status" className="mt-3 rounded-lg border border-accent bg-accent px-3 py-2.5 text-sm font-medium text-accent-foreground">Please explain why below. If access was blocked, mark “Yes” under Was it obstructed? and add the details.</p>}
         </div>
 
         {baited && (
@@ -194,8 +187,8 @@ export function LocationCard({ index, value, onChange, onRemove, baitProducts, e
           )}
         </div>}
 
-        <Field label="Notes (optional)" htmlFor={id('notes')} hint="Do not include residents' names or contact details." error={err('notes')}>
-          <Textarea id={id('notes')} rows={2} className="text-base sm:text-sm" value={value.notes ?? ''} maxLength={1700} onChange={event => onChange({ notes: event.target.value })} />
+        <Field label={value.treated === 'Not baited' ? 'Reason it was not baited' : 'Notes (optional)'} htmlFor={id('notes')} hint={value.treated === 'Not baited' ? 'Briefly explain why. Do not include resident names or contact details.' : 'Do not include residents\' names or contact details.'} error={err('notes')}>
+          <Textarea id={id('notes')} rows={value.treated === 'Not baited' ? 3 : 2} className="text-base sm:text-sm" value={value.notes ?? ''} maxLength={1700} onChange={event => onChange({ notes: event.target.value })} />
         </Field>
         <Field label="Photos (optional)" hint="Keep people, faces and license plates out of frame." error={err('photos')}>
           <PhotoPicker photos={value.photos ?? []} remaining={photosRemaining} onAdd={onAddPhoto} onRemove={at => onChange({ photos: value.photos.filter((_, i) => i !== at) })} onStatus={onPhotoStatus} />
