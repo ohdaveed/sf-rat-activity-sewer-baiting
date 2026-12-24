@@ -1,6 +1,6 @@
 /// <reference types="bun-types/test" />
 import { describe, expect, it } from 'bun:test';
-import { countRequests, countToReview } from './attention';
+import { countLabel, countRequests, countToReview } from './attention';
 
 const now = new Date('2026-12-24T18:00:00Z');
 const row = (extra = {}) => ({ sentToPestecAt: '2026-12-23T18:00:00Z', emailFirstOpenedAt: '', acknowledgedAt: '', pestecStatus: 'Awaiting Pestec', firstVisitDay: '', hasComplaint: true, ...extra });
@@ -25,4 +25,8 @@ const spot = (extra = {}) => ({ state: 'unsent' as const, treatmentPoint: 'Catch
 
 describe('activity to review', () => {
   it('counts a location once and each pin with no location', () => expect(countToReview([spot(), spot(), spot({ locationRecordId: '' }), spot({ locationRecordId: '' }), spot({ locationRecordId: 'l2', state: 'sent' })])).toBe(3));
+});
+
+describe('the count on Review', () => {
+  it('keeps the label short', () => expect([0, 1, 99, 100].map(countLabel)).toEqual(['', '1', '99', '99+']));
 });

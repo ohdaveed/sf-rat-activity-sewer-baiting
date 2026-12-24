@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-24
+- Supervisors see how much is waiting next to **Review**, and on **More** on a phone. It counts the locations to review and the treatment failures still to send.
 - Late requests use the same two words on every page. **Overdue** means no report from Pestec 14 days after sending. **Not confirmed** means Pestec didn't confirm receipt within 2 business days.
   - The Requests page shows them, and **Pestec status** can filter by them. Before, a late request there said only "Awaiting Pestec". The download says the same as the page.
   - When both apply, Complaints and Requests show Overdue. Pestec results shows both.

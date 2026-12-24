@@ -30,3 +30,6 @@ export function countToReview(spots: ReadonlyArray<Parameters<typeof waitsForRev
   const locations = new Set(waiting.map(spot => spot.locationRecordId).filter(Boolean));
   return locations.size + waiting.filter(spot => !spot.locationRecordId).length;
 }
+
+/** The number beside Review. Nothing waiting shows nothing. */
+export const countLabel = (count: number) => (count <= 0 ? '' : count > 99 ? '99+' : String(count));
