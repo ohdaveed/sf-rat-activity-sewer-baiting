@@ -1,6 +1,17 @@
 # Changelog
 
 ## 2026-12-24
+- The Locations page is easier to narrow down and to scan.
+  - Filter buttons under the search box: **All**, **Property** and **Street spot**, plus **To review** and **Open complaints**. Each shows how many locations it has. The choice stays in the page address, so Back from a location brings it back.
+  - A line above the list says how many locations are showing, such as "Showing 15 locations".
+  - **Hide demo and test records**, the same switch as on Review and the PUR Log. Turning it on in one place turns it on in the others. Locations named DEMO or TEST also carry a **Demo** or **Test** tag.
+  - Each row now counts baiting requests, as the line under the heading says: "1 complaint · 2 visits · 1 request".
+  - Each row has an arrow at the right, and "1 to review" uses the same badge style as the rest of the app.
+  - Every new location now gets a Location ID the app makes, such as L-1027. Nobody types it and it never changes. A location made from a complaint used to take the number printed on the complaint instead.
+  - That printed number is kept in a new **Legacy ID** field. It shows as a grey **Legacy ID 123951** tag beside the L- number, on the list and at the top of the location's page. Search finds a location by either number.
+  - Complaints still find their location by the printed number: a new complaint with Location ID 123951 at the same address links to the location whose Legacy ID is 123951.
+  - A location made before this change keeps its printed number as its Location ID until it is moved by hand. It still links complaints, and the list labels the number as a Legacy ID.
+  - An address printed in capitals, such as "884 47TH AVE", is shown as "884 47th Ave" on every page that names the location, and new locations are saved that way. An address typed in mixed case is left alone.
 - Pestec results is easier to read, and no number shows twice:
   - The counts of open work are on the tabs only. The **Awaiting Pestec now**, **Sewer problems** and **Mosquito reports** cards are gone, because each repeated the count on its tab. The cards left are **Answered within 14 days**, **Locations reported** and **Heavy bait take**.
   - The **Awaiting Pestec** tab shows a second, red count with a warning sign when requests are overdue or not confirmed. The list says how many of each above its rows, and **Sewer problems** says how many are obstructed and how many are missing wire or PVC.

@@ -3441,6 +3441,15 @@
               "allowMultiple": true
             }
           }
+        },
+        {
+          "id": "fngEeA9SL5A",
+          "sdkName": "legacyId",
+          "definition": {
+            "name": "Legacy ID",
+            "type": "single_line_text",
+            "template": {}
+          }
         }
       ]
     },

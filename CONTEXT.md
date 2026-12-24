@@ -43,6 +43,14 @@ _Avoid_: Using it for the activity itself
 A fixed six-sided piece of the Activity Map, about 3 blocks across, used to count records in a period. The same place is always in the same cell. A busy grid cell is one in the two darkest colors for the period.
 _Avoid_: Hot spot, hex, zone
 
+**Location ID**:
+The number the app gives a location when it is made: L- and a number, such as L-1027. Nobody types it and it never changes or gets reused.
+_Avoid_: Using it for the number printed on a complaint
+
+**Legacy ID**:
+The Location ID printed on a complaint from the older system, such as 123951, kept on the location that complaint made. A new complaint with the same number and address links to that location by itself.
+_Avoid_: Old ID, PDF ID
+
 **Visit**:
 One trip by a technician to one location. Two trips on the same day are two visits.
 _Avoid_: Inspection
