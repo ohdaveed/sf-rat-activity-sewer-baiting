@@ -42,7 +42,7 @@ export async function loadTreatmentFailures({ activityId, since }: { activityId?
   const read = async (where: string, order: string, params: string[]) => (await zite.sql({
     query: `
       SELECT a.id::text AS id, a.location AS location, a."crossStreet" AS "crossStreet", a."zipCode" AS "zipCode", a."exactSpot" AS "exactSpot",
-        a.latitude AS latitude, a.longitude AS longitude, a."dateObserved"::text AS "dateObserved", a."mosquitoObservedAt" AS "mosquitoObservedAt",
+        a.latitude AS latitude, a.longitude AS longitude, a."dateObserved"::text AS "dateObserved", a."mosquitoObservedAt" AS "mosquitoObservedAt", a."mosquitoReportType" AS "reportType",
         a."standingWaterSource" AS "standingWaterSource", a."mosquitoLifeStage" AS "mosquitoLifeStage", a."mosquitoLevel" AS "mosquitoLevel",
         ${OLDER_FORM} AS "olderForm", a.photos AS photos, a."photoSkipped" AS "photoSkipped", a."mosquitoCorrections" AS "mosquitoCorrections",
         ${PESTICIDE_LINE_SQL} AS pesticide, u."name" AS "technicianName",
@@ -78,6 +78,7 @@ export async function loadTreatmentFailures({ activityId, since }: { activityId?
         latitude: number(row.latitude),
         longitude: number(row.longitude),
         dateObserved,
+        backdated: row.reportType === 'Backdated report',
         lifeStages: stringList(row.mosquitoLifeStage),
         level: text(row.mosquitoLevel),
         pesticide: text(row.pesticide),
