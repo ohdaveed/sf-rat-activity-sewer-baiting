@@ -271,9 +271,9 @@ function FailureRow({ item, mark, busy: bulkBusy, tick }: { item: TreatmentFailu
         <td className={wideOnly}>{item.level ? <Badge className={activityLevelBadgeClass(item.level)}>{item.level}</Badge> : <span className="text-muted-foreground">Not recorded</span>}</td>
         <td className={cell}>
           <span className="flex flex-wrap gap-1.5">
-            <Badge variant="outline" className="whitespace-nowrap">{waiting ? 'Waiting to send' : item.status === 'Sent' ? `Report sent ${formatDay(item.sentDay)}` : item.status}</Badge>
-            {mark && <Badge variant={mark.confirmed ? 'destructive' : 'outline'} className="whitespace-nowrap">{mark.confirmed ? `Repeat, ${mark.times} times` : 'Possible repeat'}</Badge>}
-            {item.correctedAfterSending && <Badge variant="outline" className="whitespace-nowrap">Corrected after sending</Badge>}
+            <Badge tone={waiting ? 'neutral' : item.status === 'Sent' ? 'info' : item.status === 'Resolved' ? 'done' : 'outline'}>{waiting ? 'Waiting to send' : item.status === 'Sent' ? `Report sent ${formatDay(item.sentDay)}` : item.status}</Badge>
+            {mark && <Badge tone={mark.confirmed ? 'danger' : 'outline'}>{mark.confirmed ? `Repeat, ${mark.times} times` : 'Possible repeat'}</Badge>}
+            {item.correctedAfterSending && <Badge tone="caution">Corrected after sending</Badge>}
           </span>
           {!open && item.resolutionNote && <span className="mt-1 block break-words text-xs text-muted-foreground">{item.resolutionNote}</span>}
         </td>

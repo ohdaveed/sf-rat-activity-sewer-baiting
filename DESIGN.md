@@ -42,10 +42,62 @@ ever switched on.
 | `destructive` / `destructive-soft` | `#9B3921` / `#F5E9E5` | Errors, delete, archive |
 | `brand` / `brand-soft` | `#043578` / `#AFCCF7` | Header navy and the highlight used on it |
 | `chart-1`…`chart-5` | `#2A60AF` `#E0A81A` `#1B674D` `#C55236` `#7D61B3` | Map layers and charts. Always pair with a pin shape or label, never color alone |
+| `tone-*` | See "Status badges" below | Badge fills, outlines and text. Used only through `<Badge tone>` |
 
-Rules: one action color (blue). Yellow only means staff need to act, never decoration,
-a normal wait (Awaiting Pestec is blue) or a level (Moderate is grey). Status is
-always text plus color, not color alone. No gradients.
+Rules: one action color (blue). `accent` yellow on buttons, banners and counts only means staff
+need to act, never decoration. Status is always text plus color, not color alone. No gradients.
+
+### Status badges
+
+Every badge is a bordered pill: a 1px outline, a light fill and dark text, on one line
+(`whitespace-nowrap`), so it never wraps in a table and still reads outdoors on a tablet.
+The shape is `BADGE_BASE` and the colors are the twelve tones in
+`packages/components/lib/badge-tones.ts`. Draw one with `<Badge tone="info">`, or put
+`badgeClass('info')` on a plain element.
+
+Each tone has a fill, an outline and a text token (`bg-tone-info`, `border-tone-info-border`,
+`text-tone-info-foreground`). Light values are below; `.dark` in `index.css` has the dark set.
+Text on its fill is 7.5:1 or better in both, measured in the browser.
+
+| Tone | Fill / outline / text | Means | Examples |
+|---|---|---|---|
+| `neutral` | `#F1F5F9` / `#CBD5E1` / `#334155` | Not started, over, or a plain tag | Not sent, None eaten, Pending entry, Closed |
+| `outline` | white / `#CBD5E1` / `#334155` | Waiting on someone else | Awaiting Pestec, Open |
+| `unknown` | white / dashed `#94A3B8` / `#475569` | Can't be rated or isn't known | Couldn't rate |
+| `info` | `#F0F9FF` / `#7DD3FC` / `#0C4A6E` | Sent or handed off | Sent to Pestec, Request Sent |
+| `low` | `#F0F9FF` / `#BAE6FD` / `#0C4A6E` | Low on a scale | Low, 1–25% eaten |
+| `caution` | `#FFFBEB` / `#FCD34D` / `#78350F` | Unfinished, or the middle of a scale | Not finished, Moderate, 26–50% eaten |
+| `urgent` | `#FFFBEB` / `#FBBF24` / `#451A03` | Staff have to update something | Needs updating |
+| `test` | `#FFFBEB` / dashed `#FBBF24` / `#451A03` | Test or demo only, never the real thing | Test send, Test mode |
+| `elevated` | `#FFF7ED` / `#FDBA74` / `#7C2D12` | High on a scale | High, 51–75% eaten |
+| `danger` | `#FFF1F2` / `#FDA4AF` / `#881337` | Failed, late or blocked | Needs resend, Overdue, Could not treat |
+| `critical` | `#FFE4E6` / `#FDA4AF` / `#4C0519` | The top of a scale | 76–100% eaten, All gone |
+| `review` | `#EEF2FF` / `#A5B4FC` / `#312E81` | Waiting for a supervisor | To review, Activity logged |
+| `done` | `#ECFDF5` / `#6EE7B7` / `#064E3B` | Finished and checked | Treated, Added to PUR |
+
+- A dashed outline always means "not the real thing" (`test`) or "no answer" (`unknown`). Nothing else is dashed.
+- Amber does two jobs: the middle of a scale and unfinished work. The words tell them apart, so a
+  badge always has words.
+- The outline is decoration (under 3:1). Meaning comes from the words first, then the fill.
+- `src/lib/status.ts` in the staff app is the one place that says which status gets which words
+  and tone. It never changes a stored value: `Responded` shows as "Not finished", `76-100%` as
+  "76–100% eaten".
+
+Bait eaten chart: segments use `fillHex` with a 1px `strokeHex` outline from `ACTIVITY_BADGES`
+in `status.ts`, bottom to top in `BAIT_EATEN_CHART_SERIES` order. These are the only hex
+values outside `index.css`, because a chart needs literal colors.
+
+| Level | Fill | Outline |
+|---|---|---|
+| None eaten | `#E2E8F0` | `#94A3B8` |
+| 1–25% | `#38BDF8` | `#0284C7` |
+| 26–50% | `#FCD34D` | `#D97706` |
+| 51–75% | `#FB923C` | `#EA580C` |
+| 76–100% and All gone | `#E11D48` | `#9F1239` |
+| Couldn't rate | white, dashed | `#64748B` |
+
+Neighbors in the stack were checked for people who can't tell red from green or blue from
+yellow. The 1–25% and 51–75% fills are one step darker than the badge tints for that reason.
 
 ## Typography
 
@@ -76,9 +128,9 @@ Line length for reading text: 60–75 characters (`max-w-prose` or `max-w-2xl`).
 
 ## Shape and depth
 
-- `--radius` 4px: buttons, inputs, cards, badges (`rounded`, `rounded-md`, `rounded-lg`, `rounded-xl`).
+- `--radius` 4px: buttons, inputs, cards (`rounded`, `rounded-md`, `rounded-lg`, `rounded-xl`).
 - `--radius-lg` 8px: sheets, dialogs, the map frame (`rounded-2xl`, `rounded-3xl`).
-- `rounded-full` only for pills and avatars.
+- `rounded-full` only for badges, pills and avatars.
 - Flat surfaces, separated by a 1px `border`. Two shadows: hairline `shadow` for cards,
   `shadow-md` (0 4px 12px) for menus, popovers and sticky bars.
 
@@ -94,10 +146,9 @@ Line length for reading text: 60–75 characters (`max-w-prose` or `max-w-2xl`).
 - **Inputs**: white, 1px `input` border, 44px tall, 16px text, label above (`.field-label`), help
   below (`.field-help`), error text in `destructive` under the field with what to do next.
 - **Cards**: white, 1px `border`, 4px corners, hairline shadow or none. No cards inside cards.
-- **Status pills** (`src/lib/status.ts` is the one place that maps status to color): needs action =
-  `accent`; in progress = `primary/10` with `primary` text; handed off to Pestec = `secondary`;
-  closed or archived = `muted`. `success` is for confirmations (saved, treated, reviewed),
-  `destructive` for errors.
+- **Status badges**: bordered pills in twelve tones. See "Status badges" under Color.
+  `src/lib/status.ts` is the one place that maps a status to its words and tone. Don't style a
+  badge with `bg-*` or `text-*` classes on the page.
 - **Banners**: soft background + matching text (`warning`, `success-soft`, `destructive-soft`,
   `secondary`), icon at the left, one sentence on what to do.
 - **Header**: SF.gov navy (`brand`) bar with the white City and County of San Francisco seal

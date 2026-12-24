@@ -1,6 +1,14 @@
 # Changelog
 
 ## 2026-12-24
+- Every badge in both apps is now the same bordered pill: an outline, a light fill and dark text, on one line. Badges no longer wrap in tables, and the colors mean the same thing on every page.
+  - **Delivery**: Not sent is grey, Sent to Pestec is blue, Needs resend is red, and Test send is amber with a dashed outline, so a test is never taken for a real send. A request that needs resending now shows **Needs resend** in place of Sent to Pestec on the complaint and request pages.
+  - **Pestec status**: Awaiting Pestec is white with a grey outline, Not finished and Partly treated are amber, Treated is green, and Overdue, Not confirmed and Could not treat are red. Counts such as "2 to review" are indigo.
+  - **Level**: Low is blue, Moderate is amber and High is orange. Before, they were green, grey and red.
+  - **Complaints**: Open is white with an outline, Activity logged is indigo, Request Sent is blue, and closed or archived ones are grey.
+  - The words on the badges are the same as before, and nothing saved in the database changed.
+  - **Test mode** in the header and test addresses in Settings use the same dashed amber as Test send.
+  - For builders: `src/lib/status.ts` in the staff app decides each badge's words and color, the twelve tones are in `packages/components/lib/badge-tones.ts`, and `DESIGN.md` lists them. Colors for the Bait eaten chart are in the same file.
 - Review is now four tabs instead of one long page: **Ready to send**, **Needs a location**, **Treatment failures** and **Repeat catch basins**. It opens on Ready to send. Links from the map and from a request still open the right tab.
   - **Treatment failures** are short rows instead of tall cards, with **To send**, **Sent** and **Settled** to choose which ones show. **Not a failure**, the map and photos are under **More**.
   - Tick up to 25 treatment failures and send their reports together. The app asks first, sends them one at a time, and says how many went. Any that fail stay ticked, so trying again sends only those.

@@ -7,6 +7,7 @@ import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
 import { MAX_LOCATIONS, MAX_PHOTOS_PER_VISIT, RESPONSE_TARGET_DAYS, VISIT_TYPES, sfToday, structureKey, structureLabel, structuresAddedSince, structuresToTreat, submissionSchema, type LinkParams, type StructureToTreat } from '../lib/pestec-form';
 import { formatDay } from '../lib/dates';
+import { badgeClass, levelTone } from '../../../rat-complaint-reports/src/lib/status';
 import { draftStore, phoneStorage, technicianName } from '../lib/drafts';
 import { errorMap, newFormLocation, newKey, stateFromVisit, toSubmission, type FormLocation, type FormState, type SavedVisit } from '../lib/form-state';
 import { submitPestecVisit } from '../lib/pestec.functions';
@@ -402,7 +403,7 @@ function RequestHeader({ request, visits, allVisits, editingId, opening, busy, o
             const pinUrl = spot.latitude !== null && spot.longitude !== null ? `https://www.google.com/maps/search/?api=1&query=${spot.latitude},${spot.longitude}` : '';
             return <li key={`${spot.date}-${spot.time}-${index}`} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border bg-muted/30 px-3 py-2">
               <span className="text-sm font-semibold">{[formatDay(spot.date), spot.time].filter(Boolean).join(', ') || 'Activity pin'}</span>
-              <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">{spot.severity || 'Severity not recorded'}</span>
+              <span className={badgeClass(levelTone(spot.severity))}>{spot.severity || 'Severity not recorded'}</span>
               <p className="basis-full text-sm">
                 {spot.activity && <span className="block">{spot.activity}</span>}
                 <span className="block"><span className="text-muted-foreground">Treat: </span><strong className="font-semibold">{spot.sentBefore ? 'Sent before' : spot.treat === 'None' ? 'Nothing to treat' : structureLabel(spot.treat) || 'Not recorded'}</strong></span>

@@ -56,6 +56,7 @@ import {
   type QueuedPhotoFile,
 } from '../lib/offline-queue';
 import { createSyncRetry } from '../lib/sync-retry';
+import { BADGE_TONES } from '../lib/status';
 import { useOfflineOpen, type OfflineOpen } from '../lib/offline-open';
 import { loginHref } from 'zitejs/start';
 import { addActivityArea, addComplaintNote, createInspectionReport } from '../lib/reports.functions';
@@ -108,9 +109,10 @@ const KIND_LABELS: Record<OfflineEntryKind, string> = {
 };
 
 const KIND_BADGE_CLASSES: Record<OfflineEntryKind, string> = {
-  complaint_note: 'border-transparent bg-muted text-muted-foreground shadow-none',
-  activity_area: 'border-transparent bg-primary/10 text-primary shadow-none',
-  baiting_request: 'border-transparent bg-secondary text-secondary-foreground shadow-none',
+  // What kind of record it is, not a status, so all three are plain tags.
+  complaint_note: BADGE_TONES.neutral,
+  activity_area: BADGE_TONES.neutral,
+  baiting_request: BADGE_TONES.neutral,
 };
 
 function formatQueuedTimestamp(iso: string): string {
@@ -579,15 +581,13 @@ export function PendingSyncDrawer() {
                 </DialogPrimitive.Title>
                 <Badge
                   className={
-                    isOnline
-                      ? 'border-transparent bg-success-soft text-success shadow-none'
-                      : 'border-transparent bg-warning text-warning-foreground shadow-none'
+                    isOnline ? BADGE_TONES.done : BADGE_TONES.caution
                   }
                 >
                   {isOnline ? (
-                    <Wifi className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                    <Wifi className="h-3.5 w-3.5" aria-hidden="true" />
                   ) : (
-                    <WifiOff className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                    <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
                   )}
                   {isOnline ? 'Online' : 'Offline'}
                 </Badge>
@@ -687,10 +687,10 @@ function QueueItemCard({
   const timestamp = formatQueuedTimestamp(item.createdAt);
   const isItemSyncing = item.status === 'syncing';
   const statusBadge = isItemSyncing
-    ? { label: 'Syncing', className: 'border-transparent bg-secondary text-secondary-foreground shadow-none' }
+    ? { label: 'Syncing', className: BADGE_TONES.info }
     : item.status === 'failed'
-      ? { label: 'Didn’t sync', className: 'border-transparent bg-destructive-soft text-destructive shadow-none' }
-      : { label: 'Waiting for signal', className: 'border-transparent bg-accent text-accent-foreground shadow-none' };
+      ? { label: 'Didn’t sync', className: BADGE_TONES.danger }
+      : { label: 'Waiting for signal', className: BADGE_TONES.caution };
 
   return (
     <li className="rounded border bg-card p-4 shadow-sm">
@@ -698,11 +698,11 @@ function QueueItemCard({
         <Badge className={KIND_BADGE_CLASSES[item.kind]}>{KIND_LABELS[item.kind]}</Badge>
         <Badge className={statusBadge.className}>
           {isItemSyncing ? (
-            <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
           ) : item.status === 'failed' ? (
-            <AlertCircle className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+            <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
           ) : (
-            <Clock className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+            <Clock className="h-3.5 w-3.5" aria-hidden="true" />
           )}
           {statusBadge.label}
         </Badge>
