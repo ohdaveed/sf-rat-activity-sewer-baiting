@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-12-24
+- Every pin now gets its location when it is logged. If more than one location is possible, the technician chooses one before sending. "Decide later" is gone.
+  - With no signal a pin can still be saved without one. The app matches it when it sends. Only pins it can't match show under **Needs a location** in Review.
 - Activity map fixes:
   - Mosquito and cockroach icons stay where the reports are. Before, zoomed out, they were moved aside and could land miles away, even in the Bay. One that would cover another marker is now a small badge on it.
   - **Activity level** also finds mosquito reports by their own level. **Activity sign** is now **Rat sign**.

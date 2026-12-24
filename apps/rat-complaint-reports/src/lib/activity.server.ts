@@ -61,7 +61,7 @@ export type SaveActivityInput = {
   treatmentPoint?: string;
   exactSpot?: string;
   photoSkipped?: boolean;
-  /** An existing location, or a new one to make. Neither means a supervisor files it later. */
+  /** An existing location, or a new one to make. Neither (saved without signal) means it's matched here, or a supervisor files it. */
   locationRecordId?: string;
   newLocation?: NewLocation;
 };
