@@ -3,7 +3,7 @@ import { zite } from 'zitejs/db';
 import { isSupervisor } from './access.server';
 import { APP_ID, APP_URL } from './app-id';
 import { formatFullDay } from './dates';
-import { emailClosing, emailButton, emailPage, escapeEmail, factRows, keyPanel, paragraph, placeLines, sectionTitle } from './email-layout';
+import { banner, emailButton, emailPage, escapeEmail, html, infoGrid, levelPill, placeCells, small, strong } from './email-layout';
 import { spotInWords } from './email-map';
 import { parseSignLevels, type SignLevelMap } from './sign-levels';
 import { signLevelFields } from './sign-levels.server';
@@ -316,42 +316,41 @@ export async function sendTechnicianMosquitoAlert(args: {
     const pesticide = args.found?.pesticide ?? '';
     // Not "treated": that is Pestec's work, and a catch basin still needs a supervisor after we apply pesticide.
     const applied = !stages.length ? '' : pesticide ? 'Pesticide applied' : 'No pesticide applied';
-    const repeats = args.repeats?.map(spotInWords).join('. ') ?? '';
+    const repeats = args.repeats?.map(line => `Repeat catch basin — ${spotInWords(line)}`) ?? [];
     const kind = args.repeats?.length ? 'Repeat mosquito activity' : 'Mosquito activity';
     const found = new Intl.ListFormat('en-US').format(stages.length ? stages.map(stage => stage.toLowerCase()) : ['larvae']);
     const headline = `${found.charAt(0).toUpperCase()}${found.slice(1)} found${inBasin ? ' in a catch basin' : ''}`;
     const day = formatFullDay(args.dateObserved);
     const reportType = args.found?.mosquitoReportType ?? '';
-    const html = emailPage({
+    const where = [args.location.trim(), spotInWords(args.exactSpot)].filter(Boolean).join(', ');
+    const title = `${args.repeats?.length ? 'Repeat ' : ''}Mosquito Activity${inBasin ? ' in Catch Basin' : ''}${where ? ` at ${where}` : ''}`;
+    const reporter = [args.requesterName && strong(args.requesterName), args.requesterEmail && small(args.requesterEmail)].filter(Boolean).join('<br>');
+    const page = emailPage({
       preview: `${headline}${day ? ` on ${day}` : ''}.${waits ? ' Waiting in Review for a supervisor.' : ''}`,
-      title: args.repeats?.length ? 'Repeat mosquito activity at a catch basin' : 'Mosquito activity reported',
-      body: paragraph('Hello,')
-        + paragraph(waits ? 'This report is waiting in Review for a supervisor.' : 'This report is for your information.')
-        + keyPanel({ label: day && `Seen on ${day}`, headline, lines: [
-          { html: [level && `${level} level`, applied].filter(Boolean).map(part => `<strong>${escapeEmail(part)}</strong>`).join(' · ') },
-          repeats && `Repeat catch basin. ${repeats}`,
-          placeLines(args),
-        ] })
+      title,
+      subtitle: `${headline}. ${waits ? 'This report is waiting in Review for a supervisor.' : 'This report is for your information.'}`,
+      banner: banner(html(repeats.map(line => `<strong>&#9888; ${escapeEmail(line)}</strong>`).join('<br>')), 'amber'),
+      body: infoGrid([
+        ...placeCells(args),
+        ['Date Seen', day],
+        // One product on each line.
+        ['Pesticide Applied', html(pesticide ? pesticide.split('; ').map(part => strong(part)).join('<br>') : applied ? strong(applied) : '')],
+        ['Life Stages Observed', html([strong(stages.length ? stages.join(', ') : 'Larvae'), levelPill(level)].filter(Boolean).join('<br>'))],
+        source ? ['Standing Water In', source] : ['Standing Water', args.found?.mosquitoStandingWater ?? ''],
+        ['Report Type', reportType === 'Backdated report' ? html(`${strong(reportType)}<br>${small(`Received ${formatFullDay(sfToday())}`)}`) : reportType],
+        ['Reported By', html(reporter)],
+        ['Photos', args.photos.length ? `${args.photos.length} attached` : ''],
+        ['Request Number', args.requestNumber],
+      ])
         // The Mosquito reports page doesn't list records from the older form.
-        + emailButton(`${APP_URL}/mosquito-reports${reportType ? `?report=${args.requestId}` : ''}`, reportType ? 'View this report' : 'Open mosquito reports')
-        + sectionTitle('What our technician found')
-        + factRows([
-          ['Report type', reportType === 'Backdated report' ? `${reportType}, received ${formatFullDay(sfToday())}` : reportType],
-          source ? ['Standing water in', source] : ['Standing water', args.found?.mosquitoStandingWater ?? ''],
-          // One product on each line.
-          ['Pesticide applied', { html: pesticide.split('; ').map(escapeEmail).join('<br>') }],
-          ['Photos', args.photos.length ? `${args.photos.length} attached` : ''],
-          ['Reported by', [args.requesterName, args.requesterEmail].filter(Boolean).join(' · ')],
-          ['Request number', args.requestNumber],
-        ])
-        + emailClosing('Thank you.')
-        + (to.length ? '<p style="margin:0;font-size:14px;line-height:20px;">You get this email because your address is on the Mosquito alerts list in Settings.</p>' : ''),
+        + emailButton(`${APP_URL}/mosquito-reports${reportType ? `?report=${args.requestId}` : ''}`, reportType ? 'View this report' : 'Open mosquito reports'),
+      footer: [to.length ? 'You get this email because your address is on the Mosquito alerts list in Settings.' : ''],
     });
 
     const result = await sendOutgoingEmail({
       to: recipients,
       subject: `${kind}${level ? ` (${level})` : ''}${args.requestNumber ? ` (${args.requestNumber})` : ''}: ${args.location}${applied ? `, ${applied.toLowerCase()}` : ''}`,
-      html,
+      html: page,
       attachments: args.photos.map(file => ({ filename: file.filename, url: file.url })),
       idempotencyKey: isEmailTestMode()
         ? `tech-mosquito-test-${args.requestId}-${Date.now()}`

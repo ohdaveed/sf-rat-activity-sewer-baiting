@@ -29,9 +29,10 @@ describe('the mosquito alert to staff', () => {
   it('says the level, the pesticide and what happens next before anything is opened', async () => {
     const { subject, text, html } = await send();
     expect(subject).toEndWith('Mosquito activity (High): 100 Test St, pesticide applied');
-    for (const part of ['Egg raft, larvae, and pupae found in a catch basin', 'High level · Pesticide applied', 'waiting in Review for a supervisor', 'Standing water in: Catch basin', 'FourStar Briquet, 1 briquet / CocoBear Oil, 2 fl oz', 'Mosquito alerts list']) expect(text).toContain(part);
+    for (const part of ['Egg raft, larvae, and pupae found in a catch basin', 'Mosquito Activity in Catch Basin at 100 Test St, Southwest corner', 'High level', 'waiting in Review for a supervisor', 'Standing Water In Catch basin', 'Pesticide Applied FourStar Briquet, 1 briquet / CocoBear Oil, 2 fl oz', 'Reported By Test Technician', 'Mosquito alerts list', 'View this report']) expect(text).toContain(part);
     expect(html).toContain(`/mosquito-reports?report=${args.requestId}`);
-    expect(text.split('100 Test St')).toHaveLength(2);
+    // Once in the title, once in Where.
+    expect(text.split('100 Test St')).toHaveLength(3);
   });
   it('never calls it treated, because Pestec does the treating', async () => {
     const { subject, text } = await send();
@@ -46,7 +47,7 @@ describe('the mosquito alert to staff', () => {
   });
   it('says when a backdated report came in, and leaves out photos when there are none', async () => {
     const { text } = await send({ found: { ...found, mosquitoReportType: 'Backdated report' } });
-    expect(text).toMatch(/Backdated report, received \w+/);
+    expect(text).toMatch(/Backdated report \/ Received \w+/);
     expect(text).not.toContain('Photos');
   });
   it('still works for the older form, which says only that a catch basin had larvae', async () => {
@@ -59,6 +60,8 @@ describe('the mosquito alert to staff', () => {
   it('names a repeat, and escapes what people type', async () => {
     const { subject, html } = await send({ repeats: ['SW corner: 2 findings'], location: '<b>1</b>', found: { ...found, pesticide: '<i>x</i>, 1 g' } });
     expect(subject).toContain('Repeat mosquito activity (High)');
+    expect(html).toContain('Repeat catch basin — Southwest corner: 2 findings');
+    expect(html).toContain('Repeat Mosquito Activity in Catch Basin');
     expect(html).not.toContain('<b>1</b>');
     expect(html).not.toContain('<i>x</i>');
   });

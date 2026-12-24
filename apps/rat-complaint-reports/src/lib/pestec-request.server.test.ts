@@ -54,9 +54,9 @@ describe('a baiting request to Pestec', () => {
     expect(request.pestsObserved).toEqual(['Rats']);
     expect(await sendRequestToPestec(request.id, 'u1')).toEqual({ sent: true, reason: 'sent' });
     expect(sent[0]!.html).toContain('We found rodent activity nearby.');
-    expect(sent[0]!.html).toContain('>Rats<');
+    expect(sent[0]!.html).toContain('>Rats · Droppings<');
     expect(sent[0]!.html).not.toContain('Not specified');
-    for (const part of ['Hello Pestec team,', 'Thank you. If you have questions, reply to this email.']) expect(sent[0]!.html).toContain(part);
+    for (const part of ['Sewer baiting request</h1>', 'Questions? Reply to this email.', 'This email does not include complaint details.']) expect(sent[0]!.html).toContain(part);
   });
 
   it('asks for rats only when the same basin has larvae', async () => {
@@ -88,12 +88,12 @@ describe('a baiting request to Pestec', () => {
     expect(sent).toHaveLength(1);
   });
 
-  it('greets Pestec, thanks them and says plainly when a request was updated', async () => {
+  it('says plainly when a request was updated', async () => {
     tables.sewerBaitingRequests = [{ id: 'r1', requestNumber: 'SBR-1', status: 'Sent to Pestec', needsResend: true, sentToPestecAt: '2026-12-20T18:00:00Z', locationOfSewer: '1 Test St', pestsObserved: ['Rats'] }];
     await sendRequestToPestec('r1', 'u1');
     expect(sent[0]!.subject).toContain('Updated sewer baiting request - 1 Test St');
     expect(sent[0]!.subject).not.toContain('UPDATED');
-    for (const part of ['Hello Pestec team,', 'in place of the earlier email', 'Thank you. If you have questions']) expect(sent[0]!.html).toContain(part);
+    for (const part of ['Updated sewer baiting request</h1>', 'We have updated this request.', 'in place of the earlier email', 'Questions? Reply to this email.']) expect(sent[0]!.html).toContain(part);
   });
 
   it('sends one email per location, and a retry sends only the one that failed', async () => {

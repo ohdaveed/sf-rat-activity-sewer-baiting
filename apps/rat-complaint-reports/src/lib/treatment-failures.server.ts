@@ -9,9 +9,9 @@ import { PESTICIDE_LINE_SQL } from './pesticide.server';
 import { sfDayOf } from './pestec-timing';
 import { findRepeatBasins, REPEAT_DAYS, repeatLines, type RepeatBasin } from './repeat-basins';
 import { formatFullDay } from './dates';
-import { emailClosing, emailPage, factRows, keyPanel, paragraph, placeFacts, placeLines, sectionTitle } from './email-layout';
+import { banner, emailPage, escapeEmail, html, infoGrid, levelPill, placeCells, strong, type Cell } from './email-layout';
 import { pestecAddresses } from './reports.server';
-import { addDays, calendarDay, FAILURE_STATUSES, noticeMessage, noticeNumberFor, noticeRows, stagesFound, type TreatmentFailure } from './treatment-failures';
+import { addDays, calendarDay, FAILURE_STATUSES, noticeMessage, noticeNumberFor, noticeRows, repeatBanner, stagesFound, type TreatmentFailure } from './treatment-failures';
 
 type Supervisor = { id: string; email: string };
 
@@ -107,16 +107,23 @@ export async function sendFailureNotice(activityId: string, user: Supervisor): P
   const { emails, replyTo, testMode, isTestSend, copy } = await pestecAddresses();
   if (!emails.length) return 'no_recipient';
   const message = noticeMessage(failure);
-  const facts = noticeRows(failure, repeatLines(await loadRepeatBasins(), activityId));
+  const repeats = repeatBanner(repeatLines(await loadRepeatBasins(), activityId));
+  const day = formatFullDay(failure.dateObserved);
   const headline = `Mosquito ${stagesFound(failure)} found`;
-  const html = emailPage({
-    preview: `${headline} at ${failure.location}${failure.dateObserved ? ` on ${formatFullDay(failure.dateObserved)}` : ''}. No reply is needed.`,
+  // Design 6. Only the place, the finding and our pesticide: never the technician, staff notes or a link into the staff app.
+  const facts = noticeRows(failure).map(([label, value]): Cell => {
+    if (label === 'What Was Applied (Pesticide)') return [label, html(value.split('; ').map(part => strong(part)).join('<br>'))];
+    if (label === 'Mosquito Level') return [label, html(`${strong(value)}<br>${levelPill(value)}`)];
+    return [label, value];
+  });
+  const body = infoGrid([...placeCells(failure), ...facts]);
+  const page = emailPage({
+    preview: `${headline} at ${failure.location}${day ? ` on ${day}` : ''}. No reply is needed.`,
     title: message.heading,
-    body: message.paragraphs.map(paragraph).join('')
-      + keyPanel({ label: failure.dateObserved ? `Seen on ${formatFullDay(failure.dateObserved)}` : 'Date not recorded', headline, lines: [placeLines(failure)] })
-      + sectionTitle('Details')
-      + factRows([...placeFacts(failure), ...facts])
-      + emailClosing(message.closing, 'signed'),
+    subtitle: `${message.summary} ${message.note}`,
+    banner: banner(html(repeats.map(line => `<strong>&#9888; ${escapeEmail(line)}</strong>`).join('<br>')), 'amber'),
+    body,
+    footer: [[day && `Observed ${day}`, 'Questions? Reply to this email.'].filter(Boolean).join(' | '), 'This courtesy notice is for tracking and awareness only.'],
   });
   try {
     const result = await sendOutgoingEmail({
@@ -124,7 +131,7 @@ export async function sendFailureNotice(activityId: string, user: Supervisor): P
       cc: copy(user.email),
       replyTo,
       subject: `${isTestSend && !testMode ? '[Demo] ' : ''}${message.subject}`,
-      html,
+      html: page,
       attachments: failure.photos,
       idempotencyKey: isTestSend ? `treatment-failure-test-${activityId}-${Date.now()}` : `treatment-failure-${activityId}`,
     });

@@ -10,7 +10,8 @@ import { isTestRecipient } from './pestec-recipients';
 import { sfToday } from './complaint-status.server';
 import { parseCatchBasinNotes } from './baiting-logic';
 import { formatFullDay } from './dates';
-import { emailButton, emailPage, emailClosing, escapeEmail, factRows, itemCard, keyPanel, paragraph, placeFacts, placeLines, sectionTitle } from './email-layout';
+import { banner, emailButtons, emailPage, escapeEmail, fineNote, infoGrid, levelPill, mapLink, placeCard, placeCells, sectionHeading, small, strong, type Text } from './email-layout';
+import { spotInWords } from './email-map';
 import { cleanAttachments } from './attachments';
 import { groupByDate, needsTreatment, treatmentPointLabel, treatmentPointText } from './locations';
 import { loadSupport } from './request-support.server';
@@ -309,30 +310,31 @@ async function prepareRequest(request: SewerBaitingRequestsRecordType) {
   ]);
   const treat = treatmentSummary([request.sourceType ?? '', ...activity.filter(area => !earlier.has(area.id)).map(area => area.treatmentPoint ?? '')]) || areaInstruction(request);
   const catchBasin = parseCatchBasinNotes(request.otherActivity);
+  const severity = request.activityLevel ?? '';
+  const seen = [(request.pestsObserved ?? []).join(', '), signLabels(request.observedRodentActivity ?? [], parseSignLevels(request.signLevels)).join(', ')].filter(Boolean).join(' · ');
   // Pestec gets the location and its activity. Nothing about complaints belongs in here.
-  const found: Array<[string, string]> = [
-    ['Pests observed', (request.pestsObserved ?? []).join(', ')],
-    ['Signs observed', signLabels(request.observedRodentActivity ?? [], parseSignLevels(request.signLevels)).join(', ')],
-    ['Severity', request.activityLevel ?? ''],
-    ['Date observed', formatFullDay(request.dateActivityObserved)],
-    ['Supporting activity', supportSummary(support)],
-    ['Catch basin observations', catchBasin.cockroachesInCatchBasin ? 'Cockroaches in catch basin' : ''],
-    ['Tree wells with activity', String(request.treeWellsWithActivity ?? '')],
-    ['Catch basins with activity', String(request.catchBasinsWithActivity ?? '')],
-    ['Food or garbage sources', request.foodAndGarbageSources ?? ''],
-    ['Harborage sites', request.harborageSitesObserved ?? ''],
-    ['Other activity', catchBasin.otherActivityNote],
-    ['Additional information', request.additionalInformation ?? ''],
+  const found: EmailCells = [
+    ['Pests & Signs Observed', seen || severity ? { html: [seen && strong(seen), levelPill(severity, 'severity')].filter(Boolean).join('<br>') } : ''],
+    ['Date Observed', formatFullDay(request.dateActivityObserved)],
+    ['Supporting Activity', supportSummary(support)],
+    ['Catch Basin Observations', catchBasin.cockroachesInCatchBasin ? 'Cockroaches in catch basin' : ''],
+    ['Tree Wells With Activity', String(request.treeWellsWithActivity ?? '')],
+    ['Catch Basins With Activity', String(request.catchBasinsWithActivity ?? '')],
+    ['Food or Garbage Sources', request.foodAndGarbageSources ?? ''],
+    ['Harborage Sites', request.harborageSitesObserved ?? ''],
+    ['Other Activity', catchBasin.otherActivityNote],
+    ['Additional Information', request.additionalInformation ?? ''],
   ];
-  // Everything Pestec is sent is written here in full, even what the panel above also shows, so it can be copied or read by a program.
-  const about: EmailRows = [
-    ['Request number', requestNumber],
-    ['Treat by', link ? treatBy() : ''],
-    ['Apply pesticide at', treat],
-    ['Location ID', location?.locationId ?? ''],
-    ...placeFacts({ ...request, location: request.locationOfSewer }),
-    ['Nearby addresses', location?.nearbyAddresses.join('; ') ?? ''],
+  // Every fact Pestec is sent is said once, with its own label.
+  const about: EmailCells = [
+    ...placeCells({ ...request, location: request.locationOfSewer }),
+    ['Request Number', requestNumber],
+    // Filled in by the sender, who knows who sends it.
+    ['Requested By', ''],
+    ['Apply Pesticide At', treat],
     ['Photos', request.photosOrMaps?.length ? `${request.photosOrMaps.length} attached` : 'None'],
+    ['Location ID', location?.locationId ?? ''],
+    ['Nearby Addresses', location?.nearbyAddresses.join('; ') ?? ''],
   ];
   return {
     request,
@@ -341,34 +343,38 @@ async function prepareRequest(request: SewerBaitingRequestsRecordType) {
     treat,
     complaints: complaintRecords.filter(complaint => complaint !== undefined),
     isUpdate: Boolean(request.needsResend && request.sentToPestecAt),
-    place: placeLines({ ...request, location: request.locationOfSewer }),
+    place: [request.locationOfSewer, request.zipCode].filter(Boolean).join(', '),
+    dateObserved: formatFullDay(request.dateActivityObserved),
     found,
     about,
     hasActivity: activity.length > 0,
-    activity: activityCards(activity.map(area => ({ ...toPestecSpot(area), place: placeFacts(area), treat: earlier.has(area.id) ? 'Sent before' : area.treatmentPoint ?? '' }))),
+    activity: activityCards(activity.map(area => ({ ...toPestecSpot(area), treat: earlier.has(area.id) ? 'Sent before' : area.treatmentPoint ?? '' }))),
     attachments: (request.photosOrMaps ?? []).map(file => ({ filename: file.filename || file.originalName || 'activity-photo', url: file.url, contentType: file.mimeType })),
   };
 }
 type PreparedRequest = NonNullable<Awaited<ReturnType<typeof prepareRequest>>>;
 
-type EmailRows = Array<[string, Parameters<typeof paragraph>[0]]>;
+type EmailCells = Array<[string, Text]>;
 
 /** Each place with activity on its own card, newest first, always with the same labels in the same order. */
-function activityCards(spots: Array<ReturnType<typeof toPestecSpot> & { treat: string; place: EmailRows }>) {
+function activityCards(spots: Array<ReturnType<typeof toPestecSpot> & { treat: string }>) {
   if (!spots.length) return '';
   const ordered = groupByDate(spots).flatMap(({ rows }) => rows);
-  return `${sectionTitle(`Activity at this location (${spots.length})`)}${ordered.map((spot, index) => itemCard({
-    title: `Place ${index + 1} of ${spots.length}`,
-    level: 3,
-    rows: [
-      ['Treat', spot.treat === 'None' ? 'Nothing to treat' : treatmentPointLabel(spot.treat)],
-      ...spot.place,
-      ['Activity', spot.activity],
-      ['Severity', spot.severity],
-      ['Date observed', formatFullDay(spot.date)],
-      ['Time', spot.time ?? ''],
-    ],
-  })).join('')}`;
+  return `${sectionHeading(`Activity at this location (${spots.length})`)}${ordered.map((spot, index) => {
+    const treat = spot.treat === 'None' ? 'Nothing to treat' : spot.treat === 'Sent before' ? 'Sent before' : treatmentPointLabel(spot.treat);
+    const where = spotInWords(spot.exactSpot);
+    return placeCard({
+      eyebrow: `Place ${index + 1} of ${spots.length} · ${spot.treat === 'None' || spot.treat === 'Sent before' ? treat : 'Treat'}`,
+      title: [spot.treat === 'None' || spot.treat === 'Sent before' ? 'Activity' : treat, where].filter(Boolean).join(' — '),
+      rows: [
+        ['Address', spot.address],
+        ['Activity', spot.activity],
+        ['Severity', spot.severity],
+        ['Observed', [formatFullDay(spot.date), spot.time ?? ''].filter(Boolean).join(', ')],
+        ['', { html: mapLink(spot, 'Open spot in Google Maps') }],
+      ],
+    });
+  }).join('')}`;
 }
 
 /** Emails Pestec one saved request. Every request gets its own email, however many are sent at once. */
@@ -388,9 +394,11 @@ export async function sendRequestToPestec(requestId: string, senderId: string): 
   if (!emails.length) return nothingSent('no_recipient');
   const cc = addresses.copy(requester.email);
 
-  const requestedBy = [requester.name, requester.email, requester.workPhone].filter(Boolean).join(' · ');
+  const requestedBy = requester.name || requester.email || requester.workPhone
+    ? { html: [requester.name && strong(requester.name), [requester.email, requester.workPhone].filter(Boolean).map(value => small(value!)).join(' · ')].filter(Boolean).join('<br>') }
+    : '';
   const subjectPrefix = `${isTestSend && !testMode ? '[Demo] ' : ''}`;
-  const place = [request.locationOfSewer, request.zipCode].filter(Boolean).join(', ') || 'New report';
+  const place = item.place || 'New report';
   const title = item.isUpdate ? 'Updated sewer baiting request' : 'Sewer baiting request';
   // A source placed on the map has no activity cards, so there is no Treat line to point to.
   const askToTreat = item.treat && !item.hasActivity
@@ -398,22 +406,25 @@ export async function sendRequestToPestec(requestId: string, senderId: string): 
     : item.treat
     ? 'We found rodent activity at the places below. Please apply pesticide at each burrow, catch basin or PG&E vault listed next to “Treat” below.'
     : 'We found rodent activity during a field investigation.';
+  const due = item.link ? treatBy() : '';
+  const strip = [
+    item.isUpdate ? '<strong>We have updated this request.</strong> Please use the details below in place of the earlier email.' : '',
+    due ? `<strong>Treat within ${PESTEC_RESPONSE_TARGET_DAYS} days — due by ${escapeEmail(due)}.</strong>` : '',
+    item.treat ? `Apply pesticide at ${strong(item.treat)}${item.place ? ` (${escapeEmail(item.place)})` : ''}.` : '',
+  ];
   const html = emailPage({
-    preview: `${item.link ? `Please treat by ${treatBy()}. ` : ''}${place}.`,
+    preview: `${due ? `Please treat by ${due}. ` : ''}${place}.`,
     title,
-    body: paragraph('Hello Pestec team,')
-      + (item.isUpdate ? paragraph('We have updated this request. Please use the details below in place of the earlier email.') : '')
-      + paragraph(askToTreat)
-      + keyPanel({
-        label: item.link ? `Please treat within ${PESTEC_RESPONSE_TARGET_DAYS} days` : 'Request number',
-        headline: item.link ? `By ${treatBy()}` : item.requestNumber,
-        lines: [item.treat && `Apply pesticide at: ${item.treat}`, item.place],
-      })
-      + (item.link ? pestecActions(item.link.url, item.link.expiresAt) : '')
-      + sectionTitle('Request details') + factRows([...item.about, ['Requested by', requestedBy]])
-      + sectionTitle('What we found') + factRows(item.found)
-      + item.activity
-      + emailClosing('Thank you. If you have questions, reply to this email.', 'signed'),
+    subtitle: `${askToTreat}${due ? ` Please confirm receipt and treat by ${due}.` : ''}`,
+    banner: banner({ html: [strip[0], [strip[1], strip[2]].filter(Boolean).join(' ')].filter(Boolean).join('<br>') }, item.isUpdate ? 'amber' : 'blue'),
+    body: (item.link ? pestecActions(item.link.url, item.link.expiresAt) : '')
+      + infoGrid(item.about.map(([label, value]): [string, Text] => [label, label === 'Requested By' ? requestedBy : value]))
+      + sectionHeading('What we found') + infoGrid(item.found)
+      + item.activity,
+    footer: [
+      [`Request ${item.requestNumber}`, item.dateObserved && `Observed ${item.dateObserved}`].filter(Boolean).join(' | '),
+      'Questions? Reply to this email.',
+    ],
   });
 
   try {
@@ -486,12 +497,8 @@ const sfDay = (iso: string) => new Intl.DateTimeFormat('en-US', { timeZone: 'Ame
  * then Report treatment results after baiting. Opening either one records Email First Opened At.
  */
 function pestecActions(url: string, expiresAt: string) {
-  const step = (html: string) => `<p style="margin:0 0 6px;font-size:16px;line-height:24px;">${html}</p>`;
-  return step('<strong>1. Please confirm receipt</strong> so we know you have this request.')
-    + emailButton(`${url}&confirm=1`, 'Confirm receipt', 'quiet')
-    + step('<strong>2. After you treat</strong>, please report the bait used, any obstructions and any mosquito activity. Please use the same button for every visit, including pulse baiting.')
-    + emailButton(url, 'Report treatment results')
-    + `<p style="margin:0;font-size:14px;line-height:20px;">Both buttons work until ${escapeEmail(sfDay(expiresAt))} and only for this request. No sign-in is needed.</p>`;
+  return emailButtons([{ href: url, label: 'Report treatment results' }, { href: `${url}&confirm=1`, label: 'Confirm receipt', look: 'quiet' }])
+    + fineNote({ html: `Please confirm receipt so we know you have this request. After you treat, use <strong>Report treatment results</strong> to tell us the bait used, any obstructions and any mosquito activity. Use it for every visit, including pulse baiting. Both buttons work until ${escapeEmail(sfDay(expiresAt))} and only for this request. No sign-in is needed.` });
 }
 
 const treatBy = () => sfDay(new Date(Date.now() + PESTEC_RESPONSE_TARGET_DAYS * 86_400_000).toISOString());

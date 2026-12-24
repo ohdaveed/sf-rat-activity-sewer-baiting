@@ -1,6 +1,6 @@
 import type { SewerBaitingRequestsRecordType } from 'zitejs/db';
 import { formatFullDay } from './dates';
-import { emailButton, emailClosing, emailPage, factRows, itemCard, keyPanel, paragraph, placeLines, sectionTitle, withLinkColor } from './email-layout';
+import { banner, emailButton, emailPage, escapeEmail, html, infoGrid, levelPill, pill, placeCard, placeCells, sectionHeading, strong, withLinkColor } from './email-layout';
 import { mapLines, spotInWords } from './email-map';
 import { mosquitoFound, OTHER_PRODUCT, structureLabel, type Submission } from './pestec-form';
 
@@ -26,7 +26,7 @@ function mapsFor(request: EmailRequest, locations: readonly Loc[]) {
   const shared = pins.every(pin => pin.latitude === pins[0]?.latitude && pin.longitude === pins[0]?.longitude);
   const { latitude, longitude } = shared && pins[0] ? pins[0] : request;
   return {
-    panel: placeLines({ location, crossStreet, zipCode, latitude, longitude }),
+    panel: placeCells({ location, crossStreet, zipCode, latitude, longitude }),
     cards: pins.map(pin => ({ html: shared ? '' : withLinkColor(mapLines(pin.latitude, pin.longitude, pin.location)) })),
   };
 }
@@ -43,7 +43,9 @@ function baitText(loc: Loc) {
   ].filter(Boolean).join(', ');
 }
 
-const locationCard = (loc: Loc, index: number, map: { html: string }) => itemCard({
+const mosquitoLine = (loc: Loc) => (loc.mosquitoesSeen ? html(`${strong(loc.mosquitoesSeen)}${loc.mosquitoLevel ? ` ${levelPill(loc.mosquitoLevel, '')}` : ''}`) : '');
+
+const locationCard = (loc: Loc, index: number, map: { html: string }) => placeCard({
   title: `${index + 1}. ${placeTitle(loc)}`,
   rows: [
     ['Bait', baitText(loc)],
@@ -52,8 +54,7 @@ const locationCard = (loc: Loc, index: number, map: { html: string }) => itemCar
     ['Obstructed', loc.obstructed ? `${loc.obstructionTypes.join(', ')}${loc.obstructionNotes ? ` (${loc.obstructionNotes})` : ''}` : ''],
     ['Missing', loc.missingHardware.length && !loc.missingHardware.includes('None') ? `${loc.missingHardware.join(', ')}${loc.hardwareReplaced ? ' (replaced)' : ''}` : ''],
     ['Standing water', loc.standingWater ?? 'Not answered'],
-    ['Mosquitoes', mosquitoFound(loc) ? loc.mosquitoesSeen ?? '' : ''],
-    ['Mosquito level', mosquitoFound(loc) ? loc.mosquitoLevel ?? '' : ''],
+    ['Mosquitoes', mosquitoFound(loc) ? mosquitoLine(loc) : ''],
     ['Notes', loc.notes ?? ''],
     ['Map', map],
   ],
@@ -64,27 +65,25 @@ export function treatmentReportEmail(request: EmailRequest, number: string, { vi
   const baited = locations.filter(loc => loc.treated === 'Baited').length;
   const photoCount = visit.photos.length + locations.reduce((sum, loc) => sum + loc.photos.length, 0);
   const headline = `${count(locations.length, 'location')} checked, ${baited} baited`;
+  const day = formatFullDay(visit.dateResponded);
   return emailPage({
-    preview: `${headline} on ${formatFullDay(visit.dateResponded)} for ${number}.`,
-    title: 'Pestec treatment report',
-    body: paragraph('Hello,')
-      + paragraph(`Pestec sent a treatment report for ${number}${request.locationOfSewer ? ` at ${request.locationOfSewer}` : ''}. Please open the request to review it. It stays marked Unreviewed until someone does.`)
-      + keyPanel({
-        label: `${visit.visitType} visit on ${formatFullDay(visit.dateResponded)}`,
-        headline,
-        lines: [locations.some(mosquitoFound) ? 'Pestec also reported mosquito activity.' : '', maps.panel],
-      })
-      + staffButton(request.id)
-      + sectionTitle('What Pestec did')
+    preview: `${headline} on ${day} for ${number}.`,
+    title: `Pestec treatment report — ${number}`,
+    subtitle: `Pestec sent a treatment report${request.locationOfSewer ? ` for ${request.locationOfSewer}` : ''}. Please open the request to review it. It stays marked Unreviewed until someone does.`,
+    banner: banner(html(`<strong>${escapeEmail(`${visit.visitType} visit on ${day}`)}</strong> — ${escapeEmail(headline)}.`
+      + (locations.some(mosquitoFound) ? '<br><strong>&#9888; Pestec also reported mosquito activity.</strong>' : ''))),
+    body: infoGrid([
+      ...maps.panel,
+      ['Request Number', html(`${strong(number)}<br>${pill('Unreviewed', 'info')}`)],
+      ['Pestec Technician', visit.pestecTechnician],
+      ['Visit Type', `${visit.visitType} visit`],
+      ['Photos', photoCount ? `${photoCount} attached in the app` : 'None'],
+      ['Visit Notes', visit.overallNotes ?? ''],
+    ])
+      + sectionHeading('What Pestec did')
       + locations.map((loc, index) => locationCard(loc, index, maps.cards[index]!)).join('')
-      + sectionTitle('About this visit')
-      + factRows([
-        ['Request number', number],
-        ['Pestec technician', visit.pestecTechnician],
-        ['Notes', visit.overallNotes ?? ''],
-        ['Photos', photoCount ? `${photoCount} attached in the app` : 'None'],
-      ])
-      + emailClosing('Thank you.'),
+      + staffButton(request.id),
+    footer: [`Request ${number} | ${visit.visitType} visit on ${day}`],
   });
 }
 
@@ -92,29 +91,24 @@ export function pestecMosquitoEmail(request: EmailRequest, number: string, { vis
   const found = locations.filter(mosquitoFound);
   const maps = mapsFor(request, found);
   const day = formatFullDay(visit.dateResponded);
+  const where = [request.locationOfSewer, request.zipCode].filter(Boolean).join(', ');
   return emailPage({
     preview: `Pestec saw mosquitoes at ${count(found.length, 'location')} on ${day}.`,
     title: 'Mosquito activity reported by Pestec',
-    body: paragraph('Hello,')
-      + paragraph(`${visit.pestecTechnician} from Pestec found mosquito activity during a visit on ${day}, for ${number}.`)
-      + keyPanel({
-        label: `Seen on ${day}`,
-        headline: `Mosquitoes at ${count(found.length, 'location')}`,
-        lines: [maps.panel],
-      })
-      + staffButton(request.id)
-      + sectionTitle('What Pestec saw')
-      + found.map((loc, index) => itemCard({
+    subtitle: `${visit.pestecTechnician} from Pestec found mosquito activity during a visit on ${day}, for ${number}.`,
+    banner: banner(html(`<strong>Mosquitoes detected at ${count(found.length, 'location')}</strong> — Seen on ${escapeEmail(day)}${where ? ` at ${escapeEmail(where)}` : ''}.`), 'amber'),
+    body: infoGrid([...maps.panel, ['Request Number', number], ['Pestec Technician', visit.pestecTechnician]])
+      + sectionHeading('What Pestec saw')
+      + found.map((loc, index) => placeCard({
         title: `${index + 1}. ${placeTitle(loc)}`,
         rows: [
           ['Found', loc.mosquitoesSeen ?? ''],
-          ['Mosquito level', loc.mosquitoLevel ?? ''],
           ['Standing water', loc.standingWater ?? 'Not answered'],
+          ['Mosquito level', loc.mosquitoLevel ? html(`${strong(loc.mosquitoLevel)} ${levelPill(loc.mosquitoLevel)}`) : ''],
           ['Map', maps.cards[index]!],
         ],
       })).join('')
-      + sectionTitle('About this visit')
-      + factRows([['Request number', number], ['Pestec technician', visit.pestecTechnician]])
-      + emailClosing('Thank you.'),
+      + staffButton(request.id),
+    footer: [`Request ${number} | Seen on ${day}`],
   });
 }
