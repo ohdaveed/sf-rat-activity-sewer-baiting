@@ -2,6 +2,7 @@ import { ZiteError } from 'zitejs/start';
 import { zite } from 'zitejs/db';
 import { isSupervisor } from './access.server';
 import { APP_ID } from './app-id';
+import { emailMapImage } from './email-map-image.server';
 import { mosquitoAlertEmail, type MosquitoAlert } from './mosquito-alert-email';
 import { parseSignLevels, type SignLevelMap } from './sign-levels';
 import { signLevelFields } from './sign-levels.server';
@@ -286,7 +287,7 @@ export async function sendTechnicianMosquitoAlert(args: MosquitoAlert) {
     const recipients = to.length ? to : [MOSQUITO_ALERT_FALLBACK];
     const result = await sendOutgoingEmail({
       to: recipients,
-      ...mosquitoAlertEmail(args, to.length > 0),
+      ...mosquitoAlertEmail({ ...args, mapImage: await emailMapImage(args.latitude, args.longitude) }, to.length > 0),
       attachments: args.photos.map(file => ({ filename: file.filename, url: file.url })),
       idempotencyKey: isEmailTestMode()
         ? `tech-mosquito-test-${args.requestId}-${Date.now()}`

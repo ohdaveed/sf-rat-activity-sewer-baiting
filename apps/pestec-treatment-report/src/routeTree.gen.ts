@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as MapRouteImport } from './routes/map'
+import { Route as ApiEmailMapDotpngRouteImport } from './routes/api/email-map[.]png'
 import { Route as RespondRequestIdRouteImport } from './routes/respond/$requestId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -23,6 +24,11 @@ const MapRoute = MapRouteImport.update({
   path: '/map',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiEmailMapDotpngRoute = ApiEmailMapDotpngRouteImport.update({
+  id: '/api/email-map.png',
+  path: '/api/email-map.png',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RespondRequestIdRoute = RespondRequestIdRouteImport.update({
   id: '/respond/$requestId',
   path: '/respond/$requestId',
@@ -32,30 +38,34 @@ const RespondRequestIdRoute = RespondRequestIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/map': typeof MapRoute
+  '/api/email-map.png': typeof ApiEmailMapDotpngRoute
   '/respond/$requestId': typeof RespondRequestIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/map': typeof MapRoute
+  '/api/email-map.png': typeof ApiEmailMapDotpngRoute
   '/respond/$requestId': typeof RespondRequestIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/map': typeof MapRoute
+  '/api/email-map.png': typeof ApiEmailMapDotpngRoute
   '/respond/$requestId': typeof RespondRequestIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/map' | '/respond/$requestId'
+  fullPaths: '/' | '/map' | '/api/email-map.png' | '/respond/$requestId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/map' | '/respond/$requestId'
-  id: '__root__' | '/' | '/map' | '/respond/$requestId'
+  to: '/' | '/map' | '/api/email-map.png' | '/respond/$requestId'
+  id: '__root__' | '/' | '/map' | '/api/email-map.png' | '/respond/$requestId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   MapRoute: typeof MapRoute
+  ApiEmailMapDotpngRoute: typeof ApiEmailMapDotpngRoute
   RespondRequestIdRoute: typeof RespondRequestIdRoute
 }
 
@@ -75,6 +85,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MapRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/email-map.png': {
+      id: '/api/email-map.png'
+      path: '/api/email-map.png'
+      fullPath: '/api/email-map.png'
+      preLoaderRoute: typeof ApiEmailMapDotpngRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/respond/$requestId': {
       id: '/respond/$requestId'
       path: '/respond/$requestId'
@@ -88,6 +105,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   MapRoute: MapRoute,
+  ApiEmailMapDotpngRoute: ApiEmailMapDotpngRoute,
   RespondRequestIdRoute: RespondRequestIdRoute,
 }
 export const routeTree = rootRouteImport

@@ -1,0 +1,58 @@
+import { EMAIL_MAP, inSanFrancisco, verifyEmailMap } from './email-map-image.server';
+import { renderStaticMap } from './static-map';
+
+// Serves the map picture in notice emails. Mail apps load it without signing in, so the signature is the only key.
+// OpenStreetMap's tile rules: a User-Agent that names the app, its attribution under the picture (in the email),
+// and tiles kept at least 7 days. Workers' cache keeps both the tiles and the finished pictures.
+
+const TILE_URL = 'https://tile.openstreetmap.org';
+const USER_AGENT = 'SFDPH-VectorTracker/1.0 (+https://8egyt2wsfk.zite.so)';
+const WEEK = 7 * 24 * 60 * 60;
+const MONTH = 30 * 24 * 60 * 60;
+const PIN = /^-?\d{1,3}\.\d{5}$/;
+
+const workersCache = () => (globalThis.caches as unknown as { default?: Cache } | undefined)?.default;
+
+async function fetchTile(zoom: number, x: number, y: number) {
+  const url = `${TILE_URL}/${zoom}/${x}/${y}.png`;
+  const cache = workersCache();
+  const kept = await cache?.match(url);
+  if (kept) return new Uint8Array(await kept.arrayBuffer());
+  const response = await fetch(url, { headers: { 'User-Agent': USER_AGENT } });
+  if (!response.ok) throw new Error(`Tile ${zoom}/${x}/${y}: HTTP ${response.status}`);
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  await cache?.put(url, new Response(bytes, { headers: { 'Content-Type': 'image/png', 'Cache-Control': `public, max-age=${WEEK}` } }));
+  return bytes;
+}
+
+const empty = (status: number) => new Response(null, { status, headers: { 'Cache-Control': 'no-store' } });
+
+export async function serveEmailMap(request: Request) {
+  const url = new URL(request.url);
+  const lat = url.searchParams.get('lat') ?? '';
+  const lng = url.searchParams.get('lng') ?? '';
+  const sig = (url.searchParams.get('sig') ?? '').toLowerCase();
+  const secret = process.env.ZITE_PESTEC_LINK_SECRET;
+  if (!PIN.test(lat) || !PIN.test(lng) || !/^[0-9a-f]{32}$/.test(sig)) return empty(404);
+  if (!inSanFrancisco(Number(lat), Number(lng))) return empty(404);
+  if (!secret || secret.length < 32) {
+    console.error('ZITE_PESTEC_LINK_SECRET is missing or shorter than 32 characters; email map pictures cannot be checked.');
+    return empty(503);
+  }
+  if (!(await verifyEmailMap(secret, lat, lng, sig))) return empty(404);
+
+  // The same pin always has the same address, so one cached picture serves every email that shows it.
+  const cache = workersCache();
+  const cacheKey = `${url.origin}${url.pathname}?lat=${lat}&lng=${lng}&sig=${sig}`;
+  const kept = await cache?.match(cacheKey);
+  if (kept) return kept;
+  try {
+    const png = await renderStaticMap(Number(lat), Number(lng), EMAIL_MAP, fetchTile);
+    const response = new Response(png, { headers: { 'Content-Type': 'image/png', 'Cache-Control': `public, max-age=${MONTH}` } });
+    await cache?.put(cacheKey, response.clone());
+    return response;
+  } catch (error) {
+    console.error('Email map picture failed.', error);
+    return empty(502);
+  }
+}

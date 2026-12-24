@@ -145,12 +145,26 @@ export type EmailPlace = {
   exactSpot?: string | null;
   latitude?: number | null;
   longitude?: number | null;
+  /** The signed map picture from emailMapImage, or null for none. */
+  mapImage?: string | null;
 };
 
 const hasPin = (place: EmailPlace) => place.latitude != null && place.longitude != null;
 /** "Open in Google Maps", or empty without a pin. */
 export const mapLink = (place: EmailPlace, label = 'Open in Google Maps') =>
   (hasPin(place) ? `<a href="${mapHref(place.latitude!, place.longitude!)}" style="${LINK}">${escapeEmail(label)}</a>` : '');
+
+/**
+ * The map picture under the coordinates, linked to Google Maps, with the OpenStreetMap credit its tiles need.
+ * Mail apps often hide pictures until asked, so the alt text says where the pin is and the coordinates stay as text.
+ */
+function mapPicture(place: EmailPlace, where: string) {
+  if (!place.mapImage || !hasPin(place)) return '';
+  const alt = `Map with a red dot on the pin${where ? ` at ${where}` : ''}`;
+  return `<div style="padding:10px 0 0;"><a href="${mapHref(place.latitude!, place.longitude!)}" style="${LINK}">`
+    + `<img src="${escapeEmail(place.mapImage)}" width="256" height="192" alt="${escapeEmail(alt)}" style="display:block;width:256px;max-width:100%;height:auto;border:1px solid ${C.border};border-radius:4px;"></a></div>`
+    + `<div style="padding:4px 0 0;font-size:13px;line-height:18px;color:${C.muted};">Map &copy; <a href="https://www.openstreetmap.org/copyright" style="color:${C.muted};text-decoration:underline;">OpenStreetMap</a> contributors</div>`;
+}
 
 /** Where to go, said once: the address and corner in bold, the cross street, then the map link. */
 export function placeCells(place: EmailPlace, label = 'Where (Location / Cross Streets)'): Cell[] {
@@ -162,7 +176,7 @@ export function placeCells(place: EmailPlace, label = 'Where (Location / Cross S
   ].filter(Boolean);
   return [
     [label, { html: lines.join('<br>') }],
-    ['GPS Coordinates', { html: hasPin(place) ? `Latitude: <strong>${place.latitude}</strong><br>Longitude: <strong>${place.longitude}</strong>` : '' }],
+    ['GPS Coordinates', { html: hasPin(place) ? `Latitude: <strong>${place.latitude}</strong><br>Longitude: <strong>${place.longitude}</strong>${mapPicture(place, where)}` : '' }],
   ];
 }
 
