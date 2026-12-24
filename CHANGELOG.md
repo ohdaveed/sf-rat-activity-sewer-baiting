@@ -191,6 +191,8 @@
   - Adding a rat sign to a mosquito or cockroach report also marks it as rats, so it can go to Review.
 - **Request again** asks Pestec to go back to places they reported on but didn't bait. Supervisors find it on the request's page once Pestec has reported on every place, or after the request was closed.
   - It makes a new request with its own number, for only the places the supervisor ticks. Places the app is sure about start ticked. Each request can be asked again once.
+  - Places the app can't match to Pestec's report start unticked, with a note to check them. If the supervisor leaves a place out, the form names it and says the app won't remind them about it.
+  - If two supervisors ask again at the same moment, the first one's request is sent and the other is told.
   - **What's different this time?** is required, and Pestec sees it in the email and on the form. The message starts with Pestec's own words from last time and can be edited.
   - When the new request is sent, an old one marked "Could not treat" closes with "Asked again on SBR-…". A partly treated one stays **Treated**. A test send changes neither.
   - Pestec's form gives the crew a card for each place sent again. The two requests link to each other.
