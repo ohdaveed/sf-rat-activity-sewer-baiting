@@ -174,6 +174,8 @@ export function ActivityMapView({
   onAreaViewChange: (next: AreaViewState, filters?: MapFilterState) => void;
 }) {
   const mapElement = useRef<HTMLDivElement>(null);
+  const mapBox = useRef<HTMLDivElement>(null);
+  const goToMap = useRef(false);
   const mapRef = useRef<GoogleMapInstance | null>(null);
   const markersRef = useRef<GoogleMarkerInstance[]>([]);
 
@@ -274,11 +276,20 @@ export function ActivityMapView({
       }
       if (!bounds.isEmpty()) map.fitBounds(bounds, 24);
     }
+    goToMap.current = true;
     changeAreaView(
       { ...areaView, view: 'pins' },
       filters.layers.includes(measure) ? undefined : { ...filters, layers: MAP_LAYERS.filter(item => item === measure || filters.layers.includes(item)) },
     );
   };
+
+  // "Show pins here" sits under the map on phones and goes away with its panel, so move to the map it changed.
+  useEffect(() => {
+    if (view !== 'pins' || !goToMap.current) return;
+    goToMap.current = false;
+    mapBox.current?.scrollIntoView({ block: 'center' });
+    mapBox.current?.focus({ preventScroll: true });
+  }, [view]);
 
   // Keep selected stack in sync with active filters (close sheet if filtered out).
   useEffect(() => {
@@ -697,7 +708,7 @@ export function ActivityMapView({
 
       <div className="space-y-3">
         <div className={areaMode ? 'grid gap-3 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start' : undefined}>
-        <div className="relative h-[60dvh] min-h-[360px] overflow-hidden rounded-2xl border bg-muted sm:h-[min(66dvh,660px)] sm:min-h-[420px]">
+        <div ref={mapBox} role="region" aria-label="Map" tabIndex={-1} className="relative h-[60dvh] min-h-[360px] overflow-hidden rounded-2xl border bg-muted focus:outline-none sm:h-[min(66dvh,660px)] sm:min-h-[420px]">
           <div ref={mapElement} className="h-full w-full" />
 
           {!mapReady && !mapError && (
