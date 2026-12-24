@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Loader } from '@googlemaps/js-api-loader';
@@ -46,6 +46,24 @@ import {
   recordTitle,
 } from '../lib/map-pins';
 import { MAP_LAYERS, MAP_LEVELS, MAP_RANGES, MAP_SIGNS } from '../lib/activity-map.types';
+import {
+  AREA_MEASURE_LABELS,
+  DEFAULT_AREA_MEASURE,
+  NEIGHBORHOODS,
+  breakLabels,
+  busyCellCount,
+  cellBreaks,
+  cellCorners,
+  completeSince,
+  metersPerPixel,
+  nearestCell,
+  previousWindow,
+  rangeDays,
+  recordsForMeasure,
+  summarizeAreas,
+} from '../lib/map-areas';
+import { addDays } from '../lib/pestec-timing';
+import { AreaControls, AreaLegend, AreaPanel, AreaTable, ViewPicker, useAreaPolygons, useAreaShapes, type AreaShape, type AreaViewState } from './ActivityAreas';
 import type { ActivityMapPayload, MapFilterState, MapLayer, MapRange, MapRecord } from '../lib/activity-map.types';
 
 const SF_CENTER = { lat: 37.7749, lng: -122.4194 };
@@ -142,10 +160,15 @@ export function ActivityMapView({
   data,
   filters,
   onFiltersChange,
+  areaView,
+  onAreaViewChange,
 }: {
   data: ActivityMapPayload;
   filters: MapFilterState;
   onFiltersChange: (next: MapFilterState) => void;
+  areaView: AreaViewState;
+  /** Pass filters too when both change at once, so one doesn't undo the other. */
+  onAreaViewChange: (next: AreaViewState, filters?: MapFilterState) => void;
 }) {
   const mapElement = useRef<HTMLDivElement>(null);
   const mapRef = useRef<GoogleMapInstance | null>(null);
@@ -158,6 +181,7 @@ export function ActivityMapView({
     bounds: null,
   });
   const [selected, setSelected] = useState<SelectedState | null>(null);
+  const [selectedArea, setSelectedArea] = useState<string | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
   // Phones put the map first and the number tiles under it. Matches Tailwind's `sm`.
   const wide = useMinWidth(640);
@@ -173,10 +197,85 @@ export function ActivityMapView({
 
   const filtered = useMemo(() => filterMapData(data, filters), [data, filters]);
   const stacks = useMemo(() => groupBySharedGps(filtered.visibleMapped), [filtered.visibleMapped]);
+  const { view, measure } = areaView;
+  const areaMode = view !== 'pins';
   const nodes = useMemo(
-    () => clusterStacks(stacks, viewport.zoom, viewport.bounds),
-    [stacks, viewport.zoom, viewport.bounds],
+    () => (areaMode ? [] : clusterStacks(stacks, viewport.zoom, viewport.bounds)),
+    [areaMode, stacks, viewport.zoom, viewport.bounds],
   );
+
+  // Area views count one kind of record. The other filters still apply; the dates are cut in summarizeAreas.
+  const measured = useMemo(
+    () => recordsForMeasure(filterMapData(data, { ...filters, range: 'all', repeats: false, layers: [measure] }).visibleRecords, measure),
+    [data, filters, measure],
+  );
+  const cells = useMemo(() => summarizeAreas(measured, { today: data.today, range: filters.range, by: 'grid' }), [measured, data.today, filters.range]);
+  const places = useMemo(
+    () => (view === 'neighborhoods' ? summarizeAreas(measured, { today: data.today, range: filters.range, by: 'neighborhoods' }) : []),
+    [view, measured, data.today, filters.range],
+  );
+  // Only the newest records of each kind are loaded, so say when a period reaches back past them.
+  const loadedSince = completeSince(data[measure], data.truncated[measure]);
+  const days = rangeDays(filters.range);
+  const before = previousWindow(data.today, filters.range);
+  const countsCutOff = Boolean(loadedSince && (!days || addDays(data.today, -(days - 1)) < loadedSince));
+  const compareNote = !before
+    ? 'All time has no period before it.'
+    : loadedSince && before.from < loadedSince
+      ? `Older records are not loaded (they start ${formatDay(loadedSince)}), so this period can't be compared.`
+      : '';
+  const compare = areaView.compare && !compareNote;
+  const { shapes, rateLimits } = useAreaShapes(view === 'neighborhoods' ? places : cells, { view, range: filters.range, compare });
+  const selectedShape = areaMode ? shapes.find(shape => shape.key === selectedArea) ?? null : null;
+  const areaTotals = useMemo(
+    () => ({ now: shapes.reduce((sum, s) => sum + s.now, 0), before: shapes.reduce((sum, s) => sum + s.before, 0), areas: shapes.filter(s => s.now > 0).length }),
+    [shapes],
+  );
+  const period = {
+    now: days ? `last ${RANGE_LABELS[filters.range].full}` : 'all time',
+    before: `the ${RANGE_LABELS[filters.range].full} before`,
+  };
+  const measureLabels = AREA_MEASURE_LABELS[measure];
+  const pickArea = useCallback((key: string) => setSelectedArea(key), []);
+  useAreaPolygons(mapRef.current, { ready: mapReady, view, compare, shapes, selectedKey: selectedArea, onSelect: pickArea });
+  // Cells are about 12 pixels wide with the whole city in view, so a tap within 24 pixels of one picks it.
+  const cellNearTap = useRef<(lat: number, lng: number, zoom: number) => string | null>(() => null);
+  cellNearTap.current = (lat, lng, zoom) => (view === 'grid' ? nearestCell(shapes.filter(shape => shape.fill), lat, lng, 24 * metersPerPixel(zoom)) : null);
+
+  const changeAreaView = (next: AreaViewState, nextFilters?: MapFilterState) => {
+    if (next.view !== view) {
+      setSelected(null);
+      setSelectedArea(null);
+    }
+    onAreaViewChange(next, nextFilters);
+  };
+  // From the table: the panel sits above it, so move there and say what was picked.
+  const pickAreaFromTable = (key: string) => {
+    setSelectedArea(key);
+    const shape = shapes.find(item => item.key === key);
+    if (shape) mapRef.current?.panTo(shape.center);
+    requestAnimationFrame(() => document.getElementById('area-panel-heading')?.focus());
+  };
+  const showPinsIn = (area: AreaShape) => {
+    const map = mapRef.current;
+    if (map) {
+      const bounds = new google.maps.LatLngBounds();
+      if (view === 'neighborhoods') {
+        const box = NEIGHBORHOODS.find(n => n.name === area.key)?.box;
+        if (box) {
+          bounds.extend({ lat: box.south, lng: box.west });
+          bounds.extend({ lat: box.north, lng: box.east });
+        }
+      } else {
+        cellCorners(area.key).forEach(corner => bounds.extend(corner));
+      }
+      if (!bounds.isEmpty()) map.fitBounds(bounds, 24);
+    }
+    changeAreaView(
+      { ...areaView, view: 'pins' },
+      filters.layers.includes(measure) ? undefined : { ...filters, layers: MAP_LAYERS.filter(item => item === measure || filters.layers.includes(item)) },
+    );
+  };
 
   // Keep selected stack in sync with active filters (close sheet if filtered out).
   useEffect(() => {
@@ -229,8 +328,10 @@ export function ActivityMapView({
           const zoom = instance.getZoom() ?? SF_DEFAULT_ZOOM;
           setViewport({ zoom, bounds: readBounds(instance) });
         });
-        instance.addListener('click', () => {
-          if (mounted) setSelected(null);
+        instance.addListener('click', (event: google.maps.MapMouseEvent) => {
+          if (!mounted) return;
+          setSelected(null);
+          setSelectedArea(event.latLng ? cellNearTap.current(event.latLng.lat(), event.latLng.lng(), instance.getZoom() ?? SF_DEFAULT_ZOOM) : null);
         });
         setMapReady(true);
       })
@@ -344,7 +445,7 @@ export function ActivityMapView({
   const fitResults = () => {
     const map = mapRef.current;
     if (!map) return;
-    if (!stacks.length) {
+    if (areaMode || !stacks.length) {
       map.setCenter(SF_CENTER);
       map.setZoom(SF_DEFAULT_ZOOM);
       return;
@@ -366,12 +467,28 @@ export function ActivityMapView({
     || data.truncated.areas
     || data.truncated.requests
     || Boolean(data.truncated.pestec);
-  const hasFiltersActive = !isDefaultMapFilters(filters);
+  const hasFiltersActive = areaMode
+    ? Boolean(filters.sign || filters.level || filters.tech || filters.range !== DEFAULT_MAP_FILTERS.range || measure !== DEFAULT_AREA_MEASURE || areaView.compare)
+    : !isDefaultMapFilters(filters);
+  const resetFilters = () => changeAreaView({ view, measure: DEFAULT_AREA_MEASURE, compare: false }, DEFAULT_MAP_FILTERS);
   // Turning it on also shows the activity layer, or nothing would appear.
   const toggleRepeats = () => onFiltersChange({ ...filters, repeats: !filters.repeats, layers: MAP_LAYERS.filter(item => item === 'areas' || filters.layers.includes(item)) });
   // On phones the whole panel folds, so the button counts every filter that isn't at its default.
   const sameLayers = [...filters.layers].sort().join() === [...DEFAULT_MAP_FILTERS.layers].sort().join();
-  const foldedFilterCount = [filters.sign, filters.level, filters.tech, filters.repeats, filters.range !== DEFAULT_MAP_FILTERS.range, !sameLayers].filter(Boolean).length;
+  const foldedFilterCount = [
+    filters.sign, filters.level, filters.tech, filters.range !== DEFAULT_MAP_FILTERS.range,
+    ...(areaMode ? [measure !== DEFAULT_AREA_MEASURE, areaView.compare] : [filters.repeats, !sameLayers]),
+  ].filter(Boolean).length;
+  const resetButton = hasFiltersActive && (
+    <Button type="button" variant="ghost" size="sm" onClick={resetFilters} className="ml-auto min-h-11 gap-1.5 text-link hover:text-link">
+      <RotateCcw className="h-4 w-4" aria-hidden="true" />
+      Reset filters
+    </Button>
+  );
+  const viewPicker = <ViewPicker value={view} onChange={next => changeAreaView({ ...areaView, view: next })} />;
+  const areaControls = areaMode && <AreaControls state={areaView} onChange={changeAreaView} compareNote={compareNote} />;
+  const busyCells = busyCellCount(cells, filters.range);
+  const busyFrom = cellBreaks(filters.range)[3];
   const rangePicker = <RangePicker value={filters.range} onChange={range => onFiltersChange({ ...filters, range })} />;
   const supervisorActions = access.data?.isSupervisor && (
     <div className="flex flex-wrap gap-2 sm:justify-end">
@@ -404,19 +521,16 @@ export function ActivityMapView({
         alert={filtered.kpis.requestsNotSent > 0}
       />
       <KpiCard
-        label="Top ZIP"
-        value={filtered.kpis.topZip ? filtered.kpis.topZip.zip : 'None'}
-        mono={Boolean(filtered.kpis.topZip)}
-        note={
-          filtered.kpis.topZip
-            ? `${filtered.kpis.topZip.count.toLocaleString()} matching record${filtered.kpis.topZip.count === 1 ? '' : 's'}`
-            : 'No ZIP codes in view'
-        }
+        label="Busy grid cells"
+        value={busyCells.toLocaleString()}
+        note={`About 3 blocks each, with ${busyFrom} or more ${measureLabels.plural}, ${period.now}`}
       />
     </div>
   );
 
-  const legend = (
+  const legend = areaMode ? (
+    <AreaLegend view={view} measure={measure} range={filters.range} compare={compare} rateLimits={rateLimits} period={period} />
+  ) : (
     <>
       <span className="inline-flex items-center gap-1.5">
         <PinGlyph layer="complaints" fill={MAP_COLORS.complaint} />
@@ -499,9 +613,18 @@ export function ActivityMapView({
 
       {wide && kpiTiles}
 
+      {!wide && viewPicker}
+
       <div id="map-filter-panel" className={`${filtersOpen ? '' : 'hidden sm:block'} space-y-3 rounded-lg border bg-card p-3 panel-shadow sm:p-4`}>
         {!wide && rangePicker}
-        <div className="flex flex-wrap items-center gap-2">
+        {(wide || areaMode) && (
+          <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+            {wide && viewPicker}
+            {areaControls}
+            {areaMode && resetButton}
+          </div>
+        )}
+        {!areaMode && <div className="flex flex-wrap items-center gap-2">
           <span className="mr-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Layers</span>
           {MAP_LAYERS.map(layer => {
             const active = filters.layers.includes(layer);
@@ -535,19 +658,8 @@ export function ActivityMapView({
             <PestGlyph pest="Mosquitoes" count={2} />
             Only repeat catch basins
           </button>
-          {hasFiltersActive && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => onFiltersChange(DEFAULT_MAP_FILTERS)}
-              className="ml-auto min-h-11 gap-1.5 text-link hover:text-link"
-            >
-              <RotateCcw className="h-4 w-4" aria-hidden="true" />
-              Reset filters
-            </Button>
-          )}
-        </div>
+          {resetButton}
+        </div>}
 
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
           <FilterSelect
@@ -576,7 +688,7 @@ export function ActivityMapView({
           />
         </div>
 
-        {(filters.sign || filters.level) && filters.layers.includes('complaints') && (
+        {(filters.sign || filters.level) && (areaMode ? measure === 'complaints' : filters.layers.includes('complaints')) && (
           <p className="text-xs text-muted-foreground">
             Complaints shown are linked to matching activity or baiting request in this period.
           </p>
@@ -584,6 +696,7 @@ export function ActivityMapView({
       </div>
 
       <div className="space-y-3">
+        <div className={areaMode ? 'grid gap-3 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start' : undefined}>
         <div className="relative h-[60dvh] min-h-[360px] overflow-hidden rounded-2xl border bg-muted sm:h-[min(66dvh,660px)] sm:min-h-[420px]">
           <div ref={mapElement} className="h-full w-full" />
 
@@ -608,12 +721,21 @@ export function ActivityMapView({
                 className="pointer-events-auto inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md border bg-card/95 px-3 text-sm font-medium text-foreground shadow-md transition hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
               >
                 <LocateFixed className="h-4 w-4 text-primary" aria-hidden="true" />
-                {stacks.length ? 'Fit pins' : 'Reset SF view'}
+                {!areaMode && stacks.length ? 'Fit pins' : 'Reset SF view'}
               </button>
             </div>
           )}
 
-          {mapReady && !mapError && filtered.visibleMapped.length === 0 && (
+          {mapReady && !mapError && areaMode && areaTotals.now === 0 && !(compare && areaTotals.before > 0) && (
+            <div className="pointer-events-none absolute inset-x-4 bottom-4 flex justify-center">
+              <div className="pointer-events-auto flex items-center gap-2 rounded-lg border bg-card/95 px-4 py-2.5 text-sm text-muted-foreground shadow-md">
+                <MapPin className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                <span>No {measureLabels.plural} match these filters, {period.now}.</span>
+              </div>
+            </div>
+          )}
+
+          {mapReady && !mapError && !areaMode && filtered.visibleMapped.length === 0 && (
             <div className="pointer-events-none absolute inset-x-4 bottom-4 flex justify-center">
               <div className="pointer-events-auto flex items-center gap-2 rounded-lg border bg-card/95 px-4 py-2.5 text-sm text-muted-foreground shadow-md">
                 <MapPin className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
@@ -636,11 +758,25 @@ export function ActivityMapView({
             />
           )}
         </div>
+        {areaMode && (
+          <AreaPanel
+            view={view}
+            measure={measure}
+            compare={compare}
+            period={period}
+            area={selectedShape}
+            totals={areaTotals}
+            isSupervisor={Boolean(access.data?.isSupervisor)}
+            onShowPins={showPinsIn}
+            onClose={() => setSelectedArea(null)}
+          />
+        )}
+        </div>
 
         {!wide && supervisorActions}
 
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-3 py-2.5 text-xs text-muted-foreground sm:px-4">
-          {wide ? (
+          {wide || areaMode ? (
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2"><span className="font-semibold text-foreground">Legend:</span>{legend}</div>
           ) : (
             <details className="group w-full">
@@ -649,8 +785,8 @@ export function ActivityMapView({
             </details>
           )}
           <div className="flex flex-wrap items-center gap-3 font-medium text-foreground" aria-live="polite">
-            <span>{filtered.visibleMapped.length.toLocaleString()} mapped</span>
-            {filtered.visibleUnmappedCount > 0 && (
+            <span>{areaMode ? `${areaTotals.now.toLocaleString()} counted` : `${filtered.visibleMapped.length.toLocaleString()} mapped`}</span>
+            {!areaMode && filtered.visibleUnmappedCount > 0 && (
               <span className="text-muted-foreground">
                 {filtered.visibleUnmappedCount.toLocaleString()} without pin
               </span>
@@ -658,12 +794,25 @@ export function ActivityMapView({
           </div>
         </div>
 
-        {anyTruncated && (
+        {areaMode ? countsCutOff && loadedSince && (
+          <p className="text-xs text-muted-foreground">
+            Only the newest 2,000 {measureLabels.plural} are loaded, starting {formatDay(loadedSince)}. Older ones are not counted here. Pick a shorter date range for full counts.
+          </p>
+        ) : anyTruncated && (
           <p className="text-xs text-muted-foreground">
             Showing the newest 2,000 records per layer. Narrow the date range or technician filter to inspect older items.
           </p>
         )}
+        {areaMode && (
+          <p className="text-xs text-muted-foreground">
+            Counts are records staff logged, so they also show where staff looked. An area with no color may not have been checked.
+          </p>
+        )}
       </div>
+
+      {areaMode && (
+        <AreaTable view={view} measure={measure} compare={compare} period={period} shapes={shapes} selectedKey={selectedArea} onSelect={pickAreaFromTable} />
+      )}
 
       {!wide && kpiTiles}
     </div>

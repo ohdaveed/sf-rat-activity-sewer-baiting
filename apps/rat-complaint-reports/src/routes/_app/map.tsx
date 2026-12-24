@@ -5,6 +5,8 @@ import { getActivityMapData } from '../../lib/activity-map.functions';
 import { MAP_LAYERS, MAP_LEVELS, MAP_RANGES, MAP_SIGNS } from '../../lib/activity-map.types';
 import type { MapFilterState, MapLayer, MapRange } from '../../lib/activity-map.types';
 import { DEFAULT_MAP_FILTERS } from '../../lib/map-filters';
+import { AREA_MEASURES, DEFAULT_AREA_MEASURE, DEFAULT_MAP_VIEW, MAP_VIEWS } from '../../lib/map-areas';
+import type { AreaViewState } from '../../components/ActivityAreas';
 import { ActivityMapLoading, ActivityMapView } from '../../components/ActivityMap';
 
 const activityMapQuery = () =>
@@ -43,6 +45,9 @@ const searchSchema = z.object({
   tech: z.string().optional().catch(undefined),
   repeats: z.literal(true).optional().catch(undefined),
   range: z.enum(MAP_RANGES).optional().catch(undefined),
+  view: z.enum(MAP_VIEWS).optional().catch(undefined),
+  count: z.enum(AREA_MEASURES).optional().catch(undefined),
+  compare: z.literal(true).optional().catch(undefined),
 });
 
 export const Route = createFileRoute('/_app/map')({
@@ -67,9 +72,18 @@ function ActivityMapPage() {
     range: (search.range ?? DEFAULT_MAP_FILTERS.range) as MapRange,
   };
 
-  const handleFiltersChange = (next: MapFilterState) => {
+  const areaView: AreaViewState = {
+    view: search.view ?? DEFAULT_MAP_VIEW,
+    measure: search.count ?? DEFAULT_AREA_MEASURE,
+    compare: search.compare ?? false,
+  };
+
+  const handleChange = (next: MapFilterState, nextView: AreaViewState) => {
     navigate({
       search: {
+        view: nextView.view === DEFAULT_MAP_VIEW ? undefined : nextView.view,
+        count: nextView.measure === DEFAULT_AREA_MEASURE ? undefined : nextView.measure,
+        compare: nextView.compare || undefined,
         layers: serializeLayers(next.layers),
         sign: (next.sign || undefined) as (typeof MAP_SIGNS)[number] | undefined,
         level: (next.level || undefined) as (typeof MAP_LEVELS)[number] | undefined,
@@ -82,5 +96,13 @@ function ActivityMapPage() {
     });
   };
 
-  return <ActivityMapView data={data} filters={filters} onFiltersChange={handleFiltersChange} />;
+  return (
+    <ActivityMapView
+      data={data}
+      filters={filters}
+      onFiltersChange={next => handleChange(next, areaView)}
+      areaView={areaView}
+      onAreaViewChange={(nextView, nextFilters) => handleChange(nextFilters ?? filters, nextView)}
+    />
+  );
 }

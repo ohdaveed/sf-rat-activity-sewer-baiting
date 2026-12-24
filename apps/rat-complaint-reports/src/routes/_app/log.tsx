@@ -8,5 +8,5 @@ export const Route = createFileRoute('/_app/log')({
 
 function LogPage() {
   const navigate = useNavigate();
-  return <LogActivityForm onCancel={() => navigate({ to: '/map' })} onDone={waiting => { if (!waiting) void navigate({ to: '/map' }); }} />;
+  return <LogActivityForm onCancel={() => navigate({ to: '/map' })} onDone={waiting => { if (!waiting) void navigate({ to: '/map', search: { view: 'pins' } }); }} />;
 }

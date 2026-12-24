@@ -148,8 +148,17 @@ Plus a visible Pending Sync queue indicator/drawer when offline items are waitin
 
 4.8 Map (San Francisco Activity Map)
 - Area history (`/map/history`, supervisors only, checked on the server): everything recorded within 500 ft (default), ¼ mile or ½ mile of a chosen point, newest first by year. Solid pins are from the last 90 days, hollow pins are older. Only records with a map pin; archived complaints are left out.
-- Summary KPI cards (dynamically updated by active filters): Open complaints, Baiting requests last 30 days, Requests not sent, Top ZIP.
-- Filters: Layer (Complaints / Activity areas / Baiting requests), Activity sign, Activity level (Low / Moderate / High), Requested by / Technician, Date range (e.g., Last 30 days).
+- Summary KPI cards (dynamically updated by active filters): Open complaints, Baiting requests last 30 days, Requests not sent, Busy grid cells (cells in the two darkest colors for what is counted and the date range).
+- Show as (in the page address as `view`): Grid (default), Neighborhoods, Pins.
+  - Grid: fixed six-sided cells 200 m from center to corner, about 3 blocks across. Color is the number of records in the cell, light for few and dark for many, in five classes with fixed breaks for each date range so a color keeps its meaning (30 days: 1, 2, 3–4, 5–7, 8+; 90 days: 1–2, 3–5, 6–10, 11–20, 21+; 6 months: 1–3, 4–8, 9–16, 17–30, 31+; 12 months: 1–5, 6–15, 16–30, 31–60, 61+). A tap within 24 pixels of a cell picks it.
+  - Neighborhoods: the city's 41 Analysis Neighborhoods (DataSF j2bu-swwd), colored by records per square mile in five equal-sized groups. A neighborhood with fewer than 5 records is gray and has no rate.
+  - Pins: every record as a pin, as before. Layer buttons and "Only repeat catch basins" apply to this view only.
+  - Count (Grid and Neighborhoods; `count`): Rat activity (default; activity with rats or their signs, not "no activity" visits or other pests), Complaints, or Baiting requests.
+  - Compare with the period before (`compare`): colors each area by change against the same number of days just before, blue for fewer, gray for about the same (within 15%), orange for more. Areas with fewer than 5 records in both periods together count as about the same. Off for All time, and off when the earlier period reaches past the newest 2,000 loaded records.
+  - Picking an area shows its count, the period before or its rate, Low / Moderate / High bars, 12 weekly bars, Show pins here, and for a grid cell Area history and (supervisors) Request baiting here.
+  - A table under the map lists the same areas, top 10 first, for keyboards and screen readers.
+  - The page says that counts are records staff logged, so they also show where staff looked.
+- Filters: Layer (Complaints / Activity areas / Baiting requests; Pins view), Activity sign, Activity level (Low / Moderate / High), Requested by / Technician, Date range (e.g., Last 30 days).
 - Pin styling & readability:
   - Use distinct pin shapes/icons for each layer (e.g., Complaints vs. Activity Areas vs. Baiting Requests) so Activity Areas and Baiting Requests do not look identical even though both are color-shaded Low / Moderate / High (include a clear legend).
   - Enable marker clustering when zoomed out so 1,200+ records stay fast and readable.
