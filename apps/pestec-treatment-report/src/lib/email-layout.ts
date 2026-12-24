@@ -123,13 +123,6 @@ export function placeCard({ eyebrow = '', title, rows }: { eyebrow?: string; tit
     + '</td></tr></table>';
 }
 
-/** A note on grey, such as field notes. */
-export const noteCard = (label: string, value: string) => (value.trim()
-  ? `${table(`margin:6px 0 16px;background-color:${C.cardBg};border-left:3px solid ${C.navy};`)}<tr><td bgcolor="${C.cardBg}" style="padding:14px 16px;background-color:${C.cardBg};color:${C.text};">`
-    + `<p style="margin:0 0 4px;font-size:13px;line-height:18px;font-weight:600;color:${C.label};">${escapeEmail(label)}</p>`
-    + `<p style="margin:0;font-size:14px;line-height:21px;color:${C.text};">${escapeEmail(value.trim()).replace(/\n/g, '<br>')}</p></td></tr></table>`
-  : '');
-
 export type Button = { href: string; label: string; look?: 'main' | 'quiet' };
 const buttonStyle = (look: Button['look']) => (look === 'quiet'
   ? `background-color:${C.blueSoft};color:${C.blue};border-radius:6px;`
