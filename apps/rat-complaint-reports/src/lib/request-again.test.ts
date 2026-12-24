@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
-import { canAskAgain, missedPlaces, requestedPlaces, SOURCE_PLACE } from './request-again';
+import type { PestecVisitView } from './reports.types';
+import { canAskAgain, differentText, lastTimeText, missedPlaces, requestAgainSchema, requestedPlaces, SOURCE_PLACE } from './request-again';
 
 const place = (id: string, location: string, structureType = 'Catch basin') => ({ id, location, structureType });
 const visit = (...rows: Array<[string, string, string?]>) => ({ visitType: 'Pulse baiting', locations: rows.map(([location, treated, structureType = 'Catch basin']) => ({ structureType, location, treated })) });
@@ -35,4 +36,29 @@ describe('the places a request asks for', () => {
     ]);
   });
   it('names no place for an area', () => expect(requestedPlaces({ sourceType: 'Area', locationOfSewer: '5 Elm St' }, [])).toEqual([]));
+});
+
+describe('what is different this time', () => {
+  const input = { requestId: 'r1', placeIds: ['a1'], confirmOpen: false, additionalInformation: '' };
+  const ok = (extra: object) => requestAgainSchema.safeParse({ ...input, ...extra }).success;
+  it('needs an answer, and a description for Other', () => {
+    expect([ok({}), ok({ different: 'Other', differentNote: ' ' })]).toEqual([false, false]);
+    expect([ok({ different: 'The problem was fixed' }), ok({ different: 'Other', differentNote: 'Tree removed' })]).toEqual([true, true]);
+    expect(differentText('Other', ' Tree removed ')).toBe('Other: Tree removed');
+    expect(differentText('The problem was fixed', 'left over')).toBe('The problem was fixed');
+  });
+});
+
+describe('what Pestec said last time', () => {
+  const row = (location: string, extra = {}) => ({ structureType: 'Catch basin', location, treated: 'Not baited', obstructed: false, obstructionTypes: [], obstructionNotes: '', notes: '', ...extra });
+  const visit = (dateResponded: string, overallNotes: string, ...locations: object[]) => ({ dateResponded, overallNotes, locations }) as unknown as PestecVisitView;
+  const first = visit('2026-12-10', 'Will return with a crew.', row('100 Main St', { obstructed: true, obstructionTypes: ['Roots'], notes: 'lid stuck' }), row('200 Main St', { treated: 'Baited' }));
+  it('gives their words for the places not baited', () => {
+    expect(lastTimeText('SBR-1', [first])).toBe('This is a second request for SBR-1. On Dec 10, 2026, Pestec reported: Catch basin, 100 Main St: Roots, lid stuck. Will return with a crew.');
+    expect(lastTimeText('SBR-1', [])).toBe('This is a second request for SBR-1. We have no treatment report for it.');
+  });
+  it('goes in date order, and leaves out a place baited later', () => {
+    const later = visit('2026-12-12', '', row('100 Main St', { treated: 'Baited' }), row('300 Main St'));
+    expect(lastTimeText('SBR-1', [later, first])).toBe('This is a second request for SBR-1. On Dec 10, 2026, Pestec reported: Will return with a crew. On Dec 12, 2026, Pestec reported: Catch basin, 300 Main St: not baited.');
+  });
 });

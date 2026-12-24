@@ -1,0 +1,85 @@
+import { ZiteError } from 'zitejs/start';
+import { zite, type SewerBaitingRequestsRecordType } from 'zitejs/db';
+import { saveRequest } from './activity-review.server';
+import { loadReviewSpots } from './activity-spots.server';
+import { resolveLocation, toLocationSummary } from './locations.server';
+import { loadPestecResponses } from './pestec-staff.server';
+import { loadRequestedPoints } from './reports.server';
+import { canAskAgain, differentText, missedPlaces, SOURCE_PLACE, type RequestAgainInput } from './request-again';
+import { loadSupport } from './request-support.server';
+import type { SourceType } from './source-request';
+import { checkOtherRequests, sendSaved } from './source-request.server';
+
+// A second request for places Pestec reported on but didn't bait.
+
+const idsOf = (value: string | string[] | null | undefined) => [value ?? []].flat();
+
+/** The places a request asked for, which of them weren't baited, and whether Pestec can be asked again. */
+export async function readMissed(request: SewerBaitingRequestsRecordType) {
+  const [places, visits] = await Promise.all([loadRequestedPoints(request), loadPestecResponses([request.id])]);
+  const missed = missedPlaces(places, visits);
+  // An area names no places. An older request with no place, area or location has nothing to copy.
+  const canCopy = Boolean(places.length || request.sourceType === 'Area') && idsOf(request.locationRecord).length > 0;
+  const canAsk = canCopy && canAskAgain({
+    sent: Boolean(request.sentToPestecAt || request.demoSentAt),
+    pestecStatus: request.pestecStatus ?? '',
+    baited: visits.some(visit => visit.locations.some(row => row.treated === 'Baited')),
+    missed: missed.count,
+  });
+  return { places, visits, missed, canAsk };
+}
+
+async function createRepeat(submissionKey: string, input: RequestAgainInput, user: { id: string }) {
+  const old = await zite.sewerBaitingRequests.findOne({ id: input.requestId });
+  if (!old) throw new ZiteError('NOT_FOUND', 'No such baiting request.');
+  const { places, missed, canAsk } = await readMissed(old);
+  if (!canAsk) throw new ZiteError('CONFLICT', 'Pestec can only be asked again about places that weren’t baited.');
+  const chosen = places.length ? [...new Set(input.placeIds)] : [];
+  if (places.length && !chosen.length) throw new ZiteError('BAD_REQUEST', 'Choose at least one place.');
+  if (chosen.some(id => !missed.sure.includes(id) && !missed.unsure.includes(id))) throw new ZiteError('CONFLICT', 'Pestec already baited one of these places. Refresh the page and choose again.');
+
+  const location = await resolveLocation(idsOf(old.locationRecord)[0]!);
+  if (!location) throw new ZiteError('NOT_FOUND', 'This location no longer exists. Log the activity again to send a new request.');
+  await checkOtherRequests(location, input.confirmOpen, old.id);
+
+  const activityIds = chosen.filter(id => id !== SOURCE_PLACE);
+  const [newSpots, supporting] = await Promise.all([loadReviewSpots({ ids: activityIds }), loadSupport(old.id)]);
+  if (newSpots.length !== activityIds.length) throw new ZiteError('CONFLICT', 'Some of this activity was removed or archived. Refresh the page and choose again.');
+  const latitude = old.latitude ?? location.latitude;
+  const longitude = old.longitude ?? location.longitude;
+  if (typeof latitude !== 'number' || typeof longitude !== 'number') throw new ZiteError('BAD_REQUEST', 'This request has no map pin. Edit it and add one first.');
+
+  const { request } = await saveRequest({
+    submissionKey,
+    item: {
+      activityLevel: old.activityLevel as 'Low' | 'Moderate' | 'High' | undefined,
+      foodAndGarbageSources: old.foodAndGarbageSources,
+      harborageSitesObserved: old.harborageSitesObserved,
+      treeWellsWithActivity: old.treeWellsWithActivity,
+      catchBasinsWithActivity: old.catchBasinsWithActivity,
+      additionalInformation: input.additionalInformation,
+      photoUrls: newSpots.flatMap(spot => spot.photos.map(photo => photo.url)).slice(0, 3),
+    },
+    location: toLocationSummary(location),
+    newSpots,
+    // Places already baited stay off the new request.
+    sentSpots: [],
+    complaintIds: idsOf(old.complaint),
+    supporting,
+    placed: old.sourceType === 'Area' || chosen.includes(SOURCE_PLACE)
+      ? { type: old.sourceType as SourceType, exactSpot: old.exactSpot ?? '', areaFeet: old.areaFeet ?? null }
+      : null,
+    place: { latitude, longitude, address: old.locationOfSewer ?? '', crossStreet: old.crossStreet ?? '', zipCode: old.zipCode ?? '' },
+    repeat: { previousRequestId: old.id, whatsDifferent: differentText(input.different, input.differentNote) },
+  }, null, user.id);
+  return request;
+}
+
+/**
+ * Saves a second request and emails it to Pestec. The fixed key means each request is asked again only once, so a
+ * second tap sends nothing twice. Callers must check that the user is a supervisor.
+ */
+export async function requestAgain(input: RequestAgainInput, user: { id: string }) {
+  const submissionKey = `again:${input.requestId}`;
+  return sendSaved(await zite.sewerBaitingRequests.findOne({ filters: { submissionKey } }) ?? await createRepeat(submissionKey, input, user), user.id);
+}

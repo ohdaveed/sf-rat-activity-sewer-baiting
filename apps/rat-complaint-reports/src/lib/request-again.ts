@@ -1,5 +1,8 @@
-import { needsTreatment } from './locations';
+import { z } from 'zod';
+import { formatFullDay } from './dates';
+import { needsTreatment, treatmentPointLabel } from './locations';
 import { pointKey, type ReportedVisit, type RequestedPoint } from './pestec-status';
+import type { PestecVisitView } from './reports.types';
 
 // Asking Pestec again about places they reported on but didn't bait. Client code imports this.
 
@@ -69,3 +72,38 @@ export const canAskAgain = (request: { sent: boolean; pestecStatus: string; bait
   if (request.pestecStatus === 'Treated') return request.missed > 0;
   return request.pestecStatus === 'Closed' && (request.missed > 0 || !request.baited);
 };
+
+export const WHATS_DIFFERENT = ['The problem was fixed', 'Pestec should bring different equipment', 'Try again, nothing has changed', 'Other'] as const;
+export const MAX_MESSAGE = 5000;
+
+export const requestAgainSchema = z.object({
+  requestId: z.string().min(1),
+  placeIds: z.array(z.string().min(1)).max(25),
+  different: z.enum(WHATS_DIFFERENT, { error: 'Say what’s different this time.' }),
+  differentNote: z.string().trim().max(1000).optional(),
+  /** The supervisor saw that Pestec still has another open request here. */
+  confirmOpen: z.boolean(),
+  additionalInformation: z.string().max(MAX_MESSAGE),
+}).refine(input => input.different !== 'Other' || Boolean(input.differentNote), { message: 'Describe what’s different.', path: ['differentNote'] });
+export type RequestAgainInput = z.infer<typeof requestAgainSchema>;
+
+/** What Pestec reads, such as "Other: Tree removed". */
+export const differentText = (different: string, note = '') => (different === 'Other' ? `Other: ${note.trim()}` : different);
+
+const sentence = (value: string) => (/[.!?]$/.test(value) ? value : `${value}.`);
+
+/** The first draft of the message to Pestec: their own words about the places they didn't bait. */
+export function lastTimeText(requestNumber: string, visits: readonly PestecVisitView[]): string {
+  const start = `This is a second request for ${requestNumber}.`;
+  if (!visits.length) return `${start} We have no treatment report for it.`;
+  const baited = new Set(visits.flatMap(visit => visit.locations.filter(row => row.treated === 'Baited').map(pointKey)));
+  const reports = [...visits].sort((a, b) => a.dateResponded.localeCompare(b.dateResponded)).flatMap(visit => {
+    const places = visit.locations.filter(row => !baited.has(pointKey(row))).map(row => {
+      const why = [...row.obstructionTypes, row.obstructionNotes, row.notes].map(part => part.trim()).filter(Boolean).join(', ');
+      return `${treatmentPointLabel(row.structureType)}, ${row.location}: ${why || 'not baited'}`;
+    });
+    const said = [places.join('; '), visit.overallNotes.trim()].filter(Boolean).map(sentence).join(' ');
+    return said ? [`On ${formatFullDay(visit.dateResponded)}, Pestec reported: ${said}`] : [];
+  });
+  return [start, ...reports].join(' ').slice(0, MAX_MESSAGE);
+}

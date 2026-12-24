@@ -374,6 +374,13 @@ export async function sendRequestToPestec(requestId: string, senderId: string): 
   return isTestSend ? nothingSent('test_inbox') : { sent: true, reason: 'sent' };
 }
 
+/** Pestec has the second request now, so the one they couldn't treat is done. A partly treated one stays Treated. */
+async function closeAskedAgain(id: string, requestNumber: string) {
+  const previous = await zite.sewerBaitingRequests.findOne({ id, fields: ['pestecStatus'] });
+  if (previous?.pestecStatus !== 'Could not treat') return;
+  await zite.sewerBaitingRequests.update({ id, record: { pestecStatus: 'Closed', closeReason: `Asked again on ${requestNumber}.` } });
+}
+
 async function recordSend({ request, requestNumber, link, complaints, isUpdate }: PreparedRequest, isTestSend: boolean) {
   const linkFields = link ? { pestecLinkVersion: link.version, pestecLinkExpiresAt: link.expiresAt } : {};
   if (isTestSend) {
@@ -390,6 +397,10 @@ async function recordSend({ request, requestNumber, link, complaints, isUpdate }
       ...linkFields,
     },
   });
+  if (request.previousRequestId) {
+    await closeAskedAgain(request.previousRequestId, requestNumber)
+      .catch(error => console.error(`Request ${requestNumber} was sent, but the one before it was not closed.`, error));
+  }
   // The complaint's own status stays as it is: it finishes with the inspection, not with this request (spec 4.5).
   const authorId = [request.requestedBy ?? []].flat()[0];
   await Promise.all(complaints.map(async complaint => {
