@@ -4,7 +4,7 @@ export type RequestedPoint = { structureType: string; location: string };
 export type ReportedVisit = { visitType: string; locations: ReadonlyArray<{ structureType: string; location: string; treated: string }> };
 
 const addressKey = (location: string) => location.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-const pointKey = (point: RequestedPoint) => `${point.structureType}|${addressKey(point.location)}`;
+export const pointKey = (point: RequestedPoint) => `${point.structureType}|${addressKey(point.location)}`;
 
 function tally(keys: readonly string[]) {
   const counts = new Map<string, number>();

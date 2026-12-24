@@ -19,6 +19,7 @@ import { areaInstruction, supportSummary } from './source-request';
 import { staffPestDetails } from './baiting-logic';
 import { isOtherPestsOnly } from './pest-details';
 import { readCorrections } from './pesticide';
+import { requestedPlaces, type Place } from './request-again';
 
 export function toComplaintSummary(record: ComplaintsRecordType): ComplaintSummary {
   return {
@@ -282,19 +283,10 @@ const treatmentSummary = (points: readonly string[]) => (['Burrow', 'Catch basin
   .join(', ');
 
 /** The points this request asks Pestec to treat. Follows the Pestec form's own list, so both reach the same status. */
-export async function loadRequestedPoints(request: SewerBaitingRequestsRecordType) {
+export async function loadRequestedPoints(request: SewerBaitingRequestsRecordType): Promise<Place[]> {
   const areas = await loadRequestAreas(request);
   const earlier = await earlierActivityIds(request, areas);
-  // An area names no single place, so any one report finishes it.
-  const placed = needsTreatment(request.sourceType ?? '')
-    ? [{ structureType: request.sourceType ?? '', location: [request.locationOfSewer, request.crossStreet ? `near ${request.crossStreet}` : '', request.zipCode].filter(Boolean).join(', ') }]
-    : [];
-  return [...placed, ...areas
-    .filter(area => isRatArea(area) && !earlier.has(area.id) && needsTreatment(area.treatmentPoint ?? ''))
-    .map(area => ({
-      structureType: area.treatmentPoint ?? '',
-      location: [area.location, area.crossStreet ? `near ${area.crossStreet}` : '', area.zipCode].filter(Boolean).join(', '),
-    }))].slice(0, 25);
+  return requestedPlaces(request, areas.map(area => ({ ...area, sentBefore: earlier.has(area.id), isRat: isRatArea(area) })));
 }
 
 /** Everything one request adds to the email. */
