@@ -1,5 +1,41 @@
 {
   "skills": {
+    "domain-modeling": {
+      "commit": "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
+      "computedHash": "e528181cc3ef908ba6267c47ec9877d4ac904fa5e74e7fdd106d4b067a687116",
+      "installMode": "copy",
+      "ref": "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
+      "skillPath": "skills/engineering/domain-modeling/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "grill-me": {
+      "commit": "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
+      "computedHash": "ab1acb9fbd9eaee03da254abb8a8de228d1e7a07475fe959da4a5eefa34ea4b9",
+      "installMode": "copy",
+      "ref": "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
+      "skillPath": "skills/productivity/grill-me/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "grill-with-docs": {
+      "commit": "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
+      "computedHash": "02e258f41d210f9b2e7cce9faf62b3c59e8fcebe5d2736369c3cd07d471324f8",
+      "installMode": "copy",
+      "ref": "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
+      "skillPath": "skills/engineering/grill-with-docs/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "grilling": {
+      "commit": "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
+      "computedHash": "d5a97de4772ce8bd340be2870235fe94a0c97ec19cfb33f1d9459d59a9dbbd40",
+      "installMode": "copy",
+      "ref": "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
+      "skillPath": "skills/productivity/grilling/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
     "modern-web-guidance": {
       "commit": "f86bda736bdb4cf7391e097b74adb0c2c8b700d0",
       "computedHash": "cea4e1fd92b904de76fde0c8509b57ee371872d132aedcf67ba343579371d5f9",
