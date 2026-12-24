@@ -1,10 +1,12 @@
 # Changelog
 
 ## 2026-12-24
-- **Edit** corrects logged activity, with or without a complaint. It is on the location page and in Review, for whoever logged the activity or a supervisor, until the activity is on a baiting request.
-  - It changes the signs and levels, where exactly, the staff note and photos.
-  - Old answers are kept with who changed them and when. Editing activity from a complaint now keeps them too. Pestec never sees this history.
-  - Adding a rat sign to a mosquito or cockroach report also marks it as rats, so it can go to Review.
+- The **Baiting requests** page is easier to scan, and its filters use the same words as its rows:
+  - **Delivery status** has a **Test send** option while any request has only been test sent. A test send now reads **Not sent** and **Test send**, because it never went to Pestec. **Not sent** still finds test sends.
+  - **Pestec status** no longer shows a dash. A request that hasn't gone to Pestec says **Not sent**, and **Not sent** is a filter option. The CSV export says the same.
+  - A complaint number stays on one line. On screens narrower than 1536 px it sits under the location instead of in its own column, so the table fits without scrolling sideways and rows are shorter.
+  - **Review activity** shows only on phones. On wider screens **Review** is already in the top bar.
+  - **All** and **Mine**: the chosen one is solid blue, as on Review and Pestec results.
 - Every badge in both apps is now the same bordered pill: an outline, a light fill and dark text, on one line. Badges no longer wrap in tables, and the colors mean the same thing on every page.
   - The colors are the app's own SF.gov colors, with an outline dark enough to show in sunlight. Green means fine, yellow means worth a look and red means bad, on every page.
   - **Delivery**: Not sent is grey, Sent to Pestec is blue, Needs resend is red, and Test send is yellow with a dashed outline, so a test is never taken for a real send. A request that needs resending now shows **Needs resend** in place of Sent to Pestec on the complaint and request pages.
@@ -152,6 +154,10 @@
   - Fixed: the map picture in emails no longer fails for a pin beside open water, where a map tile has very few colours.
   - On the Activity map, Google's full screen button is gone. Full screen showed only the map, so tapping a pin showed nothing and **Fit pins** and **Near me** were out of reach.
   - **Near me** always wins over an older, slower location answer. A phone in South San Francisco or Daly City now counts as outside the city, so the map stays citywide and says why.
+- **Edit** corrects logged activity, with or without a complaint. It is on the location page and in Review, for whoever logged the activity or a supervisor, until the activity is on a baiting request.
+  - It changes the signs and levels, where exactly, the staff note and photos.
+  - Old answers are kept with who changed them and when. Editing activity from a complaint now keeps them too. Pestec never sees this history.
+  - Adding a rat sign to a mosquito or cockroach report also marks it as rats, so it can go to Review.
 
 ## 2026-12-23
 - Mosquito reports can be corrected after sending. The technician who logged one, or a supervisor, taps **Correct this report** on the Mosquito reports page and gives a reason. The old answers, name and time are kept, and no email is sent.
