@@ -1,6 +1,16 @@
 # Changelog
 
 ## 2026-12-24
+- The two phone forms (Log activity and Pestec's report) now show more of what just happened and make mistakes easier to fix.
+  - **Undo** after removing a pin or a Pestec card. A message shows for 10 seconds with an **Undo** button, and the pin or card comes back with its answers. A pin's unsent photos come back too. Before, removing was final.
+  - After a **Send** that needs fixes, the page jumps to the first one and puts the cursor on it. Pestec's message says how many answers need a fix. Log activity names the first pin and says how many other pins need one.
+  - Pestec's report: a card shows **Done** once it has every answer it needs, and a line by the Send button says how many places are done.
+  - Both forms show **Saved on this phone** by the Send button once there are answers to keep. If the phone can't keep them, the line says so and asks you to keep the page open.
+  - Staff answer buttons show a check mark when picked, as Pestec's already did. Answer buttons in both apps look pressed while a finger is on them.
+  - A photo shows as a small picture in place of its file name. A PDF keeps its name.
+  - Pestec's thank-you screen adds one line, such as "3 places, 2 baited", and a screen reader reads the screen out.
+  - Messages on a phone now sit above the Send button. Before, they covered it.
+  - People who turn motion off on their phone no longer get gliding scrolls or animations in Pestec's report, and scrolls started by a page jump in both apps.
 - Review is now four tabs instead of one long page: **Ready to send**, **Needs a location**, **Treatment failures** and **Repeat catch basins**. It opens on Ready to send. Links from the map and from a request still open the right tab.
   - **Treatment failures** are short rows instead of tall cards, with **To send**, **Sent** and **Settled** to choose which ones show. **Not a failure**, the map and photos are under **More**.
   - Tick up to 25 treatment failures and send their reports together. The app asks first, sends them one at a time, and says how many went. Any that fail stay ticked, so trying again sends only those.

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Check } from 'lucide-react';
 import { cn } from '@project/components/lib/utils';
 import { Checkbox } from '@project/components/ui/checkbox';
 import { Label } from '@project/components/ui/label';
@@ -15,10 +16,16 @@ export function Field({ label, htmlFor, hint, error, children, className }: { la
   );
 }
 
+// The `active:` styles show a press while the finger is still down, so a gloved tap is seen to land.
 const chipClass = (selected: boolean) => cn(
-  'min-h-11 rounded-lg border px-3 py-2 text-left text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-  selected ? 'border-primary bg-primary text-primary-foreground shadow-sm' : 'border-input bg-background hover:bg-muted',
+  'min-h-11 rounded-lg border px-3 py-2 text-left text-sm font-medium transition active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+  selected ? 'border-primary bg-primary text-primary-foreground shadow-sm active:bg-primary/85' : 'border-input bg-background hover:bg-muted active:bg-muted',
 );
+/**
+ * On a picked answer, so it doesn't rest on the blue fill alone, which washes out in sunlight.
+ * `corner` is for three across, where a mark beside the words would push "Not checked" out of its button on a small phone.
+ */
+const Picked = ({ corner }: { corner?: boolean }) => <Check aria-hidden="true" className={cn('shrink-0', corner ? 'absolute right-0.5 top-0.5 h-3 w-3' : 'h-4 w-4')} strokeWidth={3} />;
 
 const gridClass = (columns: 2 | 3) => cn('grid gap-2', columns === 3 ? 'grid-cols-3' : 'grid-cols-1 min-[340px]:grid-cols-2');
 
@@ -27,8 +34,9 @@ export function ChoiceChips<T extends string>({ options, value, onChange, name, 
   return (
     <div role="radiogroup" aria-label={name} className={gridClass(columns)}>
       {options.map(option => (
-        <button key={option} type="button" role="radio" aria-checked={value === option} className={cn(chipClass(value === option), columns === 3 && 'px-1 text-center')} onClick={() => onChange(option)}>
-          {labels?.[option] ?? option}
+        <button key={option} type="button" role="radio" aria-checked={value === option} className={cn(chipClass(value === option), 'flex items-center gap-1.5', columns === 3 ? 'relative justify-center px-1 text-center' : 'justify-between')} onClick={() => onChange(option)}>
+          <span>{labels?.[option] ?? option}</span>
+          {value === option && <Picked corner={columns === 3} />}
         </button>
       ))}
     </div>
@@ -46,8 +54,9 @@ export function MultiChips<T extends string>({ options, value, onChange, name, e
   return (
     <div role="group" aria-label={name} className={gridClass(2)}>
       {options.map(option => (
-        <button key={option} type="button" aria-pressed={value.includes(option)} className={chipClass(value.includes(option))} onClick={() => toggle(option)}>
-          {labels?.[option] ?? option}
+        <button key={option} type="button" aria-pressed={value.includes(option)} className={cn(chipClass(value.includes(option)), 'flex items-center justify-between gap-1.5')} onClick={() => toggle(option)}>
+          <span>{labels?.[option] ?? option}</span>
+          {value.includes(option) && <Picked />}
         </button>
       ))}
     </div>
