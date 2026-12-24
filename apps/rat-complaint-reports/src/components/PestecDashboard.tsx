@@ -443,11 +443,11 @@ const Flag = ({ tone, children }: { tone: BadgeTone; children: ReactNode }) => <
 
 function AwaitingFlags({ row }: { row: AwaitingRow }) {
   return (
-    <span className="flex flex-wrap gap-1.5">
+    <div className="flex flex-wrap gap-1.5">
       {row.overdue && <Flag tone="danger">Overdue</Flag>}
       {row.acknowledgementLate && <Flag tone="danger">Not confirmed</Flag>}
       {!row.overdue && !row.acknowledgementLate && (row.acknowledged ? <Flag tone="done">Receipt confirmed</Flag> : <Flag tone="outline">Waiting</Flag>)}
-    </span>
+    </div>
   );
 }
 
@@ -519,11 +519,11 @@ function AwaitingList({ rows }: { rows: AwaitingRow[] }) {
 
 function FindingCounts({ row }: { row: ReviewRow }) {
   return (
-    <span className="flex flex-wrap gap-1.5">
+    <div className="flex flex-wrap gap-1.5">
       {row.obstructed > 0 && <Flag tone="caution">{row.obstructed} obstructed</Flag>}
       {row.missingHardware > 0 && <Flag tone="caution">{row.missingHardware} missing wire/PVC</Flag>}
       {row.mosquito > 0 && <Flag tone="danger"><Bug className="h-3 w-3" aria-hidden="true" />{row.mosquito} mosquito</Flag>}
-    </span>
+    </div>
   );
 }
 
@@ -610,7 +610,7 @@ function MosquitoList({ rows, rangeLabel }: { rows: FindingRow[]; rangeLabel: st
         <div className="space-y-1.5">
           <div className="flex items-start justify-between gap-3"><RequestLinks row={row} /><span className="shrink-0 text-xs text-muted-foreground">{formatDay(row.dateResponded)}</span></div>
           <p className="text-sm font-medium">{row.structure || 'Location'}</p>
-          <p className="flex flex-wrap items-center gap-2 text-sm"><Bug className="h-4 w-4 text-destructive" />{row.mosquitoesSeen}{row.mosquitoLevel && <Flag tone={levelTone(row.mosquitoLevel)}>{row.mosquitoLevel}</Flag>}</p>
+          <div className="flex flex-wrap items-center gap-2 text-sm"><Bug className="h-4 w-4 text-destructive" />{row.mosquitoesSeen}{row.mosquitoLevel && <Flag tone={levelTone(row.mosquitoLevel)}>{row.mosquitoLevel}</Flag>}</div>
           {row.standingWater && <p className="text-xs text-muted-foreground">Standing water: {row.standingWater}</p>}
         </div>
       )}
