@@ -311,7 +311,7 @@ export function BaitingRequestForm({
           {`Edit ${existing.requestNumber || 'request'}`}
         </p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">
-          Edit Baiting Request
+          Edit baiting request
         </h1>
         <p className="mt-1.5 text-sm text-muted-foreground">
           Updating a request that was already sent to Pestec marks it to be resent as an updated request.

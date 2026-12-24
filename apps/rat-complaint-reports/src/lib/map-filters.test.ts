@@ -445,7 +445,7 @@ describe('filterMapData', () => {
     assert.notEqual(PIN_SVG_PATHS.pestec.mapPath, PIN_SVG_PATHS.complaints.mapPath);
     assert.notEqual(PIN_SVG_PATHS.pestec.mapPath, PIN_SVG_PATHS.areas.mapPath);
     assert.notEqual(PIN_SVG_PATHS.pestec.mapPath, PIN_SVG_PATHS.requests.mapPath);
-    assert.equal(layerLabel('pestec'), 'Pestec treatment');
+    assert.equal(layerLabel('pestec'), 'Treatment visit');
     assert.equal(pinFillColor(pestecItems[0]), MAP_COLORS.low);
     assert.equal(pinFillColor(pestecItems[1]), MAP_COLORS.high);
     assert.equal(pinFillColor(pestecItems[2]), MAP_COLORS.moderate);

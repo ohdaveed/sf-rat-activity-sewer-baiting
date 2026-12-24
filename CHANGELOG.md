@@ -1,6 +1,14 @@
 # Changelog
 
 ## 2026-12-24
+- The same thing now has the same name on every page of both apps:
+  - The program is **Healthy Housing and Vector Control** in both headers, the staff footer and the printed complaint. Before, it was also "Healthy Housing · Field Operations", "HHVC" and "Healthy Housing & Vector Control". The department is **SF DPH** in headers and **DPH** in sentences.
+  - The home page is **Complaints**, as in the menu. "Complaint queue" is gone, and "queue" is no longer used for uploaded files or for work waiting to sync.
+  - **Request baiting here** is the same button on every map view. The Pestec results heading and the Pestec map layer say **Baiting requests** instead of "Sewer baiting".
+  - On the Activity map, "Pestec treatments" is now **Treatment visits**, "Legend" is **Map key** as on the Pestec map, and "Mosquito notice" is **Treatment failure notice**.
+  - Buttons say **Try again** instead of "Retry". An item that failed to send says **Didn't sync**.
+  - Pestec results says **None overdue** instead of "None late".
+  - A test send to a saved test address has **[Test]** in its subject, like email test mode. Before, it said "[Demo]".
 - On a phone, the Activity map opens on **Pins** around where you are, at street level (about 3 blocks in every direction), with a blue dot for you. On a computer it still opens on the citywide **Grid**.
   - The citywide map shows while your phone finds its location, so nothing waits. If location is off or takes more than 8 seconds, the map stays citywide and says why in one line.
   - **Near me** on the phone map tries again, and brings the map back to you after you move it.

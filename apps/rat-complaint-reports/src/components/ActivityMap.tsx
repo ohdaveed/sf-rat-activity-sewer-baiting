@@ -85,7 +85,7 @@ const LAYER_META: Record<MapLayer, { plural: string; legendFill: string }> = {
   complaints: { plural: 'Complaints', legendFill: MAP_COLORS.complaint },
   areas: { plural: 'Activity', legendFill: MAP_COLORS.moderate },
   requests: { plural: 'Baiting requests', legendFill: MAP_COLORS.low },
-  pestec: { plural: 'Pestec treatments', legendFill: MAP_COLORS.unset },
+  pestec: { plural: 'Treatment visits', legendFill: MAP_COLORS.unset },
 };
 
 type SelectedState = {
@@ -666,7 +666,7 @@ export function ActivityMapView({
       </span>
       <span className="inline-flex items-center gap-1.5">
         <PinGlyph layer="pestec" fill={MAP_COLORS.unset} />
-        Pestec treatment
+        Treatment visit
       </span>
       <span className="hidden text-border sm:inline" aria-hidden="true">|</span>
       <span className="inline-flex items-center gap-2">
@@ -699,7 +699,7 @@ export function ActivityMapView({
           </p>
           <h1 className="text-2xl font-semibold tracking-tight sm:mt-1 sm:text-3xl">Activity map</h1>
           <p className="mt-1 hidden text-sm text-muted-foreground sm:block">
-            Complaints, activity, baiting requests, and Pestec treatments with saved pins.
+            Complaints, activity, baiting requests and treatment visits with saved pins.
           </p>
         </div>
         {wide ? (
@@ -892,10 +892,10 @@ export function ActivityMapView({
 
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-3 py-2.5 text-xs text-muted-foreground sm:px-4">
           {wide || areaMode ? (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2"><span className="font-semibold text-foreground">Legend:</span>{legend}</div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2"><span className="font-semibold text-foreground">Map key:</span>{legend}</div>
           ) : (
             <details className="group w-full">
-              <summary className="flex min-h-11 list-none items-center justify-between text-sm font-semibold text-foreground [&::-webkit-details-marker]:hidden">Legend<ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
+              <summary className="flex min-h-11 list-none items-center justify-between text-sm font-semibold text-foreground [&::-webkit-details-marker]:hidden">Map key<ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pb-1">{legend}</div>
             </details>
           )}
@@ -1188,7 +1188,7 @@ function SelectionSheet({
         <div className="border-t bg-muted/40 px-4 py-2.5">
           {access.data?.isSupervisor && (
             <Button asChild variant="outline" className="mb-1 h-11 w-full bg-card">
-              <Link to="/map/request" search={{ lat: stack.latitude, lng: stack.longitude }}><Target className="h-4 w-4" aria-hidden="true" />Request sewer baiting here</Link>
+              <Link to="/map/request" search={{ lat: stack.latitude, lng: stack.longitude }}><Target className="h-4 w-4" aria-hidden="true" />Request baiting here</Link>
             </Button>
           )}
           <a
@@ -1285,12 +1285,12 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
       )}
       {canBeSource && access.data?.isSupervisor && (
         <Button asChild variant="outline" className="h-11 w-full">
-          <Link to="/map/request" search={{ area: record.id, lat, lng }}><Target className="h-4 w-4" aria-hidden="true" />Request sewer baiting here</Link>
+          <Link to="/map/request" search={{ area: record.id, lat, lng }}><Target className="h-4 w-4" aria-hidden="true" />Request baiting here</Link>
         </Button>
       )}
       {record.kind === 'areas' && record.failureStatus === 'Waiting' && access.data?.isSupervisor && (
         <Button asChild className="h-11 w-full">
-          <Link to="/review" hash="treatment-failures">Go to the mosquito notice<ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" /></Link>
+          <Link to="/review" hash="treatment-failures">Go to Treatment failures<ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" /></Link>
         </Button>
       )}
       {needsRequest && alsoHere > 0 && (
@@ -1329,7 +1329,7 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
             <MetaRow label="Added by" value={record.technicianName || '-'} />
             <MetaRow label="Complaint ID" value={record.complaintId || '-'} mono />
             <MetaRow label="Location type" value={record.locationType || '-'} />
-            {record.failureStatus && <MetaRow label="Mosquito notice" value={FAILURE_LABELS[record.failureStatus]} />}
+            {record.failureStatus && <MetaRow label="Treatment failure notice" value={FAILURE_LABELS[record.failureStatus]} />}
             {record.pests.length > 0 && <MetaRow label="Seen" value={record.pests.join(', ')} />}
           </>
         )}
@@ -1349,7 +1349,7 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
             <MetaRow label="Visit type" value={record.visitType || '-'} />
             <MetaRow label="Bait product" value={record.baitProduct || '-'} />
             <MetaRow label="Bait eaten" value={record.baitEaten || '-'} />
-            <MetaRow label="Pestec tech" value={record.pestecTechnician || '-'} />
+            <MetaRow label="Pestec technician" value={record.pestecTechnician || '-'} />
             <MetaRow label="Standing water" value={record.standingWater || '-'} />
           </>
         )}

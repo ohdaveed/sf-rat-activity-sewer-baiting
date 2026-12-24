@@ -205,7 +205,7 @@ export function validateBatchFiles<T extends { name: string; type: string; size:
     if (accepted.length >= remainingSlots) {
       rejected.push({
         fileName: file.name,
-        reason: `Batch queue limit is ${MAX_BATCH_FILES} files.`,
+        reason: `A batch can hold ${MAX_BATCH_FILES} files.`,
       });
       continue;
     }
@@ -641,7 +641,7 @@ export function summarizeBatchQueue(items: readonly BatchQueueItem[]): BatchQueu
 export function batchStatusLabel(item: Pick<BatchQueueItem, 'status' | 'extractedFieldCount' | 'duplicateSource'>): string {
   switch (item.status) {
     case 'queued':
-      return 'Queued';
+      return 'Waiting';
     case 'reviewing':
       return 'Reviewing';
     case 'ready':
@@ -649,7 +649,7 @@ export function batchStatusLabel(item: Pick<BatchQueueItem, 'status' | 'extracte
         ? `Ready - ${item.extractedFieldCount} field${item.extractedFieldCount === 1 ? '' : 's'}`
         : 'Ready';
     case 'duplicate':
-      return item.duplicateSource === 'batch' ? 'Duplicate in queue' : 'Already in app';
+      return item.duplicateSource === 'batch' ? 'Duplicate in batch' : 'Already in app';
     case 'needs_review':
       return 'Needs review';
     case 'error':

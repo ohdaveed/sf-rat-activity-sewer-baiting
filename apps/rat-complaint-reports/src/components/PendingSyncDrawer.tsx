@@ -237,8 +237,8 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
         toast.info('Another open tab is sending these. If they stay here, close that tab and try again.', { id: 'offline-sync-deferred' });
       }
       if (result.failedCount > 0) {
-        const noun = result.failedCount === 1 ? 'item needs' : 'items need';
-        toast.error(`${result.failedCount} ${noun} retry in Pending Sync.`, { id: 'offline-sync-failed' });
+        const noun = result.failedCount === 1 ? 'item' : 'items';
+        toast.error(`${result.failedCount} ${noun} didn’t sync. Open Pending Sync to try again.`, { id: 'offline-sync-failed' });
       } else if (source === 'manual' && result.syncedCount === 0 && result.deferredCount > 0) {
         toast.info('Still waiting for signal. Items will sync automatically when connected.', { id: 'offline-sync-deferred' });
       }
@@ -456,7 +456,7 @@ export function PendingSyncHeaderButton() {
 
   const ariaLabel = !isOnline
     ? `Offline mode. ${counts.total} items waiting to sync. Open Pending Sync drawer.`
-    : `${counts.total} items in Pending Sync${hasFailures ? `, ${counts.failed} need retry` : ''}. Open Pending Sync drawer.`;
+    : `${counts.total} items in Pending Sync${hasFailures ? `, ${counts.failed} didn’t sync` : ''}. Open Pending Sync drawer.`;
 
   return (
     <button
@@ -493,7 +493,7 @@ export function OfflineStatusBanner() {
       : 'border-b border-border bg-secondary text-secondary-foreground';
 
   const itemNoun = counts.total === 1 ? 'item' : 'items';
-  const failedNoun = counts.failed === 1 ? 'item needs' : 'items need';
+  const failedNoun = counts.failed === 1 ? 'item' : 'items';
 
   const message = !isOnline
     ? counts.total > 0
@@ -504,7 +504,7 @@ export function OfflineStatusBanner() {
       : needsSignIn
       ? `Sign in again to send ${counts.total} waiting ${itemNoun}. ${savesToDevice ? 'Nothing is lost.' : 'They are only in this tab.'}`
       : hasFailures
-        ? `${counts.failed} offline ${failedNoun} retry. Review Pending Sync to retry or remove.`
+        ? `${counts.failed} offline ${failedNoun} didn’t sync. Open Pending Sync to try again or remove.`
         : `${counts.total} offline ${itemNoun} ready to sync now.`;
 
   return (
@@ -533,7 +533,7 @@ export function OfflineStatusBanner() {
               className="min-h-11 border-current/25 bg-card text-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
               <RefreshCw className={`mr-2 h-4 w-4 ${isSyncing ? 'animate-spin' : ''}`} aria-hidden="true" />
-              {needsSignIn ? 'Sign in' : hasFailures ? 'Retry all' : 'Sync now'}
+              {needsSignIn ? 'Sign in' : hasFailures ? 'Try all again' : 'Sync now'}
             </Button>
           )}
           <Button
@@ -543,7 +543,7 @@ export function OfflineStatusBanner() {
             onClick={() => setDrawerOpen(true)}
             className="min-h-11 border-current/25 bg-card text-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
-            Open queue
+            Open Pending Sync
           </Button>
         </div>
       </div>
@@ -612,7 +612,7 @@ export function PendingSyncDrawer() {
             <p aria-live="polite" className="text-sm font-medium text-foreground">
               {counts.total === 0
                 ? 'All entries are synced.'
-                : `${counts.total} pending${counts.failed > 0 ? `, ${counts.failed} needing retry` : ''}`}
+                : `${counts.total} pending${counts.failed > 0 ? `, ${counts.failed} didn’t sync` : ''}`}
             </p>
             <Button
               type="button"
@@ -649,7 +649,7 @@ export function PendingSyncDrawer() {
                 </p>
               </div>
             ) : (
-              <ul className="space-y-3" aria-label="Queued offline items">
+              <ul className="space-y-3" aria-label="Items waiting to sync">
                 {items.map(item => (
                   <QueueItemCard
                     key={item.submissionKey}
@@ -689,7 +689,7 @@ function QueueItemCard({
   const statusBadge = isItemSyncing
     ? { label: 'Syncing', className: 'border-transparent bg-secondary text-secondary-foreground shadow-none' }
     : item.status === 'failed'
-      ? { label: 'Needs retry', className: 'border-transparent bg-destructive-soft text-destructive shadow-none' }
+      ? { label: 'Didn’t sync', className: 'border-transparent bg-destructive-soft text-destructive shadow-none' }
       : { label: 'Waiting for signal', className: 'border-transparent bg-accent text-accent-foreground shadow-none' };
 
   return (
@@ -749,7 +749,7 @@ function QueueItemCard({
           className="min-h-11 flex-1 text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           <RefreshCw className={`mr-2 h-4 w-4 ${isItemSyncing ? 'animate-spin' : ''}`} aria-hidden="true" />
-          Retry
+          Try again
         </Button>
 
         <AlertDialog>
@@ -766,7 +766,7 @@ function QueueItemCard({
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Remove queued item?</AlertDialogTitle>
+              <AlertDialogTitle>Remove this item?</AlertDialogTitle>
               <AlertDialogDescription>
                 This unsynced {KIND_LABELS[item.kind].toLowerCase()} and any offline photos attached to it will be deleted from this device and will not be sent to the server.
               </AlertDialogDescription>

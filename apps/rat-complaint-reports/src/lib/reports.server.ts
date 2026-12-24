@@ -346,7 +346,7 @@ export async function sendRequestToPestec(requestId: string, senderId: string): 
   if (!emails.length) return nothingSent('no_recipient');
   const cc = addresses.copy(requester.email);
 
-  const subjectPrefix = `${isTestSend && !testMode ? '[Demo] ' : ''}`;
+  const subjectPrefix = `${isTestSend && !testMode ? '[Test] ' : ''}`;
   const { subject, html } = baitingRequestEmail({ ...item, requester });
 
   try {

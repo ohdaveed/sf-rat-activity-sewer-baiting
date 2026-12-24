@@ -538,7 +538,7 @@ function ReportsPage({
       )}
       <div className="flex flex-col gap-3 max-sm:!mt-0 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-4">
         <div className="min-w-0">
-          <h1 className="truncate text-2xl font-semibold tracking-tight sm:text-3xl">Complaint queue</h1>
+          <h1 className="truncate text-2xl font-semibold tracking-tight sm:text-3xl">Complaints</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Toggle label="Whose complaints" options={WHO_OPTIONS} value={inspectorId ? 'all' : who} onChange={setWho} />
@@ -762,7 +762,7 @@ function ReportsPage({
           <div className={`overflow-x-auto transition-opacity ${refreshing ? 'opacity-60' : ''}`}>
             <table className="hidden w-full min-w-[940px] text-left text-sm lg:table">
               <caption className="sr-only">
-                Complaint queue showing {total} matching complaint{total === 1 ? '' : 's'}
+                Complaints list showing {total} matching complaint{total === 1 ? '' : 's'}
               </caption>
               <thead>
                 <tr className="bg-muted/40 text-xs text-muted-foreground">
