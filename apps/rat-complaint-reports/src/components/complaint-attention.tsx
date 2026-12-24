@@ -2,7 +2,8 @@ import type { MouseEvent, ReactNode } from 'react';
 import { AlertTriangle, Bug, ChevronRight, ClipboardCheck, FlaskConical, Link2Off } from 'lucide-react';
 import { formatDay } from '../lib/dates';
 import { PESTEC_ACK_BUSINESS_DAYS, pestecTiming } from '../lib/pestec-timing';
-import type { PestecLocationView, RequestView } from '../lib/reports.types';
+import type { RequestView } from '../lib/reports.types';
+import { mosquitoesToReview } from '../lib/visit-review';
 
 /** The DOM id of a request card, so other parts of the page can jump to it. */
 export const requestAnchor = (requestId: string) => `request-${requestId}`;
@@ -10,8 +11,6 @@ export const requestAnchor = (requestId: string) => `request-${requestId}`;
 /** Sent to a Mailtrap test inbox (test mode or a demo inbox), and never really sent to Pestec. */
 export const isDemoOnly = (request: Pick<RequestView, 'demoSentAt' | 'sentToPestecAt' | 'status'>) =>
   Boolean(request.demoSentAt) && !request.sentToPestecAt && request.status !== 'Sent to Pestec';
-
-export const rowHasMosquitoes = (row: Pick<PestecLocationView, 'mosquitoesSeen'>) => Boolean(row.mosquitoesSeen && row.mosquitoesSeen !== 'None');
 
 export const scrollToRequest = (requestId: string) => (event: MouseEvent<HTMLAnchorElement>) => {
   const target = document.getElementById(requestAnchor(requestId));
@@ -30,13 +29,12 @@ function attentionItems(requests: RequestView[]): Item[] {
     const ref = many ? ` · ${request.requestNumber || 'request'}` : '';
     const timing = pestecTiming(request);
     const unreviewed = request.pestecVisits.filter(visit => visit.reviewStatus !== 'Reviewed').length;
-    const mosquitoes = request.pestecVisits.some(visit => visit.locations.some(rowHasMosquitoes));
     const add = (kind: string, label: string, tone: Tone, icon: ReactNode) => items.push({ key: `${request.id}-${kind}`, requestId: request.id, label: label + ref, tone, icon });
     if (timing.acknowledgementLate) add('ack', `Pestec hasn’t confirmed receipt (${PESTEC_ACK_BUSINESS_DAYS}+ business days)`, 'late', <AlertTriangle />);
     if (timing.overdue) add('overdue', `Treatment report overdue since ${formatDay(timing.dueBy)}`, 'late', <AlertTriangle />);
     if (request.pestecStatus === 'Could not treat') add('untreated', 'Pestec couldn’t treat this. Decide what’s next.', 'action', <AlertTriangle />);
     if (request.pestecStatus === 'Responded') add('partial', 'Pestec hasn’t finished every point', 'action', <AlertTriangle />);
-    if (mosquitoes) add('mosquito', 'Mosquitoes reported', 'late', <Bug />);
+    if (mosquitoesToReview(request.pestecVisits)) add('mosquito', 'Mosquitoes reported', 'late', <Bug />);
     if (unreviewed) add('review', `${unreviewed} Pestec report${unreviewed === 1 ? '' : 's'} to review`, 'action', <ClipboardCheck />);
     if (isDemoOnly(request)) add('demo', 'Test send only. Not sent to Pestec.', 'action', <FlaskConical />);
     if (request.needsResend) add('resend', 'Pestec has no working link. Send again.', 'action', <Link2Off />);

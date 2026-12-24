@@ -103,6 +103,7 @@ function ActivityMapPage() {
       onFiltersChange={next => handleChange(next, areaView)}
       areaView={areaView}
       onAreaViewChange={(nextView, nextFilters) => handleChange(nextFilters ?? filters, nextView)}
+      linkView={search.view}
     />
   );
 }

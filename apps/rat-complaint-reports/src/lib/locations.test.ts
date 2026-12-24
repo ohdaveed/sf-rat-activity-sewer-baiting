@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   addressKey, appLocationId, batchProblem, duplicateLocationIds, groupByDate, inspectionKey, isAppLocationId, isRequestOpen, kindForPin, likelyLocation,
-  matchComplaint, nearbyLocations, sameAddress, TREATMENT_POINTS, treatmentPointLabel, treatmentPointText, type LocationSummary,
+  locationPestecState, matchComplaint, nearbyLocations, sameAddress, TREATMENT_POINTS, treatmentPointLabel, treatmentPointText, type LocationSummary,
 } from './locations';
 
 const place = (id: string, over: Partial<LocationSummary> = {}): LocationSummary => ({
@@ -110,5 +110,23 @@ describe('duplicate Location IDs', () => {
       place('d', { locationId: '' }), place('e', { locationId: '' }),
     ]);
     assert.deepEqual(found.map(group => [group.locationId, group.locations.map(location => location.id)]), [['L-1002', ['a', 'b']]]);
+  });
+});
+
+describe('the Pestec word on a location page', () => {
+  const now = new Date('2026-12-24T18:00:00Z');
+  const request = (over = {}) => ({ status: 'Sent to Pestec', pestecStatus: 'Awaiting Pestec', sentAt: '2026-12-23T18:00:00Z', acknowledgedAt: '', visits: [], ...over });
+  const old = '2026-12-01T18:00:00Z';
+
+  it('says how a request is late', () => {
+    assert.equal(locationPestecState(request({ sentAt: old, acknowledgedAt: old }), now), 'Overdue');
+    assert.equal(locationPestecState(request({ sentAt: '2026-12-17T18:00:00Z' }), now), 'Not confirmed');
+    assert.equal(locationPestecState(request({ sentAt: old }), now), 'Overdue');
+  });
+  it('never calls a closed request late', () => assert.equal(locationPestecState(request({ sentAt: old, pestecStatus: 'Closed' }), now), 'Closed'));
+  it('otherwise keeps what Pestec said, or leaves the request its own status', () => {
+    assert.equal(locationPestecState(request(), now), 'Awaiting Pestec');
+    assert.equal(locationPestecState(request({ sentAt: old, visits: [{ dateResponded: '2026-12-05' }], pestecStatus: 'Responded' }), now), 'Responded');
+    assert.equal(locationPestecState(request({ status: 'Not sent', pestecStatus: '', sentAt: '' }), now), null);
   });
 });

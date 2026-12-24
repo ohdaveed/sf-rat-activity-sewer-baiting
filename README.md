@@ -37,7 +37,7 @@ Both apps share one database. `apps/sf-rat-activity-survey` is older source code
 - **Mosquito reports** (`/mosquito-reports`): a searchable list of the mosquitoes staff logged, with each pesticide record and its corrections.
 - **Pestec results** (`/pestec`): response times, bait eaten, sewer problems, mosquito reports and a review queue.
 - **Email samples** (`/email-samples`): every email the two apps send, with made-up details. Nothing is sent from it.
-- **Settings**: Pestec email recipients, Pestec replies address, Mosquito alerts list, bait products, supervisors and the Pestec map link.
+- **Settings**: Pestec email recipients, Pestec replies address, Mosquito alerts list, Daily summary list, bait products, supervisors and the Pestec map link.
 - **Supervisor role**: only supervisors archive or restore complaints, send baiting requests and change Settings. Technicians change status and assignment only on complaints assigned to them.
 
 **Pestec Treatment Report (contractor)**
@@ -55,7 +55,7 @@ Both apps share one database. `apps/sf-rat-activity-survey` is older source code
 
 ## Email test mode
 
-While the workspace secrets `ZITE_MAILTRAP_API_KEY` and `ZITE_MAILTRAP_SANDBOX_ID` are both set, every email from both apps, and the monthly pesticide report, goes only to the **Pestec replies** address in Settings, marked "[Test]", with a note saying who would have received it. If no address is saved, a Mailtrap test inbox catches it. The staff app shows a **Test mode** pill in the header and a banner in Settings. Test sends are marked "Test send" and do not start the 14-day clock. To go live, delete the `ZITE_MAILTRAP_API_KEY` secret in Zite.
+While the workspace secrets `ZITE_MAILTRAP_API_KEY` and `ZITE_MAILTRAP_SANDBOX_ID` are both set, every email from both apps, the weekday waiting summary and the monthly pesticide report, goes only to the **Pestec replies** address in Settings, marked "[Test]", with a note saying who would have received it. If no address is saved, a Mailtrap test inbox catches it. The staff app shows a **Test mode** pill in the header and a banner in Settings. Test sends are marked "Test send" and do not start the 14-day clock. To go live, delete the `ZITE_MAILTRAP_API_KEY` secret in Zite.
 
 ## Repo layout
 

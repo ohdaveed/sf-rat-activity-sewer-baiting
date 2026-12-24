@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { signedInFn } from 'zitejs/start';
 import { requireSupervisor } from './access.server';
 import { loadReviewBoard, sendBatch } from './activity-review.server';
+import { loadReviewCount } from './attention.server';
 import { MAX_BATCH_LOCATIONS } from './locations';
 import { submissionKeySchema } from './offline-sync.server';
 import { SIGN_LEVELS } from './sign-levels';
@@ -11,6 +12,13 @@ export const listActivityToReview = signedInFn({ method: 'GET', description: 'Li
   .handler(async ({ context }) => {
     await requireSupervisor(context.user, 'review activity');
     return loadReviewBoard();
+  });
+
+export const getReviewCount = signedInFn({ method: 'GET', description: 'Counts the locations to review and the treatment failures still to send (supervisors only)' })
+  .handler(async ({ context }) => {
+    await requireSupervisor(context.user, 'review activity');
+    const { toReview, failures } = await loadReviewCount();
+    return { count: toReview + failures };
   });
 
 const count = z.number().int().min(0).max(999).nullable().optional();

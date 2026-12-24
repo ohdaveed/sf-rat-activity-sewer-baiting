@@ -18,6 +18,7 @@ export const MAP_COLORS = {
   repeat: '#D92D20',
   stroke: '#FFFFFF',
   selectedStroke: '#043578',
+  me: '#1A73E8', // The dot for where the phone is, as on Google Maps
 } as const;
 
 // Distinct pin silhouettes (centered around 0,0 for Google Maps Symbol icons; 24x24 viewBox for legend SVGs).

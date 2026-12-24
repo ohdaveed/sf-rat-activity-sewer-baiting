@@ -14,7 +14,7 @@ import { listQueueMap } from '../lib/queue-map.functions';
 import { complaintStatusClass, complaintStatusLabel } from '../lib/status';
 
 const SF_CENTER = { lat: 37.7749, lng: -122.4194 };
-const ME_COLOR = '#1A73E8';
+const ME_COLOR = MAP_COLORS.me;
 /** Smaller moves are ignored, so the list doesn't reorder under someone's finger. */
 const MOVED_MILES = 0.02;
 /** Farther away than this, the map stays on the complaints. */

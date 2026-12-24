@@ -22,6 +22,7 @@ import { activityLevelBadgeClass } from '../lib/map-pins';
 import { getMyAccess, listPestecRecipients } from '../lib/reports.functions';
 import { SIGN_LEVELS, signLabels, type SignLevel } from '../lib/sign-levels';
 import { mainPoint, RECENT_BAIT_FEET, recentlyBaited } from '../lib/source-request';
+import { stillToSend } from '../lib/treatment-failures';
 import { ActivityTable, TreatmentPointSelect } from './ActivityTable';
 import { AssignLocation } from './LocationChoice';
 import { ChoiceChips, Field, fieldInputClass, fieldTextareaClass, nativeSelectClass } from './field-controls';
@@ -140,7 +141,8 @@ export function ActivityReview({ areaId }: { areaId?: string }) {
   const jumps = [
     { id: 'ready-to-send', label: 'Ready to send', count: ready },
     { id: 'needs-location', label: 'Needs a location', count: needsLocation.length },
-    { id: 'treatment-failures', label: 'Treatment failures', count: openFailures },
+    // The link stays while sent ones are listed, but says what the heading says.
+    { id: 'treatment-failures', label: 'Treatment failures', count: openFailures, shown: `${(failures.data ?? []).filter(stillToSend).length} to send` },
     { id: 'repeat-basins', label: 'Repeat catch basins', count: basins.data?.length ?? 0 },
   ].filter(jump => jump.count > 0);
 
@@ -176,7 +178,7 @@ export function ActivityReview({ areaId }: { areaId?: string }) {
 
       {jumps.length > 1 && (
         <nav aria-label="On this page" className="mb-4 flex flex-wrap gap-x-4 text-sm">
-          {jumps.map(jump => <a key={jump.id} href={`#${jump.id}`} onClick={scrollToHeading(jump.id)} className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-2">{jump.label} ({jump.count})</a>)}
+          {jumps.map(jump => <a key={jump.id} href={`#${jump.id}`} onClick={scrollToHeading(jump.id)} className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-2">{jump.label} ({jump.shown ?? jump.count})</a>)}
         </nav>
       )}
 

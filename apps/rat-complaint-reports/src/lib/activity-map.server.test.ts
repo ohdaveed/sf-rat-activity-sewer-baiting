@@ -1,8 +1,13 @@
 import { describe, expect, it, mock } from 'bun:test';
 
-mock.module('zitejs/db', () => ({ zite: {} }));
+let requestRows: Array<Record<string, unknown>> = [];
+mock.module('zitejs/db', () => ({ zite: {
+  sql: async ({ query }: { query: string }) => ({ rows: query.includes('r."observedRodentActivity"') ? requestRows : [] }),
+  auth: { findAllUsers: async () => ({ records: [] }) },
+} }));
 mock.module('zitejs/start', () => ({ ZiteError: class extends Error {} }));
-const { failureStatusOf, stringList } = await import('./activity-map.server');
+const { failureStatusOf, loadActivityMapData, stringList } = await import('./activity-map.server');
+const { requestPestecLabel } = await import('./baiting-logic');
 
 describe('stringList', () => {
   it('reads arrays, JSON arrays and plain text', () => {
@@ -34,5 +39,27 @@ describe('failureStatusOf', () => {
     expect(row({ mosquitoLifeStage: ['Adults'] })).toBe('');
     expect(row({ standingWaterSource: 'Bucket' })).toBe('');
     expect(row({ mosquitoLifeStage: null })).toBe('');
+  });
+});
+
+describe('a late request on the map', () => {
+  const request = (over = {}) => ({ id: 'r1', status: 'Sent to Pestec', pestecStatus: 'Awaiting Pestec', sentToPestecAt: '2026-12-02T18:00:00Z', acknowledgedAt: null, firstVisitDay: null, baited: false, ...over });
+  const label = async (over = {}) => {
+    requestRows = [request(over)];
+    return requestPestecLabel((await loadActivityMapData(undefined, new Date('2026-12-24T18:00:00Z'))).requests[0]!);
+  };
+
+  it('says Overdue or Not confirmed, and Overdue wins', async () => {
+    expect(await label()).toBe('Overdue');
+    expect(await label({ sentToPestecAt: '2026-12-16T18:00:00Z' })).toBe('Not confirmed');
+    expect(await label({ sentToPestecAt: '2026-12-16T18:00:00Z', acknowledgedAt: '2026-12-17T18:00:00Z' })).toBe('Awaiting Pestec');
+  });
+  it('is never late when closed or reported', async () => {
+    expect(await label({ pestecStatus: 'Closed' })).toBe('Closed');
+    expect(await label({ pestecStatus: 'Responded', firstVisitDay: '2026-12-20' })).toBe('Not finished');
+  });
+  it('keeps the saved status for the map’s own use', async () => {
+    requestRows = [request()];
+    expect((await loadActivityMapData(undefined, new Date('2026-12-24T18:00:00Z'))).requests[0]!.pestecStatus).toBe('Awaiting Pestec');
   });
 });

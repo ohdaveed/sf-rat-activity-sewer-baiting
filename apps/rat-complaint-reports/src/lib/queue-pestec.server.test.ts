@@ -1,9 +1,12 @@
 /// <reference types="bun-types/test" />
+/// <reference types="bun-types/sqlite" />
+import { Database } from 'bun:sqlite';
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 
 // Runs the real summary against pretend rows.
 let rows: Array<Record<string, unknown>> = [];
-mock.module('zitejs/db', () => ({ zite: { sql: async () => ({ rows }) } }));
+let asked = '';
+mock.module('zitejs/db', () => ({ zite: { sql: async ({ query }: { query: string }) => { asked = query; return { rows }; } } }));
 const { loadQueuePestecSummaries } = await import('./queue-pestec.server');
 
 const now = new Date('2026-12-22T20:00:00Z');
@@ -22,5 +25,15 @@ describe('the Pestec state on the Complaints page', () => {
   });
   it('never shows a closed request as late', async () => {
     expect(await summary({ pestecStatus: 'Closed' })).toMatchObject({ state: 'Closed', needsAttention: false });
+  });
+});
+
+describe('the reports still to review', () => {
+  it('counts every report that is not Reviewed, flagged ones included', async () => {
+    await summary();
+    // The count happens in the database, so run its own condition over one report of each status.
+    const condition = /FILTER \(WHERE (.*)\) AS "unreviewed"/.exec(asked)![1]!.replaceAll('v."reviewStatus"', 'column1');
+    const counted = new Database(':memory:').query(`SELECT column1 AS status FROM (VALUES (NULL), ('New'), ('Reviewed'), ('Needs follow-up')) WHERE ${condition}`).all();
+    expect(counted).toEqual([{ status: null }, { status: 'New' }, { status: 'Needs follow-up' }]);
   });
 });
