@@ -23,6 +23,7 @@ import { RecordProblem } from './RecordProblem';
 import { ActivityTable, TreatmentPointSelect } from './ActivityTable';
 import { AssignLocation, LocationRadios, nearbyOption } from './LocationChoice';
 import { LocationPicker } from './LocationPicker';
+import { LoggedActivityEdits } from './LoggedActivityDialog';
 import { PESTEC_STATE_TITLE, pestecStateClass } from './queue-pestec';
 import { ChoiceChips, Field, fieldInputClass, fieldTextareaClass } from './field-controls';
 
@@ -198,6 +199,10 @@ function Inspection({ inspection, user }: { inspection: Details['inspections'][n
               return spot && canChangeTreatment(spot, user)
                 ? <TreatmentPointSelect label={`What to treat: ${row.activity}, ${row.address}`} value={spot.treatmentPoint} onChange={point => void savePoint(spot.id, point)} />
                 : undefined;
+            }}
+            edits={row => {
+              const spot = found.find(item => item.id === row.id);
+              return spot && <LoggedActivityEdits spot={spot} user={user} />;
             }}
             rows={found.map(spot => ({ ...activityRow(spot), id: spot.id, technicianName: spot.technicianName, pestDetails: spot.pestDetails, staffNote: spot.details, treat: spot.treatmentPoint, tag: spot.state === 'sent' ? 'Sent to Pestec' : spot.state === 'in_request' ? 'On a request' : spot.coveredBy ? `Covered by ${spot.coveredBy.requestNumber || 'a request'}` : undefined }))}
           />

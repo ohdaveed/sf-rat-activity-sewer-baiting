@@ -12,6 +12,7 @@ import type { LocationSummary, NearbyLocation } from '../lib/locations';
 import { assignActivityLocation } from '../lib/locations.functions';
 import { closestMatchFirst, quickMatch } from '../lib/review-board';
 import { AssignLocation, locationChoicesQuery, nearbyOption } from './LocationChoice';
+import { LoggedActivityEdits } from './LoggedActivityDialog';
 
 const spotSigns = (spot: ReviewSpot) => [...spot.pests, ...signLabels(spot.signs, spot.signLevels)].join(', ') || 'No sign recorded';
 
@@ -67,6 +68,8 @@ function PinRow({ spot, match, startOpen }: { spot: ReviewSpot; match: NearbyLoc
           </Button>
         </div>
       </div>
+      {/* Only supervisors open Review. */}
+      <LoggedActivityEdits spot={spot} user={{ id: '', isSupervisor: true }} />
       {open && <div id={panelId} className="mt-3 border-t pt-3"><AssignLocation spot={spot} /></div>}
     </li>
   );

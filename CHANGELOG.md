@@ -1,6 +1,10 @@
 # Changelog
 
 ## 2026-12-24
+- **Edit** corrects logged activity, with or without a complaint. It is on the location page and in Review, for whoever logged the activity or a supervisor, until the activity is on a baiting request.
+  - It changes the signs and levels, where exactly, the staff note and photos.
+  - Old answers are kept with who changed them and when. Editing activity from a complaint now keeps them too. Pestec never sees this history.
+  - Adding a rat sign to a mosquito or cockroach report also marks it as rats, so it can go to Review.
 - Log activity: the date seen is on every pin, and the form says what is missing before you tap Send.
   - **Date seen** is now on the pin for every pest, right under what you saw. It starts as the day you dropped the pin. Change it to log something you saw on an earlier day. A future day is refused. Before, only rats had it, and cockroaches and other pests were always dated the day they were typed in.
   - A pin seen earlier shows a **Backdated** pill, and its card shows the day seen in place of the time it was dropped.
