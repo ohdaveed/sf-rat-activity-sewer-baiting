@@ -56,7 +56,10 @@ export function MultiChips<T extends string>({ options, value, onChange, name, e
       {options.map(option => (
         <button key={option} type="button" aria-pressed={value.includes(option)} className={cn(chipClass(value.includes(option)), 'flex items-center justify-between gap-1.5')} onClick={() => toggle(option)}>
           <span>{labels?.[option] ?? option}</span>
-          {value.includes(option) && <Picked />}
+          {/* A box on every answer says more than one can be picked. It fills with a check once picked. */}
+          <span aria-hidden="true" className={cn('grid h-5 w-5 shrink-0 place-items-center rounded border', value.includes(option) ? 'border-primary-foreground' : 'border-muted-foreground/60')}>
+            {value.includes(option) && <Picked />}
+          </span>
         </button>
       ))}
     </div>

@@ -1,6 +1,16 @@
 # Changelog
 
 ## 2026-12-24
+- Log activity: the date seen is on every pin, and the form says what is missing before you tap Send.
+  - **Date seen** is now on the pin for every pest, right under what you saw. It starts as the day you dropped the pin. Change it to log something you saw on an earlier day. A future day is refused. Before, only rats had it, and cockroaches and other pests were always dated the day they were typed in.
+  - A pin seen earlier shows a **Backdated** pill, and its card shows the day seen in place of the time it was dropped.
+  - Mosquitoes: a **time** sits beside the date. This replaces "Is this a field visit or a backdated report?". An earlier day or time saves the report as backdated, as before. If the phone isn't at the pin, or the app can't tell, the form asks: tap **Seen just now** or enter when. A desk entry is never stamped as seen now by itself.
+  - A line above the Send button says what is still missing, such as "Pin 1: Choose what you saw." The button is outlined until every pin is complete and filled once it is. It still works when tapped: it jumps to the first answer to fix.
+  - A line under **Location** says when saved locations are close, so the same place isn't saved twice, and when a pin was matched to one.
+  - **Address** says that changing it renames the pin and doesn't move it on the map.
+  - Answers where you can pick more than one show an empty box, which fills with a check mark when picked.
+  - **Notes** sits in a shaded box, apart from the fields Pestec can see.
+  - The end of the form no longer hides behind the Send button on small phones.
 - The two phone forms (Log activity and Pestec's report) now show more of what just happened and make mistakes easier to fix.
   - **Undo** after removing a pin or a Pestec card. A message shows for 10 seconds with an **Undo** button, and the pin or card comes back with its answers. A pin's unsent photos come back too. Before, removing was final.
   - After a **Send** that needs fixes, the page jumps to the first one and puts the cursor on it. Pestec's message says how many answers need a fix. Log activity names the first pin and says how many other pins need one.
