@@ -35,7 +35,9 @@ const addressOf = (row: { location: unknown; crossStreet: unknown; zipCode: unkn
 async function loadMosquitoSites(today: string): Promise<MosquitoSite[]> {
   const [failures, repeats] = await Promise.all([loadTreatmentFailures({ since: addDays(today, -MAP_DAYS) }), loadRepeatBasins()]);
   const times = repeatCounts(repeats);
-  return failures.filter(item => item.status !== 'Not a failure').map(item => ({
+  // Once staff can correct a finding, one that turned out not to be larvae can still be listed for them. It isn't Pestec's.
+  const stands = (item: (typeof failures)[number] & { stillFailure?: boolean }) => item.status !== 'Not a failure' && item.stillFailure !== false;
+  return failures.filter(stands).map(item => ({
     id: item.activityId,
     kind: 'mosquito',
     address: addressOf(item),
