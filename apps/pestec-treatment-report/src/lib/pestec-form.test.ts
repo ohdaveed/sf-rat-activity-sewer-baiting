@@ -7,6 +7,14 @@ const problems = (row: Parameters<typeof emptyLocation>[0]) => {
   return result.success ? [] : result.error.issues.map(issue => issue.path.join('.'));
 };
 
+describe('a location Pestec could not bait', () => {
+  it('requires a brief explanation, not just DPH’s prefilled spot', () => {
+    assert.deepEqual(problems({ treated: 'Not baited', structureType: 'Burrow', notes: '' }), ['notes']);
+    assert.deepEqual(problems({ treated: 'Not baited', structureType: 'Burrow', notes: 'Spot from DPH: in tree well' }), ['notes']);
+    assert.deepEqual(problems({ treated: 'Not baited', structureType: 'Burrow', notes: 'Access was blocked' }), []);
+  });
+});
+
 describe('a treated burrow', () => {
   it('skips the questions that only fit a sewer', () => {
     assert.deepEqual(problems({ structureType: 'Burrow' }), []);

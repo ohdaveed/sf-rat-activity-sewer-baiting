@@ -1,7 +1,7 @@
 import { ZiteError } from 'zitejs/start';
 import { zite } from 'zitejs/db';
 import { isSupervisor } from './access.server';
-import { APP_ID, APP_URL } from './app-id';
+import { APP_ID } from './app-id';
 import { formatFullDay } from './dates';
 import { emailClosing, emailButton, emailPage, escapeEmail, factRows, keyPanel, paragraph, placeLines, sectionTitle } from './email-layout';
 import { spotInWords } from './email-map';
@@ -44,6 +44,15 @@ import type {
 
 const LIST_LIMIT = 2000;
 const MOSQUITO_ALERT_FALLBACK = 'david.arrizon@sfdph.org';
+
+function formatMosquitoDateTime(value?: string) {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat('en-US', {
+    month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles', timeZoneName: 'short',
+  }).format(date);
+}
 
 type AuthUser = { id: string; email: string; name?: string | null };
 
@@ -299,8 +308,10 @@ export async function sendTechnicianMosquitoAlert(args: {
   latitude: number | null;
   longitude: number | null;
   dateObserved: string;
+  observedAt?: string;
+  appliedAt?: string;
+  notes?: string;
   requesterName: string;
-  requesterEmail: string;
   photos: Array<{ url: string; filename: string }>;
 }) {
   try {
@@ -315,42 +326,37 @@ export async function sendTechnicianMosquitoAlert(args: {
     const level = args.found?.mosquitoLevel ?? '';
     const pesticide = args.found?.pesticide ?? '';
     // Not "treated": that is Pestec's work, and a catch basin still needs a supervisor after we apply pesticide.
-    const applied = !stages.length ? '' : pesticide ? 'Pesticide applied' : 'No pesticide applied';
     const repeats = args.repeats?.map(spotInWords).join('. ') ?? '';
-    const kind = args.repeats?.length ? 'Repeat mosquito activity' : 'Mosquito activity';
     const found = new Intl.ListFormat('en-US').format(stages.length ? stages.map(stage => stage.toLowerCase()) : ['larvae']);
     const headline = `${found.charAt(0).toUpperCase()}${found.slice(1)} found${inBasin ? ' in a catch basin' : ''}`;
-    const day = formatFullDay(args.dateObserved);
     const reportType = args.found?.mosquitoReportType ?? '';
-    const html = emailPage({
-      preview: `${headline}${day ? ` on ${day}` : ''}.${waits ? ' Waiting in Review for a supervisor.' : ''}`,
-      title: args.repeats?.length ? 'Repeat mosquito activity at a catch basin' : 'Mosquito activity reported',
-      body: paragraph('Hello,')
-        + paragraph(waits ? 'This report is waiting in Review for a supervisor.' : 'This report is for your information.')
-        + keyPanel({ label: day && `Seen on ${day}`, headline, lines: [
-          { html: [level && `${level} level`, applied].filter(Boolean).map(part => `<strong>${escapeEmail(part)}</strong>`).join(' · ') },
-          repeats && `Repeat catch basin. ${repeats}`,
-          placeLines(args),
-        ] })
-        // The Mosquito reports page doesn't list records from the older form.
-        + emailButton(`${APP_URL}/mosquito-reports${reportType ? `?report=${args.requestId}` : ''}`, reportType ? 'View this report' : 'Open mosquito reports')
-        + sectionTitle('What our technician found')
-        + factRows([
-          ['Report type', reportType === 'Backdated report' ? `${reportType}, received ${formatFullDay(sfToday())}` : reportType],
-          source ? ['Standing water in', source] : ['Standing water', args.found?.mosquitoStandingWater ?? ''],
-          // One product on each line.
-          ['Pesticide applied', { html: pesticide.split('; ').map(escapeEmail).join('<br>') }],
-          ['Photos', args.photos.length ? `${args.photos.length} attached` : ''],
-          ['Reported by', [args.requesterName, args.requesterEmail].filter(Boolean).join(' · ')],
-          ['Request number', args.requestNumber],
-        ])
-        + emailClosing('Thank you.')
-        + (to.length ? '<p style="margin:0;font-size:14px;line-height:20px;">You get this email because your address is on the Mosquito alerts list in Settings.</p>' : ''),
-    });
+    const observedAt = args.observedAt ? formatMosquitoDateTime(args.observedAt) : formatFullDay(args.dateObserved);
+    const pesticideAt = formatMosquitoDateTime(args.appliedAt || args.observedAt) || formatFullDay(args.dateObserved);
+    const submittedAt = formatMosquitoDateTime(new Date().toISOString());
+    const location = [args.exactSpot, args.location, args.crossStreet, args.zipCode].filter(Boolean).join(' · ');
+    const subjectLocation = args.location.replace(/[\r\n]+/g, ' ').trim().slice(0, 48);
+    const coordinates = args.latitude !== null && args.longitude !== null ? `${args.latitude}, ${args.longitude}` : '';
+    const mapUrl = coordinates ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${args.latitude},${args.longitude}`)}` : '';
+    const reportUrl = `${process.env.ZITE_APP_URL}/mosquito-reports${reportType ? `?report=${encodeURIComponent(args.requestId)}` : ''}`;
+    const backdated = reportType === 'Backdated report';
+    const status = pesticide
+      ? `✓ Pesticide applied${pesticideAt ? ` on ${escapeEmail(pesticideAt)}` : ''}${pesticide ? ` — ${escapeEmail(pesticide)}` : ''}`
+      : '⚠ Action needed: No pesticide applied';
+    const stageTags = (stages.length ? stages : ['Larvae']).map(stage => `<span style="display:inline-block;margin:2px 4px 2px 0;padding:3px 8px;border:1px solid #b9c7d2;border-radius:12px;font-size:14px;line-height:20px;color:#1c3e57;">${escapeEmail(stage)}</span>`).join('');
+    const summaryCell = (label: string, value: string, extra = '') => `<td class="mosquito-col" width="50%" valign="top" style="width:50%;padding:12px;border:1px solid #d6dde3;vertical-align:top;"><p style="margin:0 0 4px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;letter-spacing:.4px;font-weight:700;color:#4b5563;text-transform:uppercase;">${label}</p><p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:24px;font-weight:700;color:#1f2933;">${value || 'Not recorded'}</p>${extra}</td>`;
+    const html = `<style type="text/css">@media only screen and (max-width:600px){.mosquito-col{display:block!important;width:100%!important;box-sizing:border-box!important;}}</style>`
+      + `<div style="display:none;max-height:0;overflow:hidden;">${escapeEmail(`${headline}${observedAt ? ` · Observed ${observedAt}` : ''}${waits ? ' · Waiting for supervisor review' : ''}`)}</div>`
+      + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="#1c3e57" style="padding:16px 20px;background-color:#1c3e57;color:#ffffff;font-family:Arial,Helvetica,sans-serif;"><p style="margin:0;font-size:14px;line-height:20px;font-weight:700;color:#ffffff;">San Francisco Department of Public Health</p><p style="margin:2px 0 0;font-size:13px;line-height:18px;color:#ffffff;">Healthy Housing &amp; Vector Control</p></td></tr><tr><td style="padding:20px 0 8px;"><h1 style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:24px;line-height:32px;color:#1c3e57;">${inBasin ? 'Catch Basin Mosquito Activity Report' : 'Mosquito Activity Report'}</h1></td></tr><tr><td bgcolor="${pesticide ? '#e7f4e4' : '#fff1d2'}" style="padding:12px 14px;background-color:${pesticide ? '#e7f4e4' : '#fff1d2'};color:${pesticide ? '#1a4424' : '#5c4100'};font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;font-weight:700;">${status}${backdated ? ' <span style="display:inline-block;margin-left:8px;padding:2px 8px;border:1px solid #6b7280;border-radius:12px;background-color:#ffffff;color:#374151;font-size:12px;line-height:18px;font-weight:600;">Backdated Entry</span>' : ''}</td></tr></table>`
+      + `<p style="margin:14px 0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;color:#1f2933;">${waits ? 'This report is waiting in Review for a supervisor.' : 'This report is for your information.'}</p>`
+      + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;"><tr>${summaryCell('Location / Cross Streets', escapeEmail(location), mapUrl ? `<p style="margin:5px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:20px;"><a href="${escapeEmail(mapUrl)}" style="color:#005ea2;text-decoration:underline;">Open in Google Maps</a></p>` : '')}${summaryCell('Date Observed', escapeEmail(observedAt))}</tr><tr>${summaryCell('GPS Coordinates', coordinates ? `Latitude: ${escapeEmail(args.latitude)}<br>Longitude: ${escapeEmail(args.longitude)}` : '')}${summaryCell('Standing Water', escapeEmail(source ? `${args.found?.mosquitoStandingWater || 'Yes'} · ${source}` : args.found?.mosquitoStandingWater || ''))}</tr><tr>${summaryCell('Life Stages Observed', stageTags)}${summaryCell('Inspector', escapeEmail(args.requesterName))}</tr><tr>${summaryCell('Activity Level', escapeEmail(level))}${summaryCell('Photos', args.photos.length ? `${args.photos.length} attached` : 'None attached')}</tr></table>`
+      + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:16px;"><tr><td bgcolor="#f4f4f4" style="padding:14px 16px;border-left:4px solid #005ea2;background-color:#f4f4f4;color:#1f2933;font-family:Arial,Helvetica,sans-serif;"><p style="margin:0 0 6px;font-size:14px;line-height:20px;font-weight:700;color:#1c3e57;">Notes / Field Details</p><p style="margin:0;font-size:15px;line-height:23px;">${args.notes?.trim() ? escapeEmail(args.notes.trim()).replace(/\n/g, '<br>') : 'No extra field notes were entered.'}</p>${repeats ? `<p style="margin:10px 0 0;font-size:14px;line-height:21px;"><strong>Repeat activity:</strong> ${escapeEmail(repeats)}</p>` : ''}</td></tr></table>`
+      + `<div style="text-align:center;padding:20px 0 12px;"><a class="button" href="${escapeEmail(reportUrl)}" style="background-color:#005ea2;color:#ffffff;border-radius:4px;">View Full Report</a></div>`
+      + `<p style="margin:8px 0 0;padding:12px 0 0;border-top:1px solid #d6dde3;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:20px;color:#4b5563;">Report ID: ${escapeEmail(args.requestId)} &nbsp;|&nbsp; Submitted: ${escapeEmail(submittedAt)}<br>For internal HHVC use only. Share only with authorized staff.</p>`
+      + (to.length ? '<p style="margin:12px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:19px;color:#4b5563;">You get this email because your address is on the Mosquito alerts list in Settings.</p>' : '');
 
     const result = await sendOutgoingEmail({
       to: recipients,
-      subject: `${kind}${level ? ` (${level})` : ''}${args.requestNumber ? ` (${args.requestNumber})` : ''}: ${args.location}${applied ? `, ${applied.toLowerCase()}` : ''}`,
+      subject: `${inBasin ? 'Catch basin mosquito report' : 'Mosquito activity report'}: ${subjectLocation}${pesticide ? ' — pesticide applied' : ''}`,
       html,
       attachments: args.photos.map(file => ({ filename: file.filename, url: file.url })),
       idempotencyKey: isEmailTestMode()
