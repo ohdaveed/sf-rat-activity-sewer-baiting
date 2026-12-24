@@ -7,6 +7,7 @@ import {
   isPestecPiiBlockedHeader,
   normalizeBaitEaten,
   normalizePestecDate,
+  parseNonNegativeNumber,
   parsePestecCsvText,
   validatePestecImportRows,
   type PestecColumnTarget,
@@ -274,5 +275,15 @@ describe('validatePestecImportRows & deterministic dedupe', () => {
     assert.equal(res.problems[0].reasons.some(r => r.includes('future')), true);
     assert.equal(res.problems[0].reasons.some(r => r.includes('outside San Francisco')), true);
     assert.equal(res.problems[0].reasons.some(r => r.includes('greater than Bait Placed')), true);
+  });
+});
+
+describe('parseNonNegativeNumber', () => {
+  it('keeps a unit after the number, and refuses amounts it would cut short', () => {
+    assert.deepEqual(parseNonNegativeNumber('4 blocks'), { ok: true, value: 4 });
+    assert.deepEqual(parseNonNegativeNumber('2.5'), { ok: true, value: 2.5 });
+    assert.deepEqual(parseNonNegativeNumber('1,000'), { ok: false });
+    assert.deepEqual(parseNonNegativeNumber('1e3'), { ok: false });
+    assert.deepEqual(parseNonNegativeNumber('1.5.2'), { ok: false });
   });
 });

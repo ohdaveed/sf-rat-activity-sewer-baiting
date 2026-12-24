@@ -389,7 +389,7 @@ export function ComplaintDetail({
       <ComplaintMiniMap
         complaint={complaint}
         activityAreas={activityAreas}
-        canEdit={access.canEdit}
+        canEdit={access.canEdit && !archived}
         onPlacePin={onEdit}
       />
   
