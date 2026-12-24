@@ -128,6 +128,19 @@ export function purTask(item: PurRecord): { task: 'add' | 'change' | 'remove' | 
   return { task: same ? 'none' : !had ? 'add' : wanted ? 'change' : 'remove', inPur: line(had), now: line(wanted) };
 }
 
+/** What to do in PUR for one application, in words. When only the amount changed, the product is named once. */
+export function purTaskText(item: PurRecord): string {
+  const { task, inPur, now } = purTask(item);
+  if (task === 'add') return `Add ${now}`;
+  if (task === 'remove') return `Remove ${inPur}`;
+  if (task === 'none') return now && `Already there: ${now}`;
+  const had = currentPurMark(item.purHistory)?.inPur;
+  const [was, is] = [had ? amountText(had.amount, had.unit) : '', amountText(item.amount, item.unit)];
+  return had?.product === item.product && had.registration === item.registration && was && is
+    ? `Change ${item.product} (${item.registration || 'no registration number'}) from ${was} to ${is}`
+    : `Change ${inPur} to ${now}`;
+}
+
 const latest = <T extends { at: string }>(events: readonly T[]) => events.reduce<T | null>((last, event) => (!last || event.at > last.at ? event : last), null);
 
 /** The latest mark that counts on any of a report's records. One tap gives all of them the same time, so Undo can find them. */

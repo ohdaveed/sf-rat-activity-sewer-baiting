@@ -1,6 +1,6 @@
 /// <reference types="bun-types/test" />
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
-import { lastPurMark, lastPurUndo, purTask, readPurHistory } from './pesticide';
+import { lastPurMark, lastPurUndo, purTask, purTaskText, readPurHistory } from './pesticide';
 
 // Runs the real save against a pretend database.
 type Row = Record<string, any>;
@@ -74,6 +74,20 @@ describe('marking pesticide as added to PUR', () => {
     await save(last()!.at);
     expect(purTask(applied(rows[0]!))).toEqual({ task: 'change', inPur: 'Product p1 (1-2-AA), 1 oz', now: 'Product p1 (1-2-AA), 3 oz' });
     expect(last()!.by).toBe('Nader');
+  });
+  it('says what to do in PUR, naming the product once when only the amount changed', async () => {
+    const texts = () => rows.map(row => purTaskText(applied(row)));
+    correct(1, { enteredByMistake: true });
+    expect(texts()).toEqual(['Add Product p1 (1-2-AA), 1 oz', '']);
+    await save();
+    correct(0, { amount: 3 });
+    expect(texts()[0]).toBe('Change Product p1 (1-2-AA) from 1 oz to 3 oz');
+    correct(0, { product: 'Other' });
+    expect(texts()[0]).toBe('Change Product p1 (1-2-AA), 1 oz to Other (1-2-AA), 3 oz');
+    correct(0, { enteredByMistake: true });
+    expect(texts()[0]).toBe('Remove Product p1 (1-2-AA), 1 oz');
+    correct(0, { product: 'Product p1', amount: 1, enteredByMistake: false });
+    expect(texts()[0]).toBe('Already there: Product p1 (1-2-AA), 1 oz');
   });
   it('asks to remove a mistake only when PUR has it', async () => {
     correct(1, { enteredByMistake: true });
