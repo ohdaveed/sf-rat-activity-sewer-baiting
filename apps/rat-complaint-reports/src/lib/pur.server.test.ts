@@ -111,6 +111,23 @@ describe('marking pesticide as added to PUR', () => {
     await save(undefined, 'Ana');
     await expect(save(first)).rejects.toThrow('Someone else just changed this');
   });
+  it('refuses to mark a record with no registration number, amount or unit, and marks nothing', async () => {
+    rows[1]!.registrationNumber = null;
+    await expect(save()).rejects.toThrow('Product p2 has no registration number. Correct it, then mark it.');
+    expect(tasks()).toEqual(['add', 'add']);
+    correct(1, { registrationNumber: '3-4-AA' });
+    await save();
+    expect(tasks()).toEqual(['none', 'none']);
+  });
+  it('still lets an incomplete record be taken out of PUR, and a mark be undone', async () => {
+    await save();
+    correct(1, { registrationNumber: null, enteredByMistake: true });
+    await save();
+    expect(tasks()).toEqual(['none', 'none']);
+    rows[0]!.registrationNumber = null;
+    await save(last()!.at);
+    expect(tasks()).toEqual(['change', 'remove']);
+  });
   it('finishes on a second try when the first stopped halfway', async () => {
     failOn = 'p2';
     await expect(save()).rejects.toThrow('down');

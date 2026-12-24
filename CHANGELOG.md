@@ -1,6 +1,11 @@
 # Changelog
 
 ## 2026-12-24
+- PUR Log: a pesticide record is checked against what the state's monthly form (PR-ENF-060) asks for before it can be marked.
+  - A record with no registration number, amount or unit shows **Not ready for PUR** and says what is missing. **Mark as added to PUR** comes back once the record is corrected. Taking a record out of PUR, and Undo, still work.
+  - Correcting a pesticide record starts with **What was wrong?**: Wrong amount, Wrong product details, Duplicate entry, Nothing was applied, or Other. Nothing is picked for you. A note is needed only for Other. **Duplicate entry** and **Nothing was applied** take the application out of the count, as "Entered by mistake" did. Older corrections keep the reason people typed.
+  - A registration number has to hold a number, so "N/A" is refused. The label's establishment number (EPA Est. No., such as 2724-TX-1) is caught, because the state's form does not take it. This applies to an **Other** product in Log activity and in a correction.
+  - The monthly pesticide email now leaves out records at a location named DEMO, as it already did for TEST, and says so at the bottom.
 - Review is now four tabs instead of one long page: **Ready to send**, **Needs a location**, **Treatment failures** and **Repeat catch basins**. It opens on Ready to send. Links from the map and from a request still open the right tab.
   - **Treatment failures** are short rows instead of tall cards, with **To send**, **Sent** and **Settled** to choose which ones show. **Not a failure**, the map and photos are under **More**.
   - Tick up to 25 treatment failures and send their reports together. The app asks first, sends them one at a time, and says how many went. Any that fail stay ticked, so trying again sends only those.

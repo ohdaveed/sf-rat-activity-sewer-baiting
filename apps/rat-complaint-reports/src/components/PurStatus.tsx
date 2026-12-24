@@ -4,7 +4,7 @@ import { CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@project/components/ui/button';
 import type { listMosquitoReports } from '../lib/mosquito-reports.functions';
-import { lastPurMark, lastPurUndo, purTask, purTaskText } from '../lib/pesticide';
+import { lastPurMark, lastPurUndo, purGap, purTask, purTaskText } from '../lib/pesticide';
 import { markPur } from '../lib/pesticide.functions';
 
 type Applied = Awaited<ReturnType<typeof listMosquitoReports>>['records'][number]['pesticides'][number];
@@ -40,6 +40,8 @@ export function PurStatus({ items, location }: { items: Applied[]; location: str
   const last = lastPurMark(items);
   const undone = lastPurUndo(items);
   const due = tasks.some(item => item.task !== 'none');
+  // The state's form needs each product's registration number and amount, so a record without them is corrected first.
+  const incomplete = items.filter((item, index) => tasks[index]?.task !== 'none' && purGap(item));
   if (!due && !last) return null;
   // Nothing from this report is in PUR yet, so the list above already says what to add.
   const isNew = tasks.every(item => !item.inPur);
@@ -54,7 +56,16 @@ export function PurStatus({ items, location }: { items: Applied[]; location: str
           </ul>
         </div>
       )}
-      {due && <Button type="button" className="h-11" disabled={save.isPending} aria-label={`${label}: ${location}`} onClick={() => save.mutate(undefined)}>{save.isPending ? 'Saving…' : label}</Button>}
+      {incomplete.length > 0 && (
+        <div className="rounded-lg bg-warning p-3 text-warning-foreground">
+          <p className="font-medium">Not ready for PUR</p>
+          <ul className="mt-1 list-disc space-y-1 break-words pl-5">
+            {incomplete.map(item => <li key={item.id}>{purGap(item)}</li>)}
+          </ul>
+          <p className="mt-1">{incomplete.every(item => item.canCorrect) ? 'Use Correct to add it from the label. Then you can mark this.' : 'Ask the technician who applied it, or a supervisor, to correct it.'}</p>
+        </div>
+      )}
+      {due && !incomplete.length && <Button type="button" className="h-11" disabled={save.isPending} aria-label={`${label}: ${location}`} onClick={() => save.mutate(undefined)}>{save.isPending ? 'Saving…' : label}</Button>}
       {last && (
         <div className="flex flex-wrap items-center gap-x-3">
           <p className="flex items-center gap-2">
