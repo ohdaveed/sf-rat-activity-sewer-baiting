@@ -41,7 +41,7 @@ type Request = Parameters<typeof recordPestecVisit>[0]['request'];
 const request = () => tables.sewerBaitingRequests![0] as unknown as Request;
 const visits = () => tables.pestecTreatmentVisits ?? [];
 const places = () => tables.pestecTreatmentLocations ?? [];
-const place = (extra: Row = {}) => ({ ...emptyLocation(), structureType: 'Catch basin', location: '100 Main St', treated: 'Not baited', standingWater: 'No', ...extra });
+const place = (extra: Row = {}) => ({ ...emptyLocation(), structureType: 'Catch basin', location: '100 Main St', treated: 'Not baited', standingWater: 'No', notes: 'Access was blocked', ...extra });
 const report = (visit: Row = {}, ...cards: Row[]) => ({ visit: { visitType: 'Pulse baiting', dateResponded: '2026-12-20', pestecTechnician: 'Test Tech', overallNotes: '', photos: [], ...visit }, locations: cards.length ? cards : [place()] });
 const larvae = { standingWater: 'Yes', mosquitoesSeen: 'Larvae', mosquitoLevel: 'High' };
 const send = (submission: unknown, submissionKey = 'key-1') => recordPestecVisit({ request: request(), submission, submissionKey, source: 'Link form' });
