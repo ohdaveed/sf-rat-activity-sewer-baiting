@@ -18,6 +18,8 @@ export const MOSQUITO_SEEN = ['Larvae', 'Adults', 'Larvae and adults'] as const;
 
 export type PeriodTotals = {
   visits: number;
+  /** Visits whose request never really went to Pestec (a test send, or not sent at all), so they have no response time. */
+  unsentVisits: number;
   locations: number;
   /** Locations with a bait eaten answer that says how much was taken. */
   rated: number;

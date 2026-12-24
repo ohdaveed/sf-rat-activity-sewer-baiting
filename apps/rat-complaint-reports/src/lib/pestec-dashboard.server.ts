@@ -19,6 +19,12 @@ const sqlList = (values: readonly string[]) => values.map(value => `'${value.rep
 const MISSING_HARDWARE_SQL = `(NOT COALESCE(loc."hardwareReplaced", false) AND (COALESCE(loc."missingHardware" @> '["Wire"]'::jsonb, false) OR COALESCE(loc."missingHardware" @> '["PVC bait station"]'::jsonb, false)))`;
 const MOSQUITO_SQL = `loc."mosquitoesSeen" IN (${sqlList(MOSQUITO_SEEN)})`;
 const OBSTRUCTED_SQL = `COALESCE(loc.obstructed, false)`;
+/** The visit answers no request that really went to Pestec. A test send leaves Sent To Pestec At empty. */
+const UNSENT_VISIT_SQL = `NOT EXISTS (
+  SELECT 1 FROM "PestecTreatmentVisitsSewerBaitingRequests" sv
+  JOIN "SewerBaitingRequests" sr ON sr.id = sv."sewerBaitingRequestsId"
+  WHERE sv."pestecTreatmentVisitsId" = v.id AND sr."sentToPestecAt" IS NOT NULL
+)`;
 
 // Each location row with its visit, and the visit's baiting request and complaint (any one, if several).
 const LOCATION_JOINS = `
@@ -65,6 +71,7 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
       query: `
         SELECT CASE WHEN v."dateResponded" >= $2::date THEN 'current' ELSE 'previous' END AS period,
           COUNT(DISTINCT v.id) AS visits, COUNT(*) AS locations,
+          COUNT(DISTINCT v.id) FILTER (WHERE ${UNSENT_VISIT_SQL}) AS "unsentVisits",
           COUNT(*) FILTER (WHERE loc."baitEaten" IS NOT NULL AND loc."baitEaten" NOT IN (${sqlList(UNRATED)})) AS rated,
           COUNT(*) FILTER (WHERE loc."baitEaten" IN (${sqlList(HEAVY_TAKE)})) AS heavy,
           COUNT(*) FILTER (WHERE ${OBSTRUCTED_SQL}) AS obstructed,
@@ -190,12 +197,12 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
   awaiting.sort((a, b) => b.daysWaiting - a.daysWaiting);
   unfinished.sort((a, b) => a.sentDay.localeCompare(b.sentDay));
 
-  const emptyTotals = (): PeriodTotals => ({ visits: 0, locations: 0, rated: 0, heavy: 0, obstructed: 0, missingHardware: 0, sewerProblems: 0, mosquito: 0 });
+  const emptyTotals = (): PeriodTotals => ({ visits: 0, unsentVisits: 0, locations: 0, rated: 0, heavy: 0, obstructed: 0, missingHardware: 0, sewerProblems: 0, mosquito: 0 });
   const periods = { current: emptyTotals(), previous: emptyTotals() };
   for (const raw of totals.rows) {
     const target = text(raw.period) === 'current' ? periods.current : periods.previous;
     Object.assign(target, {
-      visits: num(raw.visits), locations: num(raw.locations), rated: num(raw.rated), heavy: num(raw.heavy),
+      visits: num(raw.visits), unsentVisits: num(raw.unsentVisits), locations: num(raw.locations), rated: num(raw.rated), heavy: num(raw.heavy),
       obstructed: num(raw.obstructed), missingHardware: num(raw.missingHardware), sewerProblems: num(raw.sewerProblems), mosquito: num(raw.mosquito),
     });
   }

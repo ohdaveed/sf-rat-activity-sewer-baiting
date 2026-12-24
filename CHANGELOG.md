@@ -12,6 +12,16 @@
   - Complaints still find their location by the printed number: a new complaint with Location ID 123951 at the same address links to the location whose Legacy ID is 123951.
   - A location made before this change keeps its printed number as its Location ID until it is moved by hand. It still links complaints, and the list labels the number as a Legacy ID.
   - An address printed in capitals, such as "884 47TH AVE", is shown as "884 47th Ave" on every page that names the location, and new locations are saved that way. An address typed in mixed case is left alone.
+- Pestec results is easier to read, and no number shows twice:
+  - The counts of open work are on the tabs only. The **Awaiting Pestec now**, **Sewer problems** and **Mosquito reports** cards are gone, because each repeated the count on its tab. The cards left are **Answered within 14 days**, **Locations reported** and **Heavy bait take**.
+  - The **Awaiting Pestec** tab shows a second, red count with a warning sign when requests are overdue or not confirmed. The list says how many of each above its rows, and **Sewer problems** says how many are obstructed and how many are missing wire or PVC.
+  - **Days to respond** says why it is empty: requests are still waiting, the reports in the period answer requests that never really went to Pestec (such as test sends), or they answer requests sent before the period. A test send never starts the 14-day clock, so it is never timed.
+  - **Bait eaten** and **Locations reported** say how many of their reports are on test sends or unsent requests. That is why they can show numbers while Days to respond is empty.
+  - **Bait eaten** uses grey, green, yellow, red and dark red in place of six blues. The colors come from the shared badge list, so a bait-eaten badge and the chart match. **76–100%** and **All gone** are one band.
+  - The chart key sits above the chart. It groups the two **Heavy take** bands (over half the bait eaten) under that name and says what heavy take can mean. **Couldn’t rate** is drawn with diagonal lines, not a color.
+  - The chart's table has a **Heavy take** column, and pointing at a bar shows the same number.
+  - The line under the heading shows the three always-open tab names in bold.
+  - Tabs are tall enough to tap on a phone (44px), and every week is labelled when the chart has five weeks or fewer.
 - The PUR Log is easier to read, and can leave out demo and test records:
   - **Hide demo and test records** is on the PUR Log too. It takes reports named DEMO or TEST off the list and out of the count, with or without **Still to enter in PUR**. It is the same switch as on Review, so one choice covers both pages, and it only shows while there are such records.
   - A report that needs updating in PUR now shows one thing to do: the yellow list and **Mark as updated in PUR**. Who last marked it, **Undo** and who undid a mark are folded under **PUR history**. A report that is up to date still shows **Added to PUR** with **Undo**.
