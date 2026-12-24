@@ -43,13 +43,13 @@ export const PESTEC_STATE_TITLE: Record<string, string> = {
   'Test send': 'Sent to a test address only, not to Pestec',
 };
 
-/** Pestec state of a complaint's baiting requests, plus a count of Pestec reports nobody has reviewed. */
+/** Pestec state of a complaint's baiting requests, plus a count of Pestec reports not yet marked Reviewed. */
 export function QueuePestecBadges({ pestec, empty = null }: { pestec: QueuePestecSummary | null | undefined; empty?: ReactNode }) {
   if (!pestec || (!pestec.state && !pestec.unreviewed)) return <>{empty}</>;
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
       {pestec.state && <Badge className={pestecStateClass(pestec.state)} title={PESTEC_STATE_TITLE[pestec.state]}>{pestecStatusLabel(pestec.state, pestec.baited)}</Badge>}
-      {pestec.unreviewed > 0 && <Badge className={UNREVIEWED} title="Pestec reports marked New">{pestec.unreviewed} unreviewed</Badge>}
+      {pestec.unreviewed > 0 && <Badge className={UNREVIEWED} title="Pestec reports not marked Reviewed, including follow-ups">{pestec.unreviewed} to review</Badge>}
     </span>
   );
 }

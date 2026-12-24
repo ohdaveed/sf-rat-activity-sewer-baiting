@@ -507,14 +507,14 @@ export type EmailRecipientsRecordType = {
   /** Primary field. "Email" */
   email?: string;
   name?: string;
-  recipientType?: "Pestec" | "Always copied" | "Mosquito alerts" | "Pestec replies" | string;
+  recipientType?: "Pestec" | "Always copied" | "Mosquito alerts" | "Pestec replies" | "Daily summary" | string;
 };
 
 /** What you may write when creating or updating a record in the "Email Recipients" table. */
 export type EmailRecipientsRecordInput = {
   email: string | null;
   name: string | null;
-  recipientType: "Pestec" | "Always copied" | "Mosquito alerts" | "Pestec replies" | string | null;
+  recipientType: "Pestec" | "Always copied" | "Mosquito alerts" | "Pestec replies" | "Daily summary" | string | null;
 };
 
 /** A record in the "Technician Profiles" table, as it is read back. */
@@ -582,6 +582,7 @@ export type PestecTreatmentVisitsRecordType = {
   summaryEmailedAt?: string;
   /** Links to pestecTreatmentLocations ("Pestec Treatment Locations"). "Pestec Treatment Locations" */
   pestecTreatmentLocations?: string | string[];
+  reviewNote?: string;
 };
 
 /** What you may write when creating or updating a record in the "Pestec Treatment Visits" table. */
@@ -605,6 +606,7 @@ export type PestecTreatmentVisitsRecordInput = {
   mosquitoAlertSentAt: string | Date | null;
   summaryEmailedAt: string | Date | null;
   pestecTreatmentLocations: string | string[] | null;
+  reviewNote: string | null;
 };
 
 /** A record in the "Pestec Treatment Locations" table, as it is read back. */

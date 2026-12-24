@@ -12,7 +12,7 @@ import { Textarea } from '@project/components/ui/textarea';
 import { canChangeTreatment, highestLevel } from '../lib/activity-groups';
 import { activityRow, sfTime, sfTimeOn } from '../lib/activity-row';
 import { formatDay } from '../lib/dates';
-import { LOCATION_KINDS, treatmentPointLabel, type LocationSummary, type TreatmentPoint } from '../lib/locations';
+import { LOCATION_KINDS, locationPestecState, treatmentPointLabel, type LocationSummary, type TreatmentPoint } from '../lib/locations';
 import { archiveLocation, getLocation, mergeLocation, setInspectionNumber, setTreatmentPoint, updateLocation } from '../lib/locations.functions';
 import { isMissingRecord } from '../lib/missing-record';
 import { directionsFromHere } from '../lib/directions-from-here';
@@ -23,7 +23,7 @@ import { RecordProblem } from './RecordProblem';
 import { ActivityTable, TreatmentPointSelect } from './ActivityTable';
 import { AssignLocation, LocationRadios, nearbyOption } from './LocationChoice';
 import { LocationPicker } from './LocationPicker';
-import { pestecStatusClass } from './PestecResponses';
+import { PESTEC_STATE_TITLE, pestecStateClass } from './queue-pestec';
 import { ChoiceChips, Field, fieldInputClass, fieldTextareaClass } from './field-controls';
 
 type Details = Awaited<ReturnType<typeof getLocation>>;
@@ -105,23 +105,26 @@ export function LocationDetail({ id }: { id: string }) {
       <Section title={`Baiting requests (${data.requests.length})`}>
         {data.requests.length ? (
           <ul className="divide-y rounded-lg border bg-card">
-            {data.requests.map(request => (
-              <li key={request.id} className="px-4 py-3 text-sm">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Link to="/baiting-requests/$id" params={{ id: request.id }} className="inline-flex min-h-11 items-center font-semibold text-link underline underline-offset-2">{request.requestNumber || 'Baiting request'}</Link>
-                  <Badge className={request.status === 'Sent to Pestec' && request.pestecStatus ? pestecStatusClass(request.pestecStatus) : requestStatusClass(request.status, true)}>{request.status === 'Sent to Pestec' && request.pestecStatus ? pestecStatusLabel(request.pestecStatus, someBaited(request.visits)) : request.status}</Badge>
-                </div>
-                <p className="text-muted-foreground">{request.sentAt ? `Sent ${formatDay(request.sentAt.slice(0, 10))}` : 'Not sent'}</p>
-                {request.visits.map(visit => (
-                  <div key={visit.id} className="mt-2 rounded-md bg-muted/50 p-3">
-                    <p className="font-medium">Treatment visit {formatDay(visit.dateResponded)}</p>
-                    <ul className="mt-1 text-muted-foreground">
-                      {visit.locations.map(item => <li key={item.id}>{[[treatmentPointLabel(item.structureType), item.structureId].filter(Boolean).join(' '), item.treated, item.baitProduct].filter(Boolean).join(' · ')}</li>)}
-                    </ul>
+            {data.requests.map(request => {
+              const state = locationPestecState(request);
+              return (
+                <li key={request.id} className="px-4 py-3 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Link to="/baiting-requests/$id" params={{ id: request.id }} className="inline-flex min-h-11 items-center font-semibold text-link underline underline-offset-2">{request.requestNumber || 'Baiting request'}</Link>
+                    <Badge className={state ? pestecStateClass(state) : requestStatusClass(request.status, true)} title={state ? PESTEC_STATE_TITLE[state] : undefined}>{state ? pestecStatusLabel(state, someBaited(request.visits)) : request.status}</Badge>
                   </div>
-                ))}
-              </li>
-            ))}
+                  <p className="text-muted-foreground">{request.sentAt ? `Sent ${formatDay(request.sentAt.slice(0, 10))}` : 'Not sent'}</p>
+                  {request.visits.map(visit => (
+                    <div key={visit.id} className="mt-2 rounded-md bg-muted/50 p-3">
+                      <p className="font-medium">Treatment visit {formatDay(visit.dateResponded)}</p>
+                      <ul className="mt-1 text-muted-foreground">
+                        {visit.locations.map(item => <li key={item.id}>{[[treatmentPointLabel(item.structureType), item.structureId].filter(Boolean).join(' '), item.treated, item.baitProduct].filter(Boolean).join(' · ')}</li>)}
+                      </ul>
+                    </div>
+                  ))}
+                </li>
+              );
+            })}
           </ul>
         ) : <Empty>No baiting requests for this location.</Empty>}
       </Section>

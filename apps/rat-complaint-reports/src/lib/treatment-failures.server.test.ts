@@ -4,13 +4,18 @@ import { beforeEach, describe, expect, it, mock } from 'bun:test';
 // Runs the real failure list against pretend rows. Nothing leaves this file.
 type Row = Record<string, unknown>;
 let rows: Row[] = [];
+/** When set, the list is read a page at a time from these, in id order. */
+let table: Row[] | null = null;
 class ZiteError extends Error { constructor(public code: string, message: string) { super(message); } }
 mock.module('zitejs/start', () => ({ ZiteError }));
 let outbox: Array<{ to: string[]; subject: string; html: string }> = [];
 let details: Row[] = [];
 mock.module('zitejs/email', () => ({ Email: { send: async (email: (typeof outbox)[number]) => { outbox.push(email); return { success: true }; } } }));
 mock.module('zitejs/db', () => ({ zite: {
-  sql: async ({ query }: { query: string }) => ({ rows: query.includes('"registrationNumber"') ? details : rows }),
+  sql: async ({ query, params }: { query: string; params: string[] }) => {
+    if (table) return { rows: table.filter(item => String(item.id) > (params[0] ?? '')).slice(0, Number(/LIMIT (\d+)/.exec(query)![1])) };
+    return { rows: query.includes('"registrationNumber"') ? details : rows };
+  },
   emailRecipients: { findAll: async ({ filters }: { filters: Row }) => ({ records: filters.recipientType === 'Pestec' ? [{ email: 'crew@pestecipm.com' }] : [] }) },
   treatmentFailures: { bulkCreate: async () => ({ records: [] }) },
 } }));
@@ -20,7 +25,7 @@ const corrections = (at: string) => JSON.stringify([{ was: 'Life stage: Larvae',
 const row = (extra: Row): Row => ({ id: 'a1', location: '1 Test St', dateObserved: '2026-12-01', standingWaterSource: 'Catch basin', mosquitoLifeStage: ['Larvae'], olderForm: false, exactSpot: 'NW corner', ...extra });
 const sent = { recordId: 'f1', status: 'Sent', sentAt: '2026-12-10T18:00:00.000Z' };
 
-beforeEach(() => { rows = []; details = []; outbox = []; });
+beforeEach(() => { rows = []; table = null; details = []; outbox = []; });
 
 describe('failures after a correction', () => {
   it('drops one nobody acted on, and keeps one already sent', async () => {
@@ -31,6 +36,17 @@ describe('failures after a correction', () => {
   it('says nothing about a correction made before sending', async () => {
     rows = [row({ ...sent, mosquitoCorrections: corrections('2026-12-09T18:00:00.000Z') })];
     expect(await loadTreatmentFailures()).toMatchObject([{ stillFailure: true, correctedAfterSending: false }]);
+  });
+});
+
+describe('the whole list', () => {
+  const id = (n: number) => `00000000-0000-0000-0000-${String(n).padStart(12, '0')}`;
+  it('finds an old failure behind any number of other catch basin reports', async () => {
+    table = Array.from({ length: 2500 }, (_, n) => row({ id: id(n + 1), mosquitoLifeStage: ['Adults'] }));
+    table[10] = row({ id: id(11), ...sent });
+    table[2100] = row({ id: id(2101) });
+    table[2400] = row({ id: id(2401) });
+    expect((await loadTreatmentFailures()).map(item => item.activityId)).toEqual([id(11), id(2101), id(2401)]);
   });
 });
 

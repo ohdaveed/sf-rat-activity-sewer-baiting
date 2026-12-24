@@ -283,7 +283,7 @@ export function BaitingRequestForm({
       };
 
       const result = await updateBaitingRequest({ data: { ...payload, id: existing.id } });
-      await queryClient.invalidateQueries({ queryKey: ['baiting'] });
+      await Promise.all(['baiting', 'review'].map(name => queryClient.invalidateQueries({ queryKey: [name] })));
       toast.success(
         result.needsResend
           ? 'Changes saved. Use "Resend updated request" to email Pestec the changes.'

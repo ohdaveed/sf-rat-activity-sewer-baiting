@@ -47,6 +47,8 @@ import {
 import { toast } from 'sonner';
 import { bulkReassignComplaints, getMyAccess, listComplaints, listTechnicians } from '../../lib/reports.functions';
 import { exportFilteredComplaintsCsv } from '../../lib/complaints-csv.functions';
+import { getRequestsWithoutComplaint } from '../../lib/pestec-dashboard.functions';
+import { withoutComplaintText } from '../../lib/attention';
 import {
   ariaSortForColumn,
   complaintNeedsPin,
@@ -168,6 +170,16 @@ function ComplaintsPage() {
 
   // Keeps the current rows on screen while the next search or page loads.
   const list = useQuery({ ...reportsQuery(input), placeholderData: keepPreviousData });
+  // Sending, saving and deleting a request refresh `review`. Always stale, so anything else done on another page shows on return.
+  const withoutComplaint = useQuery({ queryKey: ['review', 'withoutComplaint'], queryFn: () => getRequestsWithoutComplaint(), enabled: input.status === 'Needs attention', staleTime: 0 });
+  // Trying again sets a count that never loaded back to pending, so the message stays up until there is an answer.
+  const countFailed = input.status === 'Needs attention' && (withoutComplaint.isError || (withoutComplaint.isPending && withoutComplaint.errorUpdateCount > 0));
+  const checkAgain = async () => {
+    if (withoutComplaint.isFetching) return;
+    const { isSuccess, data } = await withoutComplaint.refetch();
+    // Otherwise the message would just disappear.
+    if (isSuccess && data.count === 0) toast.success('No requests without a complaint need attention.');
+  };
   const access = useQuery(myAccessQuery);
   const techniciansQuery = useQuery({ queryKey: ['staff', 'technicians'], queryFn: () => listTechnicians() });
   const technicians = techniciansQuery.data ?? [];
@@ -314,6 +326,10 @@ function ComplaintsPage() {
         targetInspectorId={targetInspectorId}
         reassigning={bulkReassign.isPending}
         deliveryOff={deliveryOff}
+        withoutComplaint={input.status === 'Needs attention' && !countFailed ? withoutComplaint.data?.count ?? 0 : 0}
+        countFailed={countFailed}
+        checkingCount={withoutComplaint.isFetching}
+        onCheckAgain={() => void checkAgain()}
         demoMode={demoMode}
         exportingCsv={exportingCsv}
         onSettings={() => navigate({ to: '/settings' })}
@@ -420,6 +436,10 @@ function ReportsPage({
   targetInspectorId,
   reassigning,
   deliveryOff,
+  withoutComplaint,
+  countFailed,
+  checkingCount,
+  onCheckAgain,
   demoMode,
   exportingCsv,
   onSettings,
@@ -470,6 +490,10 @@ function ReportsPage({
   targetInspectorId: string;
   reassigning: boolean;
   deliveryOff: boolean;
+  withoutComplaint: number;
+  countFailed: boolean;
+  checkingCount: boolean;
+  onCheckAgain: () => void;
   demoMode: boolean;
   exportingCsv: boolean;
   onSettings: () => void;
@@ -664,6 +688,25 @@ function ReportsPage({
           </label>
         </div>
       </section>
+
+      {countFailed && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4 text-sm">
+          <p role="alert">Couldn’t check for requests with no complaint. Some may need attention.</p>
+          {/* Not disabled while checking, so the keyboard keeps its place. */}
+          <Button type="button" variant="outline" className="h-11" aria-disabled={checkingCount} onClick={onCheckAgain}>{checkingCount ? 'Checking…' : 'Try again'}</Button>
+        </div>
+      )}
+
+      {/* Outside the list's card: the number ignores the filters. */}
+      {withoutComplaint > 0 && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/80 bg-accent/35 p-4 text-sm text-accent-foreground">
+          <div>
+            <p className="font-medium">{withoutComplaintText(withoutComplaint)}</p>
+            <p className="mt-0.5 text-xs">Counted across all requests, whatever the filters. Look under Awaiting Pestec, Not finished and To review.</p>
+          </div>
+          <Button asChild variant="outline" size="sm" className="h-11 bg-card"><Link to="/pestec">See Pestec results</Link></Button>
+        </div>
+      )}
 
       <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
         <div className="flex items-center justify-between gap-3 border-b px-4 py-2 sm:px-5 sm:py-4">

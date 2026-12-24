@@ -391,7 +391,8 @@ export async function loadLocationPage(id: string, supervisor: boolean) {
     })), sfDayOf),
     requests: requestRows.records.map(request => ({
       id: request.id, requestNumber: request.requestNumber ?? '', status: request.status ?? 'Not sent', pestecStatus: request.pestecStatus ?? '',
-      sentAt: request.sentToPestecAt ? text(request.sentToPestecAt) : '', visits: visits.filter(visit => visit.requestId === request.id),
+      sentAt: request.sentToPestecAt ? text(request.sentToPestecAt) : '', acknowledgedAt: request.acknowledgedAt ? text(request.acknowledgedAt) : '',
+      visits: visits.filter(visit => visit.requestId === request.id),
     })),
   };
 }
