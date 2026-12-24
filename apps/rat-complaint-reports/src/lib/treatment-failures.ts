@@ -64,26 +64,15 @@ export function noticeMessage(failure: Pick<TreatmentFailure, 'lifeStages' | 'lo
   const place = basinPlace(failure.exactSpot, failure.location);
   const day = formatFullDay(failure.dateObserved);
   const corner = spotInWords(failure.exactSpot);
+  const several = place.startsWith('catch basins');
+  const name = `Mosquito Activity Detected in Catch Basin${several ? 's' : ''}`;
+  const at = (where: string) => (where ? `${name} at ${where}` : name);
   return {
-    subject: `Mosquito activity reported at ${failure.location}`,
-    heading: `Mosquito Activity Detected in Catch Basin at ${[failure.location.trim(), corner].filter(Boolean).join(', ')}`,
-    summary: `Our staff found live mosquito ${stagesFound(failure)} in ${place}${day ? ` on ${day}` : ''}. ${place.startsWith('catch basins') ? 'These catch basins are' : 'This catch basin is'} on your monthly treatment route.`,
+    subject: at(failure.location.trim()),
+    heading: at([failure.location.trim(), corner].filter(Boolean).join(', ')),
+    summary: `Our staff found live mosquito ${stagesFound(failure)} in ${place}${day ? ` on ${day}` : ''}. ${several ? 'These catch basins are' : 'This catch basin is'} on your monthly treatment route.`,
     note: 'This is for your records, and no reply is needed.',
   };
-}
-
-/** Everything Pestec is told, in the order it is shown. Built from named fields, so staff notes, names and complaints can't slip in. */
-export function noticeRows(failure: Omit<TreatmentFailure, 'technicianName'>): Array<[string, string]> {
-  const rows: Array<[string, string]> = [
-    ['When (Date Observed)', formatFullDay(failure.dateObserved)],
-    // One product on each line.
-    ['What Was Applied (Pesticide)', failure.pesticide || 'None'],
-    ['Life Stages Observed', `Mosquito ${stagesFound(failure)} in catch basin water`],
-    ['Standing Water', 'Yes, in the catch basin'],
-    ['Mosquito Level', failure.level],
-    ['Photos', failure.photos.length ? `${failure.photos.length} attached` : 'None'],
-  ];
-  return rows.filter(([, value]) => Boolean(value));
 }
 
 /** The repeat strip: one line for each repeat catch basin, corners and dates only. */

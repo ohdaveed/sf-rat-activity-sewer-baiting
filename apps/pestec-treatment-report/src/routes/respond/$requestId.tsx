@@ -70,14 +70,11 @@ function LoadedForm({ link, confirm }: { link: LinkParams; confirm: boolean }) {
   const acknowledged = confirm && opened.data?.acknowledged;
   return (
     <div className="space-y-5">
-      {confirm && opened.isPending && <div className="h-20 animate-pulse rounded-2xl bg-muted" />}
+      {confirm && opened.isPending && <div className="h-11 animate-pulse rounded-lg bg-muted" />}
       {acknowledged && (
-        <section role="status" className="flex items-start gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-4 sm:p-5">
-          <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-primary" />
-          <div className="min-w-0">
-            <h1 className="font-bold">Thanks, DPH knows you have {data.request.requestNumber}</h1>
-            <p className="mt-1 text-sm text-muted-foreground">After you bait, report what you did from this page or the Report treatment results button in the same email.</p>
-          </div>
+        <section role="status" className="flex min-h-11 items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm">
+          <CheckCircle2 className="h-5 w-5 shrink-0 text-primary" />
+          <p className="min-w-0 font-semibold">Receipt confirmed — DPH knows you have {data.request.requestNumber}.</p>
         </section>
       )}
       {confirm && opened.isError && <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">Your receipt could not be recorded. Try the Confirm receipt button again, or reply to the email.</p>}

@@ -22,6 +22,14 @@ export function sfTime(iso: string): string {
   return Number.isFinite(time) ? TIME.format(time) : '';
 }
 
+const DATE_TIME = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+/** "Dec 22, 2026, 10:15 AM" in San Francisco, or '' when the time wasn't recorded. */
+export function sfDateTime(iso: string | null | undefined): string {
+  const time = Date.parse(iso ?? '');
+  return Number.isFinite(time) ? DATE_TIME.format(time).replace(/\u202f/g, ' ') : '';
+}
+
 export function activityRow(input: {
   dateObserved: string; loggedAt: string; pests: readonly string[]; signs: readonly string[]; signLevels: SignLevelMap; activityLevel: string;
   latitude: number | null; longitude: number | null; location: string; crossStreet: string; zipCode: string; exactSpot: string;

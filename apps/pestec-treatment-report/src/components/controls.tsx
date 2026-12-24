@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Check } from 'lucide-react';
 import { cn } from '@project/components/lib/utils';
 import { Label } from '@project/components/ui/label';
 
@@ -15,7 +16,7 @@ export function Field({ label, htmlFor, hint, error, children, className }: { la
 }
 
 const chipClass = (selected: boolean) => cn(
-  'min-h-11 rounded-lg border px-3 py-2 text-left text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+  'min-h-12 rounded-lg border px-3 py-2 text-left text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
   selected ? 'border-primary bg-primary text-primary-foreground shadow-sm' : 'border-input bg-background hover:bg-muted',
 );
 
@@ -24,8 +25,8 @@ export function ChoiceChips<T extends string>({ options, value, onChange, name, 
   return (
     <div role="radiogroup" aria-label={name} className={cn('grid gap-2', columns === 3 ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-1 min-[380px]:grid-cols-2')}>
       {options.map(option => (
-        <button key={option} type="button" role="radio" aria-checked={value === option} className={chipClass(value === option)} onClick={() => onChange(option)}>
-          {labels?.[option] ?? option}
+        <button key={option} type="button" role="radio" aria-checked={value === option} className={cn(chipClass(value === option), 'flex items-center justify-between gap-3 text-base')} onClick={() => onChange(option)}>
+          <span>{labels?.[option] ?? option}</span>{value === option && <Check aria-hidden="true" className="h-5 w-5 shrink-0" strokeWidth={3} />}
         </button>
       ))}
     </div>
@@ -43,8 +44,8 @@ export function MultiChips<T extends string>({ options, value, onChange, name, e
   return (
     <div role="group" aria-label={name} className="flex flex-wrap gap-2">
       {options.map(option => (
-        <button key={option} type="button" aria-pressed={value.includes(option)} className={chipClass(value.includes(option))} onClick={() => toggle(option)}>
-          {option}
+        <button key={option} type="button" aria-pressed={value.includes(option)} className={cn(chipClass(value.includes(option)), 'inline-flex items-center gap-2')} onClick={() => toggle(option)}>
+          {value.includes(option) && <Check aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={3} />}{option}
         </button>
       ))}
     </div>

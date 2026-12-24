@@ -60,6 +60,12 @@ const locationCard = (loc: Loc, index: number, map: { html: string }) => placeCa
   ],
 });
 
+/** What the subject says: the address, or the request number when there is none. */
+const subjectPlace = (request: EmailRequest, number: string) => (request.locationOfSewer ? [request.locationOfSewer, request.zipCode].filter(Boolean).join(', ') : number);
+export const treatmentReportSubject = (request: EmailRequest, number: string, { visit }: Submission, update: boolean) =>
+  `${update ? 'Updated ' : ''}Pestec ${visit.visitType.toLowerCase()} report - ${subjectPlace(request, number)}`;
+export const pestecMosquitoSubject = (request: EmailRequest, number: string) => `Mosquito activity reported by Pestec - ${subjectPlace(request, number)}`;
+
 export function treatmentReportEmail(request: EmailRequest, number: string, { visit, locations }: Submission): string {
   const maps = mapsFor(request, locations);
   const baited = locations.filter(loc => loc.treated === 'Baited').length;

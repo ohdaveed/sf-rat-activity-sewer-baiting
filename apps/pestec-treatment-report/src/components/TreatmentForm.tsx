@@ -28,18 +28,31 @@ export type PublicRequest = {
 };
 type PriorVisit = { visitType: string; dateResponded: string; locations: number };
 
-const cardFor = (item: StructureToTreat) => newFormLocation({
-  ...item,
-  latitude: item.latitude === null ? '' : String(item.latitude),
-  longitude: item.longitude === null ? '' : String(item.longitude),
-});
+const withoutGps = (value: string) => value
+  .replace(/\s*GPS\s*[:=]?\s*-?\d{1,3}(?:\.\d+)?\s*,\s*-?\d{1,3}(?:\.\d+)?/gi, '')
+  .replace(/\s*-?\d{1,3}\.\d+\s*,\s*-?\d{1,3}\.\d+/g, '')
+  .replace(/[\s,–—-]+$/, '')
+  .trim();
+
+const cardFor = (item: StructureToTreat, request: PublicRequest) => {
+  const savedAddress = withoutGps(item.location);
+  const hasStreetAddress = /^\s*\d{1,6}\s+\S/.test(savedAddress) || /\b(?:street|st|avenue|ave|road|rd|boulevard|blvd|drive|dr|way|place|pl|court|ct)\b/i.test(savedAddress);
+  const address = hasStreetAddress ? savedAddress : [request.location, request.crossStreet ? `near ${request.crossStreet}` : '', request.zipCode].filter(Boolean).join(', ');
+  const exactSpot = withoutGps(item.exactSpot ?? '');
+  return newFormLocation({
+    ...item,
+    location: [address, exactSpot && !address.toLowerCase().includes(exactSpot.toLowerCase()) ? exactSpot : ''].filter(Boolean).join(' — ').slice(0, 300),
+    latitude: item.latitude === null ? '' : String(item.latitude),
+    longitude: item.longitude === null ? '' : String(item.longitude),
+  });
+};
 
 function initialState(request: PublicRequest): FormState {
   const today = sfToday();
   const structures = structuresToTreat(request.spots);
   return {
     visit: { visitType: null, dateResponded: today, pestecTechnician: '', overallNotes: '', photos: [] },
-    locations: structures.length ? structures.map(cardFor) : [newFormLocation({
+    locations: structures.length ? structures.map(item => cardFor(item, request)) : [newFormLocation({
       location: [request.location, request.crossStreet].filter(Boolean).join(' & ') || '',
       latitude: request.latitude !== null ? String(request.latitude) : '',
       longitude: request.longitude !== null ? String(request.longitude) : '',
@@ -97,7 +110,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
       toast.info(`DPH has your report for ${formatDay(alreadySent.dateResponded)}. This is a new form.`);
     }
     // DPH may have added places to treat since this draft was saved.
-    const added = draft ? structuresAddedSince(draft.seen ?? [], wanted).map(cardFor) : [];
+    const added = draft ? structuresAddedSince(draft.seen ?? [], wanted).map(item => cardFor(item, request)) : [];
     const blank = initialState(request);
     untouched.current = blank;
     startedFrom.current = { seen: wanted.map(structureKey) };
@@ -346,6 +359,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
       </fieldset>
 
       <div className="sticky bottom-0 -mx-4 border-t bg-background/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
+        <p className="mb-2 text-center text-xs font-semibold text-muted-foreground">Reports are public records — do not include resident names or faces.</p>
         <Button type="submit" className="h-12 w-full text-base" disabled={locked || uploading > 0}>
           {submit.isPending || uploading > 0 ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Send className="mr-2 h-5 w-5" />}
           {submit.isPending ? 'Sending…' : uploading > 0 ? 'Uploading photos…' : editing ? 'Send changes to DPH' : 'Send report to DPH'}
@@ -353,12 +367,6 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
       </div>
     </form>
   );
-}
-
-function byDate(spots: PublicRequest['spots']) {
-  const dates = new Map<string, PublicRequest['spots']>();
-  for (const spot of spots) dates.set(spot.date, [...(dates.get(spot.date) ?? []), spot]);
-  return [...dates.entries()];
 }
 
 function RequestHeader({ request, visits, allVisits, editingId, opening, busy, onEditVisit }: { request: PublicRequest; visits: PriorVisit[]; allVisits: SavedVisit[]; editingId?: string; opening: string | null; busy: boolean; onEditVisit: (visitId: string) => void }) {
@@ -372,44 +380,32 @@ function RequestHeader({ request, visits, allVisits, editingId, opening, busy, o
       {request.closed && (
         <p className="mt-4 flex items-start gap-2 rounded-lg border border-accent bg-accent px-3 py-2.5 text-sm text-accent-foreground"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /><span><strong className="font-semibold">DPH closed this request. No treatment is needed.</strong> If you already did the work, you can still report it below.</span></p>
       )}
-      <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
+      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
         <div><dt className="text-xs text-muted-foreground">Activity observed</dt><dd className="mt-0.5 font-medium">{request.activityObserved.join(', ') || '—'}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Overall level</dt><dd className="mt-0.5 font-medium">{request.activityLevel || '—'}</dd></div>
         <div><dt className="flex items-center gap-1 text-xs text-muted-foreground"><CalendarDays className="h-3.5 w-3.5" />Observed</dt><dd className="mt-0.5 font-medium">{formatDay(request.dateObserved) || '—'}</dd></div>
-        <div><dt className="text-xs text-muted-foreground">Sent to Pestec</dt><dd className="mt-0.5 font-medium">{formatDay(request.sentOn) || '—'}</dd></div>
+        {request.sentOn && <div><dt className="text-xs text-muted-foreground">Sent to Pestec</dt><dd className="mt-0.5 font-medium">{formatDay(request.sentOn)}</dd></div>}
       </dl>
       {request.spots.length > 0 && (
-        <div className="mt-4 text-sm">
-          <h2 className="text-xs text-muted-foreground">Activity at this location ({request.spots.length})</h2>
-          <div className="mt-1 overflow-x-auto rounded-lg border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" role="region" aria-label="Activity at this location" tabIndex={0}>
-            <table className="block w-full text-left md:table">
-              <thead className="hidden border-b bg-muted text-xs text-muted-foreground md:table-header-group">
-                <tr>{['Time', 'Activity', 'Severity', 'Treat', 'Address'].map(heading => <th key={heading} scope="col" className="px-3 py-2 font-medium">{heading}</th>)}</tr>
-              </thead>
-              {byDate(request.spots).map(([date, spots]) => <tbody key={date} className="block divide-y border-b last:border-b-0 md:table-row-group">
-                <tr className="block md:table-row"><th scope="rowgroup" colSpan={5} className="block bg-muted/50 md:table-cell px-3 py-2 text-xs font-semibold">Visited {formatDay(date) || 'on an unknown date'}</th></tr>
-                {spots.map((spot, index) => (
-                  <tr key={index} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 p-3 md:table-row md:align-top">
-                    <td className="whitespace-nowrap font-medium md:font-normal md:table-cell md:px-3 md:py-2">{spot.time || '—'}</td>
-                    <td className="order-1 basis-full md:table-cell md:px-3 md:py-2">{spot.activity}</td>
-                    <td className="ml-auto md:table-cell md:px-3 md:py-2"><span className="text-xs text-muted-foreground md:hidden">Severity </span>{spot.severity || 'Not recorded'}</td>
-                    <td className="order-1 basis-full font-medium md:font-normal md:table-cell md:px-3 md:py-2"><span className="text-xs font-normal text-muted-foreground md:hidden">Treat </span>{spot.sentBefore ? 'Sent before' : spot.treat === 'None' ? 'Nothing to treat' : structureLabel(spot.treat) || '—'}</td>
-                    <td className="order-2 basis-full md:table-cell md:px-3 md:py-2">
-                      {spot.exactSpot && <span className="block font-medium">{spot.exactSpot}</span>}
-                      {spot.address}
-                      {spot.latitude !== null && spot.longitude !== null && <a href={`https://www.google.com/maps/search/?api=1&query=${spot.latitude},${spot.longitude}`} target="_blank" rel="noreferrer" className="flex min-h-11 w-fit items-center whitespace-nowrap text-primary underline underline-offset-4 md:mt-1 md:min-h-0">{spot.latitude.toFixed(5)}, {spot.longitude.toFixed(5)}</a>}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>)}
-            </table>
-          </div>
-        </div>
+        <ul className="mt-3 space-y-2" aria-label="Activity pins">
+          {request.spots.map((spot, index) => {
+            const pinUrl = spot.latitude !== null && spot.longitude !== null ? `https://www.google.com/maps/search/?api=1&query=${spot.latitude},${spot.longitude}` : '';
+            return <li key={`${spot.date}-${spot.time}-${index}`} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border bg-muted/30 px-3 py-2">
+              <span className="text-sm font-semibold">{[formatDay(spot.date), spot.time].filter(Boolean).join(', ') || 'Activity pin'}</span>
+              <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">{spot.severity || 'Severity not recorded'}</span>
+              <p className="basis-full text-sm">
+                {spot.activity && <span className="block">{spot.activity}</span>}
+                <span className="block"><span className="text-muted-foreground">Treat: </span><strong className="font-semibold">{spot.sentBefore ? 'Sent before' : spot.treat === 'None' ? 'Nothing to treat' : structureLabel(spot.treat) || 'Not recorded'}</strong></span>
+              </p>
+              {pinUrl && <a href={pinUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary underline underline-offset-4"><MapPin className="h-4 w-4" />{request.spots.length === 1 ? 'Open spot pin in Google Maps' : `Open spot ${index + 1} pin in Google Maps`}</a>}
+            </li>;
+          })}
+        </ul>
       )}
       {request.dueBy && !request.closed && visits.length === 0 && (
         <p className="mt-4 flex items-start gap-2 rounded-lg bg-muted/60 px-3 py-2.5 text-sm"><CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span>DPH asks for treatment within {RESPONSE_TARGET_DAYS} days: <strong className="font-semibold">by {formatDay(request.dueBy)}</strong>.</span></p>
       )}
-      {mapUrl && <a href={mapUrl} target="_blank" rel="noreferrer" className="mt-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary underline-offset-4 hover:underline"><MapPin className="h-4 w-4" />Open DPH's pin in Google Maps</a>}
+      {mapUrl && !request.spots.some(spot => spot.latitude !== null && spot.longitude !== null) && <a href={mapUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary underline underline-offset-4"><MapPin className="h-4 w-4" />Open overview map</a>}
       {allVisits.length > 0 && (
         <div className="mt-4 border-t pt-3 text-sm">
           <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Already reported</p>
