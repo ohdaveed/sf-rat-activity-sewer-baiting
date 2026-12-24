@@ -72,6 +72,12 @@ function loggedTime(value: string | undefined) {
   return new Date(Number.isFinite(time) ? Math.min(time, Date.now()) : Date.now()).toISOString();
 }
 
+/** The day it was seen. Like a time, never a day in the future. */
+function observedDay(day: string | undefined) {
+  const today = sfToday();
+  return day && day <= today ? day : today;
+}
+
 /** Whether rats were logged on this complaint. If that can't be checked, assume they were, so the status isn't lowered by mistake. */
 async function hasRatActivity(complaintId: string) {
   try {
@@ -129,7 +135,7 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
         zipCode: input.zipCode?.trim() || '',
         latitude: input.latitude ?? null,
         longitude: input.longitude ?? null,
-        dateObserved: mosquitoSeenAt ? sfDayOf(mosquitoSeenAt) : input.dateObserved ?? sfToday(),
+        dateObserved: mosquitoSeenAt ? sfDayOf(mosquitoSeenAt) : observedDay(input.dateObserved),
         observedAt: mosquitoSeenAt ?? undefined,
         appliedAt: pesticides.length ? appliedAt : undefined,
         requesterName: user.name?.trim() || '',
@@ -170,7 +176,7 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
   const photos = input.photos ?? [];
   const groupKey = input.groupKey?.trim() || input.submissionKey;
   const loggedAt = loggedTime(input.loggedAt);
-  const dateObserved = input.dateObserved ?? sfToday();
+  const dateObserved = observedDay(input.dateObserved);
   const location = await locationForActivity(input, complaint, user);
   const inspection = location ? await inspectionForActivity(location, { groupKey, day: dateObserved, at: mosquitoSeenAt && sfDayOf(mosquitoSeenAt) === dateObserved ? mosquitoSeenAt : loggedAt }, user) : null;
   const { records } = await zite.activityAreas.bulkCreate({

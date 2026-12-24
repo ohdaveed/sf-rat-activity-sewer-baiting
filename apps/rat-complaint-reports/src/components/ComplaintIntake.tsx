@@ -58,7 +58,7 @@ const schema = z.object({
   assignedInspectorId: z.string(),
 });
 const initialValues = (): IntakeValues => ({
-  complaintId: '', caseNumber: '', dateReceived: localDate(), locationType: '', complaintType: 'Rats', methodReceived: '',
+  complaintId: '', caseNumber: '', dateReceived: localDate(), locationType: '', complaintType: '', methodReceived: '',
   address: '', locationId: '', crossStreet: '', unitNumber: '', blockLot: '', zipCode: '', censusTract: '', facilityName: '', facilityWebsite: '', facilityOwnership: '',
   facilityContactName: '', facilityContactPhone: '', facilityContactEmail: '', complaintDetails: '', sourceDocuments: [], assignedInspectorId: '',
 });

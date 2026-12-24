@@ -1,6 +1,14 @@
 # Changelog
 
 ## 2026-12-24
+- Forms no longer start with an answer nobody gave, and two answers take one tap less.
+  - Log activity, rats: a new **Date seen** starts as today and can be changed to an earlier day. Before, a sighting entered a day late was saved with the day it was typed in.
+    - A sighting entered on a later day shows its date without a time in Review, on the location page and in the request sent to Pestec. The time saved is when it was typed in.
+  - Log activity, mosquitoes: **Where is the standing water?** shows right away. Picking a place answers **Yes** to standing water. Nothing is picked for you, and **No** and **Not checked** work as before.
+  - New complaint: **Complaint type** starts blank, on the form and for a PDF that doesn't name a type. Before, it started on Rats.
+  - Pestec's report: **Was it obstructed?** starts with no answer and must be answered. Before, it started on No.
+  - Pestec's report: a card DPH didn't name a structure for starts with none picked. Before, it started on PG&E vault.
+  - Pestec's report: **Your name** starts with the name from the last new report sent from that phone. The name stays on the phone.
 - The same thing now has the same name on every page of both apps:
   - The program is **Healthy Housing and Vector Control** in both headers, the staff footer and the printed complaint. Before, it was also "Healthy Housing · Field Operations", "HHVC" and "Healthy Housing & Vector Control". The department is **SF DPH** in headers and **DPH** in sentences.
   - The home page is **Complaints**, as in the menu. "Complaint queue" is gone, and "queue" is no longer used for uploaded files or for work waiting to sync.

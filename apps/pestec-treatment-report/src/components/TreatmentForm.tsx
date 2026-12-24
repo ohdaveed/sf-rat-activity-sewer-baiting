@@ -7,7 +7,7 @@ import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
 import { MAX_LOCATIONS, MAX_PHOTOS_PER_VISIT, RESPONSE_TARGET_DAYS, VISIT_TYPES, sfToday, structureKey, structureLabel, structuresAddedSince, structuresToTreat, submissionSchema, type LinkParams, type StructureToTreat } from '../lib/pestec-form';
 import { formatDay } from '../lib/dates';
-import { draftStore, phoneStorage } from '../lib/drafts';
+import { draftStore, phoneStorage, technicianName } from '../lib/drafts';
 import { errorMap, newFormLocation, newKey, stateFromVisit, toSubmission, type FormLocation, type FormState, type SavedVisit } from '../lib/form-state';
 import { submitPestecVisit } from '../lib/pestec.functions';
 import { ChoiceChips, Field } from './controls';
@@ -47,11 +47,12 @@ const cardFor = (item: StructureToTreat, request: PublicRequest) => {
   });
 };
 
-function initialState(request: PublicRequest): FormState {
+/** `name` is the one this phone last sent a report with. */
+function initialState(request: PublicRequest, name = ''): FormState {
   const today = sfToday();
   const structures = structuresToTreat(request.spots);
   return {
-    visit: { visitType: null, dateResponded: today, pestecTechnician: '', overallNotes: '', photos: [] },
+    visit: { visitType: null, dateResponded: today, pestecTechnician: name, overallNotes: '', photos: [] },
     locations: structures.length ? structures.map(item => cardFor(item, request)) : [newFormLocation({
       location: [request.location, request.crossStreet].filter(Boolean).join(' & ') || '',
       latitude: request.latitude !== null ? String(request.latitude) : '',
@@ -89,6 +90,8 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
   const [opening, setOpening] = useState<string | null>(null);
   const [locatingCards, setLocatingCards] = useState<string[]>([]);
   const [conflict, setConflict] = useState<Conflict | null>(null);
+  /** The name this phone last sent a report with. A new report starts with it. */
+  const [rememberedName, setRememberedName] = useState('');
   const [photoStatus, setPhotoStatus] = useState<Record<string, PhotoStatus>>({});
   /** What DPH had when the cards, or the correction, on screen were made. */
   const startedFrom = useRef<{ seen?: string[]; from?: string }>({});
@@ -111,7 +114,10 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
     }
     // DPH may have added places to treat since this draft was saved.
     const added = draft ? structuresAddedSince(draft.seen ?? [], wanted).map(item => cardFor(item, request)) : [];
-    const blank = initialState(request);
+    // Read here and not when the page is first drawn: the phone's storage isn't there yet.
+    const lastName = technicianName(phoneStorage()).get();
+    const blank = initialState(request, lastName);
+    setRememberedName(lastName);
     untouched.current = blank;
     startedFrom.current = { seen: wanted.map(structureKey) };
     setState(draft ? { ...draft.state, locations: [...draft.state.locations, ...added].slice(0, MAX_LOCATIONS) } : blank);
@@ -175,7 +181,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
     return {
       ...current,
       locations: [...current.locations, newFormLocation({
-        structureType: last?.structureType ?? 'Sewer manhole',
+        structureType: last?.structureType ?? null,
         baitProduct: last?.baitProduct ?? '',
         baitProductOther: last?.baitProductOther ?? '',
         baitUnit: last?.baitUnit ?? null,
@@ -197,7 +203,11 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
         return;
       }
       if (editing) drafts().clearEdit(editing.id);
-      else drafts().clearReport();
+      else {
+        drafts().clearReport();
+        // Only from a new report: a correction may be to a visit someone else made.
+        technicianName(phoneStorage()).save(state.visit.pestecTechnician);
+      }
       setDone(result);
       // "Already reported" should list what was just sent. Opening a visit loads it again anyway.
       void onRefresh().catch(() => {});
@@ -311,7 +321,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
           <Field label="Date baited" htmlFor="dateResponded" hint="The day you were there. If you didn't bait, the day you checked it." error={errors['visit.dateResponded']}>
             <Input id="dateResponded" type="date" className="h-11 text-base sm:max-w-xs sm:text-sm" value={state.visit.dateResponded} min={request.visitsFrom || undefined} max={sfToday()} onChange={event => setVisit({ dateResponded: event.target.value })} />
           </Field>
-          <Field label="Your name" htmlFor="pestecTechnician" error={errors['visit.pestecTechnician']}>
+          <Field label="Your name" htmlFor="pestecTechnician" hint={!editing && rememberedName && state.visit.pestecTechnician === rememberedName ? 'From your last report on this phone. Change it if that isn’t you.' : undefined} error={errors['visit.pestecTechnician']}>
             <Input id="pestecTechnician" autoComplete="name" className="h-11 text-base sm:text-sm" value={state.visit.pestecTechnician} maxLength={120} onChange={event => setVisit({ pestecTechnician: event.target.value })} />
           </Field>
         </div>
