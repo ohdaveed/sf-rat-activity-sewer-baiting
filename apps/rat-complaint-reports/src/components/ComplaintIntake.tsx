@@ -229,7 +229,7 @@ export function ComplaintIntake({ onBack, onCreated, onComplaintsCreated }: { on
             </div>
             <div>
               <h2 className="text-base font-semibold text-foreground">Import from PDF / camera</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Upload complaint forms or take photos. Extracts fields and redacts identifying info.</p>
+              <p className="mt-1 text-sm text-muted-foreground">Upload complaint forms or take photos. You check that the complainant’s details are covered before anything uploads.</p>
             </div>
             <input
               type="file"
