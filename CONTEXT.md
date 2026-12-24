@@ -84,9 +84,9 @@ A rodent burrow in a street tree well. It is the only kind of burrow Pestec trea
 _Avoid_: Burrow, when it means something Pestec can treat
 
 **Demo**:
-The period before go-live, when no email reaches Pestec and records are not kept.
+The period before **go-live**, when no email reaches Pestec. None of its records are kept, even real ones: real work in this period is still handled outside the app.
 _Avoid_: Test site, pilot
 
 **Go-live**:
-The single day the demo ends and every technician starts using the app for real.
+The single day the **demo** ends, email starts reaching Pestec and every technician starts using the app for real. It starts with no complaints, activity, baiting requests, treatment visits or pesticide applications.
 _Avoid_: Launch, publish
