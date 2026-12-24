@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -10,18 +11,30 @@ type Applied = Awaited<ReturnType<typeof listMosquitoReports>>['records'][number
 
 const dateTime = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Los_Angeles' });
 
+/** The list this sits in, which takes focus when the report leaves it. */
+export const MOSQUITO_RESULTS_ID = 'mosquito-results';
+
 /** Whether the state's Pesticide Use Report (PUR) has this report's pesticide, and the button that says so. */
 export function PurStatus({ items, location }: { items: Applied[]; location: string }) {
   const queryClient = useQueryClient();
+  const section = useRef<HTMLElement>(null);
   const save = useMutation({
     mutationFn: (undo?: string) => markPur({ data: { records: items.map(item => ({ id: item.id, seen: item.corrections.length })), undo } }),
     onSuccess: ({ at }, undo) => {
       // The report leaves the "Still to enter in PUR" list once it's marked, so the message has its own Undo.
       if (undo) toast.success('PUR mark undone.');
-      else toast.success('PUR mark saved.', { action: { label: 'Undo', onClick: () => save.mutate(at) } });
+      else if (!at) toast.info('Someone already marked this in PUR.');
+      else toast.success('PUR mark saved.', { duration: 10_000, action: { label: 'Undo', onClick: () => save.mutate(at) } });
     },
     onError: error => toast.error(error instanceof Error ? error.message : 'That didn’t save. Try again.'),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['mosquitoReports'] }),
+    onSettled: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['mosquitoReports'] });
+      // The button that had focus is gone, and maybe its whole report. Keep the person's place.
+      // The list redraws just after its data arrives, so this waits a moment for that.
+      setTimeout(() => {
+        if (document.activeElement === document.body) (section.current ?? document.getElementById(MOSQUITO_RESULTS_ID))?.focus({ preventScroll: true });
+      }, 100);
+    },
   });
   const tasks = items.map(item => ({ id: item.id, ...purTask(item) }));
   const last = lastPurMark(items);
@@ -32,7 +45,7 @@ export function PurStatus({ items, location }: { items: Applied[]; location: str
   const isNew = tasks.every(item => !item.inPur);
   const label = isNew ? 'Mark as added to PUR' : 'Mark as updated in PUR';
   return (
-    <section aria-label={`PUR for ${location}`} aria-busy={save.isPending} className="mt-3 space-y-2 text-sm">
+    <section ref={section} tabIndex={-1} aria-label={`PUR for ${location}`} aria-busy={save.isPending} className="mt-3 space-y-2 text-sm outline-none">
       {due && !isNew && (
         <>
           <p className="font-medium">PUR needs updating</p>

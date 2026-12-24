@@ -38,7 +38,7 @@ describe('marking pesticide as added to PUR', () => {
     expect(last()).toBeNull();
   });
   it('keeps who undid a mark, and shows it until someone marks again', async () => {
-    const { at } = await save();
+    const at = (await save()).at!;
     expect(lastPurUndo(rows.map(applied))).toBeNull();
     await save(at, 'Ana');
     expect(readPurHistory(rows[0]!.purHistory)).toEqual([expect.objectContaining({ by: 'Nader', at, undone: { by: 'Ana', at: expect.any(String) } })]);
@@ -51,7 +51,7 @@ describe('marking pesticide as added to PUR', () => {
   it('lists activities with anything still to add, change or remove', async () => {
     correct(1, { enteredByMistake: true });
     expect(await activitiesWithPurToDo()).toEqual(['activity p1']);
-    const { at } = await save();
+    const at = (await save()).at!;
     expect(await activitiesWithPurToDo()).toEqual([]);
     correct(0, { amount: 4 });
     expect(await activitiesWithPurToDo()).toEqual(['activity p1']);
@@ -62,7 +62,7 @@ describe('marking pesticide as added to PUR', () => {
   });
   it('keeps the first name when marked twice', async () => {
     await save();
-    await save(undefined, 'Someone else');
+    expect(await save(undefined, 'Someone else')).toEqual({ at: null });
     expect(last()!.by).toBe('Nader');
   });
   it('asks for a change after a correction, and still does after an accidental mark is undone', async () => {

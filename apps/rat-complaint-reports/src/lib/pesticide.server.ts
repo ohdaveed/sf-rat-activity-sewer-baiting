@@ -71,9 +71,9 @@ export async function savePesticides(activityId: string, used: readonly AppliedP
 /**
  * Records that PUR now matches one report's pesticide, or with `undo`, takes back the mark made at that time. `seen` is how
  * many corrections the person saw on each record, so nobody marks an amount they didn't see. Marking twice is safe. Returns
- * the time of the mark, so it can be undone.
+ * the time of the mark, so it can be undone, or null when someone had already marked everything.
  */
-export async function savePurMark(input: { records: readonly { id: string; seen: number }[]; undo?: string }, by: string): Promise<{ at: string }> {
+export async function savePurMark(input: { records: readonly { id: string; seen: number }[]; undo?: string }, by: string): Promise<{ at: string | null }> {
   const { records } = await zite.pesticideApplications.findAll({ filters: { id: { in: input.records.map(item => item.id) } } });
   const found = input.records.map(item => {
     const record = records.find(row => row.id === item.id);
@@ -86,14 +86,17 @@ export async function savePurMark(input: { records: readonly { id: string; seen:
   });
   if (input.undo && lastPurMark(found)?.at !== input.undo) throw new ZiteError('CONFLICT', 'Someone else just changed this. Check it, then try again.');
   const at = new Date().toISOString();
+  let saved = false;
   for (const item of found) {
     const current = currentPurMark(item.purHistory);
     const next = input.undo
       ? current?.at === input.undo && item.purHistory.map(mark => (mark === current ? { ...mark, undone: { by, at } } : mark))
       : purTask(item).task !== 'none' && [...item.purHistory, { inPur: forPur(item), by, at }];
-    if (next) await zite.pesticideApplications.update({ id: item.id, record: { purHistory: JSON.stringify(next) } });
+    if (!next) continue;
+    await zite.pesticideApplications.update({ id: item.id, record: { purHistory: JSON.stringify(next) } });
+    saved = true;
   }
-  return { at };
+  return { at: saved ? at : null };
 }
 
 /** The activities with pesticide someone still has to add, change or remove in PUR, by the same rule as the button. */

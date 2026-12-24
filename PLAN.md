@@ -427,5 +427,5 @@ David approved building this on 2026-12-23. Merging, copying to Zite and publish
 - Any signed-in staff member can still mark and undo, because whoever files in PUR may not be a supervisor.
 
 - [x] 1. Rules, filter, undo record, tests.
-- [ ] 2. Browser check at phone size, independent review, CI.
+- [x] 2. Browser check at phone size, independent review, CI.
 - [ ] 3. Ask David, then merge, copy to Zite and publish.
