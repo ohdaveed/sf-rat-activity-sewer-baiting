@@ -1,15 +1,27 @@
+import { useState } from 'react';
 import { Switch } from '@project/components/ui/switch';
-import { cn } from '@project/components/lib/utils';
 
-/** The switch that hides records named DEMO or TEST. Show it only while such records exist. */
-export function HideDemoSwitch({ id = 'hide-demo', checked, onChange, count, className }: { id?: string; checked: boolean; onChange: (hide: boolean) => void; count: number; className?: string }) {
+const HIDE_DEMO_KEY = 'review.hideDemo';
+/** The choice is kept on this device. Private browsing can refuse storage, and then it lasts for the visit. */
+const readHideDemo = () => { try { return window.localStorage.getItem(HIDE_DEMO_KEY) === '1'; } catch { return false; } };
+const saveHideDemo = (hide: boolean) => { try { window.localStorage.setItem(HIDE_DEMO_KEY, hide ? '1' : '0'); } catch { /* kept for this visit only */ } };
+
+/** Whether records named DEMO or TEST are hidden. Review and the PUR Log share the choice. */
+export function useHideDemo() {
+  const [hide, setHide] = useState(readHideDemo);
+  return [hide, (next: boolean) => { setHide(next); saveHideDemo(next); }] as const;
+}
+
+/** Only shown while there are demo or test records, so it goes away when they are cleared. */
+export function HideDemoSwitch({ hide, count, onChange, className = '' }: { hide: boolean; count: number; onChange: (hide: boolean) => void; className?: string }) {
+  if (count <= 0) return null;
   return (
-    <div className={cn('flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 text-sm', className)}>
-      <label htmlFor={id} className="flex min-h-11 cursor-pointer items-center gap-3 font-medium">
-        <Switch id={id} checked={checked} onCheckedChange={onChange} />
+    <div className={`flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 text-sm ${className}`}>
+      <label htmlFor="hide-demo" className="flex min-h-11 cursor-pointer items-center gap-3 font-medium">
+        <Switch id="hide-demo" checked={hide} onCheckedChange={onChange} />
         Hide demo and test records
       </label>
-      <p className="text-muted-foreground" aria-live="polite">{checked ? `${count} hidden` : `${count} named DEMO or TEST`}</p>
+      <p className="text-muted-foreground" aria-live="polite">{hide ? `${count} hidden` : `${count} named DEMO or TEST`}</p>
     </div>
   );
 }

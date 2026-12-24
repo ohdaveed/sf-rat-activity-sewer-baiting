@@ -8,14 +8,13 @@ import { Label } from '@project/components/ui/label';
 import { badgeClass } from '@project/components/lib/badge-tones';
 import { cn } from '@project/components/lib/utils';
 import { formatDay } from '../lib/dates';
-import { useHideDemo } from '../lib/hide-demo';
 import { duplicateLocationIds, type LocationListItem } from '../lib/locations';
 import { listLocations } from '../lib/locations.functions';
 import { demoWord, filterCounts, filterLocations, locationIds, rowSummary, searchLocations, showingText, type KindFilter, type LocationFilters } from '../lib/locations-list';
 import { useSearchText } from '../lib/use-search-text';
 import { getMyAccess } from '../lib/reports.functions';
 import { fieldInputClass } from './field-controls';
-import { HideDemoSwitch } from './HideDemoSwitch';
+import { HideDemoSwitch, useHideDemo } from './HideDemoSwitch';
 
 const PAGE = 100;
 
@@ -105,7 +104,7 @@ export function LocationsList({ query, onQueryChange, filters, onFiltersChange }
           </div>
         </div>
       )}
-      {demoCount > 0 && <HideDemoSwitch className="mt-1" checked={hideDemo} onChange={next => { setHideDemo(next); setShown(PAGE); }} count={demoCount} />}
+      <HideDemoSwitch className="mt-1" hide={hideDemo} count={demoCount} onChange={next => { setHideDemo(next); setShown(PAGE); }} />
 
       <div className="mt-3">
         {locations.isPending ? <div className="h-48 animate-pulse rounded-lg bg-muted" aria-label="Loading locations" />

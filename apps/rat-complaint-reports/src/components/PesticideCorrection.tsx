@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@project/components/ui/dialog';
 import { Textarea } from '@project/components/ui/textarea';
@@ -25,8 +26,11 @@ export function PesticideList({ items }: { items: Applied[] }) {
       {items.map(item => (
         <li key={item.id} className="flex flex-wrap items-center justify-between gap-x-3 px-3 py-2 text-sm">
           <div className="min-w-0">
-            <p className={item.mistake ? 'line-through' : 'font-medium'}>{item.product}, {amountText(item.amount, item.unit)}</p>
-            <p className="text-muted-foreground">{[item.mistake && 'Entered by mistake', item.registration ? `Reg. No. ${item.registration}` : 'No registration number', showTime(item.appliedAt)].filter(Boolean).join(' · ')}</p>
+            <div className={`flex flex-wrap items-center gap-x-2 gap-y-1 ${item.mistake ? 'text-muted-foreground' : 'font-medium'}`}>
+              <span className={item.mistake ? 'line-through' : undefined}>{item.product}, {amountText(item.amount, item.unit)}</span>
+              {item.mistake && <Badge tone="danger">Entered by mistake</Badge>}
+            </div>
+            <p className="text-muted-foreground">{[item.registration ? `Reg. No. ${item.registration}` : 'No registration number', showTime(item.appliedAt)].filter(Boolean).join(' · ')}</p>
           </div>
           {item.canCorrect && <CorrectDialog item={item} />}
           <CorrectionHistory items={item.corrections} />

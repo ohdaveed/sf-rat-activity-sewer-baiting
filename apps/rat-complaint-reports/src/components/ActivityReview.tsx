@@ -18,7 +18,6 @@ import { BackdatedPill } from './BackdatedPill';
 import { listActivityToReview, sendRequestBatch } from '../lib/activity-review.functions';
 import type { ReviewLocation } from '../lib/activity-review.server';
 import { formatDay } from '../lib/dates';
-import { useHideDemo } from '../lib/hide-demo';
 import { batchProblem, groupByDate, MAX_BATCH_LOCATIONS, MAX_REQUEST_PHOTOS, treatmentPointText, type TreatmentPoint } from '../lib/locations';
 import { setTreatmentPoint } from '../lib/locations.functions';
 import { activityLevelBadgeClass } from '../lib/map-pins';
@@ -28,8 +27,8 @@ import { SIGN_LEVELS, signLabels, type SignLevel } from '../lib/sign-levels';
 import { mainPoint, RECENT_BAIT_FEET, recentlyBaited } from '../lib/source-request';
 import { stillToSend } from '../lib/treatment-failures';
 import { ActivityTable, TreatmentPointSelect } from './ActivityTable';
-import { HideDemoSwitch } from './HideDemoSwitch';
 import { ChoiceChips, Field, fieldInputClass, fieldTextareaClass, nativeSelectClass } from './field-controls';
+import { HideDemoSwitch, useHideDemo } from './HideDemoSwitch';
 import { RequestLink } from './RequestSupport';
 import { StaffNotes } from './StaffNotes';
 import { NeedsLocation } from './NeedsLocation';
@@ -172,9 +171,7 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
         <Button asChild variant="outline" className="h-11"><Link to="/map"><MapIcon className="mr-2 h-4 w-4" aria-hidden="true" />Map</Link></Button>
       </header>
 
-      {demoCount > 0 && (
-        <HideDemoSwitch className="mb-3" checked={hideDemo} onChange={next => { setHideDemo(next); setSelected([]); }} count={demoCount} />
-      )}
+      <HideDemoSwitch hide={hideDemo} count={demoCount} className="mb-3" onChange={next => { setHideDemo(next); setSelected([]); }} />
 
       <Tabs value={current} onValueChange={value => onTab(value as ReviewTab)}>
         <TabsList aria-label="What to review" className="mb-4 grid h-auto w-full grid-cols-2 gap-1 rounded-lg border bg-card p-1 sm:grid-cols-4">
