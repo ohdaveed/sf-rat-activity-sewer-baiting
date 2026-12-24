@@ -590,6 +590,9 @@ export function reclassifyBatchQueue(
   });
 }
 
+/** File names can hold the complainant's name, so uploads get a plain one. */
+export const uploadFileName = (kind: BatchFileKind) => `complaint-${crypto.randomUUID()}.${kind === 'pdf' ? 'pdf' : 'jpg'}`;
+
 /** The next file staff still have to check, after this one if there is one. */
 export function nextToCheck(items: readonly BatchQueueItem[], afterId: string): string | null {
   const from = items.findIndex(item => item.id === afterId) + 1;

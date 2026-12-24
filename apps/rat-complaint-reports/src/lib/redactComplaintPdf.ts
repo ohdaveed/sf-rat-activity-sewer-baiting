@@ -40,6 +40,14 @@ async function loadImage(url: string): Promise<HTMLImageElement> {
   return image;
 }
 
+/** Where each letter sits across a run of text, measured in the closest font the browser has. */
+function letterStops(ruler: CanvasRenderingContext2D, text: string, fontFamily: string): number[] | undefined {
+  ruler.font = `100px ${fontFamily}`;
+  const total = ruler.measureText(text).width;
+  if (!(total > 0)) return undefined;
+  return Array.from({ length: text.length + 1 }, (_, i) => ruler.measureText(text.slice(0, i)).width / total);
+}
+
 async function preparePdf(file: File): Promise<PreparedFile> {
   const [{ getDocument, GlobalWorkerOptions, Util }, worker] = await Promise.all([
     import('pdfjs-dist'),
@@ -49,21 +57,23 @@ async function preparePdf(file: File): Promise<PreparedFile> {
   const source = await getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
   const pages: PreparedPage[] = [];
   const text: TextPiece[][] = [];
+  const ruler = blankCanvas(1, 1).context;
   try {
     for (let number = 1; number <= source.numPages; number += 1) {
       const page = await source.getPage(number);
       const { width, height, transform } = page.getViewport({ scale: 1 });
       const pieces: TextPiece[] = [];
-      const addPiece = (value: string, xs: number[], ys: number[]) => {
-        if (value.trim()) pieces.push({ text: value, left: Math.min(...xs) / width, right: Math.max(...xs) / width, top: Math.min(...ys) / height, bottom: Math.max(...ys) / height });
+      const addPiece = (value: string, xs: number[], ys: number[], stops?: number[]) => {
+        if (value.trim()) pieces.push({ text: value, left: Math.min(...xs) / width, right: Math.max(...xs) / width, top: Math.min(...ys) / height, bottom: Math.max(...ys) / height, stops });
       };
-      for (const item of (await page.getTextContent()).items) {
+      const content = await page.getTextContent();
+      for (const item of content.items) {
         if (!('str' in item)) continue;
         const [a, b, c, d, x, y] = Util.transform(transform, item.transform) as [number, number, number, number, number, number];
         const along = Math.hypot(a, b) || 1;
         // From a little below the line the letters sit on, up to their full height.
         const corners = [[0, -0.22], [0, 0.9], [item.width, -0.22], [item.width, 0.9]].map(([w, h]) => [x + (a / along) * w! + c * h!, y + (b / along) * w! + d * h!]);
-        addPiece(item.str, corners.map(corner => corner[0]!), corners.map(corner => corner[1]!));
+        addPiece(item.str, corners.map(corner => corner[0]!), corners.map(corner => corner[1]!), letterStops(ruler, item.str, content.styles[item.fontName]?.fontFamily ?? 'sans-serif'));
       }
       // Typed answers in a fillable form are drawn on the page but aren't part of its text.
       for (const note of await page.getAnnotations()) {

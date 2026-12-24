@@ -40,6 +40,7 @@ import {
   draftFieldsFromParsedPdf,
   isValidComplaintId,
   nextToCheck,
+  uploadFileName,
   normalizeComplaintIdKey,
   reclassifyBatchQueue,
   restoreSkippedItem,
@@ -106,12 +107,6 @@ function statusBadgeClass(status: BatchQueueStatus): string {
     default:
       return 'border-transparent bg-muted text-muted-foreground shadow-none';
   }
-}
-
-function redactedUploadFilename(originalName: string, kind: 'pdf' | 'image'): string {
-  if (kind === 'pdf') return originalName;
-  const stem = originalName.replace(/\.[^.]+$/, '');
-  return `${stem || 'complaint-scan'}-redacted.jpg`;
 }
 
 function pickNextActionableId(items: readonly BatchQueueItem[], afterId?: string): string | null {
@@ -188,7 +183,7 @@ export function BatchPdfIntakeQueue({
   useEffect(() => {
     const checks = checksRef.current;
     return () => {
-      for (const check of checks.values()) releasePrepared(check.prepared);
+      for (const check of checks.values()) { check.closed = true; releasePrepared(check.prepared); }
       for (const item of itemsRef.current) {
         if (item.redactedBlobUrl) URL.revokeObjectURL(item.redactedBlobUrl);
       }
@@ -222,7 +217,16 @@ export function BatchPdfIntakeQueue({
   const uploadChecked = async (itemId: string, prepared: PreparedFile) => {
     const check = checksRef.current.get(itemId);
     if (!check) return;
-    const uploadName = redactedUploadFilename(check.file.name, check.kind);
+    const uploadName = uploadFileName(check.kind);
+    // Off the check screen first, so nobody can edit, skip or send it again while it uploads.
+    updateItems(current => current.map(item => (item.id === itemId ? { ...item, status: 'reviewing', errorMessage: null } : item)));
+    const next = nextToCheck(itemsRef.current, itemId);
+    if (next) setActiveId(next);
+    setProcessingCount(count => count + 1);
+    try { await uploadAndRead(itemId, prepared, uploadName); } finally { setProcessingCount(count => Math.max(0, count - 1)); }
+  };
+
+  const uploadAndRead = async (itemId: string, prepared: PreparedFile, uploadName: string) => {
     let previewDataUrl: string;
     let redactedBlobUrl: string;
     let redactedAttachment: { url: string; filename: string };
@@ -233,21 +237,14 @@ export function BatchPdfIntakeQueue({
       redactedBlobUrl = URL.createObjectURL(covered.blob);
       redactedAttachment = { url: saved.url, filename: uploadName };
     } catch (error) {
-      // It stays in its check, boxes and all, so staff can try again.
+      // Back to its check, boxes and all, so staff can try again.
       const message = error instanceof Error ? error.message : 'The file could not be uploaded. Try again.';
-      updateItems(current => current.map(item => (item.id === itemId ? { ...item, errorMessage: message } : item)));
+      updateItems(current => current.map(item => (item.id === itemId ? { ...item, status: 'queued', errorMessage: message } : item)));
       return;
     }
     checksRef.current.delete(itemId);
     releasePrepared(prepared);
-    updateItems(current => current.map(item => (
-      item.id === itemId ? { ...item, status: 'reviewing', errorMessage: null, previewDataUrl, redactedBlobUrl, redactedAttachment } : item
-    )));
-    // Staff can check the next file while this one is being read.
-    const next = nextToCheck(itemsRef.current, itemId);
-    if (next) setActiveId(next);
-    setProcessingCount(count => count + 1);
-    try { await readUploaded(itemId, redactedAttachment, previewDataUrl, redactedBlobUrl); } finally { setProcessingCount(count => Math.max(0, count - 1)); }
+    await readUploaded(itemId, redactedAttachment, previewDataUrl, redactedBlobUrl);
   };
 
   const failCheck = (itemId: string, message: string) => {
@@ -743,7 +740,7 @@ export function BatchPdfIntakeQueue({
           <p aria-live="polite" className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
             <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" aria-hidden="true" />
             {processingCount > 0
-              ? `Reading ${processingCount} file${processingCount === 1 ? '' : 's'}. Keep this tab open.`
+              ? `Uploading and reading ${processingCount} file${processingCount === 1 ? '' : 's'}. Keep this tab open.`
               : 'Checking Complaint IDs against existing records...'}
           </p>
         )}
@@ -763,7 +760,7 @@ export function BatchPdfIntakeQueue({
                 {summary.duplicate > 0 ? ` · ${summary.duplicate} duplicate` : ''}
                 {summary.error > 0 ? ` · ${summary.error} couldn't read` : ''}
                 {summary.queued > 0 ? ` · ${summary.queued} to check before upload` : ''}
-                {summary.reviewing > 0 ? ` · ${summary.reviewing} being read` : ''}
+                {summary.reviewing > 0 ? ` · ${summary.reviewing} uploading` : ''}
               </p>
             </div>
 
@@ -1034,7 +1031,7 @@ export function BatchPdfIntakeQueue({
               ) : activeItem.status === 'reviewing' ? (
                 <div className="flex min-h-64 flex-col items-center justify-center gap-3 rounded-md border bg-muted/40 p-8 text-center">
                   <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden="true" />
-                  <p className="text-sm font-medium text-foreground">Reading the form...</p>
+                  <p className="text-sm font-medium text-foreground">Uploading and reading the form...</p>
                 </div>
               ) : (
                 <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">

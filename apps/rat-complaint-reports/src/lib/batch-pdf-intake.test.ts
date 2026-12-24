@@ -9,6 +9,7 @@ import {
   createQueuedBatchItem,
   nextToCheck,
   restoreSkippedItem,
+  uploadFileName,
   detectBatchFileKind,
   draftFieldsFromParsedPdf,
   matchInspectorFromPdf,
@@ -325,6 +326,11 @@ describe('files waiting for their check', () => {
     const skipped = { ...waiting('a'), status: 'skipped' as const };
     assert.equal(restoreSkippedItem(skipped, true).status, 'queued');
     assert.equal(restoreSkippedItem(skipped, false).status, 'needs_review');
+  });
+  it('uploads under a plain name of its own', () => {
+    assert.match(uploadFileName('pdf'), /^complaint-[0-9a-f-]{36}\.pdf$/);
+    assert.match(uploadFileName('image'), /^complaint-[0-9a-f-]{36}\.jpg$/);
+    assert.notEqual(uploadFileName('pdf'), uploadFileName('pdf'));
   });
   it('goes on to the next file to check, then back to earlier ones', () => {
     const items = [waiting('a'), { ...waiting('b'), status: 'reviewing' as const }, waiting('c')];

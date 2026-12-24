@@ -2,7 +2,11 @@
 // Staff check the result before anything uploads, so when in doubt this covers more.
 
 /** A run of text and where it sits. Sides are fractions of the page, from the top left. */
-export type TextPiece = { text: string; left: number; top: number; right: number; bottom: number };
+export type TextPiece = {
+  text: string; left: number; top: number; right: number; bottom: number;
+  /** Where each letter starts, and the last one ends, from 0 to 1 across the piece. Without it, letters count as equally wide. */
+  stops?: readonly number[];
+};
 export type RedactionBox = { left: number; top: number; right: number; bottom: number };
 
 /** Where the complainant's answers sit on the standard form. Used when a PDF has no text to search. */
@@ -28,7 +32,8 @@ const FIELDS = ['name', 'email', 'phone', 'address'];
 const NOT_A_NAME = new Set(['unknown', 'anonymous', 'anon', 'none', 'refused', 'declined', 'tenant', 'resident', 'neighbor', 'caller', 'owner', 'manager', 'the', 'and', 'not', 'given', 'provided', 'n/a', 'na', 'mr', 'mrs', 'ms', 'dr']);
 
 type Line = { pieces: TextPiece[]; top: number; bottom: number };
-type Place = { line: number; left: number; right: number };
+/** `each` is the average letter width around it. */
+type Place = { line: number; left: number; right: number; each: number };
 /** Text with the place of every character. Joins between pieces have none. */
 type Flow = { text: string; places: (Place | null)[] };
 
@@ -55,13 +60,15 @@ function flowOf(lines: readonly Line[], from = 0): Flow {
   lines.forEach((line, index) => {
     if (index) space();
     line.pieces.forEach((piece, i) => {
-      const each = (piece.right - piece.left) / piece.text.length;
+      const width = piece.right - piece.left;
+      const each = width / piece.text.length;
+      const stop = (c: number) => piece.left + (piece.stops?.[c] ?? c / piece.text.length) * width;
       const before = line.pieces[i - 1];
       // A PDF can split one word into several pieces, so only a real gap is a space.
       if (before && piece.left - before.right > Math.max(0.0015, Math.abs(each) * 0.3)) space();
       for (let c = 0; c < piece.text.length; c += 1) {
         text += piece.text[c];
-        places.push({ line: from + index, left: piece.left + c * each, right: piece.left + (c + 1) * each });
+        places.push({ line: from + index, left: stop(c), right: stop(c + 1), each });
       }
     });
   });
@@ -70,15 +77,17 @@ function flowOf(lines: readonly Line[], from = 0): Flow {
 
 /** One box for each line that the characters from `start` to `end` touch. */
 function boxesFor(flow: Flow, lines: readonly Line[], start: number, end: number): RedactionBox[] {
-  const byLine = new Map<number, { left: number; right: number }>();
+  const byLine = new Map<number, { left: number; right: number; spare: number }>();
   for (const place of flow.places.slice(start, end)) {
     if (!place) continue;
     const span = byLine.get(place.line);
-    byLine.set(place.line, { left: Math.min(span?.left ?? 1, place.left), right: Math.max(span?.right ?? 0, place.right) });
+    byLine.set(place.line, { left: Math.min(span?.left ?? 1, place.left), right: Math.max(span?.right ?? 0, place.right), spare: Math.max(span?.spare ?? 0, place.each) });
   }
   return [...byLine].map(([index, span]) => {
     const line = lines[index]!;
-    return padded({ left: span.left, right: span.right, top: line.top, bottom: line.bottom });
+    // Letter positions are measured with a similar font, not the PDF's own, so go most of a letter past each end.
+    const spare = span.spare * 0.8;
+    return padded({ left: span.left - spare, right: span.right + spare, top: line.top, bottom: line.bottom });
   });
 }
 

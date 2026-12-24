@@ -131,6 +131,28 @@ describe('the notes', () => {
     expect(covered(boxes, lines[3]!, 'example.com')).toBe(true);
     expect(covered(boxes, lines[3]!, 'today')).toBe(false);
   });
+  it('covers all of a match when letters have different widths', () => {
+    // Real fonts: an i is about a quarter as wide as an M.
+    const wide = (char: string) => (/[MWQUD@]/.test(char) ? 0.012 : /[il.,: ]/.test(char) ? 0.003 : 0.008);
+    const line = (text: string, measured: boolean) => {
+      const stops = [0];
+      for (const char of text) stops.push(stops.at(-1)! + wide(char));
+      const total = stops.at(-1)!;
+      const piece: TextPiece = { text, left: 0.1, right: 0.1 + total, top: 0.1, bottom: 0.109, ...(measured ? { stops: stops.map(stop => stop / total) } : {}) };
+      return { piece, spanOf: (part: string) => { const from = text.indexOf(part); return [0.1 + stops[from]!, 0.1 + stops[from + part.length]!] as const; } };
+    };
+    for (const [text, part] of [['Ms. QUADE asked me to call 415.555.0142 after five', '415.555.0142'], ['Ms. QUADE asked me to call', 'QUADE'], ['ill, ill, ill: MARISOL QUADE', 'MARISOL']] as const) {
+      const { piece, spanOf } = line(text, true);
+      const [from, to] = spanOf(part);
+      expect(check([piece]).some(box => box.left <= from && box.right >= to)).toBe(true);
+    }
+    // Close is not enough, so there is room to spare on both sides.
+    const { piece, spanOf } = line('Ms. QUADE asked', true);
+    const [from, to] = spanOf('QUADE');
+    const box = check([piece])[0]!;
+    expect(from - box.left).toBeGreaterThan(0.004);
+    expect(box.right - to).toBeGreaterThan(0.004);
+  });
   it('covers a match that is split into several pieces of text', () => {
     const pieces = [at('415', 0.1, 0.1), at('-555', 0.1 + 3 * CHAR, 0.1), at('-0142', 0.1 + 7 * CHAR, 0.1)];
     for (const piece of pieces) expect(covered(check(pieces), piece)).toBe(true);

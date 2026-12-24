@@ -2,11 +2,11 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } fr
 import { ArrowLeft, ArrowRight, Loader2, Plus, RotateCw, Trash2, Upload, ZoomIn, ZoomOut } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
 import type { BatchFileKind } from '../lib/batch-pdf-intake';
-import { prepareComplaintFile, rotatePage, type PreparedFile } from '../lib/redactComplaintPdf';
+import { prepareComplaintFile, releasePrepared, rotatePage, type PreparedFile } from '../lib/redactComplaintPdf';
 import type { RedactionBox } from '../lib/redaction-boxes';
 
 /** A file waiting for its check. Kept by the parent, so boxes survive opening another file. */
-export type FileCheck = { file: File; kind: BatchFileKind; prepared: PreparedFile | null; seen: Set<number> };
+export type FileCheck = { file: File; kind: BatchFileKind; prepared: PreparedFile | null; seen: Set<number>; /** Staff left the screen, so nothing should be kept. */ closed?: boolean };
 
 const SMALLEST = 0.012;
 const STEP = 0.005;
@@ -44,6 +44,8 @@ export function RedactionCheck({ check, fileName, onApprove, onFailed }: {
     let current = true;
     prepareComplaintFile(check.file, check.kind).then(
       result => {
+        // Opening another file and coming back can prepare it twice. Keep the first.
+        if (check.closed || check.prepared) { releasePrepared(result); if (current && check.prepared) setPrepared(check.prepared); return; }
         check.prepared = result;
         if (current) setPrepared(result);
       },
