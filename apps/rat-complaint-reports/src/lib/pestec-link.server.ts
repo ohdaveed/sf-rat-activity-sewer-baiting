@@ -35,3 +35,19 @@ export function buildPestecLinkUrl(baseUrl: string, link: { requestId: string; v
   const params = new URLSearchParams({ v: String(link.v), exp: String(link.exp), sig: link.sig });
   return `${baseUrl.replace(/\/$/, '')}/respond/${encodeURIComponent(link.requestId)}?${params.toString()}`;
 }
+
+// The shared activity map link. It signs a different message, so a request link can't open the map and
+// the map link can't open a request. Its version and on/off state are one Pestec Options row with this label.
+export const MAP_LINK_LABEL = 'Pestec map link';
+
+const mapPayload = (version: number) => `pestec-map:v1:${version}`;
+
+export const signMapLink = (secret: string, version: number) => hmacHex(secret, mapPayload(version));
+
+export async function verifyMapSignature(secret: string, link: { v: number; sig: string }) {
+  return sameHex(await signMapLink(secret, link.v), link.sig.toLowerCase());
+}
+
+export function buildMapLinkUrl(baseUrl: string, link: { v: number; sig: string }) {
+  return `${baseUrl.replace(/\/$/, '')}/map?${new URLSearchParams({ v: String(link.v), sig: link.sig }).toString()}`;
+}

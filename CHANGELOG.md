@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-24
+- Pestec can open a map with one shared link and no sign-in. It shows public catch basins where larvae or pupae were found in the last 12 months, marks repeat catch basins, and shows baiting requests sent to Pestec as waiting, treated or could not treat. Each place to treat has its own pin and directions, and everything is also in a list under the map.
+- Supervisors create, copy, replace or turn off the map link in **Settings**. Replacing it or turning it off stops the old link at once.
+- The map never shows complaints, residents, staff names, notes, close reasons or photos. Closed and unsent requests stay off it. While emails are test sends, test-sent requests show too.
+
 ## 2026-12-23
 - Each location gets its own baiting request email, so emails are shorter. You can still choose up to 10 locations in Review and send them at once. If one email fails, the others still go, and trying again sends only the ones that failed.
 - All five emails have a new design: a department header, a panel with the main facts (what, when and where), then the details in groups. Activity in a baiting request is a list of cards instead of a wide table, so it reads well on a phone. Emails to Pestec list every fact on its own labelled row, in the same order each time, so the data can be copied out or read by a program.

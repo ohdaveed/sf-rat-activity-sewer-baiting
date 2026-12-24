@@ -63,6 +63,10 @@ _Avoid_: Sent, treated
 A friendly FYI email a supervisor sends Pestec about one treatment failure. It doesn't ask Pestec to treat again and has no due date. It stays on the list until a supervisor settles it.
 _Avoid_: Baiting request, complaint
 
+**Pestec Activity Map**:
+The read-only map Pestec opens with one shared link. It shows treatment failures and the baiting requests sent to Pestec. Staff use the Activity Map, which is a different page.
+_Avoid_: Pestec portal, Pestec dashboard
+
 **Pesticide Application**:
 One use of one pesticide by a technician at one place, always because of mosquito activity there, whatever the water source. The technician who applied it records it, and every one is reported to the state.
 _Avoid_: Treatment, which is Pestec's work
