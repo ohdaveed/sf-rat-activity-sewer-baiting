@@ -34,7 +34,7 @@ const DESKTOP_NAV_ITEMS: Array<{ to: NavTarget; section: Section; label: string;
   { to: '/locations', section: 'locations', label: 'Locations', icon: <MapPin className="h-4 w-4" aria-hidden="true" /> },
   { to: '/baiting-requests', section: 'baiting', label: 'Requests', icon: <Send className="h-4 w-4" aria-hidden="true" /> },
   { to: '/pestec', section: 'pestec', label: 'Pestec results', icon: <BarChart3 className="h-4 w-4" aria-hidden="true" /> },
-  { to: '/mosquito-reports', section: 'mosquito', label: 'Mosquito reports', icon: <Bug className="h-4 w-4" aria-hidden="true" /> },
+  { to: '/mosquito-reports', section: 'mosquito', label: 'PUR Log', icon: <Bug className="h-4 w-4" aria-hidden="true" /> },
   { to: '/email-samples', section: 'emails', label: 'Email samples', icon: <Mail className="h-4 w-4" aria-hidden="true" /> },
 ];
 

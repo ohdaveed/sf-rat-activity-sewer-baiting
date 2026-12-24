@@ -34,7 +34,7 @@ Both apps share one database. `apps/sf-rat-activity-survey` is older source code
 - **Locations** (`/locations`) and **Baiting requests** (`/baiting-requests`): lists with a page for each location and request.
 - **Import and export**: import complaints from a CSV file, export the filtered list to CSV, or read several complaint PDFs at once.
 - **Offline**: activity and complaint notes saved with no signal wait on the phone and sync later.
-- **Mosquito reports** (`/mosquito-reports`): a searchable list of the mosquitoes staff logged, with each pesticide record and its corrections.
+- **PUR Log** (`/mosquito-reports`): a searchable list of the mosquitoes staff logged, with each pesticide record and its corrections.
 - **Pestec results** (`/pestec`): response times, bait eaten, sewer problems, mosquito reports and a list of reports to review.
 - **Email samples** (`/email-samples`): every email the two apps send, with made-up details. Nothing is sent from it.
 - **Settings**: Pestec email recipients, Pestec replies address, Mosquito alerts list, Daily summary list, bait products, supervisors and the Pestec map link.

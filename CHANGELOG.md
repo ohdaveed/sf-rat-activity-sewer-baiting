@@ -9,6 +9,7 @@
   - Buttons say **Try again** instead of "Retry". An item that failed to send says **Didn't sync**.
   - Pestec results says **None overdue** instead of "None late".
   - A test send to a saved test address has **[Test]** in its subject, like email test mode. Before, it said "[Demo]".
+- The **Mosquito reports** page is now **PUR Log**: in the menu, the page heading, the browser tab, "Back to PUR Log" links, the **Open PUR Log** button in mosquito alert emails and the monthly pesticide email. A line under the heading says what the page lists. The page still lists every mosquito report, with or without pesticide, and its web address (`/mosquito-reports`) is the same.
 - A Pestec report can be flagged with **Needs follow-up**, on Pestec results and on the request's report card. It asks what still needs doing, and DPH staff see that note with the report. Pestec never sees it.
   - Anyone can flag a report. Only a supervisor can mark a flagged one reviewed.
   - Once a report is marked reviewed, its mosquitoes leave **Needs attention** on the complaint.
