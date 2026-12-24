@@ -4,13 +4,12 @@ import { toast } from 'sonner';
 import { Button } from '@project/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@project/components/ui/dialog';
 import { Input } from '@project/components/ui/input';
-import { Textarea } from '@project/components/ui/textarea';
 import { mosquitoFormProblem, toMosquitoForm, type MosquitoForm } from '../lib/mosquito-correction';
 import { saveMosquitoCorrection } from '../lib/mosquito-correction.functions';
 import type { listMosquitoReports } from '../lib/mosquito-reports.functions';
 import { LIFE_STAGES, STANDING_WATER, STREET_SIDES, WATER_SOURCES } from '../lib/pest-details';
 import { SIGN_LEVELS } from '../lib/sign-levels';
-import { ChoiceChips, Field, fieldInputClass, fieldTextareaClass, MultiChips } from './field-controls';
+import { ChoiceChips, Field, fieldInputClass, MultiChips } from './field-controls';
 
 type Report = Awaited<ReturnType<typeof listMosquitoReports>>['records'][number];
 
@@ -40,7 +39,6 @@ function CorrectForm({ report, onDone }: { report: Report; onDone: () => void })
   const [form, setForm] = useState<MosquitoForm>(() => toMosquitoForm(answers, STANDING_WATER.find(item => item === answers.standingWater) ?? '', SIGN_LEVELS.find(item => item === answers.level) ?? ''));
   // Kept from when the form opened. The list refreshes behind it, and saving must not pass for having seen someone else's change.
   const [seen] = useState(report.corrections.length);
-  const [reason, setReason] = useState('');
   const [showProblem, setShowProblem] = useState(false);
   const change = (next: Partial<MosquitoForm>) => setForm(current => ({ ...current, ...next }));
   const id = (name: string) => `${name}-${report.id}`;
@@ -48,18 +46,18 @@ function CorrectForm({ report, onDone }: { report: Report; onDone: () => void })
     mutationFn: () => {
       const { standingWater, level } = form;
       if (!standingWater || !level) throw new Error('Answer every question first.');
-      return saveMosquitoCorrection({ data: { id: report.id, seen, answers: { ...form, standingWater, level }, reason } });
+      return saveMosquitoCorrection({ data: { id: report.id, seen, answers: { ...form, standingWater, level } } });
     },
     onSuccess: ({ newFailure }) => { toast.success(newFailure ? 'Correction saved. This is now a treatment failure, waiting in Review for a supervisor.' : 'Correction saved.'); onDone(); },
     onError: error => toast.error(error instanceof Error ? error.message : 'The correction didn’t save.'),
     onSettled: () => Promise.all(['mosquitoReports', 'activityMap', 'review', 'locations', 'complaints'].map(name => queryClient.invalidateQueries({ queryKey: [name] }))),
   });
-  const problem = mosquitoFormProblem(form) || (!reason.trim() && 'Say why you are changing this.') || '';
+  const problem = mosquitoFormProblem(form);
   return (
     <form className="space-y-4" onSubmit={event => { event.preventDefault(); if (problem) setShowProblem(true); else save.mutate(); }}>
       <DialogHeader>
         <DialogTitle>Correct mosquito report</DialogTitle>
-        <DialogDescription>The old answers stay in the record, with your name and reason. No email is sent.</DialogDescription>
+        <DialogDescription>The old answers stay in the record, with your name and the time. No email is sent.</DialogDescription>
       </DialogHeader>
       <Field label="When were they seen?" htmlFor={id('seen')}>
         <Input id={id('seen')} type="datetime-local" className={fieldInputClass} value={toLocal(form.observedAt)} onChange={event => change({ observedAt: fromLocal(event.target.value) })} />
@@ -83,7 +81,6 @@ function CorrectForm({ report, onDone }: { report: Report; onDone: () => void })
         <MultiChips name="Corner or side of the street" options={STREET_SIDES} value={form.sides} onChange={sides => change({ sides })} />
         <Input aria-label="Describe the spot" className={fieldInputClass} value={form.spotNote} maxLength={250} placeholder="Example: in front of the bus stop" onChange={event => change({ spotNote: event.target.value })} />
       </Field>
-      <Field label="Reason" htmlFor={id('reason')}><Textarea id={id('reason')} className={fieldTextareaClass} rows={2} maxLength={500} value={reason} onChange={event => setReason(event.target.value)} /></Field>
       {showProblem && problem && <p role="alert" className="text-sm font-medium text-destructive">{problem}</p>}
       <DialogFooter className="gap-2">
         <Button type="button" variant="outline" className="h-11" onClick={onDone}>Cancel</Button>

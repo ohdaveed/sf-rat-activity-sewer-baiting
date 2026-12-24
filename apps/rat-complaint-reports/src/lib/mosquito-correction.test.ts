@@ -4,7 +4,7 @@ import { correctMosquito, mosquitoFormProblem, splitSpot, splitWater, toMosquito
 
 const saved: MosquitoAnswers = { observedAt: '2026-12-20T18:30:42.000Z', standingWater: 'Yes', waterSource: 'Catch basin, Other: birdbath, by the gate', lifeStages: ['Adults'], level: 'Low', exactSpot: 'NW corner, by the bus stop' };
 const form = toMosquitoForm(saved, 'Yes', 'Low');
-const by = { name: 'Test Technician', at: '2026-12-23T20:00:00.000Z', reason: ' Wrong stage ' };
+const by = { name: 'Test Technician', at: '2026-12-23T20:00:00.000Z' };
 const NOW = Date.parse('2026-12-23T20:00:00Z');
 
 describe('correcting a mosquito report', () => {
@@ -17,7 +17,7 @@ describe('correcting a mosquito report', () => {
   });
   it('records only what changed', () => {
     const history = correctMosquito(saved, { ...saved, lifeStages: ['Larvae', 'Adults'] }, [], by);
-    assert.deepEqual(history, [{ was: 'Life stage: Adults', now: 'Life stage: Larvae, Adults', reason: 'Wrong stage', by: 'Test Technician', at: by.at }]);
+    assert.deepEqual(history, [{ was: 'Life stage: Adults', now: 'Life stage: Larvae, Adults', by: 'Test Technician', at: by.at }]);
     assert.equal(correctMosquito(saved, { ...saved, exactSpot: '' }, history!, by)?.length, 2);
     assert.equal(correctMosquito(saved, { ...saved, exactSpot: '' }, [], by)?.[0]?.now, 'Where exactly: not recorded');
   });
