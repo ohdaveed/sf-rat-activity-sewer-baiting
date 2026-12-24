@@ -66,7 +66,7 @@ const initialValues = (): IntakeValues => ({
 /** The fields the schema refuses when empty, in the order they appear on the form. */
 const REQUIRED_FIELDS: ReadonlyArray<keyof IntakeValues> = ['complaintId', 'dateReceived', 'address', 'locationType', 'complaintDetails'];
 const BUSINESS_FIELDS: ReadonlyArray<keyof IntakeValues> = ['facilityWebsite', 'facilityContactEmail'];
-const controlSize = 'h-11 text-base sm:h-10 sm:text-sm';
+const controlSize = 'h-11 text-base sm:text-sm';
 const selectClass = `${controlSize} w-full rounded-md border border-input bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`;
 
 function FieldLabel({ htmlFor, required = false, children }: { htmlFor?: string; required?: boolean; children: ReactNode }) {
@@ -208,9 +208,9 @@ export function ComplaintIntake({ onBack, onCreated, onComplaintsCreated }: { on
   if (mode === 'picker') {
     return (
       <div className="mx-auto w-full max-w-4xl pb-12">
-        <Button variant="ghost" className="mb-5 -ml-3" onClick={onBack}><ArrowLeft className="mr-2 h-4 w-4" />Back to reports</Button>
+        <Button variant="ghost" className="mb-5 -ml-3 h-11" onClick={onBack}><ArrowLeft className="mr-2 h-4 w-4" />Back to complaints</Button>
         <div className="mb-7 flex items-start gap-4">
-          <div><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">New complaint report</h1><p className="mt-2 max-w-2xl text-sm text-muted-foreground">Choose how you want to enter the HHP complaint details.</p></div>
+          <div><h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">New complaint report</h1><p className="mt-2 max-w-2xl text-sm text-muted-foreground">Choose how you want to enter the HHP complaint details.</p></div>
         </div>
         <div className="grid gap-6 sm:grid-cols-2">
           <button type="button" onClick={() => setMode('manual')} className="flex flex-col items-center justify-center gap-3 rounded-2xl border bg-card p-8 text-center shadow-sm transition-colors hover:bg-muted/50">
@@ -297,9 +297,9 @@ export function ComplaintIntake({ onBack, onCreated, onComplaintsCreated }: { on
 
   return (
     <div className="mx-auto w-full max-w-4xl pb-12">
-      <Button variant="ghost" className="mb-5 -ml-3 h-11 sm:h-9" onClick={() => setMode('picker')}><ArrowLeft className="mr-2 h-4 w-4" />Back to options</Button>
+      <Button variant="ghost" className="mb-5 -ml-3 h-11" onClick={() => setMode('picker')}><ArrowLeft className="mr-2 h-4 w-4" />Back to options</Button>
       <div className="mb-7 flex items-start gap-4">
-        <div><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Manual complaint entry</h1><p className="mt-2 max-w-2xl text-sm text-muted-foreground">Enter the HHP complaint details for technician review. Complainant identity and contact information are intentionally not collected.</p></div>
+        <div><h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Manual complaint entry</h1><p className="mt-2 max-w-2xl text-sm text-muted-foreground">Enter the HHP complaint details for technician review. Complainant identity and contact information are intentionally not collected.</p></div>
       </div>
       <form onSubmit={submit} className="space-y-7 rounded-2xl border bg-card p-5 shadow-sm sm:p-8">
         <p className="text-sm text-muted-foreground">Fields marked <span className="font-semibold text-destructive">*</span> are required.</p>
@@ -310,14 +310,14 @@ export function ComplaintIntake({ onBack, onCreated, onComplaintsCreated }: { on
               <FieldLabel htmlFor="complaintId" required>Complaint ID</FieldLabel>
               <div className="flex flex-col gap-2 lg:flex-row">
                 <Input {...invalidProps('complaintId')} id="complaintId" value={form.complaintId} onChange={event => set('complaintId', event.target.value)} placeholder="e.g. 420151 or 9-112569" autoComplete="off" spellCheck={false} aria-required className={`min-w-0 font-mono lg:flex-1 ${controlSize}`} />
-                <Button type="button" variant="outline" className="h-11 shrink-0 self-start sm:h-10 lg:self-auto" onClick={() => { set('complaintId', generatedComplaintId()); setErrors(({ complaintId: _cleared, ...rest }) => rest); }}>Generate ID</Button>
+                <Button type="button" variant="outline" className="h-11 shrink-0 self-start lg:self-auto" onClick={() => { set('complaintId', generatedComplaintId()); setErrors(({ complaintId: _cleared, ...rest }) => rest); }}>Generate ID</Button>
               </div>
               {fieldError('complaintId')}
             </div>
             <div className="space-y-2" id="dateReceived-field">
               <FieldLabel required>Date complaint received</FieldLabel>
               {/* The picker names its box from the placeholder. */}
-              <DatePicker className="h-11 sm:h-10" placeholder="Date complaint received (required)" value={toDate(form.dateReceived)} onChange={date => { manuallyEdited.current.add('dateReceived'); set('dateReceived', date ? localDate(date) : ''); }} />
+              <DatePicker className="h-11" placeholder="Date complaint received (required)" value={toDate(form.dateReceived)} onChange={date => { manuallyEdited.current.add('dateReceived'); set('dateReceived', date ? localDate(date) : ''); }} />
               {fieldError('dateReceived')}
             </div>
             {selectField('complaintType', 'Complaint type', ['Rats', 'Mice', 'Other pest'])}
@@ -371,7 +371,7 @@ export function ComplaintIntake({ onBack, onCreated, onComplaintsCreated }: { on
             </CollapsibleContent>
           </section>
         </Collapsible>
-        <div className="flex flex-col-reverse justify-end gap-3 border-t pt-5 sm:flex-row"><Button type="button" variant="outline" className="h-11 sm:h-10" onClick={onBack}>Cancel</Button><Button type="submit" disabled={saving} className="h-11 min-w-44 sm:h-10">{saving ? 'Saving complaint…' : 'Save complaint'}</Button></div>
+        <div className="flex flex-col-reverse justify-end gap-3 border-t pt-5 sm:flex-row"><Button type="button" variant="outline" className="h-11" onClick={onBack}>Cancel</Button><Button type="submit" disabled={saving} className="h-11 min-w-44">{saving ? 'Saving complaint…' : 'Save complaint'}</Button></div>
       </form>
     </div>
   );

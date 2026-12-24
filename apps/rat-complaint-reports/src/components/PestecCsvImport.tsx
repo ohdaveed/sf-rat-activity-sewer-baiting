@@ -256,7 +256,7 @@ export function PestecCsvImportDialog() {
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button type="button" variant="outline" className="min-h-11 gap-2 sm:min-h-9">
+        <Button type="button" variant="outline" className="min-h-11 gap-2">
           <Upload className="h-4 w-4" aria-hidden="true" />
           Import Pestec CSV
         </Button>

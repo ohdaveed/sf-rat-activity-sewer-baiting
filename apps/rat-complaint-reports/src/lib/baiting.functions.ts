@@ -50,7 +50,6 @@ const baitingPayloadSchema = z.object({
   pestsObserved: z.array(z.enum(BAITING_PESTS)).default([]),
   otherActivityNote: z.string().max(1000).optional(),
   cockroachesInCatchBasin: z.boolean().default(false),
-  mosquitoLarvaeInCatchBasin: z.boolean().default(false),
   treeWellsWithActivity: z.number().int().min(0).max(999).nullable().optional(),
   catchBasinsWithActivity: z.number().int().min(0).max(999).nullable().optional(),
   activityLevel: z.enum(BAITING_LEVELS).nullable().optional(),

@@ -62,7 +62,6 @@ const formSchema = z
     pestsObserved: z.array(z.enum(BAITING_PESTS)),
     otherActivityNote: z.string().max(1000),
     cockroachesInCatchBasin: z.boolean(),
-    mosquitoLarvaeInCatchBasin: z.boolean(),
     treeWellsWithActivity: wholeNumber,
     catchBasinsWithActivity: wholeNumber,
     foodAndGarbageSources: z.string().max(5000),
@@ -96,7 +95,6 @@ function initialValues(existing: BaitingRequestDetail): FormValues {
     ),
     otherActivityNote: existing.otherActivityNote,
     cockroachesInCatchBasin: existing.cockroachesInCatchBasin,
-    mosquitoLarvaeInCatchBasin: existing.mosquitoLarvaeInCatchBasin,
     treeWellsWithActivity: existing.treeWellsWithActivity !== null ? String(existing.treeWellsWithActivity) : '',
     catchBasinsWithActivity: existing.catchBasinsWithActivity !== null ? String(existing.catchBasinsWithActivity) : '',
     foodAndGarbageSources: existing.foodAndGarbageSources,
@@ -275,7 +273,6 @@ export function BaitingRequestForm({
         pestsObserved: v.pestsObserved,
         otherActivityNote: v.otherActivityNote || undefined,
         cockroachesInCatchBasin: v.cockroachesInCatchBasin,
-        mosquitoLarvaeInCatchBasin: v.mosquitoLarvaeInCatchBasin,
         treeWellsWithActivity: v.treeWellsWithActivity === '' ? null : Number(v.treeWellsWithActivity),
         catchBasinsWithActivity: v.catchBasinsWithActivity === '' ? null : Number(v.catchBasinsWithActivity),
         activityLevel,
@@ -292,9 +289,6 @@ export function BaitingRequestForm({
           ? 'Changes saved. Use "Resend updated request" to email Pestec the changes.'
           : 'Baiting request updated.',
       );
-      if (result.mosquitoAlertSent) {
-        toast.info('Mosquito larvae alert emailed to the Mosquito alerts list.');
-      }
       onSaved(existing.id);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not save the baiting request. Your answers are still here.');
@@ -320,7 +314,7 @@ export function BaitingRequestForm({
           Edit Baiting Request
         </h1>
         <p className="mt-1.5 text-sm text-muted-foreground">
-          Updating a request that was already sent to Pestec marks it for resend with an [UPDATED] subject.
+          Updating a request that was already sent to Pestec marks it to be resent as an updated request.
         </p>
       </header>
 
@@ -374,7 +368,7 @@ export function BaitingRequestForm({
               type="button"
               aria-pressed={locationMode === 'address'}
               onClick={() => setLocationMode('address')}
-              className={`min-h-10 cursor-pointer rounded px-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8 ${
+              className={`min-h-10 cursor-pointer rounded px-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 locationMode === 'address' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -384,7 +378,7 @@ export function BaitingRequestForm({
               type="button"
               aria-pressed={locationMode === 'intersection'}
               onClick={() => setLocationMode('intersection')}
-              className={`min-h-10 cursor-pointer rounded px-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8 ${
+              className={`min-h-10 cursor-pointer rounded px-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 locationMode === 'intersection' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -550,18 +544,6 @@ export function BaitingRequestForm({
               label="Cockroaches observed in catch basin"
               description="Flags catch-basin cockroaches for Pestec and adds Cockroaches to pests observed."
             />
-            <ToggleRow
-              id="baiting-catch-basin-mosquitoes"
-              checked={form.mosquitoLarvaeInCatchBasin}
-              onChange={checked => {
-                set('mosquitoLarvaeInCatchBasin', checked);
-                if (checked && !form.pestsObserved.includes('Other pest')) {
-                  set('pestsObserved', [...form.pestsObserved, 'Other pest']);
-                }
-              }}
-              label="Mosquito larvae observed in catch basin"
-              description="Includes mosquito larvae on the request and emails the Mosquito alerts list in Settings."
-            />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -681,7 +663,7 @@ export function BaitingRequestForm({
                     type="button"
                     size="icon"
                     variant="ghost"
-                    className="h-11 w-11 shrink-0 cursor-pointer sm:h-8 sm:w-8"
+                    className="h-11 w-11 shrink-0 cursor-pointer"
                     aria-label={`Remove ${file.filename}`}
                     onClick={() => set('photosOrMaps', form.photosOrMaps.filter((_, i) => i !== index))}
                   >
@@ -703,7 +685,7 @@ export function BaitingRequestForm({
           <Button type="button" variant="outline" className="hidden cursor-pointer sm:inline-flex" onClick={onCancel}>
             Cancel
           </Button>
-          <Button type="submit" disabled={busy} className="h-12 w-full cursor-pointer text-base sm:h-10 sm:w-auto sm:min-w-52 sm:text-sm">
+          <Button type="submit" disabled={busy} className="h-12 w-full cursor-pointer text-base sm:h-11 sm:w-auto sm:min-w-52 sm:text-sm">
             {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Check className="mr-2 h-4 w-4" aria-hidden="true" />}
             {saving
               ? 'Saving...'

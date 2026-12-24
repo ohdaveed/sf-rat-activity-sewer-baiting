@@ -63,7 +63,7 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
   const lastKey = useRef<SendKey | null>(null);
   const opened = data.areas.find(area => area.id === areaId);
   const pin = start ?? (opened && opened.latitude !== null && opened.longitude !== null ? { latitude: opened.latitude, longitude: opened.longitude } : null);
-  const isSource = (area: MapActivityAreaItem) => area.state === 'unsent' && !area.coveredBy && !area.noActivityObserved && needsTreatment(area.treatmentPoint) && area.latitude !== null && area.longitude !== null;
+  const isSource = (area: MapActivityAreaItem) => area.state === 'unsent' && !area.coveredBy && !area.noActivityObserved && !area.otherPestsOnly && needsTreatment(area.treatmentPoint) && area.latitude !== null && area.longitude !== null;
 
   const suggested = pin ? suggestedSources(data.areas, pin, DEFAULT_SUPPORT_FEET) : [];
   // Kept as it was chosen. After a send whose answer was lost, the map says it was sent, and a retry still needs it here.

@@ -1,8 +1,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_MAP_FILTERS, cutoffDayForRange, filterMapData, hasValidCoordinates } from './map-filters';
-import { MAP_COLORS, PIN_SVG_PATHS, layerLabel, pinFillColor } from './map-pins';
-import type { ActivityMapPayload, MapPestecLocationItem } from './activity-map.types';
+import { MAP_COLORS, PIN_SVG_PATHS, complaintDirectionsUrl, layerLabel, pestPinUrl, pinFillColor, pinPest } from './map-pins';
+import type { ActivityMapPayload, MapPestecLocationItem, MapRecord } from './activity-map.types';
 
 function makePayload(): ActivityMapPayload {
   return {
@@ -87,6 +87,7 @@ function makePayload(): ActivityMapPayload {
         pests: [],
         pestDetails: [],
         otherPestsOnly: false,
+        repeatCount: 0,
         treatmentPoint: '',
         supports: [],
         coveredBy: null,
@@ -116,6 +117,7 @@ function makePayload(): ActivityMapPayload {
         pests: [],
         pestDetails: [],
         otherPestsOnly: false,
+        repeatCount: 0,
         treatmentPoint: '',
         supports: [],
         coveredBy: null,
@@ -203,6 +205,28 @@ describe('hasValidCoordinates', () => {
   });
 });
 
+describe('directions', () => {
+  it('starts navigation to the pin, or to the address without one', () => {
+    const complaint = { latitude: 37.76, longitude: -122.42, address: '1 A St', zipCode: '94103' };
+    assert.equal(complaintDirectionsUrl(complaint), 'https://www.google.com/maps/dir/?api=1&destination=37.76,-122.42&dir_action=navigate');
+    assert.equal(complaintDirectionsUrl({ ...complaint, latitude: null }), 'https://www.google.com/maps/dir/?api=1&destination=1%20A%20St%2C%20San%20Francisco%2C%20CA%2C%2094103&dir_action=navigate');
+    assert.equal(complaintDirectionsUrl({ ...complaint, latitude: null, address: '' }), '');
+  });
+});
+
+describe('pinPest', () => {
+  it('pictures the pest when there are no rats, mosquitoes first', () => {
+    const area = (pests: string[], signsObserved: string[] = []) => ({ kind: 'areas', pests, signsObserved }) as unknown as MapRecord;
+    assert.equal(pinPest(area(['Mosquitoes', 'Cockroaches'])), 'Mosquitoes');
+    assert.equal(pinPest(area(['Cockroaches'])), 'Cockroaches');
+    assert.equal(pinPest(area(['Rats', 'Mosquitoes'], ['Droppings'])), null);
+    assert.equal(pinPest(area(['Other'])), null);
+    assert.equal(pinPest({ kind: 'requests' } as unknown as MapRecord), null);
+    assert.ok(decodeURIComponent(pestPinUrl('Mosquitoes', { count: 12 })).includes('>9+<'));
+    assert.ok(!pestPinUrl('Cockroaches').includes('text'));
+  });
+});
+
 describe('cutoffDayForRange', () => {
   it('calculates inclusive SF calendar cutoffs', () => {
     assert.equal(cutoffDayForRange('2026-12-22', '30'), '2026-11-23');
@@ -211,6 +235,14 @@ describe('cutoffDayForRange', () => {
 });
 
 describe('filterMapData', () => {
+  it('shows only repeat catch basins, even ones older than the range', () => {
+    const payload = makePayload();
+    const [area] = payload.areas;
+    const old = { ...area, id: 'repeat', repeatCount: 3, dateDay: '2026-03-01', otherPestsOnly: true };
+    const result = filterMapData({ ...payload, areas: [...payload.areas, old] }, { ...DEFAULT_MAP_FILTERS, repeats: true });
+    assert.deepEqual(result.visibleMapped.map(item => item.id), ['repeat']);
+  });
+
   it('applies default 30-day filter and computes all 4 KPIs including unmapped records', () => {
     const result = filterMapData(makePayload(), DEFAULT_MAP_FILTERS);
     assert.equal(result.complaints.length, 2); // c3 is from October

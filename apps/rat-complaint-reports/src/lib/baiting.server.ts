@@ -2,16 +2,17 @@ import { ZiteError } from 'zitejs/start';
 import { zite } from 'zitejs/db';
 import { isSupervisor } from './access.server';
 import { APP_ID } from './app-id';
+import { mosquitoAlertEmail, type MosquitoAlert } from './mosquito-alert-email';
 import { parseSignLevels, type SignLevelMap } from './sign-levels';
 import { signLevelFields } from './sign-levels.server';
 import { isEmailTestMode, sendOutgoingEmail } from './outgoing-email.server';
+import { pesticideLines } from './pesticide.server';
 import { loadPestecResponses } from './pestec-staff.server';
 import { ensureRequestNumber, loadRequestAreas, loadRequestLocation, toPestecSpot } from './reports.server';
 import { deleteRequestWithSupport, loadSupport } from './request-support.server';
 import { canCover, supportSummary } from './source-request';
 import { waitsForReview } from './activity-groups';
 import { staffPestDetails } from './baiting-logic';
-import { pesticideText, type PestDetails } from './pest-details';
 import { activityRow } from './activity-row';
 import { sfDayOf, addDays } from './pestec-timing';
 import {
@@ -64,14 +65,6 @@ const stringList = (value: unknown): string[] => {
 };
 
 const firstId = (value: unknown) => stringList(value)[0] ?? '';
-
-const escapeHtml = (value: unknown) =>
-  String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 
 async function loadStaffDirectory() {
   const { records } = await zite.auth.findAllUsers({
@@ -286,59 +279,14 @@ export async function linkOrphanedBaitingRequests(complaintId: string, complaint
   return rows.length;
 }
 
-export async function sendTechnicianMosquitoAlert(args: {
-  requestId: string;
-  requestNumber: string;
-  /** What the technician recorded. Left out when only the catch basin switch was used. */
-  found?: Omit<PestDetails, 'otherPest' | 'cockroachLocation'>;
-  location: string;
-  crossStreet: string;
-  zipCode: string;
-  latitude: number | null;
-  longitude: number | null;
-  dateObserved: string;
-  requesterName: string;
-  requesterEmail: string;
-  photos: Array<{ url: string; filename: string }>;
-}) {
+export async function sendTechnicianMosquitoAlert(args: MosquitoAlert) {
   try {
     const { records } = await zite.emailRecipients.findAll({ filters: { recipientType: 'Mosquito alerts' }, limit: 100 });
     const to = records.map(item => item.email?.trim()).filter((email): email is string => Boolean(email));
     const recipients = to.length ? to : [MOSQUITO_ALERT_FALLBACK];
-    const hasPin = args.latitude !== null && args.longitude !== null;
-    const mapUrl = hasPin ? `https://www.google.com/maps/search/?api=1&query=${args.latitude},${args.longitude}` : '';
-    const locationLine = [args.location, args.crossStreet ? `Cross street: ${args.crossStreet}` : '', args.zipCode]
-      .filter(Boolean)
-      .join(' · ');
-    const stages = args.found?.mosquitoLifeStage.join(', ').toLowerCase() ?? '';
-    const rows: Array<[string, string]> = [
-      ['Request number', args.requestNumber],
-      ['Location', locationLine || args.location],
-      ['Date observed', args.dateObserved],
-      ['Finding', stages ? `Mosquito ${stages} observed (technician field report)` : 'Mosquito larvae observed in catch basin (technician field report)'],
-      ['Level', args.found?.mosquitoLevel ?? ''],
-      ['Report type', args.found?.mosquitoReportType ?? ''],
-      ['Standing water', args.found?.mosquitoStandingWater ?? ''],
-      ['Water in', args.found?.standingWaterSource ?? ''],
-      ['Pesticide applied', stages && args.found ? pesticideText(args.found) || 'None' : ''],
-      ['Reported by', [args.requesterName, args.requesterEmail].filter(Boolean).join(' · ')],
-      ['GPS', hasPin ? `${args.latitude}, ${args.longitude}` : ''],
-    ].filter(([, value]) => Boolean(value.trim())) as Array<[string, string]>;
-
-    const htmlRows = rows
-      .map(([label, value]) => {
-        const rendered =
-          label === 'GPS' && mapUrl
-            ? `${escapeHtml(value)}<br><a href="${escapeHtml(mapUrl)}">Open in Google Maps</a>`
-            : escapeHtml(value);
-        return `<tr><td style="padding:8px 12px 8px 0;border-bottom:1px solid #e5e7eb;font-size:14px;">${escapeHtml(label)}</td><td style="padding:8px 0;border-bottom:1px solid #e5e7eb;font-size:14px;">${rendered}</td></tr>`;
-      })
-      .join('');
-
     const result = await sendOutgoingEmail({
       to: recipients,
-      subject: `Mosquito alert${args.requestNumber ? ` (${args.requestNumber})` : ''}: ${args.location}`,
-      html: `<h1 style="margin:0 0 10px;font-size:20px;">${stages ? 'Mosquitoes reported' : 'Mosquito larvae reported in catch basin'}</h1><p style="margin:0 0 16px;">An HHVC technician reported ${stages ? 'mosquitoes' : 'mosquito larvae'} while logging activity.</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${htmlRows}</table><p style="margin:16px 0 0;font-size:13px;">Field location only. Complainant details are never included.</p>`,
+      ...mosquitoAlertEmail(args, to.length > 0),
       attachments: args.photos.map(file => ({ filename: file.filename, url: file.url })),
       idempotencyKey: isEmailTestMode()
         ? `tech-mosquito-test-${args.requestId}-${Date.now()}`
@@ -365,7 +313,6 @@ export type UpdateBaitingInput = {
   pestsObserved: BaitingPest[];
   otherActivityNote?: string;
   cockroachesInCatchBasin: boolean;
-  mosquitoLarvaeInCatchBasin: boolean;
   treeWellsWithActivity?: number | null;
   catchBasinsWithActivity?: number | null;
   activityLevel?: BaitingLevel | null;
@@ -407,6 +354,7 @@ export async function loadBaitingRequestDetail(id: string, user: AuthUser): Prom
     batchId ? zite.requestBatches.findOne({ id: batchId }) : undefined,
     loadSupport(id),
   ]);
+  const pesticides = await pesticideLines(areas.map(area => area.id));
   const requestedById = firstId(record.requestedBy);
   const catchBasin = parseCatchBasinNotes(record.otherActivity);
 
@@ -465,7 +413,7 @@ export async function loadBaitingRequestDetail(id: string, user: AuthUser): Prom
     pestecVisits,
     canManage: supervisor || requestedById === user.id,
     canSend: supervisor,
-    activity: areas.map(area => ({ ...toPestecSpot(area), pestDetails: staffPestDetails(area, area.pestsObserved ?? [], area.otherActivity ?? ''), id: area.id, technicianName: directory.byId.get(firstId(area.addedBy)) ?? 'Staff member', treat: area.treatmentPoint ?? '' })),
+    activity: areas.map(area => ({ ...toPestecSpot(area), pestDetails: staffPestDetails({ ...area, pesticide: pesticides.get(area.id) }, area.pestsObserved ?? [], area.otherActivity ?? ''), id: area.id, technicianName: directory.byId.get(firstId(area.addedBy)) ?? 'Staff member', treat: area.treatmentPoint ?? '' })),
     sourceType: record.sourceType ?? '',
     areaFeet: record.areaFeet ?? null,
     exactSpot: record.exactSpot ?? '',
@@ -498,17 +446,17 @@ export async function updateBaitingRequestRecord(input: UpdateBaitingInput, user
   const knownIds = [existing.complaintIdEntered, ...linkedComplaints.map(item => item?.complaintId)].map(value => value?.trim() ?? '');
   const complaintIdChanged = !knownIds.includes(input.complaintIdEntered?.trim() ?? '');
   const matchedComplaint = complaintIdChanged ? await findMatchingComplaint(input.complaintIdEntered ?? '') : null;
+  // Larvae recorded before they had their own notice stay on file. The email leaves them out.
   const otherActivity = encodeCatchBasinNotes({
     cockroachesInCatchBasin: input.cockroachesInCatchBasin,
-    mosquitoLarvaeInCatchBasin: input.mosquitoLarvaeInCatchBasin,
+    mosquitoLarvaeInCatchBasin: parseCatchBasinNotes(existing.otherActivity).mosquitoLarvaeInCatchBasin,
     otherActivityNote: input.otherActivityNote ?? '',
   });
   const pestsObserved = normalizePestsWithCatchBasin(input.pestsObserved, {
     cockroachesInCatchBasin: input.cockroachesInCatchBasin,
-    mosquitoLarvaeInCatchBasin: input.mosquitoLarvaeInCatchBasin,
+    mosquitoLarvaeInCatchBasin: false,
   });
   const alreadySent = existing.status === 'Sent to Pestec' || Boolean(existing.sentToPestecAt);
-  const previouslyHadMosquito = parseCatchBasinNotes(existing.otherActivity).mosquitoLarvaeInCatchBasin;
 
   await zite.sewerBaitingRequests.update({
     id: input.id,
@@ -536,26 +484,7 @@ export async function updateBaitingRequestRecord(input: UpdateBaitingInput, user
     },
   });
 
-  // If mosquito larvae were newly flagged during edit, send a mosquito alert once.
-  let mosquitoAlertSent = false;
-  if (input.mosquitoLarvaeInCatchBasin && !previouslyHadMosquito) {
-    const requestNumber = await ensureRequestNumber(existing);
-    mosquitoAlertSent = await sendTechnicianMosquitoAlert({
-      requestId: existing.id,
-      requestNumber,
-      location: input.locationOfSewer.trim(),
-      crossStreet: input.crossStreet?.trim() || '',
-      zipCode: input.zipCode?.trim() || '',
-      latitude: input.latitude ?? null,
-      longitude: input.longitude ?? null,
-      dateObserved: input.dateActivityObserved,
-      requesterName: user.name?.trim() || '',
-      requesterEmail: user.email,
-      photos: input.photosOrMaps ?? [],
-    });
-  }
-
-  return { id: input.id, needsResend: alreadySent, mosquitoAlertSent };
+  return { id: input.id, needsResend: alreadySent };
 }
 
 export async function deleteBaitingRequestRecord(id: string, user: AuthUser) {

@@ -42,8 +42,8 @@ export function SupervisorSettings({ canEdit }: { canEdit: boolean }) {
       </div>
       {canEdit && (
         <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <div className="min-w-0 flex-1 space-y-2"><Label htmlFor="supervisorEmail">Email address (@sfdph.org)</Label><Input id="supervisorEmail" type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="e.g. name@example.com" autoComplete="off" aria-invalid={Boolean(error)} aria-describedby={error ? 'supervisor-error' : undefined} className="h-11 placeholder:text-muted-foreground/80 sm:h-10" />{error && <p id="supervisor-error" className="text-xs text-destructive">{error}</p>}</div>
-          <Button type="submit" className="h-11 sm:h-10" disabled={add.isPending}><Plus className="mr-2 h-4 w-4" />{add.isPending ? 'Saving…' : 'Add supervisor'}</Button>
+          <div className="min-w-0 flex-1 space-y-2"><Label htmlFor="supervisorEmail">Email address (@sfdph.org)</Label><Input id="supervisorEmail" type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="e.g. name@example.com" autoComplete="off" aria-invalid={Boolean(error)} aria-describedby={error ? 'supervisor-error' : undefined} className="h-11 placeholder:text-muted-foreground/80" />{error && <p id="supervisor-error" className="text-xs text-destructive">{error}</p>}</div>
+          <Button type="submit" className="h-11" disabled={add.isPending}><Plus className="mr-2 h-4 w-4" />{add.isPending ? 'Saving…' : 'Add supervisor'}</Button>
         </form>
       )}
       {supervisors.isPending ? <div className="mt-5 h-12 animate-pulse rounded-lg bg-muted" />
@@ -59,7 +59,7 @@ export function SupervisorSettings({ canEdit }: { canEdit: boolean }) {
                       ? <span className="shrink-0 text-xs text-muted-foreground">Last supervisor</span>
                       : (
                         <AlertDialog>
-                          <AlertDialogTrigger asChild><Button variant="ghost" size="icon" className="h-11 w-11 shrink-0 sm:h-9 sm:w-9" aria-label={`Remove ${item.email}`} disabled={remove.isPending}><Trash2 className="h-4 w-4" /></Button></AlertDialogTrigger>
+                          <AlertDialogTrigger asChild><Button variant="ghost" size="icon" className="h-11 w-11 shrink-0" aria-label={`Remove ${item.email}`} disabled={remove.isPending}><Trash2 className="h-4 w-4" /></Button></AlertDialogTrigger>
                           <AlertDialogContent>
                             <AlertDialogHeader><AlertDialogTitle>Remove this supervisor?</AlertDialogTitle><AlertDialogDescription>{item.email} keeps their technician access but can no longer archive complaints or change Settings.</AlertDialogDescription></AlertDialogHeader>
                             <AlertDialogFooter><AlertDialogCancel>Keep supervisor</AlertDialogCancel><AlertDialogAction onClick={() => remove.mutate(item.id)}>Remove supervisor</AlertDialogAction></AlertDialogFooter>

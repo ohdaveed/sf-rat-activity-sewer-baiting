@@ -132,8 +132,9 @@ export function groupByDate<T extends { date: string; time?: string }>(rows: rea
 export const isRequestOpen = (request: { sentToPestecAt: string; pestecStatus: string }) =>
   Boolean(request.sentToPestecAt) && !['Treated', 'Closed'].includes(request.pestecStatus);
 
+/** Each location is its own request and its own email. */
 export const MAX_BATCH_LOCATIONS = 10;
-export const MAX_BATCH_PHOTOS = 10;
+export const MAX_REQUEST_PHOTOS = 3;
 
 /** Why a location can't go in a batch yet, or ''. */
 export function batchProblem(location: Point & { address: string }, newSpots: readonly { treatmentPoint: string }[], hasUnsentRequest: boolean): string {

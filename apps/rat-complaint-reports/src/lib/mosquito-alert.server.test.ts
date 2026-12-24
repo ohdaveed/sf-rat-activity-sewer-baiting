@@ -1,0 +1,77 @@
+/// <reference types="bun-types/test" />
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
+
+// Builds the real alert with a pretend mailbox. Nothing leaves this file.
+type Sent = { to: string[]; subject: string; html: string };
+let sent: Sent[] = [];
+let list: Array<{ email: string }> = [];
+class ZiteError extends Error { constructor(public code: string, message: string) { super(message); } }
+mock.module('zitejs/start', () => ({ ZiteError }));
+mock.module('zitejs/email', () => ({ Email: { send: async (email: Sent) => { sent.push(email); return { success: true }; } } }));
+mock.module('zitejs/db', () => ({ zite: { sql: async () => ({ rows: [] }), emailRecipients: { findAll: async () => ({ records: list }) } } }));
+const { sendTechnicianMosquitoAlert } = await import('./baiting.server');
+
+type Args = Parameters<typeof sendTechnicianMosquitoAlert>[0];
+const found: NonNullable<Args['found']> = { mosquitoReportType: 'Field visit', mosquitoStandingWater: 'Yes', standingWaterSource: 'Catch basin', mosquitoLifeStage: ['Egg raft', 'Larvae', 'Pupae'], mosquitoLevel: 'High', pesticide: 'FourStar Briquet, 1 briquet; CocoBear Oil, 2 fl oz' };
+const args: Args = {
+  requestId: '11111111-1111-4111-8111-111111111111', requestNumber: '', found, repeats: [], exactSpot: 'SW corner', location: '100 Test St', crossStreet: 'Sample Ave', zipCode: '94110',
+  latitude: 37.75, longitude: -122.42, dateObserved: '2026-12-10', observedAt: '2026-12-10T18:30:00.000Z', appliedAt: '2026-12-10T18:45:00.000Z', notes: 'Larvae along the grate.', requesterName: 'Test Technician', photos: [],
+};
+const words = (html: string) => html.replace(/<br>/g, ' / ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+const send = async (change: Partial<Args> = {}) => {
+  expect(await sendTechnicianMosquitoAlert({ ...args, ...change })).toBe(true);
+  return { ...sent[0]!, text: words(sent[0]!.html) };
+};
+
+beforeEach(() => { sent = []; list = [{ email: 'team@example.com' }]; });
+
+describe('the mosquito alert to staff', () => {
+  it('says the level, the pesticide and what happens next before anything is opened', async () => {
+    const { subject, text, html } = await send();
+    expect(subject).toBe('Catch basin mosquito report (High): 100 Test St — pesticide applied');
+    for (const part of ['Egg raft, larvae, and pupae found in a catch basin', 'Activity Level High', 'waiting in Review for a supervisor', 'Standing Water Yes · Catch basin', 'Pesticide applied', 'FourStar Briquet, 1 briquet; CocoBear Oil, 2 fl oz', 'Mosquito alerts list', 'View Full Report']) expect(text).toContain(part);
+    expect(html).toContain(`https://4zm1c9duzo.zite.so/mosquito-reports?report=${args.requestId}`);
+    expect(html).toContain('role="presentation"');
+    expect(html).toContain('#005ea2');
+    expect(text.split('100 Test St')).toHaveLength(2);
+  });
+  it('uses pesticide wording rather than saying Pestec has treated the basin', async () => {
+    const { subject, text } = await send();
+    expect(`${subject} ${text}`).toContain('Pesticide applied');
+    expect(`${subject} ${text}`).not.toMatch(/\btreated\b/i);
+  });
+  it('is only for information when no failure is waiting', async () => {
+    const { subject, text, html } = await send({ found: { ...found, mosquitoLifeStage: ['Adults'], pesticide: '' } });
+    expect(subject).toBe('Catch basin mosquito report (High): 100 Test St');
+    expect(text).toContain('for your information');
+    expect(text).not.toContain('Review');
+    expect(text).toContain('No pesticide applied');
+    expect(text).not.toContain('Action needed');
+    expect(html).not.toContain('#fff1d2');
+  });
+  it('asks for action when larvae are waiting for a supervisor and no pesticide went down', async () => {
+    const { text, html } = await send({ found: { ...found, pesticide: '' } });
+    expect(text).toContain('Action needed: No pesticide applied');
+    expect(html).toContain('#fff1d2');
+  });
+  it('marks backdated reports and shows when no photos are attached', async () => {
+    const { text, html } = await send({ found: { ...found, mosquitoReportType: 'Backdated report' } });
+    expect(text).toContain('Backdated Entry');
+    expect(html).toContain('Backdated Entry');
+    expect(text).toContain('Photos None attached');
+  });
+  it('still works for the older form, which says only that a catch basin had larvae', async () => {
+    const { subject, text, html } = await send({ found: { mosquitoReportType: '', mosquitoStandingWater: '', standingWaterSource: '', mosquitoLifeStage: [], mosquitoLevel: '', pesticide: '' } });
+    expect(subject).toBe('Catch basin mosquito report: 100 Test St');
+    expect(text).toContain('Larvae found in a catch basin');
+    expect(text).toContain('waiting in Review');
+    expect(html).not.toContain('?report=');
+  });
+  it('names a repeat, and escapes what people type', async () => {
+    const { subject, html } = await send({ repeats: ['SW corner: 2 findings'], location: '<b>1</b>', found: { ...found, pesticide: '<i>x</i>, 1 g' } });
+    expect(subject).toContain('Catch basin mosquito report (High)');
+    expect(html).toContain('Repeat activity:');
+    expect(html).not.toContain('<b>1</b>');
+    expect(html).not.toContain('<i>x</i>');
+  });
+});

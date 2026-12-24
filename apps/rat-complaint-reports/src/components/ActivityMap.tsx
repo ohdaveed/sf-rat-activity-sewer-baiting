@@ -3,7 +3,7 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Loader } from '@googlemaps/js-api-loader';
 import { useMinWidth } from './complaint-section';
-import { Bug,
+import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
@@ -13,6 +13,7 @@ import { Bug,
   LocateFixed,
   Map as MapIcon,
   MapPin,
+  Navigation,
   RotateCcw,
   X,
   Target,
@@ -27,10 +28,18 @@ import { getMyAccess } from '../lib/reports.functions';
 import { complaintStatusClass, complaintStatusLabel, pestecStatusLabel, requestStatusClass } from '../lib/status';
 import { DEFAULT_MAP_FILTERS, awaitsRequest, filterMapData, isDefaultMapFilters } from '../lib/map-filters';
 import { clusterStacks, groupBySharedGps, type GpsStack, type MapBounds, type MapRenderNode } from '../lib/map-clustering';
+import { directionsFromHere } from '../lib/directions-from-here';
 import {
   MAP_COLORS,
+  pestPinUrl,
+  pestReports,
+  pinPest,
+  repeatCountOf,
+  type PinPest,
+  recordLabel,
   PIN_SVG_PATHS,
   activityLevelBadgeClass,
+  directionsUrl,
   googleMapsUrl,
   layerLabel,
   pinFillColor,
@@ -74,14 +83,24 @@ function readBounds(map: GoogleMapInstance): MapBounds | null {
 }
 
 /** `outlined` marks the activity that backs the chosen request. */
-function makeMarkerIcon(node: MapRenderNode, selected: boolean, outlined: boolean): google.maps.Symbol {
+function makeMarkerIcon(node: MapRenderNode, selected: boolean, outlined: boolean): google.maps.Symbol | google.maps.Icon {
+  const items = node.type === 'single' ? [node.item] : node.items;
+  const plainStroke = items.some(repeatCountOf) ? MAP_COLORS.repeat : MAP_COLORS.stroke;
+  if (node.type !== 'single' && node.pest) {
+    const size = selected ? 44 : 38;
+    return {
+      url: pestPinUrl(node.pest, { ring: selected || outlined ? MAP_COLORS.selectedStroke : undefined, count: Math.max(...items.map(repeatCountOf)), total: node.count }),
+      scaledSize: new google.maps.Size(size * 1.5, size),
+      anchor: new google.maps.Point(size / 2, size / 2),
+    };
+  }
   if (node.type === 'cluster') {
     const scale = node.count >= 100 ? 20 : node.count >= 10 ? 17 : 15;
     return {
       path: google.maps.SymbolPath.CIRCLE,
       fillColor: MAP_COLORS.brand,
       fillOpacity: 0.94,
-      strokeColor: outlined ? MAP_COLORS.selectedStroke : MAP_COLORS.stroke,
+      strokeColor: outlined ? MAP_COLORS.selectedStroke : plainStroke,
       strokeWeight: outlined ? 3.5 : 2.5,
       scale,
     };
@@ -91,9 +110,18 @@ function makeMarkerIcon(node: MapRenderNode, selected: boolean, outlined: boolea
       path: google.maps.SymbolPath.CIRCLE,
       fillColor: MAP_COLORS.complaint,
       fillOpacity: 0.96,
-      strokeColor: selected || outlined ? MAP_COLORS.selectedStroke : MAP_COLORS.stroke,
+      strokeColor: selected || outlined ? MAP_COLORS.selectedStroke : plainStroke,
       strokeWeight: selected || outlined ? 3.5 : 2.5,
       scale: 13,
+    };
+  }
+  const { pest } = node;
+  if (pest) {
+    const size = selected ? 40 : 32;
+    return {
+      url: pestPinUrl(pest, { ring: selected || outlined ? MAP_COLORS.selectedStroke : undefined, count: repeatCountOf(node.item) }),
+      scaledSize: new google.maps.Size(size, size),
+      anchor: new google.maps.Point(size / 2, size / 2),
     };
   }
   const silhouette = PIN_SVG_PATHS[node.item.kind];
@@ -103,7 +131,7 @@ function makeMarkerIcon(node: MapRenderNode, selected: boolean, outlined: boolea
     path: silhouette.mapPath,
     fillColor: pinFillColor(node.item),
     fillOpacity: faded ? 0.4 : 0.96,
-    strokeColor: selected || outlined ? MAP_COLORS.selectedStroke : MAP_COLORS.stroke,
+    strokeColor: selected || outlined ? MAP_COLORS.selectedStroke : plainStroke,
     strokeWeight: selected || outlined ? 3 : 2,
     scale: selected ? 1.2 : 1,
     anchor: new google.maps.Point(silhouette.anchor[0], silhouette.anchor[1]),
@@ -230,7 +258,7 @@ export function ActivityMapView({
 
     markersRef.current.forEach(marker => marker.setMap(null));
     markersRef.current = nodes.map(node => {
-      const outlined = supporting.size > 0 && (node.type === 'single' ? backsRequest(node.item) : node.type === 'stack' ? node.stack.items.some(backsRequest) : node.items.some(backsRequest));
+      const outlined = supporting.size > 0 && (node.type === 'single' ? backsRequest(node.item) : node.items.some(backsRequest));
       const isSelected = Boolean(
         selected
         && ((node.type === 'single' && node.stack.key === selected.stack.key)
@@ -238,7 +266,7 @@ export function ActivityMapView({
       );
 
       const label: google.maps.MarkerLabel | undefined =
-        node.type === 'cluster' || node.type === 'stack'
+        node.type !== 'single' && !node.pest
           ? {
               text: String(node.count),
               color: MAP_COLORS.stroke,
@@ -249,10 +277,10 @@ export function ActivityMapView({
 
       const title =
         node.type === 'cluster'
-          ? `${node.count} records in this area: click to zoom in`
+          ? `${node.count} ${node.pest ? pestReports(node.pest) : 'records'} in this area: click to zoom in`
           : node.type === 'stack'
-            ? `${node.count} records at this location: click to choose`
-            : `${layerLabel(node.item.kind)}: ${recordTitle(node.item)}${node.item.kind === 'areas' ? ` (${areaStateLabel(node.item)})` : ''}`;
+            ? `${node.count} ${node.pest ? pestReports(node.pest) : 'records'} at this location: click to choose`
+            : `${recordLabel(node.item, node.pest)}: ${recordTitle(node.item)}${node.item.kind === 'areas' ? ` (${areaStateLabel(node.item)})` : ''}`;
 
       const marker = new google.maps.Marker({
         map,
@@ -260,7 +288,7 @@ export function ActivityMapView({
         title,
         icon: makeMarkerIcon(node, isSelected, outlined),
         label,
-        zIndex: isSelected ? 2000 : outlined ? 1500 : node.type === 'cluster' ? 1000 : node.type === 'stack' ? 900 : 100,
+        zIndex: isSelected ? 2000 : outlined ? 1500 : node.pest ? 1100 : node.type === 'cluster' ? 1000 : node.type === 'stack' ? 900 : 100,
       });
 
       marker.addListener('click', () => {
@@ -339,7 +367,20 @@ export function ActivityMapView({
     || data.truncated.requests
     || Boolean(data.truncated.pestec);
   const hasFiltersActive = !isDefaultMapFilters(filters);
-  const foldedFilterCount = [filters.sign, filters.level, filters.tech].filter(Boolean).length;
+  // Turning it on also shows the activity layer, or nothing would appear.
+  const toggleRepeats = () => onFiltersChange({ ...filters, repeats: !filters.repeats, layers: MAP_LAYERS.filter(item => item === 'areas' || filters.layers.includes(item)) });
+  // On phones the whole panel folds, so the button counts every filter that isn't at its default.
+  const sameLayers = [...filters.layers].sort().join() === [...DEFAULT_MAP_FILTERS.layers].sort().join();
+  const foldedFilterCount = [filters.sign, filters.level, filters.tech, filters.repeats, filters.range !== DEFAULT_MAP_FILTERS.range, !sameLayers].filter(Boolean).length;
+  const rangePicker = <RangePicker value={filters.range} onChange={range => onFiltersChange({ ...filters, range })} />;
+  const supervisorActions = access.data?.isSupervisor && (
+    <div className="flex flex-wrap gap-2 sm:justify-end">
+      <Button type="button" className="h-11" onClick={requestAtCenter}><Target className="h-4 w-4" aria-hidden="true" />Request baiting at map center</Button>
+      <Button asChild variant="outline" className="h-11 bg-card">
+        <Link to="/map/history"><History className="h-4 w-4" aria-hidden="true" />Area history</Link>
+      </Button>
+    </div>
+  );
   const kpiTiles = (
     <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
       <KpiCard
@@ -375,40 +416,91 @@ export function ActivityMapView({
     </div>
   );
 
+  const legend = (
+    <>
+      <span className="inline-flex items-center gap-1.5">
+        <PinGlyph layer="complaints" fill={MAP_COLORS.complaint} />
+        Complaint
+      </span>
+      <span className="inline-flex items-center gap-1.5">
+        <PinGlyph layer="areas" fill={MAP_COLORS.moderate} />
+        Activity
+      </span>
+      <span className="inline-flex items-center gap-1.5">
+        <PestGlyph pest="Mosquitoes" />
+        Mosquito activity
+      </span>
+      <span className="inline-flex items-center gap-1.5">
+        <PestGlyph pest="Cockroaches" />
+        Cockroach activity
+      </span>
+      <span className="inline-flex items-center gap-1.5">
+        <img src={pestPinUrl('Mosquitoes', { total: 5 })} alt="" width={30} height={20} className="shrink-0" />
+        Several reports, zoom in to separate
+      </span>
+      <span className="inline-flex items-center gap-1.5">
+        <PestGlyph pest="Mosquitoes" count={2} />
+        Repeat catch basin
+      </span>
+      <span className="inline-flex items-center gap-1.5">
+        <PinGlyph layer="requests" fill={MAP_COLORS.low} />
+        Baiting request
+      </span>
+      <span className="inline-flex items-center gap-1.5">
+        <PinGlyph layer="pestec" fill={MAP_COLORS.unset} />
+        Pestec treatment
+      </span>
+      <span className="hidden text-border sm:inline" aria-hidden="true">|</span>
+      <span className="inline-flex items-center gap-2">
+        <span>Level / Pestec:</span>
+        <Swatch color={MAP_COLORS.low} label="Low / Baited" />
+        <Swatch color={MAP_COLORS.moderate} label="Moderate / Obstructed" />
+        <Swatch color={MAP_COLORS.high} label="High / Mosquitoes" />
+      </span>
+      <span className="hidden text-border sm:inline" aria-hidden="true">|</span>
+      <span className="inline-flex items-center gap-1.5">
+        <span
+          className="inline-grid h-4 w-4 place-items-center rounded-full text-[10px] font-semibold text-white"
+          style={{ backgroundColor: MAP_COLORS.brand }}
+          aria-hidden="true"
+        >
+          5
+        </span>
+        Cluster / shared GPS
+      </span>
+    </>
+  );
+
   return (
     <div className="space-y-4 sm:space-y-6">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <header className="flex items-center justify-between gap-3 sm:items-end">
         <div className="min-w-0">
-          <p className="flex items-center gap-2 text-sm font-medium text-primary">
+          <p className="hidden items-center gap-2 text-sm font-medium text-primary sm:flex">
             <MapIcon className="h-4 w-4" aria-hidden="true" />
             San Francisco · Citywide view
           </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Activity map</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <h1 className="text-2xl font-semibold tracking-tight sm:mt-1 sm:text-3xl">Activity map</h1>
+          <p className="mt-1 hidden text-sm text-muted-foreground sm:block">
             Complaints, activity, baiting requests, and Pestec treatments with saved pins.
           </p>
         </div>
-        <div className="flex flex-col gap-2 sm:items-end">
-          <div className="flex flex-wrap gap-2 sm:justify-end">
-            {access.data?.isSupervisor && (
-              <>
-              <Button type="button" className="h-11 sm:h-10" onClick={requestAtCenter}><Target className="mr-2 h-4 w-4" aria-hidden="true" />Request sewer baiting here</Button>
-              <Button asChild variant="outline" className="h-11 bg-card sm:h-10">
-                <Link to="/map/history"><History className="mr-2 h-4 w-4" aria-hidden="true" />Area history</Link>
-              </Button>
-              </>
-            )}
-            <Button asChild variant="outline" className="h-11 bg-card sm:hidden">
-              <Link to="/mosquito-reports"><Bug className="mr-2 h-4 w-4" aria-hidden="true" />Mosquito reports</Link>
-            </Button>
+        {wide ? (
+          <div className="flex flex-col items-end gap-2">
+            {supervisorActions}
+            {rangePicker}
           </div>
-          <RangePicker value={filters.range} onChange={range => onFiltersChange({ ...filters, range })} />
-        </div>
+        ) : (
+          <Button type="button" variant="outline" aria-expanded={filtersOpen} aria-controls="map-filter-panel" onClick={() => setFiltersOpen(open => !open)} className="h-11 shrink-0 px-3">
+            Filters{foldedFilterCount > 0 && ` (${foldedFilterCount})`}
+            <ChevronDown className={filtersOpen ? 'rotate-180' : ''} aria-hidden="true" />
+          </Button>
+        )}
       </header>
 
       {wide && kpiTiles}
 
-      <div className="space-y-3 rounded-lg border bg-card p-3 panel-shadow sm:p-4">
+      <div id="map-filter-panel" className={`${filtersOpen ? '' : 'hidden sm:block'} space-y-3 rounded-lg border bg-card p-3 panel-shadow sm:p-4`}>
+        {!wide && rangePicker}
         <div className="flex flex-wrap items-center gap-2">
           <span className="mr-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Layers</span>
           {MAP_LAYERS.map(layer => {
@@ -420,7 +512,7 @@ export function ActivityMapView({
                 type="button"
                 aria-pressed={active}
                 onClick={() => toggleLayer(layer)}
-                className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:min-h-9 ${
+                className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
                   active
                     ? 'border-primary bg-secondary text-secondary-foreground'
                     : 'border-border bg-card text-muted-foreground hover:bg-muted/60'
@@ -434,17 +526,22 @@ export function ActivityMapView({
               </button>
             );
           })}
-          <Button type="button" variant="outline" aria-expanded={filtersOpen} aria-controls="map-filters" onClick={() => setFiltersOpen(open => !open)} className="h-11 px-3 sm:hidden">
-            Filters{foldedFilterCount > 0 && ` (${foldedFilterCount})`}
-            <ChevronDown className={`ml-1.5 h-4 w-4 ${filtersOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
-          </Button>
+          <button
+            type="button"
+            aria-pressed={filters.repeats}
+            onClick={toggleRepeats}
+            className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${filters.repeats ? 'border-primary bg-secondary text-secondary-foreground' : 'border-border bg-card text-muted-foreground hover:bg-muted/60'}`}
+          >
+            <PestGlyph pest="Mosquitoes" count={2} />
+            Only repeat catch basins
+          </button>
           {hasFiltersActive && (
             <Button
               type="button"
               variant="ghost"
               size="sm"
               onClick={() => onFiltersChange(DEFAULT_MAP_FILTERS)}
-              className="ml-auto min-h-11 gap-1.5 text-link hover:text-link sm:min-h-9"
+              className="ml-auto min-h-11 gap-1.5 text-link hover:text-link"
             >
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
               Reset filters
@@ -452,7 +549,7 @@ export function ActivityMapView({
           )}
         </div>
 
-        <div id="map-filters" className={`${filtersOpen ? 'grid' : 'hidden sm:grid'} grid-cols-1 gap-2.5 sm:grid-cols-3`}>
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
           <FilterSelect
             id="map-filter-sign"
             label="Activity sign"
@@ -508,7 +605,7 @@ export function ActivityMapView({
               <button
                 type="button"
                 onClick={fitResults}
-                className="pointer-events-auto inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md border bg-card/95 px-3 text-sm font-medium text-foreground shadow-md transition hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:min-h-9"
+                className="pointer-events-auto inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md border bg-card/95 px-3 text-sm font-medium text-foreground shadow-md transition hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
               >
                 <LocateFixed className="h-4 w-4 text-primary" aria-hidden="true" />
                 {stacks.length ? 'Fit pins' : 'Reset SF view'}
@@ -522,7 +619,7 @@ export function ActivityMapView({
                 <MapPin className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                 <span>
                   {filters.layers.length === 0
-                    ? 'Select at least one layer above to display pins.'
+                    ? (wide ? 'Select at least one layer above to display pins.' : 'Open Filters and select at least one layer.')
                     : 'No mapped records match these filters.'}
                 </span>
               </div>
@@ -540,44 +637,17 @@ export function ActivityMapView({
           )}
         </div>
 
+        {!wide && supervisorActions}
+
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-3 py-2.5 text-xs text-muted-foreground sm:px-4">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <span className="font-semibold text-foreground">Legend:</span>
-            <span className="inline-flex items-center gap-1.5">
-              <PinGlyph layer="complaints" fill={MAP_COLORS.complaint} />
-              Complaint
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <PinGlyph layer="areas" fill={MAP_COLORS.moderate} />
-              Activity
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <PinGlyph layer="requests" fill={MAP_COLORS.low} />
-              Baiting request
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <PinGlyph layer="pestec" fill={MAP_COLORS.unset} />
-              Pestec treatment
-            </span>
-            <span className="hidden text-border sm:inline" aria-hidden="true">|</span>
-            <span className="inline-flex items-center gap-2">
-              <span>Level / Pestec:</span>
-              <Swatch color={MAP_COLORS.low} label="Low / Baited" />
-              <Swatch color={MAP_COLORS.moderate} label="Moderate / Obstructed" />
-              <Swatch color={MAP_COLORS.high} label="High / Mosquitoes" />
-            </span>
-            <span className="hidden text-border sm:inline" aria-hidden="true">|</span>
-            <span className="inline-flex items-center gap-1.5">
-              <span
-                className="inline-grid h-4 w-4 place-items-center rounded-full text-[10px] font-semibold text-white"
-                style={{ backgroundColor: MAP_COLORS.brand }}
-                aria-hidden="true"
-              >
-                5
-              </span>
-              Cluster / shared GPS
-            </span>
-          </div>
+          {wide ? (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2"><span className="font-semibold text-foreground">Legend:</span>{legend}</div>
+          ) : (
+            <details className="group w-full">
+              <summary className="flex min-h-11 list-none items-center justify-between text-sm font-semibold text-foreground [&::-webkit-details-marker]:hidden">Legend<ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pb-1">{legend}</div>
+            </details>
+          )}
           <div className="flex flex-wrap items-center gap-3 font-medium text-foreground" aria-live="polite">
             <span>{filtered.visibleMapped.length.toLocaleString()} mapped</span>
             {filtered.visibleUnmappedCount > 0 && (
@@ -626,12 +696,12 @@ function RangePicker({ value, onChange }: { value: MapRange; onChange: (range: M
             type="button"
             aria-pressed={active}
             onClick={() => onChange(option)}
-            className={`min-h-11 cursor-pointer rounded-md px-2 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:min-h-9 sm:px-3 sm:text-sm ${
+            className={`min-h-11 cursor-pointer rounded-md px-2 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:px-3 sm:text-sm ${
               active ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground'
             }`}
           >
-            <span className="sm:hidden">{RANGE_LABELS[option].short}</span>
-            <span className="hidden sm:inline">{RANGE_LABELS[option].full}</span>
+            <span className="lg:hidden">{RANGE_LABELS[option].short}</span>
+            <span className="hidden lg:inline">{RANGE_LABELS[option].full}</span>
           </button>
         );
       })}
@@ -689,7 +759,7 @@ function FilterSelect({
         id={id}
         value={value}
         onChange={event => onChange(event.target.value)}
-        className="h-11 w-full cursor-pointer rounded-md border border-input bg-card px-3 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:h-10 sm:text-sm"
+        className="h-11 w-full cursor-pointer rounded-md border border-input bg-card px-3 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:text-sm"
       >
         <option value="">{emptyLabel}</option>
         {options.map(option => (
@@ -714,6 +784,14 @@ export function PinGlyph({ layer, fill, muted = false }: { layer: MapLayer; fill
       />
     </svg>
   );
+}
+
+export const PestGlyph = ({ pest, count }: { pest: PinPest; count?: number }) => <img src={pestPinUrl(pest, { count })} alt="" width={20} height={20} className="shrink-0" />;
+
+/** The same picture as the record's pin on the map. */
+export function RecordGlyph({ record }: { record: MapRecord }) {
+  const pest = pinPest(record);
+  return pest ? <PestGlyph pest={pest} count={repeatCountOf(record)} /> : <PinGlyph layer={record.kind} fill={pinFillColor(record)} />;
 }
 
 function Swatch({ color, label }: { color: string; label: string }) {
@@ -782,7 +860,7 @@ function SelectionSheet({
           type="button"
           onClick={onClose}
           aria-label="Close map details"
-          className="-mr-1.5 -mt-1.5 inline-grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:h-9 sm:w-9"
+          className="-mr-1.5 -mt-1.5 inline-grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -804,7 +882,7 @@ function SelectionSheet({
                   >
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <PinGlyph layer={item.kind} fill={pinFillColor(item)} />
+                        <RecordGlyph record={item} />
                         <span className="text-xs font-semibold text-foreground">{layerLabel(item.kind)}</span>
                         {item.kind === 'complaints' && item.complaintId && (
                           <span className="font-mono text-xs text-muted-foreground">#{item.complaintId}</span>
@@ -846,7 +924,7 @@ function SelectionSheet({
         <div className="border-t bg-muted/40 px-4 py-2.5">
           {access.data?.isSupervisor && (
             <Button asChild variant="outline" className="mb-1 h-11 w-full bg-card">
-              <Link to="/map/request" search={{ lat: stack.latitude, lng: stack.longitude }}><Target className="mr-2 h-4 w-4" aria-hidden="true" />Request sewer baiting here</Link>
+              <Link to="/map/request" search={{ lat: stack.latitude, lng: stack.longitude }}><Target className="h-4 w-4" aria-hidden="true" />Request sewer baiting here</Link>
             </Button>
           )}
           <a
@@ -857,6 +935,15 @@ function SelectionSheet({
           >
             Open coordinates in Google Maps
             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+          </a>
+          <a
+            href={directionsUrl(stack.latitude, stack.longitude)} onClick={directionsFromHere}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex min-h-9 w-fit items-center gap-1.5 text-xs font-medium text-link underline underline-offset-2"
+          >
+            Get directions
+            <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
         </div>
       )}
@@ -888,7 +975,7 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
     <div className="space-y-3 text-sm">
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-foreground">
-          <PinGlyph layer={record.kind} fill={pinFillColor(record)} />
+          <RecordGlyph record={record} />
           {layerLabel(record.kind)}
         </span>
         {record.kind === 'complaints' && (
@@ -902,6 +989,7 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
             {record.isTestSendOnly ? 'Test send' : record.status}
           </Badge>
         )}
+        {repeatCountOf(record) > 0 && <Badge variant="destructive">Repeat catch basin: {repeatCountOf(record)} times in 12 months</Badge>}
         {record.kind === 'pestec' && record.treated && (
           <Badge className={pestecTreatedBadgeClass(record.treated)}>{record.treated}</Badge>
         )}
@@ -925,7 +1013,7 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
       )}
       {canBeSource && access.data?.isSupervisor && (
         <Button asChild variant="outline" className="h-11 w-full">
-          <Link to="/map/request" search={{ area: record.id, lat, lng }}><Target className="mr-2 h-4 w-4" aria-hidden="true" />Request sewer baiting here</Link>
+          <Link to="/map/request" search={{ area: record.id, lat, lng }}><Target className="h-4 w-4" aria-hidden="true" />Request sewer baiting here</Link>
         </Button>
       )}
       {needsRequest && alsoHere > 0 && (
@@ -1025,7 +1113,7 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
       <div className="flex flex-wrap items-center gap-2 pt-1">
         {access.data?.isSupervisor && (
           <Button asChild variant="outline" className="h-11 w-full">
-            <Link to="/map/history" search={{ lat, lng }}><History className="mr-2 h-4 w-4" aria-hidden="true" />Area history here</Link>
+            <Link to="/map/history" search={{ lat, lng }}><History className="h-4 w-4" aria-hidden="true" />Area history here</Link>
           </Button>
         )}
         {record.kind === 'areas' && record.requestId && (
@@ -1037,7 +1125,7 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
           <Link
             to="/complaints/$id"
             params={{ id: complaintLinkId }}
-            className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground transition hover:bg-link sm:min-h-9"
+            className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground transition hover:bg-link"
           >
             Open complaint
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -1046,7 +1134,7 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
         {record.kind === 'pestec' && !complaintLinkId && (
           <Link
             to="/pestec"
-            className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground transition hover:bg-link sm:min-h-9"
+            className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground transition hover:bg-link"
           >
             Pestec results
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -1056,10 +1144,19 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
           href={googleMapsUrl(lat, lng)}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border bg-card px-3 text-sm font-medium text-link underline underline-offset-2 transition hover:bg-secondary sm:min-h-9"
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border bg-card px-3 text-sm font-medium text-link underline underline-offset-2 transition hover:bg-secondary"
         >
           Google Maps
           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+        </a>
+        <a
+          href={directionsUrl(lat, lng)} onClick={directionsFromHere}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border bg-card px-3 text-sm font-medium text-link underline underline-offset-2 transition hover:bg-secondary"
+        >
+          Get directions
+          <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
         </a>
       </div>
     </div>

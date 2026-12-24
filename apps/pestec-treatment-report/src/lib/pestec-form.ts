@@ -45,13 +45,14 @@ const optionalText = (max = MAX_TEXT) => text(max).optional().default('');
 const amount = z.number({ message: 'Enter a number.' }).finite().min(0, { message: 'Use 0 or more.' }).max(100000).nullable();
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { message: 'Pick a date.' });
 export const photoSchema = z.object({ url: z.string().url(), filename: z.string().trim().min(1).max(200) });
+const hasUserNote = (notes: string) => notes.replace(/^Spot from DPH: [^\n]*(?:\n|$)/, '').trim().length > 0;
 
 export const locationSchema = z.object({
   structureType: z.enum(STRUCTURE_TYPES, { message: 'Pick a structure type.' }),
   location: text(300).min(1, { message: 'Enter where this structure is.' }),
   structureId: optionalText(100),
-  latitude: z.number().finite().nullable(),
-  longitude: z.number().finite().nullable(),
+  latitude: z.number({ message: 'Enter the latitude as a number.' }).finite().nullable(),
+  longitude: z.number({ message: 'Enter the longitude as a number.' }).finite().nullable(),
   treated: z.enum(TREATED, { message: 'Say whether you baited it.' }),
   baitProduct: optionalText(120),
   baitProductOther: optionalText(120),
@@ -95,6 +96,7 @@ export const locationSchema = z.object({
     }
   }
   if (!row.standingWater && !isBurrow(row.structureType)) issue('standingWater', 'Answer the standing water question.');
+  if (row.treated === 'Not baited' && !hasUserNote(row.notes)) issue('notes', 'Briefly explain why it was not baited.');
   if (row.obstructed && row.obstructionTypes.length === 0) issue('obstructionTypes', 'Pick at least one obstruction.');
   if (row.obstructed && row.obstructionTypes.includes('Other') && !row.obstructionNotes) issue('obstructionNotes', 'Describe the obstruction.');
   if (row.missingHardware.includes('None') && row.missingHardware.length > 1) issue('missingHardware', '“None” cannot go with Wire or PVC.');
@@ -160,6 +162,37 @@ export const emptyLocation = (seed?: Partial<LocationInput>): LocationInput => (
   ...seed,
 });
 
+type HideableAnswers = Pick<LocationInput, 'structureType' | 'structureId' | 'baitProduct' | 'baitProductOther' | 'baitPlaced' | 'baitConsumed' | 'baitUnit' | 'baitEaten' | 'obstructed' | 'obstructionTypes' | 'obstructionNotes' | 'missingHardware' | 'hardwareReplaced' | 'standingWater' | 'mosquitoesSeen' | 'mosquitoLevel'> & { treated: LocationInput['treated'] | null };
+
+/**
+ * Clears answers to questions the card no longer shows, such as the bait amounts after "Not baited".
+ * Left in, they could block Send with nothing marked red, or report something Pestec took back.
+ */
+export function dropHiddenAnswers<T extends HideableAnswers>(row: T): T {
+  const next = { ...row };
+  if (next.treated !== 'Baited') Object.assign(next, { baitProduct: '', baitPlaced: null, baitConsumed: null, baitUnit: null, baitEaten: null });
+  if (next.baitProduct !== OTHER_PRODUCT) next.baitProductOther = '';
+  if (!next.obstructed) Object.assign(next, { obstructionTypes: [], obstructionNotes: '' });
+  if (isBurrow(next.structureType)) Object.assign(next, { structureId: '', missingHardware: [], standingWater: null, mosquitoesSeen: null });
+  if (!next.missingHardware.some(item => item !== 'None')) next.hardwareReplaced = false;
+  if (!mosquitoFound(next)) next.mosquitoLevel = null;
+  return next;
+}
+
+/** The first day a visit can be dated. Not the sent date: that moves each time DPH sends the request again. */
+export function earliestVisitDay(request: { createdAt?: string | Date | null; sentToPestecAt?: string | Date | null }) {
+  return [request.createdAt, request.sentToPestecAt].flatMap(at => (at ? [sfToday(new Date(at))] : [])).sort()[0] ?? '';
+}
+
+const SPOT_PREFIX = 'Spot from DPH: ';
+/** DPH's exact spot goes on the first line of the notes, so staff can tell two places at one address apart. */
+export const notesWithSpot = (exactSpot: string | undefined, notes: string | undefined) => [exactSpot ? SPOT_PREFIX + exactSpot : '', (notes ?? '').trim()].filter(Boolean).join('\n');
+export function splitSpot(saved: string) {
+  if (!saved.startsWith(SPOT_PREFIX)) return { exactSpot: '', notes: saved };
+  const [first = '', ...rest] = saved.split('\n');
+  return { exactSpot: first.slice(SPOT_PREFIX.length).trim(), notes: rest.join('\n') };
+}
+
 export const mosquitoFound = (row: { mosquitoesSeen?: string | null }) => Boolean(row.mosquitoesSeen && row.mosquitoesSeen !== 'None');
 
 /** Today's date in San Francisco as YYYY-MM-DD. */
@@ -173,18 +206,18 @@ export const addDays = (day: string, days: number) => {
 };
 
 /** One card per place DPH asked to have treated. Activity from earlier requests is history, so it gets no card. */
-export function structuresToTreat(spots: ReadonlyArray<{ treat: string; sentBefore: boolean; address: string; latitude: number | null; longitude: number | null }>) {
+export function structuresToTreat(spots: ReadonlyArray<{ treat: string; sentBefore: boolean; address: string; exactSpot?: string; latitude: number | null; longitude: number | null }>) {
   return spots
     .filter(spot => !spot.sentBefore)
     .flatMap(spot => {
       const structureType = STRUCTURE_TYPES.find(type => type === spot.treat);
-      return structureType ? [{ structureType, location: spot.address.slice(0, 300), latitude: spot.latitude, longitude: spot.longitude }] : [];
+      return structureType ? [{ structureType, location: spot.address.slice(0, 300), exactSpot: (spot.exactSpot ?? '').replace(/\s+/g, ' ').trim().slice(0, 200), latitude: spot.latitude, longitude: spot.longitude }] : [];
     })
     .slice(0, MAX_LOCATIONS);
 }
 
 export type StructureToTreat = ReturnType<typeof structuresToTreat>[number];
-export const structureKey = (item: StructureToTreat) => [item.structureType, item.location, item.latitude, item.longitude].join('|');
+export const structureKey = (item: StructureToTreat) => [item.structureType, item.location, item.latitude, item.longitude, item.exactSpot].join('|');
 
 /** What DPH asked for since this phone's draft was saved. Repeats count, so a second burrow at one address isn't missed. */
 export function structuresAddedSince(seen: readonly string[], structures: readonly StructureToTreat[]) {

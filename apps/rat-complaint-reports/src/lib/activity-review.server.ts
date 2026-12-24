@@ -1,18 +1,18 @@
 import { ZiteError } from 'zitejs/start';
 import { zite, type LocationsRecordType, type SewerBaitingRequestsRecordType } from 'zitejs/db';
-import { mergeSpots, waitsForReview, type ReviewSpot } from './activity-groups';
+import { mergeSpots, requestFindings, waitsForReview, type ReviewSpot } from './activity-groups';
 import { loadReviewSpots } from './activity-spots.server';
 import { sfToday } from './complaint-status.server';
-import { batchProblem, isRequestOpen, MAX_BATCH_PHOTOS, type LocationSummary } from './locations';
+import { batchProblem, isRequestOpen, type LocationSummary } from './locations';
 import { resolveLocation, toLocationSummary } from './locations.server';
 import { sfDayOf } from './pestec-timing';
-import { ensureRequestNumber, sendRequestsToPestec } from './reports.server';
+import { ensureRequestNumber, sendRequestToPestec } from './reports.server';
 import { addSupport, deleteRequestWithSupport } from './request-support.server';
 import type { SignLevel } from './sign-levels';
 import { mainPoint, supportProblem, type SourceType } from './source-request';
 import { isOtherPestsOnly } from './pest-details';
 
-// Supervisor review: locations with activity that hasn't gone to Pestec, sent together as one batch.
+// Supervisor review: locations with activity that hasn't gone to Pestec, chosen together as one batch.
 
 export type RequestRef = { id: string; requestNumber: string; sentAt: string };
 export type ReviewLocation = {
@@ -130,8 +130,7 @@ export type RequestPlan = {
 
 export async function saveRequest({ submissionKey, item, location, newSpots, sentSpots, complaintIds, supporting, placed, place }: RequestPlan, batchId: string | null, userId: string) {
   const merged = mergeSpots(newSpots);
-  // With no activity at the source itself, the signs and date come from what backs it. Nothing else about those places goes to Pestec.
-  const seen = newSpots.length ? merged : mergeSpots(supporting);
+  const seen = requestFindings(newSpots, supporting);
   const { records } = await zite.sewerBaitingRequests.bulkCreate({
     records: [{
       locationRecord: [location.id],
@@ -151,7 +150,7 @@ export async function saveRequest({ submissionKey, item, location, newSpots, sen
       observedRodentActivity: seen.signs,
       signLevels: Object.keys(seen.signLevels).length ? JSON.stringify(seen.signLevels) : null,
       activityLevel: seen.activityLevel ?? item.activityLevel ?? null,
-      pestsObserved: merged.pests,
+      pestsObserved: seen.pests,
       otherActivity: merged.otherActivity || null,
       treeWellsWithActivity: item.treeWellsWithActivity ?? null,
       catchBasinsWithActivity: item.catchBasinsWithActivity ?? null,
@@ -187,14 +186,32 @@ export async function takenEarlier({ request, locationId, spotIds }: { request: 
   return all.some(item => item.id !== request.id && order(item) < order(mine) && [item.activityArea ?? []].flat().some(id => spotIds.includes(id)));
 }
 
+/** Emails each request on its own, one after another. One that fails never stops the rest. */
+export async function sendEach(saved: readonly SewerBaitingRequestsRecordType[], userId: string) {
+  const results: Array<{ id: string; requestNumber: string; address: string; sent: boolean; deliveryReason: string }> = [];
+  for (const request of saved) {
+    let requestNumber = request.requestNumber ?? '';
+    let delivery: { sent: boolean; reason: string };
+    try {
+      requestNumber = await ensureRequestNumber(request);
+      delivery = await sendRequestToPestec(request.id, userId);
+    } catch (error) {
+      console.error(`Request ${requestNumber || request.id} could not be sent.`, error);
+      delivery = { sent: false, reason: 'send_failed' };
+    }
+    // A retry after the connection dropped finds some already sent. That is a success.
+    results.push({ id: request.id, requestNumber, address: request.locationOfSewer ?? '', sent: delivery.sent || delivery.reason === 'already_sent', deliveryReason: delivery.reason });
+  }
+  return results;
+}
+
 /**
- * Saves one request per location and emails them to Pestec together. Activity, signs and levels are read from
+ * Saves one request per location and sends Pestec one email for each. Activity, signs and levels are read from
  * the database here, never from the browser. Repeating a batch key sends nothing twice. Callers must check that
  * the user is a supervisor.
  */
 export async function sendBatch(input: { submissionKey: string; items: BatchItemInput[] }, user: { id: string }) {
   if (new Set(input.items.map(item => item.locationRecordId)).size !== input.items.length) throw new ZiteError('BAD_REQUEST', 'A location is in this batch twice.');
-  if (input.items.reduce((sum, item) => sum + item.photoUrls.length, 0) > MAX_BATCH_PHOTOS) throw new ZiteError('BAD_REQUEST', `One email can carry up to ${MAX_BATCH_PHOTOS} photos. Take some out.`);
 
   // Check every location before saving anything, so a problem with one never leaves half a batch behind.
   const plans = await Promise.all(input.items.map(async item => {
@@ -243,14 +260,11 @@ export async function sendBatch(input: { submissionKey: string; items: BatchItem
     throw error;
   }
   const saved = plans.map(plan => plan.existing ?? created.find(({ locationId }) => locationId === plan.location.id)!.request);
-  const requests: Array<{ id: string; requestNumber: string; address: string }> = [];
-  for (const request of saved) requests.push({ id: request.id, requestNumber: await ensureRequestNumber(request), address: request.locationOfSewer ?? '' });
-  const delivery = await sendRequestsToPestec(saved.map(request => request.id), user.id, batch);
-  // A retry after the connection dropped finds everything already sent. That is a success.
-  const sent = delivery.sent || delivery.reason === 'already_sent';
-  if (delivery.sent) {
+  const requests = await sendEach(saved, user.id);
+  const sent = requests.every(request => request.sent);
+  if (sent) {
     await zite.requestBatches.update({ id: batch.id, record: { sentAt: new Date().toISOString() } })
       .catch(error => console.error(`Batch ${batch.number} was sent, but its time was not saved.`, error));
   }
-  return { batchNumber: batch.number, requests, sent, deliveryReason: delivery.reason };
+  return { requests, sent };
 }

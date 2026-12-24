@@ -1,0 +1,53 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { CheckCircle2 } from 'lucide-react';
+import { toast } from 'sonner';
+import { Button } from '@project/components/ui/button';
+import type { listMosquitoReports } from '../lib/mosquito-reports.functions';
+import { lastPurMark, purTask } from '../lib/pesticide';
+import { markPur } from '../lib/pesticide.functions';
+
+type Applied = Awaited<ReturnType<typeof listMosquitoReports>>['records'][number]['pesticides'][number];
+
+const dateTime = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Los_Angeles' });
+
+/** Whether the state's Pesticide Use Report (PUR) has this report's pesticide, and the button that says so. */
+export function PurStatus({ items, location }: { items: Applied[]; location: string }) {
+  const queryClient = useQueryClient();
+  const save = useMutation({
+    mutationFn: (undo?: string) => markPur({ data: { records: items.map(item => ({ id: item.id, seen: item.corrections.length })), undo } }),
+    onSuccess: (_, undo) => { toast.success(undo ? 'PUR mark undone.' : 'PUR mark saved.'); },
+    onError: error => toast.error(error instanceof Error ? error.message : 'That didn’t save. Try again.'),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['mosquitoReports'] }),
+  });
+  const tasks = items.map(item => ({ id: item.id, ...purTask(item) }));
+  const last = lastPurMark(items);
+  const due = tasks.some(item => item.task !== 'none');
+  if (!due && !last) return null;
+  // Nothing from this report is in PUR yet, so the list above already says what to add.
+  const isNew = tasks.every(item => !item.inPur);
+  const label = isNew ? 'Mark as added to PUR' : 'Mark as updated in PUR';
+  return (
+    <section aria-label={`PUR for ${location}`} aria-busy={save.isPending} className="mt-3 space-y-2 text-sm">
+      {due && !isNew && (
+        <>
+          <p className="font-medium">PUR needs updating</p>
+          <ul className="list-disc space-y-1 break-words pl-5">
+            {tasks.map(item => (item.task !== 'none' || item.inPur) && (
+              <li key={item.id}>{item.task === 'add' ? `Add ${item.now}` : item.task === 'remove' ? `Remove ${item.inPur}` : item.task === 'change' ? `Change ${item.inPur} to ${item.now}` : `Already there: ${item.now}`}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      {due && <Button type="button" className="h-11" disabled={save.isPending} aria-label={`${label}: ${location}`} onClick={() => save.mutate(undefined)}>{save.isPending ? 'Saving…' : label}</Button>}
+      {last && (
+        <div className="flex flex-wrap items-center gap-x-3">
+          <p className="flex items-center gap-2">
+            {!due && <CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />}
+            <span>{!due && <span className="font-medium">{isNew ? 'Removed from PUR' : 'Added to PUR'} </span>}<span className="text-muted-foreground">{due && 'Last marked: '}{last.by} · {dateTime.format(new Date(last.at))}</span></span>
+          </p>
+          <Button type="button" variant="ghost" className="h-11" disabled={save.isPending} aria-label={`Undo PUR mark: ${location}`} onClick={() => save.mutate(last.at)}>Undo</Button>
+        </div>
+      )}
+    </section>
+  );
+}

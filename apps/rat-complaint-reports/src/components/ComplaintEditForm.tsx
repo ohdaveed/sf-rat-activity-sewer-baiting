@@ -138,7 +138,7 @@ export function ComplaintEditForm({
     }
   };
 
-  const selectClass = 'h-11 w-full rounded-md border border-input bg-background px-3 text-base sm:h-10 sm:text-sm';
+  const selectClass = 'h-11 w-full rounded-md border border-input bg-background px-3 text-base sm:text-sm';
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 pb-12">
@@ -147,7 +147,7 @@ export function ComplaintEditForm({
           <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
           Back to complaint {complaint.complaintId}
         </Button>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">Edit complaint {complaint.complaintId}</h1>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Edit complaint {complaint.complaintId}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Update location details, place or adjust the San Francisco map pin, or edit facility information. Complainant identity details are not stored here.
         </p>
@@ -200,23 +200,23 @@ export function ComplaintEditForm({
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5 sm:col-span-2">
               <Label htmlFor="edit-address">Street address or intersection</Label>
-              <Input id="edit-address" className="h-11 sm:h-10" value={address} onChange={e => setAddress(e.target.value)} />
+              <Input id="edit-address" className="h-11" value={address} onChange={e => setAddress(e.target.value)} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="edit-cross-street">Cross street</Label>
-              <Input id="edit-cross-street" className="h-11 sm:h-10" value={crossStreet} onChange={e => setCrossStreet(e.target.value)} />
+              <Input id="edit-cross-street" className="h-11" value={crossStreet} onChange={e => setCrossStreet(e.target.value)} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="edit-unit">Unit #</Label>
-              <Input id="edit-unit" className="h-11 sm:h-10" value={unitNumber} onChange={e => setUnitNumber(e.target.value)} />
+              <Input id="edit-unit" className="h-11" value={unitNumber} onChange={e => setUnitNumber(e.target.value)} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="edit-zip">ZIP code</Label>
-              <Input id="edit-zip" className="h-11 sm:h-10" value={zipCode} onChange={e => setZipCode(e.target.value)} />
+              <Input id="edit-zip" className="h-11" value={zipCode} onChange={e => setZipCode(e.target.value)} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="edit-block-lot">Block / Lot</Label>
-              <Input id="edit-block-lot" className="h-11 sm:h-10" value={blockLot} onChange={e => setBlockLot(e.target.value)} />
+              <Input id="edit-block-lot" className="h-11" value={blockLot} onChange={e => setBlockLot(e.target.value)} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="edit-location-type">Location type</Label>
@@ -233,7 +233,7 @@ export function ComplaintEditForm({
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="edit-census">Census tract</Label>
-              <Input id="edit-census" className="h-11 sm:h-10" value={censusTract} onChange={e => setCensusTract(e.target.value)} />
+              <Input id="edit-census" className="h-11" value={censusTract} onChange={e => setCensusTract(e.target.value)} />
             </div>
           </div>
         </section>
@@ -243,19 +243,19 @@ export function ComplaintEditForm({
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="edit-complaint-id">Complaint ID (read-only)</Label>
-              <Input id="edit-complaint-id" className="h-11 bg-muted font-mono sm:h-10" value={complaint.complaintId} readOnly disabled />
+              <Input id="edit-complaint-id" className="h-11 bg-muted font-mono" value={complaint.complaintId} readOnly disabled />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="edit-311">311 Case #</Label>
-              <Input id="edit-311" className="h-11 sm:h-10" value={caseNumber} onChange={e => setCaseNumber(e.target.value)} />
+              <Input id="edit-311" className="h-11" value={caseNumber} onChange={e => setCaseNumber(e.target.value)} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="edit-location-id">Location ID</Label>
-              <Input id="edit-location-id" className="h-11 sm:h-10" value={locationId} onChange={e => setLocationId(e.target.value)} />
+              <Input id="edit-location-id" className="h-11" value={locationId} onChange={e => setLocationId(e.target.value)} />
             </div>
             <div className="space-y-1.5">
               <Label>Date received</Label>
-              <DatePicker className="h-11 sm:h-10" value={toDate(dateReceived)} onChange={d => setDateReceived(dateValue(d))} />
+              <DatePicker className="h-11" value={toDate(dateReceived)} onChange={d => setDateReceived(dateValue(d))} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="edit-complaint-type">Complaint type</Label>
@@ -303,27 +303,27 @@ export function ComplaintEditForm({
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="edit-facility-name">Facility / business name</Label>
-              <Input id="edit-facility-name" className="h-11 sm:h-10" value={facilityName} onChange={e => setFacilityName(e.target.value)} />
+              <Input id="edit-facility-name" className="h-11" value={facilityName} onChange={e => setFacilityName(e.target.value)} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="edit-facility-website">Facility website</Label>
-              <Input id="edit-facility-website" type="url" className="h-11 sm:h-10" value={facilityWebsite} onChange={e => setFacilityWebsite(e.target.value)} placeholder="https://example.com" />
+              <Input id="edit-facility-website" type="url" className="h-11" value={facilityWebsite} onChange={e => setFacilityWebsite(e.target.value)} placeholder="https://example.com" />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="edit-ownership">Permit owner / ownership</Label>
-              <Input id="edit-ownership" className="h-11 sm:h-10" value={facilityOwnership} onChange={e => setFacilityOwnership(e.target.value)} />
+              <Input id="edit-ownership" className="h-11" value={facilityOwnership} onChange={e => setFacilityOwnership(e.target.value)} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="edit-contact-name">Facility contact name</Label>
-              <Input id="edit-contact-name" className="h-11 sm:h-10" value={facilityContactName} onChange={e => setFacilityContactName(e.target.value)} />
+              <Input id="edit-contact-name" className="h-11" value={facilityContactName} onChange={e => setFacilityContactName(e.target.value)} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="edit-contact-phone">Facility contact phone</Label>
-              <Input id="edit-contact-phone" type="tel" className="h-11 sm:h-10" value={facilityContactPhone} onChange={e => setFacilityContactPhone(e.target.value)} />
+              <Input id="edit-contact-phone" type="tel" className="h-11" value={facilityContactPhone} onChange={e => setFacilityContactPhone(e.target.value)} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="edit-contact-email">Facility contact email</Label>
-              <Input id="edit-contact-email" type="email" className="h-11 sm:h-10" value={facilityContactEmail} onChange={e => setFacilityContactEmail(e.target.value)} />
+              <Input id="edit-contact-email" type="email" className="h-11" value={facilityContactEmail} onChange={e => setFacilityContactEmail(e.target.value)} />
             </div>
           </div>
         </section>

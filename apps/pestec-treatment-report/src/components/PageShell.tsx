@@ -2,17 +2,20 @@ import type { ReactNode } from 'react';
 import { LinkIcon } from 'lucide-react';
 import sfSeal from '../assets/sf-seal-white.webp';
 
-export function PageShell({ children }: { children: ReactNode }) {
+const REQUEST_FOOTER = 'This form only shows details DPH already sent you for this one request. Reports are public records.';
+
+export function PageShell({ children, title = 'Pestec treatment report', footer = REQUEST_FOOTER, wide = false }: { children: ReactNode; title?: string; footer?: string; wide?: boolean }) {
+  const width = wide ? 'max-w-5xl' : 'max-w-2xl';
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <header className="bg-brand text-brand-foreground">
-        <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3">
+        <div className={`mx-auto flex ${width} items-center gap-3 px-4 py-3`}>
           <img src={sfSeal} alt="City and County of San Francisco seal" width={40} height={40} className="h-9 w-9 shrink-0" />
-          <span className="min-w-0"><span className="block truncate text-sm font-bold">Pestec treatment report</span><span className="block truncate text-xs text-brand-foreground/80">San Francisco DPH · Healthy Housing & Vector Control</span></span>
+          <span className="min-w-0"><span className="block truncate text-sm font-bold">{title}</span><span className="block truncate text-xs text-brand-foreground/80">San Francisco DPH · Healthy Housing & Vector Control</span></span>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-5 sm:py-8">{children}</main>
-      <footer className="border-t"><p className="mx-auto max-w-2xl px-4 py-4 text-xs text-muted-foreground">This form only shows details DPH already sent you for this one request. Reports are public records.</p></footer>
+      <main className={`mx-auto w-full ${width} flex-1 px-4 py-5 sm:py-8`}>{children}</main>
+      <footer className="border-t"><p className={`mx-auto ${width} px-4 py-4 text-xs text-muted-foreground`}>{footer}</p></footer>
     </div>
   );
 }

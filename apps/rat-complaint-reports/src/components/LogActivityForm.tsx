@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ChevronDown, Crosshair, Loader2, Paperclip, Send, Trash2, WifiOff, X } from 'lucide-react';
-import { useUpload } from 'zitejs/upload';
+import { uploadFile } from 'zitejs/upload';
 import { toast } from 'sonner';
 import {
   AlertDialog,
@@ -18,13 +18,14 @@ import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
-import { COUNT_LABELS, COUNTED_SIGNS, DRAFT_PESTS, DRAFT_SIGNS, DRAFT_TREATMENT_POINTS, isToTreat, newPin, pinPayload, pinProblem, pinTitle, readActivityDraft, suggestReportType, type ActivityDraft, type DraftPin } from '../lib/activity-draft';
+import { COUNT_LABELS, COUNTED_SIGNS, DRAFT_PESTS, DRAFT_SIGNS, DRAFT_TREATMENT_POINTS, isFailedBasin, isToTreat, needsSpot, newPin, pickSides, pinPayload, pinProblem, pinTitle, readActivityDraft, suggestReportType, type ActivityDraft, type DraftPin } from '../lib/activity-draft';
 import { captureDeviceGps } from '../lib/device-gps';
 import { deleteDraftPhotos, loadDraftPhotos, saveDraftPhoto } from '../lib/draft-photos';
 import { lookupCrossStreet } from '../lib/location.functions';
 import { activityLevelBadgeClass } from '../lib/map-pins';
 import { TREATMENT_LABELS } from '../lib/locations';
-import { LIFE_STAGES, PESTICIDE_PRODUCTS, PESTICIDE_UNITS, REPORT_TYPES, ROACH_PLACES, STANDING_WATER, STREET_SIDES, WATER_SOURCES, type ReportType } from '../lib/pest-details';
+import { LIFE_STAGES, REPORT_TYPES, ROACH_PLACES, STANDING_WATER, STREET_SIDES, WATER_SOURCES, type ReportType } from '../lib/pest-details';
+import { newPesticide, PESTICIDE_CHOICES } from '../lib/pesticide';
 import { newPlace, placePayload, placePins, type PinPlace } from '../lib/pin-place';
 import { createQueuedPhotoFile, generateSubmissionKey, isOfflineOrNetworkError, type OfflineActivityAreaPayload, type QueuedPhotoFile } from '../lib/offline-queue';
 import { addActivityArea } from '../lib/reports.functions';
@@ -34,15 +35,18 @@ import { locationChoicesQuery, LocationRadios, nearbyOption } from './LocationCh
 import { LocationPicker, type PickedPoint } from './LocationPicker';
 import { useOfflineSync } from './PendingSyncDrawer';
 import { SignLevelList } from './SignLevelList';
-import { ChoiceChips, Field, MultiChips, ToggleRow, fieldInputClass, fieldTextareaClass, nativeSelectClass } from './field-controls';
+import { ChoiceChips, Field, MultiChips, ToggleRow, fieldInputClass, fieldTextareaClass } from './field-controls';
+import { PesticideFields } from './PesticideFields';
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const MAX_PHOTOS = 10;
 const PEST_LABELS = { 'Other pest': 'Other' };
-const UNIT_LABELS: Partial<Record<(typeof PESTICIDE_UNITS)[number], string>> = { Briquets: 'Briquets or dunks' };
 /** Now, in the form a datetime-local input takes. */
 const localNow = () => { const now = new Date(); return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 16); };
 const draftKey = (complaintId?: string) => `activity-draft:${complaintId ?? 'general'}`;
+/** How long Send waits for the server, plus extra time for each photo. */
+const SEND_WAIT_MS = 20_000;
+const PHOTO_WAIT_MS = 30_000;
 const emptyDraft = (): ActivityDraft => ({ groupKey: generateSubmissionKey(), pins: [] });
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 const timeOf = (iso: string) => new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
@@ -51,10 +55,9 @@ const timeOf = (iso: string) => new Intl.DateTimeFormat('en-US', { hour: 'numeri
  * Logs what a technician saw: tap "Use my location" or the map for each spot, then send the pins
  * as one group. Each pest opens its own questions. Nothing here emails Pestec, but mosquitoes email the DPH alert list.
  */
-export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: ComplaintSummary; onCancel: () => void; onDone: () => void }) {
+export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: ComplaintSummary; onCancel: () => void; onDone: (waiting: boolean) => void }) {
   const queryClient = useQueryClient();
-  const { isOnline, enqueueActivityArea } = useOfflineSync();
-  const { upload, isUploading } = useUpload();
+  const { isOnline, enqueueActivityArea, sendNow } = useOfflineSync();
   const [draft, setDraft] = useState<ActivityDraft>(emptyDraft);
   const [openPin, setOpenPin] = useState('');
   const [files, setFiles] = useState<Record<string, QueuedPhotoFile[]>>({});
@@ -165,36 +168,31 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
     const picked = Array.from(chosen ?? []);
     const valid = picked.filter(file => file.size <= MAX_FILE_BYTES).slice(0, Math.max(0, room));
     if (valid.length < picked.length) toast.error(`Some photos were skipped. The limit is ${MAX_PHOTOS} per pin, 10 MB each.`);
+    // Photos stay on the phone until Send, so a weak signal or a reload can't lose one.
     for (const file of valid) {
-      const keep = async () => {
-        const waiting = createQueuedPhotoFile(file);
-        setFiles(current => ({ ...current, [pin.id]: [...(current[pin.id] ?? []), waiting] }));
-        try { await saveDraftPhoto(key, pin.id, waiting); }
-        catch { toast.warning('This phone could not store the photo. Keep this page open until you send.', { id: 'draft-photo' }); }
-      };
-      if (!isOnline) { await keep(); continue; }
-      try {
-        const { url } = await upload(file);
-        setDraft(current => ({ ...current, pins: current.pins.map(item => (item.id === pin.id ? { ...item, photos: [...item.photos, { url, filename: file.name }] } : item)) }));
-      } catch (error) {
-        if (isOfflineOrNetworkError(error, isOnline)) await keep();
-        else toast.error(error instanceof Error ? error.message : 'Photo upload failed.');
-      }
+      const waiting = createQueuedPhotoFile(file);
+      setFiles(current => ({ ...current, [pin.id]: [...(current[pin.id] ?? []), waiting] }));
+      try { await saveDraftPhoto(key, pin.id, waiting); }
+      catch { toast.warning('This phone could not store the photo. Keep this page open until you send.', { id: 'draft-photo' }); }
     }
   };
 
-  /** Saves now, or keeps it on the phone to sync later. Returns whether it had to wait. */
-  const saveOrQueue = async (submissionKey: string, payload: OfflineActivityAreaPayload, waiting: QueuedPhotoFile[]) => {
+  /** Saves now, or keeps it to sync later: on the phone, or only in this tab if the phone won't store it. */
+  const saveOrQueue = async (submissionKey: string, payload: OfflineActivityAreaPayload, waiting: QueuedPhotoFile[], weakSignal = false) => {
     const queue = async () => {
-      await enqueueActivityArea({ submissionKey, complaintId: complaint?.id ?? '', complaintNumber: complaint?.complaintId, files: waiting, payload });
-      return true;
+      const stored = await enqueueActivityArea({ submissionKey, complaintId: complaint?.id ?? '', complaintNumber: complaint?.complaintId, files: waiting, payload });
+      return stored ? 'on phone' as const : 'in tab' as const;
     };
-    if (!isOnline) return queue();
+    if (!isOnline || weakSignal) return queue();
     try {
       const photos = [...payload.photos];
-      for (const file of waiting) photos.push({ url: (await upload(file.blob, file.filename)).url, filename: file.filename });
-      await addActivityArea({ data: { ...payload, photos, submissionKey } });
-      return false;
+      const save = async () => {
+        for (const file of waiting) photos.push({ url: (await uploadFile({ data: file.blob, filename: file.filename })).fileUrl, filename: file.filename });
+        await addActivityArea({ data: { ...payload, photos, submissionKey } });
+      };
+      // With a weak signal this can hang, so it waits on the phone instead.
+      await sendNow(submissionKey, save, SEND_WAIT_MS + waiting.length * PHOTO_WAIT_MS);
+      return 'sent' as const;
     } catch (error) {
       if (isOfflineOrNetworkError(error, isOnline)) return queue();
       throw error;
@@ -222,21 +220,27 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
       places: { ...current.places, ...Object.fromEntries(made) },
     }));
     let queued = 0;
+    let onlyInTab = false;
     let saved = 0;
     try {
       for (const pin of pins) {
-        const waited = await saveOrQueue(pin.id, pinPayload(pin, draft.groupKey, complaint?.id, locations.get(pin.id), files[pin.id]?.length ?? 0), files[pin.id] ?? []);
-        if (waited) queued += 1;
+        // Once one has to wait, the rest do too, instead of each timing out in turn.
+        const waited = await saveOrQueue(pin.id, pinPayload(pin, draft.groupKey, complaint?.id, locations.get(pin.id), files[pin.id]?.length ?? 0), files[pin.id] ?? [], queued > 0);
+        if (waited !== 'sent') queued += 1;
         else saved += 1;
+        if (waited === 'in tab') onlyInTab = true;
         // Saved pins leave the draft right away, so a failure later on never sends them twice.
         removePin(pin.id);
       }
-      if (queued) toast.info(`${plural(queued, 'pin')} saved on this phone. ${queued === 1 ? 'It sends' : 'They send'} when signal returns.`);
-      else toast.success(`${plural(saved, 'pin')} sent.`);
-      onDone();
+      // The offline provider shows its own warning when they're only in this tab.
+      if (queued && !onlyInTab) toast.info(`${plural(queued, 'pin')} saved on this phone. ${queued === 1 ? 'It sends' : 'They send'} when signal returns.`);
+      else if (!queued) toast.success(`${plural(saved, 'pin')} sent.`);
+      // The next pins are a new group. Any added while these were sending stay.
+      setDraft(current => ({ ...current, groupKey: generateSubmissionKey() }));
+      onDone(queued > 0);
     } catch (error) {
       const left = pins.length - saved - queued;
-      toast.error(`${saved + queued ? `${plural(saved + queued, 'pin')} saved, ${left} left. ` : ''}${error instanceof Error ? error.message : 'Could not save this activity.'}`);
+      toast.error(`${saved + queued ? `${plural(saved + queued, 'pin')} ${onlyInTab ? 'sent or waiting in this tab' : 'saved'}, ${left} left. ` : ''}${error instanceof Error ? error.message : 'Could not save this activity.'}`);
     } finally {
       setSending(false);
       void refresh();
@@ -254,8 +258,9 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
         location: complaint.address || 'Complaint address', crossStreet: complaint.crossStreet || undefined, zipCode: complaint.zipCode || undefined,
         ...(hasPin ? { latitude, longitude } : {}), signsObserved: [], photos: [],
       }, []);
-      toast.success(waited ? 'Saved on this phone. It syncs when signal returns.' : 'Recorded: no activity found.');
-      onDone();
+      if (waited !== 'in tab') toast.success(waited === 'on phone' ? 'Saved on this phone. It syncs when signal returns.' : 'Recorded: no activity found.');
+      noActivityKey.current = generateSubmissionKey();
+      onDone(waited !== 'sent');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not save this.');
     } finally {
@@ -360,9 +365,12 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
       {pins.length > 0 && (
         <div className="fixed inset-x-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-card px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <div className="mx-auto max-w-3xl">
-            <Button type="button" className="h-12 w-full text-base" onClick={() => void send()} disabled={sending || isUploading}>
-              {sending || isUploading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="mr-2 h-4 w-4" aria-hidden="true" />}
-              {sending ? 'Sending…' : isUploading ? 'Uploading photo…' : `Send ${plural(pins.length, 'pin')}`}
+            {complaint?.status === 'Open' && pins.every(pin => pin.pests.length && !pin.pests.includes('Rats')) && (
+              <p role="status" className="mb-2 text-sm font-medium">No rats logged. This complaint will be marked No Activity.</p>
+            )}
+            <Button type="button" className="h-12 w-full text-base" onClick={() => void send()} disabled={sending}>
+              {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="mr-2 h-4 w-4" aria-hidden="true" />}
+              {sending ? 'Sending…' : `Send ${plural(pins.length, 'pin')}`}
             </Button>
           </div>
         </div>
@@ -376,11 +384,20 @@ function PestSection({ title, note, children }: { title: string; note?: string; 
   return (
     <section aria-label={title} className="space-y-4 rounded-lg border p-3">
       <div>
-        <h3 className="text-sm font-bold">{title}</h3>
+        <h3 className="text-sm font-semibold">{title}</h3>
         {note && <p className="text-xs text-muted-foreground">{note}</p>}
       </div>
       {children}
     </section>
+  );
+}
+
+function SpotField({ pin, onChange }: { pin: DraftPin; onChange: (next: Partial<DraftPin>) => void }) {
+  return (
+    <Field label="Where exactly?" hint="Pestec sees this. Choose every corner that applies at an intersection, or the side of the street mid-block.">
+      <MultiChips name="Corner or side of the street" options={STREET_SIDES} value={pin.sides} onChange={sides => onChange(pickSides(pin, sides))} />
+      <Input aria-label="Describe the spot" className={fieldInputClass} value={pin.exactSpot} maxLength={200} placeholder="Example: in front of the bus stop" onChange={event => onChange({ exactSpot: event.target.value })} />
+    </Field>
   );
 }
 
@@ -406,6 +423,7 @@ function PinCard({ pin, number, open, problem, place, pins, places, waitingPhoto
   const summary = [timeOf(pin.loggedAt), pin.pests.map(pest => (pest === 'Other pest' ? pin.otherPest.trim() || 'Other' : pest)).join(', '), signLabels(signs, pin.signLevels).join(', '), photoCount ? plural(photoCount, 'photo') : ''].filter(Boolean).join(' · ');
   const id = (name: string) => `${name}-${pin.id}`;
   const toTreat = isToTreat(pin);
+  const photoNeeded = needsSpot(pin);
   return (
     <>
       <div className="flex items-center gap-1 p-2">
@@ -437,10 +455,7 @@ function PinCard({ pin, number, open, problem, place, pins, places, waitingPhoto
                 <ChoiceChips name="What should Pestec treat here?" options={DRAFT_TREATMENT_POINTS} labels={TREATMENT_LABELS} value={pin.treatmentPoint || null} onChange={treatmentPoint => onChange({ treatmentPoint })} />
               </Field>
               {toTreat && (
-                <Field label="Where exactly?" hint="Pestec sees this. Choose the corner at an intersection, or the side of the street mid-block.">
-                  <ChoiceChips name="Corner or side of the street" options={STREET_SIDES} value={pin.side || null} onChange={side => onChange({ side: pin.side === side ? '' : side })} />
-                  <Input aria-label="Describe the spot" className={fieldInputClass} value={pin.exactSpot} maxLength={200} placeholder="Example: in front of the bus stop" onChange={event => onChange({ exactSpot: event.target.value })} />
-                </Field>
+                <SpotField pin={pin} onChange={onChange} />
               )}
             </PestSection>
           )}
@@ -464,6 +479,12 @@ function PinCard({ pin, number, open, problem, place, pins, places, waitingPhoto
               <Field label="Life stage" hint="Choose all that apply.">
                 <MultiChips name="Life stage" options={LIFE_STAGES} value={pin.lifeStages} onChange={next => onChange({ lifeStages: LIFE_STAGES.filter(item => next.includes(item)) })} />
               </Field>
+              {isFailedBasin(pin) && (
+                <>
+                  <p role="status" className="rounded-md bg-muted p-3 text-sm">Pestec treats catch basins every month, so larvae or pupae here mean the treatment failed.</p>
+                  {!toTreat && <SpotField pin={pin} onChange={onChange} />}
+                </>
+              )}
               <Field label="How many mosquitoes?">
                 <ChoiceChips name="How many mosquitoes?" columns={3} options={SIGN_LEVELS} value={pin.mosquitoLevel || null} onChange={mosquitoLevel => onChange({ mosquitoLevel })} />
               </Field>
@@ -472,19 +493,15 @@ function PinCard({ pin, number, open, problem, place, pins, places, waitingPhoto
               </Field>
               {pin.pesticideApplied === 'Yes' && (
                 <>
-                  <Field label="Product">
-                    <ChoiceChips name="Product" options={PESTICIDE_PRODUCTS} value={pin.pesticideProduct || null} onChange={pesticideProduct => onChange({ pesticideProduct })} />
-                    {pin.pesticideProduct === 'Other' && <Input aria-label="Product name" className={fieldInputClass} value={pin.pesticideOther} maxLength={200} placeholder="Product name" onChange={event => onChange({ pesticideOther: event.target.value })} />}
+                  <Field label="Which did you apply?" hint="Choose both if you used both.">
+                    <MultiChips name="Which did you apply?" options={PESTICIDE_CHOICES} value={pin.pesticides.map(item => item.product)} onChange={next => onChange({ pesticides: PESTICIDE_CHOICES.filter(item => next.includes(item)).map(item => pin.pesticides.find(used => used.product === item) ?? newPesticide(item, pin.waterSources, pin.sides.length)) })} />
                   </Field>
-                  <div className="grid grid-cols-[2fr_3fr] gap-3">
-                    <Field label="Amount" htmlFor={id('amount')}><Input id={id('amount')} inputMode="decimal" className={fieldInputClass} value={pin.pesticideAmount} maxLength={8} onChange={event => onChange({ pesticideAmount: event.target.value })} /></Field>
-                    <Field label="Unit" htmlFor={id('unit')}>
-                      <select id={id('unit')} className={nativeSelectClass} value={pin.pesticideUnit} onChange={event => onChange({ pesticideUnit: PESTICIDE_UNITS.find(unit => unit === event.target.value) ?? '' })}>
-                        <option value="" disabled>Choose…</option>
-                        {PESTICIDE_UNITS.map(unit => <option key={unit} value={unit}>{UNIT_LABELS[unit] ?? unit}</option>)}
-                      </select>
+                  {pin.pesticides.map(item => <PesticideFields key={item.product} item={item} id={id(`pesticide-${PESTICIDE_CHOICES.indexOf(item.product)}`)} onChange={next => onChange({ pesticides: pin.pesticides.map(used => (used.product === item.product ? { ...used, ...next } : used)) })} />)}
+                  {pin.reportType === 'Backdated report' && (
+                    <Field label="When did you apply it?" htmlFor={id('applied')}>
+                      <Input id={id('applied')} type="datetime-local" className={fieldInputClass} max={localNow()} value={pin.appliedAt || pin.seenAt} onChange={event => onChange({ appliedAt: event.target.value })} />
                     </Field>
-                  </div>
+                  )}
                 </>
               )}
             </PestSection>
@@ -503,7 +520,7 @@ function PinCard({ pin, number, open, problem, place, pins, places, waitingPhoto
             </PestSection>
           )}
           {place && <LocationRadios name={id('place')} legend="Location" options={locationOptions(pin, place, pins, places)} value={place.choice} onChange={next => onChange({ place: next })} />}
-          <Field label={`Photos${toTreat ? '' : ' (optional)'}`} htmlFor={id('photos')}>
+          <Field label={`Photos${photoNeeded ? '' : ' (optional)'}`} htmlFor={id('photos')}>
             <label className="flex min-h-11 w-fit cursor-pointer items-center gap-2 rounded-md border bg-background px-4 text-sm font-medium focus-within:ring-2 focus-within:ring-ring hover:bg-muted">
               <Paperclip className="h-4 w-4" aria-hidden="true" />Add photos
               <input id={id('photos')} type="file" accept="image/*" multiple className="sr-only" onChange={event => { onPhotos(event.target.files); event.target.value = ''; }} />
@@ -515,7 +532,7 @@ function PinCard({ pin, number, open, problem, place, pins, places, waitingPhoto
               </ul>
             )}
           </Field>
-          {toTreat && photoCount === 0 && <ToggleRow id={id('no-photo')} label="Couldn’t take a photo" checked={pin.photoSkipped} onChange={photoSkipped => onChange({ photoSkipped })} />}
+          {photoNeeded && photoCount === 0 && <ToggleRow id={id('no-photo')} label="Couldn’t take a photo" checked={pin.photoSkipped} onChange={photoSkipped => onChange({ photoSkipped })} />}
           <details className="group rounded-lg border">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
               More details (optional)

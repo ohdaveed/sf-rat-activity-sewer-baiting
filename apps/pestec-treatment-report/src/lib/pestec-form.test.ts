@@ -7,6 +7,14 @@ const problems = (row: Parameters<typeof emptyLocation>[0]) => {
   return result.success ? [] : result.error.issues.map(issue => issue.path.join('.'));
 };
 
+describe('a location Pestec could not bait', () => {
+  it('requires a brief explanation, not just DPH’s prefilled spot', () => {
+    assert.deepEqual(problems({ treated: 'Not baited', structureType: 'Burrow', notes: '' }), ['notes']);
+    assert.deepEqual(problems({ treated: 'Not baited', structureType: 'Burrow', notes: 'Spot from DPH: in tree well' }), ['notes']);
+    assert.deepEqual(problems({ treated: 'Not baited', structureType: 'Burrow', notes: 'Access was blocked' }), []);
+  });
+});
+
 describe('a treated burrow', () => {
   it('skips the questions that only fit a sewer', () => {
     assert.deepEqual(problems({ structureType: 'Burrow' }), []);
@@ -41,7 +49,7 @@ describe('a source placed on the map', () => {
   };
   it('gets one card, like a logged catch basin', () => {
     const spot = placedSource(request)!;
-    assert.deepEqual(structuresToTreat([spot]), [{ structureType: 'Catch basin', location: '100 Main St, near 16th St & Mission St, 94103', latitude: 37.765, longitude: -122.42 }]);
+    assert.deepEqual(structuresToTreat([spot]), [{ structureType: 'Catch basin', location: '100 Main St, near 16th St & Mission St, 94103', exactSpot: 'NW corner', latitude: 37.765, longitude: -122.42 }]);
     assert.deepEqual([spot.activity, spot.sentBefore, spot.time, spot.severity, spot.exactSpot, spot.date], ['Activity nearby', false, '', '', 'NW corner', '2026-12-20']);
   });
   it('is not listed for an area, or for a request made from logged activity', () => {

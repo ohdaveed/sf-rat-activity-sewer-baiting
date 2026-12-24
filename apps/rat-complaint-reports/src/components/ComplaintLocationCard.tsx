@@ -40,7 +40,7 @@ export function ComplaintLocationCard({ complaint, location, canEdit }: { compla
       <h2 id="complaint-location" className="font-semibold">Location</h2>
       {location ? (
         <p className="mt-1 text-sm">
-          <Link to="/locations/$id" params={{ id: location.id }} className="font-medium text-link underline underline-offset-2">{location.locationId}</Link>
+          <Link to="/locations/$id" params={{ id: location.id }} className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-2 sm:min-h-0">{location.locationId}</Link>
           <span className="block break-words text-muted-foreground">{location.address}</span>
         </p>
       ) : <p className="mt-1 text-sm text-muted-foreground">Needs a location. Link it so its history stays together.</p>}

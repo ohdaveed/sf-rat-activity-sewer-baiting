@@ -1180,6 +1180,11 @@
                   "value": "bCa6",
                   "label": "Adults",
                   "color": "blue"
+                },
+                {
+                  "value": "hoZy",
+                  "label": "Egg raft",
+                  "color": "green"
                 }
               ],
               "disableColors": false
@@ -1489,6 +1494,43 @@
           "sdkName": "mosquitoNotes",
           "definition": {
             "name": "Mosquito Notes",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f8XpoG2zoDk",
+          "sdkName": "pesticideApplications",
+          "definition": {
+            "name": "Pesticide Applications",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tf4ePsWeYZr",
+              "isInverse": true,
+              "allowMultiple": true,
+              "inverseFieldId": "fptVsnMVkEM"
+            }
+          }
+        },
+        {
+          "id": "fd9NGhEVUfu",
+          "sdkName": "treatmentFailures",
+          "definition": {
+            "name": "Treatment Failures",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tuDShCUvkY7",
+              "isInverse": true,
+              "allowMultiple": false,
+              "inverseFieldId": "fvztjUHdjfo"
+            }
+          }
+        },
+        {
+          "id": "fnKSu2d451C",
+          "sdkName": "mosquitoCorrections",
+          "definition": {
+            "name": "Mosquito Corrections",
             "type": "long_text",
             "template": {}
           }
@@ -3596,6 +3638,358 @@
           "definition": {
             "name": "Covered",
             "type": "checkbox",
+            "template": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "tf4ePsWeYZr",
+      "sdkName": "pesticideApplications",
+      "name": "Pesticide Applications",
+      "primaryFieldId": "fvj9bbbpCdQ",
+      "fields": [
+        {
+          "id": "fvj9bbbpCdQ",
+          "sdkName": "applicationKey",
+          "definition": {
+            "name": "Application Key",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fptVsnMVkEM",
+          "sdkName": "activity",
+          "definition": {
+            "name": "Activity",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tetqqdUw4zc",
+              "isInverse": false,
+              "allowMultiple": false,
+              "inverseFieldId": "f8XpoG2zoDk"
+            }
+          }
+        },
+        {
+          "id": "fiPpvPdgzfu",
+          "sdkName": "product",
+          "definition": {
+            "name": "Product",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fc5QHpVWrm2",
+          "sdkName": "registrationNumber",
+          "definition": {
+            "name": "Registration Number",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f3qFsdjyZRz",
+          "sdkName": "amount",
+          "definition": {
+            "name": "Amount",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 2
+            }
+          }
+        },
+        {
+          "id": "fawihMec3K9",
+          "sdkName": "unit",
+          "definition": {
+            "name": "Unit",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "2ZSL",
+                  "label": "oz",
+                  "color": "purple"
+                },
+                {
+                  "value": "sqwT",
+                  "label": "fl oz",
+                  "color": "orange"
+                },
+                {
+                  "value": "xbb7",
+                  "label": "lb",
+                  "color": "blue"
+                },
+                {
+                  "value": "2HNA",
+                  "label": "g",
+                  "color": "gray"
+                },
+                {
+                  "value": "1qB9",
+                  "label": "mL",
+                  "color": "red"
+                },
+                {
+                  "value": "abhv",
+                  "label": "Tablets",
+                  "color": "yellow"
+                },
+                {
+                  "value": "mdKE",
+                  "label": "Briquets",
+                  "color": "green"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f6jfHb3jNbb",
+          "sdkName": "appliedAt",
+          "definition": {
+            "name": "Applied At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fmwbro85pVK",
+          "sdkName": "appliedBy",
+          "definition": {
+            "name": "Applied By",
+            "type": "user",
+            "template": {
+              "internalOnly": false,
+              "allowMultiple": false,
+              "deleteRowWhenUserDeleted": false
+            }
+          }
+        },
+        {
+          "id": "fnB3Y5o3E27",
+          "sdkName": "location",
+          "definition": {
+            "name": "Location",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f1dzeN36deR",
+          "sdkName": "crossStreet",
+          "definition": {
+            "name": "Cross Street",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "frrE88oFr7b",
+          "sdkName": "zipCode",
+          "definition": {
+            "name": "ZIP Code",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fnwwRFuwtUj",
+          "sdkName": "latitude",
+          "definition": {
+            "name": "Latitude",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 6
+            }
+          }
+        },
+        {
+          "id": "f6eKaLX8gLC",
+          "sdkName": "longitude",
+          "definition": {
+            "name": "Longitude",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 6
+            }
+          }
+        },
+        {
+          "id": "fsXgEtGQMHo",
+          "sdkName": "enteredByMistake",
+          "definition": {
+            "name": "Entered By Mistake",
+            "type": "checkbox",
+            "template": {}
+          }
+        },
+        {
+          "id": "fbT5Rt1TF72",
+          "sdkName": "corrections",
+          "definition": {
+            "name": "Corrections",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "frY1ZxfYKXF",
+          "sdkName": "purHistory",
+          "definition": {
+            "name": "PUR History",
+            "type": "long_text",
+            "template": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "tuDShCUvkY7",
+      "sdkName": "treatmentFailures",
+      "name": "Treatment Failures",
+      "primaryFieldId": "fhqTNd49oJX",
+      "fields": [
+        {
+          "id": "fhqTNd49oJX",
+          "sdkName": "noticeNumber",
+          "definition": {
+            "name": "Notice Number",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fvztjUHdjfo",
+          "sdkName": "activity",
+          "definition": {
+            "name": "Activity",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tetqqdUw4zc",
+              "isInverse": false,
+              "allowMultiple": false,
+              "inverseFieldId": "fd9NGhEVUfu"
+            }
+          }
+        },
+        {
+          "id": "fceHw6dtz8y",
+          "sdkName": "status",
+          "definition": {
+            "name": "Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "9wsi",
+                  "label": "Waiting",
+                  "color": "yellow"
+                },
+                {
+                  "value": "cBGB",
+                  "label": "Sent",
+                  "color": "blue"
+                },
+                {
+                  "value": "5E8H",
+                  "label": "Resolved",
+                  "color": "green"
+                },
+                {
+                  "value": "isfg",
+                  "label": "Not a failure",
+                  "color": "gray"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fb4DrrdStPm",
+          "sdkName": "sentAt",
+          "definition": {
+            "name": "Sent At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "foNp2zxKQdm",
+          "sdkName": "sentBy",
+          "definition": {
+            "name": "Sent By",
+            "type": "user",
+            "template": {
+              "internalOnly": false,
+              "allowMultiple": false,
+              "deleteRowWhenUserDeleted": false
+            }
+          }
+        },
+        {
+          "id": "fvEec9YTsXo",
+          "sdkName": "dueDate",
+          "definition": {
+            "name": "Due Date",
+            "type": "date",
+            "template": {
+              "dateFormat": "local"
+            }
+          }
+        },
+        {
+          "id": "f7GdA3kLmWS",
+          "sdkName": "resolvedAt",
+          "definition": {
+            "name": "Resolved At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fbrq4Rnudv9",
+          "sdkName": "resolvedBy",
+          "definition": {
+            "name": "Resolved By",
+            "type": "user",
+            "template": {
+              "internalOnly": false,
+              "allowMultiple": false,
+              "deleteRowWhenUserDeleted": false
+            }
+          }
+        },
+        {
+          "id": "f8bLJwMXLHu",
+          "sdkName": "resolutionNote",
+          "definition": {
+            "name": "Resolution Note",
+            "type": "long_text",
             "template": {}
           }
         }

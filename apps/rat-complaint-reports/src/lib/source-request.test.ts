@@ -31,6 +31,9 @@ describe('suggestedSources', () => {
   it('leaves out one that is already on a request', () => {
     assert.deepEqual(suggestedSources([area('sent', { treatmentPoint: 'Catch basin', state: 'sent' })], center, 300), []);
   });
+  it('leaves out one without rats, such as a basin with larvae', () => {
+    assert.deepEqual(suggestedSources([area('larvae', { treatmentPoint: 'Catch basin', otherPestsOnly: true })], center, 300), []);
+  });
 });
 
 describe('supportingCandidates', () => {
@@ -100,7 +103,7 @@ describe('recentlyBaited', () => {
 });
 
 describe('supportProblem', () => {
-  const found = (id: string, over: object = {}) => ({ id, ...center, noActivity: false, pests: ['Rats'], signs: [], treatmentPoint: 'None', ...over });
+  const found = (id: string, over: object = {}) => ({ id, ...center, noActivity: false, pests: ['Rats'], signs: [], otherActivity: '', ...over });
   const moved = 'Some of the supporting activity was moved or removed. Go back and check it again.';
   it('accepts activity within a quarter mile', () => {
     assert.equal(supportProblem([], [], center), '');

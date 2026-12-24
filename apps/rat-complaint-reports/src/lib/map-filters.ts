@@ -15,6 +15,7 @@ export const DEFAULT_MAP_FILTERS: MapFilterState = {
   sign: '',
   level: '',
   tech: '',
+  repeats: false,
   range: '30',
 };
 
@@ -49,15 +50,15 @@ export function filterMapData(payload: ActivityMapPayload, filters: MapFilterSta
   const hasActivityFilter = Boolean(filters.sign || filters.level);
 
   const areas = payload.areas.filter(
-    area =>
-      (awaitsRequest(area) || matchesDate(area.dateDay, cutoff))
+    area => (filters.repeats ? area.repeatCount > 0 : awaitsRequest(area) || matchesDate(area.dateDay, cutoff))
       && (!filters.tech || area.technicianId === filters.tech)
       && matchesSignAndLevel(area.signsObserved, area.activityLevel, filters.sign, filters.level),
   );
 
   const requests = payload.requests.filter(
     request =>
-      matchesDate(request.dateDay, cutoff)
+      !filters.repeats
+      && matchesDate(request.dateDay, cutoff)
       && (!filters.tech || request.technicianId === filters.tech)
       && matchesSignAndLevel(request.signsObserved, request.activityLevel, filters.sign, filters.level),
   );
@@ -86,14 +87,16 @@ export function filterMapData(payload: ActivityMapPayload, filters: MapFilterSta
 
   const complaints = payload.complaints.filter(
     complaint =>
-      matchesDate(complaint.dateDay, cutoff)
+      !filters.repeats
+      && matchesDate(complaint.dateDay, cutoff)
       && (!filters.tech || complaint.technicianId === filters.tech)
       && (!matchingComplaintIds || matchingComplaintIds.has(complaint.id)),
   );
 
   const pestec = (payload.pestec ?? []).filter(
     loc =>
-      matchesDate(loc.dateDay, cutoff)
+      !filters.repeats
+      && matchesDate(loc.dateDay, cutoff)
       && (!filters.tech || loc.technicianId === filters.tech)
       && (!matchingRequestIds || (loc.requestId && matchingRequestIds.has(loc.requestId))),
   );
@@ -143,7 +146,7 @@ export function filterMapData(payload: ActivityMapPayload, filters: MapFilterSta
   const openComplaints = visibleComplaints.filter(item => item.status !== 'Closed').length;
   const strictlyOpenComplaints = visibleComplaints.filter(item => item.status === 'Open').length;
 
-  const baitingRequestsLast30Days = activeLayers.has('requests')
+  const baitingRequestsLast30Days = activeLayers.has('requests') && !filters.repeats
     ? payload.requests.filter(
         request =>
           matchesDate(request.dateDay, last30Cutoff)
@@ -193,6 +196,7 @@ export function isDefaultMapFilters(filters: MapFilterState): boolean {
     && !filters.sign
     && !filters.level
     && !filters.tech
+    && !filters.repeats
     && filters.range === DEFAULT_MAP_FILTERS.range
   );
 }

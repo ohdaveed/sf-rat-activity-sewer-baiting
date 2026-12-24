@@ -4,6 +4,7 @@ import { zite } from 'zitejs/db';
 import { complaintAccess, loadVisibleComplaint } from './access.server';
 import { autoLinkComplaint } from './locations.server';
 import { signLevelFields, signLevelsInput } from './sign-levels.server';
+import { pesticideLines } from './pesticide.server';
 import { toActivityView, toComplaintSummary } from './reports.server';
 import {
   ACTIVITY_LEVELS,
@@ -120,7 +121,7 @@ const saveActivityAreaSchema = z.object({
   signsObserved: z.array(z.enum(ACTIVITY_SIGNS)),
   signLevels: signLevelsInput,
   activityLevel: z.enum(ACTIVITY_LEVELS).nullable(),
-  exactSpot: z.string().trim().max(220).optional(),
+  exactSpot: z.string().trim().max(320).optional(),
   details: z.string().max(10_000).optional(),
   photos: attachmentSchema.default([]),
 });
@@ -168,5 +169,5 @@ export const saveActivityArea = signedInFn({
     await zite.activityAreas.update({ id: data.areaId, record });
     const refreshed = await zite.activityAreas.findOne({ id: data.areaId });
     if (!refreshed) throw new ZiteError('NOT_FOUND', 'Activity not found.');
-    return toActivityView(refreshed);
+    return toActivityView(refreshed, (await pesticideLines([refreshed.id])).get(refreshed.id));
   });

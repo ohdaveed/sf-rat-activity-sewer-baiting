@@ -14,7 +14,8 @@ import { activityRow, sfTime } from '../lib/activity-row';
 import { formatDay } from '../lib/dates';
 import { LOCATION_KINDS, treatmentPointLabel, type LocationSummary, type TreatmentPoint } from '../lib/locations';
 import { archiveLocation, getLocation, mergeLocation, setInspectionNumber, setTreatmentPoint, updateLocation } from '../lib/locations.functions';
-import { activityLevelBadgeClass, googleMapsUrl } from '../lib/map-pins';
+import { directionsFromHere } from '../lib/directions-from-here';
+import { activityLevelBadgeClass, directionsUrl, googleMapsUrl } from '../lib/map-pins';
 import { complaintStatusClass, complaintStatusLabel, pestecStatusLabel, requestStatusClass, someBaited } from '../lib/status';
 import { ActivityTable, TreatmentPointSelect } from './ActivityTable';
 import { AssignLocation, LocationRadios, nearbyOption } from './LocationChoice';
@@ -62,10 +63,10 @@ export function LocationDetail({ id }: { id: string }) {
         {back}
         <header className="rounded-lg border bg-card p-4 sm:p-5">
           <p className="font-mono text-sm font-semibold text-primary">{location.locationId}{data.archived ? ' · Archived' : ''}</p>
-          <h1 className="mt-1 break-words text-2xl font-semibold tracking-tight">{location.address || 'No address'}</h1>
+          <h1 className="mt-1 break-words text-2xl font-semibold tracking-tight sm:text-3xl">{location.address || 'No address'}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{[location.kind, location.crossStreet ? `near ${location.crossStreet}` : '', location.zipCode, location.blockLot ? `block/lot ${location.blockLot}` : ''].filter(Boolean).join(' · ')}</p>
           {location.latitude !== null && location.longitude !== null
-            ? <p className="mt-1 text-sm"><a className="text-link underline underline-offset-2" href={googleMapsUrl(location.latitude, location.longitude)} target="_blank" rel="noopener noreferrer">Open in Google Maps</a></p>
+            ? <p className="mt-1 grid justify-items-start text-sm"><a className="inline-flex min-h-11 items-center text-link underline underline-offset-2" href={googleMapsUrl(location.latitude, location.longitude)} target="_blank" rel="noopener noreferrer">Open in Google Maps</a><a className="inline-flex min-h-11 items-center text-link underline underline-offset-2" href={directionsUrl(location.latitude, location.longitude)} onClick={directionsFromHere} target="_blank" rel="noopener noreferrer">Get directions</a></p>
             : <p className="mt-1 text-sm font-medium">No pin yet. Add one before sending a baiting request.</p>}
           <div className="mt-4 flex flex-wrap gap-2">
             <Button variant="outline" className="h-11" aria-expanded={editing} onClick={() => setEditing(!editing)}><Pencil className="mr-2 h-4 w-4" aria-hidden="true" />{editing ? 'Close editing' : 'Edit location'}</Button>

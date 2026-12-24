@@ -20,7 +20,7 @@ Branch `feat/source-baiting-requests`, from `main` at `1b0d49b`. The go-live pla
 - Only supervisors can create these requests. The server reads activity from the database and never trusts signs or levels from the browser.
 - Pestec never sees complaints, technician names, notes, or addresses and photos of supporting activity.
 - Defaults: 300 feet and 90 days for supporting activity, 150 feet for an area. Nothing ticked in advance.
-- Publish by Saturday 2026-12-26. Go-live is Tuesday 2026-12-29.
+- Go-live is mid-January 2027, on a Monday or Tuesday. David confirmed this on 2026-12-23; the exact day isn't set. It replaces the earlier date of 2026-12-29.
 - Paths below are under `apps/rat-complaint-reports/src/` unless they start with `apps/` or are at the repo root.
 - Unit tests: `cd apps/rat-complaint-reports/src/lib && bun test ./*.test.ts` (179 pass at the start). Pestec app: the same in `apps/pestec-treatment-report/src/lib`. Types: `npm run typecheck` at the repo root.
 
@@ -285,7 +285,7 @@ export async function setCovered(input: { requestId: string; activityIds: string
 
 ## Decided
 
-- Go-live is Tuesday 2026-12-29. Everything here goes in before it. Last day to publish is Saturday 2026-12-26; if it isn't approved by then, go-live happens without it.
+- Go-live is mid-January 2027, on a Monday or Tuesday (exact day not set). Everything here goes in before it. The earlier dates, publish by 2026-12-26 and go-live on 2026-12-29, no longer apply.
 - Only logged activity counts as evidence. Complaints are shown for context.
 - Only supervisors make these requests.
 - Supporting activity can be up to a quarter mile away. Activity already sent can still be used.
@@ -331,3 +331,87 @@ David approved this on 2026-12-22: one form, one set of fields, on this branch o
 
 - [x] 6a. Form, saving, alert, staff summary and reports page, with tests.
 - [x] 6b. Browser check, docs, fresh review, CI.
+
+## Pesticide records and treatment failures (branch `feat/pesticide-records`)
+
+David approved this design on 2026-12-22, for go-live (now mid-January 2027). Changing the live database, copying to Zite, creating test records, merging and publishing each need a new yes. Terms are in `CONTEXT.md`.
+
+**Decisions**
+- The form starts with the pests seen. Pesticide is asked only under Mosquitoes, for any water source. Technicians commonly use FourStar and CocoBear together, and sometimes only one, so they tap one or both and each has its own amount. One missing product never blocks sending.
+- The technician who applied it logs it. There is no "applied by" question.
+- Each product used is its own record in a new Pesticide Applications table: product, registration number, amount, unit, when, where, who. Archiving a complaint never hides it. The three pesticide fields on Activity Areas are no longer written.
+- Products are a list in the code: FourStar Briquets (83362-3-AA, briquets) and CocoBear (8329-93-AA, fl oz). "Other" needs a name, the registration number from the label, and a unit. Supervisors' instruction is one briquet per catch basin, so the amount starts at 1 there and can be changed. The FourStar version is the 45 day briquet (David, 2026-12-23). Its label shows EPA Reg. No. 83362-3, the same as the 90 day label, so the saved number is right.
+- The technician who logged a record, or a supervisor, can correct it at any age. Old value, reason, who and when are kept. Records are never deleted, only marked as entered by mistake.
+- Egg raft is a life stage. Alone, or with adults only, it is a mosquito report, not a failure.
+- On a rat complaint, no rats picked means "No Activity", after a warning. A complaint that already has rat activity stays Inspected.
+- Larvae or pupae in a public catch basin wait in Review. A supervisor sends Pestec a Treatment Failure Notice, due in 7 days, and marks it resolved. It is not a baiting request. Pestec sees place, corner, map pin, date, life stage, level, photos and pesticide applied; never names, staff notes or complaint details.
+- State report (3 CCR 6627, form DPR-PML-060, use code 50): monthly, due by the 10th. Nader files it. Its units are lb, oz, pt, qt and gal, so briquets are converted at 0.48 oz each (David, 2026-12-22).
+
+**Watch for**
+- The activity saves but its pesticide records don't: the retry must add them, and must not be treated as already done.
+- Several pins on one complaint, some with rats and some without, in any order, or synced later from a phone.
+- Drafts and queued pins from the current form, which hold one product, and "BTI Dunk" or "BTI Granules".
+- A backdated report near midnight: the application's day is San Francisco's.
+- A correction to a record whose complaint is archived or closed.
+
+**Steps**
+- [x] 1. Rules without database changes, tests first: egg raft, one or both products with old drafts carried over, complaint status, and what counts as a treatment failure.
+- [x] 2. Ask David, then change the live database: "Egg raft" in Mosquito Life Stage, and the Pesticide Applications and Treatment Failures tables. Copy the schema into the repo.
+- [x] 3. Save pesticide records with the activity, safe to retry. Show them in the alert, map, location page and Mosquito reports.
+- [x] 4. The form: both products, egg raft, corner and photo for a catch basin with larvae or pupae, and the "No Activity" warning.
+- [x] 5. Correct a pesticide record.
+- [x] 6. Treatment failures in Review, the notice to Pestec, and marking it resolved. This slips first if time runs short; supervisors then phone or email Pestec.
+- [x] 7. Tests, types, browser check on phone and desktop, docs, fresh review, PR.
+  - Known limits: two corrections saved at the same instant can lose one, because Zite has no conditional update. If a sent notice can't be saved, sending it again may give Pestec a second copy.
+  - In the preview, note which address serves uploaded photos, then allow only that one in outgoing emails.
+  - Answered 2026-12-23: technicians use the 45 day FourStar briquet. The form keeps the name FourStar Briquet; nothing to change.
+- [ ] 8. Ask David, then preview in Zite with labelled test records.
+  - 2026-12-23: copied to the Zite draft (Zite commit 83ba8d5, all 33 files match) and built. Not published.
+  - Passed on the live database: two products saved as two records, a retry added none, an older phone's product was saved, both treatment failures were found, and one was marked "Not a failure".
+  - The notice for TEST 1 (TF-261223-76F961) was accepted by Mailtrap and still shows as waiting, as a test send should.
+  - Before go-live: replace the Pestec address in Settings. As of 2026-12-23 it is David's own @sfdph.org address, as a test recipient. While it is saved, nothing reaches Pestec.
+  - Still to test: David reads the notice in Mailtrap, correcting a record on screen, and a photo upload with its storage address.
+  - Mailtrap refused one mosquito alert when two were sent within about a second (its limit). Leave a few seconds between tests.
+  - 2026-12-23: products renamed to FourStar Briquet and CocoBear Oil. Staff app published at David's request (Zite commit a088436). Pull request #68 is not merged yet.
+  - 2026-12-23: pull requests #68 to #71 merged and published (pest icons with counts, queue map, navigation links). Live Zite commit: 0d919c7.
+  - To delete after testing, with David's yes: activities a6762777-09ed-408f-a403-cdb2a576f961 (TEST 1) and 61950ed9-15ee-4821-9355-6b5ff317b92a (TEST 2), their three pesticide records (keys start TEST-pesticide-20261223), and treatment failure TF-261223-17B92A.
+- [x] 9. Ask David, then merge and publish.
+  - 2026-12-23: published at Zite commit 8c04981 and merged as pull request #68, both with David's yes. It adds several corners, mosquito and cockroach pins, repeat catch basins and directions links.
+  - Not tested yet: an alert or notice for a real repeat catch basin, and directions on a phone.
+
+**Tables for step 2**
+- Pesticide Applications: Application Key (primary, also stops duplicates), Activity (link), Product, Registration Number, Amount, Unit, Applied At, Applied By (user), Location, Cross Street, ZIP Code, Latitude, Longitude, Entered By Mistake, Corrections. The place is copied so the record stands alone.
+- Treatment Failures: Notice Number (primary), Activity (link), Status (Waiting, Sent, Resolved, Not a failure), Sent At, Sent By, Due Date, Resolved At, Resolved By, Resolution Note.
+
+**After go-live:** Nader's monthly report page (before 2027-02-10), Pestec's online reply, mosquito checks that found none, correcting other mosquito answers, and Pestec's findings on the Mosquito reports page.
+
+## Pestec page: stop losing reports (branch `fix/pestec-report-safety`)
+
+David approved starting on 2026-12-23, after a review of the Pestec page. Merging, copying to Zite and publishing each need a new yes. No database change.
+
+**Decisions**
+- Answers to questions that are no longer on screen are never checked or sent.
+- Pestec's page says a request is closed, but not why. A report for work already done can still be sent.
+- A visit can't be dated before the day DPH made the request. The sent date moves when a request is sent again, so it isn't used.
+- DPH's exact spot shows on each card and is saved as the first line of that place's notes, because there is no field for it. The address stays as DPH sent it, since finished requests are matched on it.
+- A saved visit is never replaced by surprise. If the answers differ, nothing is saved and the page asks.
+- The hidden "website" field is removed. The signed link already keeps strangers out, and autofill could have thrown a report away.
+
+- [x] 1. Rules and saving: hidden answers, dates, edits that tell staff, retries that save changes, with tests.
+- [x] 2. The page: separate drafts, latest version before an edit, photos that can't go missing, closed notice, spot on each card.
+- [x] 3. Browser check on a phone-sized screen, independent review, docs, CI.
+
+## Added to PUR button (branch `feat/added-to-pur`)
+
+David asked for this on 2026-12-23: staff use the Mosquito reports page to enter pesticide in the state's Pesticide Use Report (PUR), so each report needs a button that marks it as added. The live database change, merging, copying to Zite and publishing each need a new yes.
+
+**Decisions**
+- One button for each report. It marks every pesticide record on it. Reports without pesticide don't show it.
+- Any signed-in staff member can mark or undo. The name and time are kept.
+- Each mark saves the values entered in PUR (not the wording). A later correction is compared with it, so the page lists what to add, change or remove, and Undo goes back one mark.
+- Marking is refused if the record was corrected after the page loaded.
+
+- [x] 1. Rules, saving, button, tests.
+- [x] 2. Browser check at phone size, independent review, CI.
+- [x] 3. (Done 2026-12-23 with David's yes, field id `frY1ZxfYKXF`.) Ask David, then add one long text field, "PUR History", to Pesticide Applications in the live database. Copy its id into `zite.schema.json`. The list won't load without it, so this comes before publishing.
+- [x] 4. (Done 2026-12-23 with David's yes: PR #95, Zite commit `188d3d5`.) Ask David, then merge, copy to Zite and publish.

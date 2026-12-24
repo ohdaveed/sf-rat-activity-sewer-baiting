@@ -1,16 +1,26 @@
 import { useState } from 'react';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, ExternalLink, Search } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ExternalLink, Navigation, Search } from 'lucide-react';
 import { useDebounce } from 'use-debounce';
+import { z } from 'zod';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Skeleton } from '@project/components/ui/skeleton';
-import { activityLevelBadgeClass, googleMapsUrl } from '../../lib/map-pins';
+import { CorrectionHistory } from '../../components/CorrectionHistory';
+import { CorrectMosquitoReport } from '../../components/MosquitoCorrection';
+import { PesticideList } from '../../components/PesticideCorrection';
+import { PurStatus } from '../../components/PurStatus';
+import { directionsFromHere } from '../../lib/directions-from-here';
+import { activityLevelBadgeClass, directionsUrl, googleMapsUrl } from '../../lib/map-pins';
 import { listMosquitoReports } from '../../lib/mosquito-reports.functions';
 
+/** `report` is one report's id, from the button in its email. */
+const searchSchema = z.object({ report: z.string().uuid().optional().catch(undefined) });
+
 export const Route = createFileRoute('/_app/mosquito-reports')({
+  validateSearch: search => searchSchema.parse(search),
   head: () => ({ meta: [{ title: 'Mosquito reports · SF Vector Activity and Treatment Tracker' }] }),
   component: MosquitoReportsPage,
 });
@@ -19,12 +29,13 @@ const dateTime = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeSty
 const showTime = (value: string) => (Number.isFinite(Date.parse(value)) ? dateTime.format(new Date(value)) : 'Time not recorded');
 
 function MosquitoReportsPage() {
+  const { report } = Route.useSearch();
   const [search, setSearch] = useState('');
   const [query] = useDebounce(search.trim(), 300);
   const [page, setPage] = useState(0);
   const reports = useQuery({
-    queryKey: ['mosquitoReports', page, query],
-    queryFn: () => listMosquitoReports({ data: { page, query } }),
+    queryKey: ['mosquitoReports', page, query, report ?? ''],
+    queryFn: () => listMosquitoReports({ data: { page, query, report } }),
     placeholderData: keepPreviousData,
   });
   const data = reports.data;
@@ -34,10 +45,12 @@ function MosquitoReportsPage() {
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Mosquito reports</h1>
         <Button asChild className="h-11"><Link to="/log">Log activity</Link></Button>
       </header>
-      <div className="relative max-w-xl">
+      {report ? (
+        <Button asChild variant="outline" className="h-11"><Link to="/mosquito-reports" search={{}}>Show all mosquito reports</Link></Button>
+      ) : <div className="relative max-w-xl">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
         <Input type="search" aria-label="Search mosquito reports" value={search} maxLength={100} onChange={event => { setSearch(event.target.value); setPage(0); }} placeholder="Location, complaint, water, product or note" className="h-11 pl-9 text-base sm:text-sm" />
-      </div>
+      </div>}
       {reports.isPending ? (
         <div role="status" aria-label="Loading mosquito reports" className="space-y-3">{[0, 1, 2].map(row => <Skeleton key={row} className="h-24 w-full" />)}</div>
       ) : !data ? (
@@ -59,7 +72,7 @@ function MosquitoReportsPage() {
           </div>
         </>
       ) : (
-        <p className="rounded-md border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">{query ? 'No reports match that search.' : 'No mosquito reports yet. They appear here when someone picks Mosquitoes in Log activity.'}</p>
+        <p className="rounded-md border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">{report ? 'This report isn’t on the list. It may have been deleted, or its complaint archived.' : query ? 'No reports match that search.' : 'No mosquito reports yet. They appear here when someone picks Mosquitoes in Log activity.'}</p>
       )}
     </div>
   );
@@ -73,12 +86,17 @@ function ReportCard({ report }: { report: Awaited<ReturnType<typeof listMosquito
         {report.level && <Badge className={activityLevelBadgeClass(report.level)}>{report.level}</Badge>}
         <Badge variant="outline">{report.reportType}</Badge>
       </div>
-      <p className="mt-1 text-sm text-muted-foreground">{[report.crossStreet && `Near ${report.crossStreet}`, report.zipCode, showTime(report.observedAt), report.technicianName].filter(Boolean).join(' · ')}</p>
+      <p className="mt-1 text-sm text-muted-foreground">{[report.answers.exactSpot, report.crossStreet && `Near ${report.crossStreet}`, report.zipCode, showTime(report.observedAt), report.technicianName].filter(Boolean).join(' · ')}</p>
       <p className="mt-2 text-sm first-letter:uppercase">{report.summary}</p>
+      <CorrectionHistory items={report.corrections} />
+      <PesticideList items={report.pesticides} />
+      <PurStatus items={report.pesticides} location={report.location} />
       {report.notes && <p className="mt-2 whitespace-pre-wrap break-words text-sm text-muted-foreground">{report.notes}</p>}
-      {report.latitude !== null && report.longitude !== null && (
+      {report.canCorrect && <div className="mt-3"><CorrectMosquitoReport report={report} /></div>}
+      {report.latitude !== null && report.longitude !== null && (<>
         <a href={googleMapsUrl(report.latitude, report.longitude)} target="_blank" rel="noopener noreferrer" aria-label={`Open ${report.location} in Google Maps`} className="mt-1 inline-flex min-h-11 items-center gap-2 text-sm text-link underline underline-offset-2">Open in Google Maps<ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /></a>
-      )}
+        <a href={directionsUrl(report.latitude, report.longitude)} onClick={directionsFromHere} target="_blank" rel="noopener noreferrer" aria-label={`Get directions to ${report.location}`} className="flex min-h-11 w-fit items-center gap-2 text-sm text-link underline underline-offset-2">Get directions<Navigation className="h-3.5 w-3.5" aria-hidden="true" /></a>
+      </>)}
     </li>
   );
 }

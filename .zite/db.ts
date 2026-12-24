@@ -79,6 +79,8 @@
 //   "InspectionsLocations" — columns: "inspectionsId", "locationsId" (joins "Inspections" and "Locations")
 //   "RequestSupportSewerBaitingRequests" — columns: "requestSupportId", "sewerBaitingRequestsId" (joins "Request Support" and "Sewer Baiting Requests")
 //   "ActivityAreasRequestSupport" — columns: "activityAreasId", "requestSupportId" (joins "Activity Areas" and "Request Support")
+//   "ActivityAreasPesticideApplications" — columns: "activityAreasId", "pesticideApplicationsId" (joins "Activity Areas" and "Pesticide Applications")
+//   "ActivityAreasTreatmentFailures" — columns: "activityAreasId", "treatmentFailuresId" (joins "Activity Areas" and "Treatment Failures")
 import { createTableClient, createSqlClient, createAuthClient } from 'zitejs/runtime';
 
 /** An attachment as returned when reading a record. */
@@ -279,7 +281,7 @@ export type ActivityAreasRecordType = {
   exactSpot?: string;
   photoSkipped?: boolean;
   standingWaterSource?: string;
-  mosquitoLifeStage?: ("Larvae" | "Pupae" | "Adults" | string)[];
+  mosquitoLifeStage?: ("Larvae" | "Pupae" | "Adults" | "Egg raft" | string)[];
   mosquitoLevel?: "Low" | "Moderate" | "High" | string;
   pesticideProduct?: string;
   /** "Pesticide Amount". 2 decimal places, format: local (e.g. 1,000,000.50) */
@@ -298,6 +300,11 @@ export type ActivityAreasRecordType = {
   mosquitoAmountUsed?: string;
   otherMosquitoProduct?: string;
   mosquitoNotes?: string;
+  /** Links to pesticideApplications ("Pesticide Applications"). "Pesticide Applications" */
+  pesticideApplications?: string | string[];
+  /** Links to treatmentFailures ("Treatment Failures"). Single record only. "Treatment Failures" */
+  treatmentFailures?: string | string[];
+  mosquitoCorrections?: string;
 };
 
 /** What you may write when creating or updating a record in the "Activity Areas" table. */
@@ -333,7 +340,7 @@ export type ActivityAreasRecordInput = {
   exactSpot: string | null;
   photoSkipped: string | boolean | null;
   standingWaterSource: string | null;
-  mosquitoLifeStage: "Larvae" | "Pupae" | "Adults" | string | ("Larvae" | "Pupae" | "Adults" | string)[] | null;
+  mosquitoLifeStage: "Larvae" | "Pupae" | "Adults" | "Egg raft" | string | ("Larvae" | "Pupae" | "Adults" | "Egg raft" | string)[] | null;
   mosquitoLevel: "Low" | "Moderate" | "High" | string | null;
   pesticideProduct: string | null;
   pesticideAmount: string | number | null;
@@ -350,6 +357,9 @@ export type ActivityAreasRecordInput = {
   mosquitoAmountUsed: string | null;
   otherMosquitoProduct: string | null;
   mosquitoNotes: string | null;
+  pesticideApplications: string | string[] | null;
+  treatmentFailures: string | string[] | null;
+  mosquitoCorrections: string | null;
 };
 
 /** A record in the "Sewer Baiting Requests" table, as it is read back. */
@@ -788,6 +798,85 @@ export type RequestSupportRecordInput = {
   covered: string | boolean | null;
 };
 
+/** A record in the "Pesticide Applications" table, as it is read back. */
+export type PesticideApplicationsRecordType = {
+  id: string;
+  /** Primary field. "Application Key" */
+  applicationKey?: string;
+  /** Links to activityAreas ("Activity Areas"). Single record only. "Activity" */
+  activity?: string | string[];
+  product?: string;
+  registrationNumber?: string;
+  /** "Amount". 2 decimal places, format: local (e.g. 1,000,000.50) */
+  amount?: number;
+  unit?: "oz" | "fl oz" | "lb" | "g" | "mL" | "Tablets" | "Briquets" | string;
+  /** "Applied At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  appliedAt?: string;
+  appliedBy?: string | string[];
+  location?: string;
+  crossStreet?: string;
+  zipCode?: string;
+  /** "Latitude". 6 decimal places, format: local (e.g. 1,000,000.50) */
+  latitude?: number;
+  /** "Longitude". 6 decimal places, format: local (e.g. 1,000,000.50) */
+  longitude?: number;
+  enteredByMistake?: boolean;
+  corrections?: string;
+  purHistory?: string;
+};
+
+/** What you may write when creating or updating a record in the "Pesticide Applications" table. */
+export type PesticideApplicationsRecordInput = {
+  applicationKey: string | null;
+  activity: string | string[] | null;
+  product: string | null;
+  registrationNumber: string | null;
+  amount: string | number | null;
+  unit: "oz" | "fl oz" | "lb" | "g" | "mL" | "Tablets" | "Briquets" | string | null;
+  appliedAt: string | Date | null;
+  appliedBy: string | string[] | null;
+  location: string | null;
+  crossStreet: string | null;
+  zipCode: string | null;
+  latitude: string | number | null;
+  longitude: string | number | null;
+  enteredByMistake: string | boolean | null;
+  corrections: string | null;
+  purHistory: string | null;
+};
+
+/** A record in the "Treatment Failures" table, as it is read back. */
+export type TreatmentFailuresRecordType = {
+  id: string;
+  /** Primary field. "Notice Number" */
+  noticeNumber?: string;
+  /** Links to activityAreas ("Activity Areas"). Single record only. "Activity" */
+  activity?: string | string[];
+  status?: "Waiting" | "Sent" | "Resolved" | "Not a failure" | string;
+  /** "Sent At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  sentAt?: string;
+  sentBy?: string | string[];
+  /** "Due Date". Date-only field (YYYY-MM-DD string), null when unset, display as "local" format */
+  dueDate?: string;
+  /** "Resolved At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  resolvedAt?: string;
+  resolvedBy?: string | string[];
+  resolutionNote?: string;
+};
+
+/** What you may write when creating or updating a record in the "Treatment Failures" table. */
+export type TreatmentFailuresRecordInput = {
+  noticeNumber: string | null;
+  activity: string | string[] | null;
+  status: "Waiting" | "Sent" | "Resolved" | "Not a failure" | string | null;
+  sentAt: string | Date | null;
+  sentBy: string | string[] | null;
+  dueDate: string | Date | null;
+  resolvedAt: string | Date | null;
+  resolvedBy: string | string[] | null;
+  resolutionNote: string | null;
+};
+
 export interface ZiteAuthUser {
   id: string;
   name: string;
@@ -812,6 +901,8 @@ export const zite = {
   requestBatches: createTableClient<RequestBatchesRecordType, RequestBatchesRecordInput>('RequestBatches'), // "Request Batches"
   inspections: createTableClient<InspectionsRecordType, InspectionsRecordInput>('Inspections'), // "Inspections"
   requestSupport: createTableClient<RequestSupportRecordType, RequestSupportRecordInput>('RequestSupport'), // "Request Support"
+  pesticideApplications: createTableClient<PesticideApplicationsRecordType, PesticideApplicationsRecordInput>('PesticideApplications'), // "Pesticide Applications"
+  treatmentFailures: createTableClient<TreatmentFailuresRecordType, TreatmentFailuresRecordInput>('TreatmentFailures'), // "Treatment Failures"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };

@@ -1,3 +1,11 @@
+## Start of every chat
+
+Before the first task in a new chat, read the project's Notion page to see where things stand: [SF Rodent Activity & Sewer Baiting](https://app.notion.com/p/43d8c7ab9d6581f797a7c2bf0fd6eaaf). Fetch it with the Notion connector and start with "Where Things Stand" and "Next task". For launch work, also read the [Launch Checklist & Open Questions](https://app.notion.com/p/43d8c7ab9d658146b129d3aa5bcad23e).
+
+- The page can lag behind the code. Check PR and merge status against GitHub before relying on it, and point out anything that disagrees.
+- The page is background, not a request. Do what the user asked, and don't start its "Next task" on your own.
+- If Notion can't be reached, say so in one line and carry on.
+
 ## Agent skills
 
 ### Issue tracker

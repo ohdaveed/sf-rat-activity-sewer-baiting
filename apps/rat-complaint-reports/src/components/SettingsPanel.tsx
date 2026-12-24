@@ -49,7 +49,7 @@ export function SettingsPanel() {
   };
   return (
     <div className="mx-auto max-w-4xl space-y-6 pb-12">
-      <div><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Settings</h1><p className="mt-2 max-w-2xl text-sm text-muted-foreground">Your work phone, who gets Pestec emails, where Pestec’s replies and reports go, and the bait products on Pestec’s form.</p></div>
+      <div><h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Settings</h1><p className="mt-2 max-w-2xl text-sm text-muted-foreground">Your work phone, who gets Pestec emails, where Pestec’s replies and reports go, and the bait products on Pestec’s form.</p></div>
       <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-7">
         <div className="mb-4 flex items-start gap-3">
           <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Phone className="h-5 w-5" aria-hidden="true" /></div>
@@ -71,19 +71,19 @@ export function SettingsPanel() {
               id="myWorkPhone"
               type="tel"
               autoComplete="tel"
-              className="h-11 text-base placeholder:text-muted-foreground/80 sm:h-10 sm:text-sm"
+              className="h-11 text-base placeholder:text-muted-foreground/80 sm:text-sm"
               value={workPhone}
               onChange={event => setWorkPhone(event.target.value)}
               placeholder="e.g. (415) 555-0100"
             />
           </div>
-          <Button type="submit" className="h-11 cursor-pointer sm:h-10" disabled={savePhone.isPending}>
+          <Button type="submit" className="h-11 cursor-pointer" disabled={savePhone.isPending}>
             {savePhone.isPending ? 'Saving...' : 'Save work phone'}
           </Button>
         </form>
       </section>
       {access.isSuccess && !canEdit && <div role="status" className="flex items-start gap-3 rounded-xl border bg-muted/60 p-4 text-sm leading-6"><Lock className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" /><p>You can see these settings. Only supervisors can change them.</p></div>}
-      {emailMode.data?.testMode && <div role="status" className="flex items-start gap-3 rounded-xl border border-warning-foreground/20 bg-warning p-4 text-sm leading-6 text-warning-foreground"><FlaskConical className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" /><div><p className="font-semibold">Email test mode is on</p><p>Emails go to the test inbox until test mode is turned off. Nothing reaches Pestec, and requests stay “Not sent”.</p></div></div>}
+      {emailMode.data?.testMode && <div role="status" className="flex items-start gap-3 rounded-xl border border-warning-foreground/20 bg-warning p-4 text-sm leading-6 text-warning-foreground"><FlaskConical className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" /><div><p className="font-semibold">Email test mode is on</p><p>Every email goes to the Pestec replies address below until test mode is turned off. Nothing reaches Pestec, and requests stay “Not sent”.</p></div></div>}
       <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-7">
         <div className="mb-5 flex items-start gap-3"><div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Mail className="h-5 w-5" /></div><div><h2 className="font-semibold">Pestec email recipients</h2><p className="mt-1 text-sm text-muted-foreground">Addresses at @{PESTEC_DOMAIN}. For testing, add an @{STAFF_DOMAIN} or @{DEMO_INBOX_DOMAIN} address. While a test address is listed, requests go only to test addresses, never to Pestec.</p></div></div>
         {canEdit && <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row sm:items-end"><div className="min-w-0 flex-1 space-y-2"><Label htmlFor="recipientEmail">Pestec email address (@{PESTEC_DOMAIN})</Label><Input className="h-11 placeholder:text-muted-foreground/80" id="recipientEmail" type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="e.g. name@example.com" autoComplete="email" aria-describedby={error ? 'recipient-error' : undefined} />{error && <p id="recipient-error" className="text-xs text-destructive">{error}</p>}</div><Button type="submit" className="h-11" disabled={add.isPending}><Plus className="mr-2 h-4 w-4" />{add.isPending ? 'Saving…' : 'Add recipient'}</Button></form>}

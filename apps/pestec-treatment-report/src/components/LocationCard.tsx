@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Bug, Crosshair, Droplets, Loader2, Trash2 } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
@@ -7,9 +7,9 @@ import {
   AMOUNTS_OPTIONAL, BAIT_EATEN, isBurrow, BAIT_UNITS, EVIDENCE, MISSING_HARDWARE, MOSQUITOES_SEEN, MOSQUITO_LEVELS,
   MOSQUITO_LEVEL_HELP, OBSTRUCTION_TYPES, OTHER_PRODUCT, STANDING_WATER, STRUCTURE_LABELS, STRUCTURE_TYPES, structureLabel, TREATED,
 } from '../lib/pestec-form';
-import type { FormLocation } from '../lib/form-state';
+import { mosquitoShown, type FormLocation } from '../lib/form-state';
 import { ChoiceChips, Field, MultiChips, YesNo, nativeSelectClass } from './controls';
-import { PhotoPicker } from './PhotoPicker';
+import { PhotoPicker, type Photo, type PhotoStatus } from './PhotoPicker';
 
 type Props = {
   index: number;
@@ -19,27 +19,48 @@ type Props = {
   baitProducts: string[];
   errors: Record<string, string>;
   photosRemaining: number;
+  onAddPhoto: (photo: Photo) => void;
+  onPhotoStatus: (status: PhotoStatus | null) => void;
+  /** True while the phone looks up its location. Send waits for it. */
+  onLocating: (locating: boolean) => void;
 };
 
-export function LocationCard({ index, value, onChange, onRemove, baitProducts, errors, photosRemaining }: Props) {
+export function LocationCard({ index, value, onChange, onRemove, baitProducts, errors, photosRemaining, onAddPhoto, onPhotoStatus, onLocating }: Props) {
   const err = (field: string) => errors[`locations.${index}.${field}`];
   const id = (field: string) => `loc-${value.key}-${field}`;
   const [locating, setLocating] = useState(false);
   const baited = value.treated === 'Baited';
   const burrow = isBurrow(value.structureType);
   const amountsOptional = burrow || value.baitEaten !== null && AMOUNTS_OPTIONAL.has(value.baitEaten);
-  const mosquitoVisible = value.standingWater === 'Yes' || value.showMosquito;
+  const mosquitoVisible = mosquitoShown(value);
   const mosquitoesFound = Boolean(value.mosquitoesSeen && value.mosquitoesSeen !== 'None');
 
   const useMyLocation = () => {
     if (!('geolocation' in navigator)) return;
     setLocating(true);
+    onLocating(true);
+    let waiting = true;
+    const finish = () => {
+      if (!waiting) return false;
+      waiting = false;
+      clearTimeout(timer);
+      stopLocating.current = () => {};
+      onLocating(false);
+      setLocating(false);
+      return true;
+    };
+    // The browser's own timeout doesn't run while its permission question is open.
+    const timer = setTimeout(finish, 20_000);
+    stopLocating.current = finish;
     navigator.geolocation.getCurrentPosition(
-      position => { onChange({ latitude: position.coords.latitude.toFixed(6), longitude: position.coords.longitude.toFixed(6) }); setLocating(false); },
-      () => setLocating(false),
+      position => { if (finish()) onChange({ latitude: position.coords.latitude.toFixed(6), longitude: position.coords.longitude.toFixed(6) }); },
+      finish,
       { enableHighAccuracy: true, timeout: 15000 },
     );
   };
+  // A card that was removed or replaced must not pass on a late answer.
+  const stopLocating = useRef<() => unknown>(() => {});
+  useEffect(() => () => { stopLocating.current(); }, []);
 
   return (
     <section className="rounded-2xl border bg-card p-4 shadow-sm sm:p-6" aria-labelledby={id('title')}>
@@ -62,10 +83,10 @@ export function LocationCard({ index, value, onChange, onRemove, baitProducts, e
             <Input id={id('structureId')} className="h-11 text-base sm:text-sm" value={value.structureId ?? ''} maxLength={100} onChange={event => onChange({ structureId: event.target.value })} />
           </Field>
         </div>}
-        <Field label="GPS (optional)" hint="Prefilled from DPH's pin. Tap the button while standing there to use your phone's location." error={err('latitude')}>
-          <div className="grid grid-cols-2 gap-2">
-            <Input aria-label="Latitude" inputMode="decimal" className="h-11 text-base sm:text-sm" placeholder="Latitude" value={value.latitude} onChange={event => onChange({ latitude: event.target.value })} />
-            <Input aria-label="Longitude" inputMode="decimal" className="h-11 text-base sm:text-sm" placeholder="Longitude" value={value.longitude} onChange={event => onChange({ longitude: event.target.value })} />
+        <Field label="GPS (optional)" hint="Prefilled from DPH's pin. Tap the button while standing there to use your phone's location." error={err('latitude') ?? err('longitude')}>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1"><span className="text-xs font-semibold text-foreground">Latitude</span><Input id={id('latitude')} aria-label="Latitude" inputMode="decimal" className="h-12 text-base sm:text-sm" placeholder="37.732144" value={value.latitude} onChange={event => onChange({ latitude: event.target.value })} /></div>
+            <div className="space-y-1"><span className="text-xs font-semibold text-foreground">Longitude</span><Input id={id('longitude')} aria-label="Longitude" inputMode="decimal" className="h-12 text-base sm:text-sm" placeholder="-122.447295" value={value.longitude} onChange={event => onChange({ longitude: event.target.value })} /></div>
           </div>
           <Button type="button" variant="outline" className="mt-2 h-11" onClick={useMyLocation} disabled={locating}>
             {locating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Crosshair className="mr-2 h-4 w-4" />}Use my location
@@ -76,6 +97,7 @@ export function LocationCard({ index, value, onChange, onRemove, baitProducts, e
           <Field label="Did you bait it?" error={err('treated')}>
             <ChoiceChips name="Treated" options={TREATED} value={value.treated} onChange={treated => onChange({ treated })} />
           </Field>
+          {value.treated === 'Not baited' && <p role="status" className="mt-3 rounded-lg border border-accent bg-accent px-3 py-2.5 text-sm font-medium text-accent-foreground">Please explain why below. If access was blocked, mark “Yes” under Was it obstructed? and add the details.</p>}
         </div>
 
         {baited && (
@@ -83,6 +105,8 @@ export function LocationCard({ index, value, onChange, onRemove, baitProducts, e
             <Field label="Bait product" htmlFor={id('baitProduct')} error={err('baitProduct')}>
               <select id={id('baitProduct')} className={nativeSelectClass} value={value.baitProduct ?? ''} onChange={event => onChange({ baitProduct: event.target.value })}>
                 <option value="">Choose…</option>
+                {/* A product DPH took off the list since this was filled in. */}
+                {value.baitProduct && !baitProducts.includes(value.baitProduct) && <option value={value.baitProduct}>{value.baitProduct}</option>}
                 {baitProducts.map(product => <option key={product} value={product}>{product === OTHER_PRODUCT ? 'Other (type it below)' : product}</option>)}
               </select>
             </Field>
@@ -142,7 +166,7 @@ export function LocationCard({ index, value, onChange, onRemove, baitProducts, e
             <ChoiceChips name="Standing water" columns={3} options={STANDING_WATER} value={value.standingWater} onChange={standingWater => onChange({ standingWater })} />
           </Field>
           {!mosquitoVisible && (
-            <Button type="button" variant="link" className="h-auto justify-start p-0 text-sm" onClick={() => onChange({ showMosquito: true })}><Bug className="mr-1.5 h-4 w-4" />I saw adult mosquitoes</Button>
+            <Button type="button" variant="link" className="h-auto justify-start p-0 text-sm" onClick={() => onChange({ showMosquito: true, mosquitoesSeen: 'Adults' })}><Bug className="mr-1.5 h-4 w-4" />I saw adult mosquitoes</Button>
           )}
           {mosquitoVisible && (
             <Field label="Mosquitoes seen?" error={err('mosquitoesSeen')}>
@@ -163,11 +187,11 @@ export function LocationCard({ index, value, onChange, onRemove, baitProducts, e
           )}
         </div>}
 
-        <Field label="Notes (optional)" htmlFor={id('notes')} hint="Do not include residents' names or contact details." error={err('notes')}>
-          <Textarea id={id('notes')} rows={2} className="text-base sm:text-sm" value={value.notes ?? ''} maxLength={2000} onChange={event => onChange({ notes: event.target.value })} />
+        <Field label={value.treated === 'Not baited' ? 'Reason it was not baited' : 'Notes (optional)'} htmlFor={id('notes')} hint={value.treated === 'Not baited' ? 'Briefly explain why. Do not include resident names or contact details.' : 'Do not include residents\' names or contact details.'} error={err('notes')}>
+          <Textarea id={id('notes')} rows={value.treated === 'Not baited' ? 3 : 2} className="text-base sm:text-sm" value={value.notes ?? ''} maxLength={1700} onChange={event => onChange({ notes: event.target.value })} />
         </Field>
         <Field label="Photos (optional)" hint="Keep people, faces and license plates out of frame." error={err('photos')}>
-          <PhotoPicker photos={value.photos ?? []} remaining={photosRemaining} onChange={photos => onChange({ photos })} />
+          <PhotoPicker photos={value.photos ?? []} remaining={photosRemaining} onAdd={onAddPhoto} onRemove={at => onChange({ photos: value.photos.filter((_, i) => i !== at) })} onStatus={onPhotoStatus} />
         </Field>
       </div>
     </section>

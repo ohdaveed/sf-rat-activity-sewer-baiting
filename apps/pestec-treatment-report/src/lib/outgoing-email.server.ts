@@ -1,10 +1,11 @@
+import { zite } from 'zitejs/db';
 import { Email } from 'zitejs/email';
 
 /**
  * Every Pestec email goes through here. While the workspace Secrets ZITE_MAILTRAP_API_KEY and
- * ZITE_MAILTRAP_SANDBOX_ID are both set, mail goes to the Mailtrap sandbox instead of Zite's sender:
- * Mailtrap catches it and delivers nothing, and it still shows the real To, Cc and Reply-To.
- * Delete either secret to turn test mode off. The same file lives in both apps; keep them in step.
+ * ZITE_MAILTRAP_SANDBOX_ID are both set, test mode is on: every email goes only to the "Pestec replies"
+ * address in Settings, with a note saying who would have received it. With no such address saved, the
+ * Mailtrap sandbox catches it instead and delivers nothing. Delete either secret to turn test mode off. The same file lives in both apps; keep them in step.
  */
 
 const APP_NAME = 'Pestec Treatment Report';
@@ -32,12 +33,15 @@ function mailtrapSettings() {
   return token && sandboxId ? { token, sandboxId } : null;
 }
 
-/** True while Pestec email goes to the Mailtrap test inbox instead of real people. */
+/** True while every email goes to the test address instead of its real recipients. */
 export const isEmailTestMode = () => mailtrapSettings() !== null;
 
 export async function sendOutgoingEmail(email: OutgoingEmail): Promise<OutgoingResult> {
   const mailtrap = mailtrapSettings();
-  if (mailtrap) return sendToMailtrap(email, mailtrap);
+  if (mailtrap) {
+    const address = await testAddress();
+    return address ? sendToTestAddress(email, address) : sendToMailtrap(email, mailtrap);
+  }
   const result = await Email.send({
     to: email.to,
     cc: email.cc,
@@ -51,6 +55,29 @@ export async function sendOutgoingEmail(email: OutgoingEmail): Promise<OutgoingR
   });
   return { success: result.success, testInbox: false, warnings: result.warnings };
 }
+
+async function testAddress() {
+  const { records } = await zite.emailRecipients.findAll({ filters: { recipientType: 'Pestec replies' }, limit: 5 });
+  return records.map(record => record.email?.trim()).find((email): email is string => Boolean(email));
+}
+
+async function sendToTestAddress(email: OutgoingEmail, address: string): Promise<OutgoingResult> {
+  const intended = [...email.to, ...(email.cc ?? [])].join(', ');
+  const result = await Email.send({
+    to: [address],
+    replyTo: address,
+    subject: `[Test] ${email.subject}`,
+    html: testBanner(`Outside test mode this would go to ${escapeHtml(intended)}.`) + email.html,
+    attachments: email.attachments,
+    // Its own key, so a later real send is never taken for a repeat of the test.
+    idempotencyKey: email.idempotencyKey && `test-${email.idempotencyKey}`,
+    lang: 'en',
+    layout: 'plain',
+  });
+  return { success: result.success, testInbox: true, warnings: result.warnings };
+}
+
+const testBanner = (note: string) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="#fef3c7" style="padding:10px 12px;background-color:#fef3c7;color:#78350f;font-size:14px;line-height:20px;"><strong>Test email.</strong> ${note}</td></tr></table><div style="height:16px;line-height:16px;">&nbsp;</div>`;
 
 const escapeHtml = (value: string) => value
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -90,7 +117,7 @@ async function loadAttachments(list: Attachment[]) {
 async function sendToMailtrap(email: OutgoingEmail, mailtrap: { token: string; sandboxId: string }): Promise<OutgoingResult> {
   const { attached, skipped } = await loadAttachments(email.attachments ?? []);
   const skippedNote = skipped.length ? ` Not attached in this test copy: ${escapeHtml(skipped.join(', '))}.` : '';
-  const banner = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="#fef3c7" style="padding:10px 12px;background-color:#fef3c7;color:#78350f;font-size:14px;line-height:20px;"><strong>Test email.</strong> Caught by the Mailtrap test inbox and not delivered to anyone.${skippedNote}</td></tr></table><div style="height:16px;line-height:16px;">&nbsp;</div>`;
+  const banner = testBanner(`Caught by the Mailtrap test inbox and not delivered to anyone.${skippedNote}`);
   const response = await fetch(`${MAILTRAP_SEND_URL}${encodeURIComponent(mailtrap.sandboxId)}`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${mailtrap.token}`, 'Content-Type': 'application/json' },

@@ -1,6 +1,93 @@
 # Changelog
 
+## 2026-12-24
+- New **Email samples** tab in the staff app. It shows every email the apps send, with made-up details, at phone or computer width. Nothing is sent from it.
+- The mosquito email to staff has a new design: a colored status bar, the details in a grid, and the technician's notes.
+  - The level is in the subject, like "Catch basin mosquito report (High): 100 Test St".
+  - "Action needed" shows only when a report is waiting for a supervisor and no pesticide was applied.
+- The Pestec report page is shorter. Each activity pin shows its date, level, findings, what to treat and a map link.
+  - Pestec must say why when a location was not baited.
+- Each mosquito report with pesticide has a **Mark as added to PUR** button, for whoever enters it in the state's Pesticide Use Report. The report then shows who marked it and when, with **Undo**. Any signed-in staff member can use it.
+  - If the pesticide is corrected later, the report lists what to add, change or remove in PUR, until someone taps **Mark as updated in PUR**.
+- The mosquito alert email to staff shows the level, whether pesticide was applied and what happens next, starting in the subject line. **View this report** opens that one report. Backdated reports say when they were received.
+- The subject of a baiting request email is now "Sewer baiting request - " and the address. The request number is still in the email.
+- Emails to staff about a Pestec report or mosquitoes Pestec found have the address in the subject instead of the request number.
+- On the Review page, the button on a treatment failure says **Send report** instead of "Send FYI to Pestec". It still emails Pestec.
+- Pesticide amounts read "1 briquet" instead of "1 Briquets", in the app, its downloads and emails.
+- Correcting a mosquito report no longer asks for a reason. The change log on the report still shows the old and new answers, who changed them and when. Reasons already given stay there. Pesticide corrections still ask for one.
+- Pestec can open a map with one shared link and no sign-in. It shows public catch basins where larvae or pupae were found in the last 12 months, marks repeat catch basins, and shows baiting requests sent to Pestec as waiting, treated or could not treat. Each place to treat has its own pin and directions, and everything is also in a list under the map.
+- Supervisors create, copy, replace or turn off the map link in **Settings**. Replacing it or turning it off stops the old link at once.
+- The map never shows complaints, residents, staff names, notes, close reasons or photos. Closed and unsent requests stay off it. While emails are test sends, test-sent requests show too.
+- Fixed: a catch basin whose mosquito report was corrected to something other than larvae or pupae no longer shows on Pestec's map, even if its notice was already sent.
+
+## 2026-12-23
+- Mosquito reports can be corrected after sending. The technician who logged one, or a supervisor, taps **Correct this report** on the Mosquito reports page and gives a reason. The old answers, name and time are kept, and no email is sent.
+  - Review, the map and repeat catch basins follow the corrected answers.
+  - A notice already sent to Pestec stays on the list, marked "Corrected after sending".
+- If two people correct the same mosquito or pesticide record at once, the second is told to close it and open it again. Before, pressing Save again on a pesticide record replaced the first person's change.
+- The internal notice code (such as TF-261222-CDEF01) no longer shows on Treatment failures, repeat catch basins or their download. The download gives each notice's date and status instead.
+- Each location gets its own baiting request email, so emails are shorter. You can still choose up to 10 locations in Review and send them at once. If one email fails, the others still go, and trying again sends only the ones that failed.
+- All five emails have a new design: a department header, a panel with the main facts (what, when and where), then the details in groups. Activity in a baiting request is a list of cards instead of a wide table, so it reads well on a phone. Emails to Pestec list every fact on its own labelled row, in the same order each time, so the data can be copied out or read by a program.
+- Pestec's report page no longer loses or changes what they send:
+  - Answers to questions that are no longer on the page are left out. Before, larvae or bait amounts from a changed answer could be sent, or could stop the report from sending with nothing marked in red.
+  - A new report and each correction are kept separately on the phone, and a reload during a correction goes back to it. **Stop editing** leaves a correction.
+  - **Edit visit** opens the latest version, so an old copy can't undo an earlier correction.
+  - If a report from the same form already reached DPH, or someone else changed the visit meanwhile, nothing is replaced. The page asks what to do.
+  - The form is locked while it sends. **I saw adult mosquitoes** now records adults and asks how many.
+  - A photo that didn't upload stays listed with **Retry**. The report can't be sent until every photo is uploaded or removed.
+  - Each catch basin or burrow shows the exact spot from DPH and a map link. The spot is saved in that place's notes.
+- When Pestec changes a visit staff already reviewed, it goes back to New. Staff get an "Updated" email, and a mosquito alert if the change adds mosquitoes.
+- Pestec can report work done before a request was sent again. The earliest date is now the day DPH made the request.
+- Pestec's page says when DPH has closed a request, without the reason. They can still report work already done.
+- All five emails have a professional, friendly tone: clear subjects, a greeting, polite requests and a thank-you. The treatment failure email is titled "Mosquito activity in a catch basin". Resent requests say "Updated baiting request" instead of "[UPDATED]". Map links say "Open in Google Maps", followed by the street address if there is one and the coordinates. Mosquito emails say which corner the catch basin is at, such as "northwest corner".
+- Emails show every date the same way ("Dec 22, 2026"). Baiting requests greet and thank Pestec. The Pestec treatment report puts each result on its own line. Staff emails have an **Open this request** or **Open mosquito reports** button.
+- The treatment failure email to Pestec is now a friendly FYI. It no longer asks them to treat again, reply or meet a date, so sent notices show "FYI sent" instead of "Due" or "Late".
+- The Log activity page opens with no signal, for 14 days after your last visit with signal. Open the app from its own address and visit once while connected. **Pending Sync** says when the device is ready.
+- With a weak signal, the Log activity page opens within a few seconds, and a send that hangs waits on the phone instead.
+- After saving with no signal you stay on the Log activity page. Other pages say they need a signal instead of "Something went wrong".
+- If your sign-in has expired, waiting entries stay waiting and the app asks you to sign in. Before, they were marked as failed.
+- Photos are stored on the phone as soon as you add them and upload when you tap **Send**, so a weak signal or a reload can't lose one.
+- While test mode is on, every email from both apps goes to the **Pestec replies** address in Settings, marked "[Test]", instead of the Mailtrap test inbox. A note at the top says who would have received it.
+- Entries waiting to send are tried again automatically, after 15 seconds and then less often, up to every 5 minutes. Before, one could wait until the page was reopened.
+- If a phone can't store an entry, the app says to keep the tab open instead of saying it was saved.
+- Baiting requests are only for rats and mice. Activity without them can't start, join or support a request, whatever was marked to treat.
+- Mosquito larvae in a catch basin go to Pestec only as a treatment failure notice. If a basin has rats and larvae, the baiting request lists the rats only. The larvae switch is gone from the request's edit form.
+- A source placed on the map now lists the pests from its supporting activity in the email to Pestec.
+- If a request can't be sent, the reason stays on the page beside the send button, with a link to Treatment failures when that is where the larvae go.
+- Before sending from Review, the page says that mosquitoes are left out of the request.
+- On the Activity map, the button beside Area history is now **Request baiting at map center**. The one on a pin is still **Request sewer baiting here**.
+- Pins from the older form now say "Larvae in catch basin". On a baiting request, activity with only mosquitoes no longer says "Rodent activity".
+- The navigation bar is shorter and fits on one row on tablets and computers. "New complaint" is now only on the Complaint queue, and Settings is the icon at the top right.
+- The complaint queue has a List / Map switch. The map opens on your open complaints and shows where you are, with the nearest complaints listed first and directions to each one. The filters work on both.
+- On a phone, Get directions starts turn-by-turn navigation right away.
+- Phone screens show the work first:
+  - A complaint opens with what was reported, right under the address. Print form and Edit are under More.
+  - The Activity map starts at the top. Dates, layers and filters open from the Filters button.
+  - The complaint queue has one row of buttons, so the list starts higher.
+  - Pestec results shows the work lists before the numbers.
+  - More in the bottom bar opens Review, Locations, Pestec results and Mosquito reports.
+- Review lists "Ready to send" first, with links and counts for the other sections.
+- "Activity logged" is the name everywhere. The status filter and menu used to say Inspected.
+- An edited baiting request has one resend button, at the top.
+- Yellow now means staff need to act. Open is white, Awaiting Pestec is blue and a Moderate level is grey.
+- A complaint has one Directions button at the top, plus Open in Google Maps under its map.
+
 ## 2026-12-22
+- Every pesticide application is now its own record: product, registration number, amount, unit, when, where and who.
+  - Under Mosquitoes, technicians tap FourStar Briquet, CocoBear Oil or both, each with its own amount. A catch basin starts at 1 briquet.
+  - More than one corner can be picked when several catch basins at an intersection have the same finding. FourStar starts at 1 briquet for each corner.
+  - The technician who logged it or a supervisor can correct a record on the Mosquito reports page. The old value, reason, name and time are kept.
+  - Archiving a complaint doesn't remove its pesticide records.
+- Larvae or pupae in a catch basin mean Pestec's monthly treatment failed. These show at the top of Review, where a supervisor sends Pestec a notice due in 7 days and marks it resolved.
+- Repeat catch basins: larvae or pupae in the same catch basin on 2 or more days in 12 months.
+  - Review lists them, worst first, with a spreadsheet download. If a corner is missing, it shows as a possible repeat to check.
+  - The map gives them a red ring and a count, and can show only them.
+  - Pestec's notice and the SFDPH mosquito alert both say when a catch basin is a repeat.
+- "Get directions" sits under the Google Maps link on complaints, activity, locations, mosquito reports and the map. Directions start from the current location.
+- Tapping the small map on a complaint opens Google Maps.
+- On the map, every report with mosquitoes or cockroaches shows that pest: a mosquito in a dark circle or a cockroach in a brown one, beside the rat pin if there are rats too. Zoomed out, each pest keeps its icon with a blue number; zooming in separates the reports.
+- Egg raft is a life stage. It is a mosquito report, not a treatment failure.
+- A complaint where the technician saw other pests but no rats becomes No Activity. The form says so before sending.
 - The staff app is now called SF Vector Activity and Treatment Tracker.
 - Log activity starts with what the technician saw: rats, mosquitoes, cockroaches or something else. Only the questions for those pests show.
   - Live rodents and burrows ask how many. Where to treat asks for the corner or the side of the street.
