@@ -19,16 +19,17 @@ import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
-import { COUNT_LABELS, COUNTED_SIGNS, DRAFT_PESTS, DRAFT_SIGNS, DRAFT_TREATMENT_POINTS, isFailedBasin, isToTreat, localDay, needsSpot, newPin, pickSides, pickWaterSources, pinPayload, pinProblem, pinTitle, putPinBack, readActivityDraft, saveActivityDraft, sendProblemMessage, suggestReportType, type ActivityDraft, type DraftPin } from '../lib/activity-draft';
+import { COUNT_LABELS, COUNTED_SIGNS, DRAFT_PESTS, DRAFT_SIGNS, DRAFT_TREATMENT_POINTS, isBackdated, isFailedBasin, isToTreat, localDay, needsSpot, newPin, phoneAtPin, pickSides, pickWaterSources, pinPayload, pinProblem, pinTitle, putPinBack, readActivityDraft, saveActivityDraft, seenAt, sendProblemMessage, type ActivityDraft, type DraftPin } from '../lib/activity-draft';
 import { captureDeviceGps } from '../lib/device-gps';
 import { deleteDraftPhotos, loadDraftPhotos, saveDraftPhoto } from '../lib/draft-photos';
 import { lookupCrossStreet } from '../lib/location.functions';
 import { activityLevelBadgeClass } from '../lib/map-pins';
 import { scrollBehavior } from '../lib/motion';
 import { TREATMENT_LABELS } from '../lib/locations';
-import { LIFE_STAGES, REPORT_TYPES, ROACH_PLACES, STANDING_WATER, STREET_SIDES, WATER_SOURCES, type ReportType } from '../lib/pest-details';
+import { LIFE_STAGES, ROACH_PLACES, STANDING_WATER, STREET_SIDES, WATER_SOURCES } from '../lib/pest-details';
 import { newPesticide, PESTICIDE_CHOICES } from '../lib/pesticide';
-import { newPlace, placePayload, placePins, type PinPlace } from '../lib/pin-place';
+import { BackdatedPill } from './BackdatedPill';
+import { newPlace, placeHint, placePayload, placePins, type PinPlace } from '../lib/pin-place';
 import { createQueuedPhotoFile, generateSubmissionKey, isOfflineOrNetworkError, type OfflineActivityAreaPayload, type QueuedPhotoFile } from '../lib/offline-queue';
 import { addActivityArea } from '../lib/reports.functions';
 import type { ComplaintSummary } from '../lib/reports.types';
@@ -56,6 +57,16 @@ const plural = (count: number, word: string) => `${count} ${word}${count === 1 ?
 /** Tall enough to tap: the stock toast button is 24px high. */
 const UNDO_BUTTON = '!h-11 !px-4 !text-sm !bg-primary !text-primary-foreground';
 const timeOf = (iso: string) => new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+/** A time as the phone's own clock reads it, HH:mm, the form a time input takes. */
+const clockOf = (iso: string) => { const date = new Date(iso); return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`; };
+/** When the pin was seen, for its header: the time it was dropped, or the earlier day for a backdated one. */
+function seenLabel(pin: DraftPin) {
+  if (!isBackdated(pin)) return timeOf(pin.loggedAt);
+  const at = new Date(seenAt(pin) || `${pin.dateObserved}T12:00`);
+  if (Number.isNaN(at.getTime())) return 'No date';
+  const day = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(at);
+  return seenAt(pin) ? `${day}, ${timeOf(at.toISOString())}` : day;
+}
 
 /**
  * Logs what a technician saw: tap "Use my location" or the map for each spot, then send the pins
@@ -84,6 +95,9 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
   const choices = useQuery(locationChoicesQuery);
   const placed = placePins(pins, choices.data, complaint?.locationRecordId, draft.places);
   const problemWith = (pin: DraftPin, where = placed) => pinProblem(pin, files[pin.id]?.length ?? 0) || (where.get(pin.id)?.choice ? '' : 'Choose a location for this pin.');
+  /** Pins that can't be sent yet. The Send bar names the first before anyone taps Send. */
+  const wrong = pins.filter(pin => problemWith(pin));
+  const firstWrong = wrong[0];
 
   // Pins stay on this phone until they're sent, so a closed tab doesn't lose the session.
   useEffect(() => {
@@ -137,9 +151,9 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
       .catch(() => {});
   };
 
-  const addPin = (point: { latitude: number; longitude: number }, reportType: ReportType | '' = '') => {
+  const addPin = (point: { latitude: number; longitude: number }, seenNow = false) => {
     const id = generateSubmissionKey();
-    setDraft(current => ({ ...current, pins: [...current.pins, { ...newPin(id, point, new Date()), reportType }] }));
+    setDraft(current => ({ ...current, pins: [...current.pins, { ...newPin(id, point, new Date()), seenNow }] }));
     setOpenPin(id);
     return id;
   };
@@ -149,7 +163,8 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
     try {
       // A fresh reading each time: the technician may have walked to the next spot.
       const point = await captureDeviceGps({ maximumAge: 0 });
-      const id = addPin(point, 'Field visit');
+      // The phone is where the pin is, so it was seen now.
+      const id = addPin(point, true);
       // Without a map (offline) the coordinates stand in for the address.
       const place = await lookupRef.current?.(point.latitude, point.longitude).catch(() => null);
       if (place) describe(id, place);
@@ -160,12 +175,11 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
     }
   };
 
-  /** Only a suggestion: it never replaces a choice, and without GPS the technician makes one. */
-  const suggestVisit = async (pin: DraftPin) => {
+  /** A pin tapped on the map counts as seen now only when the phone is there. Without GPS the technician says. */
+  const checkSeenNow = async (pin: DraftPin) => {
     const phone = await captureDeviceGps({ maximumAge: 0 }).catch(() => null);
-    const reportType = suggestReportType(pin, phone);
-    if (!reportType) return;
-    setDraft(current => ({ ...current, pins: current.pins.map(item => (item.id === pin.id && !item.reportType && item.latitude === pin.latitude && item.longitude === pin.longitude ? { ...item, reportType } : item)) }));
+    if (!phoneAtPin(pin, phone)) return;
+    setDraft(current => ({ ...current, pins: current.pins.map(item => (item.id === pin.id && item.latitude === pin.latitude && item.longitude === pin.longitude ? { ...item, seenNow: true } : item)) }));
   };
 
   const removePin = (id: string) => {
@@ -260,13 +274,13 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
       ]);
       where = placePins(pins, list, complaint?.locationRecordId, draft.places);
     }
-    const wrong = pins.filter(pin => problemWith(pin, where));
-    const problem = wrong[0];
+    const unready = pins.filter(pin => problemWith(pin, where));
+    const problem = unready[0];
     if (problem) {
       setSending(false);
       setShowProblems(true);
       setOpenPin(problem.id);
-      toast.error(sendProblemMessage(pins.indexOf(problem) + 1, problemWith(problem, where), wrong.length - 1));
+      toast.error(sendProblemMessage(pins.indexOf(problem) + 1, problemWith(problem, where), unready.length - 1));
       requestAnimationFrame(() => {
         const card = listRef.current?.querySelector<HTMLElement>(`[data-pin="${problem.id}"]`);
         // Focus goes to the pin, so its message is right there and a screen reader lands on it too.
@@ -335,7 +349,8 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
   };
 
   return (
-    <div className="mx-auto w-full max-w-3xl pb-32">
+    // The bottom padding is room for the Send bar, whatever its height: the bar measures itself into --toast-clearance.
+    <div className="mx-auto w-full max-w-3xl pb-[max(2rem,calc(var(--toast-clearance,0px)_-_var(--bottom-nav-h,0px)))]">
       <Button type="button" variant="ghost" className="-ml-3 mb-2 h-11" onClick={onCancel}>
         <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />{backLabel}
       </Button>
@@ -367,10 +382,10 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
             onPinMove={(id, latitude, longitude) => {
               const pin = pins.find(item => item.id === id);
               if (!pin) return;
-              // A field visit was true of the old spot, so it is worked out again. Backdated stays, with its time.
-              const moved = { latitude, longitude, location: '', crossStreet: '', zipCode: '', reportType: pin.reportType === 'Field visit' ? '' as const : pin.reportType };
+              // "Seen now" was true of the old spot, so it is worked out again. A date or time the technician entered stays.
+              const moved = { latitude, longitude, location: '', crossStreet: '', zipCode: '', seenNow: false };
               change(id, moved);
-              if (pin.pests.includes('Mosquitoes') && !moved.reportType) void suggestVisit({ ...pin, ...moved });
+              if (pin.pests.includes('Mosquitoes')) void checkSeenNow({ ...pin, ...moved });
             }}
             onPinDescribe={describe}
             hint="Or tap the map to drop a pin. Drag a pin to move it."
@@ -397,7 +412,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
                   onToggle={() => setOpenPin(openPin === pin.id ? '' : pin.id)}
                   onChange={next => {
                     change(pin.id, next);
-                    if (next.pests?.includes('Mosquitoes') && !pin.pests.includes('Mosquitoes') && !pin.reportType) void suggestVisit(pin);
+                    if (next.pests?.includes('Mosquitoes') && !pin.pests.includes('Mosquitoes') && !pin.seenNow) void checkSeenNow(pin);
                   }}
                   // Not while sending: Undo could bring back a pin that has just been sent.
                   onRemove={sending ? undefined : () => discardPin(pin, index)}
@@ -442,7 +457,13 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
                   : <span className="text-destructive">Not saved on this phone. Keep this page open until you send.</span>}
               </p>
             )}
-            <Button type="button" className="h-12 w-full text-base" onClick={() => void send()} disabled={sending}>
+            {firstWrong && !sending && (
+              <p id="send-needs" className="mb-2 text-center text-xs text-muted-foreground">
+                <span className="font-semibold text-foreground">Not ready to send.</span> {sendProblemMessage(pins.indexOf(firstWrong) + 1, problemWith(firstWrong), wrong.length - 1)}
+              </p>
+            )}
+            {/* Never disabled for a missing answer: a tap takes the technician to it, and a disabled button can't say why. */}
+            <Button type="button" variant={firstWrong ? 'outline' : 'default'} className={`h-12 w-full text-base ${firstWrong ? 'border-primary text-primary' : ''}`} aria-describedby={firstWrong && !sending ? 'send-needs' : undefined} onClick={() => void send()} disabled={sending}>
               {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="mr-2 h-4 w-4" aria-hidden="true" />}
               {sending ? 'Sending…' : `Send ${plural(pins.length, 'pin')}`}
             </Button>
@@ -496,7 +517,7 @@ function PinCard({ pin, number, open, problem, place, listLoaded, pins, places, 
   const signs = has('Rats') ? pin.signs : [];
   const level = highestSignLevel(signs, pin.signLevels) ?? (has('Mosquitoes') ? pin.mosquitoLevel : '');
   const photoCount = pin.photos.length + waitingPhotos.length;
-  const summary = [timeOf(pin.loggedAt), pin.pests.map(pest => (pest === 'Other pest' ? pin.otherPest.trim() || 'Other' : pest)).join(', '), signLabels(signs, pin.signLevels).join(', '), photoCount ? plural(photoCount, 'photo') : ''].filter(Boolean).join(' · ');
+  const summary = [seenLabel(pin), pin.pests.map(pest => (pest === 'Other pest' ? pin.otherPest.trim() || 'Other' : pest)).join(', '), signLabels(signs, pin.signLevels).join(', '), photoCount ? plural(photoCount, 'photo') : ''].filter(Boolean).join(' · ');
   const id = (name: string) => `${name}-${pin.id}`;
   const toTreat = isToTreat(pin);
   const photoNeeded = needsSpot(pin);
@@ -522,11 +543,9 @@ function PinCard({ pin, number, open, problem, place, listLoaded, pins, places, 
           <Field label="What did you see?" hint="Choose all that apply.">
             <MultiChips name="What did you see?" options={DRAFT_PESTS} labels={PEST_LABELS} value={pin.pests} onChange={pests => onChange({ pests: DRAFT_PESTS.filter(pest => pests.includes(pest)) })} />
           </Field>
+          <WhenSeen pin={pin} id={id} onChange={onChange} />
           {has('Rats') && (
             <PestSection title="Rats">
-              <Field label="Date seen" htmlFor={id('rats-date')} hint="Change it if you saw the rats on an earlier day.">
-                <Input id={id('rats-date')} type="date" className={`${fieldInputClass} sm:max-w-xs`} max={localDay(Date.now())} value={pin.dateObserved} onChange={event => onChange({ dateObserved: event.target.value })} />
-              </Field>
               <Field label="Signs seen">
                 <SignLevelList options={DRAFT_SIGNS} signs={pin.signs} levels={pin.signLevels} onChange={(next, signLevels) => onChange({ signs: next, signLevels })} showMissing={Boolean(problem)} counts={{ signs: COUNTED_SIGNS, labels: COUNT_LABELS }} />
               </Field>
@@ -540,14 +559,6 @@ function PinCard({ pin, number, open, problem, place, listLoaded, pins, places, 
           )}
           {has('Mosquitoes') && (
             <PestSection title="Mosquitoes" note="Sending this emails the DPH mosquito alert list.">
-              <Field label="Is this a field visit or a backdated report?" hint="Backdated means you saw them earlier and are entering it now.">
-                <ChoiceChips name="Is this a field visit or a backdated report?" options={REPORT_TYPES} value={pin.reportType || null} onChange={reportType => onChange({ reportType })} />
-              </Field>
-              {pin.reportType === 'Backdated report' && (
-                <Field label="When were they seen?" htmlFor={id('seen')}>
-                  <Input id={id('seen')} type="datetime-local" className={fieldInputClass} max={localNow()} value={pin.seenAt} onChange={event => onChange({ seenAt: event.target.value })} />
-                </Field>
-              )}
               <Field label="Is there standing water?">
                 <ChoiceChips name="Is there standing water?" columns={3} options={STANDING_WATER} value={pin.standingWater || null} onChange={standingWater => onChange({ standingWater })} />
               </Field>
@@ -577,9 +588,9 @@ function PinCard({ pin, number, open, problem, place, listLoaded, pins, places, 
                     <MultiChips name="Which did you apply?" options={PESTICIDE_CHOICES} value={pin.pesticides.map(item => item.product)} onChange={next => onChange({ pesticides: PESTICIDE_CHOICES.filter(item => next.includes(item)).map(item => pin.pesticides.find(used => used.product === item) ?? newPesticide(item, pin.waterSources, pin.sides.length)) })} />
                   </Field>
                   {pin.pesticides.map(item => <PesticideFields key={item.product} item={item} id={id(`pesticide-${PESTICIDE_CHOICES.indexOf(item.product)}`)} onChange={next => onChange({ pesticides: pin.pesticides.map(used => (used.product === item.product ? { ...used, ...next } : used)) })} />)}
-                  {pin.reportType === 'Backdated report' && (
+                  {isBackdated(pin) && (
                     <Field label="When did you apply it?" htmlFor={id('applied')}>
-                      <Input id={id('applied')} type="datetime-local" className={fieldInputClass} max={localNow()} value={pin.appliedAt || pin.seenAt} onChange={event => onChange({ appliedAt: event.target.value })} />
+                      <Input id={id('applied')} type="datetime-local" className={fieldInputClass} max={localNow()} value={pin.appliedAt || seenAt(pin)} onChange={event => onChange({ appliedAt: event.target.value })} />
                     </Field>
                   )}
                 </>
@@ -599,7 +610,7 @@ function PinCard({ pin, number, open, problem, place, listLoaded, pins, places, 
               <Field label="What was it?" htmlFor={id('other')}><Input id={id('other')} className={fieldInputClass} value={pin.otherPest} maxLength={200} placeholder="Example: mice" onChange={event => onChange({ otherPest: event.target.value })} /></Field>
             </PestSection>
           )}
-          {place && <LocationRadios name={id('place')} legend={place.choice ? 'Location' : 'Which location is this?'} options={locationOptions(pin, place, listLoaded, pins, places)} value={place.choice} onChange={next => onChange({ place: next })} />}
+          {place && <LocationRadios name={id('place')} legend={place.choice ? 'Location' : 'Which location is this?'} options={locationOptions(pin, place, listLoaded, pins, places)} value={place.choice} hint={placeHint(pin, place, listLoaded)} onChange={next => onChange({ place: next })} />}
           <Field label={`Photos${photoNeeded ? '' : ' (optional)'}`} htmlFor={id('photos')}>
             <label className="flex min-h-11 w-fit cursor-pointer items-center gap-2 rounded-md border bg-background px-4 text-sm font-medium focus-within:ring-2 focus-within:ring-ring hover:bg-muted">
               <Paperclip className="h-4 w-4" aria-hidden="true" />Add photos
@@ -619,16 +630,53 @@ function PinCard({ pin, number, open, problem, place, listLoaded, pins, places, 
               <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
             </summary>
             <div className="space-y-4 border-t p-3">
-              <Field label="Address" htmlFor={id('location')}><Input id={id('location')} className={fieldInputClass} value={pin.location} placeholder={pinTitle(pin)} maxLength={300} onChange={event => onChange({ location: event.target.value })} /></Field>
+              <Field label="Address" htmlFor={id('location')} hint="The name of this pin, and of a new location made from it. Changing it doesn’t move the pin on the map."><Input id={id('location')} className={fieldInputClass} value={pin.location} placeholder={pinTitle(pin)} maxLength={300} onChange={event => onChange({ location: event.target.value })} /></Field>
               <Field label="Cross street" htmlFor={id('cross')}><Input id={id('cross')} className={fieldInputClass} value={pin.crossStreet} maxLength={200} onChange={event => onChange({ crossStreet: event.target.value })} /></Field>
               <Field label="Food or garbage sources" htmlFor={id('food')} hint="Pestec sees this. Leave out names and contact details."><Textarea id={id('food')} className={fieldTextareaClass} rows={2} maxLength={5000} value={pin.foodAndGarbageSources} onChange={event => onChange({ foodAndGarbageSources: event.target.value })} /></Field>
               <Field label="Harborage sites" htmlFor={id('harborage')} hint="Pestec sees this. Leave out names and contact details."><Textarea id={id('harborage')} className={fieldTextareaClass} rows={2} maxLength={5000} value={pin.harborageSitesObserved} onChange={event => onChange({ harborageSitesObserved: event.target.value })} /></Field>
-              <Field label="Notes" htmlFor={id('notes')} hint="For staff only. Pestec never sees these."><Textarea id={id('notes')} className={fieldTextareaClass} rows={3} maxLength={5000} value={pin.details} onChange={event => onChange({ details: event.target.value })} /></Field>
+              <div className="rounded-lg bg-muted p-3">
+              <Field label="Notes" htmlFor={id('notes')} hint="For staff only. Pestec never sees these."><Textarea id={id('notes')} className={`${fieldTextareaClass} bg-background`} rows={3} maxLength={5000} value={pin.details} onChange={event => onChange({ details: event.target.value })} /></Field>
+              </div>
             </div>
           </details>
         </div>
       )}
     </>
+  );
+}
+
+/**
+ * When it was seen: one date on the pin for every pest, starting as the day the pin was dropped.
+ * Mosquitoes also get a time, the only records that keep one. A mosquito pin the phone isn't at is never
+ * stamped as seen now by itself: the technician says so, or enters when.
+ */
+function WhenSeen({ pin, id, onChange }: { pin: DraftPin; id: (name: string) => string; onChange: (next: Partial<DraftPin>) => void }) {
+  const timed = pin.pests.includes('Mosquitoes');
+  const backdated = isBackdated(pin);
+  const dropDay = localDay(Date.parse(pin.loggedAt));
+  const dropTime = clockOf(pin.loggedAt);
+  const unsure = timed && !backdated && !pin.seenNow;
+  return (
+    <Field label={timed ? 'Date and time seen' : 'Date seen'} htmlFor={id('seen-day')} hint="Starts as when you dropped the pin. Change it if you saw this earlier.">
+      <div className="flex flex-wrap items-center gap-2">
+        <Input id={id('seen-day')} type="date" className={`${fieldInputClass} w-auto min-w-[9.5rem]`} max={localDay(Date.now())} value={pin.dateObserved} onChange={event => onChange({ dateObserved: event.target.value })} />
+        {timed && (
+          <Input
+            type="time" aria-label="Time seen" className={`${fieldInputClass} w-auto min-w-[7.5rem]`}
+            value={pin.seenTime || (backdated || unsure ? '' : dropTime)}
+            // The time the pin was dropped, on the day it was dropped, is not an earlier time.
+            onChange={event => onChange({ seenTime: event.target.value === dropTime && pin.dateObserved === dropDay ? '' : event.target.value })}
+          />
+        )}
+        {backdated && <BackdatedPill />}
+      </div>
+      {unsure && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-warning p-3 text-sm text-warning-foreground">
+          <span className="min-w-0 flex-1 basis-48">The app can’t tell that you are at this pin. Did you see the mosquitoes just now?</span>
+          <Button type="button" variant="outline" className="h-11 bg-background text-foreground" onClick={() => onChange({ seenNow: true })}>Seen just now</Button>
+        </div>
+      )}
+    </Field>
   );
 }
 
