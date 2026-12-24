@@ -280,7 +280,7 @@ export async function setCovered(input: { requestId: string; activityIds: string
 - [x] **Step 2: Update the other docs,** then run both test suites and the type check, review the branch, push and open a pull request.
 - [ ] **Step 3: Trial, with emails going to a test address:** one technician logs the activity, one supervisor sends an area request, and David fills in Pestec's form from the email.
 - [ ] **Step 3a: Before the trial and go-live, save Pestec's email address and the bait products in Zite.** On 2026-12-22 there was no Pestec recipient, so nothing can be sent, and "Other" was the only bait product. Use a test address for the trial and Pestec's real one at go-live.
-- [ ] **Step 3b: Before go-live, delete the demo's requests and activity.** A test send counts as sent when activity is marked as covered, so one left behind could keep real activity off Review.
+- [ ] **Step 3b: Before go-live, delete the demo's requests, activity and pesticide records.** Check that the pesticide records are gone too: once test mode is off, the monthly pesticide report sends any left behind as real. A test send counts as sent when activity is marked as covered, so one left behind could keep real activity off Review.
 - [x] **Step 4: Ask David before merging, before the final copy to Zite, and before publishing.** Done 2026-12-22: PR #64 merged (`8973e15`), both apps published from Zite commit `043425b` with email test mode on. The trial checks the live map and one test request.
 
 ## Decided
