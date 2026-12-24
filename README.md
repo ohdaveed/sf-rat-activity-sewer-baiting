@@ -95,5 +95,6 @@ Being in this repo doesn't mean a feature is live. Check Zite for what has been 
 
 - [DESIGN.md](DESIGN.md): colors, type, spacing and components
 - [CHANGELOG.md](CHANGELOG.md): changes by date with PR numbers
+- [User stories and gaps](docs/user-stories.md): what each user needs, what works and what is missing
 - [SF Vector Activity and Treatment Tracker overview](apps/rat-complaint-reports/OVERVIEW.md)
 - [Pestec Treatment Report overview](apps/pestec-treatment-report/OVERVIEW.md)
