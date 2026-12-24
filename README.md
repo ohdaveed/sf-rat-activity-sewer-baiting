@@ -84,6 +84,14 @@ Each app folder has an `OVERVIEW.md` with its screens and how it works.
   - `ZITE_PESTEC_LINK_SECRET` signs the Pestec form links (needed for the email buttons to work).
   - `ZITE_MAILTRAP_API_KEY` and `ZITE_MAILTRAP_SANDBOX_ID` turn on email test mode.
 - **Type check:** `npm run typecheck` runs `zitejs check`. The apps build and run inside Zite.
+- **Run an app on your computer:** the command only works from inside the app's folder. Starting from the repo's top folder:
+
+  ```
+  cd apps/pestec-treatment-report
+  npx vite dev --config ../../vite.local.config.ts
+  ```
+
+  For the staff app, use `cd apps/rat-complaint-reports` instead. Then open the `Local:` address it prints. Plain `npx vite dev` shows pages, but nothing on them responds; `vite.local.config.ts` says why. The Pestec form's start page works this way. The staff app stops at sign-in, which Zite handles, so it shows "Page not found".
 
 ## Build plan and status
 
@@ -96,5 +104,6 @@ Being in this repo doesn't mean a feature is live. Check Zite for what has been 
 - [DESIGN.md](DESIGN.md): colors, type, spacing and components
 - [Emails and reports design](docs/emails-and-reports/DESIGN.md): layout, wording and privacy rules for emails, PDFs and spreadsheets
 - [CHANGELOG.md](CHANGELOG.md): changes by date with PR numbers
+- [User stories and gaps](docs/user-stories.md): what each user needs, what works and what is missing
 - [SF Vector Activity and Treatment Tracker overview](apps/rat-complaint-reports/OVERVIEW.md)
 - [Pestec Treatment Report overview](apps/pestec-treatment-report/OVERVIEW.md)

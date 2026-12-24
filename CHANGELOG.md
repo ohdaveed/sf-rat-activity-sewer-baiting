@@ -11,6 +11,14 @@
   - Pestec's thank-you screen adds one line, such as "3 places, 2 baited", and a screen reader reads the screen out.
   - Messages on a phone now sit above the Send button. Before, they covered it.
   - People who turn motion off on their phone no longer get gliding scrolls or animations in Pestec's report, and scrolls started by a page jump in both apps.
+- Review is now four tabs instead of one long page: **Ready to send**, **Needs a location**, **Treatment failures** and **Repeat catch basins**. It opens on Ready to send. Links from the map and from a request still open the right tab.
+  - **Treatment failures** are short rows instead of tall cards, with **To send**, **Sent** and **Settled** to choose which ones show. **Not a failure**, the map and photos are under **More**.
+  - Tick up to 25 treatment failures and send their reports together. The app asks first, sends them one at a time, and says how many went. Any that fail stay ticked, so trying again sends only those.
+  - The number on the **Treatment failures** tab is how many are still to send, the same count used beside **Review**.
+  - A treatment failure at a repeat catch basin says so on its row, such as "Repeat, 3 times".
+  - **Needs a location** lists pins with a location close by first. **File under** accepts that location in one tap. A catch basin is never offered the property beside it.
+  - Locations already on a request that hasn't been sent are folded away under Ready to send, so the ones you can send are first. **Requests not sent yet** is now a link to the Requests page.
+  - **Hide demo and test records** takes records named DEMO or TEST off the page. The switch only shows while there are some.
 - Forms no longer start with an answer nobody gave, and two answers take one tap less.
   - Log activity, rats: a new **Date seen** starts as today and can be changed to an earlier day. Before, a sighting entered a day late was saved with the day it was typed in.
     - A sighting entered on a later day shows its date without a time in Review, on the location page and in the request sent to Pestec. The time saved is when it was typed in.

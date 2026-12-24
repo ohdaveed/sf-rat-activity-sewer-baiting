@@ -1,12 +1,14 @@
-import { useEffect, useMemo, useState, type MouseEvent } from 'react';
-import { Link } from '@tanstack/react-router';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useRouterState } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ArrowLeft, Check, CheckCircle2, ChevronDown, Loader2, Lock, Map as MapIcon, Send } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronDown, Loader2, Lock, Map as MapIcon, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Checkbox } from '@project/components/ui/checkbox';
 import { Input } from '@project/components/ui/input';
+import { Switch } from '@project/components/ui/switch';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@project/components/ui/tabs';
 import { Textarea } from '@project/components/ui/textarea';
 import { parseCatchBasinNotes } from '../lib/baiting-logic';
 import { highestLevel, mergeSpots, reportGaps, type MergedActivity, type ReviewSpot } from '../lib/activity-groups';
@@ -20,15 +22,16 @@ import { batchProblem, groupByDate, MAX_BATCH_LOCATIONS, MAX_REQUEST_PHOTOS, tre
 import { setTreatmentPoint } from '../lib/locations.functions';
 import { activityLevelBadgeClass } from '../lib/map-pins';
 import { getMyAccess, listPestecRecipients } from '../lib/reports.functions';
+import { isDemoText, openingTab, type ReviewTab } from '../lib/review-board';
 import { SIGN_LEVELS, signLabels, type SignLevel } from '../lib/sign-levels';
 import { mainPoint, RECENT_BAIT_FEET, recentlyBaited } from '../lib/source-request';
 import { stillToSend } from '../lib/treatment-failures';
 import { ActivityTable, TreatmentPointSelect } from './ActivityTable';
-import { AssignLocation } from './LocationChoice';
 import { ChoiceChips, Field, fieldInputClass, fieldTextareaClass, nativeSelectClass } from './field-controls';
 import { RequestLink } from './RequestSupport';
 import { StaffNotes } from './StaffNotes';
-import { RepeatBasins, repeatBasinsQuery } from './RepeatBasins';
+import { NeedsLocation } from './NeedsLocation';
+import { RepeatBasins, repeatBasinsQuery, visibleBasins } from './RepeatBasins';
 import { TreatmentFailures, treatmentFailuresQuery } from './TreatmentFailures';
 import { SupportingActivityPicker } from './SupportingActivityPicker';
 
@@ -77,25 +80,28 @@ function editProblem(item: ReviewLocation, edits: Edits): string {
   return isCount(details.treeWells) && isCount(details.catchBasins) ? '' : 'Counts must be whole numbers.';
 }
 
-const scrollToHeading = (id: string) => (event: MouseEvent<HTMLAnchorElement>) => {
-  const heading = document.getElementById(id);
-  if (!heading) return;
-  event.preventDefault();
-  heading.tabIndex = -1;
-  heading.focus({ preventScroll: true });
-  heading.scrollIntoView({ block: 'start' });
-};
+const HIDE_DEMO_KEY = 'review.hideDemo';
+/** The choice is kept on this device. Private browsing can refuse storage, and then it lasts for the visit. */
+const readHideDemo = () => { try { return window.localStorage.getItem(HIDE_DEMO_KEY) === '1'; } catch { return false; } };
+const saveHideDemo = (hide: boolean) => { try { window.localStorage.setItem(HIDE_DEMO_KEY, hide ? '1' : '0'); } catch { /* kept for this visit only */ } };
+
+const tabClass = 'h-auto min-h-11 whitespace-normal rounded-md px-2 py-2 text-sm font-semibold text-muted-foreground hover:bg-muted hover:text-foreground data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-none';
+const panelClass = 'mt-0 data-[state=inactive]:hidden';
+const emptyClass = 'rounded-lg border border-dashed bg-card p-8 text-center text-sm text-muted-foreground';
 
 /** Supervisors review logged activity by location here and send it to Pestec, one email for each. */
-export function ActivityReview({ areaId }: { areaId?: string }) {
+export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: ReviewTab; onTab: (tab: ReviewTab) => void }) {
   const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
   const review = useQuery({ queryKey: ['review', 'activity'], queryFn: () => listActivityToReview(), enabled: access.data?.isSupervisor === true });
-  // Same queries as the sections below, so the links at the top can show their counts.
+  // Same queries as the tabs below, so the tabs can show their counts.
   const failures = useQuery({ ...treatmentFailuresQuery, enabled: access.data?.isSupervisor === true });
   const basins = useQuery({ ...repeatBasinsQuery, enabled: access.data?.isSupervisor === true });
+  // Other pages link to a heading this page had before it got tabs, such as #treatment-failures.
+  const hash = useRouterState({ select: state => state.location.hash });
   const [selected, setSelected] = useState<string[]>([]);
   const [batch, setBatch] = useState<ReviewLocation[] | null>(null);
   const [openedArea, setOpenedArea] = useState('');
+  const [hideDemo, setHideDemo] = useState(readHideDemo);
 
   // Coming from a pin on the map: go straight to the request for that location.
   useEffect(() => {
@@ -109,7 +115,7 @@ export function ActivityReview({ areaId }: { areaId?: string }) {
   }, [areaId, openedArea, review.data]);
 
   if (access.isPending || (access.data?.isSupervisor && review.isPending)) {
-    return <div className="mx-auto max-w-3xl animate-pulse space-y-4" aria-label="Loading activity"><div className="h-10 w-64 rounded bg-muted" /><div className="h-40 rounded-lg bg-muted" /><div className="h-40 rounded-lg bg-muted" /></div>;
+    return <div className="mx-auto max-w-6xl animate-pulse space-y-4" aria-label="Loading activity"><div className="h-10 w-64 rounded bg-muted" /><div className="h-40 rounded-lg bg-muted" /><div className="h-40 rounded-lg bg-muted" /></div>;
   }
   if (access.isSuccess && !access.data.isSupervisor) {
     return (
@@ -130,95 +136,114 @@ export function ActivityReview({ areaId }: { areaId?: string }) {
 
   if (batch) return <BatchDraft items={batch} onItems={update => setBatch(current => current && update(current))} onBack={() => { setBatch(null); setSelected([]); }} />;
 
-  const { locations, saved } = review.data;
-  // The pin the supervisor came for goes first.
-  const needsLocation = [...review.data.needsLocation].sort((a, b) => Number(b.id === areaId) - Number(a.id === areaId));
-  const chosen = locations.filter(item => selected.includes(item.location.id) && !item.unsentRequest);
-  const toggle = (id: string) => setSelected(current => (current.includes(id) ? current.filter(item => item !== id) : [...current, id]));
-  const cameForUnplaced = needsLocation.some(spot => spot.id === areaId);
-  const ready = locations.filter(item => !item.unsentRequest).length;
-  const openFailures = (failures.data ?? []).filter(item => item.status === 'Waiting' || item.status === 'Sent').length;
-  const jumps = [
-    { id: 'ready-to-send', label: 'Ready to send', count: ready },
-    { id: 'needs-location', label: 'Needs a location', count: needsLocation.length },
-    // The link stays while sent ones are listed, but says what the heading says.
-    { id: 'treatment-failures', label: 'Treatment failures', count: openFailures, shown: `${(failures.data ?? []).filter(stillToSend).length} to send` },
-    { id: 'repeat-basins', label: 'Repeat catch basins', count: basins.data?.length ?? 0 },
-  ].filter(jump => jump.count > 0);
+  // Demo records are named DEMO or TEST. The switch only shows while there are some, so it goes away when they are cleared.
+  const isDemo = {
+    location: (item: ReviewLocation) => isDemoText(item.location.address),
+    spot: (spot: ReviewSpot) => isDemoText(spot.location),
+    request: (request: { requestNumber: string; address: string }) => isDemoText(request.requestNumber, request.address),
+    failure: (item: { location: string }) => isDemoText(item.location),
+  };
+  const demoCount = review.data.locations.filter(isDemo.location).length + review.data.needsLocation.filter(isDemo.spot).length
+    + review.data.saved.filter(isDemo.request).length + (failures.data ?? []).filter(isDemo.failure).length;
+  const hiding = hideDemo && demoCount > 0;
+  const locations = review.data.locations.filter(item => !hiding || !isDemo.location(item));
+  const needsLocation = review.data.needsLocation.filter(spot => !hiding || !isDemo.spot(spot));
+  const saved = review.data.saved.filter(request => !hiding || !isDemo.request(request));
+  // The same count as the number beside Review: failures Pestec hasn't been told about yet.
+  const failuresToSend = failures.data?.filter(item => stillToSend(item) && (!hiding || !isDemo.failure(item))).length;
+  const repeats = basins.data && visibleBasins(basins.data, hiding).length;
 
-  const needsLocationSection = needsLocation.length > 0 && (
-    <section className="mb-6" aria-labelledby="needs-location">
-      <h2 id="needs-location" className="scroll-mt-2 sm:scroll-mt-12 text-base font-semibold">Needs a location ({needsLocation.length})</h2>
-      <p className="mb-2 text-sm text-muted-foreground">The app couldn’t match this activity to a location. Choose where it belongs before it can be sent.</p>
-      <ul className="space-y-2">
-        {needsLocation.map(spot => (
-          <li key={spot.id} className="rounded-lg border bg-card">
-            <details className="group" open={spot.id === areaId || undefined}>
-              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-                <span className="min-w-0"><span className="block break-words font-medium">{spot.location}</span><span className="block text-xs text-muted-foreground">{[formatDay(spot.dateObserved), sfTimeOn(spot.dateObserved, spot.loggedAt), spotSigns(spot), spot.technicianName].filter(Boolean).join(' · ')}</span></span>
-                <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
-              </summary>
-              <div className="border-t p-4"><AssignLocation spot={spot} /></div>
-            </details>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
+  // A location already on a request that hasn't been sent can't be sent again, so it is kept out of the way.
+  const sendable = locations.filter(item => !item.unsentRequest);
+  const blocked = locations.filter(item => item.unsentRequest);
+  const chosen = sendable.filter(item => selected.includes(item.location.id));
+  const toggle = (id: string) => setSelected(current => (current.includes(id) ? current.filter(item => item !== id) : [...current, id]));
+  const cameForUnplaced = review.data.needsLocation.some(spot => spot.id === areaId);
+  const cameForBlocked = blocked.some(item => item.newSpots.some(spot => spot.id === areaId));
+  const current = openingTab({ tab: tab ?? (cameForBlocked ? 'ready' : undefined), hash, cameForUnplaced, ready: sendable.length, needsLocation: needsLocation.length });
+  const tabs: Array<{ id: ReviewTab; label: string; count: number | undefined }> = [
+    { id: 'ready', label: 'Ready to send', count: sendable.length },
+    { id: 'location', label: 'Needs a location', count: needsLocation.length },
+    { id: 'failures', label: 'Treatment failures', count: failuresToSend },
+    { id: 'repeats', label: 'Repeat catch basins', count: repeats },
+  ];
 
   return (
-    <div className="mx-auto w-full max-w-3xl pb-28">
-      <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Review activity</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Tick the locations to send. Pestec gets one email for each.</p>
-        </div>
+    <div className="mx-auto w-full max-w-6xl pb-28">
+      <header className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="min-w-0 text-2xl font-semibold tracking-tight sm:text-3xl">Review activity</h1>
         <Button asChild variant="outline" className="h-11"><Link to="/map"><MapIcon className="mr-2 h-4 w-4" aria-hidden="true" />Map</Link></Button>
       </header>
 
-      {jumps.length > 1 && (
-        <nav aria-label="On this page" className="mb-4 flex flex-wrap gap-x-4 text-sm">
-          {jumps.map(jump => <a key={jump.id} href={`#${jump.id}`} onClick={scrollToHeading(jump.id)} className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-2">{jump.label} ({jump.shown ?? jump.count})</a>)}
-        </nav>
+      {demoCount > 0 && (
+        <div className="mb-3 flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          <label htmlFor="hide-demo" className="flex min-h-11 cursor-pointer items-center gap-3 font-medium">
+            <Switch id="hide-demo" checked={hideDemo} onCheckedChange={next => { setHideDemo(next); saveHideDemo(next); setSelected([]); }} />
+            Hide demo and test records
+          </label>
+          <p className="text-muted-foreground" aria-live="polite">{hideDemo ? `${demoCount} hidden` : `${demoCount} named DEMO or TEST`}</p>
+        </div>
       )}
 
-      {cameForUnplaced && needsLocationSection}
+      <Tabs value={current} onValueChange={value => onTab(value as ReviewTab)}>
+        <TabsList aria-label="What to review" className="mb-4 grid h-auto w-full grid-cols-2 gap-1 rounded-lg border bg-card p-1 sm:grid-cols-4">
+          {tabs.map(item => <TabsTrigger key={item.id} value={item.id} className={tabClass}>{item.label}{item.count !== undefined && ` (${item.count})`}</TabsTrigger>)}
+        </TabsList>
 
-      {locations.length > 0 ? (
-        <section className="mb-6" aria-labelledby="ready-to-send">
-          <h2 id="ready-to-send" className="mb-2 scroll-mt-2 sm:scroll-mt-12 text-base font-semibold">Ready to send ({ready})</h2>
-          {ready < locations.length && <p className="-mt-1 mb-2 text-sm text-muted-foreground">{locations.length - ready} more already on a request that hasn’t been sent.</p>}
-          <ul className="space-y-3">
-            {locations.map(item => <LocationCard key={item.location.id} item={item} checked={selected.includes(item.location.id)} onToggle={() => toggle(item.location.id)} />)}
-          </ul>
-        </section>
-      ) : needsLocation.length === 0 && (
-        <p className="mb-6 rounded-lg border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">No activity is waiting for review.</p>
-      )}
+        <TabsContent value="ready" forceMount className={panelClass}>
+          <h2 className="sr-only">Ready to send</h2>
+          {sendable.length > 0 && <p className="mb-3 text-sm text-muted-foreground">Tick the locations to send. Pestec gets one email for each.</p>}
+          {sendable.length > 0 ? (
+            <ul className="space-y-3">
+              {sendable.map(item => <LocationCard key={item.location.id} item={item} checked={selected.includes(item.location.id)} onToggle={() => toggle(item.location.id)} />)}
+            </ul>
+          ) : (
+            <p className={emptyClass}>{needsLocation.length > 0 ? 'No location is ready to send. Some activity still needs a location.' : blocked.length > 0 ? 'No location is ready to send.' : 'No activity is waiting for review.'}</p>
+          )}
+          {blocked.length > 0 && (
+            <details className="group mt-3 rounded-lg border bg-card" open={cameForBlocked || undefined}>
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                Already on a request that hasn’t been sent ({blocked.length})
+                <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
+              </summary>
+              <ul className="divide-y border-t">
+                {blocked.map(({ location, newSpots, unsentRequest }) => (
+                  <li key={location.id} className="px-4 py-3 text-sm">
+                    <p className="break-words font-medium">{location.address || 'No address'}</p>
+                    <p className="text-muted-foreground">
+                      <Link to="/locations/$id" params={{ id: location.id }} className="relative text-link underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3 after:content-[''] sm:after:hidden">{location.locationId}</Link>
+                      {` · ${location.kind} · ${plural(newSpots.length, 'new pin')}`}
+                    </p>
+                    <p className="mt-1">On <Link to="/baiting-requests/$id" params={{ id: unsentRequest!.id }} className="inline-flex min-h-11 items-center text-link underline underline-offset-2 sm:inline sm:min-h-0">{unsentRequest!.requestNumber || 'a request'}</Link>. Send or delete that one first.</p>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+          {saved.length > 0 && (
+            <Link to="/baiting-requests" search={{ status: 'Not sent' }} className="mt-3 flex min-h-12 items-center justify-between gap-3 rounded-lg border bg-card px-4 py-2 text-sm font-medium text-link underline underline-offset-2 hover:bg-muted/60">
+              Requests not sent yet ({saved.length})
+              <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+            </Link>
+          )}
+        </TabsContent>
 
-      {!cameForUnplaced && needsLocationSection}
-      <TreatmentFailures />
-      <RepeatBasins />
+        <TabsContent value="location" forceMount className={panelClass}>
+          <NeedsLocation spots={needsLocation} focusId={areaId} />
+        </TabsContent>
 
-      {saved.length > 0 && (
-        <section className="mt-8" aria-labelledby="unsent-requests">
-          <h2 id="unsent-requests" className="mb-2 text-base font-semibold">Requests not sent yet</h2>
-          <ul className="divide-y rounded-lg border bg-card">
-            {saved.map(request => (
-              <li key={request.id}>
-                <Link to="/baiting-requests/$id" params={{ id: request.id }} className="flex min-h-12 items-center justify-between gap-3 px-4 py-2 text-sm hover:bg-muted/60">
-                  <span className="min-w-0 truncate"><span className="font-medium text-link underline underline-offset-2">{request.requestNumber || 'Baiting request'}</span> · {request.address}</span>
-                  <span className="shrink-0 text-xs text-muted-foreground">{request.pins ? plural(request.pins, 'pin') : 'Source placed on the map'}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+        <TabsContent value="failures" forceMount className={panelClass}>
+          <TreatmentFailures hideDemo={hiding} />
+        </TabsContent>
 
-      {chosen.length > 0 && (
+        <TabsContent value="repeats" forceMount className={panelClass}>
+          <RepeatBasins hideDemo={hiding} />
+        </TabsContent>
+      </Tabs>
+
+      {current === 'ready' && chosen.length > 0 && (
         <div className="fixed inset-x-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-card px-4 py-3">
-          <div className="mx-auto max-w-3xl">
+          <div className="mx-auto max-w-6xl">
             {chosen.length > MAX_BATCH_LOCATIONS && <p role="alert" className="mb-2 text-sm font-medium text-destructive">Send up to {MAX_BATCH_LOCATIONS} locations at a time.</p>}
             <Button className="h-12 w-full text-base" disabled={chosen.length > MAX_BATCH_LOCATIONS} onClick={() => { setBatch(chosen); window.scrollTo({ top: 0 }); }}>
               Check and send ({plural(chosen.length, 'location')})
@@ -231,23 +256,25 @@ export function ActivityReview({ areaId }: { areaId?: string }) {
 }
 
 function LocationCard({ item, checked, onToggle }: { item: ReviewLocation; checked: boolean; onToggle: () => void }) {
-  const { location, newSpots, unsentRequest, openRequest } = item;
+  const { location, newSpots, openRequest } = item;
   const id = `location-${location.id}`;
   const level = highestLevel(newSpots.map(spot => spot.activityLevel));
   const supports = [...new Map(newSpots.flatMap(spot => spot.supports).map(request => [request.id, request])).values()];
   return (
     <li className={`rounded-lg border bg-card ${checked ? 'border-primary' : ''}`}>
       <div className="flex items-start gap-3 p-4">
-        <Checkbox id={id} checked={checked} disabled={Boolean(unsentRequest)} onCheckedChange={onToggle} className="mt-0.5 h-6 w-6 rounded-md" />
+        {/* A 44px target around the box, pulled back so the card keeps its spacing. */}
+        <label htmlFor={id} className="-m-2.5 grid h-11 w-11 shrink-0 cursor-pointer place-items-center">
+          <Checkbox id={id} checked={checked} onCheckedChange={onToggle} className="h-6 w-6 rounded-md" />
+        </label>
         <div className="min-w-0 flex-1">
           <label htmlFor={id} className="block cursor-pointer break-words text-sm font-semibold">{location.address || 'No address'}</label>
           <p className="mt-0.5 text-sm text-muted-foreground">
             <Link to="/locations/$id" params={{ id: location.id }} className="relative text-link underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3 after:content-[''] sm:after:hidden">{location.locationId}</Link>
             {` · ${location.kind} · ${plural(newSpots.length, 'new pin')}`}
           </p>
-          {unsentRequest && <p className="mt-1 text-sm">Already on <Link to="/baiting-requests/$id" params={{ id: unsentRequest.id }} className="text-link underline underline-offset-2">{unsentRequest.requestNumber || 'a request'}</Link>, which hasn’t been sent. Send or delete that one first.</p>}
           {supports.length > 0 && <p className="mt-1 text-sm">Supports {supports.map((request, index) => <span key={request.id}>{index > 0 && ', '}<RequestLink request={request} /></span>)}</p>}
-          {!unsentRequest && openRequest && <p className="mt-1 text-sm">Pestec already has {openRequest.requestNumber || 'a request'} here, sent {formatDay(openRequest.sentAt.slice(0, 10))}.</p>}
+          {openRequest && <p className="mt-1 text-sm">Pestec already has {openRequest.requestNumber || 'a request'} here, sent {formatDay(openRequest.sentAt.slice(0, 10))}.</p>}
         </div>
         {level && <Badge className={activityLevelBadgeClass(level)}>{level}</Badge>}
       </div>
