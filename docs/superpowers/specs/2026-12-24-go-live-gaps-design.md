@@ -8,12 +8,12 @@ Go-live is planned for mid-January 2027. After that, a missed report is a real o
 ## Order
 | Order | Work | Plan | Ships |
 | --- | --- | --- | --- |
-| 1 | Dashboard fixes David agreed on 2026-12-24 | Its own pull request, not planned here | Before go-live |
+| 1 | Dashboard fixes David agreed on 2026-12-24 | None needed. Merged in #127 | Merged, not yet published |
 | 2 | #121, #124 | `docs/superpowers/plans/2026-12-24-waiting-work.md` | Before go-live |
 | 3 | #125 | `docs/superpowers/plans/2026-12-24-edit-logged-activity.md` | Before go-live |
 | 4 | #122, #123 | `docs/superpowers/plans/2026-12-24-after-pestec-answers.md` | After go-live if time runs short |
 
-The dashboard fixes come first because they add the **Overdue** and **Not confirmed** filters the morning email links to. Until the last plan ships, a supervisor closes a failed request with a reason and logs the place again.
+The dashboard fixes came first because they add the **Overdue** and **Not confirmed** filters the morning email links to. Until the last plan ships, a supervisor closes a failed request with a reason and logs the place again.
 
 ## 1. Waiting work
 - **Review count:** locations with activity to decide on, pins with no location, and treatment failures not sent. Supervisors only. On phones it also shows on **More**, where Review lives.

@@ -15,7 +15,7 @@
 - Email goes only through `sendOutgoingEmail`. It carries counts and links, never complaint details, addresses or names.
 - Touch targets are at least 44 px (`h-11`). A count is never shown by color alone.
 - Changing the live database, creating the automation in Zite, merging and publishing each need David's yes.
-- Start after the dashboard fixes merge. They add the Overdue and Not confirmed filters on the Requests page and pass `pestecStatus` to `pestecTiming` in `queue-pestec.server.ts`. If their names differ from the ones here, use theirs.
+- The dashboard fixes this builds on merged in #127: the Overdue and Not confirmed filters on the Requests page, and `pestecLateWord` in `pestec-timing.ts`.
 - Add a plain-language line to `CHANGELOG.md` in each task.
 
 ## Review Focus
@@ -143,8 +143,9 @@ it('names requests the queue cannot show', () => {
 ```
 - [ ] **Step 2:** Run it. Expected: FAIL.
 - [ ] **Step 3: Implement.** Fetch only while the status filter is **Needs attention**. Show the text above the list, including when the list is empty, with a **See Pestec results** link to `/pestec`.
-- [ ] **Step 4:** Run the test and `npm run typecheck`. Expected: pass.
-- [ ] **Step 5:** Commit: `Say when requests without a complaint need attention`.
+- [ ] **Step 4: Finish the late words.** #127 left the Location page showing "Awaiting Pestec" for late requests. Use `pestecLateWord` there (`components/LocationDetail.tsx` and the query behind it), with Overdue winning when both apply.
+- [ ] **Step 5:** Run the test and `npm run typecheck`. Expected: pass.
+- [ ] **Step 6:** Commit: `Say when requests without a complaint need attention`.
 
 ### Task 5: Follow-up button, and mosquito warnings that clear
 
