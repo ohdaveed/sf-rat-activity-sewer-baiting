@@ -5,7 +5,7 @@ import { APP_ID } from './app-id';
 import { loadReviewSpots } from './activity-spots.server';
 import { sfToday } from './complaint-status.server';
 import {
-  appLocationId, cleanLocationId, feetBetween, inspectionKey, isAppLocationId, matchComplaint, nearbyLocations, NEARBY_FEET, sameAddress,
+  appLocationId, autoPlace, cleanLocationId, feetBetween, inspectionKey, isAppLocationId, kindForPin, matchComplaint, nearbyLocations, NEARBY_FEET, sameAddress,
   type LocationKind, type LocationSummary,
 } from './locations';
 import { loadPestecResponses } from './pestec-staff.server';
@@ -172,9 +172,31 @@ async function ensureInspection(input: { groupKey: string; location: LocationsRe
   return records[0].id;
 }
 
-/** Which location a new pin goes under, making it if the technician asked for a new one. Null means "decide later". */
+type ActivityPlace = {
+  submissionKey: string; location: string; locationType?: string | null; treatmentPoint?: string; crossStreet?: string; zipCode?: string;
+  noActivityObserved?: boolean; locationRecordId?: string; newLocation?: NewLocation; latitude?: number | null; longitude?: number | null;
+};
+
+/** A pin saved without signal arrives with no location, because the phone had no list to choose from. Files it when the answer is clear. */
+async function placeWithoutChoice(input: ActivityPlace): Promise<Pick<ActivityPlace, 'locationRecordId' | 'newLocation'>> {
+  if (input.noActivityObserved) return {};
+  const pin = { location: input.location, latitude: input.latitude ?? null, longitude: input.longitude ?? null, treatmentPoint: input.treatmentPoint ?? '', locationType: input.locationType ?? '' };
+  const newLocation = { key: input.submissionKey, kind: kindForPin(pin), address: pin.location, crossStreet: input.crossStreet, zipCode: input.zipCode, latitude: pin.latitude, longitude: pin.longitude };
+  try {
+    // An earlier try may have made the location and then stopped. Use that one.
+    if ((await zite.locations.findAll({ filters: { submissionKey: input.submissionKey }, limit: 1 })).records.length) return { newLocation };
+    const place = autoPlace(pin, await loadLocations());
+    return place === 'new' ? { newLocation } : place ? { locationRecordId: place.id } : {};
+  } catch (error) {
+    // Saving the activity matters more. It waits in Review instead.
+    console.error('Activity could not be matched to a location.', error);
+    return {};
+  }
+}
+
+/** Which location a new pin goes under, making it if needed. Null means a supervisor has to choose it in Review. */
 export async function locationForActivity(
-  input: { locationRecordId?: string; newLocation?: NewLocation; latitude?: number | null; longitude?: number | null },
+  activity: ActivityPlace,
   complaint: ComplaintsRecordType | undefined,
   user: User,
 ): Promise<LocationsRecordType | null> {
@@ -182,6 +204,14 @@ export async function locationForActivity(
   // Anyone can log activity for a complaint, but only its inspector or a supervisor can change the complaint.
   const canLink = Boolean(complaint && !linkedId && (await complaintAccess(user, complaint)).canEdit);
   let location: LocationsRecordType | null = null;
+  let input = activity;
+  if (!input.locationRecordId && !input.newLocation) {
+    // Nobody chose a location. Use the complaint's own, unless the pin is somewhere else.
+    const own = linkedId ? await resolveLocation(linkedId) : null;
+    const feet = own && feetBetween({ latitude: input.latitude ?? null, longitude: input.longitude ?? null }, toLocationSummary(own));
+    if (own && !(typeof feet === 'number' && feet > NEARBY_FEET)) return own;
+    input = { ...input, ...await placeWithoutChoice(input) };
+  }
   if (input.locationRecordId) location = await resolveLocation(input.locationRecordId);
   else if (input.newLocation) {
     const forComplaint = Boolean(complaint && canLink && input.newLocation.kind === 'Property' && sameAddress(input.newLocation.address, complaint.address ?? ''));
@@ -189,11 +219,6 @@ export async function locationForActivity(
     // A PDF ID someone else took must not strand the pin, so it falls back to a new number.
     const pdfId = forComplaint ? complaint?.locationId ?? '' : '';
     location = await createLocation(draft, user, pdfId && (await holdersOf(pdfId)).length ? '' : pdfId);
-  } else if (linkedId) {
-    // Nobody chose a location. Use the complaint's own, unless the pin is somewhere else.
-    const own = await resolveLocation(linkedId);
-    const feet = own && feetBetween({ latitude: input.latitude ?? null, longitude: input.longitude ?? null }, toLocationSummary(own));
-    return typeof feet === 'number' && feet > NEARBY_FEET ? null : own;
   }
 
   // Choosing the complaint's own address settles where the complaint belongs too.

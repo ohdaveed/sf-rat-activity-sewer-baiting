@@ -1,5 +1,6 @@
 import type { ActivityState } from './activity-groups';
 import type { SupportRef } from './source-request';
+import type { FailureStatus } from './treatment-failures';
 
 export const MAP_LAYERS = ['complaints', 'areas', 'requests', 'pestec'] as const;
 export type MapLayer = (typeof MAP_LAYERS)[number];
@@ -57,7 +58,11 @@ export type MapActivityAreaItem = {
   longitude: number | null;
   locationType: string;
   signsObserved: string[];
+  /** How bad the rats are. Mosquitoes have their own level. */
   activityLevel: string;
+  mosquitoLevel: string;
+  /** Where Pestec's notice stands for larvae or pupae in a catch basin. '' when it isn't a treatment failure. */
+  failureStatus: FailureStatus | '';
   technicianId: string;
   technicianName: string;
   state: ActivityState;

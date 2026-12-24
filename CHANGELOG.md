@@ -8,6 +8,13 @@
 - Spreadsheet downloads are dated by the day in San Francisco. Before, files saved from late afternoon on had the next day's date.
   - The baiting requests download now saves longitude as a number instead of text, and it and the complaints download show accents correctly in Excel.
 - New [design guide for emails and reports](docs/emails-and-reports/DESIGN.md).
+- Every pin now gets its location when it is logged. If more than one location is possible, the technician chooses one before sending. "Decide later" is gone.
+  - With no signal a pin can still be saved without one. The app matches it when it sends. Only pins it can't match show under **Needs a location** in Review.
+- Activity map fixes:
+  - Mosquito and cockroach icons stay where the reports are. Before, zoomed out, they were moved aside and could land miles away, even in the Bay. One that would cover another marker is now a small badge on it.
+  - **Activity level** also finds mosquito reports by their own level. **Activity sign** is now **Rat sign**.
+  - Larvae or pupae in a catch basin show whether Pestec has been sent the mosquito notice, and supervisors can go to it. Before, they only said a request was "Not needed".
+  - The number tiles stay the same when a layer is hidden or only repeat catch basins are shown.
 - Mosquito reports is easier to use for PUR: "PUR needs updating" is yellow, a changed amount reads "from 1 briquet to 3 briquets", **Undo** is easier to tap, and an empty list offers **Show all reports**.
 - Mosquito reports has a **Still to enter in PUR** button. It shows only reports with pesticide to add, change or remove in the state's Pesticide Use Report.
   - Undoing a PUR mark now keeps who undid it and when, and the report shows it.

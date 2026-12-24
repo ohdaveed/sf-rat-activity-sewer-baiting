@@ -1,20 +1,19 @@
 import type { DraftPin } from './activity-draft';
-import { feetBetween, kindForPin, likelyLocation, nearbyLocations, NEARBY_FEET, sameAddress, type LocationKind, type LocationSummary, type NearbyLocation } from './locations';
+import { feetBetween, gpsTitle, isDrain, kindForPin, likelyLocation, nearbyLocations, NEARBY_FEET, sameAddress, type LocationKind, type LocationSummary, type NearbyLocation } from './locations';
 
 // Which location each pin in a logging session goes under.
 
 /** A location to be made when the pins are sent. Pins that share a key share the location. */
 export type NewPlace = { key: string; kind: LocationKind; address: string; crossStreet?: string; zipCode?: string; latitude: number; longitude: number };
 
-/** 'id:…' an existing location, 'new:…' one to make, 'later' a supervisor files it, '' the technician still has to choose. */
+/** 'id:…' an existing location, 'new:…' one to make, 'later' it is filed after sending (only when the list of locations couldn't load), '' the technician still has to choose. */
 export type PlaceChoice = string;
 
 export const pinTitle = (pin: Pick<DraftPin, 'location' | 'latitude' | 'longitude'>) =>
-  pin.location.trim() || `GPS ${pin.latitude.toFixed(5)}, ${pin.longitude.toFixed(5)}`;
+  pin.location.trim() || gpsTitle(pin.latitude, pin.longitude);
 
 /** What to treat only counts while rats are picked. Otherwise that question is hidden. */
 const pointOf = (pin: DraftPin) => (pin.pests.includes('Rats') ? pin.treatmentPoint : '');
-const isDrain = (pin: DraftPin) => pointOf(pin) === 'Catch basin' || pointOf(pin) === 'Sewer manhole';
 
 const placeFromPin = (pin: DraftPin): NewPlace => ({
   key: pin.id, kind: kindForPin({ ...pin, treatmentPoint: pointOf(pin) }), address: pinTitle(pin), crossStreet: pin.crossStreet || undefined, zipCode: pin.zipCode || undefined,
@@ -45,7 +44,7 @@ export function placePins(
   for (const pin of pins) {
     const nearby = locations ? nearbyLocations(pin, locations) : [];
     const shared = made.filter(place => place.key !== pin.id && (feetBetween(pin, place) ?? Infinity) <= NEARBY_FEET);
-    const choice = chosen(pin, nearby, shared) ?? suggested(pin, nearby, shared, Boolean(locations), complaintLocationId);
+    const choice = chosen(pin, nearby, shared, Boolean(locations)) ?? suggested(pin, nearby, shared, Boolean(locations), complaintLocationId);
     result.set(pin.id, { choice, nearby, shared });
     if (choice === `new:${pin.id}` && !made.some(place => place.key === pin.id)) made.push(placeFromPin(pin));
   }
@@ -53,8 +52,8 @@ export function placePins(
 }
 
 /** What the technician picked, if it still makes sense after the pin moved or another pin was removed. */
-function chosen(pin: DraftPin, nearby: readonly NearbyLocation[], shared: readonly NewPlace[]): PlaceChoice | null {
-  if (pin.place === 'later' || pin.place === `new:${pin.id}`) return pin.place;
+function chosen(pin: DraftPin, nearby: readonly NearbyLocation[], shared: readonly NewPlace[], known: boolean): PlaceChoice | null {
+  if ((pin.place === 'later' && !known) || pin.place === `new:${pin.id}`) return pin.place;
   if (nearby.some(location => pin.place === `id:${location.id}`)) return pin.place;
   return shared.some(place => pin.place === `new:${place.key}`) ? pin.place : null;
 }
@@ -62,15 +61,14 @@ function chosen(pin: DraftPin, nearby: readonly NearbyLocation[], shared: readon
 function suggested(pin: DraftPin, nearby: readonly NearbyLocation[], shared: readonly NewPlace[], known: boolean, complaintLocationId: string): PlaceChoice {
   // Without the list (no signal), making a new location could repeat one that exists.
   if (!known) return 'later';
-  // A drain or vault in front of an address is its own location, so the address alone settles nothing.
-  if (!isDrain(pin)) {
+  if (!isDrain(pointOf(pin))) {
     const likely = likelyLocation(pin, nearby, complaintLocationId);
     if (likely) return `id:${likely}`;
     const same = shared.find(place => place.kind === 'Property' && sameAddress(place.address, pin.location));
     if (same) return `new:${same.key}`;
   }
-  // Dropping a pin is enough to send it. When it isn't clear which nearby location it belongs to, a supervisor picks.
-  return nearby.length || shared.length ? 'later' : `new:${pin.id}`;
+  // When it isn't clear which nearby location it belongs to, the technician at the spot says.
+  return nearby.length || shared.length ? '' : `new:${pin.id}`;
 }
 
 /** The location part of what gets saved for a pin. */

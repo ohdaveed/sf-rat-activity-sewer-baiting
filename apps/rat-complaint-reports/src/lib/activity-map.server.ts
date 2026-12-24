@@ -13,9 +13,11 @@ import type {
   MapPestecLocationItem,
   MapStaffMember,
 } from './activity-map.types';
-import { staffPestDetails } from './baiting-logic';
+import { parseCatchBasinNotes, staffPestDetails } from './baiting-logic';
 import { isOtherPestsOnly } from './pest-details';
+import { isTreatmentFailure } from './pesticide';
 import { repeatCounts } from './repeat-basins';
+import { FAILURE_STATUSES, type FailureStatus } from './treatment-failures';
 import { loadRepeatBasins } from './treatment-failures.server';
 
 // Read-only SQL behind the San Francisco Activity Map (§4.8).
@@ -52,6 +54,16 @@ export const stringList = (value: unknown): string[] => {
 };
 
 const firstId = (value: unknown): string => stringList(value)[0] ?? '';
+
+/** Where Pestec's notice stands. Larvae or pupae in a catch basin wait for one until a supervisor acts. */
+export function failureStatusOf(row: { failureStatus: unknown; standingWaterSource: unknown; mosquitoLifeStage: unknown; otherActivity: unknown }): FailureStatus | '' {
+  const saved = FAILURE_STATUSES.find(status => status === row.failureStatus);
+  if (saved) return saved;
+  const stages = stringList(row.mosquitoLifeStage);
+  // Phones with the older form saved larvae only as a tag, with no life stage.
+  const failed = stages.length ? isTreatmentFailure(text(row.standingWaterSource), stages) : parseCatchBasinNotes(text(row.otherActivity)).mosquitoLarvaeInCatchBasin;
+  return failed ? 'Waiting' : '';
+}
 
 const dayOf = (dateOnly: unknown, fallbackTimestamp: unknown): string => {
   const direct = text(dateOnly).slice(0, 10);
@@ -115,6 +127,10 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
           a."cockroachLocation" AS "cockroachLocation",
           a."noActivityObserved" AS "noActivityObserved",
           a."treatmentPoint" AS "treatmentPoint",
+          (
+            SELECT f.status FROM "ActivityAreasTreatmentFailures" af JOIN "TreatmentFailures" f ON f.id = af."treatmentFailuresId"
+            WHERE af."activityAreasId" = a.id LIMIT 1
+          ) AS "failureStatus",
           MIN(c.id::text) AS "complaintRecordId",
           MIN(c."complaintId") AS "complaintId",
           COUNT(DISTINCT r.id) FILTER (WHERE r."sentToPestecAt" IS NOT NULL) AS "sentRequests",
@@ -268,6 +284,8 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
       locationType: text(raw.locationType),
       signsObserved: signs,
       activityLevel: text(raw.activityLevel),
+      mosquitoLevel: text(raw.mosquitoLevel),
+      failureStatus: failureStatusOf({ failureStatus: raw.failureStatus, standingWaterSource: raw.standingWaterSource, mosquitoLifeStage: raw.mosquitoLifeStage, otherActivity: raw.otherActivity }),
       technicianId,
       technicianName: staffById.get(technicianId) ?? '',
       state: activityState({ sentRequests: Number(raw.sentRequests ?? 0), openRequestId: text(raw.requestId) }),

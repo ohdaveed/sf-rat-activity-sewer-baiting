@@ -186,6 +186,10 @@ describe('what an area view counts', () => {
       { id: 'c1', kind: 'complaints', latitude: MISSION.lat, longitude: MISSION.lng, dateDay: TODAY } as MapRecord,
     ];
     assert.deepEqual(recordsForMeasure(records, 'areas').map(r => r.id), ['rats']);
+    // Low rats with high mosquitoes pass the High filter, but aren't high rat activity.
+    const both = activity('both', 37.76, -122.42, '2026-12-20', 'Low', { pests: ['Rats', 'Mosquitoes'], mosquitoLevel: 'High' });
+    assert.deepEqual(recordsForMeasure([both], 'areas', 'High'), []);
+    assert.deepEqual(recordsForMeasure([both], 'areas', 'Low'), [both]);
     assert.deepEqual(recordsForMeasure(records, 'complaints').map(r => r.id), ['c1']);
   });
 

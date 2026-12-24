@@ -118,6 +118,25 @@ export function likelyLocation(pin: Point & { location: string }, nearby: readon
     ?? null;
 }
 
+/** A drain or vault in front of an address is its own location, so the address alone settles nothing. */
+export const isDrain = (treatmentPoint: string) => treatmentPoint === 'Catch basin' || treatmentPoint === 'Sewer manhole';
+
+/** What a pin is called when its address couldn't be looked up. */
+export const gpsTitle = (latitude: number, longitude: number) => `GPS ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+
+/**
+ * Where a pin that arrived without a location belongs, by the same rules as the Log activity form: the id of the
+ * nearby location with its address, 'new' when nothing is close by, or null when a supervisor has to say.
+ */
+export function autoPlace(pin: Point & { location: string; treatmentPoint: string }, locations: readonly LocationSummary[]): { id: string } | 'new' | null {
+  if (pin.latitude === null || pin.longitude === null) return null;
+  const nearby = nearbyLocations(pin, locations);
+  const likely = isDrain(pin.treatmentPoint) ? null : likelyLocation(pin, nearby);
+  if (likely) return { id: likely };
+  // A location named only by its coordinates isn't worth making without someone looking at it.
+  return nearby.length || !pin.location.trim() || pin.location === gpsTitle(pin.latitude, pin.longitude) ? null : 'new';
+}
+
 /** One inspection is one group of pins sent together, at one location, on one day. */
 export const inspectionKey = (groupKey: string, locationRecordId: string, day: string) => `${groupKey}:${locationRecordId}:${day}`;
 

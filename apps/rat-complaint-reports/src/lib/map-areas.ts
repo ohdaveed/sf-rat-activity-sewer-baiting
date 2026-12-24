@@ -24,10 +24,13 @@ export const AREA_MEASURE_LABELS: Record<AreaMeasure, { option: string; plural: 
   requests: { option: 'Baiting requests', plural: 'baiting requests', one: 'baiting request' },
 };
 
-/** The records an area view counts. Activity counts only when rats or their signs were found. */
-export function recordsForMeasure(records: MapRecord[], measure: AreaMeasure): MapRecord[] {
+/**
+ * The records an area view counts. Activity counts only when rats or their signs were found, and with a `level` filter,
+ * only when the rats were at that level. The filter itself also lets in a matching mosquito level.
+ */
+export function recordsForMeasure(records: MapRecord[], measure: AreaMeasure, level = ''): MapRecord[] {
   return records.filter(record => record.kind === measure
-    && (record.kind !== 'areas' || (!record.noActivityObserved && hasRats(record.pests, record.signsObserved))));
+    && (record.kind !== 'areas' || (!record.noActivityObserved && hasRats(record.pests, record.signsObserved) && (!level || record.activityLevel === level))));
 }
 
 /**
