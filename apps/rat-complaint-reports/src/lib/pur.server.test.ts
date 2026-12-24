@@ -1,6 +1,6 @@
 /// <reference types="bun-types/test" />
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
-import { lastPurMark, purTask, readPurHistory } from './pesticide';
+import { lastPurMark, lastPurUndo, purTask, readPurHistory } from './pesticide';
 
 // Runs the real save against a pretend database.
 type Row = Record<string, any>;
@@ -8,11 +8,11 @@ let rows: Row[];
 let failOn = '';
 class ZiteError extends Error { constructor(public code: string, message: string) { super(message); } }
 mock.module('zitejs/start', () => ({ ZiteError }));
-mock.module('zitejs/db', () => ({ zite: { pesticideApplications: {
+mock.module('zitejs/db', () => ({ zite: { sql: async () => ({ rows: [{ records: JSON.stringify(rows.map(row => ({ ...applied(row), purHistory: row.purHistory, activityId: row.activityId }))) }] }), pesticideApplications: {
   findAll: async ({ filters }: { filters: { id: { in: string[] } } }) => ({ records: rows.filter(row => filters.id.in.includes(row.id)) }),
   update: async ({ id, record }: { id: string; record: Row }) => { if (id === failOn) throw new Error('down'); Object.assign(rows.find(row => row.id === id)!, record); },
 } } }));
-const { savePurMark } = await import('./pesticide.server');
+const { activitiesWithPurToDo, savePurMark } = await import('./pesticide.server');
 
 const applied = (row: Row) => ({ product: row.product, registration: row.registrationNumber, amount: row.amount, unit: row.unit, mistake: row.enteredByMistake, purHistory: readPurHistory(row.purHistory) });
 const tasks = () => rows.map(row => purTask(applied(row)).task);
@@ -24,7 +24,7 @@ const correct = (index: number, change: Row) => { const row = rows[index]!; Obje
 
 beforeEach(() => {
   failOn = '';
-  rows = ['p1', 'p2'].map(id => ({ id, product: `Product ${id}`, registrationNumber: '1-2-AA', amount: 1, unit: 'oz', enteredByMistake: false, corrections: null, purHistory: null }));
+  rows = ['p1', 'p2'].map(id => ({ id, activityId: `activity ${id}`, product: `Product ${id}`, registrationNumber: '1-2-AA', amount: 1, unit: 'oz', enteredByMistake: false, corrections: null, purHistory: null }));
 });
 
 describe('marking pesticide as added to PUR', () => {
@@ -37,9 +37,32 @@ describe('marking pesticide as added to PUR', () => {
     expect(tasks()).toEqual(['add', 'add']);
     expect(last()).toBeNull();
   });
+  it('keeps who undid a mark, and shows it until someone marks again', async () => {
+    const at = (await save()).at!;
+    expect(lastPurUndo(rows.map(applied))).toBeNull();
+    await save(at, 'Ana');
+    expect(readPurHistory(rows[0]!.purHistory)).toEqual([expect.objectContaining({ by: 'Nader', at, undone: { by: 'Ana', at: expect.any(String) } })]);
+    expect(lastPurUndo(rows.map(applied))!.by).toBe('Ana');
+    await expect(save(at)).rejects.toThrow('Someone else just changed this');
+    await save();
+    expect(lastPurUndo(rows.map(applied))).toBeNull();
+    expect(readPurHistory(rows[0]!.purHistory)).toHaveLength(2);
+  });
+  it('lists activities with anything still to add, change or remove', async () => {
+    correct(1, { enteredByMistake: true });
+    expect(await activitiesWithPurToDo()).toEqual(['activity p1']);
+    const at = (await save()).at!;
+    expect(await activitiesWithPurToDo()).toEqual([]);
+    correct(0, { amount: 4 });
+    expect(await activitiesWithPurToDo()).toEqual(['activity p1']);
+    await save();
+    await save(last()!.at);
+    expect(await activitiesWithPurToDo()).toEqual(['activity p1']);
+    expect(last()!.at).toBe(at);
+  });
   it('keeps the first name when marked twice', async () => {
     await save();
-    await save(undefined, 'Someone else');
+    expect(await save(undefined, 'Someone else')).toEqual({ at: null });
     expect(last()!.by).toBe('Nader');
   });
   it('asks for a change after a correction, and still does after an accidental mark is undone', async () => {

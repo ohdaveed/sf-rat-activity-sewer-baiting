@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-12-24
+- Mosquito reports has a **Still to enter in PUR** button. It shows only reports with pesticide to add, change or remove in the state's Pesticide Use Report.
+  - Undoing a PUR mark now keeps who undid it and when, and the report shows it.
 - New **Email samples** tab in the staff app. It shows every email the apps send, with made-up details, at phone or computer width. Nothing is sent from it.
 - All five emails have a new design (HHVC email templates v2): a navy header that says what to do, an amber or blue strip for warnings and due dates, and the details in two columns that stack on a phone.
 - The mosquito notice to Pestec is now called "Mosquito Activity Detected in Catch Basin at" and the address, in the subject line too.

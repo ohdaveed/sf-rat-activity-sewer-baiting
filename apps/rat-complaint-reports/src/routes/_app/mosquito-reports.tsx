@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, ExternalLink, Navigation, Search } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { Check, ChevronLeft, ChevronRight, ExternalLink, Navigation, Search } from 'lucide-react';
 import { useDebounce } from 'use-debounce';
 import { z } from 'zod';
 import { Badge } from '@project/components/ui/badge';
@@ -11,13 +11,13 @@ import { Skeleton } from '@project/components/ui/skeleton';
 import { CorrectionHistory } from '../../components/CorrectionHistory';
 import { CorrectMosquitoReport } from '../../components/MosquitoCorrection';
 import { PesticideList } from '../../components/PesticideCorrection';
-import { PurStatus } from '../../components/PurStatus';
+import { MOSQUITO_RESULTS_ID, PurStatus } from '../../components/PurStatus';
 import { directionsFromHere } from '../../lib/directions-from-here';
 import { activityLevelBadgeClass, directionsUrl, googleMapsUrl } from '../../lib/map-pins';
 import { listMosquitoReports } from '../../lib/mosquito-reports.functions';
 
-/** `report` is one report's id, from the button in its email. */
-const searchSchema = z.object({ report: z.string().uuid().optional().catch(undefined) });
+/** `report` is one report's id, from the button in its email. `pur` keeps the PUR filter on after a reload. */
+const searchSchema = z.object({ report: z.string().uuid().optional().catch(undefined), pur: z.literal('todo').optional().catch(undefined) });
 
 export const Route = createFileRoute('/_app/mosquito-reports')({
   validateSearch: search => searchSchema.parse(search),
@@ -29,16 +29,24 @@ const dateTime = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeSty
 const showTime = (value: string) => (Number.isFinite(Date.parse(value)) ? dateTime.format(new Date(value)) : 'Time not recorded');
 
 function MosquitoReportsPage() {
-  const { report } = Route.useSearch();
+  const { report, pur } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const purToDo = pur === 'todo' && !report;
   const [search, setSearch] = useState('');
   const [query] = useDebounce(search.trim(), 300);
   const [page, setPage] = useState(0);
   const reports = useQuery({
-    queryKey: ['mosquitoReports', page, query, report ?? ''],
-    queryFn: () => listMosquitoReports({ data: { page, query, report } }),
-    placeholderData: keepPreviousData,
+    queryKey: ['mosquitoReports', page, query, report ?? '', purToDo],
+    queryFn: () => listMosquitoReports({ data: { page, query, report, purToDo } }),
+    // Keeps the old list up while a search or page loads. Not for the filter, or an empty list, whose message would be wrong.
+    placeholderData: (previous, previousQuery) => (previous?.records.length && previousQuery?.queryKey[4] === purToDo ? previous : undefined),
   });
   const data = reports.data;
+  // Marking the last report on the last page empties it.
+  if (page > 0 && data && !data.records.length) setPage(page - 1);
+  const emptyText = report ? 'This report isn’t on the list. It may have been deleted, or its complaint archived.'
+    : purToDo ? (query ? 'Nothing left to enter in PUR matches that search.' : 'Nothing left to enter in PUR.')
+    : query ? 'No reports match that search.' : 'No mosquito reports yet. They appear here when someone picks Mosquitoes in Log activity.';
   return (
     <div className="mx-auto w-full max-w-4xl space-y-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
@@ -47,33 +55,39 @@ function MosquitoReportsPage() {
       </header>
       {report ? (
         <Button asChild variant="outline" className="h-11"><Link to="/mosquito-reports" search={{}}>Show all mosquito reports</Link></Button>
-      ) : <div className="relative max-w-xl">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-        <Input type="search" aria-label="Search mosquito reports" value={search} maxLength={100} onChange={event => { setSearch(event.target.value); setPage(0); }} placeholder="Location, complaint, water, product or note" className="h-11 pl-9 text-base sm:text-sm" />
+      ) : <div className="flex flex-wrap items-center gap-3">
+        <div className="relative w-full max-w-xl sm:w-auto sm:flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <Input type="search" aria-label="Search mosquito reports" value={search} maxLength={100} onChange={event => { setSearch(event.target.value); setPage(0); }} placeholder="Location, complaint, water, product or note" className="h-11 pl-9 text-base sm:text-sm" />
+        </div>
+        <Button type="button" variant={purToDo ? 'default' : 'outline'} aria-pressed={purToDo} className="h-11" onClick={() => { setPage(0); void navigate({ search: { pur: purToDo ? undefined : 'todo' }, replace: true }); }}>{purToDo && <Check className="mr-1 h-4 w-4" aria-hidden="true" />}Still to enter in PUR</Button>
       </div>}
-      {reports.isPending ? (
-        <div role="status" aria-label="Loading mosquito reports" className="space-y-3">{[0, 1, 2].map(row => <Skeleton key={row} className="h-24 w-full" />)}</div>
-      ) : !data ? (
-        <section role="alert" className="rounded-md border bg-card p-6 text-center">
-          <p className="font-semibold">Mosquito reports didn’t load.</p>
-          <Button variant="outline" className="mt-3 h-11" onClick={() => void reports.refetch()}>Try again</Button>
-        </section>
-      ) : data.records.length ? (
-        <>
-          <ul className="space-y-3" aria-label="Mosquito reports">{data.records.map(report => <ReportCard key={report.id} report={report} />)}</ul>
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
-            <p className="text-sm text-muted-foreground" aria-live="polite">{page * data.pageSize + 1}–{page * data.pageSize + data.records.length} of {data.total}</p>
-            {data.total > data.pageSize && (
-              <div className="flex gap-2">
-                <Button type="button" variant="outline" className="h-11" disabled={page === 0 || reports.isFetching} onClick={() => setPage(value => value - 1)}><ChevronLeft className="mr-1 h-4 w-4" aria-hidden="true" />Previous</Button>
-                <Button type="button" variant="outline" className="h-11" disabled={(page + 1) * data.pageSize >= data.total || reports.isFetching} onClick={() => setPage(value => value + 1)}>Next<ChevronRight className="ml-1 h-4 w-4" aria-hidden="true" /></Button>
-              </div>
-            )}
-          </div>
-        </>
-      ) : (
-        <p className="rounded-md border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">{report ? 'This report isn’t on the list. It may have been deleted, or its complaint archived.' : query ? 'No reports match that search.' : 'No mosquito reports yet. They appear here when someone picks Mosquitoes in Log activity.'}</p>
-      )}
+      <p role="status" className="sr-only">{!data ? '' : data.total ? `${data.total} ${data.total === 1 ? 'report' : 'reports'}` : emptyText}</p>
+      <div id={MOSQUITO_RESULTS_ID} tabIndex={-1} aria-label="Mosquito reports" role="region" className="space-y-5 outline-none">
+        {reports.isPending ? (
+          <div role="status" aria-label="Loading mosquito reports" className="space-y-3">{[0, 1, 2].map(row => <Skeleton key={row} className="h-24 w-full" />)}</div>
+        ) : !data ? (
+          <section role="alert" className="rounded-md border bg-card p-6 text-center">
+            <p className="font-semibold">Mosquito reports didn’t load.</p>
+            <Button variant="outline" className="mt-3 h-11" onClick={() => void reports.refetch()}>Try again</Button>
+          </section>
+        ) : data.records.length ? (
+          <>
+            <ul className="space-y-3" aria-label="Mosquito reports">{data.records.map(report => <ReportCard key={report.id} report={report} />)}</ul>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
+              <p className="text-sm text-muted-foreground">{page * data.pageSize + 1}–{page * data.pageSize + data.records.length} of {data.total}</p>
+              {data.total > data.pageSize && (
+                <div className="flex gap-2">
+                  <Button type="button" variant="outline" className="h-11" disabled={page === 0 || reports.isFetching} onClick={() => setPage(value => value - 1)}><ChevronLeft className="mr-1 h-4 w-4" aria-hidden="true" />Previous</Button>
+                  <Button type="button" variant="outline" className="h-11" disabled={(page + 1) * data.pageSize >= data.total || reports.isFetching} onClick={() => setPage(value => value + 1)}>Next<ChevronRight className="ml-1 h-4 w-4" aria-hidden="true" /></Button>
+                </div>
+              )}
+            </div>
+          </>
+        ) : (
+          <p className="rounded-md border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">{emptyText}</p>
+        )}
+      </div>
     </div>
   );
 }

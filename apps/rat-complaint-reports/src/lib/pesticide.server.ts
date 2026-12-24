@@ -1,7 +1,7 @@
 import { zite } from 'zitejs/db';
 import { ZiteError } from 'zitejs/start';
 import type { SaveActivityInput } from './activity.server';
-import { forPur, lastPurMark, purTask, readCorrections, readPurHistory } from './pesticide';
+import { currentPurMark, forPur, lastPurMark, purTask, readCorrections, readPurHistory } from './pesticide';
 
 /** The unit as `amountText` writes it: "1 briquet", "2 briquets", "1.5 fl oz". */
 const unitSql = (amount: string, unit: string) =>
@@ -70,9 +70,10 @@ export async function savePesticides(activityId: string, used: readonly AppliedP
 
 /**
  * Records that PUR now matches one report's pesticide, or with `undo`, takes back the mark made at that time. `seen` is how
- * many corrections the person saw on each record, so nobody marks an amount they didn't see. Safe to repeat.
+ * many corrections the person saw on each record, so nobody marks an amount they didn't see. Marking twice is safe. Returns
+ * the time of the mark, so it can be undone, or null when someone had already marked everything.
  */
-export async function savePurMark(input: { records: readonly { id: string; seen: number }[]; undo?: string }, by: string): Promise<{ ok: true }> {
+export async function savePurMark(input: { records: readonly { id: string; seen: number }[]; undo?: string }, by: string): Promise<{ at: string | null }> {
   const { records } = await zite.pesticideApplications.findAll({ filters: { id: { in: input.records.map(item => item.id) } } });
   const found = input.records.map(item => {
     const record = records.find(row => row.id === item.id);
@@ -85,11 +86,30 @@ export async function savePurMark(input: { records: readonly { id: string; seen:
   });
   if (input.undo && lastPurMark(found)?.at !== input.undo) throw new ZiteError('CONFLICT', 'Someone else just changed this. Check it, then try again.');
   const at = new Date().toISOString();
+  let saved = false;
   for (const item of found) {
+    const current = currentPurMark(item.purHistory);
     const next = input.undo
-      ? item.purHistory.at(-1)?.at === input.undo && item.purHistory.slice(0, -1)
+      ? current?.at === input.undo && item.purHistory.map(mark => (mark === current ? { ...mark, undone: { by, at } } : mark))
       : purTask(item).task !== 'none' && [...item.purHistory, { inPur: forPur(item), by, at }];
-    if (next) await zite.pesticideApplications.update({ id: item.id, record: { purHistory: JSON.stringify(next) } });
+    if (!next) continue;
+    await zite.pesticideApplications.update({ id: item.id, record: { purHistory: JSON.stringify(next) } });
+    saved = true;
   }
-  return { ok: true };
+  return { at: saved ? at : null };
+}
+
+/** The activities with pesticide someone still has to add, change or remove in PUR, by the same rule as the button. */
+export async function activitiesWithPurToDo(): Promise<string[]> {
+  // One row holding everything, so a limit on rows can't leave any out.
+  const { rows } = await zite.sql({
+    query: `SELECT COALESCE(jsonb_agg(jsonb_build_object('activityId', ap."activityAreasId", 'product', p.product, 'registration', p."registrationNumber",
+        'amount', p.amount, 'unit', p.unit, 'mistake', p."enteredByMistake", 'purHistory', p."purHistory")), '[]'::jsonb)::text AS records
+      FROM "PesticideApplications" p JOIN "ActivityAreasPesticideApplications" ap ON ap."pesticideApplicationsId" = p.id`,
+  });
+  const records = JSON.parse(String(rows[0]?.records ?? '[]')) as { activityId: string; product: string | null; registration: string | null; amount: number | null; unit: string | null; mistake: boolean | null; purHistory: string | null }[];
+  return [...new Set(records.filter(record => purTask({
+    product: record.product ?? '', registration: record.registration ?? '', amount: record.amount, unit: record.unit ?? '',
+    mistake: Boolean(record.mistake), purHistory: readPurHistory(record.purHistory),
+  }).task !== 'none').map(record => record.activityId))];
 }

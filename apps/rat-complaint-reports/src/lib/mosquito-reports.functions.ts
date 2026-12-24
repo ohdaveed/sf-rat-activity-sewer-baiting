@@ -5,14 +5,14 @@ import { isSupervisor } from './access.server';
 import { stringList } from './activity-map.server';
 import { staffPestDetails } from './baiting-logic';
 import { readCorrections, readPurHistory } from './pesticide';
-import { PESTICIDE_LINE_SQL } from './pesticide.server';
+import { activitiesWithPurToDo, PESTICIDE_LINE_SQL } from './pesticide.server';
 
 const PAGE_SIZE = 50;
 const text = (value: unknown) => (value == null ? '' : value instanceof Date ? value.toISOString() : String(value));
 const number = (value: unknown) => (value == null ? null : Number(value));
 
 export const listMosquitoReports = signedInFn({ method: 'GET', description: 'Searches and pages mosquito reports logged by staff' })
-  .validator(z.object({ page: z.number().int().min(0).max(100_000).default(0), query: z.string().trim().max(100).default(''), report: z.string().uuid().optional() }))
+  .validator(z.object({ page: z.number().int().min(0).max(100_000).default(0), query: z.string().trim().max(100).default(''), report: z.string().uuid().optional(), purToDo: z.boolean().default(false) }))
   .handler(async ({ data, context }) => {
     const search = data.query.toLowerCase();
     const has = (column: string) => `position($1 in lower(COALESCE(${column}, ''))) > 0`;
@@ -23,7 +23,8 @@ export const listMosquitoReports = signedInFn({ method: 'GET', description: 'Sea
     const params = supervisor ? [search] : [search, context.user.id];
     // One report, opened from its email.
     const only = data.report ? `AND a.id = $${params.push(data.report)}::uuid` : '';
-    const where = `a."mosquitoReportType" IS NOT NULL ${only}
+    const purToDo = data.purToDo ? `AND a.id = ANY(ARRAY(SELECT jsonb_array_elements_text($${params.push(JSON.stringify(await activitiesWithPurToDo()))}::jsonb)::uuid))` : '';
+    const where = `a."mosquitoReportType" IS NOT NULL ${only} ${purToDo}
       AND ((${seesAll} AND EXISTS (SELECT 1 FROM "ActivityAreasPesticideApplications" ap WHERE ap."activityAreasId" = a.id))
         OR NOT EXISTS (SELECT 1 FROM "ActivityAreasComplaints" ac JOIN "Complaints" c ON c.id = ac."complaintsId" WHERE ac."activityAreasId" = a.id AND COALESCE(c."archived", false)))
       AND ($1 = '' OR ${['a.location', 'a."standingWaterSource"', PESTICIDE_LINE_SQL, 'a.details'].map(has).join(' OR ')}
