@@ -1,4 +1,4 @@
-import { PESTICIDE_UNITS, type PesticideUnit } from './pest-details';
+import { amountText, PESTICIDE_UNITS, type PesticideUnit } from './pest-details';
 
 // Pesticide technicians apply for mosquitoes. The state gets a report of every application.
 
@@ -82,7 +82,7 @@ export type PesticideCorrection = { was: string; now: string; reason?: string; b
 
 const savedLine = (item: SavedPesticide) => (item.mistake
   ? 'Entered by mistake'
-  : `${item.product} (${item.registration || 'no registration number'}), ${[item.amount, item.unit].filter(Boolean).join(' ')}`);
+  : `${item.product} (${item.registration || 'no registration number'}), ${amountText(item.amount, item.unit)}`);
 
 /** The history with this change added, or null when nothing changed. */
 export function correctPesticide(saved: SavedPesticide, next: SavedPesticide, history: readonly PesticideCorrection[], by: { name: string; at: string; reason: string }): PesticideCorrection[] | null {

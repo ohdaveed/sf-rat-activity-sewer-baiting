@@ -4,7 +4,7 @@ import { addDays, calendarDay, noticeMessage, noticeNumberFor, noticeRows, sortF
 
 const failure: TreatmentFailure = {
   activityId: '11111111-2222-3333-4444-5555abcdef01', recordId: '', noticeNumber: 'TF-261222-CDEF01', status: 'Waiting', location: '100 Test St', crossStreet: 'Mission St', zipCode: '94103', exactSpot: 'NW corner',
-  latitude: 37.76, longitude: -122.42, dateObserved: '2026-12-22', lifeStages: ['Larvae', 'Pupae'], level: 'High', pesticide: 'FourStar Briquet, 1 Briquets', photos: [{ url: 'https://example.com/a.jpg', filename: 'a.jpg' }], photoSkipped: false,
+  latitude: 37.76, longitude: -122.42, dateObserved: '2026-12-22', lifeStages: ['Larvae', 'Pupae'], level: 'High', pesticide: 'FourStar Briquet, 1 briquet', photos: [{ url: 'https://example.com/a.jpg', filename: 'a.jpg' }], photoSkipped: false,
   technicianName: 'Test Technician', sentDay: '', resolutionNote: 'Staff only note', stillFailure: true, correctedAfterSending: false,
 };
 
@@ -34,7 +34,7 @@ describe('treatment failures', () => {
   it('tells Pestec the place and finding, never a name or a staff note', () => {
     const rows = noticeRows(failure);
     const said = rows.flat().join('|');
-    for (const part of ['Mosquito larvae and pupae in catch basin water', 'High', 'FourStar Briquet, 1 Briquets', '1 attached']) assert.ok(said.includes(part), part);
+    for (const part of ['Mosquito larvae and pupae in catch basin water', 'High', 'FourStar Briquet, 1 briquet', '1 attached']) assert.ok(said.includes(part), part);
     assert.ok(!said.includes('Technician') && !said.includes('Staff only'));
   });
   it('tells Pestec when a catch basin is a repeat', () => {

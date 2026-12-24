@@ -3,16 +3,18 @@ import { zite } from 'zitejs/db';
 import { isSupervisor } from './access.server';
 import { APP_ID, APP_URL } from './app-id';
 import { formatFullDay } from './dates';
-import { emailClosing, emailButton, emailPage, factRows, keyPanel, paragraph, placeLines, sectionTitle } from './email-layout';
-import { basinPlace, spotInWords } from './email-map';
+import { emailClosing, emailButton, emailPage, escapeEmail, factRows, keyPanel, paragraph, placeLines, sectionTitle } from './email-layout';
+import { spotInWords } from './email-map';
 import { parseSignLevels, type SignLevelMap } from './sign-levels';
 import { signLevelFields } from './sign-levels.server';
 import { isEmailTestMode, sendOutgoingEmail } from './outgoing-email.server';
+import { isTreatmentFailure } from './pesticide';
 import { pesticideLines } from './pesticide.server';
 import { loadPestecResponses } from './pestec-staff.server';
 import { ensureRequestNumber, loadRequestAreas, loadRequestLocation, toPestecSpot } from './reports.server';
 import { deleteRequestWithSupport, loadSupport } from './request-support.server';
 import { canCover, supportSummary } from './source-request';
+import { sfToday } from './complaint-status.server';
 import { waitsForReview } from './activity-groups';
 import { staffPestDetails } from './baiting-logic';
 import type { PestDetails } from './pest-details';
@@ -305,35 +307,50 @@ export async function sendTechnicianMosquitoAlert(args: {
     const { records } = await zite.emailRecipients.findAll({ filters: { recipientType: 'Mosquito alerts' }, limit: 100 });
     const to = records.map(item => item.email?.trim()).filter((email): email is string => Boolean(email));
     const recipients = to.length ? to : [MOSQUITO_ALERT_FALLBACK];
-    const inBasin = !args.found || args.found.standingWaterSource.includes('Catch basin');
-    const stages = args.found?.mosquitoLifeStage.join(', ').toLowerCase() ?? '';
+    const stages = args.found?.mosquitoLifeStage ?? [];
+    const source = args.found?.standingWaterSource ?? '';
+    // Phones with the older form send no life stage, only that a catch basin had larvae.
+    const inBasin = !stages.length || source.includes('Catch basin');
+    const waits = !stages.length || isTreatmentFailure(source, stages);
+    const level = args.found?.mosquitoLevel ?? '';
+    const pesticide = args.found?.pesticide ?? '';
+    // Not "treated": that is Pestec's work, and a catch basin still needs a supervisor after we apply pesticide.
+    const applied = !stages.length ? '' : pesticide ? 'Pesticide applied' : 'No pesticide applied';
     const repeats = args.repeats?.map(spotInWords).join('. ') ?? '';
-    const title = args.repeats?.length ? 'Repeat mosquito activity at a catch basin' : stages ? 'Mosquito activity reported' : 'Mosquito larvae reported in a catch basin';
-    const headline = `Mosquito ${stages || 'larvae'} found${inBasin ? ' in a catch basin' : ''}`;
+    const kind = args.repeats?.length ? 'Repeat mosquito activity' : 'Mosquito activity';
+    const found = new Intl.ListFormat('en-US').format(stages.length ? stages.map(stage => stage.toLowerCase()) : ['larvae']);
+    const headline = `${found.charAt(0).toUpperCase()}${found.slice(1)} found${inBasin ? ' in a catch basin' : ''}`;
+    const day = formatFullDay(args.dateObserved);
+    const reportType = args.found?.mosquitoReportType ?? '';
     const html = emailPage({
-      preview: `${headline} at ${args.location} on ${formatFullDay(args.dateObserved)}.`,
-      title,
+      preview: `${headline}${day ? ` on ${day}` : ''}.${waits ? ' Waiting in Review for a supervisor.' : ''}`,
+      title: args.repeats?.length ? 'Repeat mosquito activity at a catch basin' : 'Mosquito activity reported',
       body: paragraph('Hello,')
-        + paragraph(`One of our technicians found ${stages ? 'mosquito activity' : 'mosquito larvae'} ${inBasin ? `in ${basinPlace(args.exactSpot, args.location)}` : `near ${args.location}`}${args.dateObserved ? ` on ${formatFullDay(args.dateObserved)}` : ''}.`)
-        + keyPanel({ label: `Seen on ${formatFullDay(args.dateObserved)}`, headline, lines: [repeats && `Repeat catch basin. ${repeats}`, placeLines(args)] })
-        + emailButton(`${APP_URL}/mosquito-reports`, 'Open mosquito reports')
+        + paragraph(waits ? 'This report is waiting in Review for a supervisor.' : 'This report is for your information.')
+        + keyPanel({ label: day && `Seen on ${day}`, headline, lines: [
+          { html: [level && `${level} level`, applied].filter(Boolean).map(part => `<strong>${escapeEmail(part)}</strong>`).join(' · ') },
+          repeats && `Repeat catch basin. ${repeats}`,
+          placeLines(args),
+        ] })
+        // The Mosquito reports page doesn't list records from the older form.
+        + emailButton(`${APP_URL}/mosquito-reports${reportType ? `?report=${args.requestId}` : ''}`, reportType ? 'View this report' : 'Open mosquito reports')
         + sectionTitle('What our technician found')
         + factRows([
-          ['Mosquito level', args.found?.mosquitoLevel ?? ''],
-          ['Report type', args.found?.mosquitoReportType ?? ''],
-          ['Standing water', args.found?.mosquitoStandingWater ?? ''],
-          ['Water in', args.found?.standingWaterSource ?? ''],
-          ['Pesticide applied', stages && args.found ? args.found.pesticide || 'None' : ''],
-          ['Photos', args.photos.length ? `${args.photos.length} attached` : 'None'],
+          ['Report type', reportType === 'Backdated report' ? `${reportType}, received ${formatFullDay(sfToday())}` : reportType],
+          source ? ['Standing water in', source] : ['Standing water', args.found?.mosquitoStandingWater ?? ''],
+          // One product on each line.
+          ['Pesticide applied', { html: pesticide.split('; ').map(escapeEmail).join('<br>') }],
+          ['Photos', args.photos.length ? `${args.photos.length} attached` : ''],
           ['Reported by', [args.requesterName, args.requesterEmail].filter(Boolean).join(' · ')],
           ['Request number', args.requestNumber],
         ])
-        + emailClosing('Thank you.'),
+        + emailClosing('Thank you.')
+        + (to.length ? '<p style="margin:0;font-size:14px;line-height:20px;">You get this email because your address is on the Mosquito alerts list in Settings.</p>' : ''),
     });
 
     const result = await sendOutgoingEmail({
       to: recipients,
-      subject: `${args.repeats?.length ? 'Repeat mosquito activity at a catch basin' : 'Mosquito activity reported'}${args.requestNumber ? ` (${args.requestNumber})` : ''}: ${args.location}`,
+      subject: `${kind}${level ? ` (${level})` : ''}${args.requestNumber ? ` (${args.requestNumber})` : ''}: ${args.location}${applied ? `, ${applied.toLowerCase()}` : ''}`,
       html,
       attachments: args.photos.map(file => ({ filename: file.filename, url: file.url })),
       idempotencyKey: isEmailTestMode()
