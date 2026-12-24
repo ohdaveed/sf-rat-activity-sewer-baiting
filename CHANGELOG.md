@@ -1,6 +1,16 @@
 # Changelog
 
 ## 2026-12-24
+- Pestec results is easier to read, and no number shows twice:
+  - The counts of open work are on the tabs only. The **Awaiting Pestec now**, **Sewer problems** and **Mosquito reports** cards are gone, because each repeated the count on its tab. The cards left are **Answered within 14 days**, **Locations reported** and **Heavy bait take**.
+  - The **Awaiting Pestec** tab shows a second, red count with a warning sign when requests are overdue or not confirmed. The list says how many of each above its rows, and **Sewer problems** says how many are obstructed and how many are missing wire or PVC.
+  - **Days to respond** says why it is empty: requests are still waiting, the reports in the period answer requests that never really went to Pestec (such as test sends), or they answer requests sent before the period. A test send never starts the 14-day clock, so it is never timed.
+  - **Bait eaten** and **Locations reported** say how many of their reports are on test sends or unsent requests. That is why they can show numbers while Days to respond is empty.
+  - **Bait eaten** uses grey, blue, yellow, orange and red in place of six blues. The colors come from the shared badge list, so a bait-eaten badge and the chart match. **76–100%** and **All gone** are one band.
+  - The chart key sits above the chart. It groups the two **Heavy take** bands (over half the bait eaten) under that name and says what heavy take can mean. **Couldn’t rate** is drawn with diagonal lines, not a color.
+  - The chart's table has a **Heavy take** column, and pointing at a bar shows the same number.
+  - The line under the heading shows the three always-open tab names in bold.
+  - Tabs are tall enough to tap on a phone (44px), and every week is labelled when the chart has five weeks or fewer.
 - Review is now four tabs instead of one long page: **Ready to send**, **Needs a location**, **Treatment failures** and **Repeat catch basins**. It opens on Ready to send. Links from the map and from a request still open the right tab.
   - **Treatment failures** are short rows instead of tall cards, with **To send**, **Sent** and **Settled** to choose which ones show. **Not a failure**, the map and photos are under **More**.
   - Tick up to 25 treatment failures and send their reports together. The app asks first, sends them one at a time, and says how many went. Any that fail stay ticked, so trying again sends only those.

@@ -19,7 +19,7 @@ const sqlList = (values: readonly string[]) => values.map(value => `'${value.rep
 const MISSING_HARDWARE_SQL = `(NOT COALESCE(loc."hardwareReplaced", false) AND (COALESCE(loc."missingHardware" @> '["Wire"]'::jsonb, false) OR COALESCE(loc."missingHardware" @> '["PVC bait station"]'::jsonb, false)))`;
 const MOSQUITO_SQL = `loc."mosquitoesSeen" IN (${sqlList(MOSQUITO_SEEN)})`;
 const OBSTRUCTED_SQL = `COALESCE(loc.obstructed, false)`;
-/** The visit answers no request that really went to Pestec. Test sends leave Sent To Pestec At empty. */
+/** The visit answers no request that really went to Pestec. A test send leaves Sent To Pestec At empty. */
 const UNSENT_VISIT_SQL = `NOT EXISTS (
   SELECT 1 FROM "PestecTreatmentVisitsSewerBaitingRequests" sv
   JOIN "SewerBaitingRequests" sr ON sr.id = sv."sewerBaitingRequestsId"

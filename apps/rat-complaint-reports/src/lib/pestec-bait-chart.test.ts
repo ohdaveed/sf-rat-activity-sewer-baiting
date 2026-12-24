@@ -1,16 +1,20 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { BAIT_BANDS, baitChartRows, responseGap } from './pestec-bait-chart';
-import { BAIT_EATEN_ORDER, HEAVY_TAKE } from './pestec-dashboard.types';
+import { BAIT_EATEN_ORDER, HEAVY_TAKE, UNRATED } from './pestec-dashboard.types';
+import { baitEatenLevel } from './status';
 
 describe('BAIT_BANDS', () => {
-  it('gives every stored answer exactly one band', () => {
-    const answers = BAIT_BANDS.flatMap(band => band.answers);
-    assert.deepEqual([...answers].sort(), [...BAIT_EATEN_ORDER].sort());
-  });
   it('marks as heavy the same answers the Heavy bait take number counts', () => {
-    const heavy = BAIT_BANDS.filter(band => band.heavy).flatMap(band => band.answers);
-    assert.deepEqual([...heavy].sort(), [...HEAVY_TAKE].sort());
+    const heavyLevels = BAIT_BANDS.filter(band => band.heavy).map(band => band.key);
+    const heavyAnswers = BAIT_EATEN_ORDER.filter(answer => heavyLevels.includes(baitEatenLevel(answer)));
+    assert.deepEqual([...heavyAnswers].sort(), [...HEAVY_TAKE].sort());
+  });
+  it('counts as unrated the same answers the Heavy bait take number leaves out', () => {
+    assert.deepEqual(BAIT_EATEN_ORDER.filter(answer => baitEatenLevel(answer) === 'unrated').sort(), [...UNRATED].sort());
+  });
+  it('draws the bands from none at the bottom to unrated at the top', () => {
+    assert.deepEqual(BAIT_BANDS.map(band => band.key), ['none', 'low', 'moderate', 'high', 'all_gone', 'unrated']);
   });
 });
 
@@ -34,8 +38,8 @@ describe('responseGap', () => {
   it('says requests are waiting before anything else', () => {
     assert.equal(responseGap({ waiting: 2, visits: 5, unsentVisits: 5 }), 'waiting');
   });
-  it('names test sends when reports in the period answer requests never really sent', () => {
-    assert.equal(responseGap({ waiting: 0, visits: 26, unsentVisits: 26 }), 'test-sends');
+  it('names requests never really sent when the reports in the period answer those', () => {
+    assert.equal(responseGap({ waiting: 0, visits: 26, unsentVisits: 26 }), 'not-sent');
   });
   it('names earlier requests when reports came in but nothing was sent in the period', () => {
     assert.equal(responseGap({ waiting: 0, visits: 3, unsentVisits: 0 }), 'sent-earlier');
