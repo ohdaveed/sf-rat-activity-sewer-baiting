@@ -17,7 +17,7 @@
 - The mosquito notice to Pestec is now called "Mosquito Activity Detected in Catch Basin at" and the address, in the subject line too.
   - It lists each pesticide SFDPH applied, with its EPA number and the time it was applied.
   - A report entered after the visit is marked "Backdated Entry".
-- The mosquito email to staff shows the technician's notes, when mosquitoes were seen and when pesticide was applied.
+- The mosquito email to staff shows when mosquitoes were seen and when pesticide was applied. The technician's notes are not in it. Staff can read them on the report page.
   - The level is in the subject, like "Catch basin mosquito report (High): 100 Test St".
   - "Action needed" shows only when a report is waiting for a supervisor and no pesticide was applied.
 - The Pestec report page is shorter. Each activity pin shows its date, level, findings, what to treat and a map link.

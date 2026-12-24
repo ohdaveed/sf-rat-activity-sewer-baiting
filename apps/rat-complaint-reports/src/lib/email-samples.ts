@@ -40,9 +40,9 @@ export function emailSamples(now = new Date()): EmailSample[] {
     });
   };
 
-  const alert = (found: Partial<NonNullable<MosquitoAlert['found']>>, notes: string) => mosquitoAlertEmail({
+  const alert = (found: Partial<NonNullable<MosquitoAlert['found']>>) => mosquitoAlertEmail({
     ...PLACE, requestId: RECORD_ID, requestNumber: '', dateObserved: seen, observedAt: `${seen}T18:30:00Z`, appliedAt: found.pesticide ? `${seen}T18:45:00Z` : undefined,
-    notes, requesterName: 'Sample Technician', photos: [],
+    requesterName: 'Sample Technician', photos: [],
     found: { mosquitoReportType: 'Field visit', mosquitoStandingWater: 'Yes', standingWaterSource: 'Catch basin', mosquitoLifeStage: ['Larvae', 'Pupae'], mosquitoLevel: 'High', pesticide: '', ...found },
   }, true);
 
@@ -81,9 +81,9 @@ export function emailSamples(now = new Date()): EmailSample[] {
       id: 'failure-repeat', name: 'Repeat treatment failure', to: 'Pestec', when: 'The same, for a repeat catch basin. This one was logged after the visit, with no pesticide.',
       ...failure({ level: 'Moderate' }, { backdated: true, pesticides: [] }, [`SW corner: found 2 times in 12 months (${formatFullDay(addDays(today, -30))}; ${formatFullDay(seen)})`]),
     },
-    { id: 'mosquito-applied', name: 'Mosquitoes, pesticide applied', to: 'Staff', when: 'A technician logs larvae in a catch basin and applies pesticide.', ...alert({ pesticide: 'FourStar Briquet, 1 briquet' }, 'Larvae along the grate.') },
-    { id: 'mosquito-action', name: 'Mosquitoes, action needed', to: 'Staff', when: 'A technician logs larvae in a catch basin and applies no pesticide.', ...alert({}, 'Grate was stuck.') },
-    { id: 'mosquito-info', name: 'Mosquitoes, for information', to: 'Staff', when: 'A technician logs only adult mosquitoes.', ...alert({ mosquitoLifeStage: ['Adults'], mosquitoLevel: 'Low' }, '') },
+    { id: 'mosquito-applied', name: 'Mosquitoes, pesticide applied', to: 'Staff', when: 'A technician logs larvae in a catch basin and applies pesticide.', ...alert({ pesticide: 'FourStar Briquet, 1 briquet' }) },
+    { id: 'mosquito-action', name: 'Mosquitoes, action needed', to: 'Staff', when: 'A technician logs larvae in a catch basin and applies no pesticide.', ...alert({}) },
+    { id: 'mosquito-info', name: 'Mosquitoes, for information', to: 'Staff', when: 'A technician logs only adult mosquitoes.', ...alert({ mosquitoLifeStage: ['Adults'], mosquitoLevel: 'Low' }) },
     { id: 'pestec-report', name: 'Pestec treatment report', to: 'Staff', when: 'Pestec sends a treatment report.', subject: treatmentReportSubject(request, NUMBER, submission, false), html: treatmentReportEmail(request, NUMBER, submission) },
     { id: 'pestec-mosquito', name: 'Mosquitoes seen by Pestec', to: 'Staff', when: 'Pestec reports mosquitoes during a visit.', subject: pestecMosquitoSubject(request, NUMBER), html: pestecMosquitoEmail(request, NUMBER, submission) },
   ];

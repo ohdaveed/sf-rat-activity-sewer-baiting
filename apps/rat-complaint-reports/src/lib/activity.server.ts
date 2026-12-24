@@ -132,7 +132,6 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
         dateObserved: mosquitoSeenAt ? sfDayOf(mosquitoSeenAt) : input.dateObserved ?? sfToday(),
         observedAt: mosquitoSeenAt ?? undefined,
         appliedAt: pesticides.length ? appliedAt : undefined,
-        notes: input.details?.trim() || '',
         requesterName: user.name?.trim() || '',
         photos: input.photos ?? [],
       });

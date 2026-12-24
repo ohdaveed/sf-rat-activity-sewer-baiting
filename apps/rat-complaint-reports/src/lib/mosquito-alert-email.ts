@@ -1,7 +1,7 @@
 import { APP_URL } from './app-id';
 import { sfDateTime } from './activity-row';
 import { formatFullDay } from './dates';
-import { banner, emailButton, emailPage, escapeEmail, html, infoGrid, levelPill, noteCard, pill, placeCells, small, strong } from './email-layout';
+import { banner, emailButton, emailPage, escapeEmail, html, infoGrid, levelPill, pill, placeCells, small, strong } from './email-layout';
 import { spotInWords } from './email-map';
 import type { PestDetails } from './pest-details';
 import { sfDayOf } from './pestec-timing';
@@ -24,12 +24,11 @@ export type MosquitoAlert = {
   dateObserved: string;
   observedAt?: string;
   appliedAt?: string;
-  notes?: string;
   requesterName: string;
   photos: Array<{ url: string; filename: string }>;
 };
 
-/** The email staff get when a technician logs mosquitoes (design 3). `onAlertsList` is false when it goes to the fallback address. */
+/** The email staff get when a technician logs mosquitoes (design 3). The technician's notes stay in the app. `onAlertsList` is false when it goes to the fallback address. */
 export function mosquitoAlertEmail(args: MosquitoAlert, onAlertsList: boolean): { subject: string; html: string } {
   const stages = args.found?.mosquitoLifeStage ?? [];
   const source = args.found?.standingWaterSource ?? '';
@@ -71,7 +70,6 @@ export function mosquitoAlertEmail(args: MosquitoAlert, onAlertsList: boolean): 
         ['Photos', args.photos.length ? `${args.photos.length} attached` : 'None'],
         ['Request Number', args.requestNumber],
       ])
-        + noteCard('Notes / Field Details', args.notes ?? '')
         // The Mosquito reports page doesn't list records from the older form.
         + emailButton(`${APP_URL}/mosquito-reports${reportType ? `?report=${encodeURIComponent(args.requestId)}` : ''}`, reportType ? 'View this report' : 'Open mosquito reports'),
       footer: ['For staff only.', onAlertsList ? 'You get this email because your address is on the Mosquito alerts list in Settings.' : ''],
