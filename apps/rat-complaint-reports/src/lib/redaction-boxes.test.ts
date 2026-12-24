@@ -1,0 +1,129 @@
+import { describe, expect, it } from 'bun:test';
+import { FIXED_PDF_BOXES, findRedactionBoxes, rotateBox, type RedactionBox, type TextPiece } from './redaction-boxes';
+
+// Everyone here is made up.
+const CHAR = 0.008;
+const at = (text: string, left: number, top: number): TextPiece => ({ text, left, top, right: left + text.length * CHAR, bottom: top + 0.009 });
+
+const formPage = (name = 'Marisol Quade', phone = '(415) 555-0142', email = 'mquade@example.com', address = '88 Fable St Apt 4'): TextPiece[] => [
+  at('Complaint ID 101002345678', 0.067, 0.1),
+  at('Address 88 Fable St', 0.067, 0.2),
+  at('Facility Contact Phone (415) 555-0177', 0.067, 0.3),
+  at('Complainant Name', 0.067, 0.397), at(name, 0.2, 0.397),
+  at('Complainant Email', 0.5, 0.397), at(email, 0.65, 0.397),
+  at('Complainant Phone', 0.067, 0.433), at(phone, 0.21, 0.433),
+  at('Complainant Address', 0.5, 0.433), at(address, 0.66, 0.433),
+  at('Complainant Contact Dates', 0.067, 0.474),
+  at('Rats seen by the bins', 0.067, 0.55),
+];
+
+/** True when the middle of `part` inside `piece` is under a box. */
+const covered = (boxes: readonly RedactionBox[], piece: TextPiece, part = piece.text) => {
+  const from = piece.text.indexOf(part);
+  const each = (piece.right - piece.left) / piece.text.length;
+  const y = (piece.top + piece.bottom) / 2;
+  return [...part].every((char, i) => char === ' ' || boxes.some(box => {
+    const x = piece.left + (from + i + 0.5) * each;
+    return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+  }));
+};
+const check = (pieces: TextPiece[], form = formPage()) => findRedactionBoxes([form, pieces]).boxes[1] ?? [];
+
+describe('the complainant section', () => {
+  it('covers every answer and leaves the rest of the form readable', () => {
+    const page = formPage();
+    const { boxes, labelsFound } = findRedactionBoxes([page]);
+    expect(labelsFound).toBe(true);
+    for (const text of ['Marisol Quade', 'mquade@example.com', '(415) 555-0142', '88 Fable St Apt 4']) {
+      expect(covered(boxes[0]!, page.find(piece => piece.text === text)!)).toBe(true);
+    }
+    for (const text of ['Complaint ID 101002345678', 'Address 88 Fable St', 'Facility Contact Phone (415) 555-0177', 'Rats seen by the bins']) {
+      const piece = page.find(item => item.text === text)!;
+      expect(covered(boxes[0]!, piece, text.split(' ').at(-1)!)).toBe(false);
+    }
+  });
+  it('finds it wherever it sits, on any page, and when label and answer are one piece of text', () => {
+    const moved = [at('Complainant Name: Marisol Quade', 0.1, 0.7), at('Complainant Phone: 415.555.0142', 0.1, 0.74)];
+    const { boxes, labelsFound } = findRedactionBoxes([[at('Cover sheet', 0.1, 0.1)], moved]);
+    expect(labelsFound).toBe(true);
+    expect(covered(boxes[1]!, moved[0]!, 'Marisol Quade')).toBe(true);
+    expect(covered(boxes[1]!, moved[1]!, '415.555.0142')).toBe(true);
+  });
+  it('covers an answer that wraps under its label', () => {
+    const second = at('San Francisco 94110', 0.5, 0.447);
+    const page = [...formPage(), second];
+    expect(covered(findRedactionBoxes([page]).boxes[0]!, second)).toBe(true);
+  });
+  it('reads an answer that overlaps its label, or follows it with no space', () => {
+    const note = at('Quade will be home, or call Orrin', 0.1, 0.1);
+    const overlap = [at('Complainant Name', 0.067, 0.397), at('Marisol Quade', 0.12, 0.397)];
+    expect(covered(check([note], overlap), note, 'Quade')).toBe(true);
+    const joined = [at('Complainant NameOrrin Vale', 0.067, 0.397)];
+    expect(covered(check([note], joined), note, 'Orrin')).toBe(true);
+  });
+  it('says so when the labels are missing, and starts from the old boxes', () => {
+    const { boxes, labelsFound } = findRedactionBoxes([[], []]);
+    expect(labelsFound).toBe(false);
+    expect(boxes[0]).toEqual(FIXED_PDF_BOXES.map(box => ({ ...box })));
+    expect(boxes[1]).toEqual([]);
+  });
+});
+
+describe('the notes', () => {
+  it('covers the name in other capitals, a first or last name alone, and the phone in other punctuation', () => {
+    const lines = [at('Spoke with MARISOL QUADE today', 0.1, 0.1), at('Ms. Quade called from 415-555-0142', 0.1, 0.15), at('Marisol is home at 88 Fable St', 0.1, 0.2)];
+    const boxes = check(lines);
+    expect(covered(boxes, lines[0]!, 'MARISOL QUADE')).toBe(true);
+    expect(covered(boxes, lines[1]!, 'Quade')).toBe(true);
+    expect(covered(boxes, lines[1]!, '415-555-0142')).toBe(true);
+    expect(covered(boxes, lines[2]!, 'Marisol')).toBe(true);
+    expect(covered(boxes, lines[2]!, '88 Fable St')).toBe(true);
+    expect(covered(boxes, lines[0]!, 'Spoke')).toBe(false);
+  });
+  it('covers anyone else\'s phone and email', () => {
+    const lines = [at('Owner: +1 415 555 0199, owner.two@example.com', 0.1, 0.1), at('Alt 4155550188 or 555-0111', 0.1, 0.15)];
+    const boxes = check(lines);
+    for (const part of ['+1 415 555 0199', 'owner.two@example.com']) expect(covered(boxes, lines[0]!, part)).toBe(true);
+    for (const part of ['4155550188', '555-0111']) expect(covered(boxes, lines[1]!, part)).toBe(true);
+  });
+  it('covers a name, phone or email split across two lines', () => {
+    const lines = [at('I called Marisol', 0.1, 0.1), at('Quade at (415)', 0.1, 0.12), at('555-0142 or mquade@', 0.1, 0.14), at('example.com today', 0.1, 0.16)];
+    const boxes = check(lines);
+    expect(covered(boxes, lines[0]!, 'Marisol')).toBe(true);
+    expect(covered(boxes, lines[1]!, 'Quade')).toBe(true);
+    expect(covered(boxes, lines[1]!, '(415)')).toBe(true);
+    expect(covered(boxes, lines[2]!, '555-0142')).toBe(true);
+    expect(covered(boxes, lines[2]!, 'mquade@')).toBe(true);
+    expect(covered(boxes, lines[3]!, 'example.com')).toBe(true);
+    expect(covered(boxes, lines[3]!, 'today')).toBe(false);
+  });
+  it('covers a match that is split into several pieces of text', () => {
+    const pieces = [at('415', 0.1, 0.1), at('-555', 0.1 + 3 * CHAR, 0.1), at('-0142', 0.1 + 7 * CHAR, 0.1)];
+    for (const piece of pieces) expect(covered(check(pieces), piece)).toBe(true);
+  });
+  it('covers a short name only as its own capitalized word', () => {
+    const line = at('Li listed the lights, said Bo Li', 0.1, 0.1);
+    const boxes = check([line], formPage('Bo Li'));
+    expect(covered(boxes, line, 'Bo Li')).toBe(true);
+    expect(covered(boxes, line, 'listed')).toBe(false);
+    expect(covered(boxes, line, 'lights')).toBe(false);
+  });
+  it('doesn\'t treat a stand-in answer as a name', () => {
+    const line = at('Unknown caller, none of the tenants', 0.1, 0.1);
+    for (const name of ['Unknown', 'None', 'Anonymous Tenant', 'N/A', '']) expect(check([line], formPage(name))).toEqual([]);
+  });
+  it('leaves case numbers, block and lot, dates and codes readable', () => {
+    const line = at('Case 101002345678 lot 1234/056 on 12/24/2026 at 94110-1234', 0.1, 0.1);
+    expect(check([line])).toEqual([]);
+  });
+});
+
+describe('rotateBox', () => {
+  it('turns a box clockwise with its photo, and four turns bring it back', () => {
+    const box: RedactionBox = { left: 0.1, top: 0.2, right: 0.4, bottom: 0.3 };
+    const once = rotateBox(box);
+    expect(Object.values(once).map(value => Number(value.toFixed(3)))).toEqual([0.7, 0.1, 0.8, 0.4]);
+    const back = rotateBox(rotateBox(rotateBox(once)));
+    for (const side of ['left', 'top', 'right', 'bottom'] as const) expect(back[side]).toBeCloseTo(box[side], 6);
+  });
+});
