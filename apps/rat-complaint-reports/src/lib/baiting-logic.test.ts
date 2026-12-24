@@ -12,6 +12,7 @@ import {
   normalizeLocationKey,
   normalizePestsWithCatchBasin,
   parseCatchBasinNotes,
+  resendReason,
   requestPestecLabel,
 } from './baiting-logic';
 import type { BaitingRequestListRow } from './baiting.types';
@@ -146,6 +147,7 @@ describe('filterAndSortBaitingRows and CSV export', () => {
       demoSentAt: '',
       lastEditedAt: '2026-12-21T10:00:00Z',
       needsResend: true,
+      pestecLinkExpiresAt: '2027-04-19',
       latitude: 37.7897,
       longitude: -122.4014,
       createdAt: '2026-12-20T17:55:00Z',
@@ -177,6 +179,7 @@ describe('filterAndSortBaitingRows and CSV export', () => {
       demoSentAt: '',
       lastEditedAt: '',
       needsResend: false,
+      pestecLinkExpiresAt: '',
       latitude: 37.7652,
       longitude: -122.4219,
       createdAt: '2026-12-21T12:00:00Z',
@@ -272,5 +275,20 @@ describe('filterAndSortBaitingRows and CSV export', () => {
   it('keeps a longitude as a number', () => {
     const csv = baitingRequestsToCsv([{ ...sampleRows[0]!, latitude: 37.75, longitude: -122.42 }]);
     assert.ok(csv.trimEnd().endsWith(',37.75,-122.42'));
+  });
+});
+
+describe('why a sent request needs sending again', () => {
+  it('says edited while the link Pestec has still works', () => {
+    assert.equal(resendReason({ needsResend: true, pestecLinkExpiresAt: '2027-04-19' }), 'edited');
+  });
+  it('says no link once the link was revoked, edited or not', () => {
+    assert.equal(resendReason({ needsResend: true, pestecLinkExpiresAt: '' }), 'no_link');
+    assert.equal(resendReason({ needsResend: true, pestecLinkExpiresAt: null }), 'no_link');
+    assert.equal(resendReason({ needsResend: true }), 'no_link');
+  });
+  it('says nothing for a request that is up to date', () => {
+    assert.equal(resendReason({ needsResend: false, pestecLinkExpiresAt: '2027-04-19' }), null);
+    assert.equal(resendReason({ needsResend: false, pestecLinkExpiresAt: '' }), null);
   });
 });

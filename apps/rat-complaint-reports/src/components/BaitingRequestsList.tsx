@@ -39,7 +39,7 @@ import type {
   BaitingSortField,
   BaitingStatusFilter,
 } from '../lib/baiting.types';
-import { PESTEC_NOT_SENT, isTestSendOnly, requestPestecState } from '../lib/baiting-logic';
+import { PESTEC_NOT_SENT, isTestSendOnly, requestPestecState, resendReason } from '../lib/baiting-logic';
 import { pestecLateWord } from '../lib/pestec-timing';
 import { PESTEC_STATE_TITLE } from './queue-pestec';
 
@@ -414,8 +414,8 @@ export function BaitingRequestsListView({
                           <Badge className={requestStatusClass(row.status, true)}>{row.status}</Badge>
                           {isTestSendOnly(row) && <TestSendPill />}
                           {row.needsResend && (
-                            <Badge className="border-transparent bg-accent text-accent-foreground shadow-none">
-                              Edited: resend
+                            <Badge tone="urgent">
+                              {resendReason(row) === 'no_link' ? 'No link: resend' : 'Edited: resend'}
                             </Badge>
                           )}
                         </div>
@@ -456,8 +456,8 @@ export function BaitingRequestsListView({
                       {isTestSendOnly(row) && <TestSendPill />}
                       <PestecStatus row={row} />
                       {row.needsResend && (
-                        <Badge className="border-transparent bg-accent text-accent-foreground shadow-none">
-                          Edited: resend
+                        <Badge tone="urgent">
+                          {resendReason(row) === 'no_link' ? 'No link: resend' : 'Edited: resend'}
                         </Badge>
                       )}
                       {row.cockroachesInCatchBasin && (

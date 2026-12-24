@@ -6,10 +6,10 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Textarea } from '@project/components/ui/textarea';
 import type { listMosquitoReports } from '../lib/mosquito-reports.functions';
 import { amountText } from '../lib/pest-details';
-import { newPesticide, PESTICIDE_CHOICES, pesticideAnswer, pesticideProblem, pesticideRecords } from '../lib/pesticide';
+import { CORRECTION_REASONS, correctionProblem, newPesticide, PESTICIDE_CHOICES, pesticideAnswer, pesticideProblem, pesticideRecords, removesApplication, type CorrectionReason } from '../lib/pesticide';
 import { correctPesticideApplication } from '../lib/pesticide.functions';
 import { CorrectionHistory } from './CorrectionHistory';
-import { ChoiceChips, Field, fieldTextareaClass, ToggleRow } from './field-controls';
+import { ChoiceChips, Field, fieldTextareaClass } from './field-controls';
 import { PesticideFields } from './PesticideFields';
 
 type Applied = Awaited<ReturnType<typeof listMosquitoReports>>['records'][number]['pesticides'][number];
@@ -52,34 +52,43 @@ function CorrectDialog({ item }: { item: Applied }) {
 function CorrectForm({ item, onDone }: { item: Applied; onDone: () => void }) {
   const queryClient = useQueryClient();
   const [answer, setAnswer] = useState(() => pesticideAnswer(item));
-  const [mistake, setMistake] = useState(item.mistake);
+  // Starts unanswered: nobody has said what was wrong yet.
+  const [code, setCode] = useState<CorrectionReason | ''>('');
   // Kept from when the form opened, so a refresh behind it can't hide someone else's change.
   const [seen] = useState(item.corrections.length);
-  const [reason, setReason] = useState('');
+  const [note, setNote] = useState('');
+  // A duplicate, or an application that never happened, is taken out. It keeps its values.
+  const removes = code !== '' && removesApplication(code);
+  const applied = removes ? null : pesticideRecords([answer])[0] ?? null;
   const save = useMutation({
-    mutationFn: () => correctPesticideApplication({ data: { id: item.id, seen, applied: mistake ? null : pesticideRecords([answer])[0], reason } }),
+    mutationFn: (reason: CorrectionReason) => correctPesticideApplication({ data: { id: item.id, seen, applied, code: reason, note } }),
     onSuccess: () => { toast.success('Correction saved.'); onDone(); },
     onError: error => toast.error(error instanceof Error ? error.message : 'The correction didn’t save.'),
     onSettled: () => Promise.all(['mosquitoReports', 'activityMap', 'review', 'locations'].map(name => queryClient.invalidateQueries({ queryKey: [name] }))),
   });
-  const problem = (!mistake && pesticideProblem([answer])) || (!reason.trim() && 'Say why you are changing this.') || '';
+  const problem = (code && !removes && pesticideProblem([answer])) || correctionProblem(code, note, removes);
   const [showProblem, setShowProblem] = useState(false);
   return (
-    <form className="space-y-4" onSubmit={event => { event.preventDefault(); if (problem) setShowProblem(true); else save.mutate(); }}>
+    <form className="space-y-4" onSubmit={event => { event.preventDefault(); if (problem || !code) setShowProblem(true); else save.mutate(code); }}>
       <DialogHeader>
         <DialogTitle>Correct pesticide record</DialogTitle>
         <DialogDescription>The old value stays in the record, with your name and reason.</DialogDescription>
       </DialogHeader>
-      <ToggleRow id={`mistake-${item.id}`} label="Entered by mistake, nothing was applied" checked={mistake} onChange={setMistake} />
-      {!mistake && (
+      <Field label="What was wrong?">
+        <ChoiceChips<CorrectionReason> name="What was wrong?" options={CORRECTION_REASONS} value={code || null} onChange={setCode} />
+      </Field>
+      {removes && <p className="text-sm text-muted-foreground">This takes the application out of the count for the state. The record stays, crossed out.</p>}
+      {code && !removes && (
         <>
-          <Field label="Product">
-            <ChoiceChips name="Product" options={PESTICIDE_CHOICES} value={answer.product} onChange={product => setAnswer(current => (product === current.product ? current : { ...newPesticide(product, []), amount: current.amount }))} />
-          </Field>
+          {code !== 'Wrong amount' && (
+            <Field label="Product">
+              <ChoiceChips name="Product" options={PESTICIDE_CHOICES} value={answer.product} onChange={product => setAnswer(current => (product === current.product ? current : { ...newPesticide(product, []), amount: current.amount }))} />
+            </Field>
+          )}
           <PesticideFields item={answer} id={`correct-${item.id}`} onChange={next => setAnswer(current => ({ ...current, ...next }))} />
         </>
       )}
-      <Field label="Reason" htmlFor={`reason-${item.id}`}><Textarea id={`reason-${item.id}`} className={fieldTextareaClass} rows={2} maxLength={500} value={reason} onChange={event => setReason(event.target.value)} /></Field>
+      {code && <Field label={code === 'Other' ? 'What was wrong' : 'Note (optional)'} htmlFor={`note-${item.id}`}><Textarea id={`note-${item.id}`} className={fieldTextareaClass} rows={2} maxLength={500} value={note} onChange={event => setNote(event.target.value)} /></Field>}
       {showProblem && problem && <p role="alert" className="text-sm font-medium text-destructive">{problem}</p>}
       <DialogFooter className="gap-2">
         <Button type="button" variant="outline" className="h-11" onClick={onDone}>Cancel</Button>
