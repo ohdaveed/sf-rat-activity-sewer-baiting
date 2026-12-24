@@ -12,6 +12,7 @@ How every email the apps send, and every report they create, should look and rea
 | Mosquito alert | Staff | `mosquito-alert-email.ts` |
 | Pestec treatment report; mosquitoes seen by Pestec | Staff | `pestec-emails.ts` (Pestec app) |
 | Monthly pesticide report | Staff | `pesticide-report-email.ts` |
+| Weekday waiting summary (counts and links only) | Staff | `waiting-email.ts` |
 | Complaint case file (PDF) | Staff | `complaint-print-pdf.ts`, with its text in `case-file-logic.ts` |
 | Spreadsheet downloads (CSV) | Staff | `download-csv.ts` and `csv-file.ts` |
 
@@ -117,7 +118,7 @@ Parts always come in this order. Build each with its helper instead of new HTML.
 
 | Part | Rule | Example |
 |---|---|---|
-| Subject | What it is, then the address. The monthly report names the month | `Sewer baiting request - 100 Sample St, 94110` |
+| Subject | What it is, then the address. The monthly report names the month, and the weekday summary gives the count and the app | `Sewer baiting request - 100 Sample St, 94110` |
 | Title | What it is, in the subject's words where they fit. Add the corner if there is one | `Sewer baiting request` |
 | Subtitle | 1 to 3 sentences: what happened, then what to do or that no reply is needed | `This is for your records, and no reply is needed.` |
 | Dates | Month, day and year. Add the time only when it matters | `Dec 22, 2026, 10:45 AM` |

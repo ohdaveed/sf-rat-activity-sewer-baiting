@@ -2292,6 +2292,11 @@
                   "value": "79df",
                   "label": "Pestec replies",
                   "color": "gray"
+                },
+                {
+                  "value": "PENDING-daily-summary",
+                  "label": "Daily summary",
+                  "color": "green"
                 }
               ],
               "disableColors": false

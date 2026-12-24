@@ -69,5 +69,5 @@ export async function loadPestecResponses(requestIds: string[]) {
     .sort((a, b) => (b.dateResponded || b.submittedAt).localeCompare(a.dateResponded || a.submittedAt));
 }
 
-export const DPH_CONTACT_TYPES = ['Mosquito alerts', 'Pestec replies'] as const;
+export const DPH_CONTACT_TYPES = ['Mosquito alerts', 'Pestec replies', 'Daily summary'] as const;
 export type DphContactType = (typeof DPH_CONTACT_TYPES)[number];
