@@ -5,7 +5,7 @@
   - Anyone can flag a report. Only a supervisor can mark a flagged one reviewed.
   - Once a report is marked reviewed, its mosquitoes leave **Needs attention** on the complaint.
   - On Complaints, the count of reports now reads "to review" and includes the flagged ones.
-- With **Needs attention** on, Complaints says how many baiting requests with no complaint also need attention, including reports still to review, with a link to **Pestec results** and the tabs to look under. The filters don't change that number.
+- With **Needs attention** on, Complaints says how many baiting requests with no complaint also need attention, including reports still to review, with a link to **Pestec results** and the tabs to look under. The filters don't change that number. If the number can't load, it says so and has a **Try again** button.
 - A late request on a request's or complaint's Pestec response card, and in the Activity map popup, also says **Overdue** or **Not confirmed**.
 - A late request on a location page says **Overdue** or **Not confirmed** instead of "Awaiting Pestec".
 - A weekday morning email, at 7:30, tells supervisors what is waiting, with a link to each list. Add one person and a backup, both supervisors, under **Daily summary** in Settings; while that list is empty, every supervisor gets it. It starts once the automation is set up in Zite.

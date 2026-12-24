@@ -172,6 +172,14 @@ function ComplaintsPage() {
   const list = useQuery({ ...reportsQuery(input), placeholderData: keepPreviousData });
   // Sending, saving and deleting a request refresh `review`. Always stale, so anything else done on another page shows on return.
   const withoutComplaint = useQuery({ queryKey: ['review', 'withoutComplaint'], queryFn: () => getRequestsWithoutComplaint(), enabled: input.status === 'Needs attention', staleTime: 0 });
+  // Trying again sets a count that never loaded back to pending, so the message stays up until there is an answer.
+  const countFailed = input.status === 'Needs attention' && (withoutComplaint.isError || (withoutComplaint.isPending && withoutComplaint.errorUpdateCount > 0));
+  const checkAgain = async () => {
+    if (withoutComplaint.isFetching) return;
+    const { isSuccess, data } = await withoutComplaint.refetch();
+    // Otherwise the message would just disappear.
+    if (isSuccess && data.count === 0) toast.success('No requests without a complaint need attention.');
+  };
   const access = useQuery(myAccessQuery);
   const techniciansQuery = useQuery({ queryKey: ['staff', 'technicians'], queryFn: () => listTechnicians() });
   const technicians = techniciansQuery.data ?? [];
@@ -318,7 +326,10 @@ function ComplaintsPage() {
         targetInspectorId={targetInspectorId}
         reassigning={bulkReassign.isPending}
         deliveryOff={deliveryOff}
-        withoutComplaint={input.status === 'Needs attention' && !withoutComplaint.isError ? withoutComplaint.data?.count ?? 0 : 0}
+        withoutComplaint={input.status === 'Needs attention' && !countFailed ? withoutComplaint.data?.count ?? 0 : 0}
+        countFailed={countFailed}
+        checkingCount={withoutComplaint.isFetching}
+        onCheckAgain={() => void checkAgain()}
         demoMode={demoMode}
         exportingCsv={exportingCsv}
         onSettings={() => navigate({ to: '/settings' })}
@@ -426,6 +437,9 @@ function ReportsPage({
   reassigning,
   deliveryOff,
   withoutComplaint,
+  countFailed,
+  checkingCount,
+  onCheckAgain,
   demoMode,
   exportingCsv,
   onSettings,
@@ -477,6 +491,9 @@ function ReportsPage({
   reassigning: boolean;
   deliveryOff: boolean;
   withoutComplaint: number;
+  countFailed: boolean;
+  checkingCount: boolean;
+  onCheckAgain: () => void;
   demoMode: boolean;
   exportingCsv: boolean;
   onSettings: () => void;
@@ -671,6 +688,14 @@ function ReportsPage({
           </label>
         </div>
       </section>
+
+      {countFailed && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4 text-sm">
+          <p role="alert">Couldn’t check for requests with no complaint. Some may need attention.</p>
+          {/* Not disabled while checking, so the keyboard keeps its place. */}
+          <Button type="button" variant="outline" className="h-11" aria-disabled={checkingCount} onClick={onCheckAgain}>{checkingCount ? 'Checking…' : 'Try again'}</Button>
+        </div>
+      )}
 
       {/* Outside the list's card: the number ignores the filters. */}
       {withoutComplaint > 0 && (
