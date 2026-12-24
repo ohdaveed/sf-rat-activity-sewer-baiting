@@ -9,7 +9,6 @@ import type { listMosquitoReports } from '../lib/mosquito-reports.functions';
 import { amountText } from '../lib/pest-details';
 import { newPesticide, PESTICIDE_CHOICES, pesticideAnswer, pesticideProblem, pesticideRecords } from '../lib/pesticide';
 import { correctPesticideApplication } from '../lib/pesticide.functions';
-import { PUR_BADGES } from '../lib/status';
 import { CorrectionHistory } from './CorrectionHistory';
 import { ChoiceChips, Field, fieldTextareaClass, ToggleRow } from './field-controls';
 import { PesticideFields } from './PesticideFields';
@@ -30,10 +29,8 @@ export function PesticideList({ items }: { items: Applied[] }) {
             <div className={`flex flex-wrap items-center gap-x-2 gap-y-1 ${item.mistake ? 'text-muted-foreground' : 'font-medium'}`}>
               <span className={item.mistake ? 'line-through' : undefined}>{item.product}, {amountText(item.amount, item.unit)}</span>
               {item.mistake && <Badge tone="danger">Entered by mistake</Badge>}
-              {/* PUR asks for the number on the label. A mistake is never entered there, so it needs none. */}
-              {!item.mistake && !item.registration && <Badge tone={PUR_BADGES.invalid_epa.tone}>{PUR_BADGES.invalid_epa.label}</Badge>}
             </div>
-            <p className="text-muted-foreground">{[item.registration && `Reg. No. ${item.registration}`, showTime(item.appliedAt)].filter(Boolean).join(' · ')}</p>
+            <p className="text-muted-foreground">{[item.registration ? `Reg. No. ${item.registration}` : 'No registration number', showTime(item.appliedAt)].filter(Boolean).join(' · ')}</p>
           </div>
           {item.canCorrect && <CorrectDialog item={item} />}
           <CorrectionHistory items={item.corrections} />
