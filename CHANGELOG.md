@@ -3,6 +3,11 @@
 ## 2026-12-24
 - Each mosquito report with pesticide has a **Mark as added to PUR** button, for whoever enters it in the state's Pesticide Use Report. The report then shows who marked it and when, with **Undo**. Any signed-in staff member can use it.
   - If the pesticide is corrected later, the report lists what to add, change or remove in PUR, until someone taps **Mark as updated in PUR**.
+- The mosquito alert email to staff shows the level, whether pesticide was applied and what happens next, starting in the subject line. **View this report** opens that one report. Backdated reports say when they were received.
+- The subject of a baiting request email is now "Sewer baiting request - " and the address. The request number is still in the email.
+- Emails to staff about a Pestec report or mosquitoes Pestec found have the address in the subject instead of the request number.
+- On the Review page, the button on a treatment failure says **Send report** instead of "Send FYI to Pestec". It still emails Pestec.
+- Pesticide amounts read "1 briquet" instead of "1 Briquets", in the app, its downloads and emails.
 - Correcting a mosquito report no longer asks for a reason. The change log on the report still shows the old and new answers, who changed them and when. Reasons already given stay there. Pesticide corrections still ask for one.
 - Pestec can open a map with one shared link and no sign-in. It shows public catch basins where larvae or pupae were found in the last 12 months, marks repeat catch basins, and shows baiting requests sent to Pestec as waiting, treated or could not treat. Each place to treat has its own pin and directions, and everything is also in a list under the map.
 - Supervisors create, copy, replace or turn off the map link in **Settings**. Replacing it or turning it off stops the old link at once.

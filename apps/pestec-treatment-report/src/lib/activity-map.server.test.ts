@@ -92,6 +92,11 @@ describe('what Pestec is sent', () => {
     expect((await loadMapSites()).mosquito.map(site => site.id)).toEqual(['sent']);
   });
 
+  it('leaves out a finding corrected to adults only, even after its notice was sent', async () => {
+    failures = [larvae({ mosquitoLifeStage: ['Adults'], recordId: 'f1', status: 'Sent' })];
+    expect((await loadMapSites()).mosquito).toEqual([]);
+  });
+
   it('counts a repeat catch basin', async () => {
     failures = [larvae(), larvae({ id: 'a2', dateObserved: ago(40) })];
     expect((await loadMapSites()).mosquito.map(site => site.times)).toEqual([2, 2]);

@@ -3845,6 +3845,15 @@
             "type": "long_text",
             "template": {}
           }
+        },
+        {
+          "id": "frY1ZxfYKXF",
+          "sdkName": "purHistory",
+          "definition": {
+            "name": "PUR History",
+            "type": "long_text",
+            "template": {}
+          }
         }
       ]
     },

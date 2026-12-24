@@ -5,6 +5,7 @@ import { Button } from '@project/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@project/components/ui/dialog';
 import { Textarea } from '@project/components/ui/textarea';
 import type { listMosquitoReports } from '../lib/mosquito-reports.functions';
+import { amountText } from '../lib/pest-details';
 import { newPesticide, PESTICIDE_CHOICES, pesticideAnswer, pesticideProblem, pesticideRecords } from '../lib/pesticide';
 import { correctPesticideApplication } from '../lib/pesticide.functions';
 import { CorrectionHistory } from './CorrectionHistory';
@@ -24,7 +25,7 @@ export function PesticideList({ items }: { items: Applied[] }) {
       {items.map(item => (
         <li key={item.id} className="flex flex-wrap items-center justify-between gap-x-3 px-3 py-2 text-sm">
           <div className="min-w-0">
-            <p className={item.mistake ? 'line-through' : 'font-medium'}>{item.product}, {[item.amount, item.unit].filter(Boolean).join(' ')}</p>
+            <p className={item.mistake ? 'line-through' : 'font-medium'}>{item.product}, {amountText(item.amount, item.unit)}</p>
             <p className="text-muted-foreground">{[item.mistake && 'Entered by mistake', item.registration ? `Reg. No. ${item.registration}` : 'No registration number', showTime(item.appliedAt)].filter(Boolean).join(' · ')}</p>
           </div>
           {item.canCorrect && <CorrectDialog item={item} />}

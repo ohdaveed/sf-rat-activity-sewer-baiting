@@ -12,7 +12,7 @@ const text = (value: unknown) => (value == null ? '' : value instanceof Date ? v
 const number = (value: unknown) => (value == null ? null : Number(value));
 
 export const listMosquitoReports = signedInFn({ method: 'GET', description: 'Searches and pages mosquito reports logged by staff' })
-  .validator(z.object({ page: z.number().int().min(0).max(100_000).default(0), query: z.string().trim().max(100).default('') }))
+  .validator(z.object({ page: z.number().int().min(0).max(100_000).default(0), query: z.string().trim().max(100).default(''), report: z.string().uuid().optional() }))
   .handler(async ({ data, context }) => {
     const search = data.query.toLowerCase();
     const has = (column: string) => `position($1 in lower(COALESCE(${column}, ''))) > 0`;
@@ -20,12 +20,14 @@ export const listMosquitoReports = signedInFn({ method: 'GET', description: 'Sea
     // stay for supervisors and whoever logged them, because they may still need correcting. Nobody else sees them.
     const supervisor = await isSupervisor(context.user.email);
     const seesAll = supervisor ? 'true' : `a."addedBy"->>0 = $2`;
-    const where = `a."mosquitoReportType" IS NOT NULL
+    const params = supervisor ? [search] : [search, context.user.id];
+    // One report, opened from its email.
+    const only = data.report ? `AND a.id = $${params.push(data.report)}::uuid` : '';
+    const where = `a."mosquitoReportType" IS NOT NULL ${only}
       AND ((${seesAll} AND EXISTS (SELECT 1 FROM "ActivityAreasPesticideApplications" ap WHERE ap."activityAreasId" = a.id))
         OR NOT EXISTS (SELECT 1 FROM "ActivityAreasComplaints" ac JOIN "Complaints" c ON c.id = ac."complaintsId" WHERE ac."activityAreasId" = a.id AND COALESCE(c."archived", false)))
       AND ($1 = '' OR ${['a.location', 'a."standingWaterSource"', PESTICIDE_LINE_SQL, 'a.details'].map(has).join(' OR ')}
         OR EXISTS (SELECT 1 FROM "ActivityAreasComplaints" ac JOIN "Complaints" c ON c.id = ac."complaintsId" WHERE ac."activityAreasId" = a.id AND ${has('c."complaintId"')}))`;
-    const params = supervisor ? [search] : [search, context.user.id];
     const [page, count] = await Promise.all([
       zite.sql({
         query: `
