@@ -1,6 +1,13 @@
 # Changelog
 
 ## 2026-12-24
+- Review is now four tabs instead of one long page: **Ready to send**, **Needs a location**, **Treatment failures** and **Repeat catch basins**. It opens on Ready to send. Links from the map and from a request still open the right tab.
+  - **Treatment failures** are short rows instead of tall cards, with **To send**, **Sent** and **Settled** to choose which ones show. **Not a failure**, the map and photos are under **More**.
+  - Tick up to 25 treatment failures and send their reports together. The app asks first, sends them one at a time, and says how many went. Any that fail stay ticked, so trying again sends only those.
+  - A treatment failure at a repeat catch basin says so on its row, such as "Repeat, 3 times".
+  - **Needs a location** lists pins with a location close by first. **File under** accepts that location in one tap. A catch basin is never offered the property beside it.
+  - Locations already on a request that hasn't been sent are folded away under Ready to send, so the ones you can send are first. **Requests not sent yet** is now a link to the Requests page.
+  - **Hide demo and test records** takes records named DEMO or TEST off the page. The switch only shows while there are some.
 - On a phone, the Activity map opens on **Pins** around where you are, at street level (about 3 blocks in every direction), with a blue dot for you. On a computer it still opens on the citywide **Grid**.
   - The citywide map shows while your phone finds its location, so nothing waits. If location is off or takes more than 8 seconds, the map stays citywide and says why in one line.
   - **Near me** on the phone map tries again, and brings the map back to you after you move it.

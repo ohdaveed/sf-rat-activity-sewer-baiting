@@ -1,60 +1,107 @@
+import { useState } from 'react';
 import { queryOptions, useQuery } from '@tanstack/react-query';
-import { Download, ExternalLink } from 'lucide-react';
+import { ChevronDown, Download, ExternalLink } from 'lucide-react';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { formatDay } from '../lib/dates';
 import { downloadCsv } from '../lib/download-csv';
 import { REPEAT_COLUMNS, type RepeatBasin } from '../lib/repeat-basins';
+import { isDemoText } from '../lib/review-board';
 import { listRepeatBasins } from '../lib/treatment-failures.functions';
 
-/** Catch basins that keep having larvae or pupae. Hidden when there are none. */
+/** Catch basins that keep having larvae or pupae. */
 export const repeatBasinsQuery = queryOptions({ queryKey: ['review', 'repeat-basins'], queryFn: () => listRepeatBasins() });
 
-export function RepeatBasins() {
+export const visibleBasins = (basins: readonly RepeatBasin[], hideDemo: boolean) => basins.filter(basin => !hideDemo || !isDemoText(basin.sightings[0].location));
+
+export function RepeatBasins({ hideDemo = false }: { hideDemo?: boolean }) {
   const basins = useQuery(repeatBasinsQuery);
   if (basins.isError) {
     return (
-      <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4 text-sm">
+      <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4 text-sm">
         Could not load repeat catch basins.
         <Button type="button" variant="outline" className="h-11" onClick={() => void basins.refetch()}>Try again</Button>
       </div>
     );
   }
-  if (!basins.data?.length) return null;
-  const { data } = basins;
+  if (basins.isPending) return <div className="animate-pulse space-y-3" aria-label="Loading repeat catch basins"><div className="h-5 w-80 max-w-full rounded bg-muted" /><div className="h-40 rounded-lg bg-muted" /></div>;
+  const data = visibleBasins(basins.data, hideDemo);
   return (
-    <section className="mb-6" aria-labelledby="repeat-basins">
-      <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h2 id="repeat-basins" className="scroll-mt-2 sm:scroll-mt-12 text-base font-semibold">Repeat catch basins ({data.length})</h2>
-          <p className="text-sm text-muted-foreground">Larvae or pupae in the same catch basin on 2 or more days in the last 12 months.</p>
-        </div>
-        <Button type="button" variant="outline" className="h-11" onClick={() => downloadCsv('repeat-catch-basins', REPEAT_COLUMNS, data)}><Download className="mr-2 h-4 w-4" aria-hidden="true" />Download spreadsheet</Button>
+    <div>
+      <h2 className="sr-only">Repeat catch basins</h2>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">Larvae or pupae in the same catch basin on 2 or more days in the last 12 months.</p>
+        {data.length > 0 && <Button type="button" variant="outline" className="h-11" onClick={() => downloadCsv('repeat-catch-basins', REPEAT_COLUMNS, data)}><Download className="mr-2 h-4 w-4" aria-hidden="true" />Download spreadsheet</Button>}
       </div>
-      <ul className="space-y-2">{data.map(basin => <BasinCard key={basin.key} basin={basin} />)}</ul>
-    </section>
+      {data.length === 0 ? (
+        <p className="rounded-lg border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">No catch basin has had larvae or pupae twice in the last 12 months.</p>
+      ) : (
+        <div className="overflow-hidden rounded-lg border bg-card">
+          <table className="block w-full text-left text-sm lg:table">
+            <caption className="sr-only">Repeat catch basins, worst first</caption>
+            <thead className="hidden border-b bg-muted text-xs text-muted-foreground lg:table-header-group">
+              <tr>
+                {['Location', 'Times', 'Last found', 'Found', 'Reports to Pestec'].map(heading => <th key={heading} scope="col" className="px-3 py-2 font-medium">{heading}</th>)}
+                <th scope="col" className="px-3 py-2"><span className="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody className="block divide-y lg:table-row-group">{data.map(basin => <BasinRow key={basin.key} basin={basin} />)}</tbody>
+          </table>
+        </div>
+      )}
+    </div>
   );
 }
 
-function BasinCard({ basin }: { basin: RepeatBasin }) {
+const foundText = (stages: string[]) => stages.join(', ') || 'Larvae';
+const toldText = (status: string) => (status === 'Waiting' ? 'Pestec not told yet' : status === 'Sent' ? 'Pestec told' : status);
+
+function BasinRow({ basin }: { basin: RepeatBasin }) {
+  const [open, setOpen] = useState(false);
   const [latest] = basin.sightings;
+  const waiting = basin.sightings.filter(item => item.status === 'Waiting').length;
+  const datesId = `basin-dates-${latest.activityId}`;
+  const cell = 'min-w-0 lg:table-cell lg:px-3 lg:py-2 lg:align-top';
+  const wideOnly = 'hidden lg:table-cell lg:px-3 lg:py-2 lg:align-top';
+  const told = waiting ? `${waiting} not sent yet` : 'All sent';
   return (
-    <li className="rounded-lg border bg-card p-4 text-sm">
-      <div className="flex flex-wrap items-center gap-2">
-        <h3 className="min-w-0 break-words font-semibold">{latest.location}</h3>
-        <Badge variant={basin.confirmed ? 'destructive' : 'outline'}>{basin.confirmed ? `${basin.times} times` : `Possible repeat, ${basin.times} times`}</Badge>
-      </div>
-      <p className="mt-1 break-words text-muted-foreground">{[basin.place, latest.crossStreet && `Near ${latest.crossStreet}`, latest.zipCode].filter(Boolean).join(' · ')}</p>
-      {!basin.confirmed && <p className="mt-1">A corner is missing, so check whether these are the same catch basin.</p>}
-      <ul className="mt-2 divide-y border-t">
-        {basin.sightings.map(item => (
-          <li key={item.activityId} className="break-words py-2">
-            <span className="font-medium">{formatDay(item.dateObserved)}</span>
-            <span className="block text-muted-foreground">{[item.lifeStages.join(', ') || 'Larvae', item.level, item.pesticide ? `We applied ${item.pesticide}` : 'No pesticide applied', item.status === 'Waiting' ? 'Pestec not told yet' : item.status === 'Sent' ? 'Pestec told' : item.status].filter(Boolean).join(' · ')}</span>
-          </li>
-        ))}
-      </ul>
-      {latest.latitude !== null && latest.longitude !== null && <a href={`https://www.google.com/maps/search/?api=1&query=${latest.latitude},${latest.longitude}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 text-link underline underline-offset-4">Map<ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /></a>}
-    </li>
+    <>
+      <tr className="grid grid-cols-1 gap-y-1.5 p-3 lg:table-row">
+        <th scope="row" className={`${cell} text-left font-normal`}>
+          <span className="block break-words font-semibold">{latest.location}</span>
+          <span className="block break-words text-muted-foreground lg:text-xs">{[basin.place, latest.crossStreet && `Near ${latest.crossStreet}`, latest.zipCode].filter(Boolean).join(' · ')}</span>
+          <span className="mt-1 block break-words lg:hidden">{[`Last found ${formatDay(latest.dateObserved)}`, foundText(latest.lifeStages), told].join(' · ')}</span>
+          {!basin.confirmed && <span className="mt-1 block">A corner is missing, so check whether these are the same catch basin.</span>}
+        </th>
+        <td className={cell}><Badge variant={basin.confirmed ? 'destructive' : 'outline'} className="whitespace-nowrap">{basin.confirmed ? `${basin.times} times` : `Possible repeat, ${basin.times} times`}</Badge></td>
+        <td className={`${wideOnly} whitespace-nowrap`}>{formatDay(latest.dateObserved) || '-'}</td>
+        <td className={wideOnly}>{foundText(latest.lifeStages)}</td>
+        <td className={`${wideOnly} whitespace-nowrap`}>{told}</td>
+        <td className={`${cell} lg:w-px lg:whitespace-nowrap`}>
+          <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap lg:justify-end">
+            <Button type="button" variant="outline" className="h-11 lg:h-9" aria-expanded={open} aria-controls={open ? datesId : undefined} aria-label={`Dates for ${latest.location}`} onClick={() => setOpen(current => !current)}>
+              Dates<ChevronDown className={`ml-1 h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+            </Button>
+            {latest.latitude !== null && latest.longitude !== null && (
+              <a href={`https://www.google.com/maps/search/?api=1&query=${latest.latitude},${latest.longitude}`} target="_blank" rel="noopener noreferrer" aria-label={`Map for ${latest.location}`} className="inline-flex min-h-11 items-center gap-1 px-2 text-link underline underline-offset-4 lg:min-h-9">Map<ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /></a>
+            )}
+          </div>
+        </td>
+      </tr>
+      {open && (
+        <tr id={datesId} className="block border-t-0 lg:table-row">
+          <td colSpan={6} className="block px-3 pb-3 lg:table-cell">
+            <ul className="divide-y rounded-lg bg-muted px-3">
+              {basin.sightings.map(item => (
+                <li key={item.activityId} className="break-words py-2">
+                  <span className="font-medium">{formatDay(item.dateObserved)}</span>
+                  <span className="text-muted-foreground"> · {[foundText(item.lifeStages), item.level, item.pesticide ? `We applied ${item.pesticide}` : 'No pesticide applied', toldText(item.status)].filter(Boolean).join(' · ')}</span>
+                </li>
+              ))}
+            </ul>
+          </td>
+        </tr>
+      )}
+    </>
   );
 }
