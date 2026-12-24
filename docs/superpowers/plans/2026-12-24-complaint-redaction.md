@@ -25,23 +25,23 @@ Branch `fix/complaint-redaction`. Paths are under `apps/rat-complaint-reports/sr
 ### Task 1: Where the boxes go
 Files: `lib/redaction-boxes.ts`, `lib/redaction-boxes.test.ts`
 Produces: `TextPiece`, `RedactionBox`, `findRedactionBoxes(pages: TextPiece[][]): { boxes: RedactionBox[][]; labelsFound: boolean }`, `rotateBox(box)`, `FIXED_PDF_BOXES`, `PHOTO_BOX`.
-- [ ] Tests for the label cells, repeats on later pages, focus lines 1, 2, 4 and 5, and a page with no labels
-- [ ] Write it; tests pass; commit
+- [x] Tests for the label cells, repeats on later pages, focus lines 1, 2, 4 and 5, and a page with no labels
+- [x] Write it; tests pass; commit
 
 ### Task 2: Page images and the covered file
 Files: `lib/redactComplaintPdf.ts` (rewritten)
 Produces: `prepareComplaintFile(file, kind): Promise<PreparedFile>`, `rotatePage(page)`, `buildCoveredFile(prepared, boxes): Promise<{ blob, previewDataUrl }>`, `releasePrepared(prepared)`.
-- [ ] Write it. `buildCoveredFile` paints every page's boxes and throws if a page has no box list
-- [ ] Type check; commit
+- [x] Write it. `buildCoveredFile` paints every page's boxes and throws if a page has no box list
+- [x] Type check; commit
 
 ### Task 3: The check, and nothing uploads before it
 Files: `components/RedactionCheck.tsx` (new), `components/BatchPdfIntakeQueue.tsx`, `lib/batch-pdf-intake.ts`, its test, `README.md`, `OVERVIEW.md`
-- [ ] Test: a waiting file is never ready, a restored unchecked file goes back to waiting, and waiting files are picked as next
-- [ ] Files stop at "Check before upload". Upload is enabled after the last page has been shown
-- [ ] Docs updated; type check, tests and build pass; commit
+- [x] Test: a waiting file is never ready, a restored unchecked file goes back to waiting, and waiting files are picked as next
+- [x] Files stop at "Check before upload". Upload is enabled after the last page has been shown
+- [x] Docs updated; type check, tests and build pass; commit
 
 ### Task 4: Proof in a real browser
-- [ ] Made-up 5-page PDF, scanned PDF without text, and a sideways photo, run in a browser at phone and desktop size with upload and AI calls stubbed
-- [ ] The uploaded file has no text layer, and its pixels are black where the details were
+- [x] Made-up 5-page PDF, scanned PDF without text, and a sideways photo, run in a browser at phone and desktop size with upload and AI calls stubbed
+- [x] The uploaded file has no text layer, and its pixels are black where the details were
 - [ ] Fresh reviewer reads the branch; fix what holds up
 - [ ] PR opened with `Part of #129`. Ask David before merging or publishing in Zite

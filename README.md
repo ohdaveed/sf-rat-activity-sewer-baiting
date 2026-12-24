@@ -15,7 +15,7 @@ Both apps share one database. `apps/sf-rat-activity-survey` is older source code
 
 ## How it works
 
-1. **Log the complaint.** Staff enter a complaint by hand or upload the EH Complaint Form PDF. The PDF is redacted on the phone or computer first, so the complainant's name, phone, email and address are blacked out before anything is saved. The app then reads the rest of the form and fills in the fields for review.
+1. **Log the complaint.** Staff enter a complaint by hand or upload the EH Complaint Form PDF. On the phone or computer, the app puts black boxes over the complainant's name, phone, email and address, on every page where it finds them. Staff look at each page, fix any boxes, and only then does the file upload. For photos, staff place the boxes themselves. The app then reads the rest of the form and fills in the fields for review.
 2. **Log activity.** A technician drops a map pin (the app fills the nearest cross street), adds the signs and their levels, and picks the location the pin belongs to. Each location has one Location ID that ties together its complaints, inspections, activity and requests. A draft stays on the phone until it is sent. New complaints also get the parcel (block/lot) and census tract from the pin.
 3. **Refer to Pestec.** A supervisor picks one or more locations and sends them at once, with one email for each location. Each location gets its own Sewer Baiting Request with a number like `SBR-2026-00012`. From the map, a supervisor can instead ask for one catch basin, PG&E vault or tree well burrow, or a small area, backed by activity nearby. For each location, the email has a 14-day treat-by date, a Google Maps link, and two buttons: **Confirm receipt** and **Report treatment results**.
 4. **Pestec reports back.** The button opens the Pestec Treatment Report form for that one request. Pestec fills in one card per burrow, catch basin or PG&E vault: bait placed and eaten, rodent signs, blockages, missing hardware, mosquito check and photos.
@@ -50,7 +50,7 @@ Both apps share one database. `apps/sf-rat-activity-survey` is older source code
 
 - Complainant names and contact details are not saved with complaints and are never sent to Pestec.
 - Pestec sees how much activity supports a request and its highest level. It never sees those addresses, their photos, complaint notes or staff notes.
-- Uploaded complaint PDFs are redacted before upload.
+- Complaint PDFs and photos upload only after staff have looked at every page and confirmed the complainant's details are covered. The uploaded file is flat images with the boxes painted in, under a plain file name.
 - The photo field reminds staff to attach field evidence only and avoid personal information.
 
 ## Email test mode
