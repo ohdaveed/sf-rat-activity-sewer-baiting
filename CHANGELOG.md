@@ -1,6 +1,12 @@
 # Changelog
 
 ## 2026-12-24
+- The **Baiting requests** page is easier to scan, and its filters use the same words as its rows:
+  - **Delivery status** has a **Test send** option while any request has only been test sent. A test send now reads **Not sent** and **Test send**, because it never went to Pestec. **Not sent** still finds test sends.
+  - **Pestec status** no longer shows a dash. A request that hasn't gone to Pestec says **Not sent**, and **Not sent** is a filter option. The CSV export says the same.
+  - A complaint number stays on one line. On screens narrower than 1536 px it sits under the location instead of in its own column, so the table fits without scrolling sideways and rows are shorter.
+  - **Review activity** shows only on phones. On wider screens **Review** is already in the top bar.
+  - **All** and **Mine**: the chosen one is solid blue, as on Review and Pestec results.
 - Review is now four tabs instead of one long page: **Ready to send**, **Needs a location**, **Treatment failures** and **Repeat catch basins**. It opens on Ready to send. Links from the map and from a request still open the right tab.
   - **Treatment failures** are short rows instead of tall cards, with **To send**, **Sent** and **Settled** to choose which ones show. **Not a failure**, the map and photos are under **More**.
   - Tick up to 25 treatment failures and send their reports together. The app asks first, sends them one at a time, and says how many went. Any that fail stay ticked, so trying again sends only those.
