@@ -12,7 +12,9 @@
   - A table under the map lists the busiest areas.
   - The **Top ZIP** number is replaced by **Busy grid cells**.
   - After logging activity, and from the complaint import, the map opens on Pins.
+  - **Show pins here** now scrolls to the map. On a phone it left you below it, with the pins at the top edge of the screen.
 - New **Email samples** tab in the staff app. It shows every email the apps send, with made-up details, at phone or computer width. Nothing is sent from it.
+  - Fixed: some samples had a scrollbar inside the email, or blank space under it.
 - All five emails have a new design (HHVC email templates v2): a navy header that says what to do, an amber or blue strip for warnings and due dates, and the details in two columns that stack on a phone.
 - The mosquito notice to Pestec is now called "Mosquito Activity Detected in Catch Basin at" and the address, in the subject line too.
   - It lists each pesticide SFDPH applied, with its EPA number and the time it was applied.

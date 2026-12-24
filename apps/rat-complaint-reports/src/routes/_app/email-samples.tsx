@@ -91,7 +91,9 @@ function EmailFrame({ name, html, phone }: { name: string; html: string; phone: 
   const [height, setHeight] = useState(600);
   const measure = () => {
     const body = frame.current?.contentDocument?.body;
-    if (body?.scrollHeight) setHeight(body.scrollHeight);
+    // Rounded up: a height even a fraction short cuts off the last line.
+    const tall = Math.ceil(body?.getBoundingClientRect().height ?? 0);
+    if (tall) setHeight(tall);
   };
   useEffect(() => {
     const element = frame.current;

@@ -94,5 +94,6 @@ export function emailSamples(now = new Date()): EmailSample[] {
  * can't open anything.
  */
 export const samplePage = (html: string) => '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Email sample</title>'
-  + '<style>body{margin:0;padding:20px;background:#fff;color:#202124;font:14px/1.5 Inter,Helvetica,Arial,sans-serif}.frame{max-width:640px}a.button{display:inline-block;padding:10px 24px;font-size:16px;line-height:24px;font-weight:600;text-decoration:none}</style></head>'
+  // The frame is as tall as the email, so it never needs its own scrollbar. One would also narrow the email while it is measured.
+  + '<style>html{overflow-y:hidden}body{margin:0;padding:20px;background:#fff;color:#202124;font:14px/1.5 Inter,Helvetica,Arial,sans-serif}.frame{max-width:640px}a.button{display:inline-block;padding:10px 24px;font-size:16px;line-height:24px;font-weight:600;text-decoration:none}</style></head>'
   + `<body><div class="frame">${html.replace(/(<a\b[^>]*?) href="[^"]*"/g, '$1')}</div></body></html>`;
