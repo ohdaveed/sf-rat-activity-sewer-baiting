@@ -20,6 +20,10 @@ _Avoid_: Mosquito survey
 A look at standing water that found no mosquitoes.
 _Avoid_: Empty mosquito report
 
+**PUR Log**:
+The staff page that lists every **mosquito report**, with the pesticide staff still need to enter in the state Pesticide Use Report (PUR). A mosquito report with no pesticide is on it too.
+_Avoid_: Mosquito reports page
+
 **Treatment Failure**:
 Mosquito larvae or pupae in a public catch basin. Pestec treats every public catch basin monthly, so finding them means the treatment did not work, and Pestec must be told. An egg raft or adults alone are a mosquito report, not a failure.
 _Avoid_: Using it for a baiting request Pestec could not complete
