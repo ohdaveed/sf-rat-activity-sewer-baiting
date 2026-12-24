@@ -36,12 +36,14 @@ Both apps share one database. `apps/sf-rat-activity-survey` is older source code
 - **Offline**: activity and complaint notes saved with no signal wait on the phone and sync later.
 - **Mosquito reports** (`/mosquito-reports`): a searchable list of the mosquitoes staff logged, with each pesticide record and its corrections.
 - **Pestec results** (`/pestec`): response times, bait eaten, sewer problems, mosquito reports and a review queue.
-- **Settings**: Pestec email recipients, Pestec replies address, Mosquito alerts list, bait products and supervisors.
+- **Email samples** (`/email-samples`): every email the two apps send, with made-up details. Nothing is sent from it.
+- **Settings**: Pestec email recipients, Pestec replies address, Mosquito alerts list, bait products, supervisors and the Pestec map link.
 - **Supervisor role**: only supervisors archive or restore complaints, send baiting requests and change Settings. Technicians change status and assignment only on complaints assigned to them.
 
 **Pestec Treatment Report (contractor)**
 - No account needed. Each link works for one request, expires 120 days after the first send, and stops working if staff press **Revoke link**.
 - Drafts stay on the phone until sent.
+- **Shared map** (`/map`): one link for all of Pestec, no sign-in. It shows catch basins with larvae or pupae in the last 12 months and the baiting requests sent to Pestec. Supervisors create, replace or turn off the link in Settings.
 - Pestec only ever sees the request number, sewer location, ZIP, GPS and the activity seen. Complaint and complainant details are never shown.
 
 ## Privacy
