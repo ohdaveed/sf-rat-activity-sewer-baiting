@@ -6,6 +6,7 @@ import { Button } from '@project/components/ui/button';
 import { signLabels } from '../lib/sign-levels';
 import type { ReviewSpot } from '../lib/activity-groups';
 import { sfTimeOn } from '../lib/activity-row';
+import { BackdatedPill } from './BackdatedPill';
 import { formatDay } from '../lib/dates';
 import type { LocationSummary, NearbyLocation } from '../lib/locations';
 import { assignActivityLocation } from '../lib/locations.functions';
@@ -55,7 +56,7 @@ function PinRow({ spot, match, startOpen }: { spot: ReviewSpot; match: NearbyLoc
     <li className="p-3 text-sm sm:px-4">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="min-w-0 flex-1 basis-64">
-          <p className="break-words font-semibold">{spot.location}</p>
+          <p className="break-words font-semibold">{spot.location}{spot.backdated && <>{' '}<BackdatedPill className="align-middle" /></>}</p>
           <p className="break-words text-muted-foreground lg:text-xs">{[formatDay(spot.dateObserved), sfTimeOn(spot.dateObserved, spot.loggedAt), spotSigns(spot), spot.technicianName].filter(Boolean).join(' · ')}</p>
           {option && <p className="mt-1 break-words">Closest location: <span className="font-medium">{option.title}</span> · {option.detail}</p>}
         </div>
