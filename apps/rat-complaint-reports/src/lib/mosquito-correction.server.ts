@@ -13,7 +13,6 @@ export type MosquitoCorrectionInput = {
   /** How many corrections the person saw, so two people can't overwrite each other. */
   seen: number;
   answers: MosquitoForm;
-  reason: string;
 };
 
 /** Changes the mosquito answers and keeps the old ones. Sends no email: the failure list and the map read the activity itself. */
@@ -39,7 +38,7 @@ export async function correctMosquitoReport(input: MosquitoCorrectionInput, user
   };
   const next = toMosquitoAnswers(input.answers);
   if (sameTime(saved.observedAt, next.observedAt)) next.observedAt = saved.observedAt;
-  const corrections = correctMosquito(saved, next, history, { name: user.name?.trim() || user.email, at: new Date().toISOString(), reason: input.reason });
+  const corrections = correctMosquito(saved, next, history, { name: user.name?.trim() || user.email, at: new Date().toISOString() });
   if (!corrections) throw new ZiteError('BAD_REQUEST', 'Nothing was changed.');
 
   if (saved.exactSpot !== next.exactSpot) {

@@ -8,7 +8,7 @@ Mosquito answers can't be changed after a report is sent. "Adults" logged for "L
 ## What it does
 - **Correct this report** on the Mosquito reports page, for the technician who logged it or a supervisor.
 - Covers when they were seen, standing water and where, life stage, level and where exactly.
-- Needs a reason. The old value, name, time and reason are kept. Two people can't overwrite each other.
+- Keeps the old value, name and time. It asked for a reason at first; David dropped that on 2026-12-23, because the change log is enough. Pesticide corrections still need one. Two people can't overwrite each other.
 - Review, the map and repeat catch basins read the corrected answers. A new failure appears in Review as waiting.
 - A notice already sent stays on the list, marked "Corrected after sending". If the answers no longer show a failure, it leaves the repeat counts and a supervisor closes it.
 - A correction sends no email.

@@ -18,6 +18,5 @@ export const saveMosquitoCorrection = signedInFn({ method: 'POST', description: 
       sides: z.array(z.enum(STREET_SIDES)),
       spotNote: z.string().trim().max(250),
     }),
-    reason: z.string().trim().min(1, 'Say why you are changing this.').max(500),
   }))
   .handler(({ data, context }) => correctMosquitoReport(data, context.user));

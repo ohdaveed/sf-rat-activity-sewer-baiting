@@ -78,7 +78,7 @@ const dateTime = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeSty
 const stagesOf = (answers: MosquitoAnswers) => LIFE_STAGES.filter(stage => answers.lifeStages.includes(stage)).join(', ');
 
 /** The history with this change added, or null when nothing changed. Only the answers that changed are listed. */
-export function correctMosquito(saved: MosquitoAnswers, next: MosquitoAnswers, history: readonly PesticideCorrection[], by: { name: string; at: string; reason: string }): PesticideCorrection[] | null {
+export function correctMosquito(saved: MosquitoAnswers, next: MosquitoAnswers, history: readonly PesticideCorrection[], by: { name: string; at: string }): PesticideCorrection[] | null {
   const time = (value: string) => (minute(value) === null ? '' : dateTime.format(new Date(value)));
   const rows: Array<[string, string, string, boolean]> = [
     ['Seen', time(saved.observedAt), time(next.observedAt), sameTime(saved.observedAt, next.observedAt)],
@@ -91,5 +91,5 @@ export function correctMosquito(saved: MosquitoAnswers, next: MosquitoAnswers, h
   const changed = rows.filter(([, , , same]) => !same);
   if (!changed.length) return null;
   const line = (index: 1 | 2) => changed.map(row => `${row[0]}: ${row[index] || 'not recorded'}`).join(' · ');
-  return [...history, { was: line(1), now: line(2), reason: by.reason.trim(), by: by.name, at: by.at }];
+  return [...history, { was: line(1), now: line(2), by: by.name, at: by.at }];
 }

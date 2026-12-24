@@ -77,7 +77,8 @@ export const isTreatmentFailure = (waterSource: string, lifeStages: readonly str
 
 export type SavedPesticide = { product: string; registration: string; amount: number | null; unit: string; mistake: boolean };
 /** One change to a saved application. The state's records have to show what was changed and why. */
-export type PesticideCorrection = { was: string; now: string; reason: string; by: string; at: string };
+/** Pesticide corrections always give a reason. Mosquito ones no longer ask for it, but older ones have it. */
+export type PesticideCorrection = { was: string; now: string; reason?: string; by: string; at: string };
 
 const savedLine = (item: SavedPesticide) => (item.mistake
   ? 'Entered by mistake'

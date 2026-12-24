@@ -20,7 +20,7 @@ const { correctMosquitoReport } = await import('./mosquito-correction.server');
 const TAG = 'Catch basin: mosquito larvae observed';
 const user = { id: 'u1', email: 'tech@example.com', name: 'Test Technician' };
 const answers: MosquitoForm = { observedAt: '2026-12-20T18:30:00.000Z', standingWater: 'Yes', waterSources: ['Catch basin'], waterOther: '', lifeStages: ['Larvae'], level: 'High', sides: ['NW corner'], spotNote: '' };
-const save = (change: Partial<MosquitoForm> = {}, seen = 0, who = user) => correctMosquitoReport({ id: 'a1', seen, answers: { ...answers, ...change }, reason: 'Wrong' }, who);
+const save = (change: Partial<MosquitoForm> = {}, seen = 0, who = user) => correctMosquitoReport({ id: 'a1', seen, answers: { ...answers, ...change } }, who);
 
 beforeEach(() => {
   supervisor = false;
@@ -35,7 +35,7 @@ describe('saving a mosquito correction', () => {
   it('turns adults into a treatment failure and keeps the old answer', async () => {
     expect(await save()).toEqual({ newFailure: true });
     expect(area).toMatchObject({ mosquitoLifeStage: ['Larvae'], otherActivity: TAG, mosquitoObservedAt: '2026-12-20T18:30:42.000Z' });
-    expect(JSON.parse(area.mosquitoCorrections)).toMatchObject([{ was: 'Life stage: Adults', now: 'Life stage: Larvae', by: 'Test Technician', reason: 'Wrong' }]);
+    expect(JSON.parse(area.mosquitoCorrections)).toEqual([{ was: 'Life stage: Adults', now: 'Life stage: Larvae', by: 'Test Technician', at: expect.any(String) }]);
   });
   it('refuses a stranger, a stale page and no change', async () => {
     await expect(save({}, 0, { ...user, id: 'u2' })).rejects.toThrow('Only the technician');
