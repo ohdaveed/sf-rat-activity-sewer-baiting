@@ -3,7 +3,7 @@ import { zite } from 'zitejs/db';
 import { signedInFn, ZiteError } from 'zitejs/start';
 import { isSupervisor } from './access.server';
 import { PESTICIDE_UNITS } from './pest-details';
-import { correctPesticide, readCorrections } from './pesticide';
+import { CORRECTION_REASONS, correctionProblem, correctPesticide, readCorrections } from './pesticide';
 import { savePurMark } from './pesticide.server';
 
 export const correctPesticideApplication = signedInFn({ method: 'POST', description: 'Corrects a logged pesticide application and keeps the old value' })
@@ -11,14 +11,16 @@ export const correctPesticideApplication = signedInFn({ method: 'POST', descript
     id: z.string().min(1),
     /** How many corrections the person saw, so two people can't overwrite each other. */
     seen: z.number().int().min(0),
-    /** null means nothing was applied: the record is marked as a mistake and keeps its values. */
+    /** null takes the application out: the record is marked as a mistake and keeps its values. */
     applied: z.object({
       product: z.string().trim().min(1).max(200),
       registration: z.string().trim().min(1).max(60),
       amount: z.number().positive().max(99999.99),
       unit: z.enum(PESTICIDE_UNITS),
     }).nullable(),
-    reason: z.string().trim().min(1, 'Say why you are changing this.').max(500),
+    code: z.enum(CORRECTION_REASONS),
+    /** Needed only for "Other". */
+    note: z.string().trim().max(500).default(''),
   }))
   .handler(async ({ data, context }) => {
     const record = await zite.pesticideApplications.findOne({ id: data.id });
@@ -29,8 +31,10 @@ export const correctPesticideApplication = signedInFn({ method: 'POST', descript
     const history = readCorrections(record.corrections);
     if (history.length !== data.seen) throw new ZiteError('CONFLICT', 'Someone else just corrected this. Close this and open it again.');
     const saved = { product: record.product ?? '', registration: record.registrationNumber ?? '', amount: record.amount ?? null, unit: record.unit ?? '', mistake: Boolean(record.enteredByMistake) };
+    const problem = correctionProblem(data.code, data.note, data.applied === null);
+    if (problem) throw new ZiteError('BAD_REQUEST', problem);
     const next = data.applied ? { ...data.applied, mistake: false } : { ...saved, mistake: true };
-    const corrections = correctPesticide(saved, next, history, { name: context.user.name?.trim() || context.user.email, at: new Date().toISOString(), reason: data.reason });
+    const corrections = correctPesticide(saved, next, history, { name: context.user.name?.trim() || context.user.email, at: new Date().toISOString(), code: data.code, note: data.note });
     if (!corrections) throw new ZiteError('BAD_REQUEST', 'Nothing was changed.');
     await zite.pesticideApplications.update({
       id: record.id,

@@ -3,6 +3,15 @@ import { decodePng, encodePng, renderStaticMap, tilesFor, worldPixel, type Rgb }
 
 // 3 by 2, palette colours red, green, blue and a fully transparent black. Row 1 is unfiltered, row 2 uses the Sub filter.
 const PALETTE_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAMAAACqqpYoAAAADFBMVEX/AAAA/wAAAP8AAAD7vkbkAAAABHRSTlP///8AQCqp9AAAABBJREFUeJxjYGBkYmT+xwgAAiIBBxJu5igAAAAASUVORK5CYII=';
+// Made with zlib: the kinds of PNG the tile server sends for a tile with few colours.
+// 256 by 256, 1 bit, one palette colour. 103 bytes, the size of OpenStreetMap's tile for open water.
+const WATER_TILE = 'iVBORw0KGgoAAAANSUhEUgAAAQAAAAEAAQMAAABmvDolAAAAA1BMVEWq09/P7Lz1AAAAH0lEQVR42u3BAQ0AAADCoPdPbQ43oAAAAAAAAAAAvg0hAAABYOSdlwAAAABJRU5ErkJggg==';
+// 5 by 3, 4 bits. Palette red, green, blue, white, black. Rows use no filter, Sub and Up.
+const FOUR_BIT_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAUAAAADBAMAAACpGNjLAAAAD1BMVEX/AAAA/wAAAP////8AAAAr9b0sAAAAFElEQVR42mNgVHZgdL53n+mcsgIAEfkDecYikKQAAAAASUVORK5CYII=';
+// 5 by 1, 2-bit grey: 0, 1, 2, 3, 0.
+const TWO_BIT_GREY_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAUAAAABAgAAAAB5JSOOAAAAC0lEQVR42mOQZgAAADkAHP1IYGsAAAAASUVORK5CYII=';
+// 1 by 1, 16-bit RGB.
+const SIXTEEN_BIT_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABEAIAAADA54+dAAAAC0lEQVR42mNgAAMAAAcAASEi2xMAAAAASUVORK5CYII=';
 const bytes = (base64: string) => Uint8Array.from(atob(base64), char => char.charCodeAt(0));
 const at = (image: Rgb, x: number, y: number) => [...image.pixels.subarray((y * image.width + x) * 3, (y * image.width + x) * 3 + 3)];
 
@@ -21,6 +30,26 @@ describe('PNG', () => {
     const back = await decodePng(png);
     expect([back.width, back.height]).toEqual([5, 4]);
     expect([...back.pixels]).toEqual([...pixels]);
+  });
+
+  test('reads a tile with few colours, which has several pixels to a byte', async () => {
+    const water = await decodePng(bytes(WATER_TILE));
+    expect([water.width, water.height]).toEqual([256, 256]);
+    for (const [x, y] of [[0, 0], [255, 0], [7, 100], [8, 100], [255, 255]]) expect(at(water, x, y)).toEqual([170, 211, 223]);
+
+    const four = await decodePng(bytes(FOUR_BIT_PNG));
+    const [red, green, blue, white, black] = [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 255], [0, 0, 0]];
+    const row = (image: Rgb, y: number) => Array.from({ length: image.width }, (_, x) => at(image, x, y));
+    expect(row(four, 0)).toEqual([red, green, blue, white, black]);
+    expect(row(four, 1)).toEqual([black, white, blue, green, red]);
+    expect(row(four, 2)).toEqual([green, green, black, black, blue]);
+
+    const grey = await decodePng(bytes(TWO_BIT_GREY_PNG));
+    expect(row(grey, 0)).toEqual([[0, 0, 0], [85, 85, 85], [170, 170, 170], [255, 255, 255], [0, 0, 0]]);
+  });
+
+  test('refuses a PNG with more than 8 bits', async () => {
+    await expect(decodePng(bytes(SIXTEEN_BIT_PNG))).rejects.toThrow('8 bits or fewer');
   });
 
   test('refuses what is not a PNG', async () => {
@@ -55,6 +84,20 @@ describe('renderStaticMap', () => {
     });
     const image = await decodePng(png);
     for (const [x, y] of [[0, 0], [255, 0], [0, 191], [255, 191], [40, 150], [200, 20]]) expect(at(image, x, y)).toEqual(code(left + x, top + y));
+  });
+
+  test('draws a pin on the shoreline, where one tile is open water', async () => {
+    // Pier 39. The tile server sends its 1-bit water tile for the Bay beside it.
+    const size = { width: 256, height: 192, zoom: 17 };
+    const { left, top, tiles } = tilesFor(37.8087, -122.4098, size);
+    const land = await encodePng({ width: 256, height: 256, pixels: new Uint8Array(256 * 256 * 3).fill(200) });
+    const wet = tiles[0];
+    const png = await renderStaticMap(37.8087, -122.4098, size, async (_zoom, x, y) => (x === wet.x && y === wet.y ? bytes(WATER_TILE) : land));
+    const image = await decodePng(png);
+    // A corner of the picture that falls on the water tile, away from the pin in the middle.
+    const x = Math.max(0, wet.x * 256 - left);
+    const y = Math.max(0, wet.y * 256 - top);
+    expect(at(image, x, y)).toEqual([170, 211, 223]);
   });
 
   test('crops grey tiles to size and draws a red dot in the middle', async () => {

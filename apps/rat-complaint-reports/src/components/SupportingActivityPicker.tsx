@@ -5,6 +5,7 @@ import { MAP_RANGES, type MapActivityAreaItem, type MapRange } from '../lib/acti
 import { formatDay } from '../lib/dates';
 import { feetBetween } from '../lib/locations';
 import { activityLevelBadgeClass } from '../lib/map-pins';
+import { badgeClass } from '../lib/status';
 import { DEFAULT_SUPPORT_FEET, DEFAULT_SUPPORT_RANGE, MAX_SUPPORTING, SUPPORT_FEET, supportingCandidates, type SourcePoint } from '../lib/source-request';
 import { Field, nativeSelectClass } from './field-controls';
 
@@ -54,7 +55,7 @@ export function SupportingActivityPicker({ areas, center, today, sourceId, value
                   <span className="min-w-0 flex-1 text-sm">
                     <span className="block break-words font-medium">{area.location || 'No address'}</span>
                     <span className="block text-xs text-muted-foreground">{[area.signsObserved.join(', ') || 'Rodent activity', formatDay(area.dateDay), `${Math.round(area.feet).toLocaleString('en-US')} feet away`].filter(Boolean).join(' · ')}</span>
-                    {area.state === 'sent' && <span className="mt-1 block w-fit rounded-full bg-muted px-2 py-0.5 text-xs">Already sent</span>}
+                    {area.state === 'sent' && <span className={`${badgeClass('info')} mt-1 flex w-fit font-medium`}>Already sent</span>}
                   </span>
                   {area.activityLevel && <Badge className={`shrink-0 ${activityLevelBadgeClass(area.activityLevel)}`}>{area.activityLevel}</Badge>}
                 </label>

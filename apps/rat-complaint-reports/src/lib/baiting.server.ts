@@ -117,6 +117,7 @@ async function loadAllBaitingRows(now: Date) {
           r."demoSentAt" AS "demoSentAt",
           r."lastEditedAt" AS "lastEditedAt",
           COALESCE(r."needsResend", false) AS "needsResend",
+          r."pestecLinkExpiresAt" AS "pestecLinkExpiresAt",
           r.latitude AS latitude,
           r.longitude AS longitude,
           r.created_at AS "createdAt"
@@ -172,6 +173,7 @@ async function loadAllBaitingRows(now: Date) {
       demoSentAt: text(raw.demoSentAt),
       lastEditedAt: text(raw.lastEditedAt),
       needsResend: Boolean(raw.needsResend),
+      pestecLinkExpiresAt: text(raw.pestecLinkExpiresAt),
       latitude: maybeNum(raw.latitude),
       longitude: maybeNum(raw.longitude),
       createdAt,

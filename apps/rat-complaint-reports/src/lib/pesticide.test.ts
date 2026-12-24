@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { statusAfterInspection } from './complaint-status.server';
 import { LIFE_STAGES } from './pest-details';
-import { correctPesticide, isTreatmentFailure, newPesticide, pesticideAnswer, pesticideProblem, pesticideRecords, readPesticides } from './pesticide';
+import { CORRECTION_REASONS, correctionProblem, correctPesticide, isTreatmentFailure, newPesticide, pesticideAnswer, pesticideProblem, pesticideRecords, readPesticides, removesApplication } from './pesticide';
 
 const fourStar = { product: 'FourStar Briquet' as const, amount: '2' };
 const cocoBear = { product: 'CocoBear Oil' as const, amount: '1.5' };
@@ -57,16 +57,35 @@ describe('reading saved pesticide answers', () => {
 
 describe('correcting a saved application', () => {
   const saved = { product: 'CocoBear Oil', registration: '8329-93-AA', amount: 20, unit: 'fl oz', mistake: false };
-  const by = { name: 'Test Technician', at: '2026-12-22T18:00:00.000Z', reason: ' Typed 20 for 2 ' };
+  const by = { name: 'Test Technician', at: '2026-12-22T18:00:00.000Z', code: 'Wrong amount' as const, note: ' Typed 20 for 2 ' };
   it('keeps the old value, the reason, who and when', () => {
     const once = correctPesticide(saved, { ...saved, amount: 2 }, [], by);
-    assert.deepEqual(once, [{ was: 'CocoBear Oil (8329-93-AA), 20 fl oz', now: 'CocoBear Oil (8329-93-AA), 2 fl oz', reason: 'Typed 20 for 2', by: 'Test Technician', at: by.at }]);
-    const twice = correctPesticide({ ...saved, amount: 2 }, { ...saved, amount: 2, mistake: true }, once ?? [], { ...by, reason: 'Never applied' });
+    assert.deepEqual(once, [{ was: 'CocoBear Oil (8329-93-AA), 20 fl oz', now: 'CocoBear Oil (8329-93-AA), 2 fl oz', code: 'Wrong amount', reason: 'Wrong amount: Typed 20 for 2', by: 'Test Technician', at: by.at }]);
+    const twice = correctPesticide({ ...saved, amount: 2 }, { ...saved, amount: 2, mistake: true }, once ?? [], { ...by, code: 'Nothing was applied', note: '' });
     assert.equal(twice?.length, 2);
     assert.equal(twice?.[1].now, 'Entered by mistake');
+    assert.equal(twice?.[1].reason, 'Nothing was applied');
+  });
+  it('shows only the note for Other', () => {
+    assert.equal(correctPesticide(saved, { ...saved, unit: 'oz' }, [], { ...by, code: 'Other', note: 'Weighed, not poured' })?.[0].reason, 'Weighed, not poured');
   });
   it('is nothing when nothing changed', () => {
     assert.equal(correctPesticide(saved, saved, [], by), null);
+  });
+  it('asks what was wrong, from a short list', () => {
+    assert.deepEqual(CORRECTION_REASONS, ['Wrong amount', 'Wrong product details', 'Duplicate entry', 'Nothing was applied', 'Other']);
+    assert.equal(correctionProblem('', '', false), 'Choose what was wrong.');
+    assert.equal(correctionProblem('Wrong amount', '', false), '');
+  });
+  it('asks for a note only for Other', () => {
+    assert.equal(correctionProblem('Other', ' ', false), 'Say what was wrong.');
+    assert.equal(correctionProblem('Other', 'Weighed, not poured', false), '');
+  });
+  it('takes an application out of the count only for a duplicate or when nothing was applied', () => {
+    assert.deepEqual(CORRECTION_REASONS.filter(removesApplication), ['Duplicate entry', 'Nothing was applied']);
+    assert.equal(correctionProblem('Duplicate entry', '', true), '');
+    assert.equal(correctionProblem('Duplicate entry', '', false), 'A duplicate or an application that never happened is taken out, not changed.');
+    assert.equal(correctionProblem('Wrong amount', '', true), 'Choose “Duplicate entry” or “Nothing was applied” to take this out.');
   });
   it('opens a saved record for editing', () => {
     assert.deepEqual(pesticideAnswer(saved), { product: 'CocoBear Oil', amount: '20' });

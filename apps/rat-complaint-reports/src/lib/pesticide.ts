@@ -76,18 +76,35 @@ export const isTreatmentFailure = (waterSource: string, lifeStages: readonly str
   waterSource.split('Other: ')[0].split(', ').includes('Catch basin') && lifeStages.some(stage => stage === 'Larvae' || stage === 'Pupae');
 
 export type SavedPesticide = { product: string; registration: string; amount: number | null; unit: string; mistake: boolean };
-/** One change to a saved application. The state's records have to show what was changed and why. */
-/** Pesticide corrections always give a reason. Mosquito ones no longer ask for it, but older ones have it. */
-export type PesticideCorrection = { was: string; now: string; reason?: string; by: string; at: string };
+/** Why a saved application is corrected. One of these is always picked, so a review can count each kind. */
+export const CORRECTION_REASONS = ['Wrong amount', 'Wrong product details', 'Duplicate entry', 'Nothing was applied', 'Other'] as const;
+export type CorrectionReason = (typeof CORRECTION_REASONS)[number];
+/** These two take the application out of what is reported to the state. The others change it. */
+export const removesApplication = (code: CorrectionReason) => code === 'Duplicate entry' || code === 'Nothing was applied';
+
+/**
+ * One change to a saved application. The state's records have to show what was changed and why.
+ * `reason` is the line people read. Pesticide corrections made before the list have only that, in the person's own
+ * words. Mosquito corrections no longer ask for a reason, but older ones have it.
+ */
+export type PesticideCorrection = { was: string; now: string; code?: CorrectionReason; reason?: string; by: string; at: string };
+
+/** What still needs answering in a correction. `removing` is true when the application is being taken out, not changed. */
+export function correctionProblem(code: CorrectionReason | '', note: string, removing: boolean): string {
+  if (!code) return 'Choose what was wrong.';
+  if (removesApplication(code) !== removing) return removing ? 'Choose “Duplicate entry” or “Nothing was applied” to take this out.' : 'A duplicate or an application that never happened is taken out, not changed.';
+  return code === 'Other' && !note.trim() ? 'Say what was wrong.' : '';
+}
 
 const savedLine = (item: SavedPesticide) => (item.mistake
   ? 'Entered by mistake'
   : `${item.product} (${item.registration || 'no registration number'}), ${amountText(item.amount, item.unit)}`);
 
 /** The history with this change added, or null when nothing changed. */
-export function correctPesticide(saved: SavedPesticide, next: SavedPesticide, history: readonly PesticideCorrection[], by: { name: string; at: string; reason: string }): PesticideCorrection[] | null {
+export function correctPesticide(saved: SavedPesticide, next: SavedPesticide, history: readonly PesticideCorrection[], by: { name: string; at: string; code: CorrectionReason; note: string }): PesticideCorrection[] | null {
   const [was, now] = [savedLine(saved), savedLine(next)];
-  return was === now ? null : [...history, { was, now, reason: by.reason.trim(), by: by.name, at: by.at }];
+  const reason = [by.code === 'Other' ? '' : by.code, by.note.trim()].filter(Boolean).join(': ');
+  return was === now ? null : [...history, { was, now, code: by.code, reason, by: by.name, at: by.at }];
 }
 
 /** A saved application as the form's answer. Anything that doesn't match the list opens as "Other", with its own details. */

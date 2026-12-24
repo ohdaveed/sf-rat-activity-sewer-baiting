@@ -4,6 +4,7 @@ import { gpsText, type ActivityRow } from '../lib/activity-row';
 import { formatDay } from '../lib/dates';
 import { TREATMENT_POINTS, treatmentPointLabel, type TreatmentPoint } from '../lib/locations';
 import { directionsFromHere } from '../lib/directions-from-here';
+import { badgeClass } from '../lib/status';
 import { activityLevelBadgeClass, directionsUrl, googleMapsUrl } from '../lib/map-pins';
 import { nativeSelectClass } from './field-controls';
 
@@ -72,7 +73,7 @@ export function ActivityTable({ label, rows, include, treat }: {
                 {row.address}
                 {row.latitude !== null && row.longitude !== null && <a href={googleMapsUrl(row.latitude, row.longitude)} target="_blank" rel="noopener noreferrer" className="flex min-h-11 w-fit items-center whitespace-nowrap font-mono text-xs text-link underline underline-offset-2 md:mt-1 md:min-h-0">{gpsText(row)}</a>}
                 {row.latitude !== null && row.longitude !== null && <a href={directionsUrl(row.latitude, row.longitude)} onClick={directionsFromHere} target="_blank" rel="noopener noreferrer" aria-label={`Get directions to ${gpsText(row)}`} className="flex min-h-11 w-fit items-center whitespace-nowrap text-xs text-link underline underline-offset-2 md:mt-1 md:min-h-0">Get directions</a>}
-                {row.tag && <span className="mt-1 block w-fit whitespace-nowrap rounded-full bg-muted px-2 py-0.5 text-xs">{row.tag}</span>}
+                {row.tag && <span className={`${badgeClass('neutral')} mt-1 flex w-fit font-medium`}>{row.tag}</span>}
               </td>
             </tr>
           ))}

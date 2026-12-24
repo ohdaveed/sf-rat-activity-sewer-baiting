@@ -34,13 +34,13 @@ import {
   DropdownMenuTrigger,
 } from '@project/components/ui/dropdown-menu';
 import { Skeleton } from '@project/components/ui/skeleton';
-import { isDeletableRequest } from '../lib/baiting-logic';
+import { isDeletableRequest, resendReason } from '../lib/baiting-logic';
 import { deleteBaitingRequest } from '../lib/baiting.functions';
 import { treatmentPointLabel } from '../lib/locations';
 import { signLabels } from '../lib/sign-levels';
 import { sendInspectionToPestec } from '../lib/reports.functions';
 import { formatDay } from '../lib/dates';
-import { requestStatusClass } from '../lib/status';
+import { badgeClass, deliveryBadge, levelTone } from '../lib/status';
 import type { BaitingRequestDetail } from '../lib/baiting.types';
 import type { RequestView } from '../lib/reports.types';
 import { ActivityTable } from './ActivityTable';
@@ -48,19 +48,6 @@ import { BaitingRequestForm } from './BaitingRequestForm';
 import { BackLink, REQUESTS } from './BackLink';
 import { PestecResponses } from './PestecResponses';
 import { RequestSupport } from './RequestSupport';
-
-function levelBadgeClass(level: string): string {
-  switch (level) {
-    case 'High':
-      return 'border-transparent bg-destructive-soft text-destructive shadow-none';
-    case 'Moderate':
-      return 'border-transparent bg-muted text-foreground shadow-none';
-    case 'Low':
-      return 'border-transparent bg-success-soft text-success shadow-none';
-    default:
-      return 'border-transparent bg-muted text-muted-foreground shadow-none';
-  }
-}
 
 const isImageAttachment = (filename: string, mimeType?: string) =>
   Boolean(mimeType?.startsWith('image/')) || /\.(png|jpe?g|gif|webp|heic)$/i.test(filename);
@@ -229,6 +216,7 @@ export function BaitingRequestDetailView({
     </div>
   );
   const showSendAction = detail.canSend && detail.status !== 'Sent to Pestec' && !detail.needsResend;
+  const noLink = resendReason(detail) === 'no_link';
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-5 pb-12">
@@ -253,21 +241,19 @@ export function BaitingRequestDetailView({
           {detail.requestNumber && (
             <span className="font-mono text-sm font-semibold text-primary">{detail.requestNumber}</span>
           )}
-          <Badge className={requestStatusClass(detail.status, true)}>
-            {detail.demoSentAt && !detail.sentToPestecAt ? 'Test send' : detail.status}
-          </Badge>
+          <Badge tone={deliveryBadge(detail).tone}>{deliveryBadge(detail).label}</Badge>
           {detail.activityLevel && (
-            <Badge className={levelBadgeClass(detail.activityLevel)}>{detail.activityLevel} activity</Badge>
+            <Badge tone={levelTone(detail.activityLevel)}>{detail.activityLevel} activity</Badge>
           )}
           {detail.cockroachesInCatchBasin && (
-            <Badge className="border-transparent bg-muted text-foreground shadow-none">
-              <Bug className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+            <Badge tone="neutral">
+              <Bug className="h-3.5 w-3.5" aria-hidden="true" />
               Cockroaches in catch basin
             </Badge>
           )}
           {detail.mosquitoLarvaeInCatchBasin && (
-            <Badge className="border-transparent bg-accent text-accent-foreground shadow-none">
-              <Droplets className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+            <Badge tone="caution">
+              <Droplets className="h-3.5 w-3.5" aria-hidden="true" />
               Mosquito larvae in catch basin
             </Badge>
           )}
@@ -295,9 +281,9 @@ export function BaitingRequestDetailView({
           <div className="flex items-start gap-2.5">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
             <div>
-              <p className="font-semibold">Edited since last sent</p>
+              <p className="font-semibold">{noLink ? 'Pestec has no working link' : 'Edited since last sent'}</p>
               <p className="mt-0.5 text-xs">
-                Pestec still has the earlier version. {detail.canSend ? 'Resend to email the new details, marked as updated.' : 'A supervisor can resend it.'}
+                {noLink ? 'The link was revoked.' : 'Pestec still has the earlier version.'} {!detail.canSend ? 'A supervisor can resend it.' : noLink ? 'Resend to email a new link.' : 'Resend to email the new details, marked as updated.'}
               </p>
             </div>
           </div>
@@ -309,7 +295,7 @@ export function BaitingRequestDetailView({
               onClick={() => sendMutation.mutate()}
             >
               <Send className="mr-2 h-4 w-4" aria-hidden="true" />
-              {sendMutation.isPending ? 'Sending...' : 'Resend updated request'}
+              {sendMutation.isPending ? 'Sending...' : noLink ? 'Resend request' : 'Resend updated request'}
             </Button>
           )}
         </div>
@@ -377,7 +363,7 @@ export function BaitingRequestDetailView({
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {detail.observedRodentActivity.length ? (
                     signLabels(detail.observedRodentActivity, detail.signLevels).map(sign => (
-                      <span key={sign} className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground">
+                      <span key={sign} className={`${badgeClass('neutral')} font-medium`}>
                         {sign}
                       </span>
                     ))
@@ -392,7 +378,7 @@ export function BaitingRequestDetailView({
                   <p className="text-xs font-medium text-muted-foreground">Pests observed</p>
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     {detail.pestsObserved.map(pest => (
-                      <span key={pest} className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium text-secondary-foreground">
+                      <span key={pest} className={`${badgeClass('info')} font-medium`}>
                         {pest}
                       </span>
                     ))}
