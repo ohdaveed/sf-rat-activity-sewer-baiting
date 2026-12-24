@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-12-24
+- Every pin now gets its location when it is logged. If more than one location is possible, the technician chooses one before sending. "Decide later" is gone.
+  - With no signal a pin can still be saved without one. The app matches it when it sends. Only pins it can't match show under **Needs a location** in Review.
 - Mosquito reports is easier to use for PUR: "PUR needs updating" is yellow, a changed amount reads "from 1 briquet to 3 briquets", **Undo** is easier to tap, and an empty list offers **Show all reports**.
 - Mosquito reports has a **Still to enter in PUR** button. It shows only reports with pesticide to add, change or remove in the state's Pesticide Use Report.
   - Undoing a PUR mark now keeps who undid it and when, and the report shows it.

@@ -47,6 +47,8 @@ const draftKey = (complaintId?: string) => `activity-draft:${complaintId ?? 'gen
 /** How long Send waits for the server, plus extra time for each photo. */
 const SEND_WAIT_MS = 20_000;
 const PHOTO_WAIT_MS = 30_000;
+/** How long Send waits for the list of locations before saving the pins without it. */
+const LIST_WAIT_MS = 8_000;
 const emptyDraft = (): ActivityDraft => ({ groupKey: generateSubmissionKey(), pins: [] });
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 const timeOf = (iso: string) => new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
@@ -72,7 +74,7 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
   const { pins } = draft;
   const choices = useQuery(locationChoicesQuery);
   const placed = placePins(pins, choices.data, complaint?.locationRecordId, draft.places);
-  const problemWith = (pin: DraftPin) => pinProblem(pin, files[pin.id]?.length ?? 0) || (placed.get(pin.id)?.choice ? '' : 'Choose a location for this pin.');
+  const problemWith = (pin: DraftPin, where = placed) => pinProblem(pin, files[pin.id]?.length ?? 0) || (where.get(pin.id)?.choice ? '' : 'Choose a location for this pin.');
 
   // Pins stay on this phone until they're sent, so a closed tab doesn't lose the session.
   useEffect(() => {
@@ -202,21 +204,32 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
   const refresh = () => Promise.all(['complaints', 'activityMap', 'review', 'locations'].map(name => queryClient.invalidateQueries({ queryKey: [name] })));
 
   const send = async () => {
-    const problem = pins.find(pin => problemWith(pin));
+    let where = placed;
+    if (isOnline && !choices.data && !pins.some(pin => problemWith(pin))) {
+      // The list may still be loading. Wait for it, so the technician chooses instead of a supervisor.
+      setSending(true);
+      const list = await Promise.race([
+        queryClient.fetchQuery(locationChoicesQuery).catch(() => undefined),
+        new Promise<undefined>(resolve => { setTimeout(resolve, LIST_WAIT_MS); }),
+      ]);
+      where = placePins(pins, list, complaint?.locationRecordId, draft.places);
+    }
+    const problem = pins.find(pin => problemWith(pin, where));
     if (problem) {
+      setSending(false);
       setShowProblems(true);
       setOpenPin(problem.id);
-      toast.error(`Pin ${pins.indexOf(problem) + 1}: ${problemWith(problem)}`);
+      toast.error(`Pin ${pins.indexOf(problem) + 1}: ${problemWith(problem, where)}`);
       requestAnimationFrame(() => listRef.current?.querySelector(`[data-pin="${problem.id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
       return;
     }
     setSending(true);
     // Settle every pin's location now. Pins leave the draft as they save, and the rest may share a new location with them.
-    const locations = new Map(pins.map(pin => [pin.id, placePayload(placed.get(pin.id)?.choice ?? '', pins, draft.places)]));
+    const locations = new Map(pins.map(pin => [pin.id, placePayload(where.get(pin.id)?.choice ?? '', pins, draft.places)]));
     const made = [...locations.values()].flatMap(({ newLocation }) => (newLocation ? [[newLocation.key, newLocation] as const] : []));
     setDraft(current => ({
       ...current,
-      pins: current.pins.map(pin => ({ ...pin, place: placed.get(pin.id)?.choice ?? pin.place })),
+      pins: current.pins.map(pin => ({ ...pin, place: where.get(pin.id)?.choice ?? pin.place })),
       places: { ...current.places, ...Object.fromEntries(made) },
     }));
     let queued = 0;
@@ -325,6 +338,7 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
                   open={openPin === pin.id}
                   problem={showProblems ? problemWith(pin) : ''}
                   place={placed.get(pin.id)}
+                  listLoaded={Boolean(choices.data)}
                   pins={pins}
                   places={draft.places}
                   waitingPhotos={files[pin.id] ?? []}
@@ -401,12 +415,13 @@ function SpotField({ pin, onChange }: { pin: DraftPin; onChange: (next: Partial<
   );
 }
 
-function PinCard({ pin, number, open, problem, place, pins, places, waitingPhotos, onToggle, onChange, onRemove, onPhotos, onRemoveWaitingPhoto }: {
+function PinCard({ pin, number, open, problem, place, listLoaded, pins, places, waitingPhotos, onToggle, onChange, onRemove, onPhotos, onRemoveWaitingPhoto }: {
   pin: DraftPin;
   number: number;
   open: boolean;
   problem: string;
   place: PinPlace | undefined;
+  listLoaded: boolean;
   pins: DraftPin[];
   places: ActivityDraft['places'];
   waitingPhotos: QueuedPhotoFile[];
@@ -519,7 +534,7 @@ function PinCard({ pin, number, open, problem, place, pins, places, waitingPhoto
               <Field label="What was it?" htmlFor={id('other')}><Input id={id('other')} className={fieldInputClass} value={pin.otherPest} maxLength={200} placeholder="Example: mice" onChange={event => onChange({ otherPest: event.target.value })} /></Field>
             </PestSection>
           )}
-          {place && <LocationRadios name={id('place')} legend="Location" options={locationOptions(pin, place, pins, places)} value={place.choice} onChange={next => onChange({ place: next })} />}
+          {place && <LocationRadios name={id('place')} legend={place.choice ? 'Location' : 'Which location is this?'} options={locationOptions(pin, place, listLoaded, pins, places)} value={place.choice} onChange={next => onChange({ place: next })} />}
           <Field label={`Photos${photoNeeded ? '' : ' (optional)'}`} htmlFor={id('photos')}>
             <label className="flex min-h-11 w-fit cursor-pointer items-center gap-2 rounded-md border bg-background px-4 text-sm font-medium focus-within:ring-2 focus-within:ring-ring hover:bg-muted">
               <Paperclip className="h-4 w-4" aria-hidden="true" />Add photos
@@ -553,7 +568,7 @@ function PinCard({ pin, number, open, problem, place, pins, places, waitingPhoto
 }
 
 /** Existing locations nearby first, nearest first, then new ones, then leaving it to a supervisor. */
-function locationOptions(pin: DraftPin, { nearby, shared, choice }: PinPlace, pins: readonly DraftPin[], places: ActivityDraft['places']) {
+function locationOptions(pin: DraftPin, { nearby, shared, choice }: PinPlace, listLoaded: boolean, pins: readonly DraftPin[], places: ActivityDraft['places']) {
   const own = newPlace(pin.id, pins, places);
   const near = nearby.slice(0, 6);
   const picked = nearby.find(location => choice === `id:${location.id}`);
@@ -562,7 +577,8 @@ function locationOptions(pin: DraftPin, { nearby, shared, choice }: PinPlace, pi
     ...near.map(nearbyOption),
     ...shared.map(place => ({ value: `new:${place.key}`, title: place.address, detail: `New ${place.kind.toLowerCase()}, same as another pin` })),
     ...(own ? [{ value: `new:${pin.id}`, title: `New location: ${own.address}`, detail: own.kind }] : []),
-    { value: 'later', title: 'Decide later', detail: !pin.pests.length || pin.pests.includes('Rats') ? 'A supervisor picks the location.' : 'The pin still shows on the map.' },
+    // Only when there is no list to choose from, such as with no signal.
+    ...(listLoaded ? [] : [{ value: 'later', title: 'Match it later', detail: 'The list of locations isn’t available. The app matches the pin when it sends, or a supervisor picks.' }]),
   ];
 }
 
