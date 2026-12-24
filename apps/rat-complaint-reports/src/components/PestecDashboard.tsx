@@ -1,15 +1,13 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { ClientOnly, Link } from '@tanstack/react-router';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@project/components/ui/tabs';
-import { BarChart3, Bug, Check, ClipboardList, Download, Search, Truck } from 'lucide-react';
-import { markPestecVisitReviewed } from '../lib/pestec-staff.functions';
+import { BarChart3, Bug, ClipboardList, Download, Search, Truck } from 'lucide-react';
+import { ReviewNote, VisitReviewActions } from './VisitReview';
 import { PestecCsvImportDialog } from './PestecCsvImport';
 import { useMinWidth } from './complaint-section';
 import { downloadCsv } from '../lib/download-csv';
@@ -148,7 +146,7 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
               </div>
               <TabsContent value="awaiting" className="mt-4"><AwaitingList rows={data.awaiting} /></TabsContent>
               <TabsContent value="unfinished" className="mt-4"><UnfinishedList rows={data.unfinished} /></TabsContent>
-              <TabsContent value="review" className="mt-4"><ReviewList rows={data.review} /></TabsContent>
+              <TabsContent value="review" className="mt-4"><ReviewList rows={data.review} isSupervisor={Boolean(data.isSupervisor)} /></TabsContent>
               <TabsContent value="sewer" className="mt-4"><SewerList rows={sewerRows} rangeLabel={rangeLabel} /></TabsContent>
               <TabsContent value="mosquito" className="mt-4"><MosquitoList rows={mosquitoRows} rangeLabel={rangeLabel} /></TabsContent>
               <TabsContent value="bait" className="mt-4"><ProductList rows={data.products} rangeLabel={rangeLabel} /></TabsContent>
@@ -496,20 +494,8 @@ function FindingCounts({ row }: { row: ReviewRow }) {
   );
 }
 
-function ReviewButton({ visitId }: { visitId: string }) {
-  const queryClient = useQueryClient();
-  const review = useMutation({
-    mutationFn: () => markPestecVisitReviewed({ data: { visitId, status: 'Reviewed' } }),
-    onSuccess: async () => {
-      await Promise.all([queryClient.invalidateQueries({ queryKey: ['pestecTreatmentVisits'] }), queryClient.invalidateQueries({ queryKey: ['complaints'] })]);
-      toast.success('Marked reviewed');
-    },
-    onError: error => toast.error(error.message),
-  });
-  return <Button variant="outline" className="h-11" disabled={review.isPending} onClick={() => review.mutate()}><Check className="mr-1.5 h-4 w-4" />{review.isPending ? 'Saving…' : 'Mark reviewed'}</Button>;
-}
-
-function ReviewList({ rows }: { rows: ReviewRow[] }) {
+function ReviewList({ rows, isSupervisor }: { rows: ReviewRow[]; isSupervisor: boolean }) {
+  const actions = (row: ReviewRow) => <VisitReviewActions visitId={row.visitId} status={row.reviewStatus} note={row.reviewNote} isSupervisor={isSupervisor} subject={row.requestNumber || 'Pestec report'} />;
   return (
     <WorkList
       rows={rows} rowKey={row => row.visitId} csvName="pestec-to-review"
@@ -522,7 +508,7 @@ function ReviewList({ rows }: { rows: ReviewRow[] }) {
         { header: 'Visit', cell: row => <><span className="block">{row.visitType || '—'}</span>{row.technician && <span className="text-xs text-muted-foreground">{row.technician}</span>}</>, csv: row => [row.visitType, row.technician].filter(Boolean).join(' · ') },
         { header: 'Locations', cell: row => <span className="tabular-nums">{row.locations}</span>, csv: row => row.locations, className: 'text-right' },
         { header: 'Findings', cell: row => <FindingCounts row={row} />, csv: row => `${row.obstructed} obstructed; ${row.missingHardware} missing hardware; ${row.mosquito} mosquito` },
-        { header: 'Review', cell: row => <div className="flex flex-wrap items-center gap-2">{row.reviewStatus === 'Needs follow-up' && <Flag tone="warn">Needs follow-up</Flag>}<ReviewButton visitId={row.visitId} /></div>, csv: row => row.reviewStatus },
+        { header: 'Review', cell: row => <div className="space-y-2">{row.reviewStatus === 'Needs follow-up' && <Flag tone="warn">Needs follow-up</Flag>}<ReviewNote status={row.reviewStatus} note={row.reviewNote} /><div className="flex flex-wrap gap-2">{actions(row)}</div></div>, csv: row => row.reviewStatus, className: 'min-w-[13rem] max-w-xs' },
       ]}
       card={row => (
         <div className="space-y-2">
@@ -533,7 +519,8 @@ function ReviewList({ rows }: { rows: ReviewRow[] }) {
           <p className="text-sm">{row.visitType || 'Visit'} · responded {formatDay(row.dateResponded) || '—'} · {plural(row.locations, 'location')}</p>
           {row.technician && <p className="text-xs text-muted-foreground">{row.technician}</p>}
           <FindingCounts row={row} />
-          <ReviewButton visitId={row.visitId} />
+          <ReviewNote status={row.reviewStatus} note={row.reviewNote} />
+          <div className="flex flex-wrap gap-2">{actions(row)}</div>
         </div>
       )}
     />

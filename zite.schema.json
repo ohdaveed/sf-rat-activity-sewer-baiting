@@ -2580,6 +2580,15 @@
           }
         },
         {
+          "id": "PENDING-review-note",
+          "sdkName": "reviewNote",
+          "definition": {
+            "name": "Review Note",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
           "id": "f4gGP3vNeVE",
           "sdkName": "formVersion",
           "definition": {

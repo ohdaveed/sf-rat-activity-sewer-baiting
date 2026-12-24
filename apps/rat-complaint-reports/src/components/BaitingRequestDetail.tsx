@@ -475,7 +475,7 @@ export function BaitingRequestDetailView({
             <PestecResponses
               request={toPestecRequestView(detail)}
               complaintId={detail.complaintRecordId}
-              canClose={detail.canSend}
+              isSupervisor={detail.canSend}
               onChanged={refresh}
             />
           </section>

@@ -507,14 +507,14 @@ export type EmailRecipientsRecordType = {
   /** Primary field. "Email" */
   email?: string;
   name?: string;
-  recipientType?: "Pestec" | "Always copied" | "Mosquito alerts" | "Pestec replies" | string;
+  recipientType?: "Pestec" | "Always copied" | "Mosquito alerts" | "Pestec replies" | "Daily summary" | string;
 };
 
 /** What you may write when creating or updating a record in the "Email Recipients" table. */
 export type EmailRecipientsRecordInput = {
   email: string | null;
   name: string | null;
-  recipientType: "Pestec" | "Always copied" | "Mosquito alerts" | "Pestec replies" | string | null;
+  recipientType: "Pestec" | "Always copied" | "Mosquito alerts" | "Pestec replies" | "Daily summary" | string | null;
 };
 
 /** A record in the "Technician Profiles" table, as it is read back. */
@@ -568,6 +568,7 @@ export type PestecTreatmentVisitsRecordType = {
   reviewedBy?: string | string[];
   /** "Reviewed At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
   reviewedAt?: string;
+  reviewNote?: string;
   /** "Form Version". 0 decimal places, format: local (e.g. 1,000,000.50) */
   formVersion?: number;
   extraData?: string;
@@ -597,6 +598,7 @@ export type PestecTreatmentVisitsRecordInput = {
   reviewStatus: "New" | "Reviewed" | "Needs follow-up" | string | null;
   reviewedBy: string | string[] | null;
   reviewedAt: string | Date | null;
+  reviewNote: string | null;
   formVersion: string | number | null;
   extraData: string | null;
   submissionKey: string | null;

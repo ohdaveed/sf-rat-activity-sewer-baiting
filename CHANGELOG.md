@@ -1,6 +1,10 @@
 # Changelog
 
 ## 2026-12-24
+- A Pestec report can be flagged with **Needs follow-up**, on Pestec results and on the request's report card. It asks what still needs doing, and DPH staff see that note with the report. Pestec never sees it.
+  - Anyone can flag a report. Only a supervisor can mark a flagged one reviewed.
+  - Once a report is marked reviewed, its mosquitoes leave **Needs attention** on the complaint.
+  - On Complaints, the count of reports now reads "to review" and includes the flagged ones.
 - With **Needs attention** on, Complaints says how many baiting requests with no complaint also need attention, with a link to **Pestec results**. The filters don't change that number.
 - A late request on a location page says **Overdue** or **Not confirmed** instead of "Awaiting Pestec".
 - A weekday morning email, at 7:30, tells supervisors what is waiting, with a link to each list. Add one person and a backup under **Daily summary** in Settings; while that list is empty, every supervisor gets it. It starts once the automation is set up in Zite.

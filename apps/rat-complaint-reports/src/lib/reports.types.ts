@@ -50,7 +50,7 @@ export type QueuePestecSummary = {
   state: QueuePestecState | null;
   /** Pestec has baited at least one point on the request `state` describes. */
   baited: boolean;
-  /** Pestec visits still marked New (not reviewed by staff). */
+  /** Pestec visits not marked Reviewed: new ones and those flagged for follow-up. */
   unreviewed: number;
   /** Pestec is late or didn't finish, or a report is unreviewed. */
   needsAttention: boolean;
@@ -94,6 +94,8 @@ export type PestecLocationView = {
 export type PestecVisitView = {
   id: string; requestId: string; visitType: string; dateResponded: string; pestecTechnician: string;
   overallNotes: string; photos: AttachmentRef[]; source: string; reviewStatus: string; reviewedAt: string; submittedAt: string;
+  /** DPH-internal: what still needs doing, or what did. Never sent to Pestec. */
+  reviewNote: string;
   mosquitoAlertSentAt: string; locations: PestecLocationView[];
 };
 export type DphContact = { id: string; email: string; name: string; type: string };
