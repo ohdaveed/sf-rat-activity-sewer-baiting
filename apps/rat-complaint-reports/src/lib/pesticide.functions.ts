@@ -4,6 +4,7 @@ import { signedInFn, ZiteError } from 'zitejs/start';
 import { isSupervisor } from './access.server';
 import { PESTICIDE_UNITS } from './pest-details';
 import { correctPesticide, readCorrections } from './pesticide';
+import { savePurMark } from './pesticide.server';
 
 export const correctPesticideApplication = signedInFn({ method: 'POST', description: 'Corrects a logged pesticide application and keeps the old value' })
   .validator(z.object({
@@ -41,3 +42,11 @@ export const correctPesticideApplication = signedInFn({ method: 'POST', descript
     });
     return { ok: true };
   });
+
+export const markPur = signedInFn({ method: 'POST', description: "Records that the state's Pesticide Use Report matches a mosquito report's pesticide, or undoes that" })
+  .validator(z.object({
+    records: z.array(z.object({ id: z.string().uuid(), seen: z.number().int().min(0) })).min(1).max(50),
+    /** The time of the mark to take back. */
+    undo: z.string().datetime().optional(),
+  }))
+  .handler(({ data, context }) => savePurMark(data, context.user.name?.trim() || context.user.email));

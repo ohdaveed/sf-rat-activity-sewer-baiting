@@ -822,6 +822,7 @@ export type PesticideApplicationsRecordType = {
   longitude?: number;
   enteredByMistake?: boolean;
   corrections?: string;
+  purHistory?: string;
 };
 
 /** What you may write when creating or updating a record in the "Pesticide Applications" table. */
@@ -841,6 +842,7 @@ export type PesticideApplicationsRecordInput = {
   longitude: string | number | null;
   enteredByMistake: string | boolean | null;
   corrections: string | null;
+  purHistory: string | null;
 };
 
 /** A record in the "Treatment Failures" table, as it is read back. */

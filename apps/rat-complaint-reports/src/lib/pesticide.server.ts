@@ -1,6 +1,7 @@
 import { zite } from 'zitejs/db';
 import { ZiteError } from 'zitejs/start';
 import type { SaveActivityInput } from './activity.server';
+import { forPur, lastPurMark, purTask, readCorrections, readPurHistory } from './pesticide';
 
 /** The unit as `amountText` writes it: "1 briquet", "2 briquets", "1.5 fl oz". */
 const unitSql = (amount: string, unit: string) =>
@@ -65,4 +66,30 @@ export async function savePesticides(activityId: string, used: readonly AppliedP
     matchOn: ['applicationKey'],
   });
   return missing.length;
+}
+
+/**
+ * Records that PUR now matches one report's pesticide, or with `undo`, takes back the mark made at that time. `seen` is how
+ * many corrections the person saw on each record, so nobody marks an amount they didn't see. Safe to repeat.
+ */
+export async function savePurMark(input: { records: readonly { id: string; seen: number }[]; undo?: string }, by: string): Promise<{ ok: true }> {
+  const { records } = await zite.pesticideApplications.findAll({ filters: { id: { in: input.records.map(item => item.id) } } });
+  const found = input.records.map(item => {
+    const record = records.find(row => row.id === item.id);
+    if (!record) throw new ZiteError('NOT_FOUND', 'This pesticide record no longer exists.');
+    if (readCorrections(record.corrections).length !== item.seen) throw new ZiteError('CONFLICT', 'Someone just corrected this pesticide record. Check the new details, then try again.');
+    return {
+      id: record.id, product: record.product ?? '', registration: record.registrationNumber ?? '', amount: record.amount ?? null, unit: record.unit ?? '',
+      mistake: Boolean(record.enteredByMistake), purHistory: readPurHistory(record.purHistory),
+    };
+  });
+  if (input.undo && lastPurMark(found)?.at !== input.undo) throw new ZiteError('CONFLICT', 'Someone else just changed this. Check it, then try again.');
+  const at = new Date().toISOString();
+  for (const item of found) {
+    const next = input.undo
+      ? item.purHistory.at(-1)?.at === input.undo && item.purHistory.slice(0, -1)
+      : purTask(item).task !== 'none' && [...item.purHistory, { inPur: forPur(item), by, at }];
+    if (next) await zite.pesticideApplications.update({ id: item.id, record: { purHistory: JSON.stringify(next) } });
+  }
+  return { ok: true };
 }

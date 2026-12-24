@@ -4,7 +4,7 @@ import { signedInFn } from 'zitejs/start';
 import { isSupervisor } from './access.server';
 import { stringList } from './activity-map.server';
 import { staffPestDetails } from './baiting-logic';
-import { readCorrections } from './pesticide';
+import { readCorrections, readPurHistory } from './pesticide';
 import { PESTICIDE_LINE_SQL } from './pesticide.server';
 
 const PAGE_SIZE = 50;
@@ -51,7 +51,7 @@ export const listMosquitoReports = signedInFn({ method: 'GET', description: 'Sea
     const ids = page.rows.map(row => text(row.id));
     const applied = ids.length ? await zite.sql({
         query: `SELECT p.id::text AS id, ap."activityAreasId"::text AS "activityId", p.product, p."registrationNumber" AS registration, p.amount, p.unit,
-            p."appliedAt" AS "appliedAt", p."appliedBy"->>0 AS "appliedBy", p."enteredByMistake" AS mistake, p.corrections
+            p."appliedAt" AS "appliedAt", p."appliedBy"->>0 AS "appliedBy", p."enteredByMistake" AS mistake, p.corrections, p."purHistory" AS "purHistory"
           FROM "PesticideApplications" p JOIN "ActivityAreasPesticideApplications" ap ON ap."pesticideApplicationsId" = p.id
           WHERE ap."activityAreasId" = ANY(ARRAY(SELECT jsonb_array_elements_text($1::jsonb)::uuid)) ORDER BY p."applicationKey"`,
         params: [JSON.stringify(ids)],
@@ -60,6 +60,7 @@ export const listMosquitoReports = signedInFn({ method: 'GET', description: 'Sea
       id: text(row.id), activityId: text(row.activityId), product: text(row.product), registration: text(row.registration),
       amount: number(row.amount), unit: text(row.unit), appliedAt: text(row.appliedAt), mistake: row.mistake === true,
       corrections: readCorrections(row.corrections), canCorrect: supervisor || text(row.appliedBy) === context.user.id,
+      purHistory: readPurHistory(row.purHistory),
     }));
     return {
       total: Number(count.rows[0]?.total ?? 0),

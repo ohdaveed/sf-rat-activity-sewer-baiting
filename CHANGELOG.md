@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-12-24
+- Each mosquito report with pesticide has a **Mark as added to PUR** button, for whoever enters it in the state's Pesticide Use Report. The report then shows who marked it and when, with **Undo**. Any signed-in staff member can use it.
+  - If the pesticide is corrected later, the report lists what to add, change or remove in PUR, until someone taps **Mark as updated in PUR**.
 - The mosquito alert email to staff shows the level, whether pesticide was applied and what happens next, starting in the subject line. **View this report** opens that one report. Backdated reports say when they were received.
 - The subject of a baiting request email is now "Sewer baiting request - " and the address. The request number is still in the email.
 - Emails to staff about a Pestec report or mosquitoes Pestec found have the address in the subject instead of the request number.

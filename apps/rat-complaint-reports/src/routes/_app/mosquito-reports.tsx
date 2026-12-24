@@ -11,6 +11,7 @@ import { Skeleton } from '@project/components/ui/skeleton';
 import { CorrectionHistory } from '../../components/CorrectionHistory';
 import { CorrectMosquitoReport } from '../../components/MosquitoCorrection';
 import { PesticideList } from '../../components/PesticideCorrection';
+import { PurStatus } from '../../components/PurStatus';
 import { directionsFromHere } from '../../lib/directions-from-here';
 import { activityLevelBadgeClass, directionsUrl, googleMapsUrl } from '../../lib/map-pins';
 import { listMosquitoReports } from '../../lib/mosquito-reports.functions';
@@ -89,6 +90,7 @@ function ReportCard({ report }: { report: Awaited<ReturnType<typeof listMosquito
       <p className="mt-2 text-sm first-letter:uppercase">{report.summary}</p>
       <CorrectionHistory items={report.corrections} />
       <PesticideList items={report.pesticides} />
+      <PurStatus items={report.pesticides} location={report.location} />
       {report.notes && <p className="mt-2 whitespace-pre-wrap break-words text-sm text-muted-foreground">{report.notes}</p>}
       {report.canCorrect && <div className="mt-3"><CorrectMosquitoReport report={report} /></div>}
       {report.latitude !== null && report.longitude !== null && (<>
