@@ -414,4 +414,4 @@ David asked for this on 2026-12-23: staff use the Mosquito reports page to enter
 - [x] 1. Rules, saving, button, tests.
 - [x] 2. Browser check at phone size, independent review, CI.
 - [x] 3. (Done 2026-12-23 with David's yes, field id `frY1ZxfYKXF`.) Ask David, then add one long text field, "PUR History", to Pesticide Applications in the live database. Copy its id into `zite.schema.json`. The list won't load without it, so this comes before publishing.
-- [ ] 4. Ask David, then merge, copy to Zite and publish.
+- [x] 4. (Done 2026-12-23 with David's yes: PR #95, Zite commit `188d3d5`.) Ask David, then merge, copy to Zite and publish.
