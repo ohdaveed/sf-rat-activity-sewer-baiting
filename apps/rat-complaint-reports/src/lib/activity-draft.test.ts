@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { newPin, pickSides, pickWaterSources, pinPayload, pinProblem, pinTitle, readActivityDraft, suggestReportType } from './activity-draft';
+import { newPin, pickSides, pickWaterSources, pinPayload, pinProblem, pinTitle, putPinBack, readActivityDraft, saveActivityDraft, sendProblemMessage, suggestReportType } from './activity-draft';
 
 const now = new Date('2026-12-22T18:00:00.000Z');
 const pin = () => newPin('pin-00001', { latitude: 37.76, longitude: -122.42 }, now);
@@ -208,5 +208,53 @@ describe('readActivityDraft', () => {
     assert.equal(readActivityDraft('{nope'), null);
     assert.equal(readActivityDraft(JSON.stringify({ groupKey: 'group-0001', pins: [] })), null);
     assert.equal(pinTitle(good), 'GPS 37.76000, -122.42000');
+  });
+});
+
+describe('putting a removed pin back', () => {
+  const at = (id: string) => newPin(id, { latitude: 37.76, longitude: -122.42 }, now);
+  const [a, b, c] = [at('pin-a'), at('pin-b'), at('pin-c')];
+  it('goes back where it was', () => {
+    assert.deepEqual(putPinBack([a, c], b, 1).map(item => item.id), ['pin-a', 'pin-b', 'pin-c']);
+  });
+  it('goes last when the pins after it were sent', () => {
+    assert.deepEqual(putPinBack([], c, 2).map(item => item.id), ['pin-c']);
+  });
+  it('is not added twice', () => {
+    const pins = [a, b];
+    assert.equal(putPinBack(pins, b, 0), pins);
+  });
+});
+
+describe('the message when Send finds a pin to fix', () => {
+  it('names the first pin and what it needs', () => {
+    assert.equal(sendProblemMessage(2, 'Choose what you saw.', 0), 'Pin 2: Choose what you saw.');
+  });
+  it('says how many other pins need a fix', () => {
+    assert.equal(sendProblemMessage(1, 'Choose what you saw.', 1), 'Pin 1: Choose what you saw. 1 more pin needs a fix.');
+    assert.equal(sendProblemMessage(1, 'Choose what you saw.', 3), 'Pin 1: Choose what you saw. 3 more pins need a fix.');
+  });
+});
+
+describe('keeping unsent pins on the phone', () => {
+  const phone = () => {
+    const kept = new Map<string, string>();
+    return { kept, setItem: (key: string, value: string) => { kept.set(key, value); }, removeItem: (key: string) => { kept.delete(key); } };
+  };
+  const draft = () => ({ groupKey: 'group-0001', pins: [pin()] });
+  it('says the pins were saved', () => {
+    const store = phone();
+    assert.equal(saveActivityDraft(store, 'k', draft()), true);
+    assert.equal(readActivityDraft(store.kept.get('k') ?? null)?.pins.length, 1);
+  });
+  it('clears the saved copy once every pin is gone', () => {
+    const store = phone();
+    saveActivityDraft(store, 'k', draft());
+    assert.equal(saveActivityDraft(store, 'k', { groupKey: 'group-0001', pins: [] }), true);
+    assert.equal(store.kept.has('k'), false);
+  });
+  it('says so when the phone is full or blocks storage', () => {
+    const full = { setItem: () => { throw new Error('QuotaExceededError'); }, removeItem: () => {} };
+    assert.equal(saveActivityDraft(full, 'k', draft()), false);
   });
 });

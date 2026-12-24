@@ -285,3 +285,26 @@ function readPlaces(value: unknown): Record<string, NewPlace> {
     (place && place.key === key && typeof place.address === 'string' && typeof place.latitude === 'number' && typeof place.longitude === 'number'
       && (place.kind === 'Property' || place.kind === 'Street spot') ? [[key, place as NewPlace]] : [])));
 }
+
+/** Puts a removed pin back where it was, for Undo. The same list comes back when the pin is already there. */
+export function putPinBack(pins: DraftPin[], pin: DraftPin, index: number): DraftPin[] {
+  if (pins.some(item => item.id === pin.id)) return pins;
+  const at = Math.min(Math.max(index, 0), pins.length);
+  return [...pins.slice(0, at), pin, ...pins.slice(at)];
+}
+
+/** What Send says when a pin needs a fix: the first one by number, then how many others. */
+export function sendProblemMessage(pinNumber: number, problem: string, others: number) {
+  return `Pin ${pinNumber}: ${problem}${others ? ` ${others} more ${others === 1 ? 'pin needs' : 'pins need'} a fix.` : ''}`;
+}
+
+/** Keeps unsent pins on the phone. False when the phone is full or blocks storage, so the page can say they aren't kept. */
+export function saveActivityDraft(store: Pick<Storage, 'setItem' | 'removeItem'>, key: string, draft: ActivityDraft): boolean {
+  try {
+    if (draft.pins.length) store.setItem(key, JSON.stringify(draft));
+    else store.removeItem(key);
+    return true;
+  } catch {
+    return false;
+  }
+}

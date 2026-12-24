@@ -17,6 +17,7 @@ import { pestecStatusClass } from './PestecResponses';
 import { PESTEC_ACK_BUSINESS_DAYS, PESTEC_RESPONSE_TARGET_DAYS } from '../lib/pestec-timing';
 import { BAIT_EATEN_ORDER, UNRATED } from '../lib/pestec-dashboard.types';
 import type { AwaitingRow, DashboardRange, FindingRow, PestecDashboard as Dashboard, ProductRow, ReviewRow, UnfinishedRow } from '../lib/pestec-dashboard.types';
+import { scrollBehavior } from '../lib/motion';
 
 export const DASHBOARD_TABS = ['awaiting', 'unfinished', 'review', 'sewer', 'mosquito', 'bait'] as const;
 export type DashboardTab = (typeof DASHBOARD_TABS)[number];
@@ -66,7 +67,7 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
   const mosquitoRows = useMemo(() => data.findings.filter(row => row.mosquitoesSeen && row.mosquitoesSeen !== 'None'), [data.findings]);
   const openList = (next: DashboardTab) => () => {
     onTabChange(next);
-    document.getElementById('pestec-work-lists')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.getElementById('pestec-work-lists')?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
   };
 
   // Phones show the lists first: they are the work, and the numbers are background.
