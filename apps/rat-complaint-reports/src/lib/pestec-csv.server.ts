@@ -26,6 +26,24 @@ export type PestecImportBatchResult = {
 
 const FORM_VERSION = 2;
 
+/** The same test as importFinished below, for every visit at once. */
+export const FINISHED_VISIT_KEYS = `
+  SELECT TRIM(v."submissionKey") AS "submissionKey"
+  FROM "PestecTreatmentVisits" v
+  WHERE TRIM(COALESCE(v."submissionKey", '')) <> ''
+    AND EXISTS (SELECT 1 FROM "PestecTreatmentLocationsPestecTreatmentVisits" lv WHERE lv."pestecTreatmentVisitsId" = v.id)
+    AND (
+      NOT EXISTS (
+        SELECT 1 FROM "PestecTreatmentVisitsSewerBaitingRequests" vr
+        JOIN "ComplaintsSewerBaitingRequests" cl ON cl."sewerBaitingRequestsId" = vr."sewerBaitingRequestsId"
+        WHERE vr."pestecTreatmentVisitsId" = v.id
+      )
+      OR EXISTS (SELECT 1 FROM "ComplaintNotes" n WHERE n."submissionKey" = 'pestec-' || TRIM(v."submissionKey"))
+    )
+  ORDER BY v.created_at DESC
+  LIMIT 2000
+`;
+
 export async function loadPestecCsvImportContext(user: {
   id: string;
   email: string;
@@ -42,15 +60,9 @@ export async function loadPestecCsvImportContext(user: {
         LIMIT 2000
       `,
     }),
-    zite.sql({
-      query: `
-        SELECT TRIM("submissionKey") AS "submissionKey"
-        FROM "PestecTreatmentVisits"
-        WHERE TRIM(COALESCE("submissionKey", '')) <> ''
-        ORDER BY created_at DESC
-        LIMIT 2000
-      `,
-    }),
+    // Only visits whose import finished: the locations are saved and, for a request with a complaint, so is its note.
+    // A visit that stopped part way is left out, so the same file can be imported again to finish it.
+    zite.sql({ query: FINISHED_VISIT_KEYS }),
   ]);
 
   const knownRequestNumbers = [

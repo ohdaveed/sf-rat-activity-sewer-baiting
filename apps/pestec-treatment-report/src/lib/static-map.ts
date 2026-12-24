@@ -1,6 +1,7 @@
 // Draws the small map picture for notice emails: OpenStreetMap tiles around a pin, cropped, with a red dot on
 // the pin, as a PNG. Workers have no canvas, so this reads and writes PNG itself with the built-in
-// DecompressionStream and CompressionStream. It reads only the 8-bit, non-interlaced PNGs that OpenStreetMap serves.
+// DecompressionStream and CompressionStream. It reads the non-interlaced PNGs that OpenStreetMap serves: 8 bits, or
+// fewer for a tile with few colours (a tile of open water is 1 bit).
 
 export type Rgb = { width: number; height: number; pixels: Uint8Array };
 export type TileFetcher = (zoom: number, x: number, y: number) => Promise<Uint8Array>;
@@ -24,12 +25,13 @@ function paeth(left: number, up: number, upLeft: number) {
   return toUp <= toUpLeft ? up : upLeft;
 }
 
-/** Reads a PNG into RGB pixels. Grey, RGB, palette and RGBA at 8 bits; transparent pixels become white. */
+/** Reads a PNG into RGB pixels. Grey, RGB, palette and RGBA at 8 bits, and grey and palette at 1, 2 or 4; transparent pixels become white. */
 export async function decodePng(bytes: Uint8Array): Promise<Rgb> {
   if (!SIGNATURE.every((value, index) => bytes[index] === value)) throw new Error('Not a PNG');
   let width = 0;
   let height = 0;
   let colorType = -1;
+  let depth = 8;
   let palette: Uint8Array = new Uint8Array(0);
   let alpha: Uint8Array = new Uint8Array(0);
   const data: Uint8Array[] = [];
@@ -40,8 +42,11 @@ export async function decodePng(bytes: Uint8Array): Promise<Rgb> {
     if (type === 'IHDR') {
       width = readUint32(chunk, 0);
       height = readUint32(chunk, 4);
+      depth = chunk[8];
       colorType = chunk[9];
-      if (chunk[8] !== 8 || chunk[12] !== 0) throw new Error('Only 8-bit, non-interlaced PNGs are supported');
+      // Below 8 bits a pixel is one grey value or one palette number, several to a byte.
+      const packed = (depth === 1 || depth === 2 || depth === 4) && (colorType === 0 || colorType === 3);
+      if ((depth !== 8 && !packed) || chunk[12] !== 0) throw new Error('Only non-interlaced PNGs of 8 bits or fewer are supported');
     } else if (type === 'PLTE') palette = chunk;
     else if (type === 'tRNS') alpha = chunk;
     else if (type === 'IDAT') data.push(chunk);
@@ -55,16 +60,18 @@ export async function decodePng(bytes: Uint8Array): Promise<Rgb> {
   data.reduce((at, chunk) => (joined.set(chunk, at), at + chunk.length), 0);
   const raw = await run(joined, new DecompressionStream('deflate'));
 
-  const stride = width * channels;
+  const stride = depth === 8 ? width * channels : Math.ceil((width * depth) / 8);
+  // Filters work on whole bytes: the byte one pixel back, or the byte before when pixels share bytes.
+  const step = depth === 8 ? channels : 1;
   const rows = new Uint8Array(stride * height);
   for (let y = 0; y < height; y += 1) {
     const filter = raw[y * (stride + 1)];
     const source = y * (stride + 1) + 1;
     const row = y * stride;
     for (let i = 0; i < stride; i += 1) {
-      const left = i >= channels ? rows[row + i - channels] : 0;
+      const left = i >= step ? rows[row + i - step] : 0;
       const up = y ? rows[row - stride + i] : 0;
-      const upLeft = y && i >= channels ? rows[row - stride + i - channels] : 0;
+      const upLeft = y && i >= step ? rows[row - stride + i - step] : 0;
       const value = raw[source + i];
       rows[row + i] = (filter === 0 ? value
         : filter === 1 ? value + left
@@ -76,16 +83,23 @@ export async function decodePng(bytes: Uint8Array): Promise<Rgb> {
 
   const pixels = new Uint8Array(width * height * 3);
   const onWhite = (value: number, opacity: number) => Math.round((value * opacity + 255 * (255 - opacity)) / 255);
+  const most = (1 << depth) - 1;
+  /** A pixel's value below 8 bits. The leftmost pixel of a row is in the high bits of its first byte. */
+  const packedAt = (p: number) => {
+    const bit = (p % width) * depth;
+    return (rows[Math.floor(p / width) * stride + (bit >> 3)] >> (8 - depth - (bit & 7))) & most;
+  };
   for (let p = 0; p < width * height; p += 1) {
     let rgb: [number, number, number];
     let opacity = 255;
     const at = p * channels;
     if (colorType === 3) {
-      const index = rows[at];
+      const index = depth === 8 ? rows[at] : packedAt(p);
       rgb = [palette[index * 3], palette[index * 3 + 1], palette[index * 3 + 2]];
       if (index < alpha.length) opacity = alpha[index];
     } else if (colorType === 0 || colorType === 4) {
-      rgb = [rows[at], rows[at], rows[at]];
+      const grey = depth === 8 ? rows[at] : Math.round((packedAt(p) * 255) / most);
+      rgb = [grey, grey, grey];
       if (colorType === 4) opacity = rows[at + 1];
     } else {
       rgb = [rows[at], rows[at + 1], rows[at + 2]];

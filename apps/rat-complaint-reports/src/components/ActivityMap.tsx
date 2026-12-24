@@ -307,8 +307,10 @@ export function ActivityMapView({
     );
   };
 
-  /** `asked` is a tap on Near me. Without it, a map that was already moved stays where it is. */
+  /** `asked` is a tap on Near me. A map moved while the phone was being found stays where it was put. */
   const findMe = (asked: boolean) => {
+    // A tap on Near me asks to move the map. Only what happens after the tap counts as moving it since.
+    if (asked) placed.current = false;
     setNearMe({ state: 'finding' });
     void findPhone().then(result => {
       if (!alive.current) return;
@@ -317,7 +319,7 @@ export function ActivityMapView({
         return;
       }
       setMe(result.place);
-      if (!asked && placed.current) {
+      if (placed.current) {
         setNearMe({ state: 'off' });
         return;
       }
@@ -411,7 +413,9 @@ export function ActivityMapView({
           zoom: SF_DEFAULT_ZOOM,
           mapTypeControl: false,
           streetViewControl: false,
-          fullscreenControl: true,
+          // Google's full screen shows only the map itself. The details of a tapped pin and the Fit pins and Near me
+          // buttons sit beside it, so they would be hidden and a tap on a pin would seem to do nothing.
+          fullscreenControl: false,
           clickableIcons: false,
           gestureHandling: 'greedy',
         });

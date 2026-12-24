@@ -136,6 +136,16 @@
 - Supervisors create, copy, replace or turn off the map link in **Settings**. Replacing it or turning it off stops the old link at once.
 - The map never shows complaints, residents, staff names, notes, close reasons or photos. Closed and unsent requests stay off it. While emails are test sends, test-sent requests show too.
 - Fixed: a catch basin whose mosquito report was corrected to something other than larvae or pupae no longer shows on Pestec's map, even if its notice was already sent.
+- Fixes from a second look at the code review comments on merged work:
+  - Fixed: on a phone, **Save changes** on the edit page of a baiting request was hidden behind the bottom menu. It now sits above the menu.
+  - Fixed: a request Pestec's link was revoked for now says **Pestec has no working link**, and a request edited after it was sent says **Edited since last sent**. Before, the two were mixed up in some places. The Requests list says "No link: resend" or "Edited: resend".
+  - Fixed: when editing a request, a note under **Describe other activity** stays in view after **Other** is unticked, so it can be seen and cleared. Before, it was hidden but still saved and sent to Pestec.
+  - Fixed: when editing a request, a photo removed while another was still uploading no longer comes back.
+  - Fixed: an address on a street named College, University, School or Academy is no longer marked **City Owned Property** when picked from the search box. Only a named place, such as a school, is.
+  - Fixed: a Pestec CSV import that stopped part way can be finished by importing the same file again. Before, the half-saved visit counted as already imported and was skipped.
+  - Fixed: the map picture in emails no longer fails for a pin beside open water, where a map tile has very few colours.
+  - On the Activity map, Google's full screen button is gone. Full screen showed only the map, so tapping a pin showed nothing and **Fit pins** and **Near me** were out of reach.
+  - **Near me** always wins over an older, slower location answer. A phone in South San Francisco or Daly City now counts as outside the city, so the map stays citywide and says why.
 
 ## 2026-12-23
 - Mosquito reports can be corrected after sending. The technician who logged one, or a supervisor, taps **Correct this report** on the Mosquito reports page and gives a reason. The old answers, name and time are kept, and no email is sent.
