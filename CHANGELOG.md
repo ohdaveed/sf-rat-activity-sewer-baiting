@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-24
+- Mosquito reports is easier to use for PUR: "PUR needs updating" is yellow, a changed amount reads "from 1 briquet to 3 briquets", **Undo** is easier to tap, and an empty list offers **Show all reports**.
 - Mosquito reports has a **Still to enter in PUR** button. It shows only reports with pesticide to add, change or remove in the state's Pesticide Use Report.
   - Undoing a PUR mark now keeps who undid it and when, and the report shows it.
 - The Activity map opens on a new **Grid** view. It splits the city into cells about 3 blocks across and colors each by how many records it has: light for few, dark for many.

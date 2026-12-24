@@ -33,7 +33,9 @@ function MosquitoReportsPage() {
   const navigate = Route.useNavigate();
   const purToDo = pur === 'todo' && !report;
   const [search, setSearch] = useState('');
-  const [query] = useDebounce(search.trim(), 300);
+  const [typed] = useDebounce(search.trim(), 300);
+  // Clearing the search takes effect right away.
+  const query = search.trim() && typed;
   const [page, setPage] = useState(0);
   const reports = useQuery({
     queryKey: ['mosquitoReports', page, query, report ?? '', purToDo],
@@ -44,6 +46,13 @@ function MosquitoReportsPage() {
   const data = reports.data;
   // Marking the last report on the last page empties it.
   if (page > 0 && data && !data.records.length) setPage(page - 1);
+  const showAll = () => {
+    setSearch('');
+    setPage(0);
+    void navigate({ search: {}, replace: true });
+    // The button goes away, so keep the person's place.
+    document.getElementById(MOSQUITO_RESULTS_ID)?.focus({ preventScroll: true });
+  };
   const emptyText = report ? 'This report isn’t on the list. It may have been deleted, or its complaint archived.'
     : purToDo ? (query ? 'Nothing left to enter in PUR matches that search.' : 'Nothing left to enter in PUR.')
     : query ? 'No reports match that search.' : 'No mosquito reports yet. They appear here when someone picks Mosquitoes in Log activity.';
@@ -58,9 +67,9 @@ function MosquitoReportsPage() {
       ) : <div className="flex flex-wrap items-center gap-3">
         <div className="relative w-full max-w-xl sm:w-auto sm:flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input type="search" aria-label="Search mosquito reports" value={search} maxLength={100} onChange={event => { setSearch(event.target.value); setPage(0); }} placeholder="Location, complaint, water, product or note" className="h-11 pl-9 text-base sm:text-sm" />
+          <Input type="search" aria-label="Search mosquito reports" value={search} maxLength={100} onChange={event => { setSearch(event.target.value); setPage(0); }} placeholder="Location, complaint or product" className="h-11 pl-9 text-base sm:text-sm" />
         </div>
-        <Button type="button" variant={purToDo ? 'default' : 'outline'} aria-pressed={purToDo} className="h-11" onClick={() => { setPage(0); void navigate({ search: { pur: purToDo ? undefined : 'todo' }, replace: true }); }}>{purToDo && <Check className="mr-1 h-4 w-4" aria-hidden="true" />}Still to enter in PUR</Button>
+        <Button type="button" variant={purToDo ? 'secondary' : 'outline'} aria-pressed={purToDo} className={`h-11 border hover:bg-secondary hover:text-secondary-foreground ${purToDo ? 'border-primary' : ''}`} onClick={() => { setPage(0); void navigate({ search: { pur: purToDo ? undefined : 'todo' }, replace: true }); }}>{purToDo && <Check className="mr-1 h-4 w-4" aria-hidden="true" />}Still to enter in PUR</Button>
       </div>}
       <p role="status" className="sr-only">{!data ? '' : data.total ? `${data.total} ${data.total === 1 ? 'report' : 'reports'}` : emptyText}</p>
       <div id={MOSQUITO_RESULTS_ID} tabIndex={-1} aria-label="Mosquito reports" role="region" className="space-y-5 outline-none">
@@ -85,7 +94,10 @@ function MosquitoReportsPage() {
             </div>
           </>
         ) : (
-          <p className="rounded-md border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">{emptyText}</p>
+          <div className="rounded-md border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">
+            <p>{emptyText}</p>
+            {!report && (purToDo || query) && <Button type="button" variant="outline" className="mt-3 h-11" onClick={showAll}>Show all reports</Button>}
+          </div>
         )}
       </div>
     </div>
