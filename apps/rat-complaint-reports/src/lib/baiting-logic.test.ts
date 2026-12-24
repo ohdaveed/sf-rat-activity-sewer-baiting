@@ -16,6 +16,7 @@ import {
   requestPestecLabel,
 } from './baiting-logic';
 import type { BaitingRequestListRow } from './baiting.types';
+import { PESTEC_NOT_SENT, isTestSendOnly, requestListPestecLabel } from './baiting-logic';
 
 describe('deleting a request', () => {
   it('allows requests Pestec never got, including test sends', () => {
@@ -225,6 +226,43 @@ describe('filterAndSortBaitingRows and CSV export', () => {
     assert.deepEqual(found('Overdue'), ['both', 'overdue']);
     assert.deepEqual(found('Not confirmed'), ['both', 'unconfirmed']);
     assert.deepEqual(rows.map(requestPestecLabel), ['Awaiting Pestec', 'Overdue', 'Overdue', 'Not confirmed', 'Treated']);
+  });
+
+  it('finds test sends under Test send and under Not sent, and never under Sent to Pestec', () => {
+    const [sent, plain] = sampleRows;
+    const rows: BaitingRequestListRow[] = [
+      sent!,
+      plain!,
+      { ...plain!, id: 'test', demoSentAt: '2026-12-22T18:00:00Z' },
+      // Sent for real after a test: the test no longer shows.
+      { ...sent!, id: 'both', needsResend: false, demoSentAt: '2026-12-19T18:00:00Z' },
+    ];
+    const found = (status: 'Sent to Pestec' | 'Not sent' | 'Test send') => filterAndSortBaitingRows(rows, { who: 'all', q: '', status, pestecStatus: 'All', sign: '', level: '', tech: '', range: 'all', sortBy: 'dateObserved', sortDir: 'asc' }, 'u1', '2026-12-22').map(row => row.id);
+    assert.deepEqual(found('Test send'), ['test']);
+    assert.deepEqual(found('Not sent').sort(), ['r2', 'test']);
+    assert.deepEqual(found('Sent to Pestec').sort(), ['both', 'r1']);
+    assert.deepEqual(rows.map(isTestSendOnly), [false, false, true, false]);
+  });
+
+  it('never leaves Pestec status blank, and every word it shows is a filter that finds the row', () => {
+    const [sent, plain] = sampleRows;
+    const rows: BaitingRequestListRow[] = [
+      plain!,
+      { ...plain!, id: 'test', demoSentAt: '2026-12-22T18:00:00Z' },
+      // A report came in through a test send's link.
+      { ...plain!, id: 'test-reported', demoSentAt: '2026-12-22T18:00:00Z', pestecStatus: 'Treated', baited: true },
+      // Sent before a status was saved.
+      { ...sent!, id: 'sent-no-status', pestecStatus: '' },
+      sent!,
+    ];
+    assert.deepEqual(rows.map(requestListPestecLabel), ['Not sent', 'Not sent', 'Treated', 'Awaiting Pestec', 'Awaiting Pestec']);
+    const found = (pestecStatus: 'Not sent' | 'Awaiting Pestec' | 'Treated') => filterAndSortBaitingRows(rows, { who: 'all', q: '', status: 'All', pestecStatus, sign: '', level: '', tech: '', range: 'all', sortBy: 'dateObserved', sortDir: 'asc' }, 'u1', '2026-12-22').map(row => row.id);
+    assert.deepEqual(found('Not sent').sort(), ['r2', 'test']);
+    assert.deepEqual(found('Treated'), ['test-reported']);
+    assert.deepEqual(found('Awaiting Pestec').sort(), ['r1', 'sent-no-status']);
+    // A test send is never "Awaiting Pestec", and the CSV says the same as the screen.
+    assert.equal(requestListPestecLabel(rows[1]!), PESTEC_NOT_SENT);
+    assert.ok(baitingRequestsToCsv([rows[1]!]).includes(',Not sent,Not sent,No,'));
   });
 
   it('exports formula-safe CSV with catch-basin flags and zero complainant columns', () => {

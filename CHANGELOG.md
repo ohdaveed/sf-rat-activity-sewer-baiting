@@ -11,6 +11,19 @@
   - The chart's table has a **Heavy take** column, and pointing at a bar shows the same number.
   - The line under the heading shows the three always-open tab names in bold.
   - Tabs are tall enough to tap on a phone (44px), and every week is labelled when the chart has five weeks or fewer.
+- The PUR Log is easier to read, and can leave out demo and test records:
+  - **Hide demo and test records** is on the PUR Log too. It takes reports named DEMO or TEST off the list and out of the count, with or without **Still to enter in PUR**. It is the same switch as on Review, so one choice covers both pages, and it only shows while there are such records.
+  - A report that needs updating in PUR now shows one thing to do: the yellow list and **Mark as updated in PUR**. Who last marked it, **Undo** and who undid a mark are folded under **PUR history**. A report that is up to date still shows **Added to PUR** with **Undo**.
+  - Each report with pesticide has a badge beside its name: **Pending entry**, **Needs updating** or **Added to PUR**.
+  - A pesticide line entered by mistake is greyed and crossed out, with an **Entered by mistake** badge beside it.
+  - **Log activity** is no longer repeated beside the page heading. It is in the menu on every page.
+- The **X** that closes a pop-up is now 44 pixels to tap, in both apps. It was 16. It looks the same.
+- The **Baiting requests** page is easier to scan, and its filters use the same words as its rows:
+  - **Delivery status** has a **Test send** option while any request has only been test sent. A test send now reads **Not sent** and **Test send**, because it never went to Pestec. **Not sent** still finds test sends.
+  - **Pestec status** no longer shows a dash. A request that hasn't gone to Pestec says **Not sent**, and **Not sent** is a filter option. The CSV export says the same.
+  - A complaint number stays on one line. On screens narrower than 1536 px it sits under the location instead of in its own column, so the table fits without scrolling sideways and rows are shorter.
+  - **Review activity** shows only on phones. On wider screens **Review** is already in the top bar.
+  - **All** and **Mine**: the chosen one is solid blue, as on Review and Pestec results.
 - Every badge in both apps is now the same bordered pill: an outline, a light fill and dark text, on one line. Badges no longer wrap in tables, and the colors mean the same thing on every page.
   - The colors are the app's own SF.gov colors, with an outline dark enough to show in sunlight. Green means fine, yellow means worth a look and red means bad, on every page.
   - **Delivery**: Not sent is grey, Sent to Pestec is blue, Needs resend is red, and Test send is yellow with a dashed outline, so a test is never taken for a real send. A request that needs resending now shows **Needs resend** in place of Sent to Pestec on the complaint and request pages.

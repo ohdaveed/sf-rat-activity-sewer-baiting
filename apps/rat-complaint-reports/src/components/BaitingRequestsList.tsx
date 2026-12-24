@@ -23,7 +23,7 @@ import { exportBaitingRequestsCsv } from '../lib/baiting.functions';
 import { saveCsv } from '../lib/csv-file';
 import { formatDay } from '../lib/dates';
 import { getMyAccess } from '../lib/reports.functions';
-import { requestStatusClass } from '../lib/status';
+import { DELIVERY_BADGES, levelTone, pestecBadge, requestStatusClass } from '../lib/status';
 import {
   BAITING_LEVELS,
   BAITING_PESTEC_STATUS_FILTERS,
@@ -39,9 +39,9 @@ import type {
   BaitingSortField,
   BaitingStatusFilter,
 } from '../lib/baiting.types';
-import { requestPestecLabel, resendReason } from '../lib/baiting-logic';
+import { PESTEC_NOT_SENT, isTestSendOnly, requestPestecState, resendReason } from '../lib/baiting-logic';
 import { pestecLateWord } from '../lib/pestec-timing';
-import { PESTEC_STATE_TITLE, pestecStateClass } from './queue-pestec';
+import { PESTEC_STATE_TITLE } from './queue-pestec';
 
 const RANGE_LABELS: Record<BaitingRange, string> = {
   all: 'All dates',
@@ -51,19 +51,6 @@ const RANGE_LABELS: Record<BaitingRange, string> = {
   '365': 'Last 12 months',
 };
 
-function levelClass(level: string): string {
-  switch (level) {
-    case 'High':
-      return 'border-transparent bg-destructive-soft text-destructive shadow-none';
-    case 'Moderate':
-      return 'border-transparent bg-muted text-foreground shadow-none';
-    case 'Low':
-      return 'border-transparent bg-success-soft text-success shadow-none';
-    default:
-      return 'border-transparent bg-muted text-muted-foreground shadow-none';
-  }
-}
-
 export type BaitingListData = {
   records: BaitingRequestListRow[];
   total: number;
@@ -71,7 +58,32 @@ export type BaitingListData = {
   pageSize: number;
   staff: Array<{ id: string; name: string }>;
   truncated: boolean;
+  /** Some request, on any page, has only been test sent. */
+  hasTestSends?: boolean;
 };
+
+/**
+ * Pestec's side of a row. "Not sent" has no state to colour, so the table says it in plain words.
+ * A phone card leaves it out: the Delivery pill beside it already says so.
+ */
+function PestecStatus({ row, showNotSent = false }: { row: BaitingRequestListRow; showNotSent?: boolean }) {
+  const state = pestecLateWord(row) ?? requestPestecState(row);
+  if (state === PESTEC_NOT_SENT) return showNotSent ? <span className="whitespace-nowrap text-xs font-medium text-muted-foreground">{PESTEC_NOT_SENT}</span> : null;
+  const badge = pestecBadge(state, row.baited);
+  return <Badge tone={badge.tone} title={PESTEC_STATE_TITLE[state]}>{badge.label}</Badge>;
+}
+
+/** A second pill beside "Not sent": the request went to a test address only. */
+const TestSendPill = () => <Badge tone={DELIVERY_BADGES.test_send.tone} title={PESTEC_STATE_TITLE['Test send']}>{DELIVERY_BADGES.test_send.label}</Badge>;
+
+/** A complaint's number never breaks across lines. */
+function ComplaintNumber({ row, className = '' }: { row: BaitingRequestListRow; className?: string }) {
+  const number = row.complaintId || row.complaintIdEntered;
+  if (!number) return null;
+  return row.complaintRecordId
+    ? <Link to="/complaints/$id" params={{ id: row.complaintRecordId }} className={`whitespace-nowrap font-mono text-link underline underline-offset-2 ${className}`}>{number}</Link>
+    : <span className={`whitespace-nowrap font-mono ${className}`}>{number}</span>;
+}
 
 export function BaitingRequestsListView({
   data,
@@ -100,6 +112,8 @@ export function BaitingRequestsListView({
   }, [searchInput, filters, onFiltersChange]);
 
   const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize));
+  // "Test send" is offered only while a test send exists, or a link asked for it.
+  const statusOptions = BAITING_STATUS_FILTERS.filter(option => option !== 'Test send' || data.hasTestSends || filters.status === 'Test send');
   const hasFilters = Boolean(
     filters.who === 'mine'
     || filters.q.trim()
@@ -179,8 +193,9 @@ export function BaitingRequestsListView({
             <Download className="mr-2 h-4 w-4" aria-hidden="true" />
             {exporting ? 'Exporting...' : 'Export CSV'}
           </Button>
+          {/* From 640px the top bar already has Review, so this would be a second button for it. On a phone Review sits under More. */}
           {access.data?.isSupervisor && (
-            <Button asChild className="h-11">
+            <Button asChild className="h-11 sm:hidden">
               <Link to="/review"><ListChecks className="mr-2 h-4 w-4" aria-hidden="true" />Review activity</Link>
             </Button>
           )}
@@ -189,15 +204,15 @@ export function BaitingRequestsListView({
 
       <div className="space-y-3 rounded-lg border bg-card p-3 panel-shadow sm:p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div role="group" aria-label="Show requests" className="inline-flex shrink-0 rounded-md border bg-muted p-1">
+          <div role="group" aria-label="Show requests" className="inline-flex shrink-0 gap-1 self-start rounded-lg border bg-card p-1 sm:self-auto">
             {(['all', 'mine'] as const).map(scope => (
               <button
                 key={scope}
                 type="button"
                 aria-pressed={filters.who === scope}
                 onClick={() => onFiltersChange({ ...filters, who: scope, page: 0 })}
-                className={`min-h-10 cursor-pointer rounded px-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                  filters.who === scope ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+                className={`min-h-11 min-w-[3.75rem] cursor-pointer rounded-md px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+                  filters.who === scope ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                 }`}
               >
                 {scope === 'all' ? 'All' : 'Mine'}
@@ -263,7 +278,7 @@ export function BaitingRequestsListView({
             label="Delivery status"
             value={filters.status}
             onChange={status => onFiltersChange({ ...filters, status: status as BaitingStatusFilter, page: 0 })}
-            options={BAITING_STATUS_FILTERS.map(s => ({ value: s, label: s }))}
+            options={statusOptions.map(s => ({ value: s, label: s }))}
           />
           <FilterSelect
             id="br-pestec-status"
@@ -337,19 +352,20 @@ export function BaitingRequestsListView({
                 <thead className="border-b bg-muted/40 text-xs font-semibold text-muted-foreground">
                   <tr>
                     <SortTh field="location" label="Location" current={filters} onSort={toggleSort} />
-                    <th scope="col" className="px-4 py-3">Complaint</th>
-                    <th scope="col" className="px-4 py-3">Activity observed</th>
+                    {/* A complaint number is up to 20 characters and never breaks. Below 1536px that leaves the location too little room, so the number sits under the location instead. */}
+                    <th scope="col" className="hidden px-3 py-3 xl:px-4 2xl:table-cell">Complaint</th>
+                    <th scope="col" className="px-3 py-3 xl:px-4">Activity observed</th>
                     <SortTh field="activityLevel" label="Level" current={filters} onSort={toggleSort} />
                     <SortTh field="requestedBy" label="Requested by" current={filters} onSort={toggleSort} />
                     <SortTh field="dateObserved" label="Observed" current={filters} onSort={toggleSort} />
                     <SortTh field="status" label="Delivery" current={filters} onSort={toggleSort} />
-                    <th scope="col" className="px-4 py-3">Pestec status</th>
+                    <th scope="col" className="px-3 py-3 xl:px-4">Pestec status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
                   {data.records.map(row => (
                     <tr key={row.id} className="transition hover:bg-secondary/40">
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-3 xl:px-4">
                         <Link
                           to="/baiting-requests/$id"
                           params={{ id: row.id }}
@@ -361,65 +377,52 @@ export function BaitingRequestsListView({
                           {row.requestNumber && <span className="font-mono">{row.requestNumber}</span>}
                           {row.crossStreet && <span>Cross: {row.crossStreet}</span>}
                           {row.zipCode && <span className="font-mono">{row.zipCode}</span>}
+                          {(row.complaintId || row.complaintIdEntered) && <span className="2xl:hidden">Complaint <ComplaintNumber row={row} /></span>}
                         </div>
                       </td>
-                      <td className="px-4 py-3 font-mono text-xs">
-                        {row.complaintRecordId ? (
-                          <Link
-                            to="/complaints/$id"
-                            params={{ id: row.complaintRecordId }}
-                            className="text-link underline underline-offset-2"
-                          >
-                            {row.complaintId || row.complaintIdEntered}
-                          </Link>
-                        ) : (
-                          <span className="text-muted-foreground">{row.complaintIdEntered || '-'}</span>
-                        )}
+                      <td className="hidden px-3 py-3 text-xs xl:px-4 2xl:table-cell">
+                        {row.complaintId || row.complaintIdEntered ? <ComplaintNumber row={row} className={row.complaintRecordId ? '' : 'text-muted-foreground'} /> : <span className="text-muted-foreground">-</span>}
                       </td>
-                      <td className="max-w-xs px-4 py-3 text-xs">
-                        <p className="truncate text-foreground">{row.observedRodentActivity.join(', ') || '-'}</p>
+                      <td className="max-w-xs px-3 py-3 xl:px-4 text-xs">
+                        <p className="text-foreground">{row.observedRodentActivity.join(', ') || '-'}</p>
                         {(row.cockroachesInCatchBasin || row.mosquitoLarvaeInCatchBasin) && (
                           <div className="mt-1 flex flex-wrap gap-1">
                             {row.cockroachesInCatchBasin && (
-                              <Badge className="border-transparent bg-muted text-foreground shadow-none">
-                                <Bug className="mr-1 h-3 w-3" aria-hidden="true" />
+                              <Badge tone="neutral">
+                                <Bug className="h-3 w-3" aria-hidden="true" />
                                 Catch-basin roaches
                               </Badge>
                             )}
                             {row.mosquitoLarvaeInCatchBasin && (
-                              <Badge className="border-transparent bg-accent text-accent-foreground shadow-none">
-                                <Droplets className="mr-1 h-3 w-3" aria-hidden="true" />
+                              <Badge tone="caution">
+                                <Droplets className="h-3 w-3" aria-hidden="true" />
                                 Mosquito larvae
                               </Badge>
                             )}
                           </div>
                         )}
                       </td>
-                      <td className="px-4 py-3">
-                        {row.activityLevel ? <Badge className={levelClass(row.activityLevel)}>{row.activityLevel}</Badge> : '-'}
+                      <td className="px-3 py-3 xl:px-4">
+                        {row.activityLevel ? <Badge tone={levelTone(row.activityLevel)}>{row.activityLevel}</Badge> : '-'}
                       </td>
-                      <td className="px-4 py-3 text-xs text-foreground">{row.requestedByName}</td>
-                      <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">
+                      <td className="px-3 py-3 xl:px-4 text-xs text-foreground">{row.requestedByName}</td>
+                      <td className="whitespace-nowrap px-3 py-3 xl:px-4 text-xs text-muted-foreground">
                         {formatDay(row.dateActivityObserved) || '-'}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-3 xl:px-4">
                         <div className="flex flex-wrap gap-1">
-                          <Badge className={requestStatusClass(row.status, true)}>
-                            {row.demoSentAt && !row.sentToPestecAt ? 'Test send' : row.status}
-                          </Badge>
+                          <Badge className={requestStatusClass(row.status, true)}>{row.status}</Badge>
+                          {isTestSendOnly(row) && <TestSendPill />}
                           {row.needsResend && (
-                            <Badge className="border-transparent bg-accent text-accent-foreground shadow-none">
+                            <Badge tone="urgent">
                               {resendReason(row) === 'no_link' ? 'No link: resend' : 'Edited: resend'}
                             </Badge>
                           )}
                         </div>
                       </td>
-                      <td className="px-4 py-3">
-                        {requestPestecLabel(row) ? (
-                          <Badge className={pestecStateClass(pestecLateWord(row) ?? row.pestecStatus)} title={PESTEC_STATE_TITLE[pestecLateWord(row) ?? row.pestecStatus]}>{requestPestecLabel(row)}</Badge>
-                        ) : (
-                          <span className="text-xs text-muted-foreground">-</span>
-                        )}
+                      <td className="px-3 py-3 xl:px-4">
+                        {/* Never a bare dash: every word here is one the Pestec status filter offers. */}
+                        <PestecStatus row={row} showNotSent />
                       </td>
                     </tr>
                   ))}
@@ -445,42 +448,35 @@ export function BaitingRequestsListView({
                             .join(' · ')}
                         </p>
                       </div>
-                      {row.activityLevel && <Badge className={`shrink-0 whitespace-nowrap ${levelClass(row.activityLevel)}`}>{row.activityLevel}</Badge>}
+                      {row.activityLevel && <Badge tone={levelTone(row.activityLevel)} className="shrink-0">{row.activityLevel}</Badge>}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <Badge className={requestStatusClass(row.status, true)}>
-                        {row.demoSentAt && !row.sentToPestecAt ? 'Test send' : row.status}
-                      </Badge>
-                      {requestPestecLabel(row) && (
-                        <Badge className={pestecStateClass(pestecLateWord(row) ?? row.pestecStatus)} title={PESTEC_STATE_TITLE[pestecLateWord(row) ?? row.pestecStatus]}>{requestPestecLabel(row)}</Badge>
-                      )}
+                      <Badge className={requestStatusClass(row.status, true)}>{row.status}</Badge>
+                      {isTestSendOnly(row) && <TestSendPill />}
+                      <PestecStatus row={row} />
                       {row.needsResend && (
-                        <Badge className="border-transparent bg-accent text-accent-foreground shadow-none">
+                        <Badge tone="urgent">
                           {resendReason(row) === 'no_link' ? 'No link: resend' : 'Edited: resend'}
                         </Badge>
                       )}
                       {row.cockroachesInCatchBasin && (
-                        <Badge className="border-transparent bg-muted text-foreground shadow-none">
+                        <Badge tone="neutral">
                           Catch-basin roaches
                         </Badge>
                       )}
                       {row.mosquitoLarvaeInCatchBasin && (
-                        <Badge className="border-transparent bg-accent text-accent-foreground shadow-none">
+                        <Badge tone="caution">
                           Mosquito larvae
                         </Badge>
                       )}
                     </div>
 
                     <p className="text-xs text-muted-foreground">
-                      {[
-                        row.observedRodentActivity.join(', '),
-                        row.complaintId || row.complaintIdEntered ? `Complaint ${row.complaintId || row.complaintIdEntered}` : '',
-                        formatDay(row.dateActivityObserved),
-                        row.requestedByName,
-                      ]
+                      {[row.observedRodentActivity.join(', '), row.complaintId || row.complaintIdEntered, formatDay(row.dateActivityObserved), row.requestedByName]
+                        .map((part, index) => (index === 1 && part ? <span key="complaint" className="whitespace-nowrap">Complaint {part}</span> : part))
                         .filter(Boolean)
-                        .join(' · ')}
+                        .flatMap((part, index) => (index ? [' · ', part] : [part]))}
                     </p>
                   </Link>
                 </li>
@@ -551,7 +547,7 @@ function SortTh({
   const active = current.sortBy === field;
   const ariaSort = active ? (current.sortDir === 'asc' ? 'ascending' : 'descending') : 'none';
   return (
-    <th scope="col" aria-sort={ariaSort} className="px-4 py-3">
+    <th scope="col" aria-sort={ariaSort} className="px-3 py-3 xl:px-4">
       <button
         type="button"
         onClick={() => onSort(field)}
