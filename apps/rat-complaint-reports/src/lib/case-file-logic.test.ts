@@ -64,6 +64,7 @@ const SAMPLE_AREA: ActivityView = {
   pests: ['Rats', 'Mosquitoes'],
   pestDetails: ['Mosquitoes: larvae · High · Water in: Bucket · No pesticide applied'],
   otherPestsOnly: false,
+  editCount: 0,
   signsObserved: ['Burrows', 'Droppings'],
   signLevels: { Burrows: 'Low', Droppings: 'High' },
   activityLevel: 'High',

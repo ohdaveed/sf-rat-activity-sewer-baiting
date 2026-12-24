@@ -2,7 +2,7 @@ import { zite } from 'zitejs/db';
 import { ZiteError } from 'zitejs/start';
 import { isSupervisor } from './access.server';
 import { recordEdit } from './activity-edits';
-import { canEditActivity, hasMosquitoes, highestLevel, isRodentActivity } from './activity-groups';
+import { afterSignChange, canEditActivity, hasMosquitoes, highestLevel, isRodentActivity } from './activity-groups';
 import { loadReviewSpots } from './activity-spots.server';
 import type { ActivitySign } from './case-file-logic';
 import type { SignLevelMap } from './sign-levels';
@@ -35,13 +35,14 @@ export async function saveLoggedActivity(edit: ActivityEdit, user: { id: string;
   }
   // Older activity can have an overall level and no signs. It keeps that level.
   const levels = signLevelFields({ signs: edit.signs, signLevels: edit.signLevels, activityLevel: spot.signs.length ? null : highestLevel([spot.activityLevel]) });
-  if (!isRodentActivity({ noActivityObserved: false, groupKey: spot.groupKey, signs: edit.signs, pests: spot.pests })) {
+  const { pests, treatmentPoint } = afterSignChange(spot, edit.signs);
+  if (!isRodentActivity({ noActivityObserved: false, groupKey: spot.groupKey, signs: edit.signs, pests })) {
     throw new ZiteError('BAD_REQUEST', 'Choose at least one sign.');
   }
-  const edits = recordEdit(spot, { signs: edit.signs, signLevels: edit.signLevels, exactSpot, details, photos: edit.photos }, spot.edits, { name: user.name?.trim() || user.email, at: new Date().toISOString() });
+  const next = { signs: edit.signs, signLevels: edit.signLevels, activityLevel: levels.activityLevel ?? '', pests, exactSpot, details, photos: edit.photos };
+  const edits = recordEdit(spot, next, spot.edits, { name: user.name?.trim() || user.email, at: new Date().toISOString() });
   if (!edits) throw new ZiteError('BAD_REQUEST', 'Nothing was changed.');
 
-  const addRats = edit.signs.length > 0 && spot.pests.length > 0 && !spot.pests.includes('Rats') && !spot.pests.includes('Mice');
   await zite.activityAreas.update({
     id: spot.id,
     record: {
@@ -51,7 +52,8 @@ export async function saveLoggedActivity(edit: ActivityEdit, user: { id: string;
       details: details || null,
       photos: edit.photos,
       ...(edit.photos.length > 0 && { photoSkipped: false }),
-      ...(addRats && { pestsObserved: [...spot.pests, 'Rats'] }),
+      ...(pests !== spot.pests && { pestsObserved: pests }),
+      ...(treatmentPoint !== spot.treatmentPoint && { treatmentPoint: treatmentPoint || null }),
       activityEdits: JSON.stringify(edits),
     },
   });

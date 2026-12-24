@@ -101,6 +101,24 @@ export function isRodentActivity(input: { noActivityObserved: boolean; groupKey:
   return Boolean(input.groupKey) || input.signs.length > 0 || input.pests.length > 0;
 }
 
+type SignedActivity = Pick<ReviewSpot, 'pests' | 'signs' | 'otherActivity' | 'treatmentPoint'>;
+
+/**
+ * What else changes with the signs. A first rat sign on a mosquito or cockroach report makes it rats too, and the form's
+ * automatic "Nothing" to treat is cleared so a supervisor sees it in Review. Taking the last sign off undoes both.
+ */
+export function afterSignChange(saved: SignedActivity, signs: readonly string[]): { pests: string[]; treatmentPoint: string } {
+  const others = saved.pests.filter(pest => pest !== 'Rats');
+  const otherOnly = others.length > 0 && !others.includes('Mice');
+  const pests = !otherOnly ? saved.pests
+    : signs.length ? (saved.pests.includes('Rats') ? saved.pests : [...saved.pests, 'Rats'])
+      : saved.signs.length ? others : saved.pests;
+  const was = isOtherPestsOnly(saved);
+  const now = isOtherPestsOnly({ pests, signs, otherActivity: saved.otherActivity });
+  if (was && !now && saved.treatmentPoint === 'None') return { pests, treatmentPoint: '' };
+  return { pests, treatmentPoint: !was && now ? 'None' : saved.treatmentPoint };
+}
+
 export function highestLevel(levels: readonly string[]): SignLevel | null {
   return [...SIGN_LEVELS].reverse().find(level => levels.includes(level)) ?? null;
 }

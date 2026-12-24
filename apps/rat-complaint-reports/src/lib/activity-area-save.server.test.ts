@@ -1,10 +1,13 @@
 /// <reference types="bun-types/test" />
-import { describe, expect, it } from 'bun:test';
-import { withEditHistory } from './activity-area-save.server';
+import { describe, expect, it, mock } from 'bun:test';
+
+class ZiteError extends Error { constructor(public code: string, message: string) { super(message); } }
+mock.module('zitejs/start', () => ({ ZiteError }));
+const { checkAreaEdit, withEditHistory } = await import('./activity-area-save.server');
 
 const record = {
   location: '100 Main St', crossStreet: '1st St', zipCode: '94105', latitude: 37.79, longitude: -122.39,
-  signsObserved: ['Burrows'], signLevels: '{"Burrows":"High"}', exactSpot: 'NW corner', details: null, photos: [{ url: 'u1', filename: 'a.jpg' }],
+  signsObserved: ['Burrows'], signLevels: '{"Burrows":"High"}', activityLevel: 'High' as const, exactSpot: 'NW corner', details: null, photos: [{ url: 'u1', filename: 'a.jpg' }],
 };
 const area = { id: 'a1', ...record } as unknown as Parameters<typeof withEditHistory>[0];
 const by = { name: 'Test Technician', at: '2026-12-24T18:00:00.000Z' };
@@ -26,5 +29,25 @@ describe('editing activity from a complaint', () => {
   it('adds to edits made elsewhere', () => {
     const edited = { ...area, activityEdits: JSON.stringify([{ was: 'a', now: 'b', by: 'x', at: 'y' }]) };
     expect(history({ details: 'Fresh' }, edited)).toHaveLength(2);
+  });
+});
+
+describe('the same rules as the edit form', () => {
+  const none = { ...record, signsObserved: [], signLevels: null, activityLevel: null };
+  it('refuses a stale page, but not one opened before pages sent what they saw', () => {
+    const edited = { ...area, activityEdits: JSON.stringify([{ was: 'a', now: 'b', by: 'x', at: 'y' }]) };
+    expect(() => checkAreaEdit(edited, record, 0)).toThrow('Someone else just changed this');
+    expect(checkAreaEdit(edited, record, 1)).toMatchObject(record);
+    expect(checkAreaEdit(edited, record, undefined)).toMatchObject(record);
+  });
+  it('never makes older activity disappear', () => {
+    expect(() => checkAreaEdit(area, none, 0)).toThrow('Choose at least one sign.');
+    expect(checkAreaEdit({ ...area, noActivityObserved: true, signsObserved: [], activityLevel: undefined }, none, 0)).toMatchObject(none);
+  });
+  it('marks a mosquito report as rats when a sign is added', () => {
+    expect(checkAreaEdit({ ...area, signsObserved: [], pestsObserved: ['Mosquitoes'], treatmentPoint: 'None' }, record, 0)).toMatchObject({ pestsObserved: ['Mosquitoes', 'Rats'], treatmentPoint: null });
+  });
+  it('keeps the level of older activity saved without signs', () => {
+    expect(checkAreaEdit({ ...area, groupKey: 'g1', signsObserved: [], signLevels: undefined }, none, 0)).toMatchObject({ activityLevel: 'High' });
   });
 });

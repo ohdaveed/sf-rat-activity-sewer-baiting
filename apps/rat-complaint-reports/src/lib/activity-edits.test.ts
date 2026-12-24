@@ -15,6 +15,12 @@ describe('recordEdit', () => {
     const two = { ...saved, signs: ['Burrows', 'Droppings'], details: 'Fresh ' };
     expect(recordEdit(two, { ...two, signs: ['Droppings', 'Burrows'], details: 'Fresh' }, [], by)).toBeNull();
   });
+  it('keeps an overall level the signs don’t explain', () => {
+    const older = { ...saved, signLevels: {}, activityLevel: 'High' };
+    expect(recordEdit(older, { ...older, signLevels: { Burrows: 'Low' }, activityLevel: 'Low' }, [], by)![0]).toMatchObject({ was: 'Signs: Burrows · Overall level: High', now: 'Signs: Burrows (Low) · Overall level: Low' });
+    // Here the old sign level already says it.
+    expect(recordEdit({ ...saved, activityLevel: 'High' }, { ...saved, signLevels: { Burrows: 'Low' }, activityLevel: 'Low' }, [], by)![0].was).toBe('Signs: Burrows (High)');
+  });
   it('adds to the history that is already there', () => {
     const first = { was: 'a', now: 'b', by: 'Someone', at: '2026-12-23T18:00:00.000Z' };
     expect(recordEdit(saved, { ...saved, details: 'Fresh' }, [first], by)).toHaveLength(2);

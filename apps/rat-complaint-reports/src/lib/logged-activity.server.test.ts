@@ -20,6 +20,8 @@ mock.module('zitejs/db', () => ({ zite: {
   auth: { findAllUsers: async () => ({ records: [] }) },
   activityAreas: { update: async ({ record }: { record: Row }) => Object.assign(row, record) },
 } }));
+const { waitsForReview } = await import('./activity-groups');
+const { loadReviewSpots } = await import('./activity-spots.server');
 const { saveLoggedActivity } = await import('./logged-activity.server');
 
 const save = (change: Partial<ActivityEdit> = {}, who = 'u1') => saveLoggedActivity(
@@ -72,6 +74,22 @@ describe('correcting logged activity', () => {
     await save({ signs: ['Droppings'], signLevels: { Droppings: 'Low' }, exactSpot: 'NW corner' });
     expect(row.pestsObserved).toEqual(['Mosquitoes', 'Rats']);
     await expect(save({ exactSpot: 'SE corner', seen: 1 })).rejects.toThrow('Correct this report');
+  });
+  it('puts a mosquito report in Review once it has a rat sign, and takes it back out if the sign was a mistake', async () => {
+    Object.assign(row, { pestsObserved: ['Mosquitoes'], signsObserved: [], signLevels: null, activityLevel: null, treatmentPoint: 'None' });
+    const waits = async () => waitsForReview((await loadReviewSpots({ ids: [ID] }))[0]);
+    await save({ signs: ['Droppings'], signLevels: { Droppings: 'High' } });
+    expect(row.treatmentPoint).toBeNull();
+    expect(await waits()).toBe(true);
+    await save({ signs: [], signLevels: {}, seen: 1 });
+    expect(row).toMatchObject({ pestsObserved: ['Mosquitoes'], treatmentPoint: 'None' });
+    expect(await waits()).toBe(false);
+    expect(JSON.parse(String(row.activityEdits))[0]).toMatchObject({ was: 'Pests: Mosquitoes · Signs: none', now: 'Pests: Mosquitoes, Rats · Signs: Droppings (High)' });
+  });
+  it('leaves “nothing to treat” alone on rat activity', async () => {
+    row.treatmentPoint = 'None';
+    await save({ details: 'Fresh' });
+    expect(row.treatmentPoint).toBe('None');
   });
   it('does not add rats to mice, or to older activity that names no pest', async () => {
     row.pestsObserved = ['Mice'];
