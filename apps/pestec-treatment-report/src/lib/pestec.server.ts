@@ -1,5 +1,6 @@
 import { ZiteError } from 'zitejs/start';
 import { zite, type PestecTreatmentVisitsRecordType, type SewerBaitingRequestsRecordType } from 'zitejs/db';
+import { loadPestecResponses } from '../../../rat-complaint-reports/src/lib/pestec-staff.server';
 import { isRatActivity } from './rat-activity';
 import { sendOutgoingEmail } from './outgoing-email.server';
 import { verifyPestecSignature } from './pestec-link.server';
@@ -137,6 +138,12 @@ export async function listVisitsForRequest(requestId: string) {
     dateResponded: visit.dateResponded ?? '',
     locations: [visit.pestecTreatmentLocations ?? []].flat().length,
   }));
+}
+
+/** The visits Pestec already sent, with what the form needs to show and correct them. DPH's review status and other staff fields stay out. */
+export async function loadSentVisits(requestId: string) {
+  return (await loadPestecResponses([requestId])).map(({ id, visitType, dateResponded, pestecTechnician, overallNotes, photos, submittedAt, lastEditedAt, submissionKey, locations }) =>
+    ({ id, visitType, dateResponded, pestecTechnician, overallNotes, photos, submittedAt, lastEditedAt, submissionKey, locations }));
 }
 
 const isOurUpload = (url: string) => UPLOAD_HOSTS.some(host => url.startsWith(host));
