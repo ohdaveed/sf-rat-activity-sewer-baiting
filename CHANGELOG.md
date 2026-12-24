@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-24
+- Pestec can open a map with one shared link and no sign-in. It shows public catch basins where larvae or pupae were found in the last 12 months, marks repeat catch basins, and shows baiting requests sent to Pestec as waiting, treated or could not treat. Each place to treat has its own pin and directions, and everything is also in a list under the map.
+- Supervisors create, copy, replace or turn off the map link in **Settings**. Replacing it or turning it off stops the old link at once.
+- The map never shows complaints, residents, staff names, notes, close reasons or photos. Closed and unsent requests stay off it. While emails are test sends, test-sent requests show too.
+
 ## 2026-12-23
 - Mosquito reports can be corrected after sending. The technician who logged one, or a supervisor, taps **Correct this report** on the Mosquito reports page and gives a reason. The old answers, name and time are kept, and no email is sent.
   - Review, the map and repeat catch basins follow the corrected answers.

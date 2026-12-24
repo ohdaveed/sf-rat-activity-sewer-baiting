@@ -1,0 +1,71 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { Copy, ExternalLink, Link2, Link2Off, RefreshCw } from 'lucide-react';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@project/components/ui/alert-dialog';
+import { Button } from '@project/components/ui/button';
+import { Input } from '@project/components/ui/input';
+import { Label } from '@project/components/ui/label';
+import { getPestecMapLink, renewPestecMapLink, turnOffPestecMapLink } from '../lib/pestec-map-link.functions';
+
+const linkKey = ['pestec', 'map-link'] as const;
+
+/** The one link Pestec opens the activity map with. Shown to supervisors only. */
+export function MapLinkSettings() {
+  const queryClient = useQueryClient();
+  const link = useQuery({ queryKey: linkKey, queryFn: () => getPestecMapLink() });
+  const saved = (message: string) => ({
+    onSuccess: (next: Awaited<ReturnType<typeof getPestecMapLink>>) => { queryClient.setQueryData(linkKey, next); toast.success(message); },
+    onError: (error: Error) => { toast.error(error.message); },
+  });
+  const make = useMutation({ mutationFn: () => renewPestecMapLink(), ...saved('Map link is ready to copy.') });
+  const replace = useMutation({ mutationFn: () => renewPestecMapLink(), ...saved('New link made. The old one no longer works.') });
+  const turnOff = useMutation({ mutationFn: () => turnOffPestecMapLink(), ...saved('Map link turned off.') });
+  const busy = make.isPending || replace.isPending || turnOff.isPending;
+
+  if (link.isPending) return <div className="h-12 animate-pulse rounded-lg bg-muted" />;
+  if (link.isError) {
+    return (
+      <div role="alert" className="flex flex-wrap items-center justify-between gap-3 text-sm">
+        Could not load the map link.
+        <Button type="button" variant="outline" className="h-11" onClick={() => void link.refetch()}>Try again</Button>
+      </div>
+    );
+  }
+  const { ready, url } = link.data;
+  if (!ready) return <p className="rounded-lg bg-accent px-4 py-3 text-sm text-accent-foreground">The secret ZITE_PESTEC_LINK_SECRET isn’t set in Zite, so the link can’t be made.</p>;
+  if (!url) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted-foreground">The map is off. No link works.</p>
+        <Button type="button" className="h-11" disabled={busy} onClick={() => make.mutate()}><Link2 className="mr-2 h-4 w-4" aria-hidden="true" />{make.isPending ? 'Making link…' : 'Create link'}</Button>
+      </div>
+    );
+  }
+  const copy = () => navigator.clipboard.writeText(url).then(() => toast.success('Link copied.'), () => toast.error('Could not copy. Select the link and copy it.'));
+  return (
+    <div className="space-y-3">
+      <div className="space-y-2">
+        <Label htmlFor="pestecMapLink">Map link</Label>
+        <Input id="pestecMapLink" readOnly value={url} className="h-11 text-base sm:text-sm" onFocus={event => event.target.select()} />
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" className="h-11" onClick={() => void copy()}><Copy className="mr-2 h-4 w-4" aria-hidden="true" />Copy link</Button>
+        <Button asChild variant="outline" className="h-11"><a href={url} target="_blank" rel="noopener noreferrer"><ExternalLink className="mr-2 h-4 w-4" aria-hidden="true" />Open map</a></Button>
+        <Confirm icon={<RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />} label="Replace link" title="Replace the map link?" text="The link Pestec has now stops working at once. You’ll need to send them the new one." disabled={busy} onConfirm={() => replace.mutate()} />
+        <Confirm icon={<Link2Off className="mr-2 h-4 w-4" aria-hidden="true" />} label="Turn off" title="Turn off the map link?" text="Pestec can’t open the map until you create a new link and send it to them." disabled={busy} onConfirm={() => turnOff.mutate()} />
+      </div>
+    </div>
+  );
+}
+
+function Confirm({ icon, label, title, text, disabled, onConfirm }: { icon: React.ReactNode; label: string; title: string; text: string; disabled: boolean; onConfirm: () => void }) {
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild><Button type="button" variant="outline" className="h-11" disabled={disabled}>{icon}{label}</Button></AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader><AlertDialogTitle>{title}</AlertDialogTitle><AlertDialogDescription>{text}</AlertDialogDescription></AlertDialogHeader>
+        <AlertDialogFooter><AlertDialogCancel>Keep link</AlertDialogCancel><AlertDialogAction onClick={onConfirm}>{label}</AlertDialogAction></AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
