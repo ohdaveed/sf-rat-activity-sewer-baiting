@@ -1,5 +1,5 @@
 /// <reference types="bun-types/test" />
-import { beforeEach, describe, expect, it, mock } from 'bun:test';
+import { afterAll, beforeEach, describe, expect, it, mock } from 'bun:test';
 
 type Row = Record<string, unknown>;
 let rows: Row[] = [];
@@ -20,6 +20,10 @@ const { signMapLink, signPestecLink, verifyMapSignature, verifyPestecSignature, 
 const SECRET = 's'.repeat(32);
 const OFF = { ready: true, url: '' };
 const version = (url: string) => new URL(url).searchParams.get('v');
+
+// Every test file shares one process, so the settings go back afterwards.
+const savedEnv = { ...process.env };
+afterAll(() => { process.env = savedEnv as typeof process.env; });
 
 beforeEach(() => { rows = []; process.env.ZITE_PESTEC_LINK_SECRET = SECRET; });
 

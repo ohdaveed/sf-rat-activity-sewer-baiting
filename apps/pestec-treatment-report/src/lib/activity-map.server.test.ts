@@ -1,5 +1,5 @@
 /// <reference types="bun-types/test" />
-import { beforeEach, describe, expect, it, mock } from 'bun:test';
+import { afterAll, beforeEach, describe, expect, it, mock } from 'bun:test';
 
 type Row = Record<string, unknown>;
 let failures: Row[] = [];
@@ -43,6 +43,10 @@ const place = (extra: Row = {}): Row => ({
   pestsObserved: ['Rats'], signsObserved: [], otherActivity: '', sentBefore: false, ...extra,
 });
 const show = async (filters = {}) => visibleSites(await loadMapSites(), { ...DEFAULT_FILTERS, ...filters });
+
+// Every test file shares one process, so the settings go back afterwards.
+const savedEnv = { ...process.env };
+afterAll(() => { process.env = savedEnv as typeof process.env; });
 
 beforeEach(() => {
   failures = [larvae()];
