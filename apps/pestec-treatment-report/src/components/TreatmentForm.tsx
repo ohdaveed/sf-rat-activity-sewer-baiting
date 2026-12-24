@@ -28,6 +28,8 @@ export type PublicRequest = {
   locationId: string; nearbyAddresses: string[];
   /** Set when DPH asks Pestec to search a small area. */
   areaInstruction: string;
+  /** Set on a second request, for places Pestec didn't bait the first time. */
+  whatsDifferent: string;
   spots: Array<{ date: string; time: string; activity: string; severity: string; treat: string; exactSpot: string; sentBefore: boolean; latitude: number | null; longitude: number | null; address: string }>;
 };
 type PriorVisit = { visitType: string; dateResponded: string; locations: number };
@@ -382,6 +384,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
       <div className="space-y-1">
         <h2 className="px-1 text-base font-bold">Tree well burrows, catch basins and PG&amp;E vaults</h2>
         <p className="px-1 text-sm text-muted-foreground">One card for each place you treated or checked{request.locationId ? ` at location ${request.locationId}` : ''}. Remove any you didn’t visit.</p>
+        {request.whatsDifferent && <p className="break-words rounded-lg bg-muted/60 px-3 py-2.5 text-sm"><strong className="font-semibold">Second request.</strong> What’s different this time: {request.whatsDifferent}</p>}
         {request.areaInstruction && <p className="rounded-lg bg-muted/60 px-3 py-2.5 text-sm font-medium">{request.areaInstruction}</p>}
       </div>
       {errors.locations && <p role="alert" className="px-1 text-sm font-medium text-destructive">{errors.locations}</p>}

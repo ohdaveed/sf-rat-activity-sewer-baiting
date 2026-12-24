@@ -16,6 +16,10 @@ describe('the email samples', () => {
       expect(html).toContain('100 Sample St');
     }
   });
+  it('shows what changed in the repeat request', () => {
+    for (const part of ['What’s Different This Time', 'The problem was fixed', 'This is a second request for']) expect(sample('baiting-repeat').html).toContain(part);
+    expect(sample('baiting-request').html).not.toContain('What’s Different This Time');
+  });
   it('shows each version of the mosquito email', () => {
     expect(sample('mosquito-applied').html).toContain('Applied Dec 19, 2026, 10:45 AM');
     expect(sample('mosquito-applied').html).not.toContain('Action needed');

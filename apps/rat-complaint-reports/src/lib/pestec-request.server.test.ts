@@ -127,4 +127,14 @@ describe('a second request for the same place', () => {
     expect(sent[0]!.html).toContain('Place 1 of 1 · Treat');
     expect(sent[0]!.html).not.toContain('Sent before');
   });
+  it('says what is different this time, only on a repeat', async () => {
+    repeat({ previousRequestId: 'r1', whatsDifferent: 'Other: Tree removed' });
+    await sendRequestToPestec('r2', 'u1');
+    repeat({ previousRequestId: null, sourceType: 'Catch basin' });
+    await sendRequestToPestec('r2', 'u1');
+    for (const part of ['What’s Different This Time', 'Other: Tree removed']) {
+      expect(sent[0]!.html).toContain(part);
+      expect(sent[1]!.html).not.toContain(part);
+    }
+  });
 });

@@ -77,6 +77,8 @@ export function toPublicRequest(request: SewerBaitingRequestsRecordType) {
     dueBy: sentOn ? addDays(sentOn, RESPONSE_TARGET_DAYS) : '',
     acknowledged: Boolean(request.acknowledgedAt),
     areaInstruction: areaInstruction(request),
+    /** Set on a second request, for places Pestec didn't bait the first time. */
+    whatsDifferent: request.whatsDifferent ?? '',
   };
 }
 

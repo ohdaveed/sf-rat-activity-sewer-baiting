@@ -10,7 +10,7 @@ import { waitingEmail } from './waiting-email';
 // Every email the two apps send, filled with made-up details. Each one is built by the same code as the real email,
 // so a change to an email shows up here too. Nothing here is saved, looked up or sent.
 
-export const SAMPLE_IDS = ['baiting-request', 'baiting-update', 'failure-notice', 'failure-repeat', 'mosquito-applied', 'mosquito-action', 'mosquito-info', 'pestec-report', 'pestec-mosquito', 'pesticide-report', 'waiting-summary'] as const;
+export const SAMPLE_IDS = ['baiting-request', 'baiting-update', 'baiting-repeat', 'failure-notice', 'failure-repeat', 'mosquito-applied', 'mosquito-action', 'mosquito-info', 'pestec-report', 'pestec-mosquito', 'pesticide-report', 'waiting-summary'] as const;
 export type SampleId = (typeof SAMPLE_IDS)[number];
 export type EmailSample = { id: SampleId; name: string; to: 'Pestec' | 'Staff'; when: string; subject: string; html: string };
 
@@ -26,10 +26,10 @@ export function emailSamples(now = new Date(), mapImage: string | null = null): 
   const today = sfDayOf(now);
   const seen = addDays(today, -1);
 
-  const baiting = (isUpdate: boolean) => {
+  const baiting = (isUpdate: boolean, change: Parameters<typeof requestRows>[0] = {}) => {
     const request = {
       ...PLACE, locationOfSewer: PLACE.location, pestsObserved: ['Rats'], observedRodentActivity: ['Droppings', 'Burrows'], activityLevel: 'High',
-      dateActivityObserved: seen, foodAndGarbageSources: 'Open trash bin by the curb',
+      dateActivityObserved: seen, foodAndGarbageSources: 'Open trash bin by the curb', ...change,
     } as Parameters<typeof requestRows>[0];
     const treat = 'Catch basin';
     return baitingRequestEmail({
@@ -81,6 +81,13 @@ export function emailSamples(now = new Date(), mapImage: string | null = null): 
   return [
     { id: 'baiting-request', name: 'Sewer baiting request', to: 'Pestec', when: 'A supervisor sends a baiting request.', ...baiting(false) },
     { id: 'baiting-update', name: 'Updated baiting request', to: 'Pestec', when: 'A supervisor changes a request and sends it again.', ...baiting(true) },
+    {
+      id: 'baiting-repeat', name: 'Second baiting request', to: 'Pestec', when: 'A supervisor asks again about places Pestec did not bait.',
+      ...baiting(false, {
+        whatsDifferent: 'The problem was fixed',
+        additionalInformation: `This is a second request for SBR-SAMPLE-1. On ${formatFullDay(addDays(today, -14))}, Pestec reported: Catch basin, ${SPOT_ADDRESS}: Parked vehicle, a car blocked the grate.`,
+      }),
+    },
     {
       id: 'failure-notice', name: 'Mosquito treatment failure', to: 'Pestec', when: 'A supervisor sends a report from the Review page.',
       ...failure({}, { backdated: false, pesticides: [{ text: 'FourStar Briquet, 1 briquet', registration: '00000-0-SAMPLE', appliedAt: `${seen}T18:45:00Z` }] }, []),
