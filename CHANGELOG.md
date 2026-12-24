@@ -5,6 +5,16 @@
   - It changes the signs and levels, where exactly, the staff note and photos.
   - Old answers are kept with who changed them and when. Editing activity from a complaint now keeps them too. Pestec never sees this history.
   - Adding a rat sign to a mosquito or cockroach report also marks it as rats, so it can go to Review.
+- Every badge in both apps is now the same bordered pill: an outline, a light fill and dark text, on one line. Badges no longer wrap in tables, and the colors mean the same thing on every page.
+  - The colors are the app's own SF.gov colors, with an outline dark enough to show in sunlight. Green means fine, yellow means worth a look and red means bad, on every page.
+  - **Delivery**: Not sent is grey, Sent to Pestec is blue, Needs resend is red, and Test send is yellow with a dashed outline, so a test is never taken for a real send. A request that needs resending now shows **Needs resend** in place of Sent to Pestec on the complaint and request pages.
+  - **Pestec status**: Awaiting Pestec is white with a grey outline, Not finished and Partly treated are yellow, Treated is green, and Overdue, Not confirmed and Could not treat are red. Counts such as "2 to review" are purple.
+  - **Level**: Low is green, Moderate is yellow and High is red, the same as the map pins. Before, Moderate was grey.
+  - **Bait eaten**: None is grey, 1–25% is green, 26–50% is yellow, 51–75% is red, and 76–100% or All gone is a stronger red.
+  - **Complaints**: Open is white with an outline, Activity logged is purple, Request Sent is blue, and closed or archived ones are grey.
+  - The words on the badges are the same as before, and nothing saved in the database changed.
+  - **Test mode** in the header and test addresses in Settings use the same dashed yellow as Test send. The **Backdated** pill and the **Done** mark on Pestec's cards are badges too.
+  - For builders: `src/lib/status.ts` in the staff app decides each badge's words and color, the tones are in `packages/components/lib/badge-tones.ts`, and `DESIGN.md` lists them. Colors for the Bait eaten chart are in the same file.
 - PUR Log: correcting a pesticide record starts with **What was wrong?**: Wrong amount, Wrong product details, Duplicate entry, Nothing was applied, or Other. Nothing is picked for you, and a note is needed only for Other. Before, a reason had to be typed every time. **Duplicate entry** and **Nothing was applied** take the application out of the count, as "Entered by mistake" did. Older corrections keep the reason people typed.
 - The monthly pesticide email now leaves out records at a location named DEMO, as it already did for TEST, and says so at the bottom.
 - Log activity: the date seen is on every pin, and the form says what is missing before you tap Send.

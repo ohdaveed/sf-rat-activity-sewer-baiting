@@ -28,6 +28,7 @@ import { Label } from '@project/components/ui/label';
 import { Progress } from '@project/components/ui/progress';
 import { Textarea } from '@project/components/ui/textarea';
 import { checkExistingComplaintIds } from '../lib/batch-intake.functions';
+import { BADGE_TONES } from '../lib/status';
 import {
   ACCEPTED_BATCH_ACCEPT_ATTR,
   BATCH_COMPLAINT_TYPES,
@@ -88,21 +89,21 @@ function formatBytes(bytes: number): string {
 function statusBadgeClass(status: BatchQueueStatus): string {
   switch (status) {
     case 'ready':
-      return 'border-transparent bg-primary/10 text-primary shadow-none';
+      return BADGE_TONES.info;
     case 'created':
-      return 'border-transparent bg-success-soft text-success shadow-none';
+      return BADGE_TONES.done;
     case 'duplicate':
-      return 'border-transparent bg-secondary text-secondary-foreground shadow-none';
+      return BADGE_TONES.outline;
     case 'needs_review':
-      return 'border-transparent bg-accent text-accent-foreground shadow-none';
+      return BADGE_TONES.caution;
     case 'error':
-      return 'border-transparent bg-destructive-soft text-destructive shadow-none';
+      return BADGE_TONES.danger;
     case 'reviewing':
-      return 'border-transparent bg-secondary text-secondary-foreground shadow-none';
+      return BADGE_TONES.review;
     case 'queued':
     case 'skipped':
     default:
-      return 'border-transparent bg-muted text-muted-foreground shadow-none';
+      return BADGE_TONES.neutral;
   }
 }
 
@@ -921,7 +922,7 @@ export function BatchPdfIntakeQueue({
                           </span>
                           <Badge className={`shrink-0 ${statusBadgeClass(item.status)}`}>
                             {item.status === 'reviewing' && (
-                              <Loader2 className="mr-1 h-3 w-3 animate-spin" aria-hidden="true" />
+                              <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
                             )}
                             {batchStatusLabel(item)}
                           </Badge>
