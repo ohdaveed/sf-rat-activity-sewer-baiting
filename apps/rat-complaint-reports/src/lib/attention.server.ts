@@ -15,7 +15,6 @@ export async function loadRequestCounts(now = new Date()): Promise<RequestCounts
       SELECT r.id::text AS id, r."pestecStatus" AS "pestecStatus",
         r."sentToPestecAt" AS "sentToPestecAt", r."acknowledgedAt" AS "acknowledgedAt", r."emailFirstOpenedAt" AS "emailFirstOpenedAt",
         to_char(MIN(v."dateResponded"), 'YYYY-MM-DD') AS "firstVisitDay",
-        COUNT(v.id) > 0 AS "hasVisit",
         COUNT(DISTINCT v.id) FILTER (WHERE v."reviewStatus" IS DISTINCT FROM 'Reviewed') AS "unreviewed",
         COUNT(c.id) > 0 AS "hasComplaint"
       FROM "SewerBaitingRequests" r
@@ -25,7 +24,7 @@ export async function loadRequestCounts(now = new Date()): Promise<RequestCounts
       LEFT JOIN "Complaints" c ON c.id = cl."complaintsId" AND NOT COALESCE(c."archived", false)
       WHERE r.id > $1::uuid
       GROUP BY r.id
-      HAVING (COALESCE(r."pestecStatus", '') NOT IN ('Treated', 'Closed') AND (r."sentToPestecAt" IS NOT NULL OR COUNT(v.id) > 0))
+      HAVING (COALESCE(r."pestecStatus", '') NOT IN ('Treated', 'Closed') AND r."sentToPestecAt" IS NOT NULL)
         OR COUNT(DISTINCT v.id) FILTER (WHERE v."reviewStatus" IS DISTINCT FROM 'Reviewed') > 0
       ORDER BY r.id
       LIMIT ${PAGE_SIZE}
@@ -34,7 +33,7 @@ export async function loadRequestCounts(now = new Date()): Promise<RequestCounts
   })).rows);
   return countRequests(rows.map((raw): CountedRequest => ({
     sentToPestecAt: text(raw.sentToPestecAt), emailFirstOpenedAt: text(raw.emailFirstOpenedAt), acknowledgedAt: text(raw.acknowledgedAt),
-    pestecStatus: text(raw.pestecStatus), firstVisitDay: text(raw.firstVisitDay), hasVisit: Boolean(raw.hasVisit), unreviewed: Number(raw.unreviewed ?? 0), hasComplaint: Boolean(raw.hasComplaint),
+    pestecStatus: text(raw.pestecStatus), firstVisitDay: text(raw.firstVisitDay), unreviewed: Number(raw.unreviewed ?? 0), hasComplaint: Boolean(raw.hasComplaint),
   })), now);
 }
 

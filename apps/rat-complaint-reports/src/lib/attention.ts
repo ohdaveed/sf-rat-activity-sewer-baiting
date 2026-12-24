@@ -4,7 +4,7 @@ import { pestecTiming } from './pestec-timing';
 // What is waiting for a supervisor, counted by the same rules as the Review and Requests pages. Client code imports this.
 
 /** `unreviewed` counts the request's reports not marked Reviewed. */
-export type CountedRequest = { sentToPestecAt: string; emailFirstOpenedAt: string; acknowledgedAt: string; pestecStatus: string; firstVisitDay: string; hasVisit: boolean; unreviewed: number; hasComplaint: boolean };
+export type CountedRequest = { sentToPestecAt: string; emailFirstOpenedAt: string; acknowledgedAt: string; pestecStatus: string; firstVisitDay: string; unreviewed: number; hasComplaint: boolean };
 /** `late` counts a request once when it is overdue, not confirmed or both. */
 export type RequestCounts = { overdue: number; notConfirmed: number; late: number; couldNotTreat: number; withoutComplaint: number };
 export type WaitingCounts = { toReview: number; failures: number } & Omit<RequestCounts, 'withoutComplaint'>;
@@ -23,9 +23,9 @@ export function countRequests(rows: readonly CountedRequest[], now: Date): Reque
     if (open && acknowledgementLate) counts.notConfirmed += 1;
     if (late) counts.late += 1;
     if (couldNotTreat) counts.couldNotTreat += 1;
-    // The complaint queue's rule (queue-pestec.server.ts) for one request. A report, or a status of Responded on a sent
-    // request, means Pestec reported and the job isn't finished.
-    const unfinished = late || (!done && (row.hasVisit || couldNotTreat || (sent && row.pestecStatus === 'Responded')));
+    // Follows the complaint queue's rule (queue-pestec.server.ts), but counts only what a Pestec results tab lists,
+    // because that is where the notice sends people.
+    const unfinished = late || couldNotTreat || (open && row.pestecStatus === 'Responded');
     if (!row.hasComplaint && (unfinished || row.unreviewed > 0)) counts.withoutComplaint += 1;
   }
   return counts;

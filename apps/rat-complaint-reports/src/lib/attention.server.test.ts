@@ -21,7 +21,7 @@ mock.module('zitejs/db', () => ({
 }));
 const { loadRequestCounts, loadSummaryRecipients, loadWaitingCounts } = await import('./attention.server');
 
-const row = (extra = {}) => ({ id: 'r1', sentToPestecAt: new Date('2026-12-01T18:00:00Z'), emailFirstOpenedAt: null, acknowledgedAt: null, pestecStatus: 'Awaiting Pestec', firstVisitDay: null, hasVisit: false, unreviewed: 0, hasComplaint: false, ...extra });
+const row = (extra = {}) => ({ id: 'r1', sentToPestecAt: new Date('2026-12-01T18:00:00Z'), emailFirstOpenedAt: null, acknowledgedAt: null, pestecStatus: 'Awaiting Pestec', firstVisitDay: null, unreviewed: 0, hasComplaint: false, ...extra });
 
 describe('the request counts', () => {
   it('reads dates, empty values and the complaint link from the database', async () => {
@@ -77,15 +77,16 @@ describe('reports still to review on requests with no complaint', () => {
   it('counts a request once, however many reports and complaints it joins', async () => {
     expect(await count({ reviews: ['New', 'New'], complaints: [true, true] })).toEqual({ ...none, withoutComplaint: 1 });
   });
-  it('treats a visited request that was never sent as the queue does, and a test send as nothing', async () => {
-    expect(await count({ sent: false, status: 'Awaiting Pestec', reviews: ['Reviewed'] })).toEqual({ ...none, withoutComplaint: 1 });
-    expect(await count({ sent: false, status: 'Could not treat', reviews: ['Reviewed'] })).toEqual({ ...none, withoutComplaint: 1 });
+  it('counts a request that was never sent only while Pestec results lists its report', async () => {
     expect(await count({ sent: false, reviews: ['New'] })).toEqual({ ...none, withoutComplaint: 1 });
-    expect(await count({ sent: false, reviews: ['Reviewed'] })).toEqual(none);
+    for (const status of ['Awaiting Pestec', 'Could not treat', 'Treated']) expect(await count({ sent: false, status, reviews: ['Reviewed'] })).toEqual(none);
     expect(await count({ sent: false, demo: true, status: 'Awaiting Pestec' })).toEqual(none);
   });
-  it('counts a report on a sent request still marked as awaiting', async () => {
-    expect(await count({ status: 'Awaiting Pestec', reviews: ['Reviewed'] })).toEqual({ ...none, withoutComplaint: 1 });
+  it('counts a sent request that Pestec answered but did not finish', async () => {
+    expect(await count({ status: 'Responded', reviews: ['Reviewed'] })).toEqual({ ...none, withoutComplaint: 1 });
+    expect(await count({ status: 'Could not treat', reviews: ['Reviewed'] })).toEqual({ ...none, couldNotTreat: 1, withoutComplaint: 1 });
+    // Reviewed but still marked as awaiting: no Pestec results tab lists it.
+    expect(await count({ status: 'Awaiting Pestec', reviews: ['Reviewed'] })).toEqual(none);
   });
 });
 
