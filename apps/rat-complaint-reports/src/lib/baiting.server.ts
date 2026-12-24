@@ -10,6 +10,7 @@ import { isEmailTestMode, sendOutgoingEmail } from './outgoing-email.server';
 import { pesticideLines } from './pesticide.server';
 import { loadStaffPestecResponses } from './pestec-staff.server';
 import { ensureRequestNumber, loadRequestAreas, loadRequestLocation, toPestecSpot } from './reports.server';
+import { loadAgainDetail } from './request-again.server';
 import { deleteRequestWithSupport, loadSupport } from './request-support.server';
 import { canCover, supportSummary } from './source-request';
 import { waitsForReview } from './activity-groups';
@@ -367,8 +368,9 @@ export async function loadBaitingRequestDetail(id: string, user: AuthUser): Prom
   }
 
   const batchId = firstId(record.requestBatch);
-  const [areas, location, batch, support] = await Promise.all([
+  const [areas, again, location, batch, support] = await Promise.all([
     loadRequestAreas(record),
+    loadAgainDetail(record, supervisor),
     loadRequestLocation(record),
     batchId ? zite.requestBatches.findOne({ id: batchId }) : undefined,
     loadSupport(id),
@@ -445,6 +447,7 @@ export async function loadBaitingRequestDetail(id: string, user: AuthUser): Prom
       pestecStatus: record.pestecStatus ?? '',
       baited: pestecVisits.some(visit => visit.locations.some(place => place.treated === 'Baited')),
     }),
+    ...again,
   };
 }
 

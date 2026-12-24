@@ -189,6 +189,14 @@
   - It changes the signs and levels, where exactly, the staff note and photos.
   - Old answers are kept with who changed them and when. Editing activity from a complaint now keeps them too. Pestec never sees this history.
   - Adding a rat sign to a mosquito or cockroach report also marks it as rats, so it can go to Review.
+- **Request again** asks Pestec to go back to places they reported on but didn't bait. Supervisors find it on the request's page once Pestec has reported on every place, or after the request was closed.
+  - It makes a new request with its own number, for only the places the supervisor ticks. Places the app is sure about start ticked. Each request can be asked again once.
+  - **What's different this time?** is required, and Pestec sees it in the email and on the form. The message starts with Pestec's own words from last time and can be edited.
+  - When the new request is sent, an old one marked "Could not treat" closes with "Asked again on SBR-…". A partly treated one stays **Treated**. A test send changes neither.
+  - Pestec's form gives the crew a card for each place sent again. The two requests link to each other.
+- **No more treatment needed** settles the places Pestec didn't bait on a treated request, with a required reason that Pestec never sees.
+- On a complaint, "Pestec couldn't treat this" now opens the request's page, where these buttons are.
+- Email samples has the second request email.
 
 ## 2026-12-23
 - Mosquito reports can be corrected after sending. The technician who logged one, or a supervisor, taps **Correct this report** on the Mosquito reports page and gives a reason. The old answers, name and time are kept, and no email is sent.

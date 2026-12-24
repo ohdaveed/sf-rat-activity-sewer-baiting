@@ -2,10 +2,12 @@ import { ZiteError } from 'zitejs/start';
 import { zite, type SewerBaitingRequestsRecordType } from 'zitejs/db';
 import { saveRequest } from './activity-review.server';
 import { loadReviewSpots } from './activity-spots.server';
+import type { BaitingRequestDetail } from './baiting.types';
+import { treatmentPointLabel } from './locations';
 import { resolveLocation, toLocationSummary } from './locations.server';
 import { loadPestecResponses } from './pestec-staff.server';
 import { loadRequestedPoints } from './reports.server';
-import { canAskAgain, differentText, missedPlaces, SOURCE_PLACE, type RequestAgainInput } from './request-again';
+import { canAskAgain, differentText, lastTimeText, missedPlaces, SOURCE_PLACE, type RequestAgainInput } from './request-again';
 import { loadSupport } from './request-support.server';
 import type { SourceType } from './source-request';
 import { checkOtherRequests, sendSaved } from './source-request.server';
@@ -27,6 +29,41 @@ export async function readMissed(request: SewerBaitingRequestsRecordType) {
     missed: missed.count,
   });
   return { places, visits, missed, canAsk };
+}
+
+const findRepeat = (requestId: string) => zite.sewerBaitingRequests.findOne({ filters: { previousRequestId: requestId } });
+const refOf = (request: SewerBaitingRequestsRecordType) => ({ id: request.id, requestNumber: request.requestNumber ?? '' });
+
+/** The requests before and after this one, and what a supervisor can still do about places Pestec didn't bait. */
+export async function loadAgainDetail(request: SewerBaitingRequestsRecordType, supervisor: boolean): Promise<Pick<BaitingRequestDetail, 'askAgain' | 'canSettle' | 'previousRequest' | 'nextRequest'>> {
+  const [previous, next] = await Promise.all([
+    request.previousRequestId ? zite.sewerBaitingRequests.findOne({ id: request.previousRequestId }) : undefined,
+    findRepeat(request.id),
+  ]);
+  const links = { previousRequest: previous ? refOf(previous) : null, nextRequest: next ? { ...refOf(next), sent: Boolean(next.sentToPestecAt) } : null };
+  if (!supervisor || next || !(request.sentToPestecAt || request.demoSentAt)) return { ...links, askAgain: null, canSettle: false };
+  const { places, visits, missed, canAsk } = await readMissed(request);
+  return {
+    ...links,
+    askAgain: canAsk ? {
+      message: lastTimeText(request.requestNumber ?? 'the last one', visits),
+      places: places.filter(({ id }) => missed.sure.includes(id) || missed.unsure.includes(id)).map(place => ({
+        id: place.id,
+        label: [treatmentPointLabel(place.structureType), place.location, place.exactSpot].filter(Boolean).join(', '),
+        sure: missed.sure.includes(place.id),
+      })),
+    } : null,
+    canSettle: request.pestecStatus === 'Treated' && missed.count > 0 && !request.closeReason,
+  };
+}
+
+/** Says a partly treated request needs nothing more. It stays Treated. Callers must check that the user is a supervisor. */
+export async function settleMissedPlaces({ requestId, reason }: { requestId: string; reason: string }): Promise<void> {
+  const request = await zite.sewerBaitingRequests.findOne({ id: requestId });
+  if (!request) throw new ZiteError('NOT_FOUND', 'No such baiting request.');
+  if (request.pestecStatus !== 'Treated') throw new ZiteError('CONFLICT', 'Pestec hasn’t treated any of this request. Close this request instead.');
+  if (!(await loadAgainDetail(request, true)).canSettle) throw new ZiteError('CONFLICT', 'There is nothing left to decide on this request. Refresh the page to see what changed.');
+  await zite.sewerBaitingRequests.update({ id: requestId, record: { closeReason: reason } });
 }
 
 async function createRepeat(submissionKey: string, input: RequestAgainInput, user: { id: string }) {

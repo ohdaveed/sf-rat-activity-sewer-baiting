@@ -8,11 +8,11 @@ import type { PestecVisitView } from './reports.types';
 
 /** A source placed on the map, which has no activity id. */
 export const SOURCE_PLACE = 'source';
-export type Place = RequestedPoint & { id: string };
+export type Place = RequestedPoint & { id: string; exactSpot: string };
 /** `count` places weren't baited. `sure` are certain; `unsure` could be the missed ones or not. */
 export type MissedPlaces = { count: number; sure: string[]; unsure: string[] };
 
-type Address = { crossStreet?: string | null; zipCode?: string | null };
+type Address = { crossStreet?: string | null; zipCode?: string | null; exactSpot?: string | null };
 const inWords = (location: string | null | undefined, { crossStreet, zipCode }: Address) => [location, crossStreet ? `near ${crossStreet}` : '', zipCode].filter(Boolean).join(', ');
 
 /** The places a request asks Pestec to treat, matching the cards on Pestec's form. An area names no single place. */
@@ -20,10 +20,10 @@ export function requestedPlaces(
   request: Address & { sourceType?: string | null; locationOfSewer?: string | null },
   areas: ReadonlyArray<Address & { id: string; treatmentPoint?: string | null; location?: string | null; sentBefore: boolean; isRat: boolean }>,
 ): Place[] {
-  const placed = needsTreatment(request.sourceType ?? '') ? [{ id: SOURCE_PLACE, structureType: request.sourceType ?? '', location: inWords(request.locationOfSewer, request) }] : [];
+  const placed = needsTreatment(request.sourceType ?? '') ? [{ id: SOURCE_PLACE, structureType: request.sourceType ?? '', location: inWords(request.locationOfSewer, request), exactSpot: request.exactSpot ?? '' }] : [];
   return [...placed, ...areas
     .filter(area => area.isRat && !area.sentBefore && needsTreatment(area.treatmentPoint ?? ''))
-    .map(area => ({ id: area.id, structureType: area.treatmentPoint ?? '', location: inWords(area.location, area) }))].slice(0, 25);
+    .map(area => ({ id: area.id, structureType: area.treatmentPoint ?? '', location: inWords(area.location, area), exactSpot: area.exactSpot ?? '' }))].slice(0, 25);
 }
 
 /**
@@ -93,7 +93,7 @@ export const differentText = (different: string, note = '') => (different === 'O
 const sentence = (value: string) => (/[.!?]$/.test(value) ? value : `${value}.`);
 
 /** The first draft of the message to Pestec: their own words about the places they didn't bait. */
-export function lastTimeText(requestNumber: string, visits: readonly PestecVisitView[]): string {
+export function lastTimeText(requestNumber: string, visits: ReadonlyArray<Pick<PestecVisitView, 'dateResponded' | 'overallNotes' | 'locations'>>): string {
   const start = `This is a second request for ${requestNumber}.`;
   if (!visits.length) return `${start} We have no treatment report for it.`;
   const baited = new Set(visits.flatMap(visit => visit.locations.filter(row => row.treated === 'Baited').map(pointKey)));

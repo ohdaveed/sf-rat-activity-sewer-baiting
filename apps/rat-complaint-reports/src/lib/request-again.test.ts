@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import type { PestecVisitView } from './reports.types';
 import { canAskAgain, differentText, lastTimeText, missedPlaces, requestAgainSchema, requestedPlaces, SOURCE_PLACE } from './request-again';
 
-const place = (id: string, location: string, structureType = 'Catch basin') => ({ id, location, structureType });
+const place = (id: string, location: string, structureType = 'Catch basin') => ({ id, location, structureType, exactSpot: '' });
 const visit = (...rows: Array<[string, string, string?]>) => ({ visitType: 'Pulse baiting', locations: rows.map(([location, treated, structureType = 'Catch basin']) => ({ structureType, location, treated })) });
 const three = [place('a', '1 Main St'), place('b', '2 Main St'), place('c', '3 Main St')];
 
@@ -30,9 +30,9 @@ describe('the places a request asks for', () => {
   const area = (id: string, extra = {}) => ({ id, treatmentPoint: 'Catch basin', location: '1 Main St', crossStreet: 'Oak St', zipCode: '94110', sentBefore: false, isRat: true, ...extra });
   it('lists the placed source and each new rat pin to treat', () => {
     const request = { sourceType: 'Sewer manhole', locationOfSewer: '5 Elm St', crossStreet: null, zipCode: '94117' };
-    expect(requestedPlaces(request, [area('a'), area('b', { sentBefore: true }), area('c', { isRat: false }), area('d', { treatmentPoint: 'None' })])).toEqual([
-      { id: SOURCE_PLACE, structureType: 'Sewer manhole', location: '5 Elm St, 94117' },
-      { id: 'a', structureType: 'Catch basin', location: '1 Main St, near Oak St, 94110' },
+    expect(requestedPlaces(request, [area('a', { exactSpot: 'NW corner' }), area('b', { sentBefore: true }), area('c', { isRat: false }), area('d', { treatmentPoint: 'None' })])).toEqual([
+      { id: SOURCE_PLACE, structureType: 'Sewer manhole', location: '5 Elm St, 94117', exactSpot: '' },
+      { id: 'a', structureType: 'Catch basin', location: '1 Main St, near Oak St, 94110', exactSpot: 'NW corner' },
     ]);
   });
   it('names no place for an area', () => expect(requestedPlaces({ sourceType: 'Area', locationOfSewer: '5 Elm St' }, [])).toEqual([]));

@@ -99,6 +99,14 @@ _Avoid_: Treatment, which is Pestec's work
 What was wrong with a saved pesticide application, picked from a short list when it is corrected: Wrong amount, Wrong product details, Duplicate entry, Nothing was applied, or Other. Duplicate entry and Nothing was applied take the application out of what is reported to the state. The others change it.
 _Avoid_: Reason code
 
+**Repeat Request**:
+A new baiting request for places Pestec did not bait, linked to the one before it.
+_Avoid_: Resend, which emails the same request again
+
+**Missed Place**:
+A place on a baiting request that Pestec reported on but did not bait. It stays on the list until a supervisor asks again or says no more treatment is needed.
+_Avoid_: Failed treatment, which can mean a treatment failure
+
 **Treatment Visit**:
 Pestec's trip to carry out a baiting request.
 _Avoid_: Visit on its own

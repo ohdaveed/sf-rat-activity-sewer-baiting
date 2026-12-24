@@ -40,7 +40,7 @@ class ZiteError extends Error { constructor(public code: string, message: string
 mock.module('zitejs/db', () => ({ zite }));
 mock.module('zitejs/start', () => ({ ZiteError }));
 mock.module('zitejs/email', () => ({ Email: { send: async (email: { subject: string; html: string }) => { if (mailDown) return { success: false }; sent.push(email); return { success: true }; } } }));
-const { requestAgain } = await import('./request-again.server');
+const { loadAgainDetail, requestAgain, settleMissedPlaces } = await import('./request-again.server');
 const { sendRequestToPestec } = await import('./reports.server');
 
 const user = { id: 'u1' };
@@ -154,5 +154,36 @@ describe('asking Pestec again', () => {
     mailDown = false;
     await sendRequestToPestec(saved.id, 'u1');
     expect(find('r1').pestecStatus).toBe('Closed');
+  });
+});
+
+describe('what a supervisor can do about missed places', () => {
+  const detail = (key: string, supervisor = true) => loadAgainDetail(find(key) as Parameters<typeof loadAgainDetail>[0], supervisor);
+  it('offers the missed places, with Pestec’s words to start from', async () => {
+    tables.activityAreas!.find(row => row.id === a4)!.exactSpot = 'NW corner';
+    const { askAgain, canSettle, nextRequest, previousRequest } = await detail('r3');
+    expect(askAgain!.places).toEqual([{ id: a4, label: 'Catch basin, 400 Main St, NW corner', sure: true }]);
+    expect(askAgain!.message).toContain('This is a second request for SBR-r3. On Dec 10, 2026, Pestec reported: Catch basin, 400 Main St');
+    expect([canSettle, nextRequest, previousRequest]).toEqual([true, null, null]);
+    expect((await detail('r1')).canSettle).toBe(false);
+  });
+  it('offers nothing to technicians, or once Pestec was asked again', async () => {
+    expect(await detail('r3', false)).toMatchObject({ askAgain: null, canSettle: false });
+    const { id: repeat, requestNumber } = await again({ requestId: 'r3', placeIds: [a4] });
+    expect(await detail('r3')).toEqual({ askAgain: null, canSettle: false, previousRequest: null, nextRequest: { id: repeat, requestNumber, sent: true } });
+    expect((await detail(repeat, false)).previousRequest).toEqual({ id: 'r3', requestNumber: 'SBR-r3' });
+  });
+  it('settles missed places with a reason and keeps the request Treated', async () => {
+    await settleMissedPlaces({ requestId: 'r3', reason: 'Paved over' });
+    expect(find('r3')).toMatchObject({ pestecStatus: 'Treated', closeReason: 'Paved over' });
+    expect((await detail('r3')).canSettle).toBe(false);
+    await expect(settleMissedPlaces({ requestId: 'r1', reason: 'Paved over' })).rejects.toThrow('Close this request instead.');
+  });
+  it('refuses to settle when every place was baited, or Pestec was asked again', async () => {
+    await again({ requestId: 'r3', placeIds: [a4] });
+    await expect(settleMissedPlaces({ requestId: 'r3', reason: 'Paved over' })).rejects.toThrow('Refresh the page');
+    tables.pestecTreatmentLocations!.forEach(row => { row.treated = 'Baited'; });
+    tables.sewerBaitingRequests!.pop();
+    await expect(settleMissedPlaces({ requestId: 'r3', reason: 'Paved over' })).rejects.toThrow('Refresh the page');
   });
 });

@@ -5,6 +5,7 @@ import { DPH_CONTACT_TYPES, REMOVABLE_CONTACT_TYPES } from './pestec-staff.serve
 import { isEmailTestMode } from './outgoing-email.server';
 import { requireSupervisor } from './access.server';
 import { isRequestOpen } from './locations';
+import { settleMissedPlaces } from './request-again.server';
 import { visitReviewSchema } from './visit-review';
 import { saveVisitReview } from './visit-review.server';
 
@@ -40,6 +41,13 @@ export const closeBaitingRequest = signedInFn({ method: 'POST', description: 'Cl
     const open = isRequestOpen({ sentToPestecAt: request.sentToPestecAt ? String(request.sentToPestecAt) : '', pestecStatus: request.pestecStatus ?? '' });
     if (!open) throw new ZiteError('CONFLICT', request.pestecStatus === 'Closed' ? 'This request is already closed.' : 'Only a request Pestec hasn’t finished can be closed.');
     await zite.sewerBaitingRequests.update({ id: request.id, record: { pestecStatus: 'Closed', closeReason: data.reason } });
+  });
+
+export const noMoreTreatment = signedInFn({ method: 'POST', description: 'Says the places Pestec did not bait on a treated request need nothing more, with a reason (supervisors only)' })
+  .validator(z.object({ requestId: z.string().min(1), reason: z.string().trim().min(1, { error: 'Say why no more treatment is needed.' }).max(1000) }))
+  .handler(async ({ data, context }) => {
+    await requireSupervisor(context.user, 'settle places Pestec didn’t bait');
+    await settleMissedPlaces(data);
   });
 
 export const markPestecVisitReviewed = signedInFn({ method: 'POST', description: 'Marks a Pestec treatment visit as reviewed, or flags it for follow-up' })
