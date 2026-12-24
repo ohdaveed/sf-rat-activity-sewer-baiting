@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { ComplaintDetail } from '../../../../components/ComplaintDetail';
+import { COMPLAINTS, useGoBack } from '../../../../components/BackLink';
 import { complaintDetailQuery } from '../../../../lib/queries';
 
 export const Route = createFileRoute('/_app/complaints/$id/')({
@@ -12,13 +13,13 @@ export const Route = createFileRoute('/_app/complaints/$id/')({
 function ComplaintPage() {
   const { id } = Route.useParams();
   const navigate = useNavigate();
+  const { goBack } = useGoBack(`/complaints/${id}`, COMPLAINTS);
   return (
     <ComplaintDetail
       id={id}
-      onBack={() => navigate({ to: '/' })}
       onEdit={() => navigate({ to: '/complaints/$id/edit', params: { id } })}
       onInspect={() => navigate({ to: '/complaints/$id/inspect', params: { id } })}
-      onArchived={() => navigate({ to: '/' })}
+      onArchived={goBack}
     />
   );
 }

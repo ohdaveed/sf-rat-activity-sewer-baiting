@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { MAP, useGoBack } from '../../components/BackLink';
 import { LogActivityForm } from '../../components/LogActivityForm';
 
 export const Route = createFileRoute('/_app/log')({
@@ -8,5 +9,6 @@ export const Route = createFileRoute('/_app/log')({
 
 function LogPage() {
   const navigate = useNavigate();
-  return <LogActivityForm onCancel={() => navigate({ to: '/map' })} onDone={waiting => { if (!waiting) void navigate({ to: '/map', search: { view: 'pins' } }); }} />;
+  const { goBack, label } = useGoBack('/log', MAP);
+  return <LogActivityForm backLabel={label} onCancel={goBack} onDone={waiting => { if (!waiting) void navigate({ to: '/map', search: { view: 'pins' } }); }} />;
 }

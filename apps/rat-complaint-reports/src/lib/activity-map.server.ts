@@ -78,7 +78,7 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
   const params = box ? [box.south, box.north, box.west, box.east] : [];
   const inBox = (latitude: string, longitude: string) => (box ? `${latitude} BETWEEN $1::numeric AND $2::numeric AND ${longitude} BETWEEN $3::numeric AND $4::numeric` : 'true');
   const limit = box ? AREA_LIMIT : LAYER_LIMIT;
-  const [complaintsRes, areasRes, requestsRes, pestecRes, staffRes, links, repeatBasins] = await Promise.all([
+  const [complaintsRes, areasRes, requestsRes, pestecRes, staffRes, links, repeatBasins, openRes] = await Promise.all([
     zite.sql({
       query: `
         SELECT c.id::text AS id,
@@ -238,6 +238,12 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
     zite.auth.findAllUsers({ appIds: [APP_ID], limit: 200, sort: [{ field: 'name', direction: 'asc' }] }),
     loadSupportLinks(),
     loadRepeatBasins(),
+    // The same complaints the Open filter on the Complaints page finds.
+    zite.sql({
+      query: `SELECT c."assignedInspector" AS "assignedInspector", COUNT(*) AS count FROM "Complaints" c
+        WHERE c.status = 'Open' AND NOT COALESCE(c."archived", false) GROUP BY c."assignedInspector"`,
+      params: [],
+    }),
   ]);
   const repeats = repeatCounts(repeatBasins);
   const support = supportByActivity(links);
@@ -377,6 +383,7 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
   return {
     today: sfDayOf(now),
     complaints,
+    openComplaints: openRes.rows.map(raw => ({ technicianId: firstId(raw.assignedInspector), count: Number(raw.count) })),
     areas,
     requests,
     pestec,

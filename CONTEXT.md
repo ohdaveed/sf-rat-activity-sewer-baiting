@@ -51,6 +51,14 @@ _Avoid_: Using it for a visit
 A request for Pestec to treat one location, source or area, sent by a supervisor. It is only for rats and mice: larvae in a catch basin go in a Treatment Failure Notice. It is finished when the treatment is completed, separately from any complaint.
 _Avoid_: Sewer Baiting Request, referral
 
+**Overdue**:
+A baiting request with no report from Pestec 14 days after it was sent. A closed request is never overdue.
+_Avoid_: Past 14 days, late
+
+**Not Confirmed**:
+A baiting request Pestec has not confirmed receiving within 2 business days. It can be overdue too; a list with room for one word shows Overdue.
+_Avoid_: Not acknowledged
+
 **Source**:
 The catch basin, PG&E vault, tree well burrow or area a baiting request asks Pestec to treat. A PG&E vault is saved as "Sewer manhole".
 _Avoid_: Target, sewer entrance

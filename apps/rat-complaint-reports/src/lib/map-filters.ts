@@ -149,9 +149,10 @@ export function filterMapData(payload: ActivityMapPayload, filters: MapFilterSta
   };
 
   // The number tiles follow the sign, level, technician and date filters. Hiding a layer or showing only repeat
-  // catch basins changes the pins, not how many complaints are open.
-  const openComplaints = matchingComplaints.filter(item => item.status !== 'Closed').length;
-  const strictlyOpenComplaints = matchingComplaints.filter(item => item.status === 'Open').length;
+  // catch basins changes the pins, not the numbers. Open complaints is work still to do, so only the technician changes it.
+  const openComplaints = payload.openComplaints
+    .filter(group => !filters.tech || group.technicianId === filters.tech)
+    .reduce((total, group) => total + group.count, 0);
 
   const baitingRequestsLast30Days = payload.requests.filter(
     request =>
@@ -186,7 +187,6 @@ export function filterMapData(payload: ActivityMapPayload, filters: MapFilterSta
     layerCounts,
     kpis: {
       openComplaints,
-      strictlyOpenComplaints,
       baitingRequestsLast30Days,
       requestsNotSent,
       topZip,

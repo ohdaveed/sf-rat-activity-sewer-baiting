@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { BackLink, MAP } from './BackLink';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Loader } from '@googlemaps/js-api-loader';
-import { ArrowLeft, ArrowRight, Loader2, Lock, MapPin, Search } from 'lucide-react';
+import { ArrowRight, Loader2, Lock, MapPin, Search } from 'lucide-react';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
@@ -204,7 +205,7 @@ function AreaHistoryView({ center, feet, onChange }: Props) {
   return (
     <div className="space-y-4 sm:space-y-6">
       <header className="space-y-1">
-        <Link to="/map" className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-link"><ArrowLeft className="h-4 w-4" aria-hidden="true" />Activity map</Link>
+        <BackLink record="/map/history" fallback={MAP} />
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Area history</h1>
         <p className="text-sm text-muted-foreground" aria-live="polite">
           {center ? `Within ${radiusLabel} of ${place}` : 'Search for an address or tap the map to see everything recorded there.'}

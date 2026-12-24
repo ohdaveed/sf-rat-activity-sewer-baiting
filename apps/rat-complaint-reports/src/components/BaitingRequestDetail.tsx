@@ -4,7 +4,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Loader } from '@googlemaps/js-api-loader';
 import {
   AlertTriangle,
-  ArrowLeft,
   Bug,
   Droplets,
   ExternalLink,
@@ -46,6 +45,7 @@ import type { BaitingRequestDetail } from '../lib/baiting.types';
 import type { RequestView } from '../lib/reports.types';
 import { ActivityTable } from './ActivityTable';
 import { BaitingRequestForm } from './BaitingRequestForm';
+import { BackLink, REQUESTS } from './BackLink';
 import { PestecResponses } from './PestecResponses';
 import { RequestSupport } from './RequestSupport';
 
@@ -233,13 +233,7 @@ export function BaitingRequestDetailView({
   return (
     <div className="mx-auto w-full max-w-4xl space-y-5 pb-12">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link
-          to="/baiting-requests"
-          className="inline-flex h-11 items-center gap-2 text-sm font-medium text-link underline underline-offset-2"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Back to baiting requests
-        </Link>
+        <BackLink record={`/baiting-requests/${detail.id}`} fallback={REQUESTS} />
         {detail.canManage && (
           <div className="flex flex-wrap items-center gap-2">
             <Button type="button" variant="outline" className="h-11 cursor-pointer" onClick={() => setEditing(true)}>

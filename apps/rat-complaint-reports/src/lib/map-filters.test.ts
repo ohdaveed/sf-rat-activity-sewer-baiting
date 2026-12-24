@@ -12,6 +12,7 @@ function makePayload(): ActivityMapPayload {
       { id: 'u2', name: 'Jordan Lee' },
     ],
     truncated: { complaints: false, areas: false, requests: false },
+    openComplaints: [{ technicianId: 'u1', count: 4 }, { technicianId: 'u2', count: 2 }, { technicianId: '', count: 1 }],
     complaints: [
       {
         id: 'c1',
@@ -254,8 +255,7 @@ describe('filterMapData', () => {
     assert.equal(result.requests.length, 2); // r3 is from October
     assert.equal(result.visibleMapped.length, 5); // c2 has no pin
     assert.equal(result.visibleUnmappedCount, 1);
-    assert.equal(result.kpis.openComplaints, 2); // c1 Open + c2 Request Sent
-    assert.equal(result.kpis.strictlyOpenComplaints, 1);
+    assert.equal(result.kpis.openComplaints, 7); // every date, not only the 30 days shown
     assert.equal(result.kpis.baitingRequestsLast30Days, 2);
     assert.equal(result.kpis.requestsNotSent, 1);
     assert.deepEqual(result.kpis.topZip, { zip: '94103', count: 3 }); // tie 94103 (3) vs 94105 (3) -> alphabetical tiebreak
@@ -271,7 +271,7 @@ describe('filterMapData', () => {
     assert.deepEqual(result.complaints.map(c => c.id), ['c1']);
     assert.deepEqual(result.areas.map(a => a.id), ['a1']);
     assert.deepEqual(result.requests.map(r => r.id), ['r1']);
-    assert.equal(result.kpis.openComplaints, 1);
+    assert.equal(result.kpis.openComplaints, 7); // the rat sign and level filters don't change it
     assert.equal(result.kpis.baitingRequestsLast30Days, 1);
     assert.equal(result.kpis.requestsNotSent, 0);
     assert.deepEqual(result.kpis.topZip, { zip: '94105', count: 3 });
@@ -301,7 +301,7 @@ describe('filterMapData', () => {
     assert.deepEqual(result.complaints.map(c => c.id), ['c1', 'c3']);
     assert.deepEqual(result.areas.map(a => a.id), []);
     assert.deepEqual(result.requests.map(r => r.id), ['r1', 'r3']);
-    assert.equal(result.kpis.openComplaints, 1); // c3 is Closed
+    assert.equal(result.kpis.openComplaints, 4); // this technician's only
     assert.equal(result.kpis.baitingRequestsLast30Days, 1); // only r1 is in last 30 days
     assert.equal(result.kpis.requestsNotSent, 1); // r3 is Not sent
   });

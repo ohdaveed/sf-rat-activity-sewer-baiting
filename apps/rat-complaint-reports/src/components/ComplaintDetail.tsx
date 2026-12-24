@@ -12,6 +12,8 @@ import { complaintStatusClass, complaintStatusLabel, requestStatusClass } from '
 import { complaintDetailQuery } from '../lib/queries';
 import { formatDay } from '../lib/dates';
 import { generateSubmissionKey, isOfflineOrNetworkError, OFFLINE_SAVED_TOAST } from '../lib/offline-queue';
+import { BackLink, COMPLAINTS } from './BackLink';
+import { RecordProblem } from './RecordProblem';
 import { PestecResponses } from './PestecResponses';
 import { NeedsAttention, isDemoOnly, requestAnchor } from './complaint-attention';
 import { CollapsibleSection, useMinWidth } from './complaint-section';
@@ -20,7 +22,7 @@ import { NoteComposer, NoteTimeline } from './NoteTimeline';
 import { useOfflineSync } from './PendingSyncDrawer';
 import type { ComplaintSummary, RequestView, TeamMember } from '../lib/reports.types';
 import { Link } from '@tanstack/react-router';
-import { ArrowLeft, Archive, ArchiveRestore, ClipboardList, Clock, ExternalLink, FileText, Loader2, Lock, MapPin, MessageSquare, MoreHorizontal, Navigation, Pencil, Plus, Printer, Send, UserRound } from 'lucide-react';
+import { Archive, ArchiveRestore, ClipboardList, Clock, ExternalLink, FileText, Loader2, Lock, MapPin, MessageSquare, MoreHorizontal, Navigation, Pencil, Plus, Printer, Send, UserRound } from 'lucide-react';
 import { toast } from 'sonner';
 import { activityLevelBadgeClass } from '../lib/map-pins';
 import { signLabels } from '../lib/sign-levels';
@@ -42,13 +44,11 @@ const hasActivity = (request: RequestView) => Boolean(request.hasLoggedActivity)
 
 export function ComplaintDetail({
   id,
-  onBack,
   onEdit,
   onInspect,
   onArchived,
 }: {
   id: string;
-  onBack: () => void;
   onEdit: () => void;
   onInspect: () => void;
   onArchived: () => void;
@@ -171,7 +171,7 @@ export function ComplaintDetail({
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]"><div className="h-48 rounded-2xl bg-muted" /><div className="h-32 rounded-2xl bg-muted" /></div>
     </div>
   );
-  if (details.isError || !complaint) return <div className="mx-auto max-w-3xl rounded-2xl border bg-card p-8 text-center"><p className="font-semibold">Could not load this complaint.</p><Button className={`mt-4 ${touch}`} variant="outline" onClick={onBack}>Back to reports</Button></div>;
+  if (details.isError || !complaint) return <RecordProblem kind="complaint" error={details.error} onRetry={() => void details.refetch()} />;
 
   const recordFields: [string, string, boolean][] = ([
     ['311 case number', complaint.caseNumber, false],
@@ -420,7 +420,7 @@ export function ComplaintDetail({
   return (
     <div className="mx-auto max-w-6xl space-y-4 pb-28 sm:space-y-6 sm:pb-12">
       <div className="flex items-center justify-between gap-3">
-        <Button variant="ghost" className={`-ml-3 ${touch}`} onClick={onBack}><ArrowLeft className="h-4 w-4" />All complaints</Button>
+        <BackLink record={`/complaints/${id}`} fallback={COMPLAINTS} />
         {/* Only supervisors archive or restore (spec section 2); the server checks too. */}
         {access.isSupervisor && !archived && (
           <AlertDialog>

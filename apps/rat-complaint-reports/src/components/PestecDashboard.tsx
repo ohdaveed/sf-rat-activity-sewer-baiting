@@ -77,7 +77,7 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
       <Stat
         label="Awaiting Pestec now" value={data.awaiting.length.toLocaleString()} unit={data.awaiting.length === 1 ? 'request' : 'requests'}
         note={data.awaiting.length ? [
-          data.awaiting.filter(row => row.overdue).length ? `${data.awaiting.filter(row => row.overdue).length} past ${PESTEC_RESPONSE_TARGET_DAYS} days` : '',
+          data.awaiting.filter(row => row.overdue).length ? `${data.awaiting.filter(row => row.overdue).length} overdue` : '',
           data.awaiting.filter(row => row.acknowledgementLate).length ? `${data.awaiting.filter(row => row.acknowledgementLate).length} not confirmed` : '',
         ].filter(Boolean).join(' · ') || 'None late' : 'Nothing outstanding'}
         alert={data.awaiting.some(row => row.overdue || row.acknowledgementLate)}
@@ -416,8 +416,8 @@ const Flag = ({ tone, children }: { tone: 'late' | 'warn' | 'ok' | 'muted'; chil
 function AwaitingFlags({ row }: { row: AwaitingRow }) {
   return (
     <span className="flex flex-wrap gap-1.5">
-      {row.overdue && <Flag tone="late">Past {PESTEC_RESPONSE_TARGET_DAYS} days</Flag>}
-      {row.acknowledgementLate && <Flag tone="late">Not confirmed in {PESTEC_ACK_BUSINESS_DAYS} business days</Flag>}
+      {row.overdue && <Flag tone="late">Overdue</Flag>}
+      {row.acknowledgementLate && <Flag tone="late">Not confirmed</Flag>}
       {!row.overdue && !row.acknowledgementLate && (row.acknowledged ? <Flag tone="ok">Receipt confirmed</Flag> : <Flag tone="muted">Waiting</Flag>)}
     </span>
   );
@@ -455,6 +455,8 @@ function UnfinishedList({ rows }: { rows: UnfinishedRow[] }) {
 
 function AwaitingList({ rows }: { rows: AwaitingRow[] }) {
   return (
+    <>
+    <p className="mb-3 text-sm text-muted-foreground"><strong className="font-semibold text-foreground">Overdue</strong> means no report {PESTEC_RESPONSE_TARGET_DAYS} days after sending. <strong className="font-semibold text-foreground">Not confirmed</strong> means Pestec didn’t confirm receipt within {PESTEC_ACK_BUSINESS_DAYS} business days.</p>
     <WorkList
       rows={rows} rowKey={row => row.requestId} csvName="pestec-awaiting"
       empty="Every request sent to Pestec has a report back."
@@ -480,6 +482,7 @@ function AwaitingList({ rows }: { rows: AwaitingRow[] }) {
         </div>
       )}
     />
+    </>
   );
 }
 

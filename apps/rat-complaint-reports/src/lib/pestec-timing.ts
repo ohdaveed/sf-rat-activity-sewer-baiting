@@ -3,7 +3,7 @@
 
 /** DPH asks Pestec to treat within this many days of the baiting request email. */
 export const PESTEC_RESPONSE_TARGET_DAYS = 14;
-/** A request not acknowledged within this many business days of sending is flagged. */
+/** A request not confirmed within this many business days of sending is flagged. */
 export const PESTEC_ACK_BUSINESS_DAYS = 2;
 
 /** A date-time as its San Francisco calendar day, YYYY-MM-DD. */
@@ -36,6 +36,10 @@ export type PestecTiming = {
   /** Sent, no report yet, and the 14-day target has passed. */
   overdue: boolean;
 };
+
+/** The one word a list shows for a late request. Overdue is the more serious, so it wins when both apply. */
+export const pestecLateWord = (timing: Pick<PestecTiming, 'overdue' | 'acknowledgementLate'>) =>
+  timing.overdue ? 'Overdue' : timing.acknowledgementLate ? 'Not confirmed' : null;
 
 export function pestecTiming(
   request: { sentToPestecAt: string; emailFirstOpenedAt: string; acknowledgedAt: string; pestecStatus?: string; pestecVisits: Array<{ dateResponded: string }> },

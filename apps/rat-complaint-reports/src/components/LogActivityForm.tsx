@@ -57,7 +57,7 @@ const timeOf = (iso: string) => new Intl.DateTimeFormat('en-US', { hour: 'numeri
  * Logs what a technician saw: tap "Use my location" or the map for each spot, then send the pins
  * as one group. Each pest opens its own questions. Nothing here emails Pestec, but mosquitoes email the DPH alert list.
  */
-export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: ComplaintSummary; onCancel: () => void; onDone: (waiting: boolean) => void }) {
+export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { complaint?: ComplaintSummary; backLabel: string; onCancel: () => void; onDone: (waiting: boolean) => void }) {
   const queryClient = useQueryClient();
   const { isOnline, enqueueActivityArea, sendNow } = useOfflineSync();
   const [draft, setDraft] = useState<ActivityDraft>(emptyDraft);
@@ -285,7 +285,7 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
   return (
     <div className="mx-auto w-full max-w-3xl pb-32">
       <Button type="button" variant="ghost" className="-ml-3 mb-2 h-11" onClick={onCancel}>
-        <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />Back
+        <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />{backLabel}
       </Button>
       <header className="mb-4">
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Log activity</h1>

@@ -86,14 +86,14 @@ export function PestecResponses({
         <div className="[container-type:inline-size]"><dl className="mt-3 grid grid-cols-2 gap-2 [@container_(min-width:26rem)]:grid-cols-4">
           <DateTile label="Sent" day={timing.sentDay} />
           <DateTile label="Opened" day={timing.openedDay} />
-          <DateTile label="Acknowledged" day={timing.acknowledgedDay} late={timing.acknowledgementLate} />
-          <DateTile label="Reported" day={timing.baitedDay} late={timing.overdue} pending={timing.dueBy ? `Due ${formatDay(timing.dueBy)}` : ''} />
+          <DateTile label="Confirmed" day={timing.acknowledgedDay} late={timing.acknowledgementLate && 'Not confirmed'} />
+          <DateTile label="Reported" day={timing.baitedDay} late={timing.overdue && 'Overdue'} pending={timing.dueBy ? `Due ${formatDay(timing.dueBy)}` : ''} />
         </dl></div>
       )}
       {sent && (timing.acknowledgementLate || timing.overdue) && (
         <ul className="mt-2 space-y-1">
-          {timing.acknowledgementLate && <li className="flex items-start gap-1.5 text-xs font-medium text-destructive"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />Not acknowledged after {PESTEC_ACK_BUSINESS_DAYS} business days.</li>}
-          {timing.overdue && <li className="flex items-start gap-1.5 text-xs font-medium text-destructive"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />No treatment report after {PESTEC_RESPONSE_TARGET_DAYS} days (due {formatDay(timing.dueBy)}).</li>}
+          {timing.acknowledgementLate && <li className="flex items-start gap-1.5 text-xs font-medium text-destructive"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />Not confirmed: Pestec didn’t confirm receipt within {PESTEC_ACK_BUSINESS_DAYS} business days.</li>}
+          {timing.overdue && <li className="flex items-start gap-1.5 text-xs font-medium text-destructive"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />Overdue: no treatment report after {PESTEC_RESPONSE_TARGET_DAYS} days (due {formatDay(timing.dueBy)}).</li>}
         </ul>
       )}
       {request.pestecVisits.length === 0
@@ -133,11 +133,11 @@ function CloseRequestButton({ request, onClosed }: { request: RequestView; onClo
   );
 }
 
-function DateTile({ label, day, late = false, pending = '' }: { label: string; day: string; late?: boolean; pending?: string }) {
+function DateTile({ label, day, late = false, pending = '' }: { label: string; day: string; late?: string | false; pending?: string }) {
   return (
     <div className={`min-w-0 rounded-lg border px-3 py-2 ${late ? 'border-destructive/40 bg-destructive/5' : 'bg-background'}`}>
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className={`mt-0.5 truncate text-sm font-medium ${day ? '' : late ? 'text-destructive' : 'text-muted-foreground'}`}>{day ? formatDay(day) : late ? 'Overdue' : pending || 'Not yet'}</dd>
+      <dd className={`mt-0.5 truncate text-sm font-medium ${day ? '' : late ? 'text-destructive' : 'text-muted-foreground'}`}>{day ? formatDay(day) : late || pending || 'Not yet'}</dd>
     </div>
   );
 }

@@ -39,8 +39,9 @@ import type {
   BaitingSortField,
   BaitingStatusFilter,
 } from '../lib/baiting.types';
-import { pestecStatusLabel } from '../lib/status';
-import { pestecStatusClass } from './PestecResponses';
+import { requestPestecLabel } from '../lib/baiting-logic';
+import { pestecLateWord } from '../lib/pestec-timing';
+import { PESTEC_STATE_TITLE, pestecStateClass } from './queue-pestec';
 
 const RANGE_LABELS: Record<BaitingRange, string> = {
   all: 'All dates',
@@ -414,8 +415,8 @@ export function BaitingRequestsListView({
                         </div>
                       </td>
                       <td className="px-4 py-3">
-                        {row.pestecStatus ? (
-                          <Badge className={pestecStatusClass(row.pestecStatus)}>{pestecStatusLabel(row.pestecStatus, row.baited)}</Badge>
+                        {requestPestecLabel(row) ? (
+                          <Badge className={pestecStateClass(pestecLateWord(row) ?? row.pestecStatus)} title={PESTEC_STATE_TITLE[pestecLateWord(row) ?? row.pestecStatus]}>{requestPestecLabel(row)}</Badge>
                         ) : (
                           <span className="text-xs text-muted-foreground">-</span>
                         )}
@@ -451,8 +452,8 @@ export function BaitingRequestsListView({
                       <Badge className={requestStatusClass(row.status, true)}>
                         {row.demoSentAt && !row.sentToPestecAt ? 'Test send' : row.status}
                       </Badge>
-                      {row.pestecStatus && (
-                        <Badge className={pestecStatusClass(row.pestecStatus)}>{pestecStatusLabel(row.pestecStatus, row.baited)}</Badge>
+                      {requestPestecLabel(row) && (
+                        <Badge className={pestecStateClass(pestecLateWord(row) ?? row.pestecStatus)} title={PESTEC_STATE_TITLE[pestecLateWord(row) ?? row.pestecStatus]}>{requestPestecLabel(row)}</Badge>
                       )}
                       {row.needsResend && (
                         <Badge className="border-transparent bg-accent text-accent-foreground shadow-none">

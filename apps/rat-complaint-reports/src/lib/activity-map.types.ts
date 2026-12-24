@@ -153,6 +153,8 @@ export type MapRecord =
 export type ActivityMapPayload = {
   today: string;
   complaints: MapComplaintItem[];
+  /** Every Open complaint per technician, whatever its date. `complaints` holds only the newest 2,000. */
+  openComplaints: Array<{ technicianId: string; count: number }>;
   areas: MapActivityAreaItem[];
   requests: MapBaitingRequestItem[];
   pestec?: MapPestecLocationItem[];
@@ -176,8 +178,8 @@ export type MapFilterState = {
 };
 
 export type MapKpis = {
+  /** Open complaints of any date. Only the technician filter changes it. */
   openComplaints: number;
-  strictlyOpenComplaints: number;
   baitingRequestsLast30Days: number;
   requestsNotSent: number;
   topZip: { zip: string; count: number } | null;
