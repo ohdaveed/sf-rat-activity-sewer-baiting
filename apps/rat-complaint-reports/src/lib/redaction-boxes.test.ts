@@ -43,7 +43,7 @@ describe('the complainant section', () => {
     }
   });
   it('finds it wherever it sits, on any page, and when label and answer are one piece of text', () => {
-    const moved = [at('Complainant Name: Marisol Quade', 0.1, 0.7), at('Complainant Phone: 415.555.0142', 0.1, 0.74)];
+    const moved = [at('Complainant Name: Marisol Quade', 0.1, 0.7), at('Complainant Phone: 415.555.0142', 0.1, 0.74), at('Complainant Email:', 0.1, 0.78), at('Complainant Address:', 0.1, 0.82)];
     const { boxes, labelsFound } = findRedactionBoxes([[at('Cover sheet', 0.1, 0.1)], moved]);
     expect(labelsFound).toBe(true);
     expect(covered(boxes[1]!, moved[0]!, 'Marisol Quade')).toBe(true);
@@ -60,6 +60,28 @@ describe('the complainant section', () => {
     expect(covered(check([note], overlap), note, 'Quade')).toBe(true);
     const joined = [at('Complainant NameOrrin Vale', 0.067, 0.397)];
     expect(covered(check([note], joined), note, 'Orrin')).toBe(true);
+  });
+  it('asks staff to check, and adds the old boxes, when any of the four labels is missing', () => {
+    const page = formPage().filter(piece => !piece.text.startsWith('Complainant Email'));
+    const { boxes, labelsFound } = findRedactionBoxes([page]);
+    expect(labelsFound).toBe(false);
+    for (const box of FIXED_PDF_BOXES) expect(boxes[0]).toContainEqual({ ...box });
+    // A mention in the notes is not the form.
+    expect(findRedactionBoxes([[at('Asked for the complainant name again', 0.1, 0.1)]]).labelsFound).toBe(false);
+  });
+  it('covers the complainant\'s own phone and email even where the form asks for the facility\'s', () => {
+    const page = [...formPage(), at('Facility Contact Email mquade@example.com', 0.067, 0.33), at('Facility Contact Phone 415 555 0142', 0.5, 0.33)];
+    const boxes = findRedactionBoxes([page]).boxes[0]!;
+    expect(covered(boxes, page.at(-2)!, 'mquade@example.com')).toBe(true);
+    expect(covered(boxes, page.at(-1)!, '415 555 0142')).toBe(true);
+  });
+  it('covers owner, inspector and facility contacts in the notes', () => {
+    const lines = [at('Owner phone: 415-555-0123', 0.1, 0.1), at('Facility contact phone: 415-555-0124', 0.1, 0.15)];
+    const boxes = check(lines);
+    expect(covered(boxes, lines[0]!, '415-555-0123')).toBe(true);
+    expect(covered(boxes, lines[1]!, '415-555-0124')).toBe(true);
+    const below = [...formPage(), at('Owner phone 415-555-0123', 0.067, 0.6)];
+    expect(covered(findRedactionBoxes([below]).boxes[0]!, below.at(-1)!, '415-555-0123')).toBe(true);
   });
   it('says so when the labels are missing, and starts from the old boxes', () => {
     const { boxes, labelsFound } = findRedactionBoxes([[], []]);
@@ -85,6 +107,18 @@ describe('the notes', () => {
     const boxes = check(lines);
     for (const part of ['+1 415 555 0199', 'owner.two@example.com']) expect(covered(boxes, lines[0]!, part)).toBe(true);
     for (const part of ['4155550188', '555-0111']) expect(covered(boxes, lines[1]!, part)).toBe(true);
+  });
+  it('covers phones next to slashes, dashes and other phones', () => {
+    const line = at('415-555-0123/415-555-0124 -415-555-0125- 415/555/0126', 0.1, 0.1);
+    const boxes = check([line]);
+    for (const part of ['415-555-0123', '415-555-0124', '415-555-0125', '415/555/0126']) expect(covered(boxes, line, part)).toBe(true);
+  });
+  it('covers the complainant\'s own number however it is written, with or without the area code', () => {
+    const lines = [at('call 555 0142', 0.1, 0.1), at('or 5550142 or 415,555,0142', 0.1, 0.15)];
+    const boxes = check(lines);
+    expect(covered(boxes, lines[0]!, '555 0142')).toBe(true);
+    expect(covered(boxes, lines[1]!, '5550142')).toBe(true);
+    expect(covered(boxes, lines[1]!, '415,555,0142')).toBe(true);
   });
   it('covers a name, phone or email split across two lines', () => {
     const lines = [at('I called Marisol', 0.1, 0.1), at('Quade at (415)', 0.1, 0.12), at('555-0142 or mquade@', 0.1, 0.14), at('example.com today', 0.1, 0.16)];

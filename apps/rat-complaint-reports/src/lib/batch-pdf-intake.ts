@@ -590,6 +590,15 @@ export function reclassifyBatchQueue(
   });
 }
 
+/** The next file staff still have to check, after this one if there is one. */
+export function nextToCheck(items: readonly BatchQueueItem[], afterId: string): string | null {
+  const from = items.findIndex(item => item.id === afterId) + 1;
+  return [...items.slice(from), ...items.slice(0, from)].find(item => item.status === 'queued' && item.id !== afterId)?.id ?? null;
+}
+
+/** A file skipped before its check still has to be checked, so restoring it never leads around the check. */
+export const restoreSkippedItem = (item: BatchQueueItem, unchecked: boolean): BatchQueueItem => ({ ...item, status: unchecked ? 'queued' : 'needs_review' });
+
 export function summarizeBatchQueue(items: readonly BatchQueueItem[]): BatchQueueSummary {
   const summary: BatchQueueSummary = {
     total: items.length,
@@ -642,7 +651,7 @@ export function summarizeBatchQueue(items: readonly BatchQueueItem[]): BatchQueu
 export function batchStatusLabel(item: Pick<BatchQueueItem, 'status' | 'extractedFieldCount' | 'duplicateSource'>): string {
   switch (item.status) {
     case 'queued':
-      return 'Waiting';
+      return 'Check before upload';
     case 'reviewing':
       return 'Reviewing';
     case 'ready':

@@ -20,10 +20,11 @@ const PAD_X = 0.004;
 const PAD_Y = 0.003;
 
 const LABEL = /complainant(?:'s)?\s+(name|e-?mail|phone|address|contact\s+dates)(?:\s+(?:number|address))?\s*:?/gi;
-const PHONE = /(?<![\d/-])(?:\+?1[\s.-]*)?(?:\(\d{3}\)|[2-9]\d{2})[\s.-]*\d{3}[\s.-]*\d{4}(?![\d/-])|(?<![\d/-])\d{3}[.-]\d{4}(?![\d/-])/g;
+const PHONE = /(?<!\d)(?:\+?1[\s./-]*)?(?:\(\d{3}\)|[2-9]\d{2})[\s./-]*\d{3}[\s./-]*\d{4}(?!\d)|(?<!\d)\d{3}[.-]\d{4}(?!\d)/g;
 const EMAIL = /[\w.+-]+\s?@\s?[\w-]+(?:\s?\.\s?[\w-]+)*\.[a-z]{2,}/gi;
-/** Contacts the app fills in from the form, so they stay readable. */
-const KEPT_CONTACT = /(?:facility|owner|inspector)\s+(?:contact\s+)?(?:phone|e-?mail)[^\d@]{0,12}$/i;
+/** The app fills these two in from the form, so they stay readable there. */
+const FACILITY_CONTACT = /facility\s+contact\s+(?:phone|e-?mail)[^\d@]{0,12}$/i;
+const FIELDS = ['name', 'email', 'phone', 'address'];
 const NOT_A_NAME = new Set(['unknown', 'anonymous', 'anon', 'none', 'refused', 'declined', 'tenant', 'resident', 'neighbor', 'caller', 'owner', 'manager', 'the', 'and', 'not', 'given', 'provided', 'n/a', 'na', 'mr', 'mrs', 'ms', 'dr']);
 
 type Line = { pieces: TextPiece[]; top: number; bottom: number };
@@ -145,7 +146,14 @@ function patternsFor(field: string, answer: string): RegExp[] {
     const street = words.slice(0, 3);
     return street.length > 1 && /^\d/.test(street[0]!) ? [wholeWord(phrase(street.slice(0, 2)) + (street[2] ? `(?:[^\\p{L}\\p{N}]+${escaped(street[2])})?` : ''), 'giu')] : [];
   }
-  // Phones and emails are covered wherever they are, whoever they belong to.
+  if (field === 'phone') {
+    // Any punctuation, and with or without the area code.
+    const digits = answer.replace(/\D/g, '').slice(-10);
+    if (digits.length < 7) return [];
+    const spaced = (run: string) => [...run].join('[^\\p{L}\\p{N}]*');
+    return [new RegExp(`(?<!\\d)${digits.length === 10 ? `(?:\\(?${spaced(digits.slice(0, 3))}[^\\p{L}\\p{N}]*)?` : ''}${spaced(digits.slice(-7))}(?!\\d)`, 'gu')];
+  }
+  if (field === 'email') return (answer.match(EMAIL) ?? []).map(email => new RegExp([...email.replace(/\s/g, '')].map(escaped).join('\\s?'), 'gi'));
   return [];
 }
 
@@ -156,7 +164,8 @@ export function findRedactionBoxes(pages: readonly (readonly TextPiece[])[]): { 
     const labels = labelsOf(lines);
     return { lines, labels, cells: labels.filter(label => label.field !== 'contact').map(label => ({ label, box: cellOf(label, labels) })) };
   });
-  const labelsFound = read.some(page => page.cells.some(cell => cell.label.field === 'name'));
+  // The form has all four. Fewer could be a changed form, or notes that only mention one.
+  const labelsFound = read.some(page => FIELDS.every(field => page.cells.some(cell => cell.label.field === field)));
   const patterns = read.flatMap(page => page.cells.flatMap(({ label, box }) => (
     patternsFor(label.field, answerIn(box, label, page.lines)).map(pattern => ({ field: label.field, pattern }))
   )));
@@ -181,13 +190,21 @@ export function findRedactionBoxes(pages: readonly (readonly TextPiece[])[]): { 
     }
     for (const pattern of [PHONE, EMAIL]) {
       for (const match of flow.text.matchAll(pattern)) {
-        if (formTop !== null && KEPT_CONTACT.test(flow.text.slice(Math.max(0, match.index - 60), match.index))) continue;
+        // The complainant's own were covered above, wherever they are.
+        const place = flow.places[match.index];
+        const onForm = formTop !== null && place && lines[place.line]!.top < formTop;
+        if (onForm && FACILITY_CONTACT.test(flow.text.slice(Math.max(0, match.index - 60), match.index))) continue;
         add(match.index, match[0].length);
       }
     }
     return found;
   });
-  if (!labelsFound && boxes[0]) boxes[0] = [...FIXED_PDF_BOXES.map(box => ({ ...box })), ...boxes[0]];
+  if (!labelsFound && boxes.length) {
+    // On the page that looks most like the form, or else the first.
+    const most = Math.max(...read.map(page => page.cells.length));
+    const page = Math.max(0, read.findIndex(({ cells }) => cells.length === most));
+    boxes[page] = [...FIXED_PDF_BOXES.map(box => ({ ...box })), ...boxes[page]!];
+  }
   return { boxes, labelsFound };
 }
 
