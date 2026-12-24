@@ -10,6 +10,7 @@ import {
   ChevronDown,
   ExternalLink,
   History,
+  Locate,
   LocateFixed,
   Map as MapIcon,
   MapPin,
@@ -62,9 +63,11 @@ import {
   rangeDays,
   recordsForMeasure,
   summarizeAreas,
+  type MapView,
 } from '../lib/map-areas';
 import { addDays } from '../lib/pestec-timing';
 import { requestPestecLabel } from '../lib/baiting-logic';
+import { NEAR_ME_ZOOM, findPhone, nearMeHint, opensNearPhone, type NearMePlace, type NearMeProblem } from '../lib/map-start';
 import { AreaControls, AreaLegend, AreaPanel, AreaTable, ViewPicker, useAreaPolygons, useAreaShapes, type AreaShape, type AreaViewState } from './ActivityAreas';
 import type { ActivityMapPayload, MapFilterState, MapLayer, MapRange, MapRecord } from '../lib/activity-map.types';
 
@@ -90,6 +93,11 @@ type SelectedState = {
   stack: GpsStack;
   focusedId: string | null;
 };
+
+const MAP_BUTTON = 'pointer-events-auto inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md border bg-card/95 px-3 text-sm font-medium text-foreground shadow-md transition hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1';
+
+/** Where the try to open the map around the phone stands. */
+type NearMe = { state: 'off' | 'finding' | 'found' } | { state: 'failed'; problem: NearMeProblem };
 
 type GoogleMapInstance = google.maps.Map;
 type GoogleMarkerInstance = google.maps.Marker;
@@ -166,6 +174,7 @@ export function ActivityMapView({
   onFiltersChange,
   areaView,
   onAreaViewChange,
+  linkView,
 }: {
   data: ActivityMapPayload;
   filters: MapFilterState;
@@ -173,6 +182,8 @@ export function ActivityMapView({
   areaView: AreaViewState;
   /** Pass filters too when both change at once, so one doesn't undo the other. */
   onAreaViewChange: (next: AreaViewState, filters?: MapFilterState) => void;
+  /** The view the link asked for, if it named one. */
+  linkView?: MapView;
 }) {
   const mapElement = useRef<HTMLDivElement>(null);
   const mapBox = useRef<HTMLDivElement>(null);
@@ -189,6 +200,13 @@ export function ActivityMapView({
   const [selected, setSelected] = useState<SelectedState | null>(null);
   const [selectedArea, setSelectedArea] = useState<string | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [nearMe, setNearMe] = useState<NearMe>({ state: 'off' });
+  const [me, setMe] = useState<NearMePlace | null>(null);
+  // A new object each time, so asking again moves the map again.
+  const [nearTarget, setNearTarget] = useState<NearMePlace | null>(null);
+  /** Set once the person has moved the map or picked something, so a late location doesn't take it away. */
+  const placed = useRef(false);
+  const alive = useRef(true);
   // Phones put the map first and the number tiles under it. Matches Tailwind's `sm`.
   const wide = useMinWidth(640);
   const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
@@ -242,7 +260,10 @@ export function ActivityMapView({
     before: `the ${RANGE_LABELS[filters.range].full} before`,
   };
   const measureLabels = AREA_MEASURE_LABELS[measure];
-  const pickArea = useCallback((key: string) => setSelectedArea(key), []);
+  const pickArea = useCallback((key: string) => {
+    placed.current = true;
+    setSelectedArea(key);
+  }, []);
   useAreaPolygons(mapRef.current, { ready: mapReady, view, compare, shapes, selectedKey: selectedArea, onSelect: pickArea });
   // Cells are about 12 pixels wide with the whole city in view, so a tap within 24 pixels of one picks it.
   const cellNearTap = useRef<(lat: number, lng: number, zoom: number) => string | null>(() => null);
@@ -257,12 +278,14 @@ export function ActivityMapView({
   };
   // From the table: the panel sits above it, so move there and say what was picked.
   const pickAreaFromTable = (key: string) => {
+    placed.current = true;
     setSelectedArea(key);
     const shape = shapes.find(item => item.key === key);
     if (shape) mapRef.current?.panTo(shape.center);
     requestAnimationFrame(() => document.getElementById('area-panel-heading')?.focus());
   };
   const showPinsIn = (area: AreaShape) => {
+    placed.current = true;
     const map = mapRef.current;
     if (map) {
       const bounds = new google.maps.LatLngBounds();
@@ -283,6 +306,61 @@ export function ActivityMapView({
       filters.layers.includes(measure) ? undefined : { ...filters, layers: MAP_LAYERS.filter(item => item === measure || filters.layers.includes(item)) },
     );
   };
+
+  /** `asked` is a tap on Near me. Without it, a map that was already moved stays where it is. */
+  const findMe = (asked: boolean) => {
+    setNearMe({ state: 'finding' });
+    void findPhone().then(result => {
+      if (!alive.current) return;
+      if (!result.ok) {
+        setNearMe({ state: 'failed', problem: result.problem });
+        return;
+      }
+      setMe(result.place);
+      if (!asked && placed.current) {
+        setNearMe({ state: 'off' });
+        return;
+      }
+      setNearMe({ state: 'found' });
+      setNearTarget({ ...result.place });
+    });
+  };
+
+  // On a phone, open on Pins around the phone. The citywide map shows while the phone is found, so nothing waits on it.
+  useEffect(() => {
+    alive.current = true;
+    if (opensNearPhone({ phone: !window.matchMedia('(min-width: 640px)').matches, linkView })) findMe(false);
+    return () => {
+      alive.current = false;
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!nearTarget || view === 'pins') return;
+    setSelectedArea(null);
+    onAreaViewChange({ ...areaView, view: 'pins' });
+  }, [nearTarget]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!mapReady || !map || !nearTarget) return;
+    map.setCenter(nearTarget);
+    map.setZoom(NEAR_ME_ZOOM);
+  }, [mapReady, nearTarget]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!mapReady || !map || !me) return;
+    const marker = new google.maps.Marker({
+      map,
+      position: me,
+      title: 'You are here',
+      clickable: false,
+      zIndex: 3000,
+      icon: { path: google.maps.SymbolPath.CIRCLE, scale: 8, fillColor: MAP_COLORS.me, fillOpacity: 1, strokeColor: MAP_COLORS.stroke, strokeWeight: 3 },
+    });
+    return () => marker.setMap(null);
+  }, [mapReady, me]);
 
   // "Show pins here" sits under the map on phones and goes away with its panel, so move to the map it changed.
   useEffect(() => {
@@ -338,6 +416,12 @@ export function ActivityMapView({
           gestureHandling: 'greedy',
         });
         mapRef.current = instance;
+        const moved = () => {
+          placed.current = true;
+        };
+        instance.addListener('dragstart', moved);
+        // The map sets its own zoom while it loads, so only count changes after that.
+        google.maps.event.addListenerOnce(instance, 'idle', () => instance.addListener('zoom_changed', moved));
         instance.addListener('idle', () => {
           if (!mounted) return;
           const zoom = instance.getZoom() ?? SF_DEFAULT_ZOOM;
@@ -345,6 +429,7 @@ export function ActivityMapView({
         });
         instance.addListener('click', (event: google.maps.MapMouseEvent) => {
           if (!mounted) return;
+          placed.current = true;
           setSelected(null);
           setSelectedArea(event.latLng ? cellNearTap.current(event.latLng.lat(), event.latLng.lng(), instance.getZoom() ?? SF_DEFAULT_ZOOM) : null);
         });
@@ -408,6 +493,7 @@ export function ActivityMapView({
       });
 
       marker.addListener('click', () => {
+        placed.current = true;
         if (node.type === 'cluster') {
           if (opensAsList(node, map.getZoom() ?? 0)) {
             setSelected({
@@ -455,6 +541,7 @@ export function ActivityMapView({
   };
 
   const fitResults = () => {
+    placed.current = true;
     const map = mapRef.current;
     if (!map) return;
     if (areaMode || !stacks.length) {
@@ -497,7 +584,11 @@ export function ActivityMapView({
       Reset filters
     </Button>
   );
-  const viewPicker = <ViewPicker value={view} onChange={next => changeAreaView({ ...areaView, view: next })} />;
+  const pickView = (next: MapView) => {
+    placed.current = true;
+    changeAreaView({ ...areaView, view: next });
+  };
+  const viewPicker = <ViewPicker value={view} onChange={pickView} />;
   const areaControls = areaMode && <AreaControls state={areaView} onChange={changeAreaView} compareNote={compareNote} />;
   const busyCells = busyCellCount(cells, filters.range);
   const busyFrom = cellBreaks(filters.range)[3];
@@ -540,6 +631,12 @@ export function ActivityMapView({
     <AreaLegend view={view} measure={measure} range={filters.range} compare={compare} rateLimits={rateLimits} period={period} />
   ) : (
     <>
+      {me && (
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-3 w-3 shrink-0 rounded-full border-2 border-white shadow" style={{ backgroundColor: MAP_COLORS.me }} aria-hidden="true" />
+          You are here
+        </span>
+      )}
       <span className="inline-flex items-center gap-1.5">
         <PinGlyph layer="complaints" fill={MAP_COLORS.complaint} />
         Complaint
@@ -704,6 +801,11 @@ export function ActivityMapView({
       </div>
 
       <div className="space-y-3">
+        <p role="status" className={nearMe.state === 'finding' || nearMe.state === 'failed' ? 'flex items-center gap-2 text-sm text-muted-foreground' : 'sr-only'}>
+          {nearMe.state === 'finding' && <><Locate className="h-4 w-4 shrink-0 animate-pulse text-primary" aria-hidden="true" />Finding your location…</>}
+          {nearMe.state === 'failed' && <><Locate className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />{nearMeHint(nearMe.problem)}</>}
+          {nearMe.state === 'found' && 'Showing pins near you.'}
+        </p>
         <div className={areaMode ? 'grid gap-3 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start' : undefined}>
         <div ref={mapBox} role="region" aria-label="Map" tabIndex={-1} className="relative h-[60dvh] min-h-[360px] overflow-hidden rounded-2xl border bg-muted focus:outline-none sm:h-[min(66dvh,660px)] sm:min-h-[420px]">
           <div ref={mapElement} className="h-full w-full" />
@@ -722,15 +824,21 @@ export function ActivityMapView({
           )}
 
           {mapReady && (
-            <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-2">
+            <div className="pointer-events-none absolute left-3 right-14 top-3 flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={fitResults}
-                className="pointer-events-auto inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md border bg-card/95 px-3 text-sm font-medium text-foreground shadow-md transition hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
+                className={MAP_BUTTON}
               >
                 <LocateFixed className="h-4 w-4 text-primary" aria-hidden="true" />
                 {!areaMode && stacks.length ? 'Fit pins' : 'Reset SF view'}
               </button>
+              {!wide && (
+                <button type="button" onClick={() => findMe(true)} disabled={nearMe.state === 'finding'} className={`${MAP_BUTTON} disabled:cursor-default disabled:opacity-70`}>
+                  <Locate className="h-4 w-4 text-primary" aria-hidden="true" />
+                  Near me
+                </button>
+              )}
             </div>
           )}
 

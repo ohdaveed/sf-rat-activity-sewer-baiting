@@ -34,7 +34,7 @@ class ZiteError extends Error { constructor(public code: string, message: string
 mock.module('zitejs/db', () => ({ zite }));
 mock.module('zitejs/start', () => ({ ZiteError }));
 mock.module('zitejs/email', () => ({ Email: { send: async (email: (typeof sent)[number]) => { if (mailDown) throw new Error('mail is down'); sent.push(email); return { success: true }; } } }));
-const { recordPestecVisit, toPublicRequest, updatePestecTreatmentVisit } = await import('./pestec.server');
+const { loadSentVisits, recordPestecVisit, toPublicRequest, updatePestecTreatmentVisit } = await import('./pestec.server');
 const { emptyLocation } = await import('./pestec-form');
 
 type Request = Parameters<typeof recordPestecVisit>[0]['request'];
@@ -208,6 +208,14 @@ describe('rules checked on the server', () => {
     await send(report({}, place({ ...larvae, structureType: 'Burrow', baitProduct: 'X', baitPlaced: 3, baitUnit: 'Blocks' })));
     expect(places()[0]).toMatchObject({ mosquitoesSeen: null, mosquitoLevel: null, standingWater: null, baitProduct: null, baitPlaced: null });
     expect(subjects()).toHaveLength(1);
+  });
+
+  it('gives Pestec their sent visits without DPH\'s review of them', async () => {
+    await send(report());
+    Object.assign(visits()[0]!, { reviewStatus: 'Needs follow-up', reviewedBy: ['u1'], reviewedAt: '2026-12-21T00:00:00Z', mosquitoAlertSentAt: '2026-12-21T01:00:00Z' });
+    const [shown] = await loadSentVisits('r1');
+    expect(shown).toMatchObject({ pestecTechnician: 'Test Tech', submissionKey: 'key-1', locations: [{ location: '100 Main St' }] });
+    expect(Object.keys(shown!).sort()).toEqual(['dateResponded', 'id', 'lastEditedAt', 'locations', 'overallNotes', 'pestecTechnician', 'photos', 'submissionKey', 'submittedAt', 'visitType']);
   });
 
   it('tells Pestec a request is closed, without the reason', () => {

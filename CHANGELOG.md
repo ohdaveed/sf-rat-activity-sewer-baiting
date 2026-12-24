@@ -10,6 +10,11 @@
 - A late request on a location page says **Overdue** or **Not confirmed** instead of "Awaiting Pestec".
 - A weekday morning email, at 7:30, tells supervisors what is waiting, with a link to each list. Add one person and a backup under **Daily summary** in Settings; while that list is empty, every supervisor gets it. It starts once the automation is set up in Zite.
 - Supervisors see how much is waiting next to **Review**, and on **More** on a phone. It counts the locations to review and the treatment failures still to send.
+- On a phone, the Activity map opens on **Pins** around where you are, at street level (about 3 blocks in every direction), with a blue dot for you. On a computer it still opens on the citywide **Grid**.
+  - The citywide map shows while your phone finds its location, so nothing waits. If location is off or takes more than 8 seconds, the map stays citywide and says why in one line.
+  - **Near me** on the phone map tries again, and brings the map back to you after you move it.
+  - If you move the map or use **Show pins here** before your location arrives, the map stays where you put it.
+  - Your location stays on your phone. The map does not remember where you left it.
 - Late requests use the same two words on every page. **Overdue** means no report from Pestec 14 days after sending. **Not confirmed** means Pestec didn't confirm receipt within 2 business days.
   - The Requests page shows them, and **Pestec status** can filter by them. Before, a late request there said only "Awaiting Pestec". The download says the same as the page.
   - When both apply, Complaints and Requests show Overdue. Pestec results shows both.
@@ -27,6 +32,7 @@
 - Spreadsheet downloads are dated by the day in San Francisco. Before, files saved from late afternoon on had the next day's date.
   - The baiting requests download now saves longitude as a number instead of text, and it and the complaints download show accents correctly in Excel.
 - New [design guide for emails and reports](docs/emails-and-reports/DESIGN.md).
+- Pestec's report link no longer sends DPH's review status, review time, entry source or mosquito alert time to the browser. The page never showed them.
 - Every pin now gets its location when it is logged. If more than one location is possible, the technician chooses one before sending. "Decide later" is gone.
   - With no signal a pin can still be saved without one. The app matches it when it sends. Only pins it can't match show under **Needs a location** in Review.
 - Activity map fixes:
