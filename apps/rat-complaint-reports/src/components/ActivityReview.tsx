@@ -147,7 +147,7 @@ export function ActivityReview({ areaId }: { areaId?: string }) {
   const needsLocationSection = needsLocation.length > 0 && (
     <section className="mb-6" aria-labelledby="needs-location">
       <h2 id="needs-location" className="scroll-mt-2 sm:scroll-mt-12 text-base font-semibold">Needs a location ({needsLocation.length})</h2>
-      <p className="mb-2 text-sm text-muted-foreground">Choose where this activity belongs before it can be sent.</p>
+      <p className="mb-2 text-sm text-muted-foreground">The app couldn’t match this activity to a location. Choose where it belongs before it can be sent.</p>
       <ul className="space-y-2">
         {needsLocation.map(spot => (
           <li key={spot.id} className="rounded-lg border bg-card">

@@ -76,6 +76,8 @@ function makePayload(): ActivityMapPayload {
         locationType: 'Business',
         signsObserved: ['Burrows', 'Droppings'],
         activityLevel: 'High',
+        mosquitoLevel: '',
+        failureStatus: '',
         technicianId: 'u2',
         technicianName: 'Jordan Lee',
         state: 'sent',
@@ -106,6 +108,8 @@ function makePayload(): ActivityMapPayload {
         locationType: 'Residential',
         signsObserved: ['Gnawing'],
         activityLevel: 'Low',
+        mosquitoLevel: '',
+        failureStatus: '',
         technicianId: 'u2',
         technicianName: 'Jordan Lee',
         state: 'sent',
@@ -302,7 +306,7 @@ describe('filterMapData', () => {
     assert.equal(result.kpis.requestsNotSent, 1); // r3 is Not sent
   });
 
-  it('respects layer toggles for both map pins and KPIs', () => {
+  it('respects layer toggles for map pins, and leaves the KPIs alone', () => {
     const result = filterMapData(makePayload(), {
       ...DEFAULT_MAP_FILTERS,
       layers: ['requests'],
@@ -310,9 +314,22 @@ describe('filterMapData', () => {
     assert.equal(result.complaints.length, 0);
     assert.equal(result.areas.length, 0);
     assert.equal(result.requests.length, 2);
-    assert.equal(result.kpis.openComplaints, 0);
-    assert.equal(result.kpis.baitingRequestsLast30Days, 2);
-    assert.equal(result.kpis.requestsNotSent, 1);
+    const { topZip: _zip, ...all } = filterMapData(makePayload(), DEFAULT_MAP_FILTERS).kpis;
+    for (const change of [{ layers: ['requests' as const] }, { layers: [] }, { repeats: true }]) {
+      const { topZip: _other, ...kpis } = filterMapData(makePayload(), { ...DEFAULT_MAP_FILTERS, ...change }).kpis;
+      assert.deepEqual(kpis, all);
+    }
+  });
+
+  it('finds mosquitoes by their own level', () => {
+    const payload = makePayload();
+    const mosquitoes = { ...payload.areas[0]!, id: 'm1', pests: ['Mosquitoes'], signsObserved: [], activityLevel: '', mosquitoLevel: 'High', otherPestsOnly: true };
+    payload.areas.push(mosquitoes, { ...mosquitoes, id: 'm2', mosquitoLevel: 'Low' });
+    const shown = (change: Partial<typeof DEFAULT_MAP_FILTERS>) => filterMapData(payload, { ...DEFAULT_MAP_FILTERS, ...change }).areas.map(area => area.id);
+    assert.deepEqual(shown({ level: 'High' }), ['a1', 'm1']);
+    assert.deepEqual(shown({ level: 'Low' }), ['a2', 'm2']);
+    // Signs are only recorded for rats.
+    assert.deepEqual(shown({ sign: 'Droppings' }), ['a1']);
   });
 
   it('supports optional 4th Pestec layer with status colors, distinct pin silhouette, and filtering', () => {
