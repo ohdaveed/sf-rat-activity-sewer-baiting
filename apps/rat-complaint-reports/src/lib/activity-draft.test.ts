@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { newPin, pickSides, pickWaterSources, pinPayload, pinProblem, pinTitle, readActivityDraft, suggestReportType } from './activity-draft';
+import { isBackdated, localDay, newPin, phoneAtPin, pickSides, pickWaterSources, pinPayload, pinProblem, pinTitle, putPinBack, readActivityDraft, saveActivityDraft, sendProblemMessage } from './activity-draft';
 
 const now = new Date('2026-12-22T18:00:00.000Z');
 const pin = () => newPin('pin-00001', { latitude: 37.76, longitude: -122.42 }, now);
@@ -10,33 +10,48 @@ const cocoBear = { product: 'CocoBear Oil' as const, amount: '1.5' };
 
 describe('logging a pin', () => {
   const basin = () => ({ ...pin(), pests: ['Rats' as const], treatmentPoint: 'Catch basin' as const, signs: ['Droppings' as const], signLevels: { Droppings: 'High' as const }, sides: ['NW corner' as const], photoSkipped: true });
-  const water = () => ({ ...pin(), pests: ['Mosquitoes' as const], reportType: 'Field visit' as const, standingWater: 'Yes' as const, waterSources: ['Bucket' as const], lifeStages: ['Larvae' as const], mosquitoLevel: 'High' as const, pesticideApplied: 'No' as const });
-  it('asks when mosquitoes were seen for a backdated report, and refuses the future', () => {
+  const water = () => ({ ...pin(), pests: ['Mosquitoes' as const], seenNow: true, standingWater: 'Yes' as const, waterSources: ['Bucket' as const], lifeStages: ['Larvae' as const], mosquitoLevel: 'High' as const, pesticideApplied: 'No' as const });
+  it('asks when mosquitoes were seen unless the phone was at the pin, and refuses the future', () => {
     const now = new Date(2026, 11, 22, 12).getTime();
-    const late = { ...water(), reportType: 'Backdated report' as const };
-    assert.equal(pinProblem({ ...water(), reportType: '' }), 'Choose field visit or backdated report.');
-    assert.equal(pinProblem(late, 0, now), 'Enter when the mosquitoes were seen.');
-    assert.equal(pinProblem({ ...late, seenAt: '2026-12-23T09:00' }, 0, now), 'The time the mosquitoes were seen can’t be in the future.');
-    const ready = { ...late, seenAt: '2026-12-20T21:30' };
+    const here = water();
+    assert.equal(pinProblem(here, 0, now), '');
+    const live = pinPayload(here, 'group-0001');
+    assert.deepEqual([live.mosquitoReportType, live.mosquitoObservedAt, live.dateObserved], ['Field visit', here.loggedAt, here.dateObserved]);
+    // A pin dropped from a desk isn't stamped as seen now until the technician says so.
+    assert.equal(pinProblem({ ...here, seenNow: false }, 0, now), 'Say when you saw the mosquitoes: tap "Seen just now", or enter the date and time.');
+    const late = { ...here, seenNow: false, dateObserved: '2026-12-20' };
+    assert.equal(pinProblem(late, 0, now), 'Enter the time the mosquitoes were seen.');
+    assert.equal(pinProblem({ ...here, seenNow: false, seenTime: '13:00', dateObserved: localDay(now) }, 0, now), 'The time seen can’t be in the future.');
+    const ready = { ...late, seenTime: '21:30' };
     assert.equal(pinProblem(ready, 0, now), '');
     const sent = pinPayload(ready, 'group-0001');
     assert.deepEqual([sent.mosquitoReportType, sent.mosquitoObservedAt, sent.dateObserved], ['Backdated report', new Date(2026, 11, 20, 21, 30).toISOString(), '2026-12-20']);
-    // Rats on the same pin keep their own day.
-    assert.equal(pinPayload({ ...ready, pests: ['Rats', 'Mosquitoes'] }, 'group-0001').dateObserved, pin().dateObserved);
+    // An earlier time on the same day is backdated too.
+    assert.equal(pinPayload({ ...here, seenTime: '06:15' }, 'group-0001').mosquitoReportType, 'Backdated report');
+    // One day for the whole pin: rats on it share it.
+    assert.equal(pinPayload({ ...ready, pests: ['Rats', 'Mosquitoes'] }, 'group-0001').dateObserved, '2026-12-20');
   });
-  it('lets a rat sighting carry the day it was seen, and refuses the future', () => {
+  it('lets any pin carry the day it was seen, and refuses the future', () => {
     const now = new Date(2026, 11, 22, 12).getTime();
     const earlier = { ...basin(), dateObserved: '2026-12-20' };
     assert.equal(pinProblem(earlier, 0, now), '');
     assert.equal(pinPayload(earlier, 'group-0001').dateObserved, '2026-12-20');
-    assert.equal(pinProblem({ ...basin(), dateObserved: '2026-12-23' }, 0, now), 'The date the rats were seen can’t be in the future.');
-    assert.equal(pinProblem({ ...basin(), dateObserved: '' }, 0, now), 'Enter the date the rats were seen.');
-    // The date belongs to the rats. Without them the pin keeps the day it was logged.
+    assert.equal(pinProblem({ ...basin(), dateObserved: '2026-12-23' }, 0, now), 'The date seen can’t be in the future.');
+    assert.equal(pinProblem({ ...basin(), dateObserved: '' }, 0, now), 'Enter the date this was seen.');
+    // Cockroaches and other pests can be backdated too.
     const roaches = { ...earlier, pests: ['Cockroaches' as const], roachPlaces: ['Catch basin' as const] };
-    assert.equal(pinProblem({ ...roaches, dateObserved: '' }, 0, now), '');
-    assert.equal(pinPayload(roaches, 'group-0001').dateObserved, pin().dateObserved);
+    assert.equal(pinProblem(roaches, 0, now), '');
+    assert.equal(pinProblem({ ...roaches, dateObserved: '' }, 0, now), 'Enter the date this was seen.');
+    assert.equal(pinPayload(roaches, 'group-0001').dateObserved, '2026-12-20');
     assert.equal(readActivityDraft(JSON.stringify({ groupKey: 'group-0001', pins: [earlier] }))?.pins[0]?.dateObserved, '2026-12-20');
     assert.equal(readActivityDraft(JSON.stringify({ groupKey: 'group-0001', pins: [{ ...earlier, dateObserved: 'last week' }] }))?.pins[0]?.dateObserved, pin().dateObserved);
+  });
+  it('calls a pin backdated when it was seen before it was dropped', () => {
+    assert.equal(isBackdated(basin()), false);
+    assert.equal(isBackdated({ ...basin(), dateObserved: '2026-12-20' }), true);
+    assert.equal(isBackdated({ ...water(), seenTime: '06:15' }), true);
+    // The time is asked only for mosquitoes, so one left over from them doesn't count.
+    assert.equal(isBackdated({ ...basin(), seenTime: '06:15' }), false);
   });
   it('answers Yes to standing water when a source is tapped first, and never changes an answer', () => {
     const unanswered = { ...water(), standingWater: '' as const, waterSources: [] };
@@ -61,14 +76,12 @@ describe('logging a pin', () => {
     const treated = { ...water(), pesticideApplied: 'Yes' as const };
     assert.equal(pinProblem(treated), 'Choose the pesticide you applied.');
   });
-  it('suggests a visit within 100 feet, and nothing without GPS', () => {
+  it('takes the phone to be at the pin within 100 feet, and not without GPS', () => {
     const point = { latitude: 37.76, longitude: -122.42 };
-    assert.equal(suggestReportType(point, point), 'Field visit');
-    assert.equal(suggestReportType(point, { ...point, latitude: 37.77 }), 'Backdated report');
-    assert.equal(suggestReportType(point, null), '');
-    // A reading this rough could still be at the pin.
-    assert.equal(suggestReportType(point, { ...point, latitude: 37.761, accuracy: 500 }), '');
-    assert.equal(suggestReportType(point, { ...point, latitude: 37.761, accuracy: 10 }), 'Backdated report');
+    assert.equal(phoneAtPin(point, point), true);
+    assert.equal(phoneAtPin(point, { ...point, latitude: 37.77 }), false);
+    assert.equal(phoneAtPin(point, null), false);
+    assert.equal(phoneAtPin(point, { ...point, latitude: 37.761, accuracy: 500 }), false);
   });
   it('starts with what the technician saw', () => {
     assert.equal(pinProblem(pin()), 'Choose what you saw.');
@@ -136,7 +149,7 @@ describe('logging a pin', () => {
     assert.deepEqual(read({ sides: [] }), []);
   });
   it('dates pesticide on a backdated report, and refuses the future', () => {
-    const late = { ...water(), reportType: 'Backdated report' as const, seenAt: '2026-12-20T09:00', pesticideApplied: 'Yes' as const, pesticides: [fourStar] };
+    const late = { ...water(), seenNow: false, dateObserved: '2026-12-20', seenTime: '09:00', pesticideApplied: 'Yes' as const, pesticides: [fourStar] };
     const noon = new Date(2026, 11, 22, 12).getTime();
     assert.equal(pinProblem(late, 0, noon), '');
     assert.equal(pinProblem({ ...late, appliedAt: '2026-12-23T09:00' }, 0, noon), 'The time the pesticide was applied can’t be in the future.');
@@ -200,6 +213,16 @@ describe('readActivityDraft', () => {
     const draft = { groupKey: 'group-0001', pins: [{ ...pin(), pests: ['Rats' as const], signs: ['Burrows' as const], signLevels: { Burrows: 'High' as const }, details: 'By the gate' }] };
     assert.deepEqual(readActivityDraft(JSON.stringify(draft)), draft);
   });
+  it('reads when a pin was seen, also from a draft started on the older form', () => {
+    const read = (saved: object) => readActivityDraft(JSON.stringify({ groupKey: 'group-0001', pins: [{ ...pin(), ...saved }] }))!.pins[0]!;
+    const kept = read({ dateObserved: '2026-12-20', seenTime: '21:30', seenNow: true });
+    assert.deepEqual([kept.dateObserved, kept.seenTime, kept.seenNow], ['2026-12-20', '21:30', true]);
+    assert.equal(read({ seenTime: 'noon' }).seenTime, '');
+    const old = read({ seenNow: undefined, seenTime: undefined, reportType: 'Backdated report', seenAt: '2026-12-20T21:30' });
+    assert.deepEqual([old.dateObserved, old.seenTime, old.seenNow], ['2026-12-20', '21:30', false]);
+    assert.equal(read({ seenNow: undefined, reportType: 'Field visit' }).seenNow, true);
+    assert.equal(read({ seenNow: undefined, reportType: '' }).seenNow, false);
+  });
   it('drops broken pins and ignores broken drafts', () => {
     const good = pin();
     const restored = readActivityDraft(JSON.stringify({ groupKey: 'group-0001', pins: [good, { ...good, latitude: 'x' }, null, { ...good, photos: [{ url: 'javascript:alert(1)', filename: 'a' }] }] }));
@@ -208,5 +231,53 @@ describe('readActivityDraft', () => {
     assert.equal(readActivityDraft('{nope'), null);
     assert.equal(readActivityDraft(JSON.stringify({ groupKey: 'group-0001', pins: [] })), null);
     assert.equal(pinTitle(good), 'GPS 37.76000, -122.42000');
+  });
+});
+
+describe('putting a removed pin back', () => {
+  const at = (id: string) => newPin(id, { latitude: 37.76, longitude: -122.42 }, now);
+  const [a, b, c] = [at('pin-a'), at('pin-b'), at('pin-c')];
+  it('goes back where it was', () => {
+    assert.deepEqual(putPinBack([a, c], b, 1).map(item => item.id), ['pin-a', 'pin-b', 'pin-c']);
+  });
+  it('goes last when the pins after it were sent', () => {
+    assert.deepEqual(putPinBack([], c, 2).map(item => item.id), ['pin-c']);
+  });
+  it('is not added twice', () => {
+    const pins = [a, b];
+    assert.equal(putPinBack(pins, b, 0), pins);
+  });
+});
+
+describe('the message when Send finds a pin to fix', () => {
+  it('names the first pin and what it needs', () => {
+    assert.equal(sendProblemMessage(2, 'Choose what you saw.', 0), 'Pin 2: Choose what you saw.');
+  });
+  it('says how many other pins need a fix', () => {
+    assert.equal(sendProblemMessage(1, 'Choose what you saw.', 1), 'Pin 1: Choose what you saw. 1 more pin needs a fix.');
+    assert.equal(sendProblemMessage(1, 'Choose what you saw.', 3), 'Pin 1: Choose what you saw. 3 more pins need a fix.');
+  });
+});
+
+describe('keeping unsent pins on the phone', () => {
+  const phone = () => {
+    const kept = new Map<string, string>();
+    return { kept, setItem: (key: string, value: string) => { kept.set(key, value); }, removeItem: (key: string) => { kept.delete(key); } };
+  };
+  const draft = () => ({ groupKey: 'group-0001', pins: [pin()] });
+  it('says the pins were saved', () => {
+    const store = phone();
+    assert.equal(saveActivityDraft(store, 'k', draft()), true);
+    assert.equal(readActivityDraft(store.kept.get('k') ?? null)?.pins.length, 1);
+  });
+  it('clears the saved copy once every pin is gone', () => {
+    const store = phone();
+    saveActivityDraft(store, 'k', draft());
+    assert.equal(saveActivityDraft(store, 'k', { groupKey: 'group-0001', pins: [] }), true);
+    assert.equal(store.kept.has('k'), false);
+  });
+  it('says so when the phone is full or blocks storage', () => {
+    const full = { setItem: () => { throw new Error('QuotaExceededError'); }, removeItem: () => {} };
+    assert.equal(saveActivityDraft(full, 'k', draft()), false);
   });
 });

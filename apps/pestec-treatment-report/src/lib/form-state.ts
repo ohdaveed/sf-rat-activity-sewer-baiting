@@ -1,4 +1,4 @@
-import { dropHiddenAnswers, emptyLocation, notesWithSpot, OTHER_PRODUCT, splitSpot, type LocationInput, type VisitInput } from './pestec-form';
+import { dropHiddenAnswers, emptyLocation, notesWithSpot, OTHER_PRODUCT, splitSpot, submissionSchema, type LocationInput, type VisitInput } from './pestec-form';
 import type { loadSentVisits } from './pestec.server';
 
 /** A visit already sent to DPH, as the page loads it. */
@@ -91,3 +91,30 @@ export function errorMap(issues: Array<{ path: PropertyKey[]; message: string }>
   }
   return map;
 }
+
+/** Puts a removed card back where it was, for Undo. The same list comes back when it is already there or the report is full. */
+export function putBack<T extends { key: string }>(cards: T[], card: T, index: number, max: number): T[] {
+  if (cards.length >= max || cards.some(item => item.key === card.key)) return cards;
+  const at = Math.min(Math.max(index, 0), cards.length);
+  return [...cards.slice(0, at), card, ...cards.slice(at)];
+}
+
+/**
+ * True for each card Send would accept as it is. Not a count of what is left:
+ * answering one question can open more, so a count would go up as the card is filled in.
+ */
+export function cardsDone(state: FormState): boolean[] {
+  const checked = submissionSchema.safeParse(toSubmission(state));
+  const open = new Set(checked.success ? [] : checked.error.issues.flatMap(issue => (issue.path[0] === 'locations' && typeof issue.path[1] === 'number' ? [issue.path[1]] : [])));
+  return state.locations.map((_, index) => !open.has(index));
+}
+
+export const fixMessage = (count: number) => (count === 1 ? '1 answer needs a fix. It is marked in red.' : `${count} answers need a fix. They are marked in red.`);
+
+/** One line for the thank-you screen, so Pestec can see the report matches the visit. */
+export function doneSummary(locations: ReadonlyArray<{ treated?: string | null }>) {
+  return `${locations.length} ${locations.length === 1 ? 'place' : 'places'}, ${locations.filter(row => row.treated === 'Baited').length} baited`;
+}
+
+/** For the line by the Send button, so Pestec can see what is left before sending. */
+export const progressLine = (done: readonly boolean[]) => `${done.filter(Boolean).length} of ${done.length} ${done.length === 1 ? 'place' : 'places'} done`;

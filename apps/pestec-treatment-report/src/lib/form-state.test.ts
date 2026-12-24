@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { draftStore, technicianName } from './drafts';
-import { errorMap, newFormLocation, stateFromVisit, toSubmission, type FormLocation, type FormState, type SavedVisit } from './form-state';
+import { cardsDone, doneSummary, errorMap, fixMessage, newFormLocation, progressLine, putBack, stateFromVisit, toSubmission, type FormLocation, type FormState, type SavedVisit } from './form-state';
 import { earliestVisitDay, notesWithSpot, splitSpot, submissionSchema } from './pestec-form';
 
 const formWith = (...cards: Array<Partial<FormLocation>>): FormState => ({
@@ -132,5 +132,72 @@ describe('the technician’s name on this phone', () => {
     storage.items.set('pestec-technician', '42');
     assert.equal(technicianName(storage).get(), '');
     technicianName({ ...storage, setItem: () => { throw new Error('full'); } }).save('Sam Lee');
+  });
+});
+
+describe('putting a removed card back', () => {
+  const [a, b, c] = formWith({}, {}, {}).locations as [FormLocation, FormLocation, FormLocation];
+  it('goes back where it was', () => {
+    assert.deepEqual(putBack([a, c], b, 1, 10).map(card => card.key), [a.key, b.key, c.key]);
+  });
+  it('goes last when the cards after it are gone', () => {
+    assert.deepEqual(putBack([a], c, 5, 10).map(card => card.key), [a.key, c.key]);
+  });
+  it('is not added twice', () => {
+    const cards = [a, b];
+    assert.equal(putBack(cards, b, 0, 10), cards);
+  });
+  it('stays out when the report is already full', () => {
+    const cards = [a, c];
+    assert.equal(putBack(cards, b, 1, 2), cards);
+  });
+});
+
+describe('which cards are done', () => {
+  it('counts a card with every needed answer', () => {
+    assert.deepEqual(cardsDone(formWith({}, {})), [true, true]);
+  });
+  it('leaves out a card that still needs an answer', () => {
+    assert.deepEqual(cardsDone(formWith({}, { obstructed: null }, { treated: 'Baited' })), [true, false, false]);
+  });
+  it('does not wait for the questions about the visit', () => {
+    const form = formWith({});
+    assert.deepEqual(cardsDone({ ...form, visit: { ...form.visit, visitType: null, pestecTechnician: '' } }), [true]);
+  });
+});
+
+describe('the message when Send finds answers to fix', () => {
+  it('says how many', () => {
+    assert.equal(fixMessage(1), '1 answer needs a fix. It is marked in red.');
+    assert.equal(fixMessage(3), '3 answers need a fix. They are marked in red.');
+  });
+});
+
+describe('the summary after a report is sent', () => {
+  it('counts the places and the ones baited', () => {
+    assert.equal(doneSummary([{ treated: 'Baited' }, { treated: 'Not baited' }, { treated: 'Baited' }]), '3 places, 2 baited');
+    assert.equal(doneSummary([{ treated: 'Not baited' }]), '1 place, 0 baited');
+  });
+});
+
+describe('knowing a draft was saved', () => {
+  const draft = { state: formWith({}), submissionKey: 'k' };
+  it('says yes when the phone kept it', () => {
+    const store = draftStore(fakeStorage(), 'R1', 1);
+    assert.equal(store.saveReport(draft), true);
+    assert.equal(store.saveEdit('v1', draft), true);
+  });
+  it('says no when the phone is full or blocks storage', () => {
+    const full = { getItem: () => null, removeItem: () => {}, setItem: () => { throw new Error('QuotaExceededError'); } };
+    const store = draftStore(full, 'R1', 1);
+    assert.equal(store.saveReport(draft), false);
+    assert.equal(store.saveEdit('v1', draft), false);
+  });
+});
+
+describe('the progress line by the Send button', () => {
+  it('says how many places are done', () => {
+    assert.equal(progressLine([true, false, true]), '2 of 3 places done');
+    assert.equal(progressLine([false]), '0 of 1 place done');
   });
 });

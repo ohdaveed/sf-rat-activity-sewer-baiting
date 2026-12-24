@@ -8,6 +8,7 @@ import { Button } from '@project/components/ui/button';
 import { Checkbox } from '@project/components/ui/checkbox';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@project/components/ui/dropdown-menu';
 import { Textarea } from '@project/components/ui/textarea';
+import { BackdatedPill } from './BackdatedPill';
 import { formatDay } from '../lib/dates';
 import { activityLevelBadgeClass } from '../lib/map-pins';
 import { bulkFailed, bulkSummary, isDemoText, MAX_BULK_NOTICES, repeatMarks, type BulkOutcome, type BulkSummary, type RepeatMark } from '../lib/review-board';
@@ -273,6 +274,7 @@ function FailureRow({ item, mark, busy: bulkBusy, tick }: { item: TreatmentFailu
           <span className="flex flex-wrap gap-1.5">
             <Badge tone={waiting ? 'neutral' : item.status === 'Sent' ? 'info' : item.status === 'Resolved' ? 'done' : 'outline'}>{waiting ? 'Waiting to send' : item.status === 'Sent' ? `Report sent ${formatDay(item.sentDay)}` : item.status}</Badge>
             {mark && <Badge tone={mark.confirmed ? 'danger' : 'outline'}>{mark.confirmed ? `Repeat, ${mark.times} times` : 'Possible repeat'}</Badge>}
+            {item.backdated && <BackdatedPill />}
             {item.correctedAfterSending && <Badge tone="caution">Corrected after sending</Badge>}
           </span>
           {!open && item.resolutionNote && <span className="mt-1 block break-words text-xs text-muted-foreground">{item.resolutionNote}</span>}
