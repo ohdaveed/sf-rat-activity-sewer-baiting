@@ -21,7 +21,7 @@ export async function loadApplications(start: string, end: string): Promise<Repo
         FROM "PesticideApplications" p
         WHERE ${sfDay('p."appliedAt"')} >= $1::date AND ${sfDay('p."appliedAt"')} < $2::date
           AND NOT COALESCE(p."enteredByMistake", false)
-          AND COALESCE(p.location, '') NOT ILIKE 'TEST %'
+          AND COALESCE(p.location, '') NOT ILIKE 'TEST%'
           AND ${inSanFrancisco('p')}
         UNION ALL
         -- Activity logged with the older form has its one product on the activity itself.
@@ -29,7 +29,7 @@ export async function loadApplications(start: string, end: string): Promise<Repo
         FROM "ActivityAreas" a
         WHERE COALESCE(a."pesticideProduct", '') <> ''
           AND ${sfDay('a."loggedAt"')} >= $1::date AND ${sfDay('a."loggedAt"')} < $2::date
-          AND COALESCE(a.location, '') NOT ILIKE 'TEST %'
+          AND COALESCE(a.location, '') NOT ILIKE 'TEST%'
           AND ${inSanFrancisco('a')}
           AND NOT EXISTS (SELECT 1 FROM "ActivityAreasPesticideApplications" link WHERE link."activityAreasId" = a.id)
         ORDER BY "appliedAt", id
