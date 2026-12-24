@@ -455,7 +455,7 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
             </div>
             <h2 className="text-lg font-semibold">Select a complaint CSV or Excel (.xlsx) file</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              SFDPH complaint export columns are matched automatically, and trailing report-filter footer rows are skipped.
+              DPH complaint export columns are matched automatically, and trailing report-filter footer rows are skipped.
             </p>
             <input
               ref={fileInputRef}
@@ -804,7 +804,7 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
               {geocodeProgress.done && (
                 <div className="mt-4 flex flex-wrap gap-3">
                   <Button asChild className="min-h-11">
-                    <Link to="/">Open complaint queue</Link>
+                    <Link to="/">Go to complaints</Link>
                   </Button>
                   <Button asChild variant="outline" className="min-h-11">
                     <Link to="/map" search={{ view: 'pins' }}>View on SF activity map</Link>

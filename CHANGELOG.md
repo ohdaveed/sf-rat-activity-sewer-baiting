@@ -1,6 +1,15 @@
 # Changelog
 
 ## 2026-12-24
+- The same thing now has the same name on every page of both apps:
+  - The program is **Healthy Housing and Vector Control** in both headers, the staff footer and the printed complaint. Before, it was also "Healthy Housing · Field Operations", "HHVC" and "Healthy Housing & Vector Control". The department is **SF DPH** in headers and **DPH** in sentences.
+  - The home page is **Complaints**, as in the menu. "Complaint queue" is gone, and "queue" is no longer used for uploaded files or for work waiting to sync.
+  - **Request baiting here** is the same button on every map view. The Pestec results heading and the Pestec map layer say **Baiting requests** instead of "Sewer baiting".
+  - On the Activity map, "Pestec treatments" is now **Treatment visits**, "Legend" is **Map key** as on the Pestec map, and "Mosquito notice" is **Treatment failure notice**.
+  - Buttons say **Try again** instead of "Retry". An item that failed to send says **Didn't sync**.
+  - Pestec results says **None overdue** instead of "None late".
+  - A test send to a saved test address has **[Test]** in its subject, like email test mode. Before, it said "[Demo]".
+- The **Mosquito reports** page is now **PUR Log**: in the menu, the page heading, the browser tab, "Back to PUR Log" links, the **Open PUR Log** button in mosquito alert emails and the monthly pesticide email. A line under the heading says what the page lists. The page still lists every mosquito report, with or without pesticide, and its web address (`/mosquito-reports`) is the same. The glossary (`CONTEXT.md`) has a **PUR Log** entry.
 - A Pestec report can be flagged with **Needs follow-up**, on Pestec results and on the request's report card. It asks what still needs doing, and DPH staff see that note with the report. Pestec never sees it.
   - Anyone can flag a report. Only a supervisor can mark a flagged one reviewed.
   - Once a report is marked reviewed, its mosquitoes leave **Needs attention** on the complaint.

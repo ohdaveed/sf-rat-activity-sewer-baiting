@@ -43,7 +43,7 @@ const PAGE_NAMES: Array<[RegExp, string]> = [
   [/^\/map$/, 'map'],
   [/^\/review$/, 'review'],
   [/^\/pestec$/, 'Pestec results'],
-  [/^\/mosquito-reports$/, 'mosquito reports'],
+  [/^\/mosquito-reports$/, 'PUR Log'],
   [/^\/email-samples$/, 'email samples'],
   [/^\/settings$/, 'settings'],
 ];

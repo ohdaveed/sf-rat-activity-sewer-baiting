@@ -35,7 +35,7 @@ export function failureNoticeEmail(failure: TreatmentFailure, { backdated, pesti
       body: infoGrid([
         ...placeCells({ ...failure, mapImage }),
         ['Date Observed', html([day && strong(day), backdated && pill('Backdated Entry')].filter(Boolean).join('<br>'))],
-        ['Pesticide Applied by SFDPH', pesticides.length ? html(pesticides.map(pesticideLines).join('<br>')) : 'None'],
+        ['Pesticide Applied by DPH', pesticides.length ? html(pesticides.map(pesticideLines).join('<br>')) : 'None'],
         ['Life Stages Observed', `Mosquito ${stagesFound(failure)} in catch basin water`],
         ['Standing Water', 'Yes, in the catch basin'],
         ['Mosquito Level', failure.level && html(`${strong(failure.level)}<br>${levelPill(failure.level)}`)],

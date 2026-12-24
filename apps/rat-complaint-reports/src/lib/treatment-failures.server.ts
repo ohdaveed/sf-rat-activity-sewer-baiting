@@ -143,7 +143,7 @@ export async function sendFailureNotice(activityId: string, user: Supervisor): P
       to: emails,
       cc: copy(user.email),
       replyTo,
-      subject: `${isTestSend && !testMode ? '[Demo] ' : ''}${subject}`,
+      subject: `${isTestSend && !testMode ? '[Test] ' : ''}${subject}`,
       html,
       attachments: failure.photos,
       idempotencyKey: isTestSend ? `treatment-failure-test-${activityId}-${Date.now()}` : `treatment-failure-${activityId}`,
