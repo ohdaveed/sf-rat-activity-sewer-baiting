@@ -1,5 +1,5 @@
 // One badge per status, shared by every screen in both apps. This is the only place that says which
-// status gets which label and color. The colors themselves are the twelve tones in
+// status gets which label and color. The colors themselves are the tones in
 // packages/components/lib/badge-tones.ts; DESIGN.md ("Status badges") says what each tone means.
 //
 // The keys here are for the screen only. Stored values ("Responded", "76-100%", "Inspected") never change:
@@ -105,18 +105,17 @@ export const PUR_BADGES: Record<PurStatus, BadgeSpec> = {
 export type ActivityLevel = 'none' | 'low' | 'moderate' | 'high' | 'all_gone' | 'unrated';
 
 /**
- * Cool to warm, so heavy bait take stands out. `fillHex` is the chart segment and `strokeHex` its 1px outline,
+ * Grey, green, yellow, red, dark red: the same order as the map pins, and each step is darker than the
+ * last, so heavy bait take stands out. `fillHex` is the chart segment and `strokeHex` its 1px outline,
  * which keeps the pale fills visible on a white card. Charts need literal colors, so these are the one place
  * hex values are allowed outside index.css; DESIGN.md lists them.
  */
 export const ACTIVITY_BADGES: Record<ActivityLevel, BadgeSpec & { fillHex: string; strokeHex: string }> = {
   none: { ...badge('None eaten', 'neutral'), fillHex: '#e2e8f0', strokeHex: '#94a3b8' },
-  // Darker than first drawn (#bae6fd): beside "None eaten" the pale blue was too close to tell apart.
-  low: { ...badge('1–25% eaten', 'low'), fillHex: '#38bdf8', strokeHex: '#0284c7' },
-  moderate: { ...badge('26–50% eaten', 'caution'), fillHex: '#fcd34d', strokeHex: '#d97706' },
-  // Darker than first drawn (#fdba74): beside the amber it was too close for people who can't see red and green apart.
-  high: { ...badge('51–75% eaten', 'elevated'), fillHex: '#fb923c', strokeHex: '#ea580c' },
-  all_gone: { ...badge('All gone', 'critical'), fillHex: '#e11d48', strokeHex: '#9f1239' },
+  low: { ...badge('1–25% eaten', 'low'), fillHex: '#86c9a6', strokeHex: '#1b674d' },
+  moderate: { ...badge('26–50% eaten', 'caution'), fillHex: '#e0a81a', strokeHex: '#8a6500' },
+  high: { ...badge('51–75% eaten', 'elevated'), fillHex: '#c55236', strokeHex: '#8f3520' },
+  all_gone: { ...badge('All gone', 'critical'), fillHex: '#7a2414', strokeHex: '#4a1508' },
   // White fill: draw it with a dashed outline or a hatch so it shows in print.
   unrated: { ...badge('Couldn’t rate', 'unknown'), fillHex: '#ffffff', strokeHex: '#64748b' },
 };
@@ -153,7 +152,7 @@ export function baitEatenBadge(answer: string): BadgeSpec {
 
 const LEVEL_TONES: Record<string, BadgeTone> = { Low: 'low', Moderate: 'caution', High: 'elevated' };
 
-/** Same ramp as bait eaten: Low is sky, Moderate amber, High orange. No level is a plain grey tag. */
+/** Same colors as bait eaten and the map pins: Low is green, Moderate yellow, High red. No level is a plain grey tag. */
 export const levelTone = (level: string): BadgeTone => LEVEL_TONES[level] ?? 'neutral';
 
 // ── Complaints ───────────────────────────────────────────────────────────────────────────────────────

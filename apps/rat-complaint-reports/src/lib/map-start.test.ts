@@ -60,6 +60,20 @@ describe('findPhone', () => {
     assert.deepEqual(await findPhone(phoneAt({ latitude: 0, longitude: 0 })), { ok: false, problem: 'outside' });
   });
 
+  it('counts the towns next to the city as outside', async () => {
+    const towns = { 'South San Francisco': [37.6547, -122.4077], 'Daly City': [37.6879, -122.4702], 'San Bruno Mountain': [37.6866, -122.4350], Oakland: [37.8044, -122.2712], Sausalito: [37.8591, -122.4853] };
+    for (const [town, [latitude, longitude]] of Object.entries(towns)) {
+      assert.deepEqual(await findPhone(phoneAt({ latitude, longitude })), { ok: false, problem: 'outside' }, town);
+    }
+  });
+
+  it('opens on the edges of the city', async () => {
+    const edges = { 'Ocean Beach': [37.7594, -122.5107], 'Treasure Island': [37.8235, -122.3706], 'Hunters Point': [37.7272, -122.3572], 'Fort Funston': [37.7147, -122.5027], Candlestick: [37.712, -122.384], 'Fort Point': [37.8106, -122.4771] };
+    for (const [edge, [latitude, longitude]] of Object.entries(edges)) {
+      assert.deepEqual(await findPhone(phoneAt({ latitude, longitude })), { ok: true, place: { lat: latitude, lng: longitude } }, edge);
+    }
+  });
+
   it('treats a phone that throws as unavailable', async () => {
     const broken: PhoneLocator = { getCurrentPosition() { throw new Error('not allowed here'); } };
     assert.deepEqual(await findPhone(broken), { ok: false, problem: 'unavailable' });

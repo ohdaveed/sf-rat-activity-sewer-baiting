@@ -51,7 +51,7 @@ const tailwindConfig: Config = {
           soft: 'hsl(var(--brand-soft))',
         },
         link: 'hsl(var(--link))',
-        // Badge tones: packages/components/lib/badge-tones.ts turns these into the twelve badge styles.
+        // Badge tones: packages/components/lib/badge-tones.ts turns these into the badge styles.
         tone: {
           neutral: {
             DEFAULT: 'hsl(var(--tone-neutral))',
@@ -63,25 +63,21 @@ const tailwindConfig: Config = {
           info: {
             DEFAULT: 'hsl(var(--tone-info))',
             border: 'hsl(var(--tone-info-border))',
-            'border-soft': 'hsl(var(--tone-info-border-soft))',
             foreground: 'hsl(var(--tone-info-foreground))',
           },
           caution: {
             DEFAULT: 'hsl(var(--tone-caution))',
+            strong: 'hsl(var(--tone-caution-strong))',
             border: 'hsl(var(--tone-caution-border))',
             'border-strong': 'hsl(var(--tone-caution-border-strong))',
             foreground: 'hsl(var(--tone-caution-foreground))',
             'foreground-strong': 'hsl(var(--tone-caution-foreground-strong))',
           },
-          elevated: {
-            DEFAULT: 'hsl(var(--tone-elevated))',
-            border: 'hsl(var(--tone-elevated-border))',
-            foreground: 'hsl(var(--tone-elevated-foreground))',
-          },
           danger: {
             DEFAULT: 'hsl(var(--tone-danger))',
             strong: 'hsl(var(--tone-danger-strong))',
             border: 'hsl(var(--tone-danger-border))',
+            'border-strong': 'hsl(var(--tone-danger-border-strong))',
             foreground: 'hsl(var(--tone-danger-foreground))',
             'foreground-strong': 'hsl(var(--tone-danger-foreground-strong))',
           },

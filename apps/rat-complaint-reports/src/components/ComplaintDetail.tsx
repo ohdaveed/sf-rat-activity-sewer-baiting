@@ -8,14 +8,14 @@ import { DatePicker } from '@project/components/ui/date-picker';
 import { directionsFromHere } from '../lib/directions-from-here';
 import { complaintDirectionsUrl } from '../lib/map-pins';
 import { addComplaintNote, archiveComplaint, listTechnicians, restoreComplaint, sendInspectionToPestec, updateComplaint } from '../lib/reports.functions';
-import { complaintStatusClass, complaintStatusLabel, requestStatusClass } from '../lib/status';
+import { complaintStatusClass, complaintStatusLabel, deliveryBadge } from '../lib/status';
 import { complaintDetailQuery } from '../lib/queries';
 import { formatDay } from '../lib/dates';
 import { generateSubmissionKey, isOfflineOrNetworkError, OFFLINE_SAVED_TOAST } from '../lib/offline-queue';
 import { BackLink, COMPLAINTS } from './BackLink';
 import { RecordProblem } from './RecordProblem';
 import { PestecResponses } from './PestecResponses';
-import { NeedsAttention, isDemoOnly, requestAnchor } from './complaint-attention';
+import { NeedsAttention, requestAnchor } from './complaint-attention';
 import { CollapsibleSection, useMinWidth } from './complaint-section';
 import { latestNoteLine } from '../lib/note-timeline';
 import { NoteComposer, NoteTimeline } from './NoteTimeline';
@@ -268,9 +268,9 @@ export function ComplaintDetail({
                       {[area.locationType, area.crossStreet ? `Cross: ${area.crossStreet}` : '', area.zipCode].filter(Boolean).join(' · ') || 'San Francisco'}
                     </p>
                   </div>
-                  {area.state && area.state !== 'unsent' && <Badge variant="secondary" className="shadow-none">{area.state === 'sent' ? 'Sent to Pestec' : 'On a request'}</Badge>}
-                  {area.state !== 'sent' && area.coveredBy && <Badge variant="secondary" className="shadow-none">Covered by {area.coveredBy.requestNumber || 'a request'}</Badge>}
-                  {area.noActivityObserved && <Badge variant="secondary" className="shadow-none">No activity found</Badge>}
+                  {area.state && area.state !== 'unsent' && <Badge tone={area.state === 'sent' ? 'info' : 'neutral'}>{area.state === 'sent' ? 'Sent to Pestec' : 'On a request'}</Badge>}
+                  {area.state !== 'sent' && area.coveredBy && <Badge tone="neutral">Covered by {area.coveredBy.requestNumber || 'a request'}</Badge>}
+                  {area.noActivityObserved && <Badge tone="neutral">No activity found</Badge>}
                   {area.activityLevel && (
                     <Badge className={activityLevelBadgeClass(area.activityLevel)}>{area.activityLevel}</Badge>
                   )}
@@ -369,7 +369,7 @@ export function ComplaintDetail({
         {pendingNotes.map(item => (
           <article key={item.submissionKey} className="rounded border border-border bg-warning/35 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <Badge className={item.status === 'failed' ? 'border-transparent bg-destructive-soft text-destructive shadow-none' : 'border-transparent bg-accent text-accent-foreground shadow-none'}>
+              <Badge tone={item.status === 'failed' ? 'danger' : item.status === 'syncing' ? 'info' : 'caution'}>
                 {item.status === 'failed' ? 'Didn’t sync' : item.status === 'syncing' ? 'Syncing' : 'Waiting for signal'}
               </Badge>
               <Button type="button" variant="ghost" className="min-h-11 px-2 text-xs text-link underline" onClick={() => setDrawerOpen(true)}>
@@ -546,8 +546,8 @@ function ReportedDetails({ text }: { text: string }) {
 
 function RequestCard({ request, fallbackAddress, complaintId, isSupervisor, onSend }: { request: RequestView; fallbackAddress: string; complaintId: string; isSupervisor: boolean; onSend: () => void }) {
   const activity = hasActivity(request);
-  const demoOnly = isDemoOnly(request);
-  const badge = !activity ? 'No activity observed' : demoOnly ? 'Test send' : request.status;
+  // One pill for delivery. A request with no activity was never going to Pestec.
+  const delivery = deliveryBadge(request);
   const canSend = isSupervisor && activity && (request.status !== 'Sent to Pestec' || request.needsResend);
   return (
     <article id={requestAnchor(request.id)} className="scroll-mt-24 rounded-2xl border bg-card p-4 shadow-sm sm:p-5">
@@ -557,7 +557,7 @@ function RequestCard({ request, fallbackAddress, complaintId, isSupervisor, onSe
           <p className="break-words font-semibold">{request.locationOfSewer || fallbackAddress}</p>
           <p className="mt-1 text-sm text-muted-foreground">Observed {formatDay(request.dateActivityObserved)} · {[...request.pestsObserved, ...signLabels(request.observedRodentActivity, request.signLevels)].join(', ') || (activity ? 'Sign not recorded' : 'No activity recorded')}</p>
         </div>
-        <Badge className={requestStatusClass(request.status, activity)}>{badge}</Badge>
+        <Badge tone={activity ? delivery.tone : 'neutral'}>{activity ? delivery.label : 'No activity observed'}</Badge>
       </div>
       <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
         <Detail label="Overall activity level" value={request.activityLevel} />

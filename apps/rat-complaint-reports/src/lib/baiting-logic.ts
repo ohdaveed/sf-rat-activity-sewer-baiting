@@ -381,3 +381,13 @@ export function baitingRequestsToCsv(rows: readonly BaitingRequestListRow[]): st
   }
   return serializeCsv([...CSV_HEADERS], cells);
 }
+
+/** Why a request that was already sent has to be sent again. */
+export type ResendReason = 'edited' | 'no_link';
+
+/**
+ * Two things ask for a resend. An edit leaves Pestec's link working, with the earlier answers behind it.
+ * Revoke link ends the link and clears the day it runs out, so no day means no link, edited or not.
+ */
+export const resendReason = (request: { needsResend: boolean; pestecLinkExpiresAt?: string | null }): ResendReason | null =>
+  (!request.needsResend ? null : request.pestecLinkExpiresAt ? 'edited' : 'no_link');
