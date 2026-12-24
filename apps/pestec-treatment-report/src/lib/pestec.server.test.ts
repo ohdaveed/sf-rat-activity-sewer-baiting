@@ -54,7 +54,7 @@ beforeEach(() => {
   sent = [];
   mailDown = false;
   placesDown = false;
-  tables = { sewerBaitingRequests: [{ id: 'r1', requestNumber: 'SBR-1', createdAt: '2026-12-10T18:00:00Z', sentToPestecAt: '2026-12-22T18:00:00Z', complaint: ['c1'] }] };
+  tables = { sewerBaitingRequests: [{ id: 'r1', requestNumber: 'SBR-1', locationOfSewer: '50 Request St', zipCode: '94110', createdAt: '2026-12-10T18:00:00Z', sentToPestecAt: '2026-12-22T18:00:00Z', complaint: ['c1'] }] };
 });
 
 describe('a correction to a sent visit', () => {
@@ -64,8 +64,14 @@ describe('a correction to a sent visit', () => {
     await correct(report({ pestecTechnician: 'Other Tech' }));
     expect(visits()).toHaveLength(1);
     expect(visits()[0]).toMatchObject({ pestecTechnician: 'Other Tech', reviewStatus: 'New', reviewedBy: null, reviewedAt: null, submissionKey: 'key-1' });
-    expect(subjects()).toEqual(['Pestec pulse baiting report: SBR-1', 'Updated Pestec pulse baiting report: SBR-1']);
+    expect(subjects()).toEqual(['Pestec pulse baiting report - 50 Request St, 94110', 'Updated Pestec pulse baiting report - 50 Request St, 94110']);
     expect(new Set(sent.map(email => email.idempotencyKey)).size).toBe(2);
+  });
+
+  it('uses the request number in the subject only when there is no address', async () => {
+    Object.assign(tables.sewerBaitingRequests![0]!, { locationOfSewer: '', zipCode: '94110' });
+    await send(report());
+    expect(subjects()).toEqual(['Pestec pulse baiting report - SBR-1']);
   });
 
   it('stays quiet when nothing changed', async () => {
@@ -102,7 +108,7 @@ describe('a correction to a sent visit', () => {
     mailDown = false;
     await correct(report({}, place(larvae)));
     // The two emails go out together, in either order.
-    expect(subjects().sort()).toEqual(['Mosquito activity reported by Pestec: SBR-1', 'Pestec pulse baiting report: SBR-1', 'Updated Pestec pulse baiting report: SBR-1']);
+    expect(subjects().sort()).toEqual(['Mosquito activity reported by Pestec - 50 Request St, 94110', 'Pestec pulse baiting report - 50 Request St, 94110', 'Updated Pestec pulse baiting report - 50 Request St, 94110']);
   });
 
   it('removes a place Pestec took out', async () => {
@@ -144,7 +150,7 @@ describe('a correction to a sent visit', () => {
     expect(places()).toHaveLength(1);
     mailDown = false;
     await send(report());
-    expect(subjects()).toEqual(['Updated Pestec pulse baiting report: SBR-1']);
+    expect(subjects()).toEqual(['Updated Pestec pulse baiting report - 50 Request St, 94110']);
     expect(sent[0]!.idempotencyKey).not.toBe(`pestec-summary-${visits()[0]!.id}`);
   });
 
