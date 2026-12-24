@@ -248,8 +248,13 @@ export const NO_RATS_PROBLEM = 'Baiting requests are for rats and mice, and none
 type RequestOutcome = { sent: boolean; reason: 'missing_report' | 'already_sent' | 'no_activity' | 'no_recipient' | 'send_failed' | 'test_inbox' | 'sent' };
 const nothingSent = (reason: Exclude<RequestOutcome['reason'], 'sent'>): RequestOutcome => ({ sent: false, reason });
 
-/** Pins that already went to Pestec on an earlier request. They are listed as history, not as new work. */
-async function earlierActivityIds(request: SewerBaitingRequestsRecordType, areas: ActivityAreasRecordType[]) {
+/**
+ * Pins that already went to Pestec on an earlier request. They are listed as history, not as new work.
+ * A second request links only the pins to treat again, so on that one nothing is history. The Pestec app
+ * has the same rule in `listRequestSpots` and `loadBaitingSites`.
+ */
+export async function earlierActivityIds(request: SewerBaitingRequestsRecordType, areas: ActivityAreasRecordType[]) {
+  if (request.previousRequestId) return new Set<string>();
   const others = [...new Set(areas.flatMap(area => [area.sewerBaitingRequests ?? []].flat()))].filter(id => id !== request.id);
   if (!others.length) return new Set<string>();
   const { records } = await zite.sewerBaitingRequests.findAll({ filters: { id: { in: others } }, fields: ['sentToPestecAt'], limit: 500 });

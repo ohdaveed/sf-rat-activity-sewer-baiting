@@ -34,7 +34,7 @@ class ZiteError extends Error { constructor(public code: string, message: string
 mock.module('zitejs/db', () => ({ zite }));
 mock.module('zitejs/start', () => ({ ZiteError }));
 mock.module('zitejs/email', () => ({ Email: { send: async (email: (typeof sent)[number]) => { if (mailDown) throw new Error('mail is down'); sent.push(email); return { success: true }; } } }));
-const { loadSentVisits, recordPestecVisit, toPublicRequest, updatePestecTreatmentVisit } = await import('./pestec.server');
+const { listRequestSpots, loadSentVisits, recordPestecVisit, toPublicRequest, updatePestecTreatmentVisit } = await import('./pestec.server');
 const { emptyLocation } = await import('./pestec-form');
 
 type Request = Parameters<typeof recordPestecVisit>[0]['request'];
@@ -223,5 +223,17 @@ describe('rules checked on the server', () => {
     const shown = toPublicRequest(request());
     expect(shown.closed).toBe(true);
     expect(JSON.stringify(shown)).not.toContain('Private reason');
+  });
+});
+
+describe('a second request for the same place', () => {
+  const repeat = (extra: Row) => {
+    tables.sewerBaitingRequests = [{ id: 'r1', sentToPestecAt: '2026-12-01T18:00:00Z' }, { id: 'r2', createdAt: '2026-12-20T18:00:00Z', activityArea: ['a1'], ...extra }];
+    tables.activityAreas = [{ id: 'a1', treatmentPoint: 'Catch basin', pestsObserved: ['Rats'], signsObserved: [], location: '100 Main St', dateObserved: '2026-11-30', sewerBaitingRequests: ['r1', 'r2'] }];
+    return tables.sewerBaitingRequests[1] as unknown as Request;
+  };
+  it('gives a repeat request a card for the same pin', async () => {
+    expect((await listRequestSpots(repeat({ previousRequestId: 'r1' })))[0]!.sentBefore).toBe(false);
+    expect((await listRequestSpots(repeat({ previousRequestId: null })))[0]!.sentBefore).toBe(true);
   });
 });

@@ -72,7 +72,7 @@ async function loadBaitingSites(today: string): Promise<{ sites: BaitingSite[]; 
       query: `
         SELECT ar."sewerBaitingRequestsId"::text AS "requestId", a.location AS location, a."crossStreet" AS "crossStreet", a."zipCode" AS "zipCode", a."exactSpot" AS "exactSpot",
           a.latitude AS latitude, a.longitude AS longitude, a."treatmentPoint" AS "treatmentPoint", a."pestsObserved" AS "pestsObserved", a."signsObserved" AS "signsObserved", a."otherActivity" AS "otherActivity",
-          EXISTS (
+          COALESCE(q."previousRequestId", '') = '' AND EXISTS (
             SELECT 1 FROM "ActivityAreasSewerBaitingRequests" o JOIN "SewerBaitingRequests" e ON e.id = o."sewerBaitingRequestsId"
             WHERE o."activityAreasId" = a.id AND e.id <> q.id AND e."sentToPestecAt" < q.created_at
           ) AS "sentBefore"

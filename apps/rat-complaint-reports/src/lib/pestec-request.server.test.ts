@@ -31,7 +31,7 @@ mock.module('zitejs/db', () => ({ zite }));
 mock.module('zitejs/start', () => ({ ZiteError }));
 mock.module('zitejs/email', () => ({ Email: { send: async (email: { subject: string; html: string }) => { if (failFor && email.subject.includes(failFor)) return { success: false }; sent.push(email); return { success: true }; } } }));
 const { saveRequest, sendEach } = await import('./activity-review.server');
-const { sendRequestToPestec } = await import('./reports.server');
+const { loadRequestedPoints, sendRequestToPestec } = await import('./reports.server');
 
 const spot = (extra: Partial<ReviewSpot>) => ({
   id: 'a1', signs: [], signLevels: {}, activityLevel: '', pests: [], otherActivity: '', foodAndGarbageSources: '', harborageSitesObserved: '', treeWellsWithActivity: null,
@@ -108,5 +108,23 @@ describe('a baiting request to Pestec', () => {
     const second = await sendEach(requests as unknown as Parameters<typeof sendEach>[0], 'u1');
     expect(second.every(result => result.sent)).toBe(true);
     expect(sent.map(email => email.subject).slice(2)).toEqual(['Sewer baiting request - 2 Test St']);
+  });
+});
+
+describe('a second request for the same place', () => {
+  const repeat = (extra: Row) => {
+    tables.sewerBaitingRequests = [{ id: 'r1', sentToPestecAt: '2026-12-01T18:00:00Z' }, { id: 'r2', requestNumber: 'SBR-2', status: 'Not sent', pestsObserved: ['Rats'], createdAt: '2026-12-20T18:00:00Z', activityArea: ['a1'], ...extra }];
+    tables.activityAreas = [{ id: 'a1', treatmentPoint: 'Catch basin', pestsObserved: ['Rats'], signsObserved: [], location: '100 Main St', groupKey: 'g', sewerBaitingRequests: ['r1', 'r2'] }];
+    return tables.sewerBaitingRequests[1] as unknown as Parameters<typeof loadRequestedPoints>[0];
+  };
+  it('asks Pestec to treat the same pin again', async () => {
+    expect(await loadRequestedPoints(repeat({ previousRequestId: 'r1' }))).toHaveLength(1);
+    expect(await loadRequestedPoints(repeat({ previousRequestId: null }))).toHaveLength(0);
+  });
+  it('lists the pin as a place to treat in the email', async () => {
+    repeat({ previousRequestId: 'r1' });
+    await sendRequestToPestec('r2', 'u1');
+    expect(sent[0]!.html).toContain('Place 1 of 1 · Treat');
+    expect(sent[0]!.html).not.toContain('Sent before');
   });
 });

@@ -82,29 +82,36 @@ export function toPublicRequest(request: SewerBaitingRequestsRecordType) {
 
 const SF_TIME = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit' });
 
-/** What was logged at each pin on the request. Staff notes, photos, technician names and complaints stay out. */
-export async function listRequestSpots(request: SewerBaitingRequestsRecordType) {
-  const areas = (await Promise.all([request.activityArea ?? []].flat().map(id => zite.activityAreas.findOne({ id })))).filter(area => area && isRatActivity(area));
-  // Activity already sent on an earlier request is listed as history.
-  const others = [...new Set(areas.flatMap(area => [area?.sewerBaitingRequests ?? []].flat()))].filter(id => id !== request.id);
+/** The rat activity on the request, and whether each one already went to Pestec on an earlier request. */
+async function loadRequestPins(request: SewerBaitingRequestsRecordType) {
+  const areas = (await Promise.all([request.activityArea ?? []].flat().map(id => zite.activityAreas.findOne({ id })))).flatMap(area => (area && isRatActivity(area) ? [area] : []));
+  // A second request links only the pins to treat again, so on that one nothing is history.
+  if (request.previousRequestId) return areas.map(area => ({ area, sentBefore: false }));
+  const others = [...new Set(areas.flatMap(area => [area.sewerBaitingRequests ?? []].flat()))].filter(id => id !== request.id);
   const sent = others.length
     ? (await zite.sewerBaitingRequests.findAll({ filters: { id: { in: others } }, fields: ['sentToPestecAt'], limit: 500 })).records
     : [];
   const madeAt = Date.parse(String(request.createdAt ?? '')) || Date.now();
   const earlier = new Set(sent.filter(record => record.sentToPestecAt && Date.parse(String(record.sentToPestecAt)) < madeAt).map(record => record.id));
+  return areas.map(area => ({ area, sentBefore: [area.sewerBaitingRequests ?? []].flat().some(id => earlier.has(id)) }));
+}
+
+/** What was logged at each pin on the request. Staff notes, photos, technician names and complaints stay out. */
+export async function listRequestSpots(request: SewerBaitingRequestsRecordType) {
+  const pins = await loadRequestPins(request);
   const placed = placedSource(request);
-  return [...(placed ? [placed] : []), ...areas.flatMap(area => (area ? [{
+  return [...(placed ? [placed] : []), ...pins.map(({ area, sentBefore }) => ({
     date: area.dateObserved ? String(area.dateObserved).slice(0, 10) : '',
     time: area.loggedAt ? SF_TIME.format(new Date(area.loggedAt)) : '',
     activity: [...(area.pestsObserved ?? []).filter(pest => pest !== 'Mosquitoes'), ...signLabels(area.signsObserved ?? [], area.signLevels)].join(', ') || 'Rodent activity',
     severity: area.activityLevel ?? '',
     treat: area.treatmentPoint ?? '',
     exactSpot: area.exactSpot ?? '',
-    sentBefore: [area.sewerBaitingRequests ?? []].flat().some(id => earlier.has(id)),
+    sentBefore,
     latitude: area.latitude ?? null,
     longitude: area.longitude ?? null,
     address: [area.location, area.crossStreet ? `near ${area.crossStreet}` : '', area.zipCode].filter(Boolean).join(', '),
-  }] : []))].sort((a, b) => b.date.localeCompare(a.date));
+  }))].sort((a, b) => b.date.localeCompare(a.date));
 }
 
 /** The Location ID and the addresses linked to a street spot. Pestec gets no other location details. */
