@@ -1,0 +1,116 @@
+# Pest Activity and Sewer Baiting
+
+How SFDPH Healthy Housing and Vector Control records pest activity, refers baiting work to Pestec, its pest control contractor, and tells Pestec when its catch basin treatment has failed.
+
+## Language
+
+**Activity**:
+Pests, or signs of pests, seen at one point on one date.
+_Avoid_: Activity area, spot, pin
+
+**Rat Activity**:
+Activity that includes rats or signs of rats. It is the only activity that can lead to a baiting request.
+_Avoid_: Activity on its own, when only rats are meant
+
+**Mosquito Report**:
+Activity that includes mosquitoes.
+_Avoid_: Mosquito survey
+
+**Mosquito Check**:
+A look at standing water that found no mosquitoes.
+_Avoid_: Empty mosquito report
+
+**PUR Log**:
+The staff page that lists every **mosquito report**, with the pesticide staff still need to enter in the state Pesticide Use Report (PUR). A mosquito report with no pesticide is on it too.
+_Avoid_: Mosquito reports page
+
+**Treatment Failure**:
+Mosquito larvae or pupae in a public catch basin. Pestec treats every public catch basin monthly, so finding them means the treatment did not work, and Pestec must be told. An egg raft or adults alone are a mosquito report, not a failure.
+_Avoid_: Using it for a baiting request Pestec could not complete
+
+**Repeat Catch Basin**:
+A public catch basin with treatment failures on 2 or more days in 12 months. It is the same catch basin when the corner matches and the pins are within about 100 feet.
+_Avoid_: Hot spot, chronic site
+
+**Complaint**:
+A report from the public about rodents at a property or street spot. It is finished when the technician finishes the inspection, whether or not a baiting request is still open.
+
+**Pin**:
+The marker that shows a point on the map.
+_Avoid_: Using it for the activity itself
+
+**Grid Cell**:
+A fixed six-sided piece of the Activity Map, about 3 blocks across, used to count records in a period. The same place is always in the same cell. A busy grid cell is one in the two darkest colors for the period.
+_Avoid_: Hot spot, hex, zone
+
+**Location ID**:
+The number the app gives a location when it is made: L- and a number, such as L-1027. Nobody types it and it never changes or gets reused.
+_Avoid_: Using it for the number printed on a complaint
+
+**Legacy ID**:
+The Location ID printed on a complaint from the older system, such as 123951, kept on the location that complaint made. A new complaint with the same number and address links to that location by itself.
+_Avoid_: Old ID, PDF ID
+
+**Visit**:
+One trip by a technician to one location. Two trips on the same day are two visits.
+_Avoid_: Inspection
+
+**Inspection**:
+The official inspection record, which is kept in a separate system.
+_Avoid_: Using it for a visit
+
+**Baiting Request**:
+A request for Pestec to treat one location, source or area, sent by a supervisor. It is only for rats and mice: larvae in a catch basin go in a Treatment Failure Notice. It is finished when the treatment is completed, separately from any complaint.
+_Avoid_: Sewer Baiting Request, referral
+
+**Overdue**:
+A baiting request with no report from Pestec 14 days after it was sent. A closed request is never overdue.
+_Avoid_: Past 14 days, late
+
+**Not Confirmed**:
+A baiting request Pestec has not confirmed receiving within 2 business days. It can be overdue too; a list with room for one word shows Overdue.
+_Avoid_: Not acknowledged
+
+**Source**:
+The catch basin, PG&E vault, tree well burrow or area a baiting request asks Pestec to treat. A PG&E vault is saved as "Sewer manhole".
+_Avoid_: Target, sewer entrance
+
+**Supporting Activity**:
+Activity near a source that shows why it needs treatment. The request does not treat it.
+_Avoid_: Evidence, linked activity
+
+**Covered**:
+Supporting activity a supervisor has cleared from Review because a baiting request deals with it. It goes back to Review if that request fails.
+_Avoid_: Sent, treated
+
+**Treatment Failure Notice**:
+A friendly FYI email a supervisor sends Pestec about one treatment failure. It doesn't ask Pestec to treat again and has no due date. It stays on the list until a supervisor settles it.
+_Avoid_: Baiting request, complaint
+
+**Pestec Activity Map**:
+The read-only map Pestec opens with one shared link. It shows treatment failures and the baiting requests sent to Pestec. Staff use the Activity Map, which is a different page.
+_Avoid_: Pestec portal, Pestec dashboard
+
+**Pesticide Application**:
+One use of one pesticide by a technician at one place, always because of mosquito activity there, whatever the water source. The technician who applied it records it, and every one is reported to the state.
+_Avoid_: Treatment, which is Pestec's work
+
+**Correction Reason**:
+What was wrong with a saved pesticide application, picked from a short list when it is corrected: Wrong amount, Wrong product details, Duplicate entry, Nothing was applied, or Other. Duplicate entry and Nothing was applied take the application out of what is reported to the state. The others change it.
+_Avoid_: Reason code
+
+**Treatment Visit**:
+Pestec's trip to carry out a baiting request.
+_Avoid_: Visit on its own
+
+**Tree Well Burrow**:
+A rodent burrow in a street tree well. It is the only kind of burrow Pestec treats.
+_Avoid_: Burrow, when it means something Pestec can treat
+
+**Demo**:
+The period before go-live, when no email reaches Pestec and records are not kept.
+_Avoid_: Test site, pilot
+
+**Go-live**:
+The single day the demo ends and every technician starts using the app for real.
+_Avoid_: Launch, publish

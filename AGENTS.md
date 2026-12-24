@@ -22,6 +22,8 @@ Single-context: one `CONTEXT.md` and `docs/adr/` at the repo root, shared by bot
 
 The glossary here is `CONTEXT.md`. Where a skill such as `domain-modeling` or `grill-with-docs` names `GLOSSARY.md`, read and update `CONTEXT.md` and don't create a second glossary file.
 
+`context/glossary.md` is the copy Zite's agent reads. After any change to `CONTEXT.md`, run `cp CONTEXT.md context/glossary.md`. The GitHub check fails while the two differ.
+
 ### Installed skills
 
 `grill-me` and `grill-with-docs`, with the `grilling` and `domain-modeling` skills they call, are in `.claude/skills/`. Source, pinned commit and license: `docs/agents/third-party-skills.md`.

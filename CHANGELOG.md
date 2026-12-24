@@ -1,6 +1,9 @@
 # Changelog
 
 ## 2026-12-24
+- Zite's agent now has four files to read in `context/`, listed in `context/index.json`: a workspace overview, the working rules, the glossary and the specification. No app code changed.
+  - `context/app-specification.md` now says what is built: both apps, the two scheduled emails, every screen, who can do what, each email and all 16 database tables. Something an earlier version asked for that isn't built is marked "Planned, not built".
+  - `context/glossary.md` is a copy of `CONTEXT.md`. The GitHub check fails while the two differ.
 - The Locations page is easier to narrow down and to scan.
   - Filter buttons under the search box: **All**, **Property** and **Street spot**, plus **To review** and **Open complaints**. Each shows how many locations it has. The choice stays in the page address, so Back from a location brings it back.
   - A line above the list says how many locations are showing, such as "Showing 15 locations".

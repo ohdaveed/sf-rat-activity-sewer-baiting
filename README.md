@@ -65,7 +65,7 @@ apps/
   pestec-treatment-report/   Pestec's no-sign-in form
   sf-rat-activity-survey/    Older code, no live app
 packages/components/         Shared UI components (shadcn/ui)
-context/app-specification.md Full build plan
+context/                     What Zite's agent reads: overview, working rules, glossary, specification
 zite.schema.json             Database tables and fields
 zite.config.json             Workspace settings, integrations and secret names
 DESIGN.md                    Look and feel (SF.gov colors, type, tap targets)
@@ -95,7 +95,9 @@ Each app folder has an `OVERVIEW.md` with its screens and how it works.
 
 ## Build plan and status
 
-The full plan is in [`context/app-specification.md`](context/app-specification.md). The map, baiting requests list, CSV import and export, and offline sync are now built. The stand-alone baiting request form was replaced by the Review page, so every request starts from logged activity.
+The specification is in [`context/app-specification.md`](context/app-specification.md). It was updated on 2026-12-24 to say what is built, and marks what was planned and is not built. The stand-alone baiting request form was replaced by the Review page, so every request starts from logged activity.
+
+Zite's agent reads the files in [`context/`](context/) and lists them from `context/index.json`. `context/glossary.md` is a copy of `CONTEXT.md`: change both together, or the GitHub check fails.
 
 Being in this repo doesn't mean a feature is live. Check Zite for what has been published.
 
