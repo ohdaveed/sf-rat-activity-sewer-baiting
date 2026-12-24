@@ -393,7 +393,7 @@ async function sendSummaryEmail(request: SewerBaitingRequestsRecordType, visitId
     to,
     cc,
     subject: treatmentReportSubject(request, number, submission, update),
-    html: treatmentReportEmail(request, number, submission, mapImage),
+    html: treatmentReportEmail(request, number, submission, mapImage, update),
     idempotencyKey: emailKey('pestec-summary', visitId, update),
   });
   if (!result.success) throw new Error(`Summary email not accepted: ${(result.warnings ?? []).join('; ')}`);

@@ -5,7 +5,6 @@ import {
   MOSQUITO_LARVAE_CATCH_BASIN_TAG,
   baitingRequestsToCsv,
   encodeCatchBasinNotes,
-  escapeCsvCell,
   filterAndSortBaitingRows,
   findDuplicateBaitingMatches,
   haversineFeet,
@@ -209,11 +208,14 @@ describe('filterAndSortBaitingRows and CSV export', () => {
   });
 
   it('exports formula-safe CSV with catch-basin flags and zero complainant columns', () => {
-    assert.equal(escapeCsvCell('=SUM(A1:A2)'), "'=SUM(A1:A2)");
     const csv = baitingRequestsToCsv(sampleRows);
     assert.ok(csv.includes('Catch Basin Observations'));
     assert.ok(csv.includes('Cockroaches in catch basin; Mosquito larvae in catch basin'));
     assert.ok(csv.includes(`"'=HYPERLINK(""bad"") Valencia St"`));
     assert.equal(/complainant/i.test(csv), false);
+  });
+  it('keeps a longitude as a number', () => {
+    const csv = baitingRequestsToCsv([{ ...sampleRows[0]!, latitude: 37.75, longitude: -122.42 }]);
+    assert.ok(csv.trimEnd().endsWith(',37.75,-122.42'));
   });
 });

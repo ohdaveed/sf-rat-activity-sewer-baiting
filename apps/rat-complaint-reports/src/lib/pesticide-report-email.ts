@@ -47,7 +47,7 @@ export function pesticideReportEmail(label: string, applications: readonly Repor
     subject: `San Francisco pesticide report - ${label}`,
     html: emailPage({
       preview: `${count} recorded in ${label}.`,
-      title: `Pesticide Applications in ${label}`,
+      title: `Pesticide applications in ${label}`,
       subtitle: applications.length ? `${count} recorded in San Francisco, oldest first.` : 'None were recorded in San Francisco.',
       body: applications.length
         // A real table, not a layout one, so a screen reader can name each column.

@@ -18,9 +18,9 @@ const said = (change: Partial<TreatmentFailure> = {}, details: Partial<NoticeDet
 describe('the treatment failure notice to Pestec', () => {
   it('says the place, the finding and what SFDPH applied', () => {
     const { subject, text } = said();
-    assert.equal(subject, 'Mosquito Activity Detected in Catch Basin at 100 Test St');
+    assert.equal(subject, 'Mosquito activity detected in catch basin at 100 Test St');
     for (const part of [
-      '100 Test St, Northwest corner, 94103', 'When (Date Observed) Dec 22, 2026', 'Mosquito larvae and pupae in catch basin water', 'High level', '1 attached',
+      '100 Test St, Northwest corner, 94103', 'Date Observed Dec 22, 2026', 'Mosquito larvae and pupae in catch basin water', 'High level', '1 attached',
       'Pesticide Applied by SFDPH FourStar Briquet, 1 briquet / EPA Reg. No. 83362-3-AA / Applied Dec 22, 2026, 10:15 AM',
     ]) assert.ok(text.includes(part), part);
   });

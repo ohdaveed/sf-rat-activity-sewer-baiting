@@ -3,9 +3,6 @@
 How every email the apps send, and every report they create, should look and read. The app screens follow the root
 [DESIGN.md](../../DESIGN.md). Use the words in [CONTEXT.md](../../CONTEXT.md).
 
-Sections marked **Rule** apply to new work and to anything you change. [Known gaps](#known-gaps) lists where today's
-output doesn't follow them yet.
-
 ## What this covers
 
 | Output | Reader | Built in |
@@ -16,7 +13,7 @@ output doesn't follow them yet.
 | Pestec treatment report; mosquitoes seen by Pestec | Staff | `pestec-emails.ts` (Pestec app) |
 | Monthly pesticide report | Staff | `pesticide-report-email.ts` |
 | Complaint case file (PDF) | Staff | `complaint-print-pdf.ts`, with its text in `case-file-logic.ts` |
-| Spreadsheet downloads (CSV) | Staff | `download-csv.ts`, and `baiting-logic.ts` for baiting requests |
+| Spreadsheet downloads (CSV) | Staff | `download-csv.ts` and `csv-file.ts` |
 
 Files are in `apps/rat-complaint-reports/src/lib/` unless noted. The email look is in one file, `email-layout.ts`, kept
 identical in both apps. `apps/sf-rat-activity-survey` is older code with no live app, so don't copy its email.
@@ -31,28 +28,30 @@ identical in both apps. `apps/sf-rat-activity-survey` is older code with no live
 
 ## Color
 
-Emails use these names from `COLORS` in `email-layout.ts`. Never type a hex value into an email.
+Emails use the app's colors. Mail apps can't read the app's CSS variables, so `COLORS` in `email-layout.ts` holds the
+values. If an app color changes, change it there too. Use the names, and never type a hex value into an email.
 
 | Name | Value | Role | Contrast |
 |---|---|---|---|
-| `navy` | `#1d3c5a` | Header, card edge, table header rule | White on it 11.4:1 |
-| `navyText` | `#e2ecf5` | Department and subtitle in the header | 9.5:1 on navy |
-| `blue` | `#005a9c` | Links, main button, blue strip edge | 7.1:1 on white |
-| `blueSoft` / `blueText` | `#eff6ff` / `#1e3a5f` | Blue strip; `blueSoft` is also the quiet button | 10.6:1 |
-| `amberBg` / `amberText` | `#fff7e6` / `#5a3400` | Amber strip | 10.2:1 |
-| `amberBorder` | `#d97706` | Amber strip edge only, never text | |
-| `text` | `#111827` | Values and body text | 17.7:1 on white |
-| `label` | `#52606d` | Labels and section headings | 6.5:1 on white, 6.0:1 on cards |
-| `muted` | `#5c6b7a` | Small print and footer | 5.5:1 on white |
-| `cardBg` | `#f4f6f8` | Place cards | |
-| `border` | `#e5e7eb` | Rules between sections and rows | |
+| `navy` | `#043578` | Header, card edge, table header rule | White on it 11.8:1 |
+| `navyText` | `#e9f1fe` | Department and subtitle in the header | 10.3:1 on navy |
+| `blue` | `#2a60af` | Main button, blue strip edge | White on it 6.2:1 |
+| `link` | `#1b519e` | Links | 7.7:1 on white, 6.8:1 on cards |
+| `blueSoft` / `blueText` | `#e9f1fe` / `#001d4e` | Blue strip, quiet button, status pill | 14.4:1 |
+| `amberBg` / `amberText` | `#f9e3a3` / `#5c4200` | Amber strip | 7.4:1 |
+| `amberBorder` | `#e0a81a` | Amber strip edge only, never text | |
+| `text` | `#0b0c0c` | Values and body text | 19.6:1 on white |
+| `label` and `muted` | `#4a5261` | Labels, section headings, small print, footer | 7.9:1 on white, 6.9:1 on cards |
+| `cardBg` | `#eef1f5` | Place cards | |
+| `border` | `#d3dae4` | Rules between sections and rows | |
 
-Pills have their own colors in `PILLS`: `high` red, `moderate` amber, `neutral` grey, `info` blue. All are at least 6.5:1.
+Pills are in `PILLS`: `high` red (`#9b3921` on `#f5e9e5`, 5.9:1), `info` blue and `neutral` grey. The PDF uses the same
+navy, text, label and border colors.
 
 **Rules**
 - Text contrast is at least 4.5:1.
 - Each colored block sets both its background and its text color, so dark mode can't leave unreadable text.
-- Amber means a warning or a change the reader must notice. Blue means the main facts. Use one strip per email at most.
+- Amber means a warning or a change the reader must notice. It is never a level, so Moderate is grey, as in the app. Blue means the main facts. Use one strip per email at most.
 - Red is only for the High pill.
 - Links are always underlined.
 
@@ -110,7 +109,7 @@ Parts always come in this order. Build each with its helper instead of new HTML.
 - **Fact:** a label over a bold value. Leave out a fact with no value. Write "None" only when none is itself the news,
   such as "Pesticide Applied: None" or "Photos: None".
 - **Place card:** a title that names the thing and the corner, then up to about 8 short facts. Don't put a card in a card.
-- **Pill:** 1 to 3 words, next to the fact it describes: a level (red for high, amber for moderate, grey for the rest) or a status such as "Backdated Entry". The words must make sense without the color.
+- **Pill:** 1 to 3 words, next to the fact it describes: a level (red for high, grey for the rest) or a status such as "Backdated Entry". The words must make sense without the color.
 - **Button:** one main button, plus one quiet button at most. The label says what it does, such as "Report treatment results", never "Click here".
 - **Symbol:** `⚠` may start a warning, followed by words. No other symbols or emoji.
 
@@ -119,7 +118,7 @@ Parts always come in this order. Build each with its helper instead of new HTML.
 | Part | Rule | Example |
 |---|---|---|
 | Subject | What it is, then the address. The monthly report names the month | `Sewer baiting request - 100 Sample St, 94110` |
-| Title | Same words as the subject, plus the corner if there is one | `Sewer baiting request` |
+| Title | What it is, in the subject's words where they fit. Add the corner if there is one | `Sewer baiting request` |
 | Subtitle | 1 to 3 sentences: what happened, then what to do or that no reply is needed | `This is for your records, and no reply is needed.` |
 | Dates | Month, day and year. Add the time only when it matters | `Dec 22, 2026, 10:45 AM` |
 | Corners | Spelled out | `Southwest corner`, not `SW corner` |
@@ -128,7 +127,7 @@ Parts always come in this order. Build each with its helper instead of new HTML.
 | Labels in a card | Sentence case with a colon | `Standing water:` |
 
 **Rules**
-- New subjects and titles use sentence case and " - " between parts.
+- Subjects and titles use sentence case, with " - " between parts.
 - Never put notice codes in an email. A baiting request number goes in the body, not the subject.
 - Send one baiting request email per location, listing every catch basin there.
 - A treatment failure notice only informs. It never asks for treatment or a reply and has no due date.
@@ -168,8 +167,8 @@ A spreadsheet is for sorting and counting, so it follows data rules, not email w
 - Headers are short, use the glossary's words and don't change between versions.
 - Dates are `YYYY-MM-DD`. Numbers have no units; the unit gets its own column. Separate lists with `; `.
 - Leave unknown values empty.
-- Use `downloadCsv()`. It protects against spreadsheet formulas and adds the mark Excel needs to read accents.
-- File name: `what-it-is-YYYY-MM-DD.csv`, with the San Francisco date.
+- Use `downloadCsv()`, or `saveCsv()` for text the server built with `serializeCsv()`. They protect against spreadsheet formulas, keep coordinates as numbers and add the mark Excel needs to read accents.
+- File name: `what-it-is-YYYY-MM-DD.csv`, with the San Francisco date. Both functions add the date.
 
 ### Charts
 
@@ -199,26 +198,3 @@ Escape everything a person typed. Samples, tests and screenshots use made-up det
 7. Run `bun test apps automations packages`.
 8. For a layout change, send a test email and open it in Outlook on Windows, Gmail and iPhone Mail.
 9. For a PDF, print a case file that runs over one page.
-
-## Known gaps
-
-Found on 2026-12-24 by rendering the samples and a made-up case file. Nothing here has been changed yet.
-
-| # | Today | Should be |
-|---|---|---|
-| 1 | Case file text is 8 to 9.5pt | 9pt or larger, values 10pt |
-| 2 | Case file shows "-" for every empty fact, and dates like 2026-12-01 | Leave out or "Not recorded"; Dec 1, 2026 |
-| 3 | Case file subtitle says "Privacy-Safe Case File (Complainant PII Omitted)" | Plain words: "Complainant's name and contact details are not included" |
-| 4 | Case file sets no document language | Set to English |
-| 5 | `downloadCsv()` and the baiting requests download date the file in UTC, so from late afternoon it has tomorrow's date | San Francisco date |
-| 6 | The baiting requests download has its own CSV code, without the mark Excel needs for accents | Same output as `downloadCsv()` |
-| 7 | Subjects and titles mix sentence case with Capitals On Each Word, and use " - ", ":" and "—" between parts | Sentence case and " - " |
-| 8 | Date label is "When (Date Observed)" in one Pestec email and "Date Observed" in the other | "Date Observed" |
-| 9 | The treatment report title has the request number; its subject has the address | Address in both |
-| 10 | Pills and strips in the emails and the greys in the PDF don't match the app's colors | See the first open question |
-
-## Open questions
-
-1. **Two navies.** Emails use `#1d3c5a`; the app and PDF use `#043578`. Suggestion: move emails to `#043578` (white on it
-   is 11.8:1), so all three match SF.gov.
-2. **Mosquito notice wording.** "Mosquito Activity Detected in Catch Basin at" is the wording in use. Gap 7 would change only its capitals.

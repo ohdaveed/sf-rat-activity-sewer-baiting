@@ -68,6 +68,7 @@ import {
   type ResolvedQueueSort,
 } from '../../lib/queue-triage';
 import { complaintStatusClass, complaintStatusLabel } from '../../lib/status';
+import { saveCsv } from '../../lib/csv-file';
 import { formatDay } from '../../lib/dates';
 import { QueueMap } from '../../components/QueueMap';
 import { QueuePestecBadges, useDemoMode } from '../../components/queue-pestec';
@@ -267,16 +268,7 @@ function ComplaintsPage() {
         toast.info('No complaints match the current filters.');
         return;
       }
-      const blob = new Blob([res.csv], { type: 'text/csv;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date());
-      link.href = url;
-      link.download = `sf-rodent-complaints-${day}.csv`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      saveCsv('sf-rodent-complaints', res.csv);
       toast.success(
         res.truncated
           ? `Exported first ${res.count} filtered complaints (privacy-safe, zero complainant PII).`

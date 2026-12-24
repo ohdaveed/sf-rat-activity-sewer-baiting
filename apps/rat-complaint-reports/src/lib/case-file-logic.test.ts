@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, PDFName } from 'pdf-lib';
 import {
   buildPrintableCaseFileSections,
   complaintNeedsPin,
@@ -151,5 +151,17 @@ describe('Printable EH Complaint Form PDF', () => {
     assert.ok(pdfBytes.byteLength > 1000);
     const parsed = await PDFDocument.load(pdfBytes);
     assert.ok(parsed.getPageCount() >= 1);
+    assert.equal(parsed.catalog.get(PDFName.of('Lang'))?.toString(), '(en-US)');
+  });
+  it('writes dates out and leaves out what nobody recorded', () => {
+    const { metadata, location, facility } = buildPrintableCaseFileSections({
+      complaint: { ...SAMPLE_COMPLAINT, address: '', unitNumber: '', facilityName: '', facilityOwnership: '', facilityContactName: '', facilityContactPhone: '', facilityContactEmail: '' },
+      inspectorName: '', notes: [], activityAreas: [], requests: [],
+    });
+    assert.deepEqual(metadata.find(([label]) => label === 'Date Received'), ['Date Received', 'Dec 10, 2026']);
+    assert.equal(metadata.some(([label]) => label === 'Date Closed'), false);
+    assert.deepEqual(location[0], ['Address', 'Not recorded']);
+    assert.equal(location.some(([label]) => label === 'Unit #'), false);
+    assert.deepEqual(facility, []);
   });
 });

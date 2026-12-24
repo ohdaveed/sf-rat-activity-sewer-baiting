@@ -1,6 +1,13 @@
 # Changelog
 
 ## 2026-12-24
+- Emails use the app's SF.gov colors, with the same navy header as the app. A Moderate level is now grey instead of amber, as in the app.
+  - Email titles and subjects use sentence case, with " - " between parts. The mosquito alert's subject is now like "Catch basin mosquito report (High) - 100 Test St".
+  - The Pestec treatment report email has the address in its title instead of the request number, and says "Updated" when it is an update.
+- The complaint case file PDF has larger text and written-out dates, and leaves out facts nobody recorded.
+- Spreadsheet downloads are dated by the day in San Francisco. Before, files saved from late afternoon on had the next day's date.
+  - The baiting requests download now saves longitude as a number instead of text, and it and the complaints download show accents correctly in Excel.
+- New [design guide for emails and reports](docs/emails-and-reports/DESIGN.md).
 - Mosquito reports is easier to use for PUR: "PUR needs updating" is yellow, a changed amount reads "from 1 briquet to 3 briquets", **Undo** is easier to tap, and an empty list offers **Show all reports**.
 - Mosquito reports has a **Still to enter in PUR** button. It shows only reports with pesticide to add, change or remove in the state's Pesticide Use Report.
   - Undoing a PUR mark now keeps who undid it and when, and the report shows it.

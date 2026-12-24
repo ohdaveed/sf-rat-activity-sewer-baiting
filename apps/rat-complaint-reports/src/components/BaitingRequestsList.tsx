@@ -20,6 +20,7 @@ import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { exportBaitingRequestsCsv } from '../lib/baiting.functions';
+import { saveCsv } from '../lib/csv-file';
 import { formatDay } from '../lib/dates';
 import { getMyAccess } from '../lib/reports.functions';
 import { requestStatusClass } from '../lib/status';
@@ -144,16 +145,7 @@ export function BaitingRequestsListView({
           sortDir: filters.sortDir,
         },
       });
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      const today = new Date().toISOString().slice(0, 10);
-      a.href = url;
-      a.download = `sewer-baiting-requests-${today}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
+      saveCsv('sewer-baiting-requests', csv);
       toast.success(`Exported ${count.toLocaleString()} baiting request${count === 1 ? '' : 's'} (no complainant PII).`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not export CSV.');

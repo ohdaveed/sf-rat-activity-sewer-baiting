@@ -75,7 +75,7 @@ export const treatmentReportSubject = (request: EmailRequest, number: string, { 
 export const pestecMosquitoSubject = (request: EmailRequest, number: string) => `Mosquito activity reported by Pestec - ${subjectPlace(request, number)}`;
 
 /** `mapImage` is the signed map picture for panelPin(request, locations), from emailMapImage. */
-export function treatmentReportEmail(request: EmailRequest, number: string, { visit, locations }: Submission, mapImage: string | null = null): string {
+export function treatmentReportEmail(request: EmailRequest, number: string, { visit, locations }: Submission, mapImage: string | null = null, update = false): string {
   const maps = mapsFor(request, locations, mapImage);
   const baited = locations.filter(loc => loc.treated === 'Baited').length;
   const photoCount = visit.photos.length + locations.reduce((sum, loc) => sum + loc.photos.length, 0);
@@ -83,8 +83,8 @@ export function treatmentReportEmail(request: EmailRequest, number: string, { vi
   const day = formatFullDay(visit.dateResponded);
   return emailPage({
     preview: `${headline} on ${day} for ${number}.`,
-    title: `Pestec treatment report — ${number}`,
-    subtitle: `Pestec sent a treatment report${request.locationOfSewer ? ` for ${request.locationOfSewer}` : ''}. Please open the request to review it. It stays marked Unreviewed until someone does.`,
+    title: treatmentReportSubject(request, number, { visit, locations }, update),
+    subtitle: `Pestec ${update ? 'changed its' : 'sent a'} treatment report. Please open the request to review it. It stays marked Unreviewed until someone does.`,
     banner: banner(html(`<strong>${escapeEmail(`${visit.visitType} visit on ${day}`)}</strong> — ${escapeEmail(headline)}.`
       + (locations.some(mosquitoFound) ? '<br><strong>&#9888; Pestec also reported mosquito activity.</strong>' : ''))),
     body: infoGrid([

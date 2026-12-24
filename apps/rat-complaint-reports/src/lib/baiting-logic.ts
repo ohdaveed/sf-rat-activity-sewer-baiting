@@ -1,3 +1,4 @@
+import { serializeCsv } from './complaints-csv';
 import { addDays } from './pestec-timing';
 import { pestecStatusLabel } from './status';
 import type {
@@ -314,16 +315,6 @@ export function filterAndSortBaitingRows(
   return filtered.sort((a, b) => compareBaitingRows(a, b, filters.sortBy, filters.sortDir));
 }
 
-/** Escapes a CSV cell and neutralizes spreadsheet formula injection prefixes. */
-export function escapeCsvCell(value: unknown): string {
-  const raw = value === null || value === undefined ? '' : String(value);
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
-}
-
 const CSV_HEADERS = [
   'Request Number',
   'Sewer Location',
@@ -348,7 +339,7 @@ const CSV_HEADERS = [
 
 /** Exports filtered baiting requests to CSV. Never includes complainant PII. */
 export function baitingRequestsToCsv(rows: readonly BaitingRequestListRow[]): string {
-  const lines = [CSV_HEADERS.map(escapeCsvCell).join(',')];
+  const cells: unknown[][] = [];
   for (const row of rows) {
     const catchBasinFlags: string[] = [];
     if (row.cockroachesInCatchBasin) catchBasinFlags.push('Cockroaches in catch basin');
@@ -374,7 +365,7 @@ export function baitingRequestsToCsv(rows: readonly BaitingRequestListRow[]): st
       row.latitude ?? '',
       row.longitude ?? '',
     ];
-    lines.push(values.map(escapeCsvCell).join(','));
+    cells.push(values);
   }
-  return lines.join('\r\n');
+  return serializeCsv([...CSV_HEADERS], cells);
 }
