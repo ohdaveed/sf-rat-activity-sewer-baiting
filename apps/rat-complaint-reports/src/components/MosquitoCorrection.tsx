@@ -38,6 +38,8 @@ function CorrectForm({ report, onDone }: { report: Report; onDone: () => void })
   const queryClient = useQueryClient();
   const { answers } = report;
   const [form, setForm] = useState<MosquitoForm>(() => toMosquitoForm(answers, STANDING_WATER.find(item => item === answers.standingWater) ?? '', SIGN_LEVELS.find(item => item === answers.level) ?? ''));
+  // Kept from when the form opened. The list refreshes behind it, and saving must not pass for having seen someone else's change.
+  const [seen] = useState(report.corrections.length);
   const [reason, setReason] = useState('');
   const [showProblem, setShowProblem] = useState(false);
   const change = (next: Partial<MosquitoForm>) => setForm(current => ({ ...current, ...next }));
@@ -46,7 +48,7 @@ function CorrectForm({ report, onDone }: { report: Report; onDone: () => void })
     mutationFn: () => {
       const { standingWater, level } = form;
       if (!standingWater || !level) throw new Error('Answer every question first.');
-      return saveMosquitoCorrection({ data: { id: report.id, seen: report.corrections.length, answers: { ...form, standingWater, level }, reason } });
+      return saveMosquitoCorrection({ data: { id: report.id, seen, answers: { ...form, standingWater, level }, reason } });
     },
     onSuccess: ({ newFailure }) => { toast.success(newFailure ? 'Correction saved. This is now a treatment failure, waiting in Review for a supervisor.' : 'Correction saved.'); onDone(); },
     onError: error => toast.error(error instanceof Error ? error.message : 'The correction didn’t save.'),

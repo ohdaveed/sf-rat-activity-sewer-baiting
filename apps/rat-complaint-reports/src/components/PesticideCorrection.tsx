@@ -52,9 +52,11 @@ function CorrectForm({ item, onDone }: { item: Applied; onDone: () => void }) {
   const queryClient = useQueryClient();
   const [answer, setAnswer] = useState(() => pesticideAnswer(item));
   const [mistake, setMistake] = useState(item.mistake);
+  // Kept from when the form opened, so a refresh behind it can't hide someone else's change.
+  const [seen] = useState(item.corrections.length);
   const [reason, setReason] = useState('');
   const save = useMutation({
-    mutationFn: () => correctPesticideApplication({ data: { id: item.id, seen: item.corrections.length, applied: mistake ? null : pesticideRecords([answer])[0], reason } }),
+    mutationFn: () => correctPesticideApplication({ data: { id: item.id, seen, applied: mistake ? null : pesticideRecords([answer])[0], reason } }),
     onSuccess: () => { toast.success('Correction saved.'); onDone(); },
     onError: error => toast.error(error instanceof Error ? error.message : 'The correction didn’t save.'),
     onSettled: () => Promise.all(['mosquitoReports', 'activityMap', 'review', 'locations'].map(name => queryClient.invalidateQueries({ queryKey: [name] }))),
