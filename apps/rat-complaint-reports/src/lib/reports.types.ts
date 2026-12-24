@@ -63,6 +63,8 @@ export type ActivityView = {
   latitude: number | null; longitude: number | null; details: string; signsObserved: string[];
   signLevels: SignLevelMap; activityLevel: string; photos: AttachmentRef[]; createdAt: string;
   loggedAt: string; noActivityObserved: boolean; treatmentPoint: string; exactSpot: string;
+  /** How many edits are kept, so two people can't overwrite each other. */
+  editCount: number;
   /** Whether this activity has gone to Pestec; sent activity can't be edited. */
   state?: ActivityState;
   /** The request that covers it, so it needs none of its own. */

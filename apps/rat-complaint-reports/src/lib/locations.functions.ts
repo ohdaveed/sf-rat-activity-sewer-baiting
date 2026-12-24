@@ -4,13 +4,16 @@ import { zite } from 'zitejs/db';
 import { complaintAccess, isSupervisor, loadVisibleComplaint, requireSupervisor } from './access.server';
 import { canChangeTreatment } from './activity-groups';
 import { loadReviewSpots } from './activity-spots.server';
+import { ACTIVITY_SIGNS } from './case-file-logic';
 import { LOCATION_KINDS, TREATMENT_POINTS } from './locations';
 import { newLocationSchema } from './locations.schema';
 import {
   assignActivityToLocation, createLocationForComplaint, linkComplaintToLocation, listLocationsWithCounts, loadLocationPage, loadLocations,
   mergeLocations, resolveLocation, setLocationArchived, suggestForComplaint, updateLocationRecord,
 } from './locations.server';
+import { saveLoggedActivity } from './logged-activity.server';
 import { isOtherPestsOnly } from './pest-details';
+import { SIGN_LEVELS } from './sign-levels';
 
 const id = z.string().min(1).max(64);
 
@@ -72,6 +75,18 @@ export const setTreatmentPoint = signedInFn({ method: 'POST', description: 'Corr
     }
     await zite.activityAreas.update({ id: data.activityId, record: { treatmentPoint: data.treatmentPoint } });
   });
+
+export const editLoggedActivity = signedInFn({ method: 'POST', description: 'Corrects the signs, exact spot, note and photos of activity that is on no baiting request, and keeps the old answers (whoever logged it, or a supervisor)' })
+  .validator(z.object({
+    activityId: id,
+    seen: z.number().int().min(0),
+    signs: z.array(z.enum(ACTIVITY_SIGNS)).max(ACTIVITY_SIGNS.length),
+    signLevels: z.record(z.string().max(40), z.enum(SIGN_LEVELS)),
+    exactSpot: z.string().trim().max(320),
+    details: z.string().trim().max(10_000),
+    photos: z.array(z.object({ url: z.string().url(), filename: z.string().min(1) })).max(10),
+  }))
+  .handler(async ({ data, context }) => saveLoggedActivity(data, context.user));
 
 export const setInspectionNumber = signedInFn({ method: 'POST', description: 'Saves the number an inspection has in the separate inspections database' })
   .validator(z.object({ inspectionId: id, externalNumber: z.string().trim().max(60) }))

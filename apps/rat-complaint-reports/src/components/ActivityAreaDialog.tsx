@@ -184,6 +184,7 @@ export function ActivityAreaDialog({
         data: {
           complaintId: complaint.id,
           areaId: area.id,
+          seen: area.editCount,
           location: location.trim(),
           crossStreet: crossStreet.trim(),
           locationType,

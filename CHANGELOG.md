@@ -171,6 +171,10 @@
   - Fixed: the map picture in emails no longer fails for a pin beside open water, where a map tile has very few colours.
   - On the Activity map, Google's full screen button is gone. Full screen showed only the map, so tapping a pin showed nothing and **Fit pins** and **Near me** were out of reach.
   - **Near me** always wins over an older, slower location answer. A phone in South San Francisco or Daly City now counts as outside the city, so the map stays citywide and says why.
+- **Edit** corrects logged activity, with or without a complaint. It is on the location page and in Review, for whoever logged the activity or a supervisor, until the activity is on a baiting request.
+  - It changes the signs and levels, where exactly, the staff note and photos.
+  - Old answers are kept with who changed them and when. Editing activity from a complaint now keeps them too. Pestec never sees this history.
+  - Adding a rat sign to a mosquito or cockroach report also marks it as rats, so it can go to Review.
 
 ## 2026-12-23
 - Mosquito reports can be corrected after sending. The technician who logged one, or a supervisor, taps **Correct this report** on the Mosquito reports page and gives a reason. The old answers, name and time are kept, and no email is sent.
