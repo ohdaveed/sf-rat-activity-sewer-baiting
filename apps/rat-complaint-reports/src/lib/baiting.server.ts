@@ -1,23 +1,18 @@
 import { ZiteError } from 'zitejs/start';
 import { zite } from 'zitejs/db';
 import { isSupervisor } from './access.server';
-import { APP_ID, APP_URL } from './app-id';
-import { formatFullDay } from './dates';
-import { emailClosing, emailButton, emailPage, escapeEmail, factRows, keyPanel, paragraph, placeLines, sectionTitle } from './email-layout';
-import { spotInWords } from './email-map';
+import { APP_ID } from './app-id';
+import { mosquitoAlertEmail, type MosquitoAlert } from './mosquito-alert-email';
 import { parseSignLevels, type SignLevelMap } from './sign-levels';
 import { signLevelFields } from './sign-levels.server';
 import { isEmailTestMode, sendOutgoingEmail } from './outgoing-email.server';
-import { isTreatmentFailure } from './pesticide';
 import { pesticideLines } from './pesticide.server';
 import { loadPestecResponses } from './pestec-staff.server';
 import { ensureRequestNumber, loadRequestAreas, loadRequestLocation, toPestecSpot } from './reports.server';
 import { deleteRequestWithSupport, loadSupport } from './request-support.server';
 import { canCover, supportSummary } from './source-request';
-import { sfToday } from './complaint-status.server';
 import { waitsForReview } from './activity-groups';
 import { staffPestDetails } from './baiting-logic';
-import type { PestDetails } from './pest-details';
 import { activityRow } from './activity-row';
 import { sfDayOf, addDays } from './pestec-timing';
 import {
@@ -284,74 +279,14 @@ export async function linkOrphanedBaitingRequests(complaintId: string, complaint
   return rows.length;
 }
 
-export async function sendTechnicianMosquitoAlert(args: {
-  requestId: string;
-  requestNumber: string;
-  /** What the technician recorded. Left out when only the catch basin switch was used. */
-  found?: Omit<PestDetails, 'otherPest' | 'cockroachLocation'>;
-  /** Set when larvae or pupae keep coming back to this catch basin. */
-  repeats?: string[];
-  /** The corner or side of the street, such as "NW corner". */
-  exactSpot?: string;
-  location: string;
-  crossStreet: string;
-  zipCode: string;
-  latitude: number | null;
-  longitude: number | null;
-  dateObserved: string;
-  requesterName: string;
-  requesterEmail: string;
-  photos: Array<{ url: string; filename: string }>;
-}) {
+export async function sendTechnicianMosquitoAlert(args: MosquitoAlert) {
   try {
     const { records } = await zite.emailRecipients.findAll({ filters: { recipientType: 'Mosquito alerts' }, limit: 100 });
     const to = records.map(item => item.email?.trim()).filter((email): email is string => Boolean(email));
     const recipients = to.length ? to : [MOSQUITO_ALERT_FALLBACK];
-    const stages = args.found?.mosquitoLifeStage ?? [];
-    const source = args.found?.standingWaterSource ?? '';
-    // Phones with the older form send no life stage, only that a catch basin had larvae.
-    const inBasin = !stages.length || source.includes('Catch basin');
-    const waits = !stages.length || isTreatmentFailure(source, stages);
-    const level = args.found?.mosquitoLevel ?? '';
-    const pesticide = args.found?.pesticide ?? '';
-    // Not "treated": that is Pestec's work, and a catch basin still needs a supervisor after we apply pesticide.
-    const applied = !stages.length ? '' : pesticide ? 'Pesticide applied' : 'No pesticide applied';
-    const repeats = args.repeats?.map(spotInWords).join('. ') ?? '';
-    const kind = args.repeats?.length ? 'Repeat mosquito activity' : 'Mosquito activity';
-    const found = new Intl.ListFormat('en-US').format(stages.length ? stages.map(stage => stage.toLowerCase()) : ['larvae']);
-    const headline = `${found.charAt(0).toUpperCase()}${found.slice(1)} found${inBasin ? ' in a catch basin' : ''}`;
-    const day = formatFullDay(args.dateObserved);
-    const reportType = args.found?.mosquitoReportType ?? '';
-    const html = emailPage({
-      preview: `${headline}${day ? ` on ${day}` : ''}.${waits ? ' Waiting in Review for a supervisor.' : ''}`,
-      title: args.repeats?.length ? 'Repeat mosquito activity at a catch basin' : 'Mosquito activity reported',
-      body: paragraph('Hello,')
-        + paragraph(waits ? 'This report is waiting in Review for a supervisor.' : 'This report is for your information.')
-        + keyPanel({ label: day && `Seen on ${day}`, headline, lines: [
-          { html: [level && `${level} level`, applied].filter(Boolean).map(part => `<strong>${escapeEmail(part)}</strong>`).join(' · ') },
-          repeats && `Repeat catch basin. ${repeats}`,
-          placeLines(args),
-        ] })
-        // The Mosquito reports page doesn't list records from the older form.
-        + emailButton(`${APP_URL}/mosquito-reports${reportType ? `?report=${args.requestId}` : ''}`, reportType ? 'View this report' : 'Open mosquito reports')
-        + sectionTitle('What our technician found')
-        + factRows([
-          ['Report type', reportType === 'Backdated report' ? `${reportType}, received ${formatFullDay(sfToday())}` : reportType],
-          source ? ['Standing water in', source] : ['Standing water', args.found?.mosquitoStandingWater ?? ''],
-          // One product on each line.
-          ['Pesticide applied', { html: pesticide.split('; ').map(escapeEmail).join('<br>') }],
-          ['Photos', args.photos.length ? `${args.photos.length} attached` : ''],
-          ['Reported by', [args.requesterName, args.requesterEmail].filter(Boolean).join(' · ')],
-          ['Request number', args.requestNumber],
-        ])
-        + emailClosing('Thank you.')
-        + (to.length ? '<p style="margin:0;font-size:14px;line-height:20px;">You get this email because your address is on the Mosquito alerts list in Settings.</p>' : ''),
-    });
-
     const result = await sendOutgoingEmail({
       to: recipients,
-      subject: `${kind}${level ? ` (${level})` : ''}${args.requestNumber ? ` (${args.requestNumber})` : ''}: ${args.location}${applied ? `, ${applied.toLowerCase()}` : ''}`,
-      html,
+      ...mosquitoAlertEmail(args, to.length > 0),
       attachments: args.photos.map(file => ({ filename: file.filename, url: file.url })),
       idempotencyKey: isEmailTestMode()
         ? `tech-mosquito-test-${args.requestId}-${Date.now()}`

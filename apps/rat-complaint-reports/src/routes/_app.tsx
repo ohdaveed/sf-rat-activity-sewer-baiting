@@ -3,7 +3,7 @@ import { createFileRoute, Link, Outlet, redirect, useRouterState } from '@tansta
 import { useQuery } from '@tanstack/react-query';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@project/components/ui/dropdown-menu';
 import { loginHref } from 'zitejs/start';
-import { Activity, BarChart3, Bug, ClipboardList, FlaskConical, ListChecks, Map as MapIcon, MapPin, MoreHorizontal, PlusCircle, Send, Settings2 } from 'lucide-react';
+import { Activity, BarChart3, Bug, ClipboardList, FlaskConical, ListChecks, Mail, Map as MapIcon, MapPin, MoreHorizontal, PlusCircle, Send, Settings2 } from 'lucide-react';
 import { useDemoMode } from '../components/queue-pestec';
 import { OfflineStatusBanner, OfflineSyncProvider, PendingSyncHeaderButton } from '../components/PendingSyncDrawer';
 import { startOfflineOpen } from '../lib/offline-open';
@@ -21,8 +21,8 @@ export const Route = createFileRoute('/_app')({
   component: AppLayout,
 });
 
-type NavTarget = '/' | '/map' | '/mosquito-reports' | '/baiting-requests' | '/log' | '/review' | '/locations' | '/pestec' | '/settings';
-type Section = 'complaints' | 'map' | 'mosquito' | 'baiting' | 'log' | 'review' | 'locations' | 'pestec' | 'settings';
+type NavTarget = '/' | '/map' | '/mosquito-reports' | '/baiting-requests' | '/log' | '/review' | '/locations' | '/pestec' | '/email-samples' | '/settings';
+type Section = 'complaints' | 'map' | 'mosquito' | 'baiting' | 'log' | 'review' | 'locations' | 'pestec' | 'emails' | 'settings';
 
 const DESKTOP_NAV_ITEMS: Array<{ to: NavTarget; section: Section; label: string; icon: ReactNode }> = [
   { to: '/', section: 'complaints', label: 'Complaints', icon: <ClipboardList className="h-4 w-4" aria-hidden="true" /> },
@@ -33,6 +33,7 @@ const DESKTOP_NAV_ITEMS: Array<{ to: NavTarget; section: Section; label: string;
   { to: '/baiting-requests', section: 'baiting', label: 'Requests', icon: <Send className="h-4 w-4" aria-hidden="true" /> },
   { to: '/pestec', section: 'pestec', label: 'Pestec results', icon: <BarChart3 className="h-4 w-4" aria-hidden="true" /> },
   { to: '/mosquito-reports', section: 'mosquito', label: 'Mosquito reports', icon: <Bug className="h-4 w-4" aria-hidden="true" /> },
+  { to: '/email-samples', section: 'emails', label: 'Email samples', icon: <Mail className="h-4 w-4" aria-hidden="true" /> },
 ];
 
 const MOBILE_NAV_ITEMS: Array<{ to: NavTarget; section: Section; label: string; icon: ReactNode }> = [
@@ -73,7 +74,9 @@ function AppLayout() {
                 ? 'pestec'
                 : pathname.startsWith('/mosquito-reports')
                   ? 'mosquito'
-                  : 'complaints';
+                  : pathname.startsWith('/email-samples')
+                    ? 'emails'
+                    : 'complaints';
   const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
   const canOpen = (item: { section: Section }) => item.section !== 'review' || access.data?.isSupervisor === true;
   const moreActive = MORE_NAV_ITEMS.some(item => item.section === section);

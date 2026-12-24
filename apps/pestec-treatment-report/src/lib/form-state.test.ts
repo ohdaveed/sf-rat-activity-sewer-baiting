@@ -6,7 +6,7 @@ import { earliestVisitDay, notesWithSpot, splitSpot, submissionSchema } from './
 
 const formWith = (...cards: Array<Partial<FormLocation>>): FormState => ({
   visit: { visitType: 'Pulse baiting', dateResponded: '2026-12-20', pestecTechnician: 'Test Tech', overallNotes: '', photos: [] },
-  locations: cards.map(card => newFormLocation({ structureType: 'Catch basin', location: '100 Main St', treated: 'Not baited', standingWater: 'No', ...card })),
+  locations: cards.map(card => newFormLocation({ structureType: 'Catch basin', location: '100 Main St', treated: 'Not baited', standingWater: 'No', notes: 'Access was blocked', ...card })),
 });
 const sentBy = (state: FormState) => submissionSchema.parse(toSubmission(state)).locations[0]!;
 

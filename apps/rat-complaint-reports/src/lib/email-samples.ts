@@ -1,0 +1,92 @@
+import { pestecMosquitoEmail, pestecMosquitoSubject, treatmentReportEmail, treatmentReportSubject } from '../../../pestec-treatment-report/src/lib/pestec-emails';
+import { activityCards, baitingRequestEmail, requestRows } from './baiting-request-email';
+import { placeFacts, placeLines } from './email-layout';
+import { failureNoticeEmail } from './failure-notice-email';
+import { mosquitoAlertEmail, type MosquitoAlert } from './mosquito-alert-email';
+import { addDays, sfDayOf } from './pestec-timing';
+
+// Every email the two apps send, filled with made-up details. Each one is built by the same code as the real email,
+// so a change to an email shows up here too. Nothing here is saved, looked up or sent.
+
+export const SAMPLE_IDS = ['baiting-request', 'baiting-update', 'failure-notice', 'mosquito-applied', 'mosquito-action', 'mosquito-info', 'pestec-report', 'pestec-mosquito'] as const;
+export type SampleId = (typeof SAMPLE_IDS)[number];
+export type EmailSample = { id: SampleId; name: string; to: 'Pestec' | 'Staff'; when: string; subject: string; html: string };
+
+const PLACE = { location: '100 Sample St', crossStreet: 'Example Ave', zipCode: '94110', exactSpot: 'SW corner', latitude: 37.7528, longitude: -122.4091 };
+const RECORD_ID = '00000000-0000-4000-8000-000000000000';
+const NUMBER = 'SBR-SAMPLE';
+
+export function emailSamples(now = new Date()): EmailSample[] {
+  const today = sfDayOf(now);
+  const seen = addDays(today, -1);
+
+  const baiting = (isUpdate: boolean) => {
+    const request = {
+      ...PLACE, locationOfSewer: PLACE.location, pestsObserved: ['Rats'], observedRodentActivity: ['Droppings', 'Burrows'], activityLevel: 'High',
+      dateActivityObserved: seen, foodAndGarbageSources: 'Open trash bin by the curb',
+    } as Parameters<typeof requestRows>[0];
+    const treat = 'Catch basin';
+    return baitingRequestEmail({
+      isUpdate, requestNumber: NUMBER, address: `${PLACE.location}, ${PLACE.zipCode}`, treat,
+      link: { url: 'https://example.com/?sample=1', expiresAt: `${addDays(today, 60)}T20:00:00Z` },
+      place: placeLines(PLACE),
+      ...requestRows(request, { requestNumber: NUMBER, treat, hasLink: true, location: { locationId: 'L-SAMPLE', nearbyAddresses: ['102 Sample St', '104 Sample St'] }, supporting: '' }),
+      hasActivity: true,
+      activity: activityCards([
+        { date: seen, time: '10:20 AM', activity: 'Rats: droppings, burrows', severity: 'High', treat: 'Catch basin', place: placeFacts(PLACE) },
+        { date: seen, time: '10:35 AM', activity: 'Rats: rub marks', severity: 'Low', treat: 'None', place: placeFacts({ ...PLACE, exactSpot: 'NE corner' }) },
+      ]),
+      requestedBy: 'Sample Supervisor · supervisor@example.com · (415) 555-0100',
+    });
+  };
+
+  const alert = (found: Partial<NonNullable<MosquitoAlert['found']>>, notes: string) => mosquitoAlertEmail({
+    ...PLACE, requestId: RECORD_ID, requestNumber: '', dateObserved: seen, observedAt: `${seen}T18:30:00Z`, appliedAt: found.pesticide ? `${seen}T18:45:00Z` : undefined,
+    notes, requesterName: 'Sample Technician', photos: [],
+    found: { mosquitoReportType: 'Field visit', mosquitoStandingWater: 'Yes', standingWaterSource: 'Catch basin', mosquitoLifeStage: ['Larvae', 'Pupae'], mosquitoLevel: 'High', pesticide: '', ...found },
+  }, true);
+
+  const pin = { latitude: PLACE.latitude, longitude: PLACE.longitude };
+  const request = { id: RECORD_ID, locationOfSewer: PLACE.location, crossStreet: PLACE.crossStreet, zipCode: PLACE.zipCode, ...pin };
+  const visitPlace = {
+    structureId: '', baitProductOther: '', obstructed: false, obstructionTypes: [], obstructionNotes: '', missingHardware: [], hardwareReplaced: false, photos: [], notes: '', ...pin,
+  };
+  const submission: Parameters<typeof treatmentReportEmail>[2] = {
+    visit: { visitType: 'Pulse baiting', dateResponded: today, pestecTechnician: 'Sample Pestec Technician', overallNotes: 'Will return in two weeks.', photos: [] },
+    locations: [
+      {
+        ...visitPlace, structureType: 'Catch basin', location: `${PLACE.location}, SW corner`, treated: 'Baited', baitProduct: 'Sample bait', baitPlaced: 8, baitConsumed: 3, baitUnit: 'oz',
+        baitEaten: '26-50%', evidence: ['Droppings'], standingWater: 'Yes', mosquitoesSeen: 'Larvae', mosquitoLevel: 'Moderate',
+      },
+      {
+        ...visitPlace, structureType: 'Catch basin', location: `${PLACE.location}, NE corner`, treated: 'Not baited', baitProduct: '', baitPlaced: null, baitConsumed: null, baitUnit: null,
+        baitEaten: null, evidence: ['None seen'], standingWater: 'No', mosquitoesSeen: 'None', mosquitoLevel: null, obstructed: true, obstructionTypes: ['Parked vehicle'], notes: 'A parked car blocked the grate.',
+      },
+    ],
+  };
+
+  return [
+    { id: 'baiting-request', name: 'Sewer baiting request', to: 'Pestec', when: 'A supervisor sends a baiting request.', ...baiting(false) },
+    { id: 'baiting-update', name: 'Updated baiting request', to: 'Pestec', when: 'A supervisor changes a request and sends it again.', ...baiting(true) },
+    {
+      id: 'failure-notice', name: 'Mosquito treatment failure', to: 'Pestec', when: 'A supervisor sends a report from the Review page.',
+      ...failureNoticeEmail({
+        ...PLACE, activityId: RECORD_ID, recordId: '', noticeNumber: '', status: 'Waiting', dateObserved: seen, lifeStages: ['Larvae', 'Pupae'], level: 'High', pesticide: 'FourStar Briquet, 1 briquet',
+        photos: [], photoSkipped: false, technicianName: '', sentDay: '', resolutionNote: '', stillFailure: true, correctedAfterSending: false,
+      }, []),
+    },
+    { id: 'mosquito-applied', name: 'Mosquitoes, pesticide applied', to: 'Staff', when: 'A technician logs larvae in a catch basin and applies pesticide.', ...alert({ pesticide: 'FourStar Briquet, 1 briquet' }, 'Larvae along the grate.') },
+    { id: 'mosquito-action', name: 'Mosquitoes, action needed', to: 'Staff', when: 'A technician logs larvae in a catch basin and applies no pesticide.', ...alert({}, 'Grate was stuck.') },
+    { id: 'mosquito-info', name: 'Mosquitoes, for information', to: 'Staff', when: 'A technician logs only adult mosquitoes.', ...alert({ mosquitoLifeStage: ['Adults'], mosquitoLevel: 'Low' }, '') },
+    { id: 'pestec-report', name: 'Pestec treatment report', to: 'Staff', when: 'Pestec sends a treatment report.', subject: treatmentReportSubject(request, NUMBER, submission, false), html: treatmentReportEmail(request, NUMBER, submission) },
+    { id: 'pestec-mosquito', name: 'Mosquitoes seen by Pestec', to: 'Staff', when: 'Pestec reports mosquitoes during a visit.', subject: pestecMosquitoSubject(request, NUMBER), html: pestecMosquitoEmail(request, NUMBER, submission) },
+  ];
+}
+
+/**
+ * The email in a page of its own, close to the frame Zite adds when it sends. Links lose their address, so a sample
+ * can't open anything.
+ */
+export const samplePage = (html: string) => '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Email sample</title>'
+  + '<style>body{margin:0;padding:20px;background:#fff;color:#202124;font:14px/1.5 Inter,Helvetica,Arial,sans-serif}.frame{max-width:640px}a.button{display:inline-block;padding:10px 24px;font-size:16px;font-weight:600;text-decoration:none}</style></head>'
+  + `<body><div class="frame">${html.replace(/(<a\b[^>]*?) href="[^"]*"/g, '$1')}</div></body></html>`;
