@@ -21,9 +21,12 @@ export function opensNearPhone({ phone, linkView }: { phone: boolean; linkView: 
   return phone && (linkView === undefined || linkView === 'pins');
 }
 
-/** San Francisco with a margin. */
+/**
+ * The city limits with a few blocks to spare: the county line in the south, Treasure Island in the north and east,
+ * Ocean Beach in the west. Daly City, South San Francisco and Oakland are outside.
+ */
 const inSanFrancisco = (latitude: number, longitude: number) =>
-  latitude >= 37.6 && latitude <= 37.85 && longitude >= -122.56 && longitude <= -122.33;
+  latitude >= 37.7 && latitude <= 37.84 && longitude >= -122.52 && longitude <= -122.35;
 
 /** Asks the phone where it is. Never rejects: the map opens citywide when there is no place. */
 export function findPhone(
