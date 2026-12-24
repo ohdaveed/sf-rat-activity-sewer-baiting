@@ -15,8 +15,10 @@ const sfDay = (iso: string) => new Intl.DateTimeFormat('en-US', { timeZone: 'Ame
 const treatBy = () => sfDay(new Date(Date.now() + PESTEC_RESPONSE_TARGET_DAYS * 86_400_000).toISOString());
 
 /** Every fact Pestec is told about a request. Nothing about complaints belongs in here. */
-export function requestRows(request: RequestFields, { requestNumber, treat, location, supporting }: {
+export function requestRows(request: RequestFields, { requestNumber, treat, location, supporting, mapImage }: {
   requestNumber: string; treat: string; location: { locationId: string; nearbyAddresses: string[] } | null | undefined; supporting: string;
+  /** The signed map picture for the request's pin, from emailMapImage. */
+  mapImage?: string | null;
 }): { found: EmailCells; about: EmailCells } {
   const catchBasin = parseCatchBasinNotes(request.otherActivity);
   const severity = request.activityLevel ?? '';
@@ -35,7 +37,7 @@ export function requestRows(request: RequestFields, { requestNumber, treat, loca
   ];
   // Every fact Pestec is sent is said once, with its own label.
   const about: EmailCells = [
-    ...placeCells({ ...request, location: request.locationOfSewer }),
+    ...placeCells({ ...request, location: request.locationOfSewer, mapImage }),
     ['Request Number', requestNumber],
     // Filled in by baitingRequestEmail, which knows who sends it.
     ['Requested By', ''],
