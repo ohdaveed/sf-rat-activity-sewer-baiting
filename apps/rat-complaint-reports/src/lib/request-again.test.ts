@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import type { PestecVisitView } from './reports.types';
-import { canAskAgain, differentText, lastTimeText, missedPlaces, requestAgainSchema, requestedPlaces, SOURCE_PLACE } from './request-again';
+import { canAskAgain, differentText, lastTimeText, missedPlaces, requestAgainSchema, requestedPlaces, SOURCE_PLACE, stillMissed } from './request-again';
 
 const place = (id: string, location: string, structureType = 'Catch basin') => ({ id, location, structureType, exactSpot: '' });
 const visit = (...rows: Array<[string, string, string?]>) => ({ visitType: 'Pulse baiting', locations: rows.map(([location, treated, structureType = 'Catch basin']) => ({ structureType, location, treated })) });
@@ -60,5 +60,13 @@ describe('what Pestec said last time', () => {
   it('goes in date order, and leaves out a place baited later', () => {
     const later = visit('2026-12-12', '', row('100 Main St', { treated: 'Baited' }), row('300 Main St'));
     expect(lastTimeText('SBR-1', [later, first])).toBe('This is a second request for SBR-1. On Dec 10, 2026, Pestec reported: Will return with a crew. On Dec 12, 2026, Pestec reported: Catch basin, 300 Main St: not baited.');
+  });
+});
+
+describe('places still waiting for a decision', () => {
+  it('stays until someone asks again or settles it', () => {
+    const open = { pestecStatus: 'Treated', missed: 1, closeReason: '', askedAgain: false };
+    expect(stillMissed(open)).toBe(true);
+    expect([{ missed: 0 }, { closeReason: 'Paved over' }, { askedAgain: true }, { pestecStatus: 'Could not treat' }].map(change => stillMissed({ ...open, ...change }))).toEqual([false, false, false, false]);
   });
 });

@@ -65,6 +65,10 @@ export function missedPlaces(places: readonly Place[], visits: readonly Reported
   return { ...missed, sure: inOrder(sure), unsure: inOrder(unsure) };
 }
 
+/** A partly treated request stays on the lists until someone asks again or settles it. "Could not treat" has its own line. */
+export const stillMissed = (request: { pestecStatus: string; missed: number; closeReason: string; askedAgain: boolean }) =>
+  request.pestecStatus === 'Treated' && request.missed > 0 && !request.closeReason && !request.askedAgain;
+
 /** Pestec has answered and at least one place wasn't baited. `missed` is 0 for an area, which names no single place. */
 export const canAskAgain = (request: { sent: boolean; pestecStatus: string; baited: boolean; missed: number }) => {
   if (!request.sent) return false;

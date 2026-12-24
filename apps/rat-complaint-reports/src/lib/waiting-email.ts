@@ -12,12 +12,13 @@ const LINES = [
   { key: 'overdue', label: 'Overdue: no report after 14 days', path: '/baiting-requests?pestecStatus=Overdue', link: 'Open overdue requests' },
   { key: 'notConfirmed', label: 'Not confirmed by Pestec', path: '/baiting-requests?pestecStatus=Not%20confirmed', link: 'Open unconfirmed requests' },
   { key: 'couldNotTreat', label: 'Pestec could not treat', path: '/baiting-requests?pestecStatus=Could%20not%20treat', link: 'Open untreated requests' },
+  { key: 'missedPlaces', label: 'Partly treated: places not baited', path: '/pestec?tab=unfinished', link: 'Open unfinished requests' },
 ] as const;
 
 /** Null when nothing is waiting, so no email goes. `day` is today in San Francisco, YYYY-MM-DD. */
 export function waitingEmail(counts: WaitingCounts, day: string): { subject: string; html: string } | null {
   // `late` counts a request once, so one that is both overdue and not confirmed isn't counted twice.
-  const total = counts.toReview + counts.failures + counts.late + counts.couldNotTreat;
+  const total = counts.toReview + counts.failures + counts.late + counts.couldNotTreat + counts.missedPlaces;
   if (!total) return null;
   const title = `${total} item${total === 1 ? '' : 's'} waiting`;
   const both = counts.overdue + counts.notConfirmed - counts.late;

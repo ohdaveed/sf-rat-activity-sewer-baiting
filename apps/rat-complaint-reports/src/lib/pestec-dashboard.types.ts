@@ -32,10 +32,10 @@ export type PeriodTotals = {
   mosquito: number;
 };
 
-/** Pestec reported, but the request isn't finished. A supervisor decides what's next. */
+/** Pestec reported, but the request isn't finished, or `missed` places on a treated one weren't baited. A supervisor decides what's next. */
 export type UnfinishedRow = {
   requestId: string; requestNumber: string; complaintRecordId: string; complaintId: string;
-  zipCode: string; locationOfSewer: string; sentDay: string; firstReportDay: string; pestecStatus: string; baited: boolean;
+  zipCode: string; locationOfSewer: string; sentDay: string; firstReportDay: string; pestecStatus: string; baited: boolean; missed: number;
 };
 export type AwaitingRow = {
   requestId: string; requestNumber: string; complaintRecordId: string; complaintId: string;

@@ -7,7 +7,8 @@ import { pestecTiming } from './pestec-timing';
 export type CountedRequest = { sentToPestecAt: string; emailFirstOpenedAt: string; acknowledgedAt: string; pestecStatus: string; firstVisitDay: string; unreviewed: number; hasComplaint: boolean };
 /** `late` counts a request once when it is overdue, not confirmed or both. */
 export type RequestCounts = { overdue: number; notConfirmed: number; late: number; couldNotTreat: number; withoutComplaint: number };
-export type WaitingCounts = { toReview: number; failures: number } & Omit<RequestCounts, 'withoutComplaint'>;
+/** `missedPlaces` counts treated requests with a place Pestec didn't bait, not the places. */
+export type WaitingCounts = { toReview: number; failures: number; missedPlaces: number } & Omit<RequestCounts, 'withoutComplaint'>;
 
 export function countRequests(rows: readonly CountedRequest[], now: Date): RequestCounts {
   const counts: RequestCounts = { overdue: 0, notConfirmed: 0, late: 0, couldNotTreat: 0, withoutComplaint: 0 };

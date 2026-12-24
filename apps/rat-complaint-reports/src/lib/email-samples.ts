@@ -110,7 +110,7 @@ export function emailSamples(now = new Date(), mapImage: string | null = null): 
     },
     {
       id: 'waiting-summary', name: 'Weekday waiting summary', to: 'Staff', when: 'Each weekday at 7:30 AM, when work is waiting.',
-      ...waitingEmail({ toReview: 2, failures: 1, overdue: 2, notConfirmed: 1, late: 2, couldNotTreat: 1 }, today)!,
+      ...waitingEmail({ toReview: 2, failures: 1, overdue: 2, notConfirmed: 1, late: 2, couldNotTreat: 1, missedPlaces: 1 }, today)!,
     },
   ];
 }

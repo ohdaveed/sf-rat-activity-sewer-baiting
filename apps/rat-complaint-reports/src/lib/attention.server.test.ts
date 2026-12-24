@@ -96,7 +96,7 @@ describe('everything waiting', () => {
   it('counts only failures still to send, and leaves out the count of requests with no complaint', async () => {
     rows = [];
     failureRows = [failure(), failure({ recordId: 'f1', status: 'Waiting' }), failure({ recordId: 'f2', status: 'Sent' }), failure({ recordId: 'f3', status: 'Waiting', mosquitoLifeStage: ['Adults'] })];
-    expect(await loadWaitingCounts(new Date('2026-12-24T18:00:00Z'))).toEqual({ toReview: 0, failures: 2, overdue: 0, notConfirmed: 0, late: 0, couldNotTreat: 0 });
+    expect(await loadWaitingCounts(new Date('2026-12-24T18:00:00Z'))).toEqual({ toReview: 0, failures: 2, overdue: 0, notConfirmed: 0, late: 0, couldNotTreat: 0, missedPlaces: 0 });
   });
 });
 

@@ -39,8 +39,8 @@ describe('the email samples', () => {
     }
   });
   it('shows the weekday summary with every line and the overlap note', () => {
-    expect(sample('waiting-summary').subject).toBe('6 items waiting - SF Vector Activity and Treatment Tracker');
-    for (const part of ['Activity to review', 'Treatment failures to send', 'Overdue: no report', 'Not confirmed by Pestec', 'Pestec could not treat', 'counts once']) expect(sample('waiting-summary').html).toContain(part);
+    expect(sample('waiting-summary').subject).toBe('7 items waiting - SF Vector Activity and Treatment Tracker');
+    for (const part of ['Activity to review', 'Treatment failures to send', 'Overdue: no report', 'Not confirmed by Pestec', 'Pestec could not treat', 'Partly treated: places not baited', 'counts once']) expect(sample('waiting-summary').html).toContain(part);
   });
   it('counts the places in the Pestec emails', () => {
     expect(sample('pestec-report').html).toContain('2 locations checked, 1 baited');

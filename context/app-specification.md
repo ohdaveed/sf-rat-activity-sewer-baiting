@@ -181,6 +181,8 @@ The stand-alone 8-question survey form is gone. /baiting-requests/new now opens 
 - Request page: the request details, linked complaint, Location ID, photos, map pin, supporting activity (with Mark as covered and Put back in Review), the Pestec delivery card, and the Pestec response card (see 4.11).
 - Edit (the person who filed it, or a supervisor). Editing a sent request marks it "Edited since last sent" until a supervisor resends it. The edit screen warns about another request within 500 feet, or for the same Complaint ID or intersection, in the last 30 days.
 - Delete request (the person who filed it, or a supervisor; with a confirmation; not once Pestec has the request).
+- Request again (supervisors): once Pestec has reported on every place and at least one was not baited, or the request is Could not treat or Closed. It makes a new request, with its own number, for the places the supervisor ticks, and links the two. Places the app is sure were not baited start ticked; the rest say "Pestec's report doesn't clearly match this place." The supervisor must choose what's different this time: The problem was fixed, Pestec should bring different equipment, Try again, nothing has changed, or Other with a description. The message to Pestec starts with Pestec's own words from last time. When the new request is really sent, a Could not treat request closes with "Asked again on [Request Number]." A Treated one stays Treated. Each request can be asked again once.
+- No more treatment needed (supervisors, with a reason): settles the places not baited on a Treated request, which stays Treated. Pestec does not see the reason.
 - Close request (supervisors, with a reason): for a request Pestec has not finished. Closed is final, and later Pestec reports are saved but do not reopen it.
 
 4.10 Baiting Request Email & Settings Screen
@@ -189,7 +191,7 @@ The stand-alone 8-question survey form is gone. /baiting-requests/new now opens 
   - Cc: the supervisor who sends it, plus any "Always copied" rows in the Email Recipients table. Settings has no screen for the Always copied list.
   - Reply-To: the "Pestec replies" address in Settings. If none is saved, a fallback address set in the code is used. Zite allows one Reply-To, so the sender is copied instead.
   - Subject: "Sewer baiting request - [place]", or "Updated sewer baiting request - [place]" when it is sent again after an edit.
-  - Body: the Request Number (SBR-year-sequence, for example SBR-2026-00123, with the year in San Francisco time); "Treat within 14 days — due by [date]"; two buttons, "Confirm receipt" and "Report treatment results", on one signed link to the Pestec form (see 4.11); the place with its corner, ZIP, GPS and "Open in Google Maps"; who requested it (the sending supervisor's name, email and work phone); and a card for every pin (what to treat, place, activity, level, date and time), ordered by date. Activity from an earlier request is listed as "Sent before". Up to 3 photos.
+  - Body: the Request Number (SBR-year-sequence, for example SBR-2026-00123, with the year in San Francisco time); "Treat within 14 days — due by [date]"; two buttons, "Confirm receipt" and "Report treatment results", on one signed link to the Pestec form (see 4.11); the place with its corner, ZIP, GPS and "Open in Google Maps"; who requested it (the sending supervisor's name, email and work phone); and a card for every pin (what to treat, place, activity, level, date and time), ordered by date. Activity from an earlier request is listed as "Sent before", except on a repeat request, where every place is to be treated again. A repeat request also says "What's Different This Time", and Pestec's form shows it. Up to 3 photos.
   - Both buttons are left out until the ZITE_PESTEC_LINK_SECRET workspace secret is set.
   - Privacy rule: NEVER include complainant name, phone, email or address, the Complaint ID, complaint details, complaint notes, staff notes, technician names or source documents in any email to Pestec. Supporting activity is sent only as a count and the highest level.
 - Settings (/settings). Everyone can see it; only supervisors can change anything except their own profile:
@@ -239,10 +241,10 @@ The stand-alone 8-question survey form is gone. /baiting-requests/new now opens 
 - While records named DEMO or TEST exist, a "Hide demo and test records" switch takes them off all four Review tabs, the PUR Log and the Locations list on that device.
 
 4.14 Pestec Results, Emails and Scheduled Emails
-- Pestec results (/pestec): pick 30 days, 90 days (default), 6 months or 12 months. Three key numbers compare with the period before: Answered within 14 days, Locations reported and Heavy bait take (over half the bait eaten). Work lists are tabs, each with its count: Awaiting Pestec (with a second, red count when requests are overdue or not confirmed), Not finished, To review, Sewer problems, Mosquitoes, Bait used. Two charts, Days to respond and Bait eaten, each have a "Show as table" option and say why they are empty. A test send never starts the 14-day clock, so it is never timed, and the page says how many reports are on test sends or unsent requests.
+- Pestec results (/pestec): pick 30 days, 90 days (default), 6 months or 12 months. Three key numbers compare with the period before: Answered within 14 days, Locations reported and Heavy bait take (over half the bait eaten). Not finished also lists treated requests with places not baited, as "Treated, 1 place not baited", until Pestec is asked again or a supervisor settles them. Work lists are tabs, each with its count: Awaiting Pestec (with a second, red count when requests are overdue or not confirmed), Not finished, To review, Sewer problems, Mosquitoes, Bait used. Two charts, Days to respond and Bait eaten, each have a "Show as table" option and say why they are empty. A test send never starts the 14-day clock, so it is never timed, and the page says how many reports are on test sends or unsent requests.
 - Email samples (/email-samples): a sample of every email the two apps send, with made-up details, built by the same code as the real emails. Nothing is sent.
 - Email test mode: while the workspace secrets ZITE_MAILTRAP_API_KEY and ZITE_MAILTRAP_SANDBOX_ID are both set, every email from both apps and both scheduled emails goes only to the Pestec replies address in Settings, marked "[Test]", with a note saying who would have received it. If no address is saved, a Mailtrap test inbox catches it. To go live, delete the ZITE_MAILTRAP_API_KEY secret in Zite.
-- Weekday waiting summary: at 7:30 AM San Francisco time, Monday to Friday, emails the Daily summary list what is waiting (activity to review, treatment failures to send, requests that are overdue or not confirmed, and requests Pestec could not treat), with a link to each list. Nothing is sent when nothing waits.
+- Weekday waiting summary: at 7:30 AM San Francisco time, Monday to Friday, emails the Daily summary list what is waiting (activity to review, treatment failures to send, requests that are overdue or not confirmed, requests Pestec could not treat, and treated requests with places not baited), with a link to each list. Nothing is sent when nothing waits.
 - Monthly SF Pesticide Report: on the 8th at 9:00 AM San Francisco time, emails the previous month's pesticide applications in San Francisco to one SFDPH address set in the automation's code. Records marked "Entered by mistake" and locations that start with TEST or DEMO are left out, and the email says so.
 
 ====================================================================
@@ -358,7 +360,7 @@ Table 3: Activity Areas (53 fields) [one row per pin: pests, or signs of pests, 
 - Mosquito Corrections (Long text) [JSON history of corrections to a mosquito report]
 - Activity Edits (Long text) [JSON history of edits to logged activity: was, now, by, at]
 
-Table 4: Sewer Baiting Requests (46 fields)
+Table 4: Sewer Baiting Requests (48 fields)
 - Location of Sewer (Text)
 - Date Activity Observed (Date)
 - Complaint (Link to Complaints)
@@ -400,7 +402,9 @@ Table 4: Sewer Baiting Requests (46 fields)
 - Sign Levels (Long text) [same format as Activity Areas]
 - Location Record (Link to Locations)
 - Request Batch (Link to Request Batches) [requests sent together from Review]
-- Close Reason (Long text) [why a supervisor closed the request; required to close]
+- Close Reason (Long text) [why a supervisor closed the request; required to close. On a Treated request, why the places not baited need no more treatment]
+- Previous Request ID (Text) [on a repeat request, the record id of the request before it]
+- What's Different (Long text) [on a repeat request, what is different this time; Pestec sees it]
 - Request Support (Link from Request Support)
 - Source Type (Single select: Catch basin, Sewer manhole, Burrow, Area) [set only when the source was placed on the map]
 - Area Feet (Number) [how far to search, for an Area request]

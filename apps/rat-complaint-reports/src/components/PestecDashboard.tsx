@@ -452,12 +452,13 @@ function AwaitingFlags({ row }: { row: AwaitingRow }) {
 }
 
 function UnfinishedList({ rows }: { rows: UnfinishedRow[] }) {
-  const label = (row: UnfinishedRow) => pestecBadge(row.pestecStatus, row.baited).label;
-  const status = (row: UnfinishedRow) => <Flag tone={pestecBadge(row.pestecStatus, row.baited).tone}>{label(row)}</Flag>;
+  const badge = (row: UnfinishedRow) => (row.missed ? { tone: 'caution' as const, label: `Treated, ${plural(row.missed, 'place')} not baited` } : pestecBadge(row.pestecStatus, row.baited));
+  const label = (row: UnfinishedRow) => badge(row).label;
+  const status = (row: UnfinishedRow) => <Flag tone={badge(row).tone}>{label(row)}</Flag>;
   return (
     <WorkList
       rows={rows} rowKey={row => row.requestId} csvName="pestec-not-finished"
-      empty="Pestec has finished every request they reported on."
+      empty="No unfinished requests. Nothing needs a decision."
       searchText={row => [row.requestNumber, row.complaintId, row.zipCode, row.locationOfSewer].join(' ')}
       columns={[
         { header: 'Request', cell: row => <RequestLinks row={row} />, csv: row => row.requestNumber },

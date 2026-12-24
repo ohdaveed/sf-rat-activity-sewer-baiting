@@ -1,5 +1,6 @@
 import { zite } from 'zitejs/db';
 import { daysBetween, responsePeriod, responseWeeks, type SentRequest } from './pestec-response';
+import { loadStillMissed } from './missed-places.server';
 import { treatmentPointLabel } from './locations';
 import { addDays, pestecTiming, sfDayOf } from './pestec-timing';
 import { shownReviewNote } from './visit-review';
@@ -40,7 +41,7 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
   const prevFrom = addDays(prevTo, -(rangeDays - 1));
   const toExclusive = addDays(to, 1);
 
-  const [requests, totals, baitWeeks, products, findings, review, anyVisit] = await Promise.all([
+  const [requests, totals, baitWeeks, products, findings, review, anyVisit, stillMissed] = await Promise.all([
     // Every baiting request that went to Pestec, with its first report day.
     zite.sql({
       query: `
@@ -158,7 +159,9 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
       `,
     }),
     zite.sql({ query: `SELECT EXISTS (SELECT 1 FROM "PestecTreatmentVisits") AS "any"` }),
+    loadStillMissed(),
   ]);
+  const missedOn = new Map(stillMissed.map(({ requestId, missed }) => [requestId, missed]));
 
   // Response time and the awaiting list come from the requests.
   const awaiting: AwaitingRow[] = [];
@@ -173,12 +176,13 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
     sent.push({ sentDay, firstVisitDay });
     if (firstVisitDay) {
       const pestecStatus = text(raw.pestecStatus);
-      if (pestecStatus === 'Responded' || pestecStatus === 'Could not treat') {
+      const missed = missedOn.get(text(raw.requestId)) ?? 0;
+      if (pestecStatus === 'Responded' || pestecStatus === 'Could not treat' || missed) {
         unfinished.push({
           requestId: text(raw.requestId), requestNumber: text(raw.requestNumber),
           complaintRecordId: text(raw.complaintRecordId), complaintId: text(raw.complaintId),
           zipCode: text(raw.zipCode), locationOfSewer: text(raw.locationOfSewer),
-          sentDay, firstReportDay: firstVisitDay, pestecStatus, baited: Boolean(raw.baited),
+          sentDay, firstReportDay: firstVisitDay, pestecStatus, baited: Boolean(raw.baited), missed,
         });
       }
       continue;
