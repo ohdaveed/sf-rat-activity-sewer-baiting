@@ -415,3 +415,17 @@ David asked for this on 2026-12-23: staff use the Mosquito reports page to enter
 - [x] 2. Browser check at phone size, independent review, CI.
 - [x] 3. (Done 2026-12-23 with David's yes, field id `frY1ZxfYKXF`.) Ask David, then add one long text field, "PUR History", to Pesticide Applications in the live database. Copy its id into `zite.schema.json`. The list won't load without it, so this comes before publishing.
 - [x] 4. (Done 2026-12-23 with David's yes: PR #95, Zite commit `188d3d5`.) Ask David, then merge, copy to Zite and publish.
+
+## PUR filter and undo record (branch `feat/pur-filter`)
+
+David approved building this on 2026-12-23. Merging, copying to Zite and publishing each need a new yes. No database change.
+
+**Decisions**
+- The filter includes reports corrected after they were added to PUR, because PUR needs changing. That's why it says "Still to enter in PUR" and not "Not added".
+- The filter uses the button's own rule (`purTask`), not a second copy in SQL.
+- An undone mark stays in PUR History with who undid it and when. Marks saved before this still work.
+- Any signed-in staff member can still mark and undo, because whoever files in PUR may not be a supervisor.
+
+- [x] 1. Rules, filter, undo record, tests.
+- [ ] 2. Browser check at phone size, independent review, CI.
+- [ ] 3. Ask David, then merge, copy to Zite and publish.

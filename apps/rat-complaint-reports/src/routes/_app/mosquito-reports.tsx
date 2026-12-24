@@ -16,8 +16,8 @@ import { directionsFromHere } from '../../lib/directions-from-here';
 import { activityLevelBadgeClass, directionsUrl, googleMapsUrl } from '../../lib/map-pins';
 import { listMosquitoReports } from '../../lib/mosquito-reports.functions';
 
-/** `report` is one report's id, from the button in its email. */
-const searchSchema = z.object({ report: z.string().uuid().optional().catch(undefined) });
+/** `report` is one report's id, from the button in its email. `pur` keeps the PUR filter on after a reload. */
+const searchSchema = z.object({ report: z.string().uuid().optional().catch(undefined), pur: z.literal('todo').optional().catch(undefined) });
 
 export const Route = createFileRoute('/_app/mosquito-reports')({
   validateSearch: search => searchSchema.parse(search),
@@ -29,16 +29,20 @@ const dateTime = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeSty
 const showTime = (value: string) => (Number.isFinite(Date.parse(value)) ? dateTime.format(new Date(value)) : 'Time not recorded');
 
 function MosquitoReportsPage() {
-  const { report } = Route.useSearch();
+  const { report, pur } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const purToDo = pur === 'todo' && !report;
   const [search, setSearch] = useState('');
   const [query] = useDebounce(search.trim(), 300);
   const [page, setPage] = useState(0);
   const reports = useQuery({
-    queryKey: ['mosquitoReports', page, query, report ?? ''],
-    queryFn: () => listMosquitoReports({ data: { page, query, report } }),
+    queryKey: ['mosquitoReports', page, query, report ?? '', purToDo],
+    queryFn: () => listMosquitoReports({ data: { page, query, report, purToDo } }),
     placeholderData: keepPreviousData,
   });
   const data = reports.data;
+  // Marking the last report on the last page empties it.
+  if (page > 0 && data && !data.records.length && !reports.isPlaceholderData) setPage(page - 1);
   return (
     <div className="mx-auto w-full max-w-4xl space-y-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
@@ -47,9 +51,12 @@ function MosquitoReportsPage() {
       </header>
       {report ? (
         <Button asChild variant="outline" className="h-11"><Link to="/mosquito-reports" search={{}}>Show all mosquito reports</Link></Button>
-      ) : <div className="relative max-w-xl">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-        <Input type="search" aria-label="Search mosquito reports" value={search} maxLength={100} onChange={event => { setSearch(event.target.value); setPage(0); }} placeholder="Location, complaint, water, product or note" className="h-11 pl-9 text-base sm:text-sm" />
+      ) : <div className="flex flex-wrap items-center gap-3">
+        <div className="relative w-full max-w-xl sm:w-auto sm:flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <Input type="search" aria-label="Search mosquito reports" value={search} maxLength={100} onChange={event => { setSearch(event.target.value); setPage(0); }} placeholder="Location, complaint, water, product or note" className="h-11 pl-9 text-base sm:text-sm" />
+        </div>
+        <Button type="button" variant={purToDo ? 'default' : 'outline'} aria-pressed={purToDo} className="h-11" onClick={() => { setPage(0); void navigate({ search: { pur: purToDo ? undefined : 'todo' }, replace: true }); }}>Still to enter in PUR</Button>
       </div>}
       {reports.isPending ? (
         <div role="status" aria-label="Loading mosquito reports" className="space-y-3">{[0, 1, 2].map(row => <Skeleton key={row} className="h-24 w-full" />)}</div>
@@ -72,7 +79,7 @@ function MosquitoReportsPage() {
           </div>
         </>
       ) : (
-        <p className="rounded-md border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">{report ? 'This report isn’t on the list. It may have been deleted, or its complaint archived.' : query ? 'No reports match that search.' : 'No mosquito reports yet. They appear here when someone picks Mosquitoes in Log activity.'}</p>
+        <p className="rounded-md border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">{report ? 'This report isn’t on the list. It may have been deleted, or its complaint archived.' : query ? 'No reports match that search.' : purToDo ? 'Nothing left to enter in PUR.' : 'No mosquito reports yet. They appear here when someone picks Mosquitoes in Log activity.'}</p>
       )}
     </div>
   );

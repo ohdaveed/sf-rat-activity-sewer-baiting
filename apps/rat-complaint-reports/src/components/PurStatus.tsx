@@ -3,7 +3,7 @@ import { CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@project/components/ui/button';
 import type { listMosquitoReports } from '../lib/mosquito-reports.functions';
-import { lastPurMark, purTask } from '../lib/pesticide';
+import { lastPurMark, lastPurUndo, purTask } from '../lib/pesticide';
 import { markPur } from '../lib/pesticide.functions';
 
 type Applied = Awaited<ReturnType<typeof listMosquitoReports>>['records'][number]['pesticides'][number];
@@ -15,12 +15,17 @@ export function PurStatus({ items, location }: { items: Applied[]; location: str
   const queryClient = useQueryClient();
   const save = useMutation({
     mutationFn: (undo?: string) => markPur({ data: { records: items.map(item => ({ id: item.id, seen: item.corrections.length })), undo } }),
-    onSuccess: (_, undo) => { toast.success(undo ? 'PUR mark undone.' : 'PUR mark saved.'); },
+    onSuccess: ({ at }, undo) => {
+      // The report leaves the "Still to enter in PUR" list once it's marked, so the message has its own Undo.
+      if (undo) toast.success('PUR mark undone.');
+      else toast.success('PUR mark saved.', { action: { label: 'Undo', onClick: () => save.mutate(at) } });
+    },
     onError: error => toast.error(error instanceof Error ? error.message : 'That didn’t save. Try again.'),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['mosquitoReports'] }),
   });
   const tasks = items.map(item => ({ id: item.id, ...purTask(item) }));
   const last = lastPurMark(items);
+  const undone = lastPurUndo(items);
   const due = tasks.some(item => item.task !== 'none');
   if (!due && !last) return null;
   // Nothing from this report is in PUR yet, so the list above already says what to add.
@@ -48,6 +53,7 @@ export function PurStatus({ items, location }: { items: Applied[]; location: str
           <Button type="button" variant="ghost" className="h-11" disabled={save.isPending} aria-label={`Undo PUR mark: ${location}`} onClick={() => save.mutate(last.at)}>Undo</Button>
         </div>
       )}
+      {undone && <p className="text-muted-foreground">Mark undone: {undone.by} · {dateTime.format(new Date(undone.at))}</p>}
     </section>
   );
 }
