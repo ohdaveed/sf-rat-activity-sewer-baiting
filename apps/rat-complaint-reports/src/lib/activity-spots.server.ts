@@ -5,6 +5,7 @@ import { wasBackdated } from './activity-row';
 import { APP_ID } from './app-id';
 import { sfDayOf } from './pestec-timing';
 import { cleanAttachments } from './attachments';
+import { readCorrections } from './pesticide';
 import { parseSignLevels } from './sign-levels';
 import { supportByActivity } from './source-request';
 import { loadSupportLinks } from './support-links.server';
@@ -69,6 +70,7 @@ export async function loadReviewSpots(filter?: SpotFilter): Promise<ReviewSpot[]
           a."treatmentPoint" AS "treatmentPoint",
           a."exactSpot" AS "exactSpot",
           a."photoSkipped" AS "photoSkipped",
+          a."activityEdits" AS "activityEdits",
           MIN(ai."inspectionsId"::text) AS "inspectionId",
           MIN(il."locationsId"::text) AS "locationRecordId",
           a.details AS details,
@@ -151,6 +153,7 @@ export async function loadReviewSpots(filter?: SpotFilter): Promise<ReviewSpot[]
       exactSpot: text(row.exactSpot),
       photoSkipped: Boolean(row.photoSkipped),
       noActivity,
+      edits: readCorrections(row.activityEdits),
       supports: support.get(text(row.id))?.supports ?? [],
       coveredBy: support.get(text(row.id))?.coveredBy ?? null,
     }];

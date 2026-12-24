@@ -1,6 +1,6 @@
 SF VECTOR ACTIVITY AND TREATMENT TRACKER — APP SPECIFICATION
 
-Updated 2026-12-24 to match the code on GitHub main (commit cd1fa8d) and the live database. Earlier title: SF Rat Activity Survey — Updated App Specification.
+Updated 2026-12-24 to match the code on GitHub main (commit 0b280f0) and the live database. Earlier title: SF Rat Activity Survey — Updated App Specification.
 - This file says what is built. "Planned, not built" marks something an earlier version of this specification asked for that the code does not do.
 - Merged is not the same as live: an app changes for users only when it is published in Zite.
 - The words used here are defined in context/glossary.md.
@@ -32,7 +32,7 @@ Two apps and two scheduled emails for San Francisco Department of Public Health 
 - Visibility: every signed-in staff member can see every complaint that is not archived, and every activity record, note and baiting request.
 - Complaint edits: technicians edit details, status, inspector and dates only on complaints assigned to them. Supervisors edit and reassign any complaint, and can reassign several at once.
 - Complaint notes: any signed-in staff member can add a dated note to any complaint that is not archived. Each note records its author and date. Notes cannot be edited after saving. Planned, not built: editing a note by its author or a supervisor.
-- Activity: any staff member can log activity, with or without a complaint. On a complaint, the assigned inspector and supervisors can edit activity until it is on a baiting request. What Pestec should treat at a pin can be changed by the person who logged it or a supervisor, until it is on a request. After that, log new activity. Activity logged without a complaint cannot be corrected yet (GitHub issue #125).
+- Activity: any staff member can log activity, with or without a complaint. On a complaint, the assigned inspector and supervisors can edit activity until it is on a baiting request. What Pestec should treat at a pin can be changed by the person who logged it or a supervisor, until it is on a request. After that, log new activity. Edit, on the location page and in Review, lets the person who logged activity, or a supervisor, correct it with or without a complaint, until it is on a request: the signs and levels, where exactly, the staff note and photos. The old answers are kept with who changed them and when, and Pestec never sees that history. Where exactly on a mosquito report is corrected on the PUR Log instead.
 - Mosquito reports and pesticide records are corrected, not overwritten: the person who logged or applied it, or a supervisor, corrects it, and the earlier answers are kept with who and when. A pesticide correction also asks what was wrong (see 4.12).
 - Baiting requests: only supervisors create, send and resend them, always from logged activity. A supervisor can edit or delete any request; other staff only a request they filed. A request Pestec already has cannot be deleted: a supervisor closes it with a reason. Requests not sent, and test sends, can be deleted.
 - Supervisors only: Review; treatment failure notices; repeat catch basins; area history; archiving and restoring complaints; the Archived filter; merging and archiving locations; marking supporting activity as covered; closing a request; importing Pestec data from CSV; every change in Settings.
@@ -302,7 +302,7 @@ Table 2: Complaint Notes (7 fields)
 - Submission Key (Text)
 - Created At (Created time)
 
-Table 3: Activity Areas (52 fields) [one row per pin: pests, or signs of pests, at one point on one date]
+Table 3: Activity Areas (53 fields) [one row per pin: pests, or signs of pests, at one point on one date]
 - Location (Text)
 - Cross Street (Text)
 - Complaint (Link to Complaints) [empty when activity is logged without a complaint]
@@ -355,6 +355,7 @@ Table 3: Activity Areas (52 fields) [one row per pin: pests, or signs of pests, 
 - Pesticide Applications (Link from Pesticide Applications)
 - Treatment Failures (Link from Treatment Failures)
 - Mosquito Corrections (Long text) [JSON history of corrections to a mosquito report]
+- Activity Edits (Long text) [JSON history of edits to logged activity: was, now, by, at]
 
 Table 4: Sewer Baiting Requests (46 fields)
 - Location of Sewer (Text)

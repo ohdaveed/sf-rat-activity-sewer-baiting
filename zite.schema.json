@@ -1534,6 +1534,15 @@
             "type": "long_text",
             "template": {}
           }
+        },
+        {
+          "id": "fn21sycdz2J",
+          "sdkName": "activityEdits",
+          "definition": {
+            "name": "Activity Edits",
+            "type": "long_text",
+            "template": {}
+          }
         }
       ]
     },

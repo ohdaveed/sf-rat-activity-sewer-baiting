@@ -37,12 +37,14 @@ export function TreatmentPointSelect({ label, value, onChange }: { label: string
 const PhoneLabel = ({ children }: { children: ReactNode }) => <span className="shrink-0 text-xs text-muted-foreground md:hidden">{children}</span>;
 
 /** Everything technicians logged for a request, one pin per row. On phones each pin is a block, so nothing is off screen. */
-export function ActivityTable({ label, rows, include, treat }: {
+export function ActivityTable({ label, rows, include, treat, edits }: {
   label: string;
   rows: ActivityTableRow[];
   include?: (row: ActivityTableRow) => ReactNode;
   /** Replaces the Treat text, for rows where it can be changed. */
   treat?: (row: ActivityTableRow) => ReactNode;
+  /** The Edit button and past edits. Shown to staff only. */
+  edits?: (row: ActivityTableRow) => ReactNode;
 }) {
   const cell = 'md:table-cell md:px-3 md:py-2.5';
   return (
@@ -65,6 +67,7 @@ export function ActivityTable({ label, rows, include, treat }: {
                 {row.staffNote && <span className="mt-1 block whitespace-pre-line text-xs text-muted-foreground">Staff note: {row.staffNote}</span>}
                 {row.gaps && <span className="mt-1 block w-fit rounded bg-warning px-1.5 text-xs font-medium text-warning-foreground">{row.gaps}</span>}
                 {row.technicianName && <span className="mt-1 block text-xs text-muted-foreground">Logged by {row.technicianName}</span>}
+                {edits?.(row)}
               </td>
               <td className={`ml-auto ${cell}`}>{row.severity ? <Badge className={activityLevelBadgeClass(row.severity)}>{row.severity}</Badge> : <span className="text-muted-foreground">{row.pestDetails?.length ? '-' : 'Not recorded'}</span>}</td>
               <td className="order-1 flex basis-full items-center gap-2 md:table-cell md:px-3 md:py-1.5"><PhoneLabel>Treat</PhoneLabel>{treat?.(row) ?? <span className="inline-block py-1 font-medium md:font-normal">{treatText(row.treat)}</span>}</td>

@@ -31,6 +31,7 @@ import { ChoiceChips, Field, fieldInputClass, fieldTextareaClass, nativeSelectCl
 import { HideDemoSwitch, useHideDemo } from './HideDemoSwitch';
 import { RequestLink } from './RequestSupport';
 import { StaffNotes } from './StaffNotes';
+import { LoggedActivityEdits } from './LoggedActivityDialog';
 import { NeedsLocation } from './NeedsLocation';
 import { RepeatBasins, repeatBasinsQuery, visibleBasins } from './RepeatBasins';
 import { TreatmentFailures, treatmentFailuresQuery } from './TreatmentFailures';
@@ -275,6 +276,8 @@ function LocationCard({ item, checked, onToggle }: { item: ReviewLocation; check
                 <li key={spot.id} className="mt-1 text-sm">
                   {spot.backdated && <><BackdatedPill />{' '}</>}
                   {[sfTimeOn(spot.dateObserved, spot.loggedAt), spotSigns(spot), spot.treatmentPoint === 'None' ? 'nothing to treat' : spot.treatmentPoint ? `treat ${treatmentPointText(spot.treatmentPoint)}` : 'choose what to treat', spot.photos.length ? plural(spot.photos.length, 'photo') : ''].filter(Boolean).join(' · ')}
+                  {/* Only supervisors open Review. */}
+                  <LoggedActivityEdits spot={spot} user={{ id: '', isSupervisor: true }} />
                 </li>
               ))}
             </ul>

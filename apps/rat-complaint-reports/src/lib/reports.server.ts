@@ -18,6 +18,7 @@ import { loadSupport } from './request-support.server';
 import { areaInstruction, supportSummary } from './source-request';
 import { staffPestDetails } from './baiting-logic';
 import { isOtherPestsOnly } from './pest-details';
+import { readCorrections } from './pesticide';
 
 export function toComplaintSummary(record: ComplaintsRecordType): ComplaintSummary {
   return {
@@ -83,6 +84,7 @@ export function toActivityView(area: ActivityAreasRecordType, pesticide: string 
     createdAt: area.createdAt ?? '',
     loggedAt: area.loggedAt ? String(area.loggedAt) : area.createdAt ?? '',
     noActivityObserved: Boolean(area.noActivityObserved),
+    editCount: readCorrections(area.activityEdits).length,
   };
 }
 
