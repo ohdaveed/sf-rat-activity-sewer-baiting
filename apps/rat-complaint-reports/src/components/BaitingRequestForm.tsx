@@ -27,6 +27,7 @@ import type { BaitingPest, BaitingRequestDetail, BaitingSign, DuplicateBaitingMa
 import { LocationPicker } from './LocationPicker';
 import { SignLevelList } from './SignLevelList';
 import { Field, MultiChips, ToggleRow, fieldInputClass, fieldTextareaClass } from './field-controls';
+import { scrollBehavior } from '../lib/motion';
 
 const localDate = (date = new Date()) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -245,7 +246,7 @@ export function BaitingRequestForm({
       requestAnimationFrame(() => {
         const firstAlert = formRef.current?.querySelector('[role="alert"]');
         const fieldBox = firstAlert?.closest('section, div');
-        fieldBox?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        fieldBox?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
         const focusable = fieldBox?.querySelector<HTMLElement>('input, textarea, select, button');
         focusable?.focus({ preventScroll: true });
       });

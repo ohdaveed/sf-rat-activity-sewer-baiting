@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { activityRow, gpsText, sfTimeOn } from './activity-row';
+import { activityRow, gpsText, sfTimeOn, wasBackdated } from './activity-row';
 
 const base = {
   dateObserved: '2026-12-22T00:00:00.000Z', loggedAt: '2026-12-22T18:10:00.000Z', pests: ['Rats'], signs: ['Burrows', 'Droppings'], signLevels: { Burrows: 'High' as const },
@@ -28,6 +28,19 @@ describe('activityRow', () => {
     assert.equal(sfTimeOn('2026-12-22', ''), '');
     // Records from before the date was saved show their time.
     assert.match(sfTimeOn('', base.loggedAt), /^10:10\sAM$/);
+  });
+
+  it('calls a pin backdated when it was seen on an earlier San Francisco day than it was logged', () => {
+    assert.equal(wasBackdated({ dateObserved: '2026-12-20', loggedAt: base.loggedAt }), true);
+    assert.equal(wasBackdated({ dateObserved: '2026-12-22', loggedAt: base.loggedAt }), false);
+    // 11:30 PM on the 21st in San Francisco is already the 22nd in UTC.
+    assert.equal(wasBackdated({ dateObserved: '2026-12-21', loggedAt: '2026-12-22T07:30:00.000Z' }), false);
+    // A mosquito report can be backdated to an earlier time on the same day.
+    assert.equal(wasBackdated({ dateObserved: '2026-12-22', loggedAt: base.loggedAt, reportType: 'Backdated report' }), true);
+    assert.equal(wasBackdated({ dateObserved: '2026-12-22', loggedAt: base.loggedAt, reportType: 'Field visit' }), false);
+    // Nothing to compare: not marked.
+    assert.equal(wasBackdated({ dateObserved: '', loggedAt: base.loggedAt }), false);
+    assert.equal(wasBackdated({ dateObserved: '2026-12-20', loggedAt: '' }), false);
   });
 
   it('works for a pin with nothing else recorded', () => {
