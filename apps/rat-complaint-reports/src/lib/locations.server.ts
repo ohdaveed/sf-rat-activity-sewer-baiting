@@ -5,8 +5,8 @@ import { APP_ID } from './app-id';
 import { loadReviewSpots } from './activity-spots.server';
 import { sfToday } from './complaint-status.server';
 import {
-  appLocationId, autoPlace, cleanLocationId, feetBetween, inspectionKey, isAppLocationId, kindForPin, matchComplaint, nearbyLocations, NEARBY_FEET, sameAddress, visitsByDay,
-  type LocationKind, type LocationSummary,
+  appLocationId, autoPlace, cleanLocationId, feetBetween, inspectionKey, isAppLocationId, kindForPin, matchComplaint, nearbyLocations, NEARBY_FEET, sameAddress, tidyAddress, visitsByDay,
+  type LocationKind, type LocationListItem, type LocationSummary,
 } from './locations';
 import { loadPestecResponses } from './pestec-staff.server';
 import { sfDayOf } from './pestec-timing';
@@ -26,7 +26,8 @@ export const toLocationSummary = (record: LocationsRecordType): LocationSummary 
   id: record.id,
   locationId: record.locationId ?? '',
   kind: kindOf(record.kind),
-  address: record.address ?? '',
+  // Older records hold the address in capitals, as the complaint PDF printed it.
+  address: tidyAddress(record.address ?? ''),
   crossStreet: record.crossStreet ?? '',
   zipCode: record.zipCode ?? '',
   blockLot: record.blockLot ?? '',
@@ -42,12 +43,12 @@ export async function loadLocations(): Promise<LocationSummary[]> {
     params: [afterId],
   })).rows as Array<Record<string, unknown>>);
   return rows.map(row => ({
-    id: text(row.id), locationId: text(row.locationId), kind: kindOf(row.kind), address: text(row.address), crossStreet: text(row.crossStreet),
+    id: text(row.id), locationId: text(row.locationId), kind: kindOf(row.kind), address: tidyAddress(text(row.address)), crossStreet: text(row.crossStreet),
     zipCode: text(row.zipCode), blockLot: text(row.blockLot), latitude: num(row.latitude), longitude: num(row.longitude),
   })).sort((a, b) => a.address.localeCompare(b.address) || a.id.localeCompare(b.id));
 }
 
-export type LocationListItem = LocationSummary & { complaints: number; inspections: number; unsent: number; lastInspected: string };
+export type { LocationListItem };
 
 /** The Locations list: each location with what has happened there. */
 export async function listLocationsWithCounts(): Promise<LocationListItem[]> {
@@ -56,13 +57,17 @@ export async function listLocationsWithCounts(): Promise<LocationListItem[]> {
     readAllPages(async afterId => (await zite.sql({
       query: `SELECT l.id::text AS id,
           COUNT(DISTINCT c.id) AS complaints,
+          COUNT(DISTINCT c.id) FILTER (WHERE c.status = 'Open') AS "openComplaints",
           COUNT(DISTINCT i.id) AS inspections,
+          COUNT(DISTINCT r.id) AS requests,
           to_char(MAX(i."dateObserved"), 'YYYY-MM-DD') AS "lastInspected"
         FROM "Locations" l
         LEFT JOIN "ComplaintsLocations" cl ON cl."locationsId" = l.id
         LEFT JOIN "Complaints" c ON c.id = cl."complaintsId" AND NOT COALESCE(c.archived, false)
         LEFT JOIN "InspectionsLocations" il ON il."locationsId" = l.id
         LEFT JOIN "Inspections" i ON i.id = il."inspectionsId"
+        LEFT JOIN "LocationsSewerBaitingRequests" lr ON lr."locationsId" = l.id
+        LEFT JOIN "SewerBaitingRequests" r ON r.id = lr."sewerBaitingRequestsId"
         WHERE l.id > $1::uuid AND NOT COALESCE(l.archived, false)
         GROUP BY l.id ORDER BY l.id LIMIT ${PAGE_SIZE}`,
       params: [afterId],
@@ -75,7 +80,10 @@ export async function listLocationsWithCounts(): Promise<LocationListItem[]> {
   return locations
     .map(location => {
       const row = counts.get(location.id);
-      return { ...location, complaints: Number(row?.complaints ?? 0), inspections: Number(row?.inspections ?? 0), unsent: unsent.get(location.id) ?? 0, lastInspected: text(row?.lastInspected) };
+      return {
+        ...location, complaints: Number(row?.complaints ?? 0), openComplaints: Number(row?.openComplaints ?? 0), inspections: Number(row?.inspections ?? 0),
+        requests: Number(row?.requests ?? 0), unsent: unsent.get(location.id) ?? 0, lastInspected: text(row?.lastInspected),
+      };
     })
     .sort((a, b) => Number(b.unsent > 0) - Number(a.unsent > 0) || b.lastInspected.localeCompare(a.lastInspected) || a.address.localeCompare(b.address));
 }
@@ -125,7 +133,7 @@ export async function createLocation(input: NewLocation, user: User, pdfId = '')
     records: [{
       locationId: number || null,
       kind: input.kind,
-      address: input.address.trim(),
+      address: tidyAddress(input.address),
       crossStreet: input.crossStreet?.trim() || null,
       zipCode: input.zipCode?.trim() || null,
       blockLot: input.blockLot?.trim() || null,

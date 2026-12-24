@@ -7,7 +7,6 @@ import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Checkbox } from '@project/components/ui/checkbox';
 import { Input } from '@project/components/ui/input';
-import { Switch } from '@project/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@project/components/ui/tabs';
 import { Textarea } from '@project/components/ui/textarea';
 import { parseCatchBasinNotes } from '../lib/baiting-logic';
@@ -18,6 +17,7 @@ import { activityRow, sfTimeOn } from '../lib/activity-row';
 import { listActivityToReview, sendRequestBatch } from '../lib/activity-review.functions';
 import type { ReviewLocation } from '../lib/activity-review.server';
 import { formatDay } from '../lib/dates';
+import { useHideDemo } from '../lib/hide-demo';
 import { batchProblem, groupByDate, MAX_BATCH_LOCATIONS, MAX_REQUEST_PHOTOS, treatmentPointText, type TreatmentPoint } from '../lib/locations';
 import { setTreatmentPoint } from '../lib/locations.functions';
 import { activityLevelBadgeClass } from '../lib/map-pins';
@@ -27,6 +27,7 @@ import { SIGN_LEVELS, signLabels, type SignLevel } from '../lib/sign-levels';
 import { mainPoint, RECENT_BAIT_FEET, recentlyBaited } from '../lib/source-request';
 import { stillToSend } from '../lib/treatment-failures';
 import { ActivityTable, TreatmentPointSelect } from './ActivityTable';
+import { HideDemoSwitch } from './HideDemoSwitch';
 import { ChoiceChips, Field, fieldInputClass, fieldTextareaClass, nativeSelectClass } from './field-controls';
 import { RequestLink } from './RequestSupport';
 import { StaffNotes } from './StaffNotes';
@@ -80,11 +81,6 @@ function editProblem(item: ReviewLocation, edits: Edits): string {
   return isCount(details.treeWells) && isCount(details.catchBasins) ? '' : 'Counts must be whole numbers.';
 }
 
-const HIDE_DEMO_KEY = 'review.hideDemo';
-/** The choice is kept on this device. Private browsing can refuse storage, and then it lasts for the visit. */
-const readHideDemo = () => { try { return window.localStorage.getItem(HIDE_DEMO_KEY) === '1'; } catch { return false; } };
-const saveHideDemo = (hide: boolean) => { try { window.localStorage.setItem(HIDE_DEMO_KEY, hide ? '1' : '0'); } catch { /* kept for this visit only */ } };
-
 const tabClass = 'h-auto min-h-11 whitespace-normal rounded-md px-2 py-2 text-sm font-semibold text-muted-foreground hover:bg-muted hover:text-foreground data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-none';
 const panelClass = 'mt-0 data-[state=inactive]:hidden';
 const emptyClass = 'rounded-lg border border-dashed bg-card p-8 text-center text-sm text-muted-foreground';
@@ -101,7 +97,7 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
   const [selected, setSelected] = useState<string[]>([]);
   const [batch, setBatch] = useState<ReviewLocation[] | null>(null);
   const [openedArea, setOpenedArea] = useState('');
-  const [hideDemo, setHideDemo] = useState(readHideDemo);
+  const [hideDemo, setHideDemo] = useHideDemo();
 
   // Coming from a pin on the map: go straight to the request for that location.
   useEffect(() => {
@@ -176,13 +172,7 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
       </header>
 
       {demoCount > 0 && (
-        <div className="mb-3 flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-          <label htmlFor="hide-demo" className="flex min-h-11 cursor-pointer items-center gap-3 font-medium">
-            <Switch id="hide-demo" checked={hideDemo} onCheckedChange={next => { setHideDemo(next); saveHideDemo(next); setSelected([]); }} />
-            Hide demo and test records
-          </label>
-          <p className="text-muted-foreground" aria-live="polite">{hideDemo ? `${demoCount} hidden` : `${demoCount} named DEMO or TEST`}</p>
-        </div>
+        <HideDemoSwitch className="mb-3" checked={hideDemo} onChange={next => { setHideDemo(next); setSelected([]); }} count={demoCount} />
       )}
 
       <Tabs value={current} onValueChange={value => onTab(value as ReviewTab)}>

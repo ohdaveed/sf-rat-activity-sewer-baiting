@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   addressKey, appLocationId, batchProblem, duplicateLocationIds, groupByDate, inspectionKey, isAppLocationId, isRequestOpen, kindForPin, likelyLocation,
-  locationPestecState, matchComplaint, nearbyLocations, sameAddress, TREATMENT_POINTS, treatmentPointLabel, treatmentPointText, visitsByDay, type LocationSummary,
+  locationPestecState, matchComplaint, nearbyLocations, sameAddress, tidyAddress, TREATMENT_POINTS, treatmentPointLabel, treatmentPointText, visitsByDay, type LocationSummary,
 } from './locations';
 
 const place = (id: string, over: Partial<LocationSummary> = {}): LocationSummary => ({
@@ -23,6 +23,35 @@ describe('addresses', () => {
     assert.equal(sameAddress('100 Main St Apt 4', '100 main street #7'), true);
     assert.equal(sameAddress('100 Main St', '102 Main St'), false);
     assert.equal(sameAddress('', ''), false);
+  });
+});
+
+describe('tidyAddress', () => {
+  it('turns an address printed in capitals into ordinary case', () => {
+    assert.equal(tidyAddress('884 47TH AVE'), '884 47th Ave');
+    assert.equal(tidyAddress('  1870   WASHINGTON STREET '), '1870 Washington Street');
+    assert.equal(tidyAddress('100 03RD ST, SAN FRANCISCO, CA 94107'), '100 03rd St, San Francisco, CA 94107');
+  });
+  it('keeps the capitals inside street names', () => {
+    assert.equal(tidyAddress('1150 MCALLISTER ST'), '1150 McAllister St');
+    assert.equal(tidyAddress("700 O'FARRELL ST"), "700 O'Farrell St");
+    assert.equal(tidyAddress('1 MACARTHUR AVE'), '1 MacArthur Ave');
+    assert.equal(tidyAddress('20 MACONDRAY LN'), '20 Macondray Ln');
+  });
+  it('keeps units, compass points and labels as they are', () => {
+    assert.equal(tidyAddress('55 MAIN ST APT 3B'), '55 Main St Apt 3B');
+    assert.equal(tidyAddress('1200 S VAN NESS AVE'), '1200 S Van Ness Ave');
+    assert.equal(tidyAddress('DEMO 5 - HAIGHT ST AND FILLMORE ST'), 'DEMO 5 - Haight St and Fillmore St');
+    assert.equal(tidyAddress('GPS 37.76000, -122.42000'), 'GPS 37.76000, -122.42000');
+  });
+  it('leaves an address someone typed in mixed case alone', () => {
+    assert.equal(tidyAddress('1150 McAllister St'), '1150 McAllister St');
+    assert.equal(tidyAddress('TEST 1 catch basin, please ignore'), 'TEST 1 catch basin, please ignore');
+    assert.equal(tidyAddress('167 Noe Street'), '167 Noe Street');
+    assert.equal(tidyAddress(''), '');
+  });
+  it('still compares equal to the address it came from', () => {
+    assert.equal(sameAddress(tidyAddress('884 47TH AVE'), '884 47TH AVE'), true);
   });
 });
 

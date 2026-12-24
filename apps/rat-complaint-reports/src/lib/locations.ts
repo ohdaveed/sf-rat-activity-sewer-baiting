@@ -34,6 +34,18 @@ export type LocationSummary = {
   longitude: number | null;
 };
 
+/** One row of the Locations list: the location and what has happened there. */
+export type LocationListItem = LocationSummary & {
+  complaints: number;
+  /** Complaints still marked Open, the same count as "Open complaints" on the Activity map. */
+  openComplaints: number;
+  inspections: number;
+  /** Baiting requests for this location, sent or not. */
+  requests: number;
+  unsent: number;
+  lastInspected: string;
+};
+
 type Point = { latitude: number | null; longitude: number | null };
 
 export const isTreatmentPoint = (value: unknown): value is TreatmentPoint => TREATMENT_POINTS.includes(value as TreatmentPoint);
@@ -43,6 +55,36 @@ export const cleanLocationId = (value: string | null | undefined) => (value ?? '
 /** The letter keeps these apart from the all-number IDs on older PDFs. */
 export const appLocationId = (sequence: number) => `L-${1000 + sequence}`;
 export const isAppLocationId = (value: string) => /^L-\d+$/.test(cleanLocationId(value));
+
+/** Street names that title case gets wrong. Only these, so nothing is guessed. */
+const STREET_SPELLINGS: Record<string, string> = { MACARTHUR: 'MacArthur' };
+/** Words that stay in capitals: compass points, the state, a few names, and the labels on demo and GPS-only records. */
+const KEEP_CAPITALS = new Set(['N', 'S', 'E', 'W', 'NE', 'NW', 'SE', 'SW', 'CA', 'SF', 'PO', 'PG', 'BART', 'UCSF', 'GPS', 'DEMO', 'TEST']);
+
+/** Joining words in a corner or a description: "16th St and Mission St". */
+const SMALL_WORDS = new Set(['AND', 'AT', 'NEAR', 'OF', 'BETWEEN']);
+
+function tidyWord(word: string): string {
+  if (KEEP_CAPITALS.has(word)) return word;
+  if (SMALL_WORDS.has(word)) return word.toLowerCase();
+  if (STREET_SPELLINGS[word]) return STREET_SPELLINGS[word];
+  // 47TH becomes 47th. A unit such as 3B or 12A keeps its letter.
+  if (/^\d+(ST|ND|RD|TH)$/.test(word)) return word.toLowerCase();
+  if (/\d/.test(word)) return word;
+  const title = word.charAt(0) + word.slice(1).toLowerCase();
+  // McAllister, McCoppin, O'Farrell.
+  return title.replace(/^(Mc|O')([a-z])/, (_match, start: string, letter: string) => start + letter.toUpperCase());
+}
+
+/**
+ * An address typed in capitals, the way complaint PDFs print it, in ordinary case: "884 47TH AVE" becomes
+ * "884 47th Ave". An address that already has a lower-case letter was typed that way on purpose and is left alone.
+ */
+export function tidyAddress(address: string): string {
+  const trimmed = address.trim().replace(/\s+/g, ' ');
+  if (!/[A-Z]/.test(trimmed) || /[a-z]/.test(trimmed)) return trimmed;
+  return trimmed.replace(/[A-Z0-9']+/g, tidyWord);
+}
 
 const SUFFIXES: Record<string, string> = {
   STREET: 'ST', AVENUE: 'AVE', AV: 'AVE', BOULEVARD: 'BLVD', DRIVE: 'DR', COURT: 'CT', PLACE: 'PL', ROAD: 'RD', LANE: 'LN',
