@@ -1,6 +1,9 @@
 # Changelog
 
 ## 2026-12-24
+- Zite's agent now has four files to read in `context/`, listed in `context/index.json`: a workspace overview, the working rules, the glossary and the specification. No app code changed.
+  - `context/app-specification.md` now says what is built: both apps, the two scheduled emails, every screen, who can do what, each email and all 16 database tables. Something an earlier version asked for that isn't built is marked "Planned, not built".
+  - `context/glossary.md` is a copy of `CONTEXT.md`. The GitHub check fails while the two differ.
 - Review is now four tabs instead of one long page: **Ready to send**, **Needs a location**, **Treatment failures** and **Repeat catch basins**. It opens on Ready to send. Links from the map and from a request still open the right tab.
   - **Treatment failures** are short rows instead of tall cards, with **To send**, **Sent** and **Settled** to choose which ones show. **Not a failure**, the map and photos are under **More**.
   - Tick up to 25 treatment failures and send their reports together. The app asks first, sends them one at a time, and says how many went. Any that fail stay ticked, so trying again sends only those.

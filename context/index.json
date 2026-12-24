@@ -2,9 +2,27 @@
   "version": 1,
   "files": [
     {
+      "path": "context/workspace-overview.md",
+      "title": "Workspace overview",
+      "description": "Start here: the staff app, Pestec Treatment Report and two scheduled emails, who uses them, roles, code folders, integrations",
+      "source": "written"
+    },
+    {
+      "path": "context/working-rules.md",
+      "title": "Working rules",
+      "description": "Before any change: approvals to merge, copy to Zite or publish, privacy, email test mode, phone checks, design, plain language",
+      "source": "written"
+    },
+    {
+      "path": "context/glossary.md",
+      "title": "Glossary",
+      "description": "Meaning of Activity, Visit, Inspection, Baiting Request, Source, Covered, Overdue, Treatment Failure, PUR Log, Demo, Go-live",
+      "source": "written"
+    },
+    {
       "path": "context/app-specification.md",
       "title": "APP Specification",
-      "description": "SF rat activity survey app features: complaints, activity areas, baiting requests, roles, navigation, map syncing",
+      "description": "As built: complaints, log activity, Review, baiting requests, map, Pestec form, emails, Settings, roles and all 16 database tables",
       "source": "written"
     }
   ]
