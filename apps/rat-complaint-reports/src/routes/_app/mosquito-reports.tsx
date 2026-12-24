@@ -21,7 +21,7 @@ const searchSchema = z.object({ report: z.string().uuid().optional().catch(undef
 
 export const Route = createFileRoute('/_app/mosquito-reports')({
   validateSearch: search => searchSchema.parse(search),
-  head: () => ({ meta: [{ title: 'Mosquito reports · SF Vector Activity and Treatment Tracker' }] }),
+  head: () => ({ meta: [{ title: 'PUR Log · SF Vector Activity and Treatment Tracker' }] }),
   component: MosquitoReportsPage,
 });
 
@@ -58,8 +58,9 @@ function MosquitoReportsPage() {
   return (
     <div className="mx-auto w-full max-w-4xl space-y-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Mosquito reports</h1>
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">PUR Log</h1>
         <Button asChild className="h-11"><Link to="/log">Log activity</Link></Button>
+        <p className="w-full text-sm text-muted-foreground">Mosquito reports, and the pesticide to enter in the state Pesticide Use Report (PUR).</p>
       </header>
       {report ? (
         <Button asChild variant="outline" className="h-11"><Link to="/mosquito-reports" search={{}}>Show all mosquito reports</Link></Button>

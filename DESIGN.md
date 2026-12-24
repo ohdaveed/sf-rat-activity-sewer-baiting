@@ -105,7 +105,7 @@ Line length for reading text: 60–75 characters (`max-w-prose` or `max-w-2xl`).
   and section in white. Desktop nav: its own row under the title, active item `brand-soft`,
   Settings as an icon at the top right. Phones keep the bottom nav, with More for the pages that don't fit (white,
   active item in `primary`).
-- **Map**: layers use `chart-*` colors and distinct pin shapes, with a legend.
+- **Map**: layers use `chart-*` colors and distinct pin shapes, with a map key.
 
 - **Emails and reports** have their own guide: [docs/emails-and-reports/DESIGN.md](docs/emails-and-reports/DESIGN.md).
 

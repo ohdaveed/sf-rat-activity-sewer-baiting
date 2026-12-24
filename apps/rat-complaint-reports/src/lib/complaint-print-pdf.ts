@@ -233,7 +233,7 @@ export async function generateComplaintFormPdf(payload: PrintableComplaintPayloa
   const printedDate = formatFullDay(sfDayOf(new Date()));
   pages.forEach((p, idx) => {
     p.drawText(
-      pdfSafe(`SF DPH Healthy Housing & Vector Control | Created ${printedDate} | Page ${idx + 1} of ${pages.length}`),
+      pdfSafe(`SF DPH Healthy Housing and Vector Control | Created ${printedDate} | Page ${idx + 1} of ${pages.length}`),
       { x: MARGIN, y: 20, size: 9, font: regular, color: MUTED },
     );
   });

@@ -34,7 +34,7 @@ const DESKTOP_NAV_ITEMS: Array<{ to: NavTarget; section: Section; label: string;
   { to: '/locations', section: 'locations', label: 'Locations', icon: <MapPin className="h-4 w-4" aria-hidden="true" /> },
   { to: '/baiting-requests', section: 'baiting', label: 'Requests', icon: <Send className="h-4 w-4" aria-hidden="true" /> },
   { to: '/pestec', section: 'pestec', label: 'Pestec results', icon: <BarChart3 className="h-4 w-4" aria-hidden="true" /> },
-  { to: '/mosquito-reports', section: 'mosquito', label: 'Mosquito reports', icon: <Bug className="h-4 w-4" aria-hidden="true" /> },
+  { to: '/mosquito-reports', section: 'mosquito', label: 'PUR Log', icon: <Bug className="h-4 w-4" aria-hidden="true" /> },
   { to: '/email-samples', section: 'emails', label: 'Email samples', icon: <Mail className="h-4 w-4" aria-hidden="true" /> },
 ];
 
@@ -110,7 +110,7 @@ function AppLayout() {
           <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-4 py-2.5 sm:px-8">
             <Link to="/" className="flex min-h-11 min-w-0 items-center gap-3 text-left">
               <img src={sfSeal} alt="City and County of San Francisco seal" width={40} height={40} className="h-9 w-9 shrink-0 sm:h-10 sm:w-10" />
-              <span className="min-w-0"><span className="block truncate text-sm font-semibold tracking-tight sm:text-base">SF Vector Activity and Treatment Tracker</span><span className="block truncate text-xs text-brand-foreground/80">Healthy Housing · Field Operations</span></span>
+              <span className="min-w-0"><span className="block truncate text-sm font-semibold tracking-tight sm:text-base">SF Vector Activity and Treatment Tracker</span><span className="block truncate text-xs text-brand-foreground/80">Healthy Housing and Vector Control</span></span>
             </Link>
             <div className="flex shrink-0 items-center gap-2 sm:gap-3">
               <PendingSyncHeaderButton />
@@ -132,7 +132,7 @@ function AppLayout() {
         <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] flex-1 px-4 pt-4 pb-[calc(1.75rem_+_var(--bottom-nav-h,0px))] focus:outline-none sm:px-8 sm:py-9">
           <Outlet />
         </main>
-        <footer className="hidden border-t bg-card/70 sm:block"><div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-muted-foreground sm:px-8"><span>Internal HHVC workspace · Complainant identity fields are excluded</span><span className="inline-flex items-center gap-1.5"><Activity className="h-3.5 w-3.5" aria-hidden="true" />Only supervisors send requests to Pestec</span></div></footer>
+        <footer className="hidden border-t bg-card/70 sm:block"><div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-muted-foreground sm:px-8"><span>For Healthy Housing and Vector Control staff · Complainant names and contact details are not included</span><span className="inline-flex items-center gap-1.5"><Activity className="h-3.5 w-3.5" aria-hidden="true" />Only supervisors send requests to Pestec</span></div></footer>
         {showBottomNav && (
           <nav className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur supports-[backdrop-filter]:bg-card/90 sm:hidden" aria-label="Mobile">
             <ul className="grid h-16 grid-cols-5">

@@ -257,7 +257,7 @@ describe('reclassifyBatchQueue, summarizeBatchQueue & batchStatusLabel', () => {
     assert.equal(classified[0]?.status, 'ready');
     assert.equal(classified[1]?.status, 'duplicate');
     assert.equal(classified[1]?.duplicateSource, 'batch');
-    assert.equal(batchStatusLabel(classified[1]!), 'Duplicate in queue');
+    assert.equal(batchStatusLabel(classified[1]!), 'Duplicate in batch');
 
     // Skipping the first file allows the second copy to become ready.
     const afterSkip = reclassifyBatchQueue(

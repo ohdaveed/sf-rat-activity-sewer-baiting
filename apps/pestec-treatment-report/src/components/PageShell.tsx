@@ -11,7 +11,7 @@ export function PageShell({ children, title = 'Pestec treatment report', footer 
       <header className="bg-brand text-brand-foreground">
         <div className={`mx-auto flex ${width} items-center gap-3 px-4 py-3`}>
           <img src={sfSeal} alt="City and County of San Francisco seal" width={40} height={40} className="h-9 w-9 shrink-0" />
-          <span className="min-w-0"><span className="block truncate text-sm font-bold">{title}</span><span className="block truncate text-xs text-brand-foreground/80">San Francisco DPH · Healthy Housing & Vector Control</span></span>
+          <span className="min-w-0"><span className="block truncate text-sm font-bold">{title}</span><span className="block truncate text-xs text-brand-foreground/80">SF DPH · Healthy Housing and Vector Control</span></span>
         </div>
       </header>
       <main className={`mx-auto w-full ${width} flex-1 px-4 py-5 sm:py-8`}>{children}</main>

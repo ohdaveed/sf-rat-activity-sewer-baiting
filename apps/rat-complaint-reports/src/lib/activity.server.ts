@@ -193,7 +193,7 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
       signsObserved: noActivity ? [] : input.signsObserved,
       ...levels,
       pestsObserved: pests,
-      // Every mosquito report has one: the Mosquito reports page lists records by it.
+      // Every mosquito report has one: the PUR Log page lists records by it.
       mosquitoReportType: mosquitoes ? pestAnswers.mosquitoReportType || 'Field visit' : null,
       mosquitoObservedAt: mosquitoSeenAt,
       mosquitoStandingWater: pestAnswers.mosquitoStandingWater || null,

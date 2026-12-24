@@ -223,7 +223,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
     if (locatingCards.length) { toast.warning('Wait for your location, then send.'); return; }
     if (uploading) { toast.warning('Wait for your photos to finish uploading, then send.'); return; }
     if (failedPhotos) {
-      toast.error(`${failedPhotos === 1 ? 'A photo' : `${failedPhotos} photos`} didn’t upload. Tap Retry or remove ${failedPhotos === 1 ? 'it' : 'them'}, then send.`);
+      toast.error(`${failedPhotos === 1 ? 'A photo' : `${failedPhotos} photos`} didn’t upload. Tap Try again or remove ${failedPhotos === 1 ? 'it' : 'them'}, then send.`);
       document.querySelector('[data-photo-failed]')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
@@ -407,7 +407,7 @@ function RequestHeader({ request, visits, allVisits, editingId, opening, busy, o
                 {spot.activity && <span className="block">{spot.activity}</span>}
                 <span className="block"><span className="text-muted-foreground">Treat: </span><strong className="font-semibold">{spot.sentBefore ? 'Sent before' : spot.treat === 'None' ? 'Nothing to treat' : structureLabel(spot.treat) || 'Not recorded'}</strong></span>
               </p>
-              {pinUrl && <a href={pinUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary underline underline-offset-4"><MapPin className="h-4 w-4" />{request.spots.length === 1 ? 'Open spot pin in Google Maps' : `Open spot ${index + 1} pin in Google Maps`}</a>}
+              {pinUrl && <a href={pinUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary underline underline-offset-4"><MapPin className="h-4 w-4" />{request.spots.length === 1 ? 'Open pin in Google Maps' : `Open pin ${index + 1} in Google Maps`}</a>}
             </li>;
           })}
         </ul>
