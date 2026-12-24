@@ -8,7 +8,7 @@ import { parseSignLevels, type SignLevelMap } from './sign-levels';
 import { signLevelFields } from './sign-levels.server';
 import { isEmailTestMode, sendOutgoingEmail } from './outgoing-email.server';
 import { pesticideLines } from './pesticide.server';
-import { loadPestecResponses } from './pestec-staff.server';
+import { loadStaffPestecResponses } from './pestec-staff.server';
 import { ensureRequestNumber, loadRequestAreas, loadRequestLocation, toPestecSpot } from './reports.server';
 import { deleteRequestWithSupport, loadSupport } from './request-support.server';
 import { canCover, supportSummary } from './source-request';
@@ -341,7 +341,7 @@ export async function loadBaitingRequestDetail(id: string, user: AuthUser): Prom
     zite.sewerBaitingRequests.findOne({ id }),
     isSupervisor(user.email),
     loadStaffDirectory(),
-    loadPestecResponses([id]),
+    loadStaffPestecResponses([id]),
   ]);
   if (!record) throw new ZiteError('NOT_FOUND', 'No such baiting request.');
 

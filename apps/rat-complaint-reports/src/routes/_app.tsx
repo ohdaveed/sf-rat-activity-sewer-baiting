@@ -1,11 +1,13 @@
 import { useEffect, type ReactNode } from 'react';
 import { createFileRoute, Link, Outlet, redirect, useRouterState } from '@tanstack/react-router';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@project/components/ui/dropdown-menu';
 import { loginHref } from 'zitejs/start';
 import { Activity, BarChart3, Bug, ClipboardList, FlaskConical, ListChecks, Mail, Map as MapIcon, MapPin, MoreHorizontal, PlusCircle, Send, Settings2 } from 'lucide-react';
 import { useDemoMode } from '../components/queue-pestec';
+import { WaitingCount } from '../components/WaitingCount';
 import { OfflineStatusBanner, OfflineSyncProvider, PendingSyncHeaderButton } from '../components/PendingSyncDrawer';
+import { getReviewCount } from '../lib/activity-review.functions';
 import { startOfflineOpen } from '../lib/offline-open';
 import { getMyAccess } from '../lib/reports.functions';
 import sfSeal from '../assets/sf-seal-white.webp';
@@ -78,7 +80,21 @@ function AppLayout() {
                     ? 'emails'
                     : 'complaints';
   const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
-  const canOpen = (item: { section: Section }) => item.section !== 'review' || access.data?.isSupervisor === true;
+  const isSupervisor = access.data?.isSupervisor === true;
+  const canOpen = (item: { section: Section }) => item.section !== 'review' || isSupervisor;
+  const reviewCount = useQuery({ queryKey: ['review', 'count'], queryFn: () => getReviewCount(), enabled: isSupervisor, staleTime: 60_000, refetchOnWindowFocus: true });
+  const queryClient = useQueryClient();
+  // This layout never remounts, so an old count is fetched again on a page change or a return to the window.
+  // No timer: every fetch is a billed Zite run. The query's own focus refetch only covers a hidden tab coming back.
+  useEffect(() => {
+    if (!isSupervisor) return;
+    const refreshIfOld = () => void queryClient.refetchQueries({ queryKey: ['review', 'count'], stale: true }, { cancelRefetch: false });
+    refreshIfOld();
+    window.addEventListener('focus', refreshIfOld);
+    return () => window.removeEventListener('focus', refreshIfOld);
+  }, [pathname, isSupervisor, queryClient]);
+  // An old number could be wrong, so a count that failed to load shows nothing.
+  const waiting = isSupervisor && !reviewCount.isError ? reviewCount.data?.count ?? 0 : 0;
   const moreActive = MORE_NAV_ITEMS.some(item => item.section === section);
   const showBottomNav = !hidesBottomNav(pathname);
   const { demoMode } = useDemoMode();
@@ -109,7 +125,7 @@ function AppLayout() {
             </div>
           </div>
           <nav className="mx-auto hidden max-w-[1440px] flex-wrap items-center gap-1 px-4 pb-2.5 sm:flex sm:px-6 lg:px-5" aria-label="Primary">
-            {DESKTOP_NAV_ITEMS.filter(canOpen).map(item => <TopNavLink key={item.to} to={item.to} active={section === item.section} icon={item.icon}>{item.label}</TopNavLink>)}
+            {DESKTOP_NAV_ITEMS.filter(canOpen).map(item => <TopNavLink key={item.to} to={item.to} active={section === item.section} icon={item.icon}>{item.label}{item.section === 'review' && <WaitingCount count={waiting} className="ml-1.5 align-top" />}</TopNavLink>)}
           </nav>
         </header>
         <OfflineStatusBanner />
@@ -130,14 +146,16 @@ function AppLayout() {
               ))}
               <li className="flex">
                 <DropdownMenu>
-                  <DropdownMenuTrigger className={mobileNavClass(moreActive)}>
+                  <DropdownMenuTrigger className={`relative ${mobileNavClass(moreActive)}`}>
                     <span className={mobileIconClass(moreActive)}><MoreHorizontal className="h-5 w-5" aria-hidden="true" /></span>
                     More
+                    <WaitingCount count={waiting} on="Review" className="absolute left-1/2 top-1 ml-1.5" />
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent side="top" align="end" className="min-w-56">
+                  {/* Radix names the menu after its trigger, which would read the count twice. */}
+                  <DropdownMenuContent side="top" align="end" className="min-w-56" aria-label="More" aria-labelledby={undefined}>
                     {MORE_NAV_ITEMS.filter(canOpen).map(item => (
                       <DropdownMenuItem key={item.to} asChild className={`min-h-12 gap-3 px-3 text-base focus:bg-muted focus:text-foreground ${section === item.section ? 'bg-primary/10 font-semibold text-primary' : ''}`}>
-                        <Link to={item.to} aria-current={section === item.section ? 'page' : undefined}>{item.icon}{item.label}</Link>
+                        <Link to={item.to} aria-current={section === item.section ? 'page' : undefined}>{item.icon}{item.label}{item.section === 'review' && <WaitingCount count={waiting} className="ml-auto" />}</Link>
                       </DropdownMenuItem>
                     ))}
                   </DropdownMenuContent>

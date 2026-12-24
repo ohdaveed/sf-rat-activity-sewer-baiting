@@ -67,6 +67,8 @@ export function ComplaintDetail({
   const team = useQuery({ queryKey: ['staff', 'technicians'], queryFn: () => listTechnicians() });
   const complaint = details.data?.complaint;
   const invalidate = () => Promise.all([queryClient.invalidateQueries({ queryKey: ['complaints'] })]);
+  // Archiving hides a complaint's activity from Review, and restoring brings it back.
+  const invalidateWithReview = () => Promise.all([invalidate(), queryClient.invalidateQueries({ queryKey: ['review'] })]);
   const save = async (data: { status?: ReportStatus; assignedInspectorId?: string; dateAssigned?: string | null; dateClosed?: string | null }) => {
     if (!complaint) return;
     try {
@@ -122,17 +124,17 @@ export function ComplaintDetail({
       else if (result.reason === 'test_inbox') toast.info('Sent to the test address only. Nothing went to Pestec, and the request is still Not sent.');
       else if (result.reason === 'no_recipient') toast.warning('Add a Pestec email in Settings before sending.');
       else toast.info('This request is already sent or could not be sent.');
-      await Promise.all([queryClient.invalidateQueries({ queryKey: ['complaints'] }), queryClient.invalidateQueries({ queryKey: ['complaints', 'detail', id] })]);
+      await Promise.all([queryClient.invalidateQueries({ queryKey: ['complaints'] }), queryClient.invalidateQueries({ queryKey: ['complaints', 'detail', id] }), queryClient.invalidateQueries({ queryKey: ['review'] })]);
     } catch (error) { toast.error(error instanceof Error ? error.message : 'Could not send the baiting request.'); }
   };
   const archive = async () => {
     if (!complaint) return;
-    try { await archiveComplaint({ data: { id: complaint.id } }); toast.success('Complaint archived.'); await invalidate(); onArchived(); }
+    try { await archiveComplaint({ data: { id: complaint.id } }); toast.success('Complaint archived.'); await invalidateWithReview(); onArchived(); }
     catch (error) { toast.error(error instanceof Error ? error.message : 'Could not archive the complaint.'); }
   };
   const restore = async () => {
     if (!complaint) return;
-    try { await restoreComplaint({ data: { id: complaint.id } }); toast.success('Complaint restored.'); await invalidate(); }
+    try { await restoreComplaint({ data: { id: complaint.id } }); toast.success('Complaint restored.'); await invalidateWithReview(); }
     catch (error) { toast.error(error instanceof Error ? error.message : 'Could not restore the complaint.'); }
   };
   const printForm = async () => {
@@ -522,6 +524,7 @@ export function ComplaintDetail({
         onSaved={async () => {
           await queryClient.invalidateQueries({ queryKey: ['complaints', 'detail', id] });
           await queryClient.invalidateQueries({ queryKey: ['complaints'] });
+          await queryClient.invalidateQueries({ queryKey: ['review'] });
         }}
       />}
     </div>
@@ -564,7 +567,7 @@ function RequestCard({ request, fallbackAddress, complaintId, isSupervisor, onSe
       </div>
       {canSend && <Button variant="outline" className={`mt-4 w-full sm:w-auto ${touch}`} onClick={onSend}><Send className="h-4 w-4" />{request.status === 'Sent to Pestec' ? 'Send to Pestec again' : 'Send to Pestec'}</Button>}
       {request.photosOrMaps.length > 0 && <div className="mt-4 flex flex-wrap gap-2">{request.photosOrMaps.map((file, index) => <a key={`${file.url}-${index}`} href={file.url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg border px-3 py-2 text-sm text-primary hover:bg-muted sm:min-h-0"><FileText className="h-4 w-4 shrink-0" /><span className="truncate">{file.filename || `Photo ${index + 1}`}</span></a>)}</div>}
-      <PestecResponses request={request} complaintId={complaintId} canClose={isSupervisor} />
+      <PestecResponses request={request} complaintId={complaintId} isSupervisor={isSupervisor} />
     </article>
   );
 }

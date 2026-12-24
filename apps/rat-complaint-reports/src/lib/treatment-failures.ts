@@ -47,6 +47,9 @@ export const addDays = (day: string, days: number) => {
 export const noticeNumberFor = (activityId: string, dateObserved: string) =>
   `TF-${dateObserved.replace(/\D/g, '').slice(2) || '000000'}-${activityId.replace(/-/g, '').slice(-6).toUpperCase()}`;
 
+/** Still a failure that Pestec hasn't been told about. The number beside Review and on the Review page. */
+export const stillToSend = (item: Pick<TreatmentFailure, 'status' | 'stillFailure'>) => item.status === 'Waiting' && item.stillFailure;
+
 /** Waiting first, then sent with the oldest first, then the settled ones. */
 export function sortFailures(failures: readonly TreatmentFailure[]) {
   const pick = (status: FailureStatus) => failures.filter(item => item.status === status);

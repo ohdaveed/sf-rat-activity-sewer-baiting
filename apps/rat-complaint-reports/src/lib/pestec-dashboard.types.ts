@@ -44,7 +44,7 @@ export type AwaitingRow = {
 
 export type ReviewRow = {
   visitId: string; requestId: string; requestNumber: string; complaintRecordId: string; complaintId: string;
-  dateResponded: string; visitType: string; technician: string; reviewStatus: string; submittedDay: string;
+  dateResponded: string; visitType: string; technician: string; reviewStatus: string; reviewNote: string; submittedDay: string;
   locations: number; obstructed: number; missingHardware: number; mosquito: number;
 };
 

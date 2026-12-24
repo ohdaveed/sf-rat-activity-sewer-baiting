@@ -26,7 +26,7 @@ import { treatmentPointLabel } from '../lib/locations';
 import { formatDay } from '../lib/dates';
 import { RequestLink } from './RequestSupport';
 import { getMyAccess } from '../lib/reports.functions';
-import { complaintStatusClass, complaintStatusLabel, pestecStatusLabel, requestStatusClass } from '../lib/status';
+import { complaintStatusClass, complaintStatusLabel, requestStatusClass } from '../lib/status';
 import { DEFAULT_MAP_FILTERS, awaitsRequest, filterMapData, isDefaultMapFilters } from '../lib/map-filters';
 import { clusterStacks, groupBySharedGps, opensAsList, type GpsStack, type MapBounds, type MapRenderNode } from '../lib/map-clustering';
 import { directionsFromHere } from '../lib/directions-from-here';
@@ -66,6 +66,7 @@ import {
   type MapView,
 } from '../lib/map-areas';
 import { addDays } from '../lib/pestec-timing';
+import { requestPestecLabel } from '../lib/baiting-logic';
 import { NEAR_ME_ZOOM, findPhone, nearMeHint, opensNearPhone, type NearMePlace, type NearMeProblem } from '../lib/map-start';
 import { AreaControls, AreaLegend, AreaPanel, AreaTable, ViewPicker, useAreaPolygons, useAreaShapes, type AreaShape, type AreaViewState } from './ActivityAreas';
 import type { ActivityMapPayload, MapFilterState, MapLayer, MapRange, MapRecord } from '../lib/activity-map.types';
@@ -1338,7 +1339,7 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
             <MetaRow label="Request #" value={record.requestNumber || '-'} mono />
             <MetaRow label="Observed" value={formatDay(record.dateDay) || '-'} />
             <MetaRow label="Requested by" value={record.technicianName || '-'} />
-            <MetaRow label="Pestec status" value={pestecStatusLabel(record.pestecStatus, record.baited) || '-'} />
+            <MetaRow label="Pestec status" value={requestPestecLabel(record) || '-'} />
           </>
         )}
         {record.kind === 'pestec' && (

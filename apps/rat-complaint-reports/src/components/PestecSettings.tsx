@@ -1,22 +1,24 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Bug, Eye, EyeOff, Mail, Map as MapIcon, Package, Plus, Reply, Trash2 } from 'lucide-react';
+import { Bug, CalendarDays, Eye, EyeOff, Mail, Map as MapIcon, Package, Plus, Reply, Trash2 } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Label } from '@project/components/ui/label';
 import { addBaitProduct, addDphContact, listBaitProducts, listDphContacts, removeDphContact, setBaitProductActive } from '../lib/pestec-staff.functions';
+import type { DphContactType } from '../lib/pestec-staff.server';
 import type { BaitProduct, DphContact } from '../lib/reports.types';
 import { MapLinkSettings } from './MapLinkSettings';
 
 const contactsKey = ['emailRecipients', 'dph'] as const;
 const productsKey = ['pestecOptions', 'bait'] as const;
 
-/** Where Pestec's treatment reports and mosquito alerts go, and the bait products on Pestec's form. */
+/** Where Pestec's treatment reports, mosquito alerts and the daily summary go, and the bait products on Pestec's form. */
 export function PestecSettings({ canEdit }: { canEdit: boolean }) {
   const contacts = useQuery({ queryKey: contactsKey, queryFn: () => listDphContacts() });
   const replies = (contacts.data ?? []).filter((item: DphContact) => item.type === 'Pestec replies');
   const mosquito = (contacts.data ?? []).filter((item: DphContact) => item.type === 'Mosquito alerts');
+  const summary = (contacts.data ?? []).filter((item: DphContact) => item.type === 'Daily summary');
   return (
     <>
       <Section icon={<Reply className="h-5 w-5" />} title="Pestec replies and report copies" description="Replies to Pestec emails, and a copy of every treatment report Pestec sends, go to this one @sfdph.org address. The requesting technician is copied too.">
@@ -26,6 +28,10 @@ export function PestecSettings({ canEdit }: { canEdit: boolean }) {
       <Section icon={<Bug className="h-5 w-5" />} title="Mosquito alerts" description="When Pestec reports mosquito larvae or adults at a PG&E vault or catch basin, these @sfdph.org addresses get an alert with the location and photos. No complaint details are included.">
         {canEdit && <ContactForm type="Mosquito alerts" buttonLabel="Add address" />}
         <ContactList loading={contacts.isPending} items={mosquito} empty="No address set. Alerts go to david.arrizon@sfdph.org until one is added." removable={canEdit} />
+      </Section>
+      <Section icon={<CalendarDays className="h-5 w-5" />} title="Daily summary" description="Who gets the weekday morning email about waiting work. Add one person who checks each day and one backup. They should be supervisors, because the Review links open only for them.">
+        {canEdit && <ContactForm type="Daily summary" buttonLabel="Add address" />}
+        <ContactList loading={contacts.isPending} items={summary} empty="No address set. Every supervisor gets it." removable={canEdit} />
       </Section>
       <BaitProducts canEdit={canEdit} />
       {canEdit && (
@@ -46,7 +52,7 @@ function Section({ icon, title, description, children }: { icon: React.ReactNode
   );
 }
 
-function ContactForm({ type, buttonLabel }: { type: 'Pestec replies' | 'Mosquito alerts'; buttonLabel: string }) {
+function ContactForm({ type, buttonLabel }: { type: DphContactType; buttonLabel: string }) {
   const queryClient = useQueryClient();
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');

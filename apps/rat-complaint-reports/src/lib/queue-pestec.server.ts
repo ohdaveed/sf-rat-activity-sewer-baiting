@@ -44,7 +44,7 @@ export async function loadQueuePestecSummaries(complaintIds: string[], now = new
         r."acknowledgedAt" AS "acknowledgedAt", r."emailFirstOpenedAt" AS "emailFirstOpenedAt",
         to_char(MIN(v."dateResponded"), 'YYYY-MM-DD') AS "firstVisitDay",
         COUNT(v.id) AS "visitCount",
-        COUNT(v.id) FILTER (WHERE v."reviewStatus" IS NULL OR v."reviewStatus" = 'New') AS "unreviewed",
+        COUNT(v.id) FILTER (WHERE v."reviewStatus" IS DISTINCT FROM 'Reviewed') AS "unreviewed",
         EXISTS (
           SELECT 1 FROM "PestecTreatmentVisitsSewerBaitingRequests" bv
           JOIN "PestecTreatmentLocationsPestecTreatmentVisits" bl ON bl."pestecTreatmentVisitsId" = bv."pestecTreatmentVisitsId"
