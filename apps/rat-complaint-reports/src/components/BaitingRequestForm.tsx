@@ -226,7 +226,8 @@ export function BaitingRequestForm({
       const uploaded = await Promise.all(
         incoming.map(async file => ({ ...(await upload(file)), filename: file.name })),
       );
-      set('photosOrMaps', [...form.photosOrMaps, ...uploaded.map(item => ({ url: item.url, filename: item.filename }))]);
+      // From the list as it is now: a file removed while these were uploading stays removed.
+      setForm(current => ({ ...current, photosOrMaps: [...current.photosOrMaps, ...uploaded.map(item => ({ url: item.url, filename: item.filename }))].slice(0, 3) }));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not upload those files.');
     }
@@ -510,7 +511,8 @@ export function BaitingRequestForm({
             />
           </Field>
 
-          {form.observedRodentActivity.includes('Other') && (
+          {/* A note saved earlier stays in view without Other ticked: it is still sent to Pestec, so it can be read and cleared. */}
+          {(form.observedRodentActivity.includes('Other') || form.otherActivityNote.trim() !== '' || existing.otherActivityNote.trim() !== '') && (
             <Field label="Describe other activity" htmlFor="baiting-other-activity">
               <Input
                 id="baiting-other-activity"
@@ -682,7 +684,7 @@ export function BaitingRequestForm({
           </Button>
         </div>
 
-        <div className="sticky bottom-0 z-10 -mx-5 -mb-5 rounded-b-xl border-t bg-card/95 px-5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:static sm:m-0 sm:flex sm:justify-end sm:gap-3 sm:rounded-none sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-4 sm:backdrop-blur-none">
+        <div className="sticky bottom-[var(--bottom-nav-h,0px)] z-10 -mx-5 -mb-5 rounded-b-xl border-t bg-card/95 px-5 pb-[calc(0.75rem+max(0px,env(safe-area-inset-bottom)-var(--bottom-nav-h,0px)))] pt-3 backdrop-blur sm:static sm:m-0 sm:flex sm:justify-end sm:gap-3 sm:rounded-none sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-4 sm:backdrop-blur-none">
           <Button type="button" variant="outline" className="hidden cursor-pointer sm:inline-flex" onClick={onCancel}>
             Cancel
           </Button>

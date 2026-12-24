@@ -34,7 +34,7 @@ import {
   DropdownMenuTrigger,
 } from '@project/components/ui/dropdown-menu';
 import { Skeleton } from '@project/components/ui/skeleton';
-import { isDeletableRequest } from '../lib/baiting-logic';
+import { isDeletableRequest, resendReason } from '../lib/baiting-logic';
 import { deleteBaitingRequest } from '../lib/baiting.functions';
 import { treatmentPointLabel } from '../lib/locations';
 import { signLabels } from '../lib/sign-levels';
@@ -229,6 +229,7 @@ export function BaitingRequestDetailView({
     </div>
   );
   const showSendAction = detail.canSend && detail.status !== 'Sent to Pestec' && !detail.needsResend;
+  const noLink = resendReason(detail) === 'no_link';
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-5 pb-12">
@@ -295,9 +296,9 @@ export function BaitingRequestDetailView({
           <div className="flex items-start gap-2.5">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
             <div>
-              <p className="font-semibold">Edited since last sent</p>
+              <p className="font-semibold">{noLink ? 'Pestec has no working link' : 'Edited since last sent'}</p>
               <p className="mt-0.5 text-xs">
-                Pestec still has the earlier version. {detail.canSend ? 'Resend to email the new details, marked as updated.' : 'A supervisor can resend it.'}
+                {noLink ? 'The link was revoked.' : 'Pestec still has the earlier version.'} {!detail.canSend ? 'A supervisor can resend it.' : noLink ? 'Resend to email a new link.' : 'Resend to email the new details, marked as updated.'}
               </p>
             </div>
           </div>
@@ -309,7 +310,7 @@ export function BaitingRequestDetailView({
               onClick={() => sendMutation.mutate()}
             >
               <Send className="mr-2 h-4 w-4" aria-hidden="true" />
-              {sendMutation.isPending ? 'Sending...' : 'Resend updated request'}
+              {sendMutation.isPending ? 'Sending...' : noLink ? 'Resend request' : 'Resend updated request'}
             </Button>
           )}
         </div>

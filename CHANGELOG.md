@@ -5,6 +5,8 @@
   - It changes the signs and levels, where exactly, the staff note and photos.
   - Old answers are kept with who changed them and when. Editing activity from a complaint now keeps them too. Pestec never sees this history.
   - Adding a rat sign to a mosquito or cockroach report also marks it as rats, so it can go to Review.
+- PUR Log: correcting a pesticide record starts with **What was wrong?**: Wrong amount, Wrong product details, Duplicate entry, Nothing was applied, or Other. Nothing is picked for you, and a note is needed only for Other. Before, a reason had to be typed every time. **Duplicate entry** and **Nothing was applied** take the application out of the count, as "Entered by mistake" did. Older corrections keep the reason people typed.
+- The monthly pesticide email now leaves out records at a location named DEMO, as it already did for TEST, and says so at the bottom.
 - Log activity: the date seen is on every pin, and the form says what is missing before you tap Send.
   - **Date seen** is now on the pin for every pest, right under what you saw. It starts as the day you dropped the pin. Change it to log something you saw on an earlier day. A future day is refused. Before, only rats had it, and cockroaches and other pests were always dated the day they were typed in.
   - A pin seen earlier shows a **Backdated** pill, and its card shows the day seen in place of the time it was dropped.
@@ -130,6 +132,16 @@
 - Supervisors create, copy, replace or turn off the map link in **Settings**. Replacing it or turning it off stops the old link at once.
 - The map never shows complaints, residents, staff names, notes, close reasons or photos. Closed and unsent requests stay off it. While emails are test sends, test-sent requests show too.
 - Fixed: a catch basin whose mosquito report was corrected to something other than larvae or pupae no longer shows on Pestec's map, even if its notice was already sent.
+- Fixes from a second look at the code review comments on merged work:
+  - Fixed: on a phone, **Save changes** on the edit page of a baiting request was hidden behind the bottom menu. It now sits above the menu.
+  - Fixed: a request Pestec's link was revoked for now says **Pestec has no working link**, and a request edited after it was sent says **Edited since last sent**. Before, the two were mixed up in some places. The Requests list says "No link: resend" or "Edited: resend".
+  - Fixed: when editing a request, a note under **Describe other activity** stays in view after **Other** is unticked, so it can be seen and cleared. Before, it was hidden but still saved and sent to Pestec.
+  - Fixed: when editing a request, a photo removed while another was still uploading no longer comes back.
+  - Fixed: an address on a street named College, University, School or Academy is no longer marked **City Owned Property** when picked from the search box. Only a named place, such as a school, is.
+  - Fixed: a Pestec CSV import that stopped part way can be finished by importing the same file again. Before, the half-saved visit counted as already imported and was skipped.
+  - Fixed: the map picture in emails no longer fails for a pin beside open water, where a map tile has very few colours.
+  - On the Activity map, Google's full screen button is gone. Full screen showed only the map, so tapping a pin showed nothing and **Fit pins** and **Near me** were out of reach.
+  - **Near me** always wins over an older, slower location answer. A phone in South San Francisco or Daly City now counts as outside the city, so the map stays citywide and says why.
 
 ## 2026-12-23
 - Mosquito reports can be corrected after sending. The technician who logged one, or a supervisor, taps **Correct this report** on the Mosquito reports page and gives a reason. The old answers, name and time are kept, and no email is sent.

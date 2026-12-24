@@ -55,6 +55,7 @@ export function pesticideReportEmail(label: string, applications: readonly Repor
         : `<p style="margin:0 0 14px;font-size:15px;line-height:22px;color:${COLORS.text};">If this looks wrong, check the PUR Log page.</p>`,
       footer: [
         'Entries marked as mistakes are left out.',
+        'Records at a location named TEST or DEMO are left out.',
         'Anything logged or corrected after this email was sent is not in it.',
       ],
     }),
