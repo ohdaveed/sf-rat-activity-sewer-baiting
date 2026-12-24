@@ -1,5 +1,6 @@
 import type { MouseEvent, ReactNode } from 'react';
 import { AlertTriangle, Bug, ChevronRight, ClipboardCheck, FlaskConical, Link2Off } from 'lucide-react';
+import { resendReason } from '../lib/baiting-logic';
 import { formatDay } from '../lib/dates';
 import { PESTEC_ACK_BUSINESS_DAYS, pestecTiming } from '../lib/pestec-timing';
 import type { RequestView } from '../lib/reports.types';
@@ -37,7 +38,9 @@ function attentionItems(requests: RequestView[]): Item[] {
     if (mosquitoesToReview(request.pestecVisits)) add('mosquito', 'Mosquitoes reported', 'late', <Bug />);
     if (unreviewed) add('review', `${unreviewed} Pestec report${unreviewed === 1 ? '' : 's'} to review`, 'action', <ClipboardCheck />);
     if (isDemoOnly(request)) add('demo', 'Test send only. Not sent to Pestec.', 'action', <FlaskConical />);
-    if (request.needsResend) add('resend', 'Pestec has no working link. Send again.', 'action', <Link2Off />);
+    const resend = resendReason(request);
+    if (resend === 'no_link') add('resend', 'Pestec has no working link. Send again.', 'action', <Link2Off />);
+    if (resend === 'edited') add('resend', 'Edited since last sent. Send again.', 'action', <AlertTriangle />);
   }
   return items;
 }
