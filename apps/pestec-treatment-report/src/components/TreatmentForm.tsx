@@ -14,6 +14,7 @@ import { focusFirstProblem } from '../lib/focus';
 import { cardsDone, doneSummary, errorMap, fixMessage, newFormLocation, newKey, progressLine, putBack, stateFromVisit, toSubmission, type FormLocation, type FormState, type SavedVisit } from '../lib/form-state';
 import { scrollBehavior } from '../lib/motion';
 import { submitPestecVisit } from '../lib/pestec.functions';
+import { formLocation } from '../lib/pestec-status';
 import { ChoiceChips, Field } from './controls';
 import { LocationCard } from './LocationCard';
 import { PhotoPicker, type Photo, type PhotoStatus } from './PhotoPicker';
@@ -34,24 +35,12 @@ export type PublicRequest = {
 };
 type PriorVisit = { visitType: string; dateResponded: string; locations: number };
 
-const withoutGps = (value: string) => value
-  .replace(/\s*GPS\s*[:=]?\s*-?\d{1,3}(?:\.\d+)?\s*,\s*-?\d{1,3}(?:\.\d+)?/gi, '')
-  .replace(/\s*-?\d{1,3}\.\d+\s*,\s*-?\d{1,3}\.\d+/g, '')
-  .replace(/[\s,–—-]+$/, '')
-  .trim();
-
-const cardFor = (item: StructureToTreat, request: PublicRequest) => {
-  const savedAddress = withoutGps(item.location);
-  const hasStreetAddress = /^\s*\d{1,6}\s+\S/.test(savedAddress) || /\b(?:street|st|avenue|ave|road|rd|boulevard|blvd|drive|dr|way|place|pl|court|ct)\b/i.test(savedAddress);
-  const address = hasStreetAddress ? savedAddress : [request.location, request.crossStreet ? `near ${request.crossStreet}` : '', request.zipCode].filter(Boolean).join(', ');
-  const exactSpot = withoutGps(item.exactSpot ?? '');
-  return newFormLocation({
-    ...item,
-    location: [address, exactSpot && !address.toLowerCase().includes(exactSpot.toLowerCase()) ? exactSpot : ''].filter(Boolean).join(' — ').slice(0, 300),
-    latitude: item.latitude === null ? '' : String(item.latitude),
-    longitude: item.longitude === null ? '' : String(item.longitude),
-  });
-};
+const cardFor = (item: StructureToTreat, request: PublicRequest) => newFormLocation({
+  ...item,
+  location: formLocation(item, request),
+  latitude: item.latitude === null ? '' : String(item.latitude),
+  longitude: item.longitude === null ? '' : String(item.longitude),
+});
 
 /** `name` is the one this phone last sent a report with. */
 function initialState(request: PublicRequest, name = ''): FormState {

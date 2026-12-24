@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Textarea } from '@project/components/ui/textarea';
 import type { BaitingRequestDetail } from '../lib/baiting.types';
 import { noMoreTreatment } from '../lib/pestec-staff.functions';
-import { MAX_MESSAGE, requestAgainSchema, WHATS_DIFFERENT } from '../lib/request-again';
+import { leftOutText, MAX_MESSAGE, requestAgainSchema, WHATS_DIFFERENT } from '../lib/request-again';
 import { sendRequestAgain } from '../lib/source-request.functions';
 import { Field, fieldTextareaClass } from './field-controls';
 
@@ -66,6 +66,7 @@ function AskAgainForm({ detail, askAgain, onSending, onDone }: { detail: Baiting
   const [error, setError] = useState('');
   const id = (name: string) => `again-${name}-${detail.id}`;
   const number = detail.requestNumber || 'This request';
+  const leftOut = placeIds.length ? leftOutText(places.filter(place => !placeIds.includes(place.id)).map(place => place.label)) : '';
 
   const send = useMutation({
     mutationFn: (data: Parameters<typeof sendRequestAgain>[0]['data']) => sendRequestAgain({ data }),
@@ -116,6 +117,7 @@ function AskAgainForm({ detail, askAgain, onSending, onDone }: { detail: Baiting
               </label>
             ))}
           </div>
+          <p role="status" className="text-sm font-medium [&:not(:empty)]:mt-2">{leftOut}</p>
         </fieldset>
       )}
       <fieldset className="min-w-0">

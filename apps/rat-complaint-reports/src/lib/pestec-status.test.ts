@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { pestecStatusFor, type ReportedVisit } from './pestec-status';
+import { formLocation, pestecStatusFor, type ReportedVisit } from './pestec-status';
 
 const A = { structureType: 'Catch basin', location: '100 Main St' };
 const B = { structureType: 'Catch basin', location: '200 Main St' };
@@ -54,5 +54,14 @@ describe('an area request, which names no points', () => {
   it('is finished once one place is reported', () => {
     assert.equal(status([visit([[A, 'Baited']])], []), 'Treated');
     assert.equal(status([visit([[A, 'Not baited']])], []), 'Could not treat');
+  });
+});
+
+describe('the address on a card of Pestec’s form', () => {
+  const request = { location: '5 Elm St', crossStreet: 'Oak St', zipCode: '94117' };
+  it('adds the exact spot, takes out GPS, and falls back to the request’s address', () => {
+    assert.equal(formLocation({ location: '1 Main St, 94110', exactSpot: 'NW corner' }, request), '1 Main St, 94110 — NW corner');
+    assert.equal(formLocation({ location: '1 Main St NW corner', exactSpot: 'NW corner' }, request), '1 Main St NW corner');
+    assert.equal(formLocation({ location: 'GPS: 37.76, -122.42', exactSpot: '' }, request), '5 Elm St, near Oak St, 94117');
   });
 });

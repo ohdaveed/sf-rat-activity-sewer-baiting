@@ -16,10 +16,10 @@ export async function loadStillMissed(): Promise<Array<{ requestId: string; miss
   const rows = await readAllPages(async afterId => (await zite.sql({
     query: `
       SELECT r.id::text AS id, r."pestecStatus" AS "pestecStatus", r."closeReason" AS "closeReason",
-        r."sourceType" AS "sourceType", r."locationOfSewer" AS "locationOfSewer", r."crossStreet" AS "crossStreet", r."zipCode" AS "zipCode",
+        r."sourceType" AS "sourceType", r."locationOfSewer" AS "locationOfSewer", r."crossStreet" AS "crossStreet", r."zipCode" AS "zipCode", r."exactSpot" AS "exactSpot",
         EXISTS (SELECT 1 FROM "SewerBaitingRequests" n WHERE n."previousRequestId" = r.id::text AND n."sentToPestecAt" IS NOT NULL) AS "askedAgain",
         (SELECT json_agg(json_build_object(
-            'id', a.id, 'treatmentPoint', a."treatmentPoint", 'location', a.location, 'crossStreet', a."crossStreet", 'zipCode', a."zipCode",
+            'id', a.id, 'treatmentPoint', a."treatmentPoint", 'location', a.location, 'crossStreet', a."crossStreet", 'zipCode', a."zipCode", 'exactSpot', a."exactSpot",
             'pests', a."pestsObserved", 'signs', a."signsObserved", 'otherActivity', a."otherActivity",
             'sentBefore', COALESCE(r."previousRequestId", '') = '' AND EXISTS (
               SELECT 1 FROM "ActivityAreasSewerBaitingRequests" o JOIN "SewerBaitingRequests" e ON e.id = o."sewerBaitingRequestsId"
@@ -27,9 +27,10 @@ export async function loadStillMissed(): Promise<Array<{ requestId: string; miss
             )))
           FROM "ActivityAreasSewerBaitingRequests" ar JOIN "ActivityAreas" a ON a.id = ar."activityAreasId"
           WHERE ar."sewerBaitingRequestsId" = r.id) AS areas,
-        (SELECT json_agg(json_build_object('visit', lv."pestecTreatmentVisitsId", 'structureType', loc."structureType", 'location', loc.location, 'treated', loc.treated))
+        (SELECT json_agg(json_build_object('visit', v.id, 'visitType', v."visitType", 'structureType', loc."structureType", 'location', loc.location, 'treated', loc.treated))
           FROM "PestecTreatmentVisitsSewerBaitingRequests" vl
-          JOIN "PestecTreatmentLocationsPestecTreatmentVisits" lv ON lv."pestecTreatmentVisitsId" = vl."pestecTreatmentVisitsId"
+          JOIN "PestecTreatmentVisits" v ON v.id = vl."pestecTreatmentVisitsId"
+          JOIN "PestecTreatmentLocationsPestecTreatmentVisits" lv ON lv."pestecTreatmentVisitsId" = v.id
           JOIN "PestecTreatmentLocations" loc ON loc.id = lv."pestecTreatmentLocationsId"
           WHERE vl."sewerBaitingRequestsId" = r.id) AS reported
       FROM "SewerBaitingRequests" r
@@ -41,16 +42,17 @@ export async function loadStillMissed(): Promise<Array<{ requestId: string; miss
   })).rows);
   return rows.flatMap(row => {
     const areas = list(row.areas).map(area => ({
-      id: text(area.id), treatmentPoint: text(area.treatmentPoint), location: text(area.location), crossStreet: text(area.crossStreet), zipCode: text(area.zipCode),
+      id: text(area.id), treatmentPoint: text(area.treatmentPoint), location: text(area.location), crossStreet: text(area.crossStreet), zipCode: text(area.zipCode), exactSpot: text(area.exactSpot),
       sentBefore: Boolean(area.sentBefore), isRat: !isOtherPestsOnly({ pests: stringList(area.pests), signs: stringList(area.signs), otherActivity: text(area.otherActivity) }),
     }));
-    const visits = new Map<string, Array<{ structureType: string; location: string; treated: string }>>();
+    const visits = new Map<string, { visitType: string; locations: Array<{ structureType: string; location: string; treated: string }> }>();
     for (const place of list(row.reported)) {
-      const visit = text(place.visit);
-      visits.set(visit, [...(visits.get(visit) ?? []), { structureType: text(place.structureType), location: text(place.location), treated: text(place.treated) }]);
+      const visit = visits.get(text(place.visit)) ?? { visitType: text(place.visitType), locations: [] };
+      visit.locations.push({ structureType: text(place.structureType), location: text(place.location), treated: text(place.treated) });
+      visits.set(text(place.visit), visit);
     }
-    const request = { sourceType: text(row.sourceType), locationOfSewer: text(row.locationOfSewer), crossStreet: text(row.crossStreet), zipCode: text(row.zipCode) };
-    const missed = missedPlaces(requestedPlaces(request, areas), [...visits.values()].map(locations => ({ visitType: '', locations }))).count;
+    const request = { sourceType: text(row.sourceType), locationOfSewer: text(row.locationOfSewer), crossStreet: text(row.crossStreet), zipCode: text(row.zipCode), exactSpot: text(row.exactSpot) };
+    const missed = missedPlaces(requestedPlaces(request, areas), [...visits.values()]).count;
     return stillMissed({ pestecStatus: text(row.pestecStatus), missed, closeReason: text(row.closeReason), askedAgain: Boolean(row.askedAgain) })
       ? [{ requestId: text(row.id), missed }] : [];
   });

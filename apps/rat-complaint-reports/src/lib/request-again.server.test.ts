@@ -26,6 +26,7 @@ const table = (name: string) => {
       return made;
     }) }),
     create: async ({ record }: { record: Row }) => { rows().push(record); return record; },
+    delete: async ({ id: key }: { id: string }) => { tables[name] = rows().filter(row => row.id !== key); },
     update: async ({ id: key, record }: { id: string; record: Row }) => Object.assign(rows().find(row => row.id === key) ?? {}, record),
   };
 };
@@ -89,7 +90,7 @@ describe('asking Pestec again', () => {
     const result = await again({ additionalInformation: 'Bring a crew' });
     expect(result.sent).toBe(true);
     expect(find(result.id)).toMatchObject({
-      previousRequestId: 'r1', whatsDifferent: 'The problem was fixed', submissionKey: 'again:r1', activityArea: [a1], complaint: ['c1'], locationOfSewer: '100 Main St',
+      previousRequestId: 'r1', whatsDifferent: 'The problem was fixed', submissionKey: expect.stringMatching(/^again:r1:/), activityArea: [a1], complaint: ['c1'], locationOfSewer: '100 Main St',
       additionalInformation: 'Bring a crew', foodAndGarbageSources: 'Open bin', activityLevel: 'High', status: 'Sent to Pestec', requestedBy: ['u1'],
     });
     expect(find(result.id).photosOrMaps).toHaveLength(1);
@@ -118,6 +119,14 @@ describe('asking Pestec again', () => {
     expect(second.id).toBe(first.id);
     expect(second.sent).toBe(true);
     expect(sent).toHaveLength(1);
+  });
+  it('keeps the first when two supervisors send at once, and tells the other', async () => {
+    const results = await Promise.allSettled([again({ additionalInformation: 'From the first' }), again({ additionalInformation: 'From the second' })]);
+    expect(results.map(result => result.status)).toEqual(['fulfilled', 'rejected']);
+    expect(String((results[1] as PromiseRejectedResult).reason)).toContain('Another supervisor just asked Pestec again.');
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.html).toContain('From the first');
+    expect(tables.sewerBaitingRequests!.filter(row => row.previousRequestId === 'r1').map(row => row.additionalInformation)).toEqual(['From the first']);
   });
   it('asks before adding to another open request, and stops at an unsent one', async () => {
     const other: Row = { id: 'r9', requestNumber: 'SBR-9', locationRecord: ['l1'], sentToPestecAt: '2026-12-03T18:00:00Z', pestecStatus: 'Awaiting Pestec' };

@@ -8,7 +8,7 @@ import { resolveLocation, toLocationSummary } from './locations.server';
 import { loadPestecResponses } from './pestec-staff.server';
 import { loadRequestedPoints } from './reports.server';
 import { canAskAgain, differentText, lastTimeText, missedPlaces, SOURCE_PLACE, type RequestAgainInput } from './request-again';
-import { loadSupport } from './request-support.server';
+import { deleteRequestWithSupport, loadSupport } from './request-support.server';
 import type { SourceType } from './source-request';
 import { checkOtherRequests, sendSaved } from './source-request.server';
 
@@ -112,11 +112,27 @@ async function createRepeat(submissionKey: string, input: RequestAgainInput, use
   return request;
 }
 
+/** Whether another supervisor's second request for the same one was saved first. */
+async function askedEarlier(mine: SewerBaitingRequestsRecordType) {
+  const { records } = await zite.sewerBaitingRequests.findAll({ filters: { previousRequestId: mine.previousRequestId }, limit: 50 });
+  const order = (item: SewerBaitingRequestsRecordType) => `${new Date(String(item.createdAt ?? 0)).toISOString()} ${item.id}`;
+  const saved = records.find(item => item.id === mine.id) ?? mine;
+  return records.some(item => item.id !== mine.id && order(item) < order(saved));
+}
+
 /**
- * Saves a second request and emails it to Pestec. The fixed key means each request is asked again only once, so a
- * second tap sends nothing twice. Callers must check that the user is a supervisor.
+ * Saves a second request and emails it to Pestec. Each request is asked again only once: a second tap finds the first
+ * one, and of two saved at the same moment the later is removed before anything is sent. Callers must check that the
+ * user is a supervisor.
  */
 export async function requestAgain(input: RequestAgainInput, user: { id: string }) {
-  const submissionKey = `again:${input.requestId}`;
-  return sendSaved(await zite.sewerBaitingRequests.findOne({ filters: { submissionKey } }) ?? await createRepeat(submissionKey, input, user), user.id);
+  const existing = await findRepeat(input.requestId);
+  if (existing) return sendSaved(existing, user.id);
+  // Its own key, so saving can't replace what another supervisor just wrote.
+  const made = await createRepeat(`again:${input.requestId}:${crypto.randomUUID()}`, input, user);
+  if (await askedEarlier(made)) {
+    await deleteRequestWithSupport(made.id);
+    throw new ZiteError('CONFLICT', 'Another supervisor just asked Pestec again. Refresh the page to see the new request.');
+  }
+  return sendSaved(made, user.id);
 }

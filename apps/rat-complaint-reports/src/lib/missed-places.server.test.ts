@@ -15,14 +15,15 @@ const { loadStillMissed } = await import('./missed-places.server');
 
 type Request = { status?: string; sent?: string | null; closeReason?: string; previous?: string; source?: string };
 function request(id: string, { status = 'Treated', sent = '2026-12-02', closeReason, previous, source }: Request = {}) {
-  db.run('INSERT INTO "SewerBaitingRequests" VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL)', [id, status, sent, '2026-12-01', closeReason ?? null, previous ?? null, source ?? null, '1 Main St']);
+  db.run('INSERT INTO "SewerBaitingRequests" VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, NULL)', [id, status, sent, '2026-12-01', closeReason ?? null, previous ?? null, source ?? null, '1 Main St']);
 }
-function place(id: string, on: string[], location: string, pests = '["Rats"]') {
-  db.run('INSERT INTO "ActivityAreas" VALUES (?, ?, ?, NULL, NULL, ?, ?, NULL)', [id, 'Catch basin', location, pests, '[]']);
+function place(id: string, on: string[], location: string, pests = '["Rats"]', exactSpot: string | null = null) {
+  db.run('INSERT INTO "ActivityAreas" VALUES (?, ?, ?, NULL, NULL, ?, ?, NULL, ?)', [id, 'Catch basin', location, pests, '[]', exactSpot]);
   for (const key of on) db.run('INSERT INTO "ActivityAreasSewerBaitingRequests" VALUES (?, ?)', [id, key]);
 }
-function report(on: string, places: Record<string, string>) {
+function report(on: string, places: Record<string, string>, visitType = 'Pulse baiting') {
   const visit = `v${Math.random()}`;
+  db.run('INSERT INTO "PestecTreatmentVisits" VALUES (?, ?)', [visit, visitType]);
   db.run('INSERT INTO "PestecTreatmentVisitsSewerBaitingRequests" VALUES (?, ?)', [visit, on]);
   for (const [location, treated] of Object.entries(places)) {
     const id = `l${Math.random()}`;
@@ -33,8 +34,9 @@ function report(on: string, places: Record<string, string>) {
 
 beforeEach(() => {
   db = new Database(':memory:');
-  db.run(`CREATE TABLE "SewerBaitingRequests" (id TEXT, "pestecStatus" TEXT, "sentToPestecAt" TEXT, created_at TEXT, "closeReason" TEXT, "previousRequestId" TEXT, "sourceType" TEXT, "locationOfSewer" TEXT, "crossStreet" TEXT, "zipCode" TEXT);
-    CREATE TABLE "ActivityAreas" (id TEXT, "treatmentPoint" TEXT, location TEXT, "crossStreet" TEXT, "zipCode" TEXT, "pestsObserved" TEXT, "signsObserved" TEXT, "otherActivity" TEXT);
+  db.run(`CREATE TABLE "SewerBaitingRequests" (id TEXT, "pestecStatus" TEXT, "sentToPestecAt" TEXT, created_at TEXT, "closeReason" TEXT, "previousRequestId" TEXT, "sourceType" TEXT, "locationOfSewer" TEXT, "crossStreet" TEXT, "zipCode" TEXT, "exactSpot" TEXT);
+    CREATE TABLE "PestecTreatmentVisits" (id TEXT, "visitType" TEXT);
+    CREATE TABLE "ActivityAreas" (id TEXT, "treatmentPoint" TEXT, location TEXT, "crossStreet" TEXT, "zipCode" TEXT, "pestsObserved" TEXT, "signsObserved" TEXT, "otherActivity" TEXT, "exactSpot" TEXT);
     CREATE TABLE "ActivityAreasSewerBaitingRequests" ("activityAreasId" TEXT, "sewerBaitingRequestsId" TEXT);
     CREATE TABLE "PestecTreatmentVisitsSewerBaitingRequests" ("pestecTreatmentVisitsId" TEXT, "sewerBaitingRequestsId" TEXT);
     CREATE TABLE "PestecTreatmentLocations" (id TEXT, "structureType" TEXT, location TEXT, treated TEXT);
@@ -59,6 +61,16 @@ describe('the requests with places still to decide on', () => {
     partly('r1');
     report('r1', { '2 Main St': 'Baited' });
     expect(await loadStillMissed()).toEqual([]);
+  });
+  it('matches exact spots, and does not count an inspection as an answer', async () => {
+    request('r1');
+    place('a', ['r1'], '1 Main St', undefined, 'NW corner');
+    place('b', ['r1'], '1 Main St', undefined, 'SE corner');
+    report('r1', { '1 Main St — NW corner': 'Not baited', '1 Main St — SE corner': 'Not baited' }, 'Inspection only');
+    report('r1', { '1 Main St — NW corner': 'Baited', 'Main and Oak': 'Baited' });
+    expect(await loadStillMissed()).toEqual([]);
+    report('r1', { '1 Main St — SE corner': 'Not baited' });
+    expect(await loadStillMissed()).toEqual([{ requestId: 'r1', missed: 1 }]);
   });
   it('leaves out settled, unsent and unfinished requests', async () => {
     partly('r1', { closeReason: 'Paved over' });

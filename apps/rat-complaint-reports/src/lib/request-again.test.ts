@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'bun:test';
 import type { PestecVisitView } from './reports.types';
-import { canAskAgain, differentText, lastTimeText, missedPlaces, requestAgainSchema, requestedPlaces, SOURCE_PLACE, stillMissed } from './request-again';
+import { formLocation } from './pestec-status';
+import { canAskAgain, differentText, lastTimeText, leftOutText, missedPlaces, requestAgainSchema, requestedPlaces, SOURCE_PLACE, stillMissed } from './request-again';
 
-const place = (id: string, location: string, structureType = 'Catch basin') => ({ id, location, structureType, exactSpot: '' });
+const place = (id: string, location: string, structureType = 'Catch basin') => ({ id, location, structureType, exactSpot: '', formLocation: location });
 const visit = (...rows: Array<[string, string, string?]>) => ({ visitType: 'Pulse baiting', locations: rows.map(([location, treated, structureType = 'Catch basin']) => ({ structureType, location, treated })) });
 const three = [place('a', '1 Main St'), place('b', '2 Main St'), place('c', '3 Main St')];
 
@@ -12,7 +13,21 @@ describe('which places Pestec did not bait', () => {
   it('does not guess when an address was retyped', () => expect(missedPlaces(three, [visit(['1 Main St', 'Baited'], ['Corner of Main', 'Baited'], ['Main, far end', 'Not baited'])])).toEqual({ count: 1, sure: [], unsure: ['b', 'c'] }));
   it('is sure of a place reported by its own address, when another was retyped', () => expect(missedPlaces(three, [visit(['1 Main St', 'Baited'], ['Corner of Main', 'Baited'], ['3 Main St', 'Not baited'])])).toEqual({ count: 1, sure: ['c'], unsure: [] }));
   it('still finds a missed place when Pestec baited an extra one', () => expect(missedPlaces(three, [visit(['1 Main St', 'Baited'], ['2 Main St', 'Not baited'], ['3 Main St', 'Baited'], ['9 Extra St', 'Baited'])])).toEqual({ count: 1, sure: ['b'], unsure: [] }));
-  it('takes a retyped address on a later visit as the place that was missed', () => expect(missedPlaces(three, [visit(['1 Main St', 'Baited'], ['2 Main St', 'Not baited'], ['3 Main St', 'Baited']), visit(['2 Main, by the school', 'Baited'])]).count).toBe(0));
+  it('leaves it to the supervisor when a later visit baited an address nobody asked for', () => {
+    const first = visit(['1 Main St', 'Baited'], ['2 Main St', 'Not baited'], ['3 Main St', 'Baited']);
+    expect(missedPlaces(three, [first, visit(['2 Main, by the school', 'Baited'])])).toEqual({ count: 1, sure: [], unsure: ['b'] });
+    // Nobody tried to bait on an inspection, so "Not baited" there says nothing.
+    expect(missedPlaces(three, [{ ...first, visitType: 'Inspection only' }, visit(['2 Main, by the school', 'Baited'])]).count).toBe(0);
+  });
+  it('matches the address as Pestec’s form writes it, with the exact spot', () => {
+    const at = (id: string, exactSpot: string) => ({ ...place(id, '1 Main St, 94110'), exactSpot, formLocation: formLocation({ location: '1 Main St, 94110', exactSpot }, { location: '' }) });
+    const places = [at('a', 'NW corner'), at('b', 'SE corner')];
+    expect(missedPlaces(places, [visit(['1 Main St, 94110 — NW corner', 'Baited'], ['1 Main St, 94110 — SE corner', 'Not baited'])])).toEqual({ count: 1, sure: ['b'], unsure: [] });
+    expect(missedPlaces(places, [visit(['1 Main St, 94110 — NW corner', 'Baited'], ['1 Main St, 94110 — SE corner', 'Not baited']), visit(['1 Main St, 94110 — SE corner', 'Baited'])]).count).toBe(0);
+    // Pestec took the spot off. That still names one place, but not one of two at the same address.
+    expect(missedPlaces([places[0]!], [visit(['1 Main St, 94110', 'Not baited'])])).toEqual({ count: 1, sure: ['a'], unsure: [] });
+    expect(missedPlaces(places, [visit(['1 Main St, 94110', 'Baited'], ['1 Main St, 94110', 'Not baited'])])).toEqual({ count: 1, sure: [], unsure: ['a', 'b'] });
+  });
   it('does not guess between two at one address', () => expect(missedPlaces([place('a', '1 Main St'), place('b', '1 Main St')], [visit(['1 Main St', 'Baited'], ['1 Main St', 'Not baited'])])).toEqual({ count: 1, sure: [], unsure: ['a', 'b'] }));
   it('keeps kinds apart, so a retyped basin says nothing about a burrow', () => expect(missedPlaces([place('a', '1 Main St'), place('b', '2 Main St', 'Burrow')], [visit(['Corner of Main', 'Baited'], ['2 Main St', 'Not baited', 'Burrow'])])).toEqual({ count: 1, sure: ['b'], unsure: [] }));
   it('counts every place when there is no report', () => expect(missedPlaces(three, [])).toEqual({ count: 3, sure: ['a', 'b', 'c'], unsure: [] }));
@@ -31,11 +46,19 @@ describe('the places a request asks for', () => {
   it('lists the placed source and each new rat pin to treat', () => {
     const request = { sourceType: 'Sewer manhole', locationOfSewer: '5 Elm St', crossStreet: null, zipCode: '94117' };
     expect(requestedPlaces(request, [area('a', { exactSpot: 'NW corner' }), area('b', { sentBefore: true }), area('c', { isRat: false }), area('d', { treatmentPoint: 'None' })])).toEqual([
-      { id: SOURCE_PLACE, structureType: 'Sewer manhole', location: '5 Elm St, 94117', exactSpot: '' },
-      { id: 'a', structureType: 'Catch basin', location: '1 Main St, near Oak St, 94110', exactSpot: 'NW corner' },
+      { id: SOURCE_PLACE, structureType: 'Sewer manhole', location: '5 Elm St, 94117', exactSpot: '', formLocation: '5 Elm St, 94117' },
+      { id: 'a', structureType: 'Catch basin', location: '1 Main St, near Oak St, 94110', exactSpot: 'NW corner', formLocation: '1 Main St, near Oak St, 94110 — NW corner' },
     ]);
   });
   it('names no place for an area', () => expect(requestedPlaces({ sourceType: 'Area', locationOfSewer: '5 Elm St' }, [])).toEqual([]));
+});
+
+describe('places left out of a second request', () => {
+  it('names them and says what happens', () => {
+    expect(leftOutText([])).toBe('');
+    expect(leftOutText(['Catch basin, 2 Main St'])).toBe('Not asking again for Catch basin, 2 Main St. The app won’t remind you about it after this is sent. To include it, tick it above.');
+    expect(leftOutText(['Burrow, 1 Main St', 'Catch basin, 2 Main St'])).toBe('Not asking again for Burrow, 1 Main St; Catch basin, 2 Main St. The app won’t remind you about them after this is sent. To include them, tick them above.');
+  });
 });
 
 describe('what is different this time', () => {
