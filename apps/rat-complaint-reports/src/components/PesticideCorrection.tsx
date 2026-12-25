@@ -9,6 +9,8 @@ import type { listMosquitoReports } from '../lib/mosquito-reports.functions';
 import { amountText } from '../lib/pest-details';
 import { CORRECTION_REASONS, correctionProblem, newPesticide, PESTICIDE_CHOICES, pesticideAnswer, pesticideProblem, pesticideRecords, removesApplication, type CorrectionReason } from '../lib/pesticide';
 import { correctPesticideApplication } from '../lib/pesticide.functions';
+import { cn } from '@project/components/lib/utils';
+import { CopyNumber } from './CopyNumber';
 import { CorrectionHistory } from './CorrectionHistory';
 import { EditPencil } from './EditPencil';
 import { ChoiceChips, Field, fieldTextareaClass } from './field-controls';
@@ -18,23 +20,29 @@ type Applied = Awaited<ReturnType<typeof listMosquitoReports>>['records'][number
 
 const dateTime = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Los_Angeles' });
 // Says what the time is the time of. The report above has its own time, for when the mosquitoes were seen.
-const appliedTime = (value: string) => (Number.isFinite(Date.parse(value)) ? `Applied ${dateTime.format(new Date(value))}` : 'Time not recorded');
+export const appliedTime = (value: string) => (Number.isFinite(Date.parse(value)) ? `Applied ${dateTime.format(new Date(value))}` : 'Time not recorded');
 
 /** Each product applied, what was corrected, and a way to edit it. */
-export function PesticideList({ items, location }: { items: Applied[]; location: string }) {
+export function PesticideList({ items, location, showTime = true, className }: { items: Applied[]; location: string; showTime?: boolean; className?: string }) {
   if (!items.length) return null;
   return (
-    <ul aria-label="Pesticide applied" className="mt-3 divide-y rounded-md border">
+    <ul aria-label="Pesticide applied" className={cn('grid gap-2 md:grid-cols-2', className)}>
       {items.map(item => (
-        // The pencil sits at the top right of its line at every width. The details and the history take the full width below,
-        // so a narrow phone does not squeeze them beside the button.
-        <li key={item.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
+        // One tile per product: side by side from 768px, stacked on a phone. The pencil sits at the top right of its tile.
+        // The details and the history take the full width below, so a narrow phone does not squeeze them beside the button.
+        <li key={item.id} className="grid grid-cols-[minmax(0,1fr)_auto] content-start items-center gap-x-3 gap-y-1 rounded-md border px-3 py-2 text-sm">
           <div className={`flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 ${item.mistake ? 'text-muted-foreground' : 'font-medium'}`}>
             <span className={`min-w-0 break-words ${item.mistake ? 'line-through' : ''}`}>{item.product}, {amountText(item.amount, item.unit)}</span>
-            {item.mistake && <Badge tone="danger">Entered by mistake</Badge>}
+            {/* Bold words, not a pill: the line is already struck through, and a card keeps to two pills. */}
+            {item.mistake && <Badge tone="strong">Entered by mistake</Badge>}
           </div>
           {item.canCorrect && <CorrectDialog item={item} location={location} />}
-          <p className="col-span-2 text-muted-foreground">{[item.registration ? `Reg. No. ${item.registration}` : 'No registration number', appliedTime(item.appliedAt)].filter(Boolean).join(' · ')}</p>
+          {/* The number is typed into the state's site by hand, so it has a copy button. */}
+          <p className="col-span-2 flex flex-wrap items-center gap-x-3 text-muted-foreground">
+            <span className="inline-flex items-center">{item.registration ? <>Reg. No. {item.registration}<CopyNumber value={item.registration} name="registration number" /></> : 'No registration number'}</span>
+            {/* The card's top line gives the time once when every product shares it. */}
+            {showTime && <span>{appliedTime(item.appliedAt)}</span>}
+          </p>
           <div className="col-span-2"><CorrectionHistory items={item.corrections} /></div>
         </li>
       ))}
@@ -46,7 +54,7 @@ function CorrectDialog({ item, location }: { item: Applied; location: string }) 
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><EditPencil className="-my-1 -mr-2" label={`Edit pesticide: ${[item.product, amountText(item.amount, item.unit), location].filter(Boolean).join(', ')}`} /></DialogTrigger>
+      <DialogTrigger asChild><EditPencil className="-my-1 -mr-2" tip="Edit product" label={`Edit product: ${[item.product, amountText(item.amount, item.unit), location].filter(Boolean).join(', ')}`} /></DialogTrigger>
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <CorrectForm item={item} onDone={() => setOpen(false)} />
       </DialogContent>

@@ -54,10 +54,11 @@ else is words. This keeps a list calm, so the few pills on it are the rows to lo
 
 | What it is | How it shows | Tone | Examples |
 |---|---|---|---|
-| Wrong, late or failed | White pill, **red** dot | `danger` | Overdue, Not confirmed, Could not treat, Didn't sync |
-| Needs updating or a second look | White pill, **yellow** dot | `caution` | Needs resend, Not finished, Partly treated, PUR needs updating, Backdated, Not baited |
-| Not the real thing | White pill, hollow dot | `test` | Test send, Test mode, Demo |
-| Normal, still moving | Plain text in the usual text color | `plain` | Not sent, Sent to Pestec, Awaiting Pestec, Open, Not in PUR yet |
+| Urgent: act now | White pill, **red** dot | `danger` | Overdue, Needs resend (Edited: resend, No link: resend), Needs follow-up, Could not treat, Didn't sync |
+| Warning: pending or not complete | White pill, **yellow** dot | `caution` | Not in PUR yet, PUR needs updating, Not confirmed, Not finished, Partly treated, Not baited |
+| A label that asks for nothing | White pill, **no dot** | `info` | Backdated |
+| Not the real thing | White pill, **no dot** | `test` | Test send, Test mode, Demo |
+| Normal, still moving | Plain text in the usual text color | `plain` | Not sent, Sent to Pestec, Awaiting Pestec, Open |
 | A level or amount worth finding | Plain text, bold | `strong` | High, 51–75% eaten, All gone |
 | Finished, over, or nothing to report | Gray text | `quiet` | Treated, Added to PUR, Closed, None eaten, Couldn't rate |
 
@@ -69,10 +70,23 @@ Rules:
 - **The pill** is white with a thin gray outline, a colored dot at the left and the label in
   the normal dark text color, on one line (`whitespace-nowrap`). The color is in the dot only.
 - **The word carries the meaning, not the dot.** A pill always has words, and a screen reader
-  never hears the dot (`aria-hidden`). The yellow dot has a dark ring and the test dot is
-  hollow, so the three still differ without color.
+  never hears the dot (`aria-hidden`). The yellow dot has a dark ring, so the two dots
+  differ without color.
+- **Only a pill that asks for action has a dot.** Red and yellow pills do. A label such as
+  Backdated and a test pill (Test send, Test mode, Demo) have none: they are tags, not alerts.
+- **At most two pills on one card or row.** `arrangeBadges` in the staff app's
+  `src/lib/status.ts` decides which, and every screen that can show more than one status
+  for a record should call it:
+  1. A test pill is always first and never hidden, so nobody acts on a test.
+  2. Then the most pressing action, red before yellow: Needs resend (Edited / No link),
+     Could not treat, Overdue, Needs follow-up, Not finished, PUR needs updating, Not in PUR
+     yet, Needs updating, Partly treated, Not confirmed. Two fit when there is no test pill,
+     one when there is.
+  3. Whatever doesn't fit is plain text on the line below.
+  4. Backdated is a pill only when no action pill is shown. Otherwise it is a word after the
+     date: "Applied Dec 22, 2026 · Backdated".
 - **Every pill has the same solid outline.** No dashed or dotted pill, for a test or anything else.
-- **Red** means wrong or late. **Yellow** means something needs updating or a second look.
+- **Red** means urgent: wrong, late or to send again. **Yellow** means pending or not complete.
   There is no green, blue or purple pill.
 - **Levels** (Low, Moderate, High) are text. Only the word **High** is bold, so a supervisor
   can still scan a list for it. In a line of text write the noun: "**High** activity".
@@ -96,7 +110,7 @@ Tokens (`--pill-*` in each app's `index.css`), with contrast measured in the bro
 | `pill-border` | `#8491A5` | `#8A9AB5` | Outline on a white card 3.2:1, on a dark card 5.5:1 |
 | `pill-danger` | `#C55236` (SF red 3) | `#E88F75` | Red dot on the pill: 4.5:1 light, 6.5:1 dark |
 | `pill-caution` | `#E0A81A` (SF yellow 3) | `#F9E3A3` | Yellow fill of the dot. Too pale alone on white, so it has a ring |
-| `pill-caution-ring` | `#8A6500` | `#F9E3A3` | Ring round the yellow dot and the hollow test dot: 5.3:1 light, 12.4:1 dark |
+| `pill-caution-ring` | `#8A6500` | `#F9E3A3` | Ring round the yellow dot: 5.3:1 light, 12.4:1 dark |
 
 Gray text for a finished status (`muted-foreground`) is 7.9:1 on white and 7.4:1 on a dark
 card. WCAG asks for 4.5:1 for text and 3:1 for the dot and the outline.

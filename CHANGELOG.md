@@ -1,16 +1,24 @@
 # Changelog
 
 ## 2026-12-25
-- PUR Log cards are easier to read and to change. Not in Zite and not published yet.
-  - The line under each location says what each fact is. "Moderate · Field visit · Pending entry" read as one phrase. It now reads "Moderate mosquito activity · Not in PUR yet", with only **High** in bold.
-  - **Field visit** no longer shows, because nearly every report is one. A backdated report shows the **Backdated** pill.
-  - The PUR status names PUR: **Not in PUR yet** (was Pending entry), **PUR needs updating** (was Needs updating) and **Added to PUR** (no change).
-  - Times say what they are: "Seen Dec 22, 2026, 10:05 AM" on the report and "Applied Dec 22, 2026, 10:20 AM" on each pesticide.
-  - **Correct this report** at the bottom left of a card is now a pencil in the card's top right corner. **Correct** under each pesticide is a pencil in that line's top right corner. Each pencil is 44 px to tap, shows "Edit" when the pointer is on it, and is named for screen readers, such as "Edit mosquito report: 1455 Golden Gate Avenue".
+- PUR Log cards show only what staff type into PUR, and are shorter. Not in Zite and not published yet.
+  - Each card with pesticide has three short lines: the location with its PUR status; the cross street, ZIP, site and "Target: Mosquitoes"; then "Applied" with the time, who logged it, **Open in Google Maps** and **Get directions**.
+  - Each product is a tile with its amount and "Reg. No.". The tiles sit side by side on a wide screen and stack on a phone. The time is shown once for the card. If products were applied at different times, each tile keeps its own.
+  - A **Copy** button beside each registration number copies it, for pasting into the state's site.
+  - The activity level, what was seen, the "Seen" time, the technician's note, the report's corrections and the PUR marks are folded into one drawer at the bottom, **Field notes & PUR history**. A card with no pesticide keeps them in view.
+  - The yellow list, now headed "What to change in PUR", sits right under the top lines.
+  - **Mark as added to PUR** is last on every card: full width on a phone, at the bottom right on a wide screen.
+  - **Correct this report** at the bottom left of a card is now a pencil in the card's top right corner. **Correct** under each pesticide is a pencil in that tile's top right corner. Each pencil is 44 px to tap, turns gray under the pointer, and shows "Correct this report" or "Edit product" when the pointer or the keyboard focus is on it.
   - The two forms are now **Edit mosquito report** and **Edit pesticide record**, with **Save changes**. They still keep the old answers, and the history still reads "Corrected once".
-  - The PUR part is now last on the card, so **Mark as added to PUR** is in the same place on every card. The yellow list is headed "What to change in PUR". A finished card reads "Added to PUR by" and the name. PUR history reads "Marked by" and "A later mark was undone by".
-  - The line under the page name now says that the app sends nothing to the state: staff enter the pesticide in PUR themselves, then mark it here.
-- No pill has a dashed outline any more. **Test send**, **Test mode** and **Demo** keep their hollow dot and get the same solid outline as every other pill.
+  - The PUR status names PUR: **Not in PUR yet** (was Pending entry), **PUR needs updating** (was Needs updating) and **Added to PUR** (no change). **Field visit** no longer shows, because nearly every report is one.
+  - A pesticide entered by mistake is struck through with "Entered by mistake" in bold. It was a red pill.
+  - The line under the page name now says that the app sends nothing to the state: staff enter the pesticide in PUR themselves, then mark it here. The page is at most 840 px wide.
+- Pills are sorted into four kinds, and a card shows at most two.
+  - **Red dot, urgent:** Overdue, Needs resend (Edited: resend, No link: resend), Needs follow-up, Could not treat. Needs resend and Needs follow-up were yellow.
+  - **Yellow dot, pending or not complete:** Not in PUR yet, PUR needs updating, Not confirmed, Not finished, Partly treated. Not confirmed was red, and Not in PUR yet was plain text.
+  - **No dot, a label:** Backdated. It had a yellow dot.
+  - **No dot, a test:** Test send, Test mode, Demo, Test address. They had a hollow dot and, before that, a dashed outline. No pill has a dashed outline now.
+  - When one card has several, a test pill comes first, then the most pressing action, and the rest are plain text. Backdated is a pill only when no action pill is shown. Otherwise it is a word after the date. The PUR Log uses this now. The rule is one function, `arrangeBadges` in the staff app's `src/lib/status.ts`, for the other screens to call.
 - In every list of text statuses, the middle dot now stays at the end of a line that wraps. A second line no longer starts with a dot.
 - Four fixes in the staff app for work that could be lost.
   - A complaint made from a PDF is saved with all its notes or not at all. Before, a note that failed was dropped, and the page still said it was created with that note.

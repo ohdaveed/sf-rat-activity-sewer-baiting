@@ -1,13 +1,19 @@
 // One entry per status, shared by every screen in both apps. This is the only place that says which
-// status gets which words and which tone. A pill tone (danger, caution, test) is only for an exception:
-// something wrong, late or off the normal path. A normal status is `plain` text and a finished one is
-// `quiet` gray text. packages/components/lib/badge-tones.ts draws them; DESIGN.md ("Status badges") has the rule.
+// status gets which words and which tone. A pill is only for an exception, in one of four tiers:
+//   danger   urgent, act now        Overdue, Needs resend, Needs follow-up, Could not treat
+//   caution  pending or incomplete  Not in PUR yet, PUR needs updating, Not confirmed, Not finished, Partly treated
+//   info     a label, no action     Backdated
+//   test     not the real thing     Test send, Test mode, Demo
+// A normal status is `plain` text and a finished one is `quiet` gray text. `arrangeBadges` at the end of this
+// file puts one record's statuses in order and keeps it to two pills.
+// packages/components/lib/badge-tones.ts draws them; DESIGN.md ("Status badges") has the rule.
 //
 // The keys here are for the screen only. Stored values ("Responded", "76-100%", "Inspected") never change:
 // each family has a function that turns the stored value into a key.
 import type { BadgeTone } from '@project/components/lib/badge-tones';
 
 export { BADGE_TONES, isPillTone, type BadgeTone } from '@project/components/lib/badge-tones';
+import { isPillTone as isPill } from '@project/components/lib/badge-tones';
 
 /** Both go on `<Badge tone={spec.tone}>{spec.label}</Badge>`. */
 export type BadgeSpec = { label: string; tone: BadgeTone };
@@ -21,8 +27,7 @@ export const DELIVERY_BADGES: Record<DeliveryStatus, BadgeSpec> = {
   not_sent: badge('Not sent', 'plain'),
   sent: badge('Sent to Pestec', 'plain'),
   // Pestec has an old version or no working link until it is sent again.
-  needs_resend: badge('Needs resend', 'caution'),
-  // Dashed, so a test is never taken for a real send.
+  needs_resend: badge('Needs resend', 'danger'),
   test_send: badge('Test send', 'test'),
 };
 
@@ -54,7 +59,8 @@ export const PESTEC_BADGES: Record<PestecStatus, BadgeSpec> = {
   completed: badge('Completed', 'quiet'),
   could_not_treat: badge('Could not treat', 'danger'),
   overdue: badge('Overdue', 'danger'),
-  not_confirmed: badge('Not confirmed', 'danger'),
+  // Pestec has not said it got the request. It turns into Overdue once the deadline passes.
+  not_confirmed: badge('Not confirmed', 'caution'),
   closed: badge('Closed', 'quiet'),
   test_send: badge('Test send', 'test'),
 };
@@ -96,7 +102,7 @@ export const treatedTone = (treated: string): BadgeTone => (treated === 'Baited'
 export type PurStatus = 'pending' | 'needs_updating' | 'added';
 
 export const PUR_BADGES: Record<PurStatus, BadgeSpec> = {
-  pending: badge('Not in PUR yet', 'plain'),
+  pending: badge('Not in PUR yet', 'caution'),
   needs_updating: badge('PUR needs updating', 'caution'),
   added: badge('Added to PUR', 'quiet'),
 };
@@ -178,3 +184,55 @@ export const complaintStatusLabel = (status: string) => (status === 'Inspected' 
 /** A request with no activity observed was never going to Pestec, so it is gray. */
 export const requestStatusTone = (status: string, activityObserved: boolean): BadgeTone =>
   activityObserved ? DELIVERY_BADGES[status === 'Sent to Pestec' ? 'sent' : 'not_sent'].tone : 'quiet';
+
+// ── Labels that are not a step in any workflow ───────────────────────────────────────────────────
+
+/** Entered after the fact. A label, not a problem, so it has no dot. */
+export const BACKDATED_BADGE = badge('Backdated', 'info');
+
+/** A supervisor flagged a Pestec visit: something is still to do. */
+export const NEEDS_FOLLOW_UP_BADGE = badge('Needs follow-up', 'danger');
+
+// ── One record, several statuses: the order, and at most two pills ───────────────────────────────
+
+/** The most pills one record shows. The rest become plain text. */
+export const MAX_PILLS = 2;
+
+/**
+ * Which action comes first when a record has more than one, most pressing first. Every red status is ahead of
+ * every yellow one. A status that isn't listed goes after the listed ones of its color.
+ */
+export const ACTION_ORDER = [
+  'Needs resend', 'Edited: resend', 'No link: resend', 'Could not treat', 'Overdue', 'Needs follow-up',
+  'Not finished', 'PUR needs updating', 'Not in PUR yet', 'Needs updating', 'Partly treated', 'Not confirmed',
+] as const;
+
+const actionRank = (spec: BadgeSpec) => {
+  const listed = (ACTION_ORDER as readonly string[]).indexOf(spec.label);
+  return (spec.tone === 'danger' ? 0 : 100) + (listed < 0 ? 99 : listed);
+};
+
+/**
+ * Puts one record's statuses in the order they are drawn, left to right, and keeps it to two pills:
+ * 1. A test label (Test send, Test mode, Demo) is always first and never hidden, so nobody acts on a test.
+ * 2. Then the most pressing action: red before yellow, in `ACTION_ORDER`. Two actions fit when there is
+ *    no test label, one when there is.
+ * 3. A label such as Backdated is a pill only when no action is shown and a place is left.
+ * Whatever doesn't fit is returned in `text`, after the statuses that were text already, to be drawn as plain text.
+ */
+export function arrangeBadges<T extends BadgeSpec>(specs: ReadonlyArray<T | null | undefined | false>): { pills: T[]; text: T[] } {
+  const all = specs.filter((spec): spec is T => Boolean(spec));
+  const tests = all.filter(spec => spec.tone === 'test');
+  const actions = all.filter(spec => spec.tone === 'danger' || spec.tone === 'caution')
+    .map((spec, index) => ({ spec, index }))
+    .sort((a, b) => actionRank(a.spec) - actionRank(b.spec) || a.index - b.index)
+    .map(item => item.spec);
+  const labels = all.filter(spec => spec.tone === 'info');
+  const shownActions = actions.slice(0, Math.max(0, MAX_PILLS - tests.length));
+  const room = Math.max(0, MAX_PILLS - tests.length - shownActions.length);
+  const shownLabels = shownActions.length ? [] : labels.slice(0, room);
+  const pills = [...tests, ...shownActions, ...shownLabels];
+  // What didn't fit keeps its words and anything else it carries, and is drawn as plain text.
+  const demoted = [...actions, ...labels].filter(spec => !pills.includes(spec)).map(spec => ({ ...spec, tone: 'plain' as const }));
+  return { pills, text: [...all.filter(spec => !isPill(spec.tone)), ...demoted] };
+}

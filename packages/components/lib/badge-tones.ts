@@ -1,13 +1,14 @@
 // How a status is shown, in both apps. DESIGN.md ("Status badges") has the full rule.
 //
 // A pill is only for an exception: something wrong, late or off the normal path. It is white with a gray
-// outline, a colored dot and dark text, so the words carry the meaning and the dot only draws the eye.
+// outline and dark text, so the words carry the meaning. A pill that asks for action (danger, caution) has a
+// colored dot to draw the eye. A pill that only labels a record (info, test) has no dot.
 // Everything else is text: a normal status in the usual text color, a finished one in gray.
 //
 // Which status gets which tone is decided in apps/rat-complaint-reports/src/lib/status.ts, not here.
 
-/** The three tones that draw a pill. Every other tone is plain text. */
-export const PILL_TONES = ['danger', 'caution', 'test'] as const;
+/** The four tones that draw a pill. Every other tone is plain text. */
+export const PILL_TONES = ['danger', 'caution', 'info', 'test'] as const;
 export type PillTone = (typeof PILL_TONES)[number];
 export type BadgeTone = PillTone | 'plain' | 'strong' | 'quiet';
 
@@ -27,7 +28,9 @@ export const BADGE_TONES: Record<BadgeTone, string> = {
   danger: `${PILL_BASE} border-pill-border`,
   /** Needs updating or a second look. Yellow dot with a dark ring. */
   caution: `${PILL_BASE} border-pill-border`,
-  /** Test or demo only, never the real thing. A hollow dot. The outline is solid, like every other pill. */
+  /** A label that asks for nothing, such as Backdated. No dot. */
+  info: `${PILL_BASE} border-pill-border`,
+  /** Test or demo only, never the real thing. No dot. The outline is solid, like every other pill. */
   test: `${PILL_BASE} border-pill-border`,
   /** A normal status: on its way, nothing to fix. */
   plain: `${TEXT_BASE} text-foreground`,
@@ -37,9 +40,11 @@ export const BADGE_TONES: Record<BadgeTone, string> = {
   quiet: `${TEXT_BASE} text-muted-foreground`,
 };
 
-/** The dot inside a pill. The shape differs as well as the color, so it does not rely on color alone. */
-export const PILL_DOTS: Record<PillTone, string> = {
+/**
+ * The dot inside a pill that asks for action. The yellow dot has a dark ring, so the two differ in shape as well
+ * as color. A label pill (info, test) has no dot: it is a tag, not an alert.
+ */
+export const PILL_DOTS: Partial<Record<PillTone, string>> = {
   danger: 'h-2.5 w-2.5 shrink-0 rounded-full bg-pill-danger',
   caution: 'h-2.5 w-2.5 shrink-0 rounded-full border-2 border-pill-caution-ring bg-pill-caution',
-  test: 'h-2.5 w-2.5 shrink-0 rounded-full border-2 border-pill-caution-ring bg-transparent',
 };

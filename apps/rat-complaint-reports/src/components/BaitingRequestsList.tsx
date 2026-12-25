@@ -416,7 +416,7 @@ export function BaitingRequestsListView({
                           <Badge tone={requestStatusTone(row.status, true)}>{row.status}</Badge>
                           {isTestSendOnly(row) && <TestSendPill />}
                           {row.needsResend && (
-                            <Badge tone="caution">
+                            <Badge tone="danger">
                               {resendReason(row) === 'no_link' ? 'No link: resend' : 'Edited: resend'}
                             </Badge>
                           )}
@@ -457,7 +457,7 @@ export function BaitingRequestsListView({
                       {isTestSendOnly(row) && <TestSendPill />}
                       <PestecStatus row={row} />
                       {row.needsResend && (
-                        <Badge tone="caution">
+                        <Badge tone="danger">
                           {resendReason(row) === 'no_link' ? 'No link: resend' : 'Edited: resend'}
                         </Badge>
                       )}

@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@project/components/ui/button';
+import { cn } from '@project/components/lib/utils';
 import type { listMosquitoReports } from '../lib/mosquito-reports.functions';
 import { lastPurMark, lastPurUndo, purTask, purTaskText } from '../lib/pesticide';
 import { markPur } from '../lib/pesticide.functions';
@@ -14,10 +15,14 @@ const dateTime = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeSty
 /** The list this sits in, which takes focus when the report leaves it. */
 export const MOSQUITO_RESULTS_ID = 'mosquito-results';
 
-/** Whether the state's Pesticide Use Report (PUR) has this report's pesticide, and the button that says so. */
-export function PurStatus({ items, location }: { items: Applied[]; location: string }) {
+/**
+ * Whether the state's Pesticide Use Report (PUR) has this report's pesticide, and the one save that marks it.
+ * The card draws the parts below in different places, so they share this.
+ */
+export function usePur(items: Applied[], location: string) {
   const queryClient = useQueryClient();
-  const section = useRef<HTMLElement>(null);
+  // Where focus goes once the button that had it is gone: the card's heading.
+  const place = useRef<HTMLHeadingElement>(null);
   const save = useMutation({
     mutationFn: (undo?: string) => markPur({ data: { records: items.map(item => ({ id: item.id, seen: item.corrections.length })), undo } }),
     onSuccess: ({ at }, undo) => {
@@ -32,7 +37,7 @@ export function PurStatus({ items, location }: { items: Applied[]; location: str
       // The button that had focus is gone, and maybe its whole report. Keep the person's place.
       // The list redraws just after its data arrives, so this waits a moment for that.
       setTimeout(() => {
-        if (document.activeElement === document.body) (section.current ?? document.getElementById(MOSQUITO_RESULTS_ID))?.focus({ preventScroll: true });
+        if (document.activeElement === document.body) (place.current ?? document.getElementById(MOSQUITO_RESULTS_ID))?.focus({ preventScroll: true });
       }, 100);
     },
   });
@@ -40,43 +45,61 @@ export function PurStatus({ items, location }: { items: Applied[]; location: str
   const last = lastPurMark(items);
   const undone = lastPurUndo(items);
   const due = tasks.some(item => item.task !== 'none');
-  if (!due && !last) return null;
-  // Nothing from this report is in PUR yet, so the list above already says what to add.
+  // Nothing from this report is in PUR yet, so the pesticide list already says what to add.
   const isNew = tasks.every(item => !item.inPur);
-  const label = isNew ? 'Mark as added to PUR' : 'Mark as updated in PUR';
-  const undo = last && <Button type="button" variant="link" className="h-11 min-w-11 justify-start px-0 text-link underline" disabled={save.isPending} aria-label={`Undo PUR mark: ${location}`} onClick={() => save.mutate(last.at)}>Undo</Button>;
-  const earlier = (due && last ? 1 : 0) + (undone ? 1 : 0);
+  return { save, place, location, tasks, last, undone, due, isNew, label: isNew ? 'Mark as added to PUR' : 'Mark as updated in PUR', earlier: (due && last ? 1 : 0) + (undone ? 1 : 0) };
+}
+
+type Pur = ReturnType<typeof usePur>;
+
+/** The main button: last on the card, full width on a phone and at the bottom right from 768px. */
+export function PurMarkButton({ pur, className }: { pur: Pur; className?: string }) {
+  if (!pur.due) return null;
+  return <Button type="button" className={cn('h-11', className)} disabled={pur.save.isPending} aria-label={`${pur.label}: ${pur.location}`} onClick={() => pur.save.mutate(undefined)}>{pur.save.isPending ? 'Saving…' : pur.label}</Button>;
+}
+
+function PurUndo({ pur }: { pur: Pur }) {
+  const { last } = pur;
+  if (!last) return null;
+  return <Button type="button" variant="link" className="h-11 min-w-11 justify-start px-0 text-link underline" disabled={pur.save.isPending} aria-label={`Undo PUR mark: ${pur.location}`} onClick={() => pur.save.mutate(last.at)}>Undo</Button>;
+}
+
+/** The yellow list of what to change on the state's site, for a report edited after it was marked. */
+export function PurToChange({ pur, className }: { pur: Pur; className?: string }) {
+  if (!pur.due || pur.isNew) return null;
   return (
-    <section ref={section} tabIndex={-1} aria-label={`PUR for ${location}`} aria-busy={save.isPending} className="mt-3 space-y-2 text-sm outline-none">
-      {due && !isNew && (
-        <div className="rounded-lg bg-warning p-3 text-warning-foreground">
-          <p className="font-medium">What to change in PUR</p>
-          <ul className="mt-1 list-disc space-y-1 break-words pl-5">
-            {tasks.map(item => item.text && <li key={item.id}>{item.text}</li>)}
-          </ul>
-        </div>
-      )}
-      {!due && last && (
-        <div className="flex flex-wrap items-center gap-x-3">
-          <p className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
-            <span><span className="font-medium">{isNew ? 'Removed from PUR' : 'Added to PUR'} </span><span className="text-muted-foreground">by {last.by} · {dateTime.format(new Date(last.at))}</span></span>
-          </p>
-          {undo}
-        </div>
-      )}
-      {/* Earlier marks stay out of the way, so the one thing to do next stands alone. */}
-      {earlier > 0 && (
-        <details className="text-muted-foreground">
-          <summary className="cursor-pointer py-3">PUR history</summary>
-          <ul className="space-y-1 pb-2">
-            {due && last && <li className="flex flex-wrap items-center gap-x-3"><span>Marked by {last.by} · {dateTime.format(new Date(last.at))}</span>{undo}</li>}
-            {undone && <li>A later mark was undone by {undone.by} · {dateTime.format(new Date(undone.at))}</li>}
-          </ul>
-        </details>
-      )}
-      {/* The main button is the last thing on the card. */}
-      {due && <Button type="button" className="h-11" disabled={save.isPending} aria-label={`${label}: ${location}`} onClick={() => save.mutate(undefined)}>{save.isPending ? 'Saving…' : label}</Button>}
-    </section>
+    <div aria-busy={pur.save.isPending} className={cn('rounded-lg bg-warning p-3 text-sm text-warning-foreground', className)}>
+      <p className="font-medium">What to change in PUR</p>
+      <ul className="mt-1 list-disc space-y-1 break-words pl-5">
+        {pur.tasks.map(item => item.text && <li key={item.id}>{item.text}</li>)}
+      </ul>
+    </div>
+  );
+}
+
+/** Who marked an up-to-date report, with Undo in view. */
+export function PurDone({ pur, className }: { pur: Pur; className?: string }) {
+  const { last } = pur;
+  if (pur.due || !last) return null;
+  return (
+    <div className={cn('flex flex-wrap items-center gap-x-3 text-sm', className)}>
+      <p className="flex items-center gap-2">
+        <CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+        <span><span className="font-medium">{pur.isNew ? 'Removed from PUR' : 'Added to PUR'} </span><span className="text-muted-foreground">by {last.by} · {dateTime.format(new Date(last.at))}</span></span>
+      </p>
+      <PurUndo pur={pur} />
+    </div>
+  );
+}
+
+/** Earlier marks. The card folds these away with the field notes, so the one thing to do next stands alone. */
+export function PurHistoryList({ pur, className }: { pur: Pur; className?: string }) {
+  const { last, undone } = pur;
+  if (!pur.earlier) return null;
+  return (
+    <ul aria-label="PUR history" className={cn('space-y-1', className)}>
+      {pur.due && last && <li className="flex flex-wrap items-center gap-x-3"><span>Marked in PUR by {last.by} · {dateTime.format(new Date(last.at))}</span><PurUndo pur={pur} /></li>}
+      {undone && <li>A later mark was undone by {undone.by} · {dateTime.format(new Date(undone.at))}</li>}
+    </ul>
   );
 }
