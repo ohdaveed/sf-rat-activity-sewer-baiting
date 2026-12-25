@@ -136,6 +136,13 @@ export const isBackdated = (pin: Pick<DraftPin, 'pests' | 'dateObserved' | 'seen
 export const seenAt = (pin: Pick<DraftPin, 'dateObserved' | 'seenTime'>) => (DAY.test(pin.dateObserved) && TIME.test(pin.seenTime) ? `${pin.dateObserved}T${pin.seenTime}` : '');
 const seenTime = (pin: DraftPin) => Date.parse(seenAt(pin));
 
+/** A time as the phone's own clock reads it, HH:mm, the form a time input takes. */
+export const clockOf = (iso: string) => { const date = new Date(iso); return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`; };
+
+/** What typing a time changes. The time the pin was dropped, on the day it was dropped, is not an earlier time: it means seen just now. */
+export const changeSeenTime = (pin: DraftPin, value: string): Partial<DraftPin> =>
+  value === clockOf(pin.loggedAt) && pin.dateObserved === localDay(Date.parse(pin.loggedAt)) ? { seenTime: '', seenNow: true } : { seenTime: value };
+
 /** What is wrong with when the pin was seen. One date for the whole pin, so every pest can be backdated. */
 function whenProblem(pin: DraftPin, now: number) {
   if (!DAY.test(pin.dateObserved)) return 'Enter the date this was seen.';

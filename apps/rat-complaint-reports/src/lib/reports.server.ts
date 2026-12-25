@@ -5,7 +5,7 @@ import { parseSignLevels, signLabels } from './sign-levels';
 import { zite, type ComplaintsRecordType, type ActivityAreasRecordType, type SewerBaitingRequestsRecordType, type ComplaintNotesRecordType } from 'zitejs/db';
 import type { ComplaintSummary } from './reports.types';
 import { buildPestecLinkUrl, signPestecLink } from './pestec-link.server';
-import { PESTEC_RESPONSE_TARGET_DAYS, sfDayOf } from './pestec-timing';
+import { PESTEC_LINK_DAYS, PESTEC_RESPONSE_TARGET_DAYS, sfDayOf, wasSentBefore } from './pestec-timing';
 import { isTestRecipient } from './pestec-recipients';
 import { sfToday } from './complaint-status.server';
 import { isTestSendOnly, needsResend, parseCatchBasinNotes } from './baiting-logic';
@@ -162,8 +162,6 @@ const PESTEC_REPLY_TO_FALLBACK = 'david.arrizon@sfdph.org';
 
 /** The external Pestec Treatment Report app (8egyt2wsfk). Change this if the app gets a custom domain. */
 export const PESTEC_FORM_URL = 'https://8egyt2wsfk.zite.so';
-/** How long a Pestec link works after the first send: an initial visit plus pulse visits. */
-const PESTEC_LINK_DAYS = 120;
 
 async function pestecReplyTo() {
   const { records } = await zite.emailRecipients.findAll({ filters: { recipientType: 'Pestec replies' }, limit: 5 });
@@ -186,7 +184,8 @@ export async function pestecAddresses() {
   const copy = (sender?: string) => {
     const taken = new Set(emails.map(email => email.toLowerCase()));
     const list = new Map<string, string>();
-    for (const address of [...alwaysCopied.records.map(row => row.email?.trim()), sender]) {
+    // A test goes only to the test address, so nobody else is copied but the person who sent it.
+    for (const address of [...(testRecipients.length ? [] : alwaysCopied.records.map(row => row.email?.trim())), sender]) {
       if (address && !taken.has(address.toLowerCase())) list.set(address.toLowerCase(), address);
     }
     return list.size ? [...list.values()] : undefined;
@@ -208,8 +207,8 @@ export async function ensureRequestNumber(request: SewerBaitingRequestsRecordTyp
 }
 
 /**
- * The signed "Report treatment results" link for a request. Resends reuse the same version and
- * expiry, so the link Pestec already has keeps working; Revoke link bumps the version.
+ * The signed "Report treatment results" link for a request. Resends reuse the same version, and the same
+ * expiry unless it is too close, so the link Pestec already has keeps working; Revoke link bumps the version.
  * Returns null, and the email goes out without the button, until ZITE_PESTEC_LINK_SECRET is set.
  *
  * The first real send after a test starts a new version, so the link in the test email stops working.
@@ -223,7 +222,10 @@ async function pestecLinkFor(request: SewerBaitingRequestsRecordType, isTestSend
   const afterTest = !isTestSend && isTestSendOnly(request);
   const version = linkVersionOf(request) + (afterTest ? 1 : 0);
   const storedExpiry = request.pestecLinkExpiresAt && !afterTest ? new Date(String(request.pestecLinkExpiresAt)) : null;
-  const expiresAt = storedExpiry && storedExpiry.getTime() > Date.now() ? storedExpiry : new Date(Date.now() + PESTEC_LINK_DAYS * 86_400_000);
+  const daysLeft = storedExpiry ? (storedExpiry.getTime() - Date.now()) / 86_400_000 : 0;
+  // The email gives a new due date, so a link that would stop before then gets more time. `firstSentAt` relies on how much.
+  const base = storedExpiry && daysLeft > 0 ? storedExpiry.getTime() : Date.now();
+  const expiresAt = new Date(base + (daysLeft > PESTEC_RESPONSE_TARGET_DAYS + 1 ? 0 : PESTEC_LINK_DAYS * 86_400_000));
   const exp = Math.floor(expiresAt.getTime() / 1000);
   const sig = await signPestecLink(secret, request.id, version, exp);
   return { url: buildPestecLinkUrl(PESTEC_FORM_URL, { requestId: request.id, v: version, exp, sig }), version, expiresAt: new Date(exp * 1000).toISOString() };
@@ -266,9 +268,8 @@ export async function earlierActivityIds(request: SewerBaitingRequestsRecordType
   if (request.previousRequestId) return new Set<string>();
   const others = [...new Set(areas.flatMap(area => [area.sewerBaitingRequests ?? []].flat()))].filter(id => id !== request.id);
   if (!others.length) return new Set<string>();
-  const { records } = await zite.sewerBaitingRequests.findAll({ filters: { id: { in: others } }, fields: ['sentToPestecAt'], limit: 500 });
-  const madeAt = Date.parse(String(request.createdAt ?? '')) || Date.now();
-  const earlier = new Set(records.filter(record => record.sentToPestecAt && Date.parse(String(record.sentToPestecAt)) < madeAt).map(record => record.id));
+  const { records } = await zite.sewerBaitingRequests.findAll({ filters: { id: { in: others } }, fields: ['sentToPestecAt', 'pestecLinkExpiresAt'], limit: 500 });
+  const earlier = new Set(records.filter(record => wasSentBefore([record], request.createdAt)).map(record => record.id));
   return new Set(areas.filter(area => [area.sewerBaitingRequests ?? []].flat().some(id => earlier.has(id))).map(area => area.id));
 }
 
@@ -278,7 +279,8 @@ export async function loadRequestLocation(request: Pick<SewerBaitingRequestsReco
   const location = id ? await zite.locations.findOne({ id }) : undefined;
   if (!location) return null;
   const linked = await Promise.all([location.nearbyLocations ?? []].flat().map(nearby => zite.locations.findOne({ id: nearby })));
-  const nearbyAddresses = [...linked.map(item => item?.address?.trim()), ...(location.otherNearbyAddresses ?? '').split('\n').map(line => line.trim())];
+  // A location that was archived or merged away since is not an address to send anyone to.
+  const nearbyAddresses = [...linked.filter(item => item && !item.archived && !item.mergedIntoId).map(item => item?.address?.trim()), ...(location.otherNearbyAddresses ?? '').split('\n').map(line => line.trim())];
   return { id: location.id, locationId: location.locationId ?? '', nearbyAddresses: [...new Set(nearbyAddresses.filter((value): value is string => Boolean(value)))] };
 }
 
@@ -400,7 +402,7 @@ export async function sendRequestToPestec(requestId: string, senderId: string): 
       html,
       attachments: item.attachments,
       // Test sends get their own key, so a later real send is never taken for a repeat of one.
-      idempotencyKey: isTestSend ? `pestec-test-${request.id}-${Date.now()}` : `pestec-${sendKeyOf(item.request)}`,
+      idempotencyKey: isTestSend ? `pestec-test-${testKeyOf(request)}` : `pestec-${sendKeyOf(item.request)}`,
     });
     if (!result.success) {
       console.error('Pestec activity email was not accepted by the sender.', result.warnings ?? []);
@@ -426,6 +428,8 @@ export async function sendRequestToPestec(requestId: string, senderId: string): 
  * one. Without the last two, a change made after an email that was never saved as sent would be taken for a repeat.
  */
 const sendKeyOf = (request: SewerBaitingRequestsRecordType) => [request.id, request.resendCount ?? 0, linkVersionOf(request), editedAt(request)].join('-');
+/** The same for a test, which changes only when it was last test sent. */
+const testKeyOf = (request: SewerBaitingRequestsRecordType) => `${sendKeyOf(request)}-${request.demoSentAt ? new Date(String(request.demoSentAt)).getTime() : 0}`;
 
 /** Tells the supervisor who sent the request and the Technician emails list. A test goes only to the sender. */
 async function tellStaff(item: PreparedRequest, sender: { name: string; email?: string }, isTestSend: boolean) {
@@ -436,7 +440,7 @@ async function tellStaff(item: PreparedRequest, sender: { name: string; email?: 
     to,
     subject: `${isTestSend ? '[Test] ' : ''}${subject}`,
     html,
-    idempotencyKey: isTestSend ? `staff-sent-test-${item.request.id}-${Date.now()}` : `staff-sent-${sendKeyOf(item.request)}`,
+    idempotencyKey: isTestSend ? `staff-sent-test-${testKeyOf(item.request)}` : `staff-sent-${sendKeyOf(item.request)}`,
   });
   if (!result.success) throw new Error((result.warnings ?? []).join('; ') || 'The email was not accepted.');
 }

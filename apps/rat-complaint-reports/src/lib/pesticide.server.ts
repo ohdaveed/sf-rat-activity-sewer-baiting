@@ -1,7 +1,9 @@
 import { zite } from 'zitejs/db';
 import { ZiteError } from 'zitejs/start';
 import type { SaveActivityInput } from './activity.server';
-import { currentPurMark, forPur, lastPurMark, purTask, readCorrections, readPurHistory } from './pesticide';
+import type { PesticideUnit } from './pest-details';
+import { isSupervisor } from './access.server';
+import { appliedAtProblem, correctionProblem, correctPesticide, currentPurMark, forPur, lastPurMark, purTask, readCorrections, readPurHistory, withMarkTimes, type CorrectionReason } from './pesticide';
 
 /** The unit as `amountText` writes it: "1 briquet", "2 briquets", "1.5 fl oz". */
 const unitSql = (amount: string, unit: string) =>
@@ -47,6 +49,8 @@ export async function savePesticides(activityId: string, used: readonly AppliedP
   if (!missing.length) return 0;
   // An error keeps it on the phone, so the pesticide isn't lost.
   if (!own) throw new ZiteError('FORBIDDEN', 'Someone else logged this. They need to sign in to finish saving its pesticide.');
+  // The activity saved with its complaint's ZIP when the phone sent none.
+  const zipCode = input.zipCode?.trim() || (await zite.activityAreas.findOne({ id: activityId, fields: ['zipCode'] }))?.zipCode?.trim() || null;
   await zite.pesticideApplications.bulkCreate({
     records: missing.map(item => ({
       applicationKey: item.key,
@@ -59,13 +63,63 @@ export async function savePesticides(activityId: string, used: readonly AppliedP
       appliedBy: [userId],
       location: input.location.trim(),
       crossStreet: input.crossStreet?.trim() || null,
-      zipCode: input.zipCode?.trim() || null,
+      zipCode,
       latitude: input.latitude ?? null,
       longitude: input.longitude ?? null,
     })),
     matchOn: ['applicationKey'],
   });
   return missing.length;
+}
+
+const isoTime = (value: unknown) => {
+  const time = value instanceof Date ? value.getTime() : Date.parse(String(value ?? ''));
+  return Number.isNaN(time) ? '' : new Date(time).toISOString();
+};
+
+export type ApplicationCorrection = {
+  id: string;
+  /** How many corrections the person saw, so two people can't overwrite each other. */
+  seen: number;
+  /** null takes the application out: the record is marked as a mistake and keeps its values. Left out, the product stays as it is. */
+  applied?: { product: string; registration: string; amount: number; unit: PesticideUnit } | null;
+  /** For "Wrong date or time" only. */
+  appliedAt?: string;
+  code: CorrectionReason;
+  note: string;
+};
+
+/** Corrects a saved application and keeps the old value. */
+export async function correctApplication(input: ApplicationCorrection, user: { id: string; email: string; name?: string | null }) {
+  const record = await zite.pesticideApplications.findOne({ id: input.id });
+  if (!record) throw new ZiteError('NOT_FOUND', 'This pesticide record no longer exists.');
+  if (![record.appliedBy ?? []].flat().includes(user.id) && !(await isSupervisor(user.email))) {
+    throw new ZiteError('FORBIDDEN', 'Only the technician who applied it or a supervisor can correct this.');
+  }
+  const history = readCorrections(record.corrections);
+  if (history.length !== input.seen) throw new ZiteError('CONFLICT', 'Someone else just corrected this. Close this and open it again.');
+  const timeOnly = input.code === 'Wrong date or time';
+  const problem = correctionProblem(input.code, input.note, input.applied === null) || (timeOnly ? appliedAtProblem(input.appliedAt) : '');
+  if (problem) throw new ZiteError('BAD_REQUEST', problem);
+  const saved = {
+    product: record.product ?? '', registration: record.registrationNumber ?? '', amount: record.amount ?? null, unit: record.unit ?? '',
+    mistake: Boolean(record.enteredByMistake), appliedAt: isoTime(record.appliedAt),
+  };
+  const applied = timeOnly ? undefined : input.applied;
+  const next = timeOnly ? { ...saved, appliedAt: isoTime(input.appliedAt) } : applied ? { ...saved, ...applied, mistake: false } : { ...saved, mistake: applied === null || saved.mistake };
+  const corrections = correctPesticide(saved, next, history, { name: user.name?.trim() || user.email, at: new Date().toISOString(), code: input.code, note: input.note });
+  if (!corrections) throw new ZiteError('BAD_REQUEST', 'Nothing was changed.');
+  await zite.pesticideApplications.update({
+    id: record.id,
+    record: {
+      ...(applied && { product: applied.product, registrationNumber: applied.registration, amount: applied.amount, unit: applied.unit }),
+      ...(timeOnly && { appliedAt: next.appliedAt }),
+      ...(timeOnly && saved.appliedAt && record.purHistory && { purHistory: JSON.stringify(withMarkTimes(readPurHistory(record.purHistory), saved.appliedAt)) }),
+      enteredByMistake: next.mistake,
+      corrections: JSON.stringify(corrections),
+    },
+  });
+  return { ok: true };
 }
 
 /**
@@ -81,7 +135,7 @@ export async function savePurMark(input: { records: readonly { id: string; seen:
     if (readCorrections(record.corrections).length !== item.seen) throw new ZiteError('CONFLICT', 'Someone just corrected this pesticide record. Check the new details, then try again.');
     return {
       id: record.id, product: record.product ?? '', registration: record.registrationNumber ?? '', amount: record.amount ?? null, unit: record.unit ?? '',
-      mistake: Boolean(record.enteredByMistake), purHistory: readPurHistory(record.purHistory),
+      mistake: Boolean(record.enteredByMistake), purHistory: readPurHistory(record.purHistory), appliedAt: isoTime(record.appliedAt),
     };
   });
   if (input.undo && lastPurMark(found)?.at !== input.undo) throw new ZiteError('CONFLICT', 'Someone else just changed this. Check it, then try again.');
@@ -99,17 +153,26 @@ export async function savePurMark(input: { records: readonly { id: string; seen:
   return { at: saved ? at : null };
 }
 
+const PUR_PAGE = 1_500;
+
 /** The activities with pesticide someone still has to add, change or remove in PUR, by the same rule as the button. */
 export async function activitiesWithPurToDo(): Promise<string[]> {
-  // One row holding everything, so a limit on rows can't leave any out.
-  const { rows } = await zite.sql({
-    query: `SELECT COALESCE(jsonb_agg(jsonb_build_object('activityId', ap."activityAreasId", 'product', p.product, 'registration', p."registrationNumber",
-        'amount', p.amount, 'unit', p.unit, 'mistake', p."enteredByMistake", 'purHistory', p."purHistory")), '[]'::jsonb)::text AS records
-      FROM "PesticideApplications" p JOIN "ActivityAreasPesticideApplications" ap ON ap."pesticideApplicationsId" = p.id`,
-  });
-  const records = JSON.parse(String(rows[0]?.records ?? '[]')) as { activityId: string; product: string | null; registration: string | null; amount: number | null; unit: string | null; mistake: boolean | null; purHistory: string | null }[];
-  return [...new Set(records.filter(record => purTask({
-    product: record.product ?? '', registration: record.registration ?? '', amount: record.amount, unit: record.unit ?? '',
-    mistake: Boolean(record.mistake), purHistory: readPurHistory(record.purHistory),
-  }).task !== 'none').map(record => record.activityId))];
+  const due = new Set<string>();
+  for (let offset = 0; ; offset += PUR_PAGE) {
+    const { rows } = await zite.sql({
+      query: `SELECT ap."activityAreasId"::text AS "activityId", p.product, p."registrationNumber" AS registration, p.amount::float8 AS amount, p.unit,
+          p."enteredByMistake" AS mistake, p."purHistory" AS "purHistory", p."appliedAt" AS "appliedAt"
+        FROM "PesticideApplications" p JOIN "ActivityAreasPesticideApplications" ap ON ap."pesticideApplicationsId" = p.id
+        ORDER BY p.id, ap."activityAreasId" LIMIT ${PUR_PAGE} OFFSET $1::int`,
+      params: [offset],
+    });
+    for (const row of rows) {
+      const { task } = purTask({
+        product: String(row.product ?? ''), registration: String(row.registration ?? ''), amount: row.amount == null ? null : Number(row.amount), unit: String(row.unit ?? ''),
+        mistake: row.mistake === true, purHistory: readPurHistory(row.purHistory), appliedAt: isoTime(row.appliedAt),
+      });
+      if (task !== 'none') due.add(String(row.activityId));
+    }
+    if (rows.length < PUR_PAGE) return [...due];
+  }
 }

@@ -283,8 +283,8 @@ export function ComplaintEditForm({
               <Input id="edit-location-id" className="h-11" value={locationId} onChange={e => setLocationId(e.target.value)} />
             </div>
             <div className="space-y-1.5">
-              <Label>Date received</Label>
-              <DatePicker className="h-11" value={toDate(dateReceived)} onChange={d => setDateReceived(dateValue(d))} />
+              <Label htmlFor="edit-date-received">Date received</Label>
+              <DatePicker id="edit-date-received" className="h-11" value={toDate(dateReceived)} onChange={d => setDateReceived(dateValue(d))} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="edit-complaint-type">Complaint type</Label>

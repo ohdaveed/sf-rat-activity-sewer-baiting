@@ -5,7 +5,7 @@ import { actionBlock, banner, emailPage, escapeEmail, html, infoGrid, largeHeadi
 import { spotInWords } from './email-map';
 import { groupByDate, needsTreatment, treatmentPointLabel } from './locations';
 import { officeContact } from './office-contact';
-import { PESTEC_RESPONSE_TARGET_DAYS } from './pestec-timing';
+import { addDays, PESTEC_RESPONSE_TARGET_DAYS, sfDayOf } from './pestec-timing';
 import { parseSignLevels, signLabels } from './sign-levels';
 
 type EmailCells = Array<[string, Text]>;
@@ -19,7 +19,7 @@ export type RequestSpot = Pick<EmailPlace, 'exactSpot' | 'latitude' | 'longitude
 
 const sfDay = (iso: string) => new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(iso));
 /** The day Pestec should finish a request sent today. */
-export const treatBy = () => sfDay(new Date(Date.now() + PESTEC_RESPONSE_TARGET_DAYS * 86_400_000).toISOString());
+export const treatBy = () => formatFullDay(addDays(sfDayOf(new Date()), PESTEC_RESPONSE_TARGET_DAYS));
 /** "Rats: droppings, rub marks (high)". */
 const seenText = (pests: readonly string[], signs: readonly string[]) =>
   (pests.length && signs.length ? `${pests.join(', ')}: ${signs.join(', ').toLowerCase()}` : [...pests, ...signs].join(', '));

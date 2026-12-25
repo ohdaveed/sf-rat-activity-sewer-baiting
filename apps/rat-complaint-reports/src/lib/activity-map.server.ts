@@ -18,6 +18,7 @@ import { isOtherPestsOnly } from './pest-details';
 import { isTreatmentFailure } from './pesticide';
 import { repeatCounts } from './repeat-basins';
 import { FAILURE_STATUSES, type FailureStatus } from './treatment-failures';
+import { FIRST_COMPLAINT_SQL } from './sql-pages';
 import { loadRepeatBasins } from './treatment-failures.server';
 
 // Read-only SQL behind the San Francisco Activity Map (§4.8).
@@ -53,6 +54,9 @@ export const stringList = (value: unknown): string[] => {
   return [];
 };
 
+/** A list of rows built by the database, which can arrive as text. */
+export const jsonList = (value: unknown): Array<Record<string, unknown>> => (typeof value === 'string' ? JSON.parse(value) : value) ?? [];
+
 const firstId = (value: unknown): string => stringList(value)[0] ?? '';
 
 /** Where Pestec's notice stands. Larvae or pupae in a catch basin wait for one until a supervisor acts. */
@@ -72,12 +76,19 @@ const dayOf = (dateOnly: unknown, fallbackTimestamp: unknown): string => {
   return fallback ? sfDayOf(fallback) : '';
 };
 
+/** The Complaint ID typed on a request, unless that complaint is archived. Only supervisors see archived complaints. */
+const enteredId = `CASE WHEN EXISTS (
+            SELECT 1 FROM "Complaints" x WHERE COALESCE(x."archived", false) AND UPPER(TRIM(x."complaintId")) = UPPER(TRIM(r."complaintIdEntered"))
+          ) THEN NULL ELSE r."complaintIdEntered" END`;
+
 /** The whole city, newest records first, or everything around one point when `area` is given. */
 export async function loadActivityMapData(area?: { center: AreaPoint; feet: number }, now = new Date()): Promise<ActivityMapPayload> {
   const box = area && areaBox(area.center, area.feet);
   const params = box ? [box.south, box.north, box.west, box.east] : [];
   const inBox = (latitude: string, longitude: string) => (box ? `${latitude} BETWEEN $1::numeric AND $2::numeric AND ${longitude} BETWEEN $3::numeric AND $4::numeric` : 'true');
   const limit = box ? AREA_LIMIT : LAYER_LIMIT;
+  // Each layer asks for one row more than it shows. Zite says a list was cut off only when the query asked for more than it gives.
+  const cutOff = (result: { rows: unknown[]; truncated: boolean }) => Boolean(result.truncated) || result.rows.length > limit;
   const [complaintsRes, areasRes, requestsRes, pestecRes, staffRes, links, repeatBasins, openRes] = await Promise.all([
     zite.sql({
       query: `
@@ -97,7 +108,7 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
         FROM "Complaints" c
         WHERE NOT COALESCE(c."archived", false) AND ${inBox('c.latitude', 'c.longitude')}
         ORDER BY c."dateReceived" DESC NULLS LAST, c.created_at DESC
-        LIMIT ${limit}
+        LIMIT ${limit + 1}
       `,
       params,
     }),
@@ -131,10 +142,10 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
             SELECT f.status FROM "ActivityAreasTreatmentFailures" af JOIN "TreatmentFailures" f ON f.id = af."treatmentFailuresId"
             WHERE af."activityAreasId" = a.id LIMIT 1
           ) AS "failureStatus",
-          MIN(c.id::text) AS "complaintRecordId",
+          ${FIRST_COMPLAINT_SQL} AS "complaintRecordId",
           MIN(c."complaintId") AS "complaintId",
           COUNT(DISTINCT r.id) FILTER (WHERE r."sentToPestecAt" IS NOT NULL) AS "sentRequests",
-          MIN(r.id::text) AS "requestId",
+          (array_agg(r.id::text ORDER BY r."requestNumber", r.id))[1] AS "requestId",
           MIN(r."requestNumber") AS "requestNumber",
           MIN(l.id::text) AS "locationRecordId",
           MIN(l."locationId") AS "locationId"
@@ -150,7 +161,7 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
         GROUP BY a.id
         HAVING NOT COALESCE(BOOL_OR(COALESCE(c."archived", false)), false)
         ORDER BY (COUNT(r.id) FILTER (WHERE r."sentToPestecAt" IS NOT NULL) > 0), a."dateObserved" DESC NULLS LAST, a.created_at DESC
-        LIMIT ${limit}
+        LIMIT ${limit + 1}
       `,
       params,
     }),
@@ -184,15 +195,15 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
           r."sentToPestecAt" AS "sentToPestecAt",
           r."demoSentAt" AS "demoSentAt",
           r.created_at AS "createdAt",
-          MIN(c.id::text) AS "complaintRecordId",
-          COALESCE(MIN(c."complaintId"), r."complaintIdEntered") AS "complaintId"
+          ${FIRST_COMPLAINT_SQL} AS "complaintRecordId",
+          COALESCE(MIN(c."complaintId"), ${enteredId}) AS "complaintId"
         FROM "SewerBaitingRequests" r
         LEFT JOIN "ComplaintsSewerBaitingRequests" cl ON cl."sewerBaitingRequestsId" = r.id
         LEFT JOIN "Complaints" c ON c.id = cl."complaintsId" AND NOT COALESCE(c."archived", false)
         WHERE ${inBox('r.latitude', 'r.longitude')}
         GROUP BY r.id
         ORDER BY r."dateActivityObserved" DESC NULLS LAST, r.created_at DESC
-        LIMIT ${limit}
+        LIMIT ${limit + 1}
       `,
       params,
     }),
@@ -224,8 +235,8 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
           r."requestedBy" AS "requestedBy",
           to_char(v."dateResponded", 'YYYY-MM-DD') AS "dateResponded",
           loc.created_at AS "createdAt",
-          MIN(c.id::text) AS "complaintRecordId",
-          COALESCE(MIN(c."complaintId"), r."complaintIdEntered") AS "complaintId"
+          ${FIRST_COMPLAINT_SQL} AS "complaintRecordId",
+          COALESCE(MIN(c."complaintId"), ${enteredId}) AS "complaintId"
         FROM "PestecTreatmentLocations" loc
         LEFT JOIN "PestecTreatmentLocationsPestecTreatmentVisits" lv ON lv."pestecTreatmentLocationsId" = loc.id
         LEFT JOIN "PestecTreatmentVisits" v ON v.id = lv."pestecTreatmentVisitsId"
@@ -237,7 +248,7 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
         WHERE ${inBox('COALESCE(loc.latitude, r.latitude)', 'COALESCE(loc.longitude, r.longitude)')}
         GROUP BY loc.id, v.id, r.id
         ORDER BY v."dateResponded" DESC NULLS LAST, loc.created_at DESC
-        LIMIT ${limit}
+        LIMIT ${limit + 1}
       `,
       params,
     }),
@@ -260,7 +271,7 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
     .sort((a, b) => a.name.localeCompare(b.name));
   const staffById = new Map(staff.map(member => [member.id, member.name]));
 
-  const complaints: MapComplaintItem[] = complaintsRes.rows.map(raw => {
+  const complaints: MapComplaintItem[] = complaintsRes.rows.slice(0, limit).map(raw => {
     const technicianId = firstId(raw.assignedInspector);
     return {
       id: text(raw.id),
@@ -280,7 +291,7 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
     };
   });
 
-  const areas: MapActivityAreaItem[] = areasRes.rows.map(raw => {
+  const areas: MapActivityAreaItem[] = areasRes.rows.slice(0, limit).map(raw => {
     const technicianId = firstId(raw.addedBy);
     const [signs, pests] = [stringList(raw.signsObserved), stringList(raw.pestsObserved)];
     return {
@@ -322,7 +333,7 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
     };
   });
 
-  const requests: MapBaitingRequestItem[] = requestsRes.rows.map(raw => {
+  const requests: MapBaitingRequestItem[] = requestsRes.rows.slice(0, limit).map(raw => {
     const technicianId = firstId(raw.requestedBy);
     const sentToPestecAt = text(raw.sentToPestecAt);
     const demoSentAt = text(raw.demoSentAt);
@@ -358,7 +369,7 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
     };
   });
 
-  const pestec: MapPestecLocationItem[] = pestecRes.rows.map(raw => {
+  const pestec: MapPestecLocationItem[] = pestecRes.rows.slice(0, limit).map(raw => {
     const technicianId = firstId(raw.requestedBy);
     return {
       id: text(raw.id),
@@ -402,10 +413,10 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
     pestec,
     staff,
     truncated: {
-      complaints: complaintsRes.truncated,
-      areas: areasRes.truncated,
-      requests: requestsRes.truncated,
-      pestec: pestecRes.truncated,
+      complaints: cutOff(complaintsRes),
+      areas: cutOff(areasRes),
+      requests: cutOff(requestsRes),
+      pestec: cutOff(pestecRes),
     },
   };
 }

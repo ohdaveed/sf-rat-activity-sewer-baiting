@@ -19,17 +19,18 @@ import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
-import { COUNT_LABELS, COUNTED_SIGNS, DRAFT_PESTS, DRAFT_SIGNS, DRAFT_TREATMENT_POINTS, isBackdated, isFailedBasin, isToTreat, localDay, needsSpot, newPin, phoneAtPin, pickSides, pickWaterSources, pinPayload, pinProblem, pinTitle, putPinBack, readActivityDraft, saveActivityDraft, seenAt, sendProblemMessage, type ActivityDraft, type DraftPin } from '../lib/activity-draft';
+import { changeSeenTime, clockOf, COUNT_LABELS, COUNTED_SIGNS, DRAFT_PESTS, DRAFT_SIGNS, DRAFT_TREATMENT_POINTS, isBackdated, isFailedBasin, isToTreat, localDay, needsSpot, newPin, phoneAtPin, pickSides, pickWaterSources, pinPayload, pinProblem, pinTitle, putPinBack, readActivityDraft, saveActivityDraft, seenAt, sendProblemMessage, type ActivityDraft, type DraftPin } from '../lib/activity-draft';
 import { captureDeviceGps } from '../lib/device-gps';
 import { deleteDraftPhotos, loadDraftPhotos, saveDraftPhoto } from '../lib/draft-photos';
 import { lookupCrossStreet } from '../lib/location.functions';
+import { isInSf, OUTSIDE_SF } from '../lib/sf-bounds';
 import { scrollBehavior } from '../lib/motion';
 import { TREATMENT_LABELS } from '../lib/locations';
 import { LIFE_STAGES, ROACH_PLACES, STANDING_WATER, STREET_SIDES, WATER_SOURCES } from '../lib/pest-details';
 import { newPesticide, PESTICIDE_CHOICES } from '../lib/pesticide';
 import { BackdatedPill } from './BackdatedPill';
 import { newPlace, placeHint, placePayload, placePins, reachesReview, type PinPlace } from '../lib/pin-place';
-import { createQueuedPhotoFile, generateSubmissionKey, isOfflineOrNetworkError, type OfflineActivityAreaPayload, type QueuedPhotoFile } from '../lib/offline-queue';
+import { ALERT_FAILED, createQueuedPhotoFile, generateSubmissionKey, isOfflineOrNetworkError, type OfflineActivityAreaPayload, type QueuedPhotoFile } from '../lib/offline-queue';
 import { addActivityArea } from '../lib/reports.functions';
 import type { ComplaintSummary } from '../lib/reports.types';
 import { highestSignLevel, SIGN_LEVELS, signLabels } from '../lib/sign-levels';
@@ -57,8 +58,6 @@ const plural = (count: number, word: string) => `${count} ${word}${count === 1 ?
 /** Tall enough to tap: the stock toast button is 24px high. */
 const UNDO_BUTTON = '!h-11 !px-4 !text-sm !bg-primary !text-primary-foreground';
 const timeOf = (iso: string) => new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
-/** A time as the phone's own clock reads it, HH:mm, the form a time input takes. */
-const clockOf = (iso: string) => { const date = new Date(iso); return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`; };
 /** When the pin was seen, for its header: the time it was dropped, or the earlier day for a backdated one. */
 function seenLabel(pin: DraftPin) {
   if (!isBackdated(pin)) return timeOf(pin.loggedAt);
@@ -111,7 +110,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
     }
     setRestored(true);
     let current = true;
-    loadDraftPhotos(key, saved?.pins.map(pin => pin.id) ?? [])
+    loadDraftPhotos(key, saved?.pins.map(pin => pin.id) ?? [], other => window.localStorage.getItem(other) !== null)
       .then(found => {
         // Photos added while these were loading go after them.
         if (current) setFiles(added => ({ ...added, ...Object.fromEntries(Object.entries(found).map(([id, photos]) => [id, [...photos, ...(added[id] ?? []).filter(file => !photos.some(photo => photo.id === file.id))]])) }));
@@ -165,6 +164,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
     try {
       // A fresh reading each time: the technician may have walked to the next spot.
       const point = await captureDeviceGps({ maximumAge: 0 });
+      if (!isInSf(point.latitude, point.longitude)) throw new Error(OUTSIDE_SF);
       // The phone is where the pin is, so it was seen now.
       const id = addPin(point, true);
       // Without a map (offline) the coordinates stand in for the address.
@@ -253,18 +253,19 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
       const photos = [...payload.photos];
       const save = async () => {
         for (const file of waiting) photos.push({ url: (await uploadFile({ data: file.blob, filename: file.filename })).fileUrl, filename: file.filename });
-        await addActivityArea({ data: { ...payload, photos, submissionKey } });
+        return addActivityArea({ data: { ...payload, photos, submissionKey } });
       };
       // With a weak signal this can hang, so it waits on the phone instead.
-      await sendNow(submissionKey, save, SEND_WAIT_MS + waiting.length * PHOTO_WAIT_MS);
-      return 'sent' as const;
+      const { deduplicated, alertFailed } = await sendNow(submissionKey, save, SEND_WAIT_MS + waiting.length * PHOTO_WAIT_MS);
+      if (alertFailed) toast.warning(ALERT_FAILED, { id: 'mosquito-alert-failed', duration: Infinity });
+      return deduplicated ? 'sent before' as const : 'sent' as const;
     } catch (error) {
       if (isOfflineOrNetworkError(error, isOnline)) return queue();
       throw error;
     }
   };
 
-  const refresh = () => Promise.all(['complaints', 'activityMap', 'review', 'locations'].map(name => queryClient.invalidateQueries({ queryKey: [name] })));
+  const refresh = () => Promise.all(['complaints', 'activityMap', 'review', 'locations', 'mosquitoReports', 'baiting'].map(name => queryClient.invalidateQueries({ queryKey: [name] })));
 
   const send = async () => {
     let where = placed;
@@ -306,12 +307,14 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
     let queued = 0;
     let onlyInTab = false;
     let saved = 0;
+    const sentBefore: number[] = [];
     try {
       for (const pin of pins) {
         // Once one has to wait, the rest do too, instead of each timing out in turn.
         const waited = await saveOrQueue(pin.id, pinPayload(pin, draft.groupKey, complaint?.id, locations.get(pin.id), files[pin.id]?.length ?? 0), files[pin.id] ?? [], queued > 0);
-        if (waited !== 'sent') queued += 1;
+        if (waited === 'on phone' || waited === 'in tab') queued += 1;
         else saved += 1;
+        if (waited === 'sent before') sentBefore.push(pins.indexOf(pin) + 1);
         if (waited === 'in tab') onlyInTab = true;
         // Saved pins leave the draft right away, so a failure later on never sends them twice.
         removePin(pin.id);
@@ -326,6 +329,8 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
       const left = pins.length - saved - queued;
       toast.error(`${saved + queued ? `${plural(saved + queued, 'pin')} ${onlyInTab ? 'sent or waiting in this tab' : 'saved'}, ${left} left. ` : ''}${error instanceof Error ? error.message : 'Could not save this activity.'}`);
     } finally {
+      // An earlier try got through without this phone hearing back, so the server kept those answers.
+      if (sentBefore.length) toast.warning(`Pin ${sentBefore.join(', ')} was already saved by an earlier try. If you changed it after that, the changes were not saved. Use Edit on its location page.`, { duration: 15_000 });
       setSending(false);
       setInSend([]);
       void refresh();
@@ -345,7 +350,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
       }, []);
       if (waited !== 'in tab') toast.success(waited === 'on phone' ? 'Saved on this phone. It syncs when signal returns.' : 'Recorded: no activity found.');
       noActivityKey.current = generateSubmissionKey();
-      onDone(waited !== 'sent');
+      onDone(waited === 'on phone' || waited === 'in tab');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not save this.');
     } finally {
@@ -662,7 +667,6 @@ function PinCard({ pin, number, open, locked, problem, place, listLoaded, pins, 
 function WhenSeen({ pin, id, onChange }: { pin: DraftPin; id: (name: string) => string; onChange: (next: Partial<DraftPin>) => void }) {
   const timed = pin.pests.includes('Mosquitoes');
   const backdated = isBackdated(pin);
-  const dropDay = localDay(Date.parse(pin.loggedAt));
   const dropTime = clockOf(pin.loggedAt);
   const unsure = timed && !backdated && !pin.seenNow;
   return (
@@ -673,8 +677,7 @@ function WhenSeen({ pin, id, onChange }: { pin: DraftPin; id: (name: string) => 
           <Input
             type="time" aria-label="Time seen" className={`${fieldInputClass} w-auto min-w-[7.5rem]`}
             value={pin.seenTime || (backdated || unsure ? '' : dropTime)}
-            // The time the pin was dropped, on the day it was dropped, is not an earlier time.
-            onChange={event => onChange({ seenTime: event.target.value === dropTime && pin.dateObserved === dropDay ? '' : event.target.value })}
+            onChange={event => onChange(changeSeenTime(pin, event.target.value))}
           />
         )}
         {backdated && <BackdatedPill />}

@@ -100,6 +100,17 @@ function EmailFrame({ name, html, phone }: { name: string; html: string; phone: 
     const tall = Math.ceil(body?.getBoundingClientRect().height ?? 0);
     if (tall) setHeight(tall);
   };
+  // A map picture can finish loading after the page does, and makes the email taller.
+  const bodyObserver = useRef<ResizeObserver>(undefined);
+  const watchBody = () => {
+    measure();
+    bodyObserver.current?.disconnect();
+    const body = frame.current?.contentDocument?.body;
+    if (!body) return;
+    bodyObserver.current = new ResizeObserver(measure);
+    bodyObserver.current.observe(body);
+  };
+  useEffect(() => () => bodyObserver.current?.disconnect(), []);
   useEffect(() => {
     const element = frame.current;
     if (!element) return;
@@ -112,5 +123,5 @@ function EmailFrame({ name, html, phone }: { name: string; html: string; phone: 
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-  return <iframe ref={frame} title={`Sample: ${name}`} sandbox="allow-same-origin" srcDoc={samplePage(html)} onLoad={measure} style={{ height }} className={`mx-auto block w-full bg-white ${phone ? 'max-w-[375px]' : 'max-w-[680px]'}`} />;
+  return <iframe ref={frame} title={`Sample: ${name}`} sandbox="allow-same-origin" srcDoc={samplePage(html)} onLoad={watchBody} style={{ height }} className={`mx-auto block w-full bg-white ${phone ? 'max-w-[375px]' : 'max-w-[680px]'}`} />;
 }

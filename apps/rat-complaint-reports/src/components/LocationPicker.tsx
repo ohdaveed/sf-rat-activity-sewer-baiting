@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Loader } from '@googlemaps/js-api-loader';
 import { MapPin, Search } from 'lucide-react';
+import { toast } from 'sonner';
 import { Input } from '@project/components/ui/input';
+import { isInSf, OUTSIDE_SF } from '../lib/sf-bounds';
 import { BUSINESS_TYPES, isCityOwnerProperty, isNamedPlace, locationTypeForTypes, type LocationType } from '../lib/place-type';
 
 export type PickedPoint = {
@@ -70,6 +72,13 @@ function locationTypeFor(results: GeocodeResult[]): LocationType {
   return locationTypeForTypes(results[0]?.types, placeNameOf(results[0]));
 }
 
+/** Says so when the point is outside the city, where no pin can go. */
+function refused(latitude: number, longitude: number) {
+  if (isInSf(latitude, longitude)) return false;
+  toast.error(OUTSIDE_SF, { id: 'outside-sf' });
+  return true;
+}
+
 function getPlaceDetails(service: PlacesServiceLike, placeId: string) {
   return new Promise<PlaceDetailsLike | null>(resolve => {
     service.getDetails({ placeId, fields: ['name', 'formatted_phone_number', 'website'] }, resolve);
@@ -86,6 +95,8 @@ export function LocationPicker({ value, onChange, pins, onPinAdd, onPinMove, onP
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   onChangeRef.current = onChange;
+  const valueRef = useRef(value);
+  valueRef.current = value;
   const pinHandlers = useRef({ onPinAdd, onPinMove, onPinDescribe });
   pinHandlers.current = { onPinAdd, onPinMove, onPinDescribe };
   const describeRef = useRef<((latitude: number, longitude: number) => Promise<PickedPoint>) | null>(null);
@@ -162,17 +173,20 @@ export function LocationPicker({ value, onChange, pins, onPinAdd, onPinMove, onP
         if (mounted && sequence === selectionSequence) onChangeRef.current?.(point);
       };
       instance.addListener('click', event => {
-        if (event.latLng) void commit(event.latLng.lat(), event.latLng.lng());
+        if (event.latLng && !refused(event.latLng.lat(), event.latLng.lng())) void commit(event.latLng.lat(), event.latLng.lng());
       });
       marker.current?.addListener('dragend', event => {
-        if (event.latLng) void commit(event.latLng.lat(), event.latLng.lng());
+        if (!event.latLng) return;
+        if (!refused(event.latLng.lat(), event.latLng.lng())) return void commit(event.latLng.lat(), event.latLng.lng());
+        const { latitude, longitude } = valueRef.current ?? {};
+        if (latitude != null && longitude != null) marker.current?.setPosition({ lat: latitude, lng: longitude });
       });
       if (searchElement.current) {
         const autocomplete = new places.Autocomplete(searchElement.current, { fields: ['name', 'formatted_address', 'formatted_phone_number', 'website', 'geometry', 'address_components', 'types'], componentRestrictions: { country: 'us' } });
         autocomplete.addListener('place_changed', () => {
           const place = autocomplete.getPlace();
           const point = place.geometry?.location;
-          if (!point) return;
+          if (!point || refused(point.lat(), point.lng())) return;
           selectionSequence += 1;
           instance.setCenter(point);
           instance.setZoom(17);
@@ -190,7 +204,7 @@ export function LocationPicker({ value, onChange, pins, onPinAdd, onPinMove, onP
       setLoading(false);
     }).catch(error => {
       console.error('Google Maps failed to load.', error);
-      if (mounted) { setLoading(false); setError('Could not load the map. You can still enter the address manually.'); }
+      if (mounted) { setLoading(false); setError(pins ? 'Could not load the map. Tap Use my location to add a pin, then check its address.' : 'Could not load the map. You can still enter the address manually.'); }
     });
     return () => {
       mounted = false;
@@ -214,6 +228,7 @@ export function LocationPicker({ value, onChange, pins, onPinAdd, onPinMove, onP
       item.addListener('dragend', event => {
         const { latLng } = event;
         if (!latLng) return;
+        if (refused(latLng.lat(), latLng.lng())) return item.setPosition({ lat: pin.latitude, lng: pin.longitude });
         pinHandlers.current.onPinMove?.(pin.id, latLng.lat(), latLng.lng());
         void describeRef.current?.(latLng.lat(), latLng.lng()).then(point => pinHandlers.current.onPinDescribe?.(pin.id, point));
       });

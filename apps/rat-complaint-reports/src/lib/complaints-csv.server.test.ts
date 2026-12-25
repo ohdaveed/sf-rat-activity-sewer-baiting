@@ -25,14 +25,17 @@ const zite = new Proxy({} as Row, {
     if (name === 'auth') return { findAllUsers: async () => ({ records: [{ id: 'u1', name: 'Tech' }] }) };
     if (name !== 'sql') return table(name);
     return async ({ query, params = [] }: { query: string; params?: unknown[] }) => ({
-      rows: query.includes('FROM "SewerBaitingRequests"') ? (tables.sewerBaitingRequests ?? [])
+      rows: query.includes('"Supervisors"') ? (params[0] === 'lead@sfdph.org' ? [{ ok: 1 }] : [])
+        : query.includes('AS cid') ? (tables.complaints ?? []).filter(row => params[1] || !row.archived).map(row => ({ cid: row.complaintId }))
+        : query.includes('jsonb_array_elements_text') ? tables.complaints ?? []
+        : query.includes('FROM "SewerBaitingRequests"') ? (tables.sewerBaitingRequests ?? [])
         : query.includes('FROM "Complaints"') ? (tables.complaints ?? []).filter(row => row.complaintId === params[0]) : [],
     });
   },
 });
 mock.module('zitejs/db', () => ({ zite }));
 mock.module('zitejs/start', () => ({ ZiteError: class extends Error { constructor(public code: string, message: string) { super(message); } } }));
-const { importComplaintsBatchServer, saveInitialNotes } = await import('./complaints-csv.server');
+const { findExistingComplaintIds, importComplaintsBatchServer, loadCsvImportContext, saveInitialNotes } = await import('./complaints-csv.server');
 
 const user = { id: 'u1', email: 'tech@sfdph.org' };
 const row = {
@@ -43,6 +46,25 @@ const row = {
 } as NormalizedComplaintImportRow;
 
 beforeEach(() => { tables = {}; failing = ''; });
+
+describe('Complaint IDs already in the app', () => {
+  const lead = { id: 'u2', email: 'lead@sfdph.org' };
+  beforeEach(() => { tables.complaints = [{ id: 'c1', complaintId: '9-1', archived: false }, { id: 'c2', complaintId: '9-2', archived: true }]; });
+
+  it('gives the list of archived ones only to supervisors', async () => {
+    expect((await loadCsvImportContext(user)).existingComplaintIds).toEqual(['9-1']);
+    expect((await loadCsvImportContext(lead)).existingComplaintIds).toEqual(['9-1', '9-2']);
+  });
+
+  it('still tells a technician an archived ID is taken, without a link they cannot open', async () => {
+    expect(await findExistingComplaintIds(user, ['9-1', ' 9-2 '])).toEqual({ '9-1': { recordId: 'c1', complaintId: '9-1' }, '9-2': { recordId: '', complaintId: '9-2' } });
+    expect((await findExistingComplaintIds(lead, ['9-2']))['9-2']?.recordId).toBe('c2');
+  });
+
+  it('skips an archived ID when the import runs', async () => {
+    expect(await importComplaintsBatchServer(user, [{ ...row, complaintId: '9-2' }])).toMatchObject({ created: [], skippedDuplicates: ['9-2'] });
+  });
+});
 
 describe('importing complaints from a CSV', () => {
   it('saves the complaint with all its notes, and skips it the second time', async () => {

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isOurUpload, NOT_OUR_UPLOAD } from './attachments';
 import { signedInFn } from 'zitejs/start';
 import { requireSupervisor } from './access.server';
 import { loadReviewBoard, sendBatch } from './activity-review.server';
@@ -36,7 +37,7 @@ export const sendRequestBatch = signedInFn({ method: 'POST', description: 'Creat
       additionalInformation: z.string().max(5000).optional(),
       treeWellsWithActivity: count,
       catchBasinsWithActivity: count,
-      photoUrls: z.array(z.string().url()).max(3, 'Choose up to 3 photos per location.'),
+      photoUrls: z.array(z.string().url().refine(isOurUpload, NOT_OUR_UPLOAD)).max(3, 'Choose up to 3 photos per location.'),
       supportingIds: z.array(z.string().min(1)).max(MAX_SUPPORTING, `Choose up to ${MAX_SUPPORTING} supporting activities.`).optional(),
     })).min(1, 'Choose at least one location.').max(MAX_BATCH_LOCATIONS, `Send up to ${MAX_BATCH_LOCATIONS} locations at a time.`),
   }))

@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { Loader } from '@googlemaps/js-api-loader';
 import { toast } from 'sonner';
 import { BackLink, COMPLAINTS } from './BackLink';
-import { withExcelMark } from '../lib/csv-file';
+import { decodeCsv, withExcelMark } from '../lib/csv-file';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -155,8 +155,7 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
         const buffer = await file.arrayBuffer();
         parsedRows = await readXlsxRows(buffer);
       } else {
-        const text = await file.text();
-        parsedRows = parseCsvText(text);
+        parsedRows = parseCsvText(decodeCsv(await file.arrayBuffer()));
       }
 
       const firstNonEmptyIdx = parsedRows.findIndex(row => row.some(cell => cell.trim() !== ''));

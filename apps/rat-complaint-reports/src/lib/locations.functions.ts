@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isOurUpload, NOT_OUR_UPLOAD } from './attachments';
 import { signedInFn, ZiteError } from 'zitejs/start';
 import { zite } from 'zitejs/db';
 import { complaintAccess, isSupervisor, loadVisibleComplaint, requireSupervisor } from './access.server';
@@ -84,7 +85,7 @@ export const editLoggedActivity = signedInFn({ method: 'POST', description: 'Cor
     signLevels: z.record(z.string().max(40), z.enum(SIGN_LEVELS)),
     exactSpot: z.string().trim().max(320),
     details: z.string().trim().max(10_000),
-    photos: z.array(z.object({ url: z.string().url(), filename: z.string().min(1) })).max(10),
+    photos: z.array(z.object({ url: z.string().url().refine(isOurUpload, NOT_OUR_UPLOAD), filename: z.string().min(1) })).max(10),
   }))
   .handler(async ({ data, context }) => saveLoggedActivity(data, context.user));
 

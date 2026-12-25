@@ -104,7 +104,7 @@ One use of one pesticide by a technician at one place, always because of mosquit
 _Avoid_: Treatment, which is Pestec's work
 
 **Correction Reason**:
-What was wrong with a saved pesticide application, picked from a short list when it is corrected: Wrong amount, Wrong product details, Duplicate entry, Nothing was applied, or Other. Duplicate entry and Nothing was applied take the application out of what is reported to the state. The others change it.
+What was wrong with a saved pesticide application, picked from a short list when it is corrected: Wrong amount, Wrong product details, Wrong date or time, Duplicate entry, Nothing was applied, or Other. Duplicate entry and Nothing was applied take the application out of what is reported to the state. The others change it.
 _Avoid_: Reason code
 
 **Repeat Request**:

@@ -6,10 +6,14 @@ type Row = Record<string, unknown>;
 let complaint: Row = {};
 let newer: boolean | Error = false;
 let asked: unknown[] = [];
-const quiet = { findOne: async () => undefined, findAll: async () => ({ records: [] }), update: async () => ({}), create: async () => ({}), bulkCreate: async () => ({ records: [{ id: 'made' }] }) };
+let onSave = () => {};
+let created: Row[] = [];
+let mail: boolean[] = [];
+let tries = 0;
+const quiet = { findOne: async () => undefined, findAll: async () => ({ records: [] }), update: async () => ({}), create: async () => ({}), bulkCreate: async ({ records }: { records: Row[] }) => { onSave(); created.push(...records); return { records: [{ id: 'made' }] }; } };
 class ZiteError extends Error { constructor(public code: string, message: string) { super(message); } }
 mock.module('zitejs/start', () => ({ ZiteError }));
-mock.module('zitejs/email', () => ({ Email: { send: async () => ({ success: true }) } }));
+mock.module('zitejs/email', () => ({ Email: { send: async () => { tries += 1; return { success: mail.shift() ?? true }; } } }));
 mock.module('zitejs/db', () => ({ zite: new Proxy({} as Row, { get: (_, name: string) => {
   if (name === 'sql') return async ({ query, params }: { query: string; params: unknown[] }) => {
     if (!query.includes('AS newer')) return { rows: [] };
@@ -17,7 +21,7 @@ mock.module('zitejs/db', () => ({ zite: new Proxy({} as Row, { get: (_, name: st
     if (newer instanceof Error) throw newer;
     return { rows: [{ newer }] };
   };
-  if (name === 'complaints') return { ...quiet, findOne: async () => complaint, update: async ({ record }: { record: Row }) => Object.assign(complaint, record) };
+  if (name === 'complaints') return { ...quiet, findOne: async () => ({ ...complaint }), update: async ({ record }: { record: Row }) => Object.assign(complaint, record) };
   return quiet;
 } }) }));
 const { saveActivity } = await import('./activity.server');
@@ -29,7 +33,7 @@ const nothingFound = async (status: string) => {
   return complaint.status;
 };
 
-beforeEach(() => { newer = false; asked = []; });
+beforeEach(() => { newer = false; asked = []; onSave = () => {}; created = []; mail = []; tries = 0; });
 
 describe('the complaint status after "No activity found"', () => {
   it('becomes No Activity when it is the latest thing recorded', async () => {
@@ -44,5 +48,38 @@ describe('the complaint status after "No activity found"', () => {
   it('is not lowered when that can’t be checked', async () => {
     newer = new Error('No database');
     expect(await nothingFound('Request Sent')).toBe('Request Sent');
+  });
+});
+
+type Input = Parameters<typeof saveActivity>[0];
+const user = { id: 'u1' } as Parameters<typeof saveActivity>[1];
+
+describe('a complaint closed while the activity was saving', () => {
+  it('stays closed', async () => {
+    complaint = { id: 'c1', status: 'Open' };
+    onSave = () => { complaint.status = 'Closed'; };
+    await saveActivity({ submissionKey: 'rats-1', complaintId: 'c1', location: '1 Test St', signsObserved: ['Droppings'], pestsObserved: ['Rats'], loggedAt: LOGGED } as unknown as Input, user);
+    expect(complaint.status).toBe('Closed');
+  });
+});
+
+describe('the location type taken from a complaint', () => {
+  it('is saved as Other when activity has no such choice', async () => {
+    complaint = { id: 'c1', status: 'Open', locationType: 'City Owned Property' };
+    await saveActivity({ submissionKey: 'none-2', complaintId: 'c1', location: '1 Test St', signsObserved: [], noActivityObserved: true, loggedAt: LOGGED } as unknown as Input, user);
+    expect(created.find(row => row.submissionKey === 'none-2')?.locationType).toBe('Other');
+  });
+});
+
+describe('the mosquito alert email', () => {
+  const save = () => saveActivity({ submissionKey: 'mosquito-1', location: '1 Test St', signsObserved: [], pestsObserved: ['Mosquitoes'], loggedAt: LOGGED } as unknown as Input, user);
+  it('is tried once more when the first try fails', async () => {
+    mail = [false, true];
+    expect((await save()).alertFailed).toBeUndefined();
+    expect(tries).toBe(2);
+  });
+  it('is reported when both tries fail, and the activity stays saved', async () => {
+    mail = [false, false];
+    expect(await save()).toEqual({ id: 'made', deduplicated: false, alertFailed: true });
   });
 });

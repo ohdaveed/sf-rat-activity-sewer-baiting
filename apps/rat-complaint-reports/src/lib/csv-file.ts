@@ -6,6 +6,15 @@ export const csvFileName = (name: string, now = new Date()) => `${name}-${sfDayO
 /** Excel reads accents correctly only when the file starts with this mark. */
 export const withExcelMark = (csv: string) => (csv.startsWith('\uFEFF') ? csv : `\uFEFF${csv}`);
 
+/** An uploaded CSV as text. Excel on Windows saves plain "CSV" files in Windows-1252, where accents and curly quotes aren't UTF-8. */
+export function decodeCsv(bytes: ArrayBuffer | Uint8Array): string {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder('windows-1252').decode(bytes);
+  }
+}
+
 /** Downloads CSV text under a dated name. */
 export function saveCsv(name: string, csv: string) {
   const url = URL.createObjectURL(new Blob([withExcelMark(csv)], { type: 'text/csv;charset=utf-8' }));

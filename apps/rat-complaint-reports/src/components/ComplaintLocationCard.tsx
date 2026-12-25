@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Button } from '@project/components/ui/button';
-import type { LocationSummary } from '../lib/locations';
+import { offersNewLocation, type LocationSummary } from '../lib/locations';
 import { linkComplaintLocation, suggestComplaintLocations } from '../lib/locations.functions';
 import type { ComplaintSummary } from '../lib/reports.types';
 import { LocationRadios } from './LocationChoice';
@@ -32,7 +32,7 @@ export function ComplaintLocationCard({ complaint, location, canEdit }: { compla
   };
   const options = [
     ...(suggestions.data ?? []).filter(item => item.id !== location?.id).map(item => ({ value: item.id, title: item.address || item.locationId, detail: `${item.locationId} · ${REASONS[item.reason]}` })),
-    ...(complaint.address && !location ? [{ value: 'new', title: `New location: ${complaint.address}`, detail: complaint.locationId ? `Uses Location ID ${complaint.locationId} if it’s free` : 'The app gives it a Location ID' }] : []),
+    ...(offersNewLocation(complaint.address, location) ? [{ value: 'new', title: `New location: ${complaint.address}`, detail: complaint.locationId ? `Uses Location ID ${complaint.locationId} if it’s free` : 'The app gives it a Location ID' }] : []),
   ];
 
   return (
@@ -44,6 +44,7 @@ export function ComplaintLocationCard({ complaint, location, canEdit }: { compla
           <span className="block break-words text-muted-foreground">{location.address}</span>
         </p>
       ) : <p className="mt-1 text-sm text-muted-foreground">Needs a location. Link it so its history stays together.</p>}
+      {location && canEdit && !choosing && offersNewLocation(complaint.address, location) && <p className="mt-2 text-sm">This complaint’s address is {complaint.address}. If that is a different place, change the location.</p>}
       {location && canEdit && !choosing && <Button variant="outline" className="mt-3 h-11" onClick={() => setChoosing(true)}>Change location</Button>}
       {open && (
         <div className="mt-3 space-y-3">

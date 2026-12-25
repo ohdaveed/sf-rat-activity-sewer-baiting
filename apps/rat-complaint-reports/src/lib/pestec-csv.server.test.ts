@@ -1,6 +1,7 @@
 /// <reference types="bun-types/test" />
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import type { NormalizedPestecVisitImport } from './pestec-csv';
+import { sfDayOf } from './pestec-timing';
 
 // Runs the real Pestec CSV import against a pretend database. Nothing leaves this file.
 type Row = Record<string, unknown>;
@@ -8,6 +9,7 @@ let tables: Record<string, Row[]> = {};
 let failNoteOnce = false;
 let failEmail = false;
 let sent: Row[] = [];
+let requestNumbers: string[] = [];
 
 const matches = (row: Row, filters: Row = {}) => Object.entries(filters).every(([key, value]) => {
   const saved = row[key];
@@ -34,13 +36,14 @@ const table = (name: string) => {
 };
 const zite = new Proxy({} as Row, {
   get: (_, name: string) => (name === 'sql'
-    ? async ({ query }: { query: string }) => ({ rows: query.includes('"Supervisors"') ? [{ '?column?': 1 }] : query.includes('"requestNumber"') ? [{ id: 'r1' }] : [] })
+    ? async ({ query, params = [] }: { query: string; params?: unknown[] }) => ({ rows: query.includes('"Supervisors"') ? [{ '?column?': 1 }] : query.includes('AS "requestNumber"') ? requestNumbers.slice(Number(params[0]), Number(params[0]) + 1_500).map(requestNumber => ({ requestNumber }))
+        : query.includes('"requestNumber"') ? [{ id: 'r1' }] : [] })
     : table(name)),
 });
 mock.module('zitejs/db', () => ({ zite }));
 mock.module('zitejs/start', () => ({ ZiteError: class extends Error { constructor(public code: string, message: string) { super(message); } } }));
 mock.module('zitejs/email', () => ({ Email: { send: async (email: Row) => { sent.push(email); return { success: !failEmail, warnings: [] }; } } }));
-const { importPestecVisitsBatchServer } = await import('./pestec-csv.server');
+const { importPestecVisitsBatchServer, loadPestecCsvImportContext } = await import('./pestec-csv.server');
 
 const supervisor = { id: 'u1', email: 'boss@sfdph.org' };
 const location = {
@@ -81,6 +84,21 @@ describe('importing a Pestec CSV', () => {
     expect(tables.pestecTreatmentVisits).toHaveLength(1);
     expect(tables.pestecTreatmentLocations).toHaveLength(2);
     expect(tables.complaintNotes).toHaveLength(1);
+  });
+
+  it('dates the request by when Pestec visited, not by when the file was uploaded', async () => {
+    const day = (value: unknown) => sfDayOf(String(value));
+    const request = () => tables.sewerBaitingRequests![0]!;
+    await importPestecVisitsBatchServer(supervisor, [visit]);
+    for (const field of ['firstPestecResponseAt', 'lastPestecVisitAt', 'acknowledgedAt', 'emailFirstOpenedAt']) expect(day(request()[field])).toBe('2026-12-20');
+    // An older visit imported later doesn't pass for the latest one.
+    await importPestecVisitsBatchServer(supervisor, [{ ...visit, submissionKey: 'csv-0', dateResponded: '2026-12-10' }]);
+    expect([request().firstPestecResponseAt, request().lastPestecVisitAt].map(day)).toEqual(['2026-12-10', '2026-12-20']);
+  });
+
+  it('knows every request number, however many there are', async () => {
+    requestNumbers = Array.from({ length: 3_200 }, (_, index) => `SBR-${index}`);
+    expect((await loadPestecCsvImportContext(supervisor)).knownRequestNumbers).toHaveLength(3_200);
   });
 
   it('saves hardware and evidence', async () => {

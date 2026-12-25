@@ -512,8 +512,9 @@ export function BaitingRequestForm({
 
         {/* Question 2 */}
         <Question number="2" title="Date Rodent Activity Was Observed" required>
-          <Field label="Date observed" error={errors.dateActivityObserved}>
+          <Field label="Date observed" htmlFor="baiting-date-observed" error={errors.dateActivityObserved}>
             <DatePicker
+              id="baiting-date-observed"
               className="h-11"
               value={toDate(form.dateActivityObserved)}
               onChange={date => set('dateActivityObserved', date ? localDate(date) : '')}

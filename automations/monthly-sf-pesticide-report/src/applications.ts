@@ -4,11 +4,15 @@ import type { ReportedApplication } from '../../../apps/rat-complaint-reports/sr
 const PAGE = 1000;
 
 /**
- * In San Francisco by ZIP code or, without one, by its map pin. With neither it is kept, so it is never dropped
- * without anyone knowing. The email says the ZIP is missing.
+ * In San Francisco by ZIP code or by map pin, so a mistyped ZIP doesn't drop a record the state needs. With neither, it is
+ * kept, so it is never dropped without anyone knowing. The email says the ZIP is missing.
  */
-const inSanFrancisco = (row: string) => `(left(${row}."zipCode", 3) = '941' OR (COALESCE(${row}."zipCode", '') = '' AND (
-  ${row}.latitude IS NULL OR ${row}.longitude IS NULL OR (${row}.latitude BETWEEN 37.70 AND 37.84 AND ${row}.longitude BETWEEN -122.52 AND -122.35))))`;
+export function inSanFrancisco(row: Record<string, unknown>): boolean {
+  const zip = String(row.zipCode ?? '').trim();
+  const [latitude, longitude] = [Number(row.latitude ?? 0), Number(row.longitude ?? 0)];
+  const hasPin = Boolean(latitude && longitude);
+  return zip.startsWith('941') || (!zip && !hasPin) || (hasPin && latitude >= 37.70 && latitude <= 37.84 && longitude >= -122.52 && longitude <= -122.35);
+}
 /** Practice records are named for it: "TEST 2", "TEST DEMO 14 - Mission St", "DEMO 27 - Ocean Ave". The email says they are left out. */
 const notPractice = (row: string) => `COALESCE(${row}.location, '') NOT ILIKE 'TEST%' AND COALESCE(${row}.location, '') NOT ILIKE 'DEMO%'`;
 const sfDay = (column: string) => `(${column} AT TIME ZONE 'America/Los_Angeles')::date`;
@@ -19,26 +23,24 @@ export async function loadApplications(start: string, end: string): Promise<Repo
   for (let offset = 0; ; offset += PAGE) {
     const { rows } = await zite.sql({
       query: `
-        SELECT p.id::text AS id, p.product, p."registrationNumber", p.amount, p.unit, p."appliedAt" AS "appliedAt", p.location, p."crossStreet", p."zipCode"
+        SELECT p.id::text AS id, p.product, p."registrationNumber", p.amount, p.unit, p."appliedAt" AS "appliedAt", p.location, p."crossStreet", p."zipCode", p.latitude, p.longitude
         FROM "PesticideApplications" p
         WHERE ${sfDay('p."appliedAt"')} >= $1::date AND ${sfDay('p."appliedAt"')} < $2::date
           AND NOT COALESCE(p."enteredByMistake", false)
           AND ${notPractice('p')}
-          AND ${inSanFrancisco('p')}
         UNION ALL
         -- Activity logged with the older form has its one product on the activity itself.
-        SELECT a.id::text, a."pesticideProduct", NULL, a."pesticideAmount", a."pesticideUnit", a."loggedAt", a.location, a."crossStreet", a."zipCode"
+        SELECT a.id::text, a."pesticideProduct", NULL, a."pesticideAmount", a."pesticideUnit", a."loggedAt", a.location, a."crossStreet", a."zipCode", a.latitude, a.longitude
         FROM "ActivityAreas" a
         WHERE COALESCE(a."pesticideProduct", '') <> ''
           AND ${sfDay('a."loggedAt"')} >= $1::date AND ${sfDay('a."loggedAt"')} < $2::date
           AND ${notPractice('a')}
-          AND ${inSanFrancisco('a')}
           AND NOT EXISTS (SELECT 1 FROM "ActivityAreasPesticideApplications" link WHERE link."activityAreasId" = a.id)
         ORDER BY "appliedAt", id
         LIMIT ${PAGE} OFFSET $3`,
       params: [start, end, offset],
     });
-    found.push(...rows as ReportedApplication[]);
+    found.push(...rows.filter(inSanFrancisco) as ReportedApplication[]);
     if (rows.length < PAGE) return found;
   }
 }

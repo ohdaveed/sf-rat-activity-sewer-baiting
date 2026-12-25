@@ -40,7 +40,7 @@ const request = (extra: Row = {}): Row => ({
 });
 const place = (extra: Row = {}): Row => ({
   requestId: 'r1', location: '200 Oak St', crossStreet: '', zipCode: '94117', exactSpot: 'SE corner', latitude: 37.7701, longitude: -122.4301, treatmentPoint: 'Catch basin',
-  pestsObserved: ['Rats'], signsObserved: [], otherActivity: '', sentBefore: false, ...extra,
+  pestsObserved: ['Rats'], signsObserved: [], otherActivity: '', madeAt: `${ago(10)}T19:00:00Z`, otherRequests: null, ...extra,
 });
 const show = async (filters = {}) => visibleSites(await loadMapSites(), { ...DEFAULT_FILTERS, ...filters });
 
@@ -67,6 +67,14 @@ describe('the map link', () => {
     reads = 0;
     expect(await checkMapLink({ v: 2, sig: 'f'.repeat(64) })).toBe('invalid');
     expect(reads).toBe(0);
+  });
+
+  it('goes by the newest link when more than one row is saved', async () => {
+    options.push({ label: MAP_LINK_LABEL, active: true, sortOrder: 1 });
+    expect(await checkMapLink({ v: 1, sig: await signMapLink(SECRET, 1) })).toBe('off');
+    expect(await checkMapLink({ v: 2, sig: await signMapLink(SECRET, 2) })).toBe('ok');
+    options[0]!.active = false;
+    expect(await checkMapLink({ v: 1, sig: await signMapLink(SECRET, 1) })).toBe('off');
   });
 
   it('stops when the link is turned off', async () => {
@@ -154,7 +162,10 @@ describe('what Pestec is sent', () => {
   });
 
   it('lists only the rat places this request asks to treat', async () => {
-    places = [place(), place({ sentBefore: true }), place({ treatmentPoint: 'None' }), place({ pestsObserved: ['Mosquitoes'] }), place({ requestId: 'other' })];
+    const earlier = JSON.stringify([{ sentToPestecAt: `${ago(30)}T19:00:00Z`, pestecLinkExpiresAt: null }]);
+    // First sent 30 days ago, and sent again after this request was made.
+    const resent = JSON.stringify([{ sentToPestecAt: `${ago(2)}T19:00:00Z`, pestecLinkExpiresAt: `${addDays(ago(30), 120)}T19:00:00Z` }]);
+    places = [place(), place({ otherRequests: earlier }), place({ otherRequests: resent }), place({ treatmentPoint: 'None' }), place({ pestsObserved: ['Mosquitoes'] }), place({ requestId: 'other' })];
     expect((await loadMapSites()).baiting[0]!.places).toHaveLength(1);
   });
 

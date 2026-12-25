@@ -99,10 +99,14 @@ export type PestecVisitView = {
   /** DPH-internal: what still needs doing, or what did. Never sent to Pestec. */
   reviewNote: string;
   mosquitoAlertSentAt: string; locations: PestecLocationView[];
+  /** Staff emails about this report with no record of being sent. Never sent to Pestec. */
+  emailsMissing?: Array<'report' | 'mosquitoes'>;
 };
 export type DphContact = { id: string; email: string; name: string; type: string };
 export type BaitProduct = { id: string; label: string; active: boolean };
 export type ComplaintDetails = {
+  /** Lists that leave out older entries. */
+  capped: { notes: boolean; activity: boolean; requests: boolean };
   complaint: ComplaintSummary; location: LocationSummary | null; notes: NoteView[]; activityAreas: ActivityView[]; requests: RequestView[];
 };
 export type TeamMember = { id: string; name: string; email: string };

@@ -61,6 +61,18 @@ describe('neighborhoods', () => {
   });
 });
 
+describe('a cell with records only in the period before', () => {
+  it('is still named by its street and neighborhood', () => {
+    const [cell] = summarizeAreas([activity('old', MISSION.lat, MISSION.lng, '2026-11-01', 'Low', { crossStreet: '16th St' })], { today: TODAY, range: '30', by: 'grid' });
+    assert.deepEqual([cell.now, cell.before, cell.name, cell.neighborhood], [0, 1, 'Near 16th St', 'Mission']);
+  });
+  it('takes its name from this period when there is one', () => {
+    const at = (id: string, day: string, crossStreet: string) => activity(id, MISSION.lat, MISSION.lng, day, 'Low', { crossStreet });
+    const [cell] = summarizeAreas([at('a', '2026-11-01', 'Old St'), at('b', '2026-11-02', 'Old St'), at('c', '2026-12-20', 'New St')], { today: TODAY, range: '30', by: 'grid' });
+    assert.equal(cell.name, 'Near New St');
+  });
+});
+
 describe('grid cells', () => {
   it('puts nearby points in the same cell and far points in different cells', () => {
     const a = cellKeyFor(MISSION.lat, MISSION.lng);
@@ -197,5 +209,10 @@ describe('what an area view counts', () => {
     const days = [{ dateDay: '2026-12-01' }, { dateDay: '2026-09-15' }];
     assert.equal(completeSince(days, false), null);
     assert.equal(completeSince(days, true), '2026-09-16');
+  });
+
+  it('goes by sent activity, because activity not yet sent loads first however old it is', () => {
+    const areas = [{ dateDay: '2025-01-05', state: 'unsent' }, { dateDay: '2026-12-01', state: 'sent' }, { dateDay: '2026-09-15', state: 'sent' }];
+    assert.equal(completeSince(areas, true), '2026-09-16');
   });
 });

@@ -58,7 +58,7 @@ export type FindingRow = {
   mosquitoesSeen: string; mosquitoLevel: string; standingWater: string;
 };
 
-export type ProductRow = { product: string; unit: string; locations: number; placed: number; consumed: number };
+export type ProductRow = { product: string; unit: string; locations: number; placed: number | null; consumed: number | null };
 
 export type PestecDashboard = {
   range: { days: DashboardRange; from: string; to: string; prevFrom: string; prevTo: string };

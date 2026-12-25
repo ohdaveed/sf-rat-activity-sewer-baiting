@@ -10,7 +10,7 @@ import { Textarea } from '@project/components/ui/textarea';
 import { MAX_LOCATIONS, MAX_PHOTOS_PER_VISIT, RESPONSE_TARGET_DAYS, VISIT_TYPES, sfToday, structureKey, structureLabel, structuresAddedSince, structuresToTreat, submissionSchema, type LinkParams, type StructureToTreat } from '../lib/pestec-form';
 import { formatDay } from '../lib/dates';
 import { LevelText } from '../../../rat-complaint-reports/src/components/LevelText';
-import { draftStore, phoneStorage, technicianName } from '../lib/drafts';
+import { clearOldDrafts, draftStore, phoneStorage, technicianName } from '../lib/drafts';
 import { focusFirstProblem } from '../lib/focus';
 import { cardsDone, doneSummary, errorMap, fixMessage, newFormLocation, newKey, progressLine, putBack, stateFromVisit, toSubmission, type FormLocation, type FormState, type SavedVisit } from '../lib/form-state';
 import { scrollBehavior } from '../lib/motion';
@@ -107,7 +107,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
   };
   /** What DPH had when the cards, or the correction, on screen were made. */
   const startedFrom = useRef<{ seen?: string[]; from?: string }>({});
-  const drafts = () => draftStore(phoneStorage(), link.requestId, link.v);
+  const drafts = () => draftStore(phoneStorage(), link.requestId, link.v, link.exp * 1000);
   const latest = useRef(state);
   latest.current = state;
   const cardDone = useMemo(() => cardsDone(state), [state]);
@@ -170,6 +170,8 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
     const visit = allVisits.find(item => item.id === open);
     if (visit && drafts().edit(visit.id)) showVisit(visit);
     else showReport();
+    // After the draft on screen is read: it is saved again with this link's own end date.
+    clearOldDrafts(phoneStorage());
     setRestored(true);
     // Only when the link changes: a refresh must not replace what is being typed.
   }, [link.requestId, link.v]);
@@ -248,7 +250,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
       else {
         drafts().clearReport();
         // Only from a new report: a correction may be to a visit someone else made.
-        technicianName(phoneStorage()).save(state.visit.pestecTechnician);
+        technicianName(phoneStorage()).save(state.visit.pestecTechnician, link.exp * 1000);
       }
       setDone({ ...result, summary: doneSummary(sent.submission.locations) });
       // "Already reported" should list what was just sent. Opening a visit loads it again anyway.

@@ -118,7 +118,7 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
               <TabsContent value="mosquito" className="mt-4"><MosquitoList rows={mosquitoRows} rangeLabel={rangeLabel} /></TabsContent>
               <TabsContent value="bait" className="mt-4"><ProductList rows={data.products} rangeLabel={rangeLabel} /></TabsContent>
             </Tabs>
-            {data.truncated && <p className="mt-3 text-xs text-muted-foreground">Some lists are long, so they show the newest 500 rows.</p>}
+            {data.truncated && <p className="mt-3 text-xs text-muted-foreground">Some lists are long, so only the newest rows are shown and counted.</p>}
           </section>
 
           {!wide && keyNumbers}
@@ -616,7 +616,7 @@ function MosquitoList({ rows, rangeLabel }: { rows: FindingRow[]; rangeLabel: st
 }
 
 function ProductList({ rows, rangeLabel }: { rows: ProductRow[]; rangeLabel: string }) {
-  const amount = (value: number, unit: string) => (value ? `${value.toLocaleString(undefined, { maximumFractionDigits: 2 })}${unit ? ` ${unit}` : ''}` : '—');
+  const amount = (value: number | null, unit: string) => (value === null ? '—' : `${value.toLocaleString(undefined, { maximumFractionDigits: 2 })}${unit ? ` ${unit}` : ''}`);
   return (
     <WorkList
       rows={rows} rowKey={row => `${row.product}|${row.unit}`} csvName="pestec-bait-used"
@@ -625,8 +625,8 @@ function ProductList({ rows, rangeLabel }: { rows: ProductRow[]; rangeLabel: str
       columns={[
         { header: 'Bait product', cell: row => <span className="font-medium">{row.product}</span>, csv: row => row.product },
         { header: 'Locations', cell: row => <span className="tabular-nums">{row.locations}</span>, csv: row => row.locations, className: 'text-right' },
-        { header: 'Placed', cell: row => <span className="tabular-nums">{amount(row.placed, row.unit)}</span>, csv: row => row.placed, className: 'text-right' },
-        { header: 'Eaten', cell: row => <span className="tabular-nums">{amount(row.consumed, row.unit)}</span>, csv: row => row.consumed, className: 'text-right' },
+        { header: 'Placed', cell: row => <span className="tabular-nums">{amount(row.placed, row.unit)}</span>, csv: row => row.placed ?? '', className: 'text-right' },
+        { header: 'Eaten', cell: row => <span className="tabular-nums">{amount(row.consumed, row.unit)}</span>, csv: row => row.consumed ?? '', className: 'text-right' },
         { header: 'Unit', csv: row => row.unit, csvOnly: true },
       ]}
       card={row => (

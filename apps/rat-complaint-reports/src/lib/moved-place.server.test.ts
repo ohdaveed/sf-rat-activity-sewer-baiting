@@ -18,9 +18,10 @@ const table = (name: string) => {
     delete: async ({ id }: { id: string }) => { tables[name] = rows().filter(row => row.id !== id); },
   };
 };
-const sql = async ({ query }: { query: string }) => ({
+const sql = async ({ query, params }: { query: string; params?: unknown[] }) => ({
   rows: query.includes('FROM "ActivityAreas" a')
     ? tables.activityAreas!.map(row => ({ pestsObserved: ['Rats'], signsObserved: ['Burrows'], sentRequests: 0, openRequestId: null, ...row, inspectionId: 'i1', locationRecordId: 'l1' }))
+    : query.includes('UPPER(TRIM("complaintId"))') ? tables.complaints!.filter(row => row.complaintId === params?.[0])
     : query.includes('autonumber_id') ? [{ autonumber_id: 7 }]
     : query.includes('FROM "Locations" WHERE id >') ? tables.locations
       : query.includes('FROM "RequestSupport" s') ? (tables.supportRows ?? []) : [],
@@ -28,7 +29,7 @@ const sql = async ({ query }: { query: string }) => ({
 mock.module('zitejs/start', () => ({ ZiteError }));
 mock.module('zitejs/email', () => ({ Email: { send: async () => ({ success: true }) } }));
 mock.module('zitejs/db', () => ({ zite: new Proxy({} as Row, { get: (_, name: string) => (name === 'sql' ? sql : name === 'auth' ? { findAllUsers: async () => ({ records: [] }) } : table(name)) }) }));
-const { saveAreaAtItsPlace } = await import('./locations.server');
+const { createLocationForComplaint, linkComplaintToLocation, saveAreaAtItsPlace, suggestForComplaint } = await import('./locations.server');
 const { deleteBaitingRequestRecord, updateBaitingRequestRecord } = await import('./baiting.server');
 const { loadSupportLinks } = await import('./support-links.server');
 const { setCovered } = await import('./request-support.server');
@@ -114,6 +115,32 @@ describe('activity whose address or pin is changed', () => {
   });
 });
 
+describe('a complaint whose address is corrected', () => {
+  const complaint = () => tables.complaints![0]!;
+  beforeEach(() => { tables.complaints = [{ id: 'c1', complaintId: '420151', locationId: '777', address: '5 Elm St', latitude: 37.75, longitude: -122.4, locationRecord: ['l1'] }]; tables.locations![0]!.legacyId = '777'; });
+
+  it('gets a new location at the new address, once', async () => {
+    const made = await createLocationForComplaint(complaint() as never, user);
+    expect(made).toMatchObject({ address: '5 Elm St' });
+    expect(complaint().locationRecord).toEqual([made.id]);
+    // The answer was lost, so the button is pressed again.
+    expect((await createLocationForComplaint(complaint() as never, user)).id).toBe(made.id);
+    Object.assign(complaint(), { address: '7 Fir St' });
+    expect(await createLocationForComplaint(complaint() as never, user)).toMatchObject({ address: '7 Fir St' });
+    expect(tables.locations!.map(row => row.address)).toEqual(['100 Main St', '900 Pine St', '5 Elm St', '7 Fir St']);
+  });
+  it('is offered the location already at its new address', async () => {
+    Object.assign(complaint(), { address: '900 Pine Street' });
+    expect((await suggestForComplaint(complaint() as never)).map(item => [item.id, item.reason])).toEqual([['l2', 'address']]);
+  });
+  it('does not take a drain or vault along when it is linked', async () => {
+    const at = { complaint: ['c1'], inspection: null };
+    tables.activityAreas = [{ ...area(), ...at, id: 'burrow' }, { ...area(), ...at, id: 'basin', treatmentPoint: 'Catch basin' }];
+    await linkComplaintToLocation(complaint() as never, tables.locations![0] as never);
+    expect(tables.activityAreas!.map(row => Boolean(row.inspection))).toEqual([true, false]);
+  });
+});
+
 describe('a request whose place is changed', () => {
   const start = (extra: Row = {}) => {
     tables.sewerBaitingRequests = [{ id: 'r1', requestedBy: ['u1'], status: 'Sent to Pestec', sentToPestecAt: '2026-12-20T18:00:00Z', locationRecord: ['l1'], locationOfSewer: '100 Main St', latitude: 37.79, longitude: -122.39, sourceType: 'Catch basin', exactSpot: 'NW corner', ...extra }];
@@ -157,6 +184,29 @@ describe('a request whose place is changed', () => {
     start();
     await edit({ areaFeet: 250 });
     expect(request().areaFeet).toBeUndefined();
+  });
+});
+
+describe('a request that covers several complaints', () => {
+  const start = () => {
+    tables.complaints = [{ id: 'c1', complaintId: 'C-1' }, { id: 'c2', complaintId: 'C-2' }, { id: 'c9', complaintId: 'C-9' }];
+    tables.sewerBaitingRequests = [{ id: 'r1', requestedBy: ['u1'], status: 'Not sent', complaint: ['c1', 'c2'], complaintIdEntered: 'C-1', locationOfSewer: '100 Main St', latitude: 37.79, longitude: -122.39, locationRecord: ['l1'] }];
+  };
+  const edit = (complaintIdEntered: string) => updateBaitingRequestRecord({
+    id: 'r1', locationOfSewer: '100 Main St', latitude: 37.79, longitude: -122.39, dateActivityObserved: '2026-12-20', observedRodentActivity: [] as BaitingSign[], signLevels: {}, pestsObserved: ['Rats'], cockroachesInCatchBasin: false, complaintIdEntered,
+  } as Parameters<typeof updateBaitingRequestRecord>[0], user as never);
+  it('keeps the others when the ID on the form is changed or cleared', async () => {
+    start();
+    await edit('C-9');
+    expect(request().complaint).toEqual(['c9', 'c2']);
+    start();
+    await edit('');
+    expect(request().complaint).toEqual(['c2']);
+  });
+  it('keeps them all when the ID stays the same', async () => {
+    start();
+    await edit('C-1');
+    expect(request().complaint).toEqual(['c1', 'c2']);
   });
 });
 

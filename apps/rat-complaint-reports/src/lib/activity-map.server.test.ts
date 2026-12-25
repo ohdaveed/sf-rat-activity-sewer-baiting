@@ -1,8 +1,14 @@
 import { describe, expect, it, mock } from 'bun:test';
 
 let requestRows: Array<Record<string, unknown>> = [];
+/** How many rows the complaints table has. Like Zite, a query never gives more than 2,000, and only says so when it asked for more. */
+let complaintCount = 0;
+const capped = (query: string) => {
+  const asked = Math.min(complaintCount, Number(/LIMIT (\d+)/.exec(query)![1]));
+  return { rows: Array.from({ length: Math.min(asked, 2000) }, (_, n) => ({ id: `c${n}` })), truncated: asked > 2000 };
+};
 mock.module('zitejs/db', () => ({ zite: {
-  sql: async ({ query }: { query: string }) => ({ rows: query.includes('r."observedRodentActivity"') ? requestRows : [] }),
+  sql: async ({ query }: { query: string }) => (query.includes('c."_311CaseNumber"') ? capped(query) : { rows: query.includes('r."observedRodentActivity"') ? requestRows : [] }),
   auth: { findAllUsers: async () => ({ records: [] }) },
 } }));
 mock.module('zitejs/start', () => ({ ZiteError: class extends Error {} }));
@@ -61,5 +67,16 @@ describe('a late request on the map', () => {
   it('keeps the saved status for the map’s own use', async () => {
     requestRows = [request()];
     expect((await loadActivityMapData(undefined, new Date('2026-12-24T18:00:00Z'))).requests[0]!.pestecStatus).toBe('Awaiting Pestec');
+  });
+});
+
+describe('the newest 2,000', () => {
+  it('says when older records were left out, and only then', async () => {
+    complaintCount = 2000;
+    expect((await loadActivityMapData()).truncated.complaints).toBe(false);
+    complaintCount = 2001;
+    const { complaints, truncated } = await loadActivityMapData();
+    expect([complaints.length, truncated.complaints]).toEqual([2000, true]);
+    complaintCount = 0;
   });
 });

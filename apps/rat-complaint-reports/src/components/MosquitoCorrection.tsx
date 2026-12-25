@@ -15,11 +15,11 @@ import { ChoiceChips, Field, fieldInputClass, MultiChips } from './field-control
 type Report = Awaited<ReturnType<typeof listMosquitoReports>>['records'][number];
 
 /** An ISO time as the date and time box shows it, in the phone's own time zone. */
-const toLocal = (iso: string) => {
+export const toLocal = (iso: string) => {
   const date = new Date(iso);
   return Number.isNaN(date.getTime()) ? '' : new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 };
-const fromLocal = (value: string) => (Number.isNaN(Date.parse(value)) ? '' : new Date(value).toISOString());
+export const fromLocal = (value: string) => (Number.isNaN(Date.parse(value)) ? '' : new Date(value).toISOString());
 
 export function CorrectMosquitoReport({ report }: { report: Report }) {
   const [open, setOpen] = useState(false);

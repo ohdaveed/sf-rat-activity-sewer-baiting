@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isOurUpload, NOT_OUR_UPLOAD } from './attachments';
 import { signedInFn } from 'zitejs/start';
 import { zite } from 'zitejs/db';
 import { loadVisibleComplaint, requireSupervisor } from './access.server';
@@ -64,7 +65,7 @@ export const sendSourceBaitingRequest = signedInFn({ method: 'POST', description
     supportingIds: z.array(z.string().min(1)).max(MAX_SUPPORTING, `Choose up to ${MAX_SUPPORTING} supporting activities.`),
     confirmOpen: z.boolean(),
     additionalInformation: z.string().max(5000).optional(),
-    photoUrls: z.array(z.string().url()).max(3, 'Choose up to 3 photos.'),
+    photoUrls: z.array(z.string().url().refine(isOurUpload, NOT_OUR_UPLOAD)).max(3, 'Choose up to 3 photos.'),
   }))
   .handler(async ({ data, context }) => {
     await requireSupervisor(context.user, 'send baiting requests');

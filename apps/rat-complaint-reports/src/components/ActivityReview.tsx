@@ -103,14 +103,15 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
 
   // Coming from a pin on the map: go straight to the request for that location.
   useEffect(() => {
-    if (!areaId || areaId === openedArea || !review.data) return;
+    // An older copy may still list activity that is already on a request.
+    if (!areaId || areaId === openedArea || !review.data || review.isFetching) return;
     setOpenedArea(areaId);
     const found = review.data.locations.find(item => item.newSpots.some(spot => spot.id === areaId));
     if (found && !found.unsentRequest) setBatch([found]);
     else if (found) setSelected([]);
     else if (review.data.needsLocation.some(spot => spot.id === areaId)) toast.info('Choose a location for this activity first.');
     else toast.info('That activity is already on a baiting request, or has nothing for Pestec to treat.');
-  }, [areaId, openedArea, review.data]);
+  }, [areaId, openedArea, review.data, review.isFetching]);
 
   if (access.isPending || (access.data?.isSupervisor && review.isPending)) {
     return <div className="mx-auto max-w-6xl animate-pulse space-y-4" aria-label="Loading activity"><div className="h-10 w-64 rounded bg-muted" /><div className="h-40 rounded-lg bg-muted" /><div className="h-40 rounded-lg bg-muted" /></div>;

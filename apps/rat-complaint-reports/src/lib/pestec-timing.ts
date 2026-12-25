@@ -29,6 +29,30 @@ export function businessDaysBetween(fromDay: string, toDay: string) {
   return count;
 }
 
+/** How long a Pestec link works after the first send: an initial visit plus pulse visits. */
+export const PESTEC_LINK_DAYS = 120;
+const LINK_MS = PESTEC_LINK_DAYS * 86_400_000;
+
+type SendDates = { sentToPestecAt?: unknown; pestecLinkExpiresAt?: unknown };
+const msOf = (value: unknown) => (value ? new Date(value as string | Date).getTime() || 0 : 0);
+
+/**
+ * When a request was first sent for real. Sent To Pestec At holds only the last send, but the link's end date is set
+ * on the first send and resends keep it. A late resend can add one more PESTEC_LINK_DAYS, which puts the end further
+ * off than one send could. With no link to go by, such as after it is revoked, this is the last send.
+ */
+export function firstSentAt(request: SendDates) {
+  const sent = msOf(request.sentToPestecAt);
+  if (!sent) return '';
+  const expires = msOf(request.pestecLinkExpiresAt);
+  const first = expires ? expires - (expires - sent > LINK_MS + 60_000 ? 2 : 1) * LINK_MS : sent;
+  return new Date(Math.min(first, sent)).toISOString();
+}
+
+/** Whether any of these other requests had gone to Pestec before this one was made. */
+export const wasSentBefore = (others: readonly SendDates[], madeAt: unknown) =>
+  others.some(other => { const first = msOf(firstSentAt(other)); return first > 0 && first < (msOf(madeAt) || Date.now()); });
+
 export type PestecTiming = {
   sentDay: string; openedDay: string; acknowledgedDay: string; baitedDay: string; dueBy: string;
   /** Sent, not acknowledged, no report yet, and more than PESTEC_ACK_BUSINESS_DAYS business days have passed. */

@@ -44,6 +44,11 @@ interface DatePickerProps {
   placeholder?: string;
   disabled?: boolean;
   className?: string;
+  /** Match this to a label's htmlFor. Without it, the placeholder is the box's name. */
+  id?: string;
+  'aria-describedby'?: string;
+  'aria-invalid'?: boolean;
+  'aria-required'?: boolean;
 }
 
 function DatePicker({
@@ -52,6 +57,8 @@ function DatePicker({
   placeholder = 'Pick a date',
   disabled,
   className,
+  id,
+  ...aria
 }: DatePickerProps) {
   const value = validDate(rawValue);
   const [open, setOpen] = React.useState(false);
@@ -116,7 +123,9 @@ function DatePicker({
             role="combobox"
             aria-expanded={open}
             aria-haspopup="dialog"
-            aria-label={placeholder}
+            id={id}
+            aria-label={id ? undefined : placeholder}
+            {...aria}
             className="h-full w-full min-w-0 flex-1 bg-transparent px-3 py-1 text-base outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed md:text-sm"
             onFocus={() => {
               if (!open) setOpen(true);
@@ -206,6 +215,8 @@ function DateTimePicker({
   placeholder = 'Pick a date',
   disabled,
   className,
+  id,
+  ...aria
 }: DatePickerProps) {
   const value = validDate(rawValue);
   const valueTime = value?.getTime();
@@ -253,6 +264,8 @@ function DateTimePicker({
         onChange={handleDateChange}
         placeholder={placeholder}
         disabled={disabled}
+        id={id}
+        {...aria}
         className="min-w-0 flex-1"
       />
       <Input
