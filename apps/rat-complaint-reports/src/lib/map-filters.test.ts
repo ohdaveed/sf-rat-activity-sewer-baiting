@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_MAP_FILTERS, cutoffDayForRange, filterMapData, hasValidCoordinates } from './map-filters';
+import { DEFAULT_MAP_FILTERS, awaitsRequest, cutoffDayForRange, filterMapData, hasValidCoordinates } from './map-filters';
 import { MAP_COLORS, PIN_SVG_PATHS, complaintDirectionsUrl, layerLabel, pestPinUrl, pinFillColor, pinPest } from './map-pins';
 import type { ActivityMapPayload, MapPestecLocationItem, MapRecord } from './activity-map.types';
 
@@ -296,6 +296,30 @@ describe('filterMapData', () => {
     // Mosquitoes alone never wait for a request, so an old report leaves the map like any other.
     payload.areas[1]!.otherPestsOnly = true;
     assert.deepEqual(areasShown(), []);
+  });
+
+  it('does not keep unsent "Nothing" (treatmentPoint = None) rat activity past the date cutoff, while keeping in_request drafts', () => {
+    const payload = makePayload();
+    const base = payload.areas[0]!;
+    const oldDay = '2026-01-01';
+    const noneOld = { ...base, id: 'none-old', dateDay: oldDay, state: 'unsent' as const, treatmentPoint: 'None' };
+    const noneRecent = { ...base, id: 'none-recent', dateDay: '2026-12-20', state: 'unsent' as const, treatmentPoint: 'None' };
+    const draftOld = { ...base, id: 'draft-old', dateDay: oldDay, state: 'in_request' as const, treatmentPoint: 'None' };
+    const basinOld = { ...base, id: 'basin-old', dateDay: oldDay, state: 'unsent' as const, treatmentPoint: 'Catch basin' };
+    const unsetOld = { ...base, id: 'unset-old', dateDay: oldDay, state: 'unsent' as const, treatmentPoint: '' };
+    const coveredOld = { ...basinOld, id: 'covered-old', coveredBy: { id: 'r1', requestNumber: 'SBR-1' } };
+
+    assert.equal(awaitsRequest(noneOld), false);
+    assert.equal(awaitsRequest(draftOld), true);
+    assert.equal(awaitsRequest(basinOld), true);
+    assert.equal(awaitsRequest(unsetOld), true);
+    assert.equal(awaitsRequest(coveredOld), false);
+
+    const result = filterMapData(
+      { ...payload, today: '2026-12-24', areas: [noneOld, noneRecent, draftOld, basinOld, unsetOld, coveredOld] },
+      DEFAULT_MAP_FILTERS,
+    );
+    assert.deepEqual(result.areas.map(a => a.id), ['none-recent', 'draft-old', 'basin-old', 'unset-old']);
   });
 
   it('respects technician filter and all-time range', () => {
