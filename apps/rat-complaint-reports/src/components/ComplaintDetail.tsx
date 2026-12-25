@@ -11,7 +11,7 @@ import { addComplaintNote, archiveComplaint, listTechnicians, restoreComplaint, 
 import { complaintStatusLabel, complaintStatusTone, deliveryBadge, levelTone } from '../lib/status';
 import { complaintDetailQuery } from '../lib/queries';
 import { formatDay } from '../lib/dates';
-import { generateSubmissionKey, isOfflineOrNetworkError, OFFLINE_SAVED_TOAST } from '../lib/offline-queue';
+import { generateSubmissionKey, isOfflineOrNetworkError, OFFLINE_SAVED_TOAST, waitingLabel } from '../lib/offline-queue';
 import { BackLink, COMPLAINTS } from './BackLink';
 import { RecordProblem } from './RecordProblem';
 import { PestecResponses } from './PestecResponses';
@@ -224,7 +224,7 @@ export function ComplaintDetail({
               <div key={item.submissionKey} className="rounded border bg-card px-3 py-2 text-sm">
                 <p className="font-medium text-foreground">{item.summary}</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  {item.status === 'failed' ? 'Didn’t sync' : item.status === 'syncing' ? 'Syncing now' : 'Waiting for signal'}
+                  {item.status === 'failed' ? 'Didn’t sync' : item.status === 'syncing' ? 'Syncing now' : waitingLabel(item)}
                   {item.files.length > 0 ? ` · ${item.files.length} ${item.files.length === 1 ? 'photo' : 'photos'} stored on device` : ''}
                 </p>
               </div>
@@ -369,7 +369,7 @@ export function ComplaintDetail({
           <article key={item.submissionKey} className="rounded border border-border bg-warning/35 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Badge tone={item.status === 'failed' ? 'danger' : item.status === 'syncing' ? 'plain' : 'caution'}>
-                {item.status === 'failed' ? 'Didn’t sync' : item.status === 'syncing' ? 'Syncing' : 'Waiting for signal'}
+                {item.status === 'failed' ? 'Didn’t sync' : item.status === 'syncing' ? 'Syncing' : waitingLabel(item)}
               </Badge>
               <Button type="button" variant="ghost" className="min-h-11 px-2 text-xs text-link underline" onClick={() => setDrawerOpen(true)}>
                 Pending Sync

@@ -140,7 +140,7 @@ Also in the header: a Pending Sync button when items saved without signal are wa
 - Send: a line above the Send button says what is still missing. The button always works: with something missing, it jumps to the first answer to fix. A line by the button says when the answers are saved on the phone, or that they could not be.
 - Removing a pin shows an Undo button for 10 seconds. Undo puts the pin back with its answers and unsent photos.
 - Pins are locked while they send. One that fails to send opens again for changes.
-- Offline: the Log activity page opens with no signal for 14 days after the last signed-in visit. Unsent pins are kept on the phone. With no signal they go to Pending Sync and are sent once when signal returns. A complaint note saved when the signal drops waits the same way. Other pages need a signal.
+- Offline: the Log activity page opens with no signal for 14 days after the last signed-in visit. Unsent pins are kept on the phone. With no signal they go to Pending Sync and are sent once when signal returns. A complaint note saved when the signal drops waits the same way. Other pages need a signal. If the server fails, an item is tried again by itself for about nine minutes, then shows "Didn’t sync" and needs a tap.
 - Logging never emails Pestec. Activity itself is never sent: Pestec gets only what a supervisor puts on a baiting request.
 
 4.7 Baiting Requests: Review and Request Baiting Here

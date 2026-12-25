@@ -12,6 +12,11 @@
   - The line under the page name now says that the app sends nothing to the state: staff enter the pesticide in PUR themselves, then mark it here.
 - No pill has a dashed outline any more. **Test send**, **Test mode** and **Demo** keep their hollow dot and get the same solid outline as every other pill.
 - In every list of text statuses, the middle dot now stays at the end of a line that wraps. A second line no longer starts with a dot.
+- Four fixes in the staff app for work that could be lost.
+  - A complaint made from a PDF is saved with all its notes or not at all. Before, a note that failed was dropped, and the page still said it was created with that note.
+  - A field note can be up to 20,000 characters, the same as a note from a PDF. The note box says when it is too long. Before, a note over 5,000 characters could be saved offline but never sync.
+  - When the server fails or is too busy, an item in Pending Sync is tried again by itself, about six times in nine minutes, and shows "Will try again". After that it shows "Didn’t sync" and needs a tap.
+  - Saving an edit of a location that was merged while the form was open is refused, with a message that names the location that was kept. Before, it overwrote that location's address and pin.
 - Pills are now only for exceptions, so the few on a list are the rows to look at.
   - A pill is white with a thin gray outline, a colored dot and dark words. A **red** dot means wrong or late: Overdue, Not confirmed, Could not treat, Didn’t sync. A **yellow** dot means something needs updating or a second look: Needs resend, Not finished, Partly treated, Needs updating, Backdated, Not baited. A test (Test send, Test mode, Demo) has a dashed outline and a hollow dot.
   - A normal status is plain text: Not sent, Sent to Pestec, Awaiting Pestec, Open, Activity logged, Request Sent, Pending entry.
@@ -23,9 +28,9 @@
   - On Pestec results, the tab counts are plain numbers, and the red count on **Awaiting Pestec** now reads "2 late".
   - The colors are still the SF.gov red and yellow. DESIGN.md has the rule, under "Status badges". Emails and PDFs are unchanged.
 - **Settings says when a list didn't load** (staff app). The address lists and bait products now show "Could not load this list" with **Try again**. Before, a failed address list said "No address set", and bait products showed nothing.
-- **Pins are locked while they send** (staff app, not published yet). Before, a pin could still be changed after you tapped Send. The app sent the older answers, then removed the pin, so the changes and any new photos were lost. A pin that fails to send opens again for changes, and you can still add new pins while others send.
-- **A late "No activity found" no longer replaces newer work** (staff app, not published yet). A record saved without signal can reach the app days later. If something was seen on the complaint after it, or a baiting request was sent after it, the complaint keeps its status. A record sent right away still sets No Activity.
-- **A closed baiting request can't go to Pestec again** (staff app, not published yet). Before, one that was edited, or whose link was revoked, could still be resent. The app now refuses, and closed requests no longer show "Needs resend" or the Resend button.
+- **Pins are locked while they send** (staff app). Before, a pin could still be changed after you tapped Send. The app sent the older answers, then removed the pin, so the changes and any new photos were lost. A pin that fails to send opens again for changes, and you can still add new pins while others send.
+- **A late "No activity found" no longer replaces newer work** (staff app). A record saved without signal can reach the app days later. If something was seen on the complaint after it, or a baiting request was sent after it, the complaint keeps its status. A record sent right away still sets No Activity.
+- **A closed baiting request can't go to Pestec again** (staff app). Before, one that was edited, or whose link was revoked, could still be resent. The app now refuses, and closed requests no longer show "Needs resend" or the Resend button.
 
 ## 2026-12-24
 - Importing files is safer.

@@ -36,6 +36,8 @@ import { TREATMENT_POINTS } from './locations';
 import { newLocationSchema } from './locations.schema';
 import { autoLinkComplaint, resolveLocation, toLocationSummary } from './locations.server';
 import { resolveSfLocation } from './sf-location.server';
+import { saveInitialNotes } from './complaints-csv.server';
+import { MAX_NOTE_LENGTH } from './note-timeline';
 
 const complaintFields = ['complaintId', '_311CaseNumber', 'locationId', 'dateReceived', 'locationType', 'address', 'crossStreet', 'unitNumber', 'blockLot', 'zipCode', 'latitude', 'longitude', 'complaintType', 'methodReceived', 'facilityName', 'facilityWebsite', 'facilityOwnership', 'facilityContactName', 'facilityContactPhone', 'facilityContactEmail', 'assignedProgram', 'assignedInspector', 'dateAssigned', 'complaintDetails', 'status', 'dateClosed', 'geocodeStatus', 'sourceDocuments', 'archived', 'createdAt', 'censusTract', 'locationRecord'] as const;
 const clientComplaint = (record: ComplaintsRecordType) => {
@@ -128,7 +130,7 @@ export const listTechnicians = signedInFn({ method: 'GET', description: 'Lists s
 const attachmentSchema = z.array(z.object({ url: z.string().url(), filename: z.string().min(1) })).optional();
 const initialNoteSchema = z.object({
   noteDate: z.string().max(20),
-  note: z.string().trim().min(1).max(20_000),
+  note: z.string().trim().min(1).max(MAX_NOTE_LENGTH),
 });
 const complaintInput = z.object({
   complaintId: z.string().trim().min(1).max(40).regex(/^[A-Za-z0-9][A-Za-z0-9-]*$/),
@@ -238,25 +240,11 @@ export const createComplaint = signedInFn({ method: 'POST', description: 'Create
       await zite.complaints.delete({ id: created.id });
       throw new ZiteError('CONFLICT', duplicateIdMessage(data.complaintId));
     }
-    if (data.initialNotes?.length) {
-      for (const note of data.initialNotes) {
-        const body = note.note.trim();
-        if (!body) continue;
-        try {
-          await zite.complaintNotes.create({
-            record: {
-              complaint: [created.id],
-              noteDate: note.noteDate?.trim() || dateReceived || sfToday(),
-              note: body,
-              author: [context.user.id],
-              noteType: 'Field Note',
-            },
-          });
-        } catch (error) {
-          console.warn('Could not save initial complaint note.', created.id, error);
-        }
-      }
-    }
+    await saveInitialNotes(created.id, (data.initialNotes ?? []).map(note => ({
+      noteDate: note.noteDate.trim() || dateReceived || sfToday(),
+      note: note.note,
+      author: [context.user.id],
+    })));
     await linkOrphanedBaitingRequests(data.complaintId, created.id).catch(err =>
       console.warn('Could not auto-link orphaned baiting requests.', err),
     );
@@ -350,7 +338,7 @@ export const restoreComplaint = signedInFn({ method: 'POST', description: 'Resto
 export const addComplaintNote = signedInFn({ method: 'POST', description: 'Adds an internal field note to a complaint report' })
   .validator(z.object({
     complaintId: z.string(),
-    note: z.string().trim().min(1).max(5000),
+    note: z.string().trim().min(1).max(MAX_NOTE_LENGTH),
     noteDate: dayString.optional(),
     submissionKey: submissionKeySchema.optional(),
   }))

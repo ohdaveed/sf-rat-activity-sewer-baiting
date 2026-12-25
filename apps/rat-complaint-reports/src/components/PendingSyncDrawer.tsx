@@ -54,6 +54,7 @@ import {
   type OfflineQueueManager,
   type OfflineSyncResult,
   type QueuedPhotoFile,
+  waitingLabel,
 } from '../lib/offline-queue';
 import { createSyncRetry } from '../lib/sync-retry';
 import { useOfflineOpen, type OfflineOpen } from '../lib/offline-open';
@@ -235,7 +236,8 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
         const noun = result.failedCount === 1 ? 'item' : 'items';
         toast.error(`${result.failedCount} ${noun} didn’t sync. Open Pending Sync to try again.`, { id: 'offline-sync-failed' });
       } else if (source === 'manual' && result.syncedCount === 0 && result.deferredCount > 0) {
-        toast.info('Still waiting for signal. Items will sync automatically when connected.', { id: 'offline-sync-deferred' });
+        const serverFailed = result.outcomes.some(outcome => outcome.status === 'deferred_server');
+        toast.info(serverFailed ? 'The server could not save this yet. The app will try again by itself.' : 'Still waiting for signal. Items will sync automatically when connected.', { id: 'offline-sync-deferred' });
       }
     },
     [queryClient],
@@ -679,7 +681,7 @@ function QueueItemCard({
     ? { label: 'Syncing', tone: 'plain' as const }
     : item.status === 'failed'
       ? { label: 'Didn’t sync', tone: 'danger' as const }
-      : { label: 'Waiting for signal', tone: 'caution' as const };
+      : { label: waitingLabel(item), tone: 'caution' as const };
 
   return (
     <li className="rounded border bg-card p-4 shadow-sm">
