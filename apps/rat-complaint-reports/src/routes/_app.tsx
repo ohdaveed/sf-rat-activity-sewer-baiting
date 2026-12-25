@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { createFileRoute, Link, Outlet, redirect, useRouterState } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@project/components/ui/dropdown-menu';
@@ -53,6 +53,10 @@ const hidesBottomNav = (pathname: string) =>
   || /^\/complaints\/[^/]+\/inspect\/?$/.test(pathname);
 
 function AppLayout() {
+  // Stores /log on this phone so it opens with no signal. The dev server has no worker file.
+  useEffect(() => {
+    if (import.meta.env.PROD) void navigator.serviceWorker?.register('/sw.js').catch(() => {});
+  }, []);
   const pathname = useRouterState({ select: state => state.location.pathname });
   const section: Section =
     pathname.startsWith('/map')

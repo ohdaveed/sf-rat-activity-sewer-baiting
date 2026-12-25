@@ -1,3 +1,4 @@
+import { isRedirect } from '@tanstack/react-router';
 import type { TreatmentPoint } from './locations';
 import type { LifeStage, PesticideUnit, ReportType, StandingWater } from './pest-details';
 import type { PesticideRecord } from './pesticide';
@@ -849,7 +850,8 @@ export function createOfflineQueueManager(config: {
         sentToPestec,
       };
     } catch (error) {
-      const offline = isOfflineOrNetworkError(error, checkOnline());
+      // A lapsed sign-in throws a redirect. The item is fine, so it waits and sends after signing in.
+      const offline = isOfflineOrNetworkError(error, checkOnline()) || isRedirect(error);
       const message = error instanceof Error && error.message.trim()
         ? error.message.trim()
         : 'Could not sync this item. Try again when signal improves.';

@@ -52,7 +52,7 @@ const timeOf = (iso: string) => new Intl.DateTimeFormat('en-US', { hour: 'numeri
  * Logs what a technician saw: tap "Use my location" or the map for each spot, then send the pins
  * as one group. Each pest opens its own questions. Nothing here emails Pestec, but mosquitoes email the DPH alert list.
  */
-export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: ComplaintSummary; onCancel: () => void; onDone: () => void }) {
+export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: ComplaintSummary; onCancel: () => void; onDone: (queued?: boolean) => void }) {
   const queryClient = useQueryClient();
   const { isOnline, enqueueActivityArea } = useOfflineSync();
   const { upload, isUploading } = useUpload();
@@ -237,7 +237,9 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
       // The offline provider shows its own warning when they're only in this tab.
       if (queued && !onlyInTab) toast.info(`${plural(queued, 'pin')} saved on this phone. ${queued === 1 ? 'It sends' : 'They send'} when signal returns.`);
       else if (!queued) toast.success(`${plural(saved, 'pin')} sent.`);
-      onDone();
+      // The map can't load without signal, so the page may stay open for the next group.
+      setDraft(emptyDraft());
+      onDone(queued > 0);
     } catch (error) {
       const left = pins.length - saved - queued;
       toast.error(`${saved + queued ? `${plural(saved + queued, 'pin')} ${onlyInTab ? 'sent or waiting in this tab' : 'saved'}, ${left} left. ` : ''}${error instanceof Error ? error.message : 'Could not save this activity.'}`);
