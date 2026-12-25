@@ -132,7 +132,13 @@ function AppLayout() {
           </nav>
         </header>
         <OfflineStatusBanner />
-        <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] flex-1 px-4 pt-4 pb-[calc(1.75rem_+_var(--bottom-nav-h,0px))] focus:outline-none sm:px-8 sm:py-9">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className={`mx-auto w-full max-w-[1440px] flex-1 px-4 pt-4 pb-[calc(1.75rem_+_var(--bottom-nav-h,0px))] focus:outline-none ${
+            pathname === '/' ? 'sm:px-5 sm:py-4' : 'sm:px-8 sm:py-9'
+          }`}
+        >
           <Outlet />
         </main>
         <footer className="hidden border-t bg-card/70 sm:block"><div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-muted-foreground sm:px-8"><span>For Healthy Housing and Vector Control staff · Complainant names and contact details are not included</span><span className="inline-flex items-center gap-1.5"><Activity className="h-3.5 w-3.5" aria-hidden="true" />Only supervisors send requests to Pestec</span></div></footer>

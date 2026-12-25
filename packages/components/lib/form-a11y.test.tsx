@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { radioTabIndex, radioTarget } from './form-a11y';
+import { Checkbox } from '../ui/checkbox';
 import { DatePicker } from '../ui/date-picker';
 import { ChoiceChips, Field } from '../../../apps/rat-complaint-reports/src/components/field-controls';
 import { ChoiceChips as PestecChips, Field as PestecField } from '../../../apps/pestec-treatment-report/src/components/controls';
@@ -49,4 +50,15 @@ test('the date picker takes its label from the form, or keeps its placeholder as
   expect(labelled).toContain('aria-describedby="when-error"');
   expect(labelled).not.toContain('aria-label="Pick a date"');
   expect(renderToStaticMarkup(<DatePicker />)).toContain('aria-label="Pick a date"');
+});
+
+test('the checkbox renders a minus mark and primary fill when indeterminate', () => {
+  const indeterminate = renderToStaticMarkup(<Checkbox checked="indeterminate" aria-label="Select all" />);
+  expect(indeterminate).toContain('data-state="indeterminate"');
+  expect(indeterminate).toContain('data-[state=indeterminate]:bg-primary');
+  expect(indeterminate).toContain('lucide-minus');
+  expect(indeterminate).not.toContain('lucide-check');
+
+  const checked = renderToStaticMarkup(<Checkbox checked aria-label="Select all" />);
+  expect(checked).toContain('lucide-check');
 });

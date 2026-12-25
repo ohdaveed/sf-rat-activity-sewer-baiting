@@ -61,7 +61,7 @@ export const saveGeocodedBatch = signedInFn({
 
 export const exportFilteredComplaintsCsv = signedInFn({
   method: 'POST',
-  description: 'Exports the currently filtered Complaints queue as a privacy-safe CSV with zero complainant PII',
+  description: 'Exports the currently filtered (or explicitly selected) Complaints queue as a privacy-safe CSV with zero complainant PII',
 })
   .validator(z.object({
     who: z.enum(['mine', 'all']).default('mine'),
@@ -73,5 +73,6 @@ export const exportFilteredComplaintsCsv = signedInFn({
     inspectorId: z.string().trim().max(80).optional(),
     dateRange: z.enum(QUEUE_DATE_RANGES).optional(),
     needsPinOnly: z.boolean().optional(),
+    complaintIds: z.array(z.string().trim().min(1)).min(1).max(500).optional(),
   }))
   .handler(async ({ data, context }) => exportFilteredComplaintsServer(context.user, data));
