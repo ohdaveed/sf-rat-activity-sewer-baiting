@@ -80,15 +80,17 @@ export async function findCrossStreet(latitude: number, longitude: number, stree
   if (!nearest) return { crossStreet: '', intersection: '', distanceMeters: null, found: false };
 
   const pinStreet = street?.trim() ? streetKey(street) : '';
-  const matches = (name: string) => {
-    if (!pinStreet) return false;
-    const key = streetKey(name);
-    return key === pinStreet || streetBaseKey(key) === streetBaseKey(pinStreet);
-  };
+  const exact = (name: string) => streetKey(name) === pinStreet;
+  const sameName = (name: string) => streetBaseKey(streetKey(name)) === streetBaseKey(pinStreet);
   // Prefer the nearest intersection on the pin's own street, so a mid-block pin gets that block's cross street.
-  const onStreet = intersections.find(item => item.streets.some(matches));
+  // The name without its ending is only a fallback: "Lincoln Way" and "Lincoln Blvd" are different streets.
+  const at = (matches: (name: string) => boolean) => (pinStreet ? intersections.find(item => item.streets.some(matches)) : undefined);
+  const exactCorner = at(exact);
+  const onStreet = exactCorner ?? at(sameName);
   if (onStreet) {
-    const others = onStreet.streets.filter(name => !matches(name)).map(displayStreet);
+    // At 3rd St and 3rd Ave both share the name, so only one of them is the pin's own street.
+    const own = onStreet.streets.find(exactCorner ? exact : sameName);
+    const others = onStreet.streets.filter(name => name !== own && !exact(name)).map(displayStreet);
     return {
       crossStreet: others.join(' & '),
       intersection: onStreet.streets.map(displayStreet).join(' & '),
