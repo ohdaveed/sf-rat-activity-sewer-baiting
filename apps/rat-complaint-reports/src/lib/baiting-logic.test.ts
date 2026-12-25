@@ -12,6 +12,7 @@ import {
   normalizeLocationKey,
   normalizePestsWithCatchBasin,
   parseCatchBasinNotes,
+  needsResend,
   resendReason,
   requestPestecLabel,
 } from './baiting-logic';
@@ -297,6 +298,12 @@ describe('why a sent request needs sending again', () => {
     assert.equal(resendReason({ needsResend: true, pestecLinkExpiresAt: '' }), 'no_link');
     assert.equal(resendReason({ needsResend: true, pestecLinkExpiresAt: null }), 'no_link');
     assert.equal(resendReason({ needsResend: true }), 'no_link');
+  });
+
+  it('never asks to resend a closed request', () => {
+    assert.equal(needsResend({ needsResend: true, pestecStatus: 'Closed' }), false);
+    assert.equal(needsResend({ needsResend: true, pestecStatus: 'Awaiting Pestec' }), true);
+    assert.equal(needsResend({ needsResend: null, pestecStatus: '' }), false);
   });
   it('says nothing for a request that is up to date', () => {
     assert.equal(resendReason({ needsResend: false, pestecLinkExpiresAt: '2027-04-19' }), null);
