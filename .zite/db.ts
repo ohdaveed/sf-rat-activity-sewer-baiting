@@ -513,14 +513,14 @@ export type EmailRecipientsRecordType = {
   /** Primary field. "Email" */
   email?: string;
   name?: string;
-  recipientType?: "Pestec" | "Always copied" | "Mosquito alerts" | "Pestec replies" | "Daily summary" | string;
+  recipientType?: "Pestec" | "Always copied" | "Mosquito alerts" | "Pestec replies" | "Daily summary" | "Technician emails" | string;
 };
 
 /** What you may write when creating or updating a record in the "Email Recipients" table. */
 export type EmailRecipientsRecordInput = {
   email: string | null;
   name: string | null;
-  recipientType: "Pestec" | "Always copied" | "Mosquito alerts" | "Pestec replies" | "Daily summary" | string | null;
+  recipientType: "Pestec" | "Always copied" | "Mosquito alerts" | "Pestec replies" | "Daily summary" | "Technician emails" | string | null;
 };
 
 /** A record in the "Technician Profiles" table, as it is read back. */

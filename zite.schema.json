@@ -2324,6 +2324,11 @@
                   "value": "ocUR",
                   "label": "Daily summary",
                   "color": "green"
+                },
+                {
+                  "value": "9MLQ",
+                  "label": "Technician emails",
+                  "color": "yellow"
                 }
               ],
               "disableColors": false
