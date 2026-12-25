@@ -1,6 +1,14 @@
 # Changelog
 
 ## 2026-12-25
+- Seven fixes on **Pestec results**.
+  - Both charts show every week from the first one with data to the end of the period. A week with nothing is a gap. Before, it was left out, so weeks far apart looked side by side.
+  - Each list's search box names what that list can search. **To review**, **Sewer problems**, **Mosquitoes** and **Bait used** no longer offer ZIP.
+  - Below 1024 px, the period buttons sit under the page's description and no longer cover it.
+  - A screen reader hears how many rows a search found.
+  - On a phone, a link to a later tab, such as **Bait used**, opens with that tab in view.
+  - **To review** shows cards up to 1024 px, so its buttons aren't cut off on a tablet.
+  - **Locations reported** says "No reports in the 12 months before" instead of "Up from 0".
 - **The Activity map shows higher on the page on a computer.**
   - The numbers, the date range and the filters take less room. On a narrow window the map starts about 380 px higher.
   - **Baiting requests (30 days)** and **Requests not sent** are one number, **Baiting requests**. It follows the date range and says how many are waiting to be sent. Each number names the dates it counts.

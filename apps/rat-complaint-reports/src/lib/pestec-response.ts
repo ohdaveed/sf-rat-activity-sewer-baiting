@@ -47,15 +47,28 @@ export function responsePeriod(requests: readonly SentRequest[], from: string, t
   };
 }
 
-/** One entry for each week that had a request sent, oldest first. */
+/**
+ * Every week from the first one with data to the end of the period, so a chart shows a quiet week as a gap
+ * instead of drawing the weeks around it side by side. `weeks` is oldest first, each one a Monday.
+ */
+export function withEveryWeek<T extends { week: string }>(weeks: readonly T[], to: string, empty: (week: string) => T): T[] {
+  if (!weeks.length) return [];
+  const found = new Map(weeks.map(entry => [entry.week, entry]));
+  const all: T[] = [];
+  for (let week = weeks[0].week; week <= to; week = addDays(week, 7)) all.push(found.get(week) ?? empty(week));
+  return all;
+}
+
+/** One entry for each week from the first with a request sent, oldest first. A week with none has no median. */
 export function responseWeeks(requests: readonly SentRequest[], from: string, to: string): ResponseWeek[] {
   const weeks = new Map<string, SentRequest[]>();
   for (const request of sentIn(requests, from, to)) {
     const week = mondayOf(request.sentDay);
     weeks.set(week, [...(weeks.get(week) ?? []), request]);
   }
-  return [...weeks].sort(([a], [b]) => a.localeCompare(b)).map(([week, sent]) => {
+  const sentWeeks = [...weeks].sort(([a], [b]) => a.localeCompare(b)).map(([week, sent]): ResponseWeek => {
     const answered = sent.filter(request => request.firstVisitDay);
     return { week, medianDays: median(answered.map(responseDays)), answered: answered.length, waiting: sent.length - answered.length };
   });
+  return withEveryWeek(sentWeeks, to, week => ({ week, medianDays: null, answered: 0, waiting: 0 }));
 }
