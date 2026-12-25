@@ -29,7 +29,7 @@ import { TREATMENT_LABELS } from '../lib/locations';
 import { LIFE_STAGES, ROACH_PLACES, STANDING_WATER, STREET_SIDES, WATER_SOURCES } from '../lib/pest-details';
 import { newPesticide, PESTICIDE_CHOICES } from '../lib/pesticide';
 import { BackdatedPill } from './BackdatedPill';
-import { newPlace, placeHint, placePayload, placePins, type PinPlace } from '../lib/pin-place';
+import { newPlace, placeHint, placePayload, placePins, reachesReview, type PinPlace } from '../lib/pin-place';
 import { createQueuedPhotoFile, generateSubmissionKey, isOfflineOrNetworkError, type OfflineActivityAreaPayload, type QueuedPhotoFile } from '../lib/offline-queue';
 import { addActivityArea } from '../lib/reports.functions';
 import type { ComplaintSummary } from '../lib/reports.types';
@@ -690,8 +690,8 @@ function locationOptions(pin: DraftPin, { nearby, shared, choice }: PinPlace, li
     ...near.map(nearbyOption),
     ...shared.map(place => ({ value: `new:${place.key}`, title: place.address, detail: `New ${place.kind.toLowerCase()}, same as another pin` })),
     ...(own ? [{ value: `new:${pin.id}`, title: `New location: ${own.address}`, detail: own.kind }] : []),
-    // Only when there is no list to choose from, such as with no signal.
-    ...(listLoaded ? [] : [{ value: 'later', title: 'Match it later', detail: 'The list of locations isn’t available. The app matches the pin when it sends, or a supervisor picks.' }]),
+    // Only when there is no list to choose from, such as with no signal, or no address to name a new location.
+    ...(listLoaded ? (own ? [] : [{ value: 'later', ...(reachesReview(pin) ? { title: 'Let a supervisor pick', detail: 'This pin has no address, so it waits in Review.' } : { title: 'No location', detail: 'This pin has no address. It still shows on the Activity map.' }) }]) : [{ value: 'later', title: 'Match it later', detail: 'The list of locations isn’t available. The app matches the pin when it sends, or a supervisor picks.' }]),
   ];
 }
 

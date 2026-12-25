@@ -13,6 +13,7 @@ import {
   COMPLAINT_TYPES,
   LOCATION_TYPES,
   METHODS_RECEIVED,
+  activityLocationType,
   geocodeStatusForCoords,
 } from './case-file-logic';
 
@@ -146,7 +147,8 @@ export const saveActivityArea = signedInFn({
     const record = {
       location: data.location.trim(),
       crossStreet: data.crossStreet?.trim() || null,
-      locationType: data.locationType,
+      // Pages opened before the choices were narrowed can still send "City Owned Property".
+      locationType: activityLocationType(data.locationType),
       zipCode: data.zipCode?.trim() || complaint.zipCode || null,
       latitude: data.latitude,
       longitude: data.longitude,
