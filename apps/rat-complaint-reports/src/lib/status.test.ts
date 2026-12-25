@@ -9,22 +9,22 @@ import {
 } from './status';
 
 describe('badge shape', () => {
-  it('gives every badge the same bordered pill that never wraps', () => {
-    for (const cls of ['inline-flex', 'whitespace-nowrap', 'rounded-full', 'border', 'text-xs', 'font-semibold']) expect(BADGE_BASE.split(' ')).toContain(cls);
+  // The look is held back to the earlier badges for now (packages/components/lib/badge-tones.ts),
+  // so these check the shape every badge shares and not the bordered pill.
+  it('gives every badge the same shape, and never lets one wrap', () => {
+    for (const cls of ['inline-flex', 'whitespace-nowrap', 'border', 'text-xs', 'font-semibold']) expect(BADGE_BASE.split(' ')).toContain(cls);
     for (const family of [DELIVERY_BADGES, PESTEC_BADGES, PUR_BADGES, ACTIVITY_BADGES]) {
       for (const spec of Object.values(family)) expect(spec.className).toBe(`${BADGE_BASE} ${BADGE_TONES[spec.tone]}`);
     }
   });
-  it('gives every tone an outline, a fill and a text color from the tone tokens', () => {
+  it('gives every tone a border, a fill and a text color', () => {
     for (const tone of Object.values(BADGE_TONES)) {
-      expect(tone).toMatch(/(^| )border-tone-\S+/);
-      expect(tone).toMatch(/(^| )bg-(tone-\S+|card)( |$)/);
-      expect(tone).toMatch(/(^| )text-tone-\S+/);
+      expect(tone).toMatch(/(^| )border-\S+/);
+      expect(tone).toMatch(/(^| )bg-\S+/);
+      expect(tone).toMatch(/(^| )text-\S+/);
     }
   });
-  it('keeps the dashed outline for a test send and for an answer that can’t be rated, and nothing else', () => {
-    const dashed = Object.entries(BADGE_TONES).filter(([, cls]) => cls.includes('border-dashed')).map(([tone]) => tone);
-    expect(dashed.sort()).toEqual(['test', 'unknown']);
+  it('keeps a tone of its own for a test send and for an answer that can’t be rated', () => {
     expect(DELIVERY_BADGES.test_send.tone).toBe('test');
     expect(PESTEC_BADGES.test_send.tone).toBe('test');
     expect(ACTIVITY_BADGES.unrated.tone).toBe('unknown');
@@ -67,9 +67,9 @@ describe('Pestec status', () => {
     expect(pestecBadge('Treated')).toMatchObject({ label: 'Treated', tone: 'done' });
     expect(pestecBadge('Awaiting Pestec')).toMatchObject({ label: 'Awaiting Pestec', tone: 'outline' });
   });
-  it('marks late and failed work in the danger tone, and a test send dashed', () => {
+  it('marks late and failed work in the danger tone, and a test send in the test tone', () => {
     for (const state of ['Overdue', 'Not confirmed', 'Could not treat']) expect(pestecTone(state)).toBe('danger');
-    expect(pestecStatusClass('Test send')).toContain('border-dashed');
+    expect(pestecStatusClass('Test send')).toContain(BADGE_TONES.test);
   });
   it('draws a state it doesn’t know as a plain tag', () => expect(pestecTone('Something new')).toBe('neutral'));
 });

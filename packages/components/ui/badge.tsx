@@ -4,9 +4,8 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { BADGE_BASE, BADGE_TONES, type BadgeTone } from '../lib/badge-tones';
 import { cn } from '../lib/utils';
 
-// Every badge is a bordered pill: an outline, a light tint and dark text (DESIGN.md, "Status badges").
-// Pass `tone` for the color. The older `variant` names stay so existing badges keep working, and now
-// draw in the matching tone.
+// Pass `tone` for the color (packages/components/lib/badge-tones.ts). The `variant` names draw as they did
+// before the tones: a solid blue default, grey secondary, solid red destructive and a plain outline.
 // No hover background here: a `hover:bg-*` in the variant outranks a plain
 // `bg-*` passed through className (the :hover pseudo-class wins on specificity),
 // so tinted badges would flip to the variant colour on hover.
@@ -15,10 +14,10 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        default: BADGE_TONES.neutral,
-        secondary: BADGE_TONES.neutral,
-        destructive: BADGE_TONES.danger,
-        outline: BADGE_TONES.outline,
+        default: 'border-transparent bg-primary text-primary-foreground shadow',
+        secondary: 'border-transparent bg-secondary text-secondary-foreground',
+        destructive: 'border-transparent bg-destructive text-destructive-foreground shadow',
+        outline: 'text-foreground',
       },
     },
     defaultVariants: {
