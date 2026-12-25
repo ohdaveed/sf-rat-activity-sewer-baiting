@@ -15,7 +15,7 @@ import { isDemoOnly } from './complaint-attention';
 import { ReviewNote, VisitReviewActions } from './VisitReview';
 import { rowHasMosquitoes } from '../lib/visit-review';
 import { requestPestecLabel, resendReason } from '../lib/baiting-logic';
-import { pestecTone, someBaited } from '../lib/status';
+import { NEEDS_FOLLOW_UP_BADGE, pestecTone, someBaited } from '../lib/status';
 import type { PestecLocationView, PestecVisitView, RequestView } from '../lib/reports.types';
 
 // The colors live in lib/status.ts. Exported from here as well, for the screens that already import it from this file.
@@ -160,7 +160,7 @@ function VisitCard({ visit, isSupervisor, defaultOpen = false }: { visit: Pestec
           </span>
           <span className="flex flex-wrap items-center gap-1.5">
             {hasMosquito && <Badge tone="caution"><Bug className="h-3 w-3" aria-hidden="true" />Mosquitoes</Badge>}
-            <Badge tone={reviewed ? 'quiet' : flagged ? 'caution' : 'plain'}>{flagged && <Flag className="h-3 w-3" aria-hidden="true" />}{reviewed ? 'Reviewed' : flagged ? 'Needs follow-up' : 'Unreviewed'}</Badge>
+            <Badge tone={reviewed ? 'quiet' : flagged ? NEEDS_FOLLOW_UP_BADGE.tone : 'plain'}>{flagged && <Flag className="h-3 w-3" aria-hidden="true" />}{reviewed ? 'Reviewed' : flagged ? 'Needs follow-up' : 'Unreviewed'}</Badge>
             <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
           </span>
         </CollapsibleTrigger>

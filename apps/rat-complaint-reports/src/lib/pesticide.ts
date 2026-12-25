@@ -150,7 +150,7 @@ export function purTaskText(item: PurRecord): string {
   const { task, inPur, now } = purTask(item);
   if (task === 'add') return `Add ${now}`;
   if (task === 'remove') return `Remove ${inPur}`;
-  if (task === 'none') return now && `Already there: ${now}`;
+  if (task === 'none') return now && `Already in PUR: ${now}`;
   const had = currentPurMark(item.purHistory)?.inPur;
   const [was, is] = [had ? amountText(had.amount, had.unit) : '', amountText(item.amount, item.unit)];
   return had?.product === item.product && had.registration === item.registration && was && is
