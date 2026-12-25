@@ -3,7 +3,9 @@ import { autoLinkComplaint } from './locations.server';
 import { ZiteError } from 'zitejs/start';
 import { complaintAccess, isSupervisor, requireSupervisor } from './access.server';
 import { findAllQueueIds, type QueueQuery } from './complaint-list.server';
+import { sfToday } from './complaint-status.server';
 import { buildComplaintsExportCsv } from './complaints-csv';
+import { dedupeComplaintIds, planBulkClose } from './queue-triage';
 import type { ExistingComplaintMatch } from './batch-pdf-intake';
 import type {
   ComplaintExportRow,
@@ -414,15 +416,17 @@ export async function saveGeocodedBatchServer(
 
 export async function exportFilteredComplaintsServer(
   user: { id: string; email: string },
-  query: Omit<QueueQuery, 'userId' | 'page'>,
+  query: Omit<QueueQuery, 'userId' | 'page'> & { complaintIds?: readonly string[] },
 ): Promise<{ csv: string; count: number; truncated: boolean }> {
-  if (query.status === 'Archived') {
+  const requestedIds = query.complaintIds ? dedupeComplaintIds(query.complaintIds) : null;
+  if (!requestedIds && query.status === 'Archived') {
     await requireSupervisor(user, 'export archived complaints');
   }
 
   const maxRows = 5_000;
-  const [ids, staff] = await Promise.all([
-    findAllQueueIds({ ...query, userId: user.id }, maxRows + 1),
+  const [supervisor, ids, staff] = await Promise.all([
+    requestedIds ? isSupervisor(user.email) : Promise.resolve(query.status === 'Archived'),
+    requestedIds ? Promise.resolve(requestedIds) : findAllQueueIds({ ...query, userId: user.id }, maxRows + 1),
     loadTeamDirectory(),
   ]);
   const truncated = ids.length > maxRows;
@@ -444,6 +448,7 @@ export async function exportFilteredComplaintsServer(
       limit: slice.length,
     });
     for (const r of records) {
+      if (requestedIds && r.archived && !supervisor) continue;
       const inspectorId = [r.assignedInspector ?? []].flat()[0] as string | undefined;
       byId.set(r.id, {
         complaintId: r.complaintId ?? '',
@@ -478,7 +483,7 @@ export async function exportFilteredComplaintsServer(
     return row ? [row] : [];
   });
 
-  if (ordered.length === 0 && exportIds.length > 0) {
+  if (!requestedIds && ordered.length === 0 && exportIds.length > 0) {
     throw new ZiteError('INTERNAL_ERROR', 'Could not load complaints for CSV export.');
   }
 
@@ -486,5 +491,48 @@ export async function exportFilteredComplaintsServer(
     csv: buildComplaintsExportCsv(ordered),
     count: ordered.length,
     truncated,
+  };
+}
+
+export async function bulkCloseComplaintsServer(
+  user: { id: string; email: string },
+  complaintIds: readonly string[],
+): Promise<{
+  updatedCount: number;
+  skippedArchivedCount: number;
+  skippedAlreadyClosedCount: number;
+  skippedUnauthorizedCount: number;
+}> {
+  const uniqueIds = dedupeComplaintIds(complaintIds);
+  if (!uniqueIds.length) {
+    return {
+      updatedCount: 0,
+      skippedArchivedCount: 0,
+      skippedAlreadyClosedCount: 0,
+      skippedUnauthorizedCount: 0,
+    };
+  }
+
+  const [supervisor, { records }] = await Promise.all([
+    isSupervisor(user.email),
+    zite.complaints.findAll({
+      filters: { id: { in: uniqueIds } },
+      fields: ['archived', 'status', 'dateClosed', 'assignedInspector'],
+      limit: uniqueIds.length,
+    }),
+  ]);
+
+  const plan = planBulkClose(uniqueIds, records, { userId: user.id, isSupervisor: supervisor }, sfToday());
+
+  for (let index = 0; index < plan.updates.length; index += 10) {
+    const batch = plan.updates.slice(index, index + 10);
+    await Promise.all(batch.map(item => zite.complaints.update({ id: item.id, record: item.patch })));
+  }
+
+  return {
+    updatedCount: plan.updates.length,
+    skippedArchivedCount: plan.skippedArchivedIds.length,
+    skippedAlreadyClosedCount: plan.skippedAlreadyClosedIds.length,
+    skippedUnauthorizedCount: plan.skippedUnauthorizedIds.length,
   };
 }
