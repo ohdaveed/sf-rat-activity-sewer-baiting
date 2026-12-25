@@ -11,6 +11,7 @@
   - **Needs resend** and **Mosquitoes** changed from red to yellow: both ask for a follow-up, and neither is late or failed.
   - On Pestec results, the tab counts are plain numbers, and the red count on **Awaiting Pestec** now reads "2 late".
   - The colors are still the SF.gov red and yellow. DESIGN.md has the rule, under "Status badges". Emails and PDFs are unchanged.
+- **Settings says when a list didn't load** (staff app, not published yet). The address lists and bait products now show "Could not load this list" with **Try again**. Before, a failed address list said "No address set", and bait products showed nothing.
 
 ## 2026-12-24
 - Importing files is safer.

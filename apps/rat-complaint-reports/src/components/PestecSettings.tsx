@@ -24,19 +24,19 @@ export function PestecSettings({ canEdit }: { canEdit: boolean }) {
     <>
       <Section icon={<Reply className="h-5 w-5" />} title="Pestec replies and report copies" description="Replies to Pestec emails, and a copy of every treatment report Pestec sends, go to this one @sfdph.org address. The supervisor who sent the request and the technicians who logged the activity are copied too, and so is the Technician emails list.">
         {canEdit && <ContactForm type="Pestec replies" buttonLabel="Replace address" />}
-        <ContactList loading={contacts.isPending} items={replies} empty="No address set. Replies go to david.arrizon@sfdph.org until one is added." removable={false} />
+        <ContactList query={contacts} items={replies} empty="No address set. Replies go to david.arrizon@sfdph.org until one is added." removable={false} />
       </Section>
       <Section icon={<Bug className="h-5 w-5" />} title="Mosquito alerts" description="When a technician or Pestec reports mosquitoes, these @sfdph.org addresses get an alert with the location and photos. The Technician emails list gets it too, and so does the supervisor who sent the request, or every supervisor when a technician reports it. No complaint details are included.">
         {canEdit && <ContactForm type="Mosquito alerts" buttonLabel="Add address" />}
-        <ContactList loading={contacts.isPending} items={mosquito} empty="No address set. Alerts go only to supervisors and the Technician emails list." removable={canEdit} />
+        <ContactList query={contacts} items={mosquito} empty="No address set. Alerts go only to supervisors and the Technician emails list." removable={canEdit} />
       </Section>
       <Section icon={<Mail className="h-5 w-5" />} title="Technician emails" description="These @sfdph.org addresses are told when a baiting request goes to Pestec, when Pestec confirms receipt, when Pestec reports treatment, and when mosquitoes are found.">
         {canEdit && <ContactForm type="Technician emails" buttonLabel="Add address" />}
-        <ContactList loading={contacts.isPending} items={technicians} empty="No address set. Only supervisors, and technicians who logged the activity, are told." removable={canEdit} />
+        <ContactList query={contacts} items={technicians} empty="No address set. Only supervisors, and technicians who logged the activity, are told." removable={canEdit} />
       </Section>
       <Section icon={<CalendarDays className="h-5 w-5" />} title="Daily summary" description="Who gets the weekday morning email about waiting work. Add one person who checks each day and one backup. They should be supervisors, because the Review links open only for them.">
         {canEdit && <ContactForm type="Daily summary" buttonLabel="Add address" />}
-        <ContactList loading={contacts.isPending} items={summary} empty="No address set. Every supervisor gets it." removable={canEdit} />
+        <ContactList query={contacts} items={summary} empty="No address set. Every supervisor gets it." removable={canEdit} />
       </Section>
       <BaitProducts canEdit={canEdit} />
       {canEdit && (
@@ -81,14 +81,27 @@ function ContactForm({ type, buttonLabel }: { type: DphContactType; buttonLabel:
   );
 }
 
-function ContactList({ items, loading, empty, removable }: { items: DphContact[]; loading: boolean; empty: string; removable: boolean }) {
+type ListQuery = { isPending: boolean; isLoadingError: boolean; refetch: () => unknown };
+
+/** Shown instead of a list that didn't load, so it can't pass for an empty one. */
+function LoadProblem({ query }: { query: ListQuery }) {
+  return (
+    <div role="alert" className="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm">
+      <p className="text-destructive">Could not load this list.</p>
+      <Button type="button" variant="outline" className="h-11" onClick={() => void query.refetch()}>Try again</Button>
+    </div>
+  );
+}
+
+function ContactList({ items, query, empty, removable }: { items: DphContact[]; query: ListQuery; empty: string; removable: boolean }) {
   const queryClient = useQueryClient();
   const remove = useMutation({
     mutationFn: (id: string) => removeDphContact({ data: { id } }),
     onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: contactsKey }); toast.success('Address removed.'); },
     onError: err => toast.error(err.message),
   });
-  if (loading) return <div className="mt-5 h-12 animate-pulse rounded-lg bg-muted" />;
+  if (query.isPending) return <div className="mt-5 h-12 animate-pulse rounded-lg bg-muted" />;
+  if (query.isLoadingError) return <LoadProblem query={query} />;
   if (!items.length) return <p className="mt-5 rounded-lg bg-muted/50 px-4 py-4 text-sm text-muted-foreground">{empty}</p>;
   return (
     <ul className="mt-5 divide-y border-t">
@@ -123,7 +136,7 @@ function BaitProducts({ canEdit }: { canEdit: boolean }) {
         <div className="min-w-0 flex-1 space-y-2"><Label htmlFor="baitProduct">Product name</Label><Input className="h-11" id="baitProduct" value={label} maxLength={120} onChange={event => setLabel(event.target.value)} placeholder="Product name as Pestec knows it" /></div>
         <Button type="submit" className="h-11" disabled={add.isPending || !label.trim()}><Plus className="mr-2 h-4 w-4" />Add product</Button>
       </form>}
-      {products.isPending ? <div className="mt-5 h-12 animate-pulse rounded-lg bg-muted" /> : (
+      {products.isPending ? <div className="mt-5 h-12 animate-pulse rounded-lg bg-muted" /> : products.isLoadingError ? <LoadProblem query={products} /> : (
         <ul className="mt-5 divide-y border-t">
           {(products.data ?? []).map((item: BaitProduct) => (
             <li key={item.id} className="flex items-center gap-3 py-3">
