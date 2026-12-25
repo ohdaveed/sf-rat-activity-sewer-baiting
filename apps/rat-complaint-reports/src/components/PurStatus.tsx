@@ -58,10 +58,11 @@ export function PurMarkButton({ pur, className }: { pur: Pur; className?: string
   return <Button type="button" className={cn('h-11', className)} disabled={pur.save.isPending} aria-label={`${pur.label}: ${pur.location}`} onClick={() => pur.save.mutate(undefined)}>{pur.save.isPending ? 'Saving…' : pur.label}</Button>;
 }
 
-function PurUndo({ pur }: { pur: Pur }) {
+/** Takes back the last PUR mark. It never changes the report or what the technician edited. */
+function PurUndo({ pur, words = 'Undo' }: { pur: Pur; words?: string }) {
   const { last } = pur;
   if (!last) return null;
-  return <Button type="button" variant="link" className="h-11 min-w-11 justify-start px-0 text-link underline" disabled={pur.save.isPending} aria-label={`Undo PUR mark: ${pur.location}`} onClick={() => pur.save.mutate(last.at)}>Undo</Button>;
+  return <Button type="button" variant="link" className="h-11 min-w-11 justify-start px-0 text-link underline" disabled={pur.save.isPending} aria-label={`Undo PUR mark: ${pur.location}`} onClick={() => pur.save.mutate(last.at)}>{words}</Button>;
 }
 
 /** The yellow list of what to change on the state's site, for a report edited after it was marked. */
@@ -98,7 +99,7 @@ export function PurHistoryList({ pur, className }: { pur: Pur; className?: strin
   if (!pur.earlier) return null;
   return (
     <ul aria-label="PUR history" className={cn('space-y-1', className)}>
-      {pur.due && last && <li className="flex flex-wrap items-center gap-x-3"><span>Marked in PUR by {last.by} · {dateTime.format(new Date(last.at))}</span><PurUndo pur={pur} /></li>}
+      {pur.due && last && <li className="flex flex-wrap items-center gap-x-3"><span>Marked in PUR by {last.by} · {dateTime.format(new Date(last.at))}</span>{/* Among field notes, a bare Undo could read as undoing an edit. */}<PurUndo pur={pur} words="Undo PUR mark" /></li>}
       {undone && <li>A later mark was undone by {undone.by} · {dateTime.format(new Date(undone.at))}</li>}
     </ul>
   );

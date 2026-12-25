@@ -2,10 +2,10 @@
 
 ## 2026-12-25
 - PUR Log cards show only what staff type into PUR, and are shorter. Not in Zite and not published yet.
-  - Each card with pesticide has three short lines: the location with its PUR status; the cross street, ZIP, site and "Target: Mosquitoes"; then "Applied" with the time, who logged it, **Open in Google Maps** and **Get directions**.
+  - Each card with pesticide has three short lines: the location with its PUR status; the exact spot, cross street, ZIP, site and "Target: Mosquitoes" (the corner comes before the street, the way a catch basin is found on a map); then "Applied" with the time, who logged it, **Open in Google Maps** and **Get directions**.
   - Each product is a tile with its amount and "Reg. No.". The tiles sit side by side on a wide screen and stack on a phone. The time is shown once for the card. If products were applied at different times, each tile keeps its own.
   - A **Copy** button beside each registration number copies it, for pasting into the state's site.
-  - The activity level, what was seen, the "Seen" time, the technician's note, the report's corrections and the PUR marks are folded into one drawer at the bottom, **Field notes & PUR history**. A card with no pesticide keeps them in view.
+  - The activity level, what was seen, the "Seen" time, the technician's note, the report's corrections and the PUR marks are folded into one drawer at the bottom, **Field notes & PUR history**. A card with no pesticide keeps them in view. In the drawer, the link beside a mark reads **Undo PUR mark**, because it takes back the mark only and never an edit to the report.
   - The yellow list, now headed "What to change in PUR", sits right under the top lines.
   - **Mark as added to PUR** is last on every card: full width on a phone, at the bottom right on a wide screen.
   - **Correct this report** at the bottom left of a card is now a pencil in the card's top right corner. **Correct** under each pesticide is a pencil in that tile's top right corner. Each pencil is 44 px to tap, turns gray under the pointer, and shows "Correct this report" or "Edit product" when the pointer or the keyboard focus is on it.
