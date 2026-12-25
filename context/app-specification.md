@@ -110,6 +110,8 @@ Also in the header: a Pending Sync button when items saved without signal are wa
 - A Notes column is split into dated notes wherever text starts with a date.
 - Addresses are matched to map pins in batches, with progress, so large files finish. Intersections are detected. A row with no match still imports as "Needs Pin".
 - Unlinked baiting requests with a matching Complaint ID are linked to the imported complaint.
+- A complaint whose notes can't be saved is not kept, so the row can be imported again.
+- Files over 10 MB, and spreadsheets too big for the page to open, are refused with a message.
 
 4.5 Complaint Detail (/complaints/$id)
 - Shows the address, Complaint ID, 311 Case #, Location ID, what was reported, the assigned inspector and dates, with Edit, Print form (a PDF in the EH Complaint Form layout, notes included) and Directions (Google Maps).
@@ -221,6 +223,9 @@ The stand-alone 8-question survey form is gone. /baiting-requests/new now opens 
 - Not Confirmed: no receipt 2 business days after sending. Overdue: no report 14 days after sending. A closed request is never overdue.
 - Test send: a send in email test mode or to a test address records Demo Sent At and shows "Test send". The request stays Not sent, no 14-day clock starts, and it can be sent to Pestec for real later.
 - Supervisors can import Pestec treatment data from a CSV file on the Pestec results page. An import that stopped part way is finished by importing the same file again.
+  - Rows are matched by what they say. A file with only the fixed rows adds just those to the visit. A place already saved for the visit with other answers is listed as a problem, not overwritten.
+  - It reads evidence of activity, obstruction notes, missing hardware and hardware replaced, with the same choices as Pestec's form.
+  - Mosquitoes seen in the last 30 days are emailed to the Mosquito alerts list, one email per visit. Older sightings are saved without an email.
 - Not built: Pestec sign-in by emailed code (see 6).
 
 4.12 PUR Log and Pesticide Records (/mosquito-reports)

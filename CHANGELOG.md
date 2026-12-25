@@ -1,6 +1,12 @@
 # Changelog
 
 ## 2026-12-24
+- Importing files is safer.
+  - **Import Pestec CSV** now reads **Evidence of Activity**, **Obstruction Notes**, **Missing Hardware** and **Hardware Replaced**. Before, they were dropped, so **Sewer problems** missed wire and PVC from imported visits. A value it doesn't know is listed as a problem row.
+  - An import now emails the **Mosquito alerts** list about mosquitoes seen in the last 30 days, one email per visit, like Pestec's form does. Older sightings are saved without an email. If an email fails, the results say so, and importing the file again retries it.
+  - A visit with one bad row can be finished: fix the row and import the whole file or only that row. Before, the visit was skipped as already imported. A place already saved for the visit with other answers is listed as a problem and never overwritten.
+  - Importing complaints no longer leaves one behind without its notes. If the notes can't be saved, the complaint isn't either, and the row can be imported again. A baiting request that couldn't be linked is listed in the results.
+  - A spreadsheet that would freeze the page is refused with a message: files over 10 MB, ones that unpack to more than 60 MB, over 20,000 filled rows, or data past column 500. Empty formatted columns are ignored.
 - Three fixes in the staff app from the whole-app audit:
   - Log activity no longer makes a location named only by coordinates, such as "GPS 37.79000, -122.39000". A pin sent before its address is found waits in Review under **Needs a location**, unless its complaint already has a location nearby. The form says so and offers **Let a supervisor pick**. Review doesn't list pins without rats, or with nothing to treat, so those are saved without a location, and the form says that instead. Pins waiting to sync from an older version follow the same rule.
   - Placing the first map pin on a complaint keeps the cross street, block/lot and census tract it came with, and the city lookup fills only the blank ones. Moving a pin the complaint already had still clears the old values. **Save changes** waits for the lookup, up to 15 seconds, and a line under the map says when something wasn't found. Anything typed by hand stays.

@@ -40,7 +40,7 @@ import type {
 } from './baiting.types';
 
 const LIST_LIMIT = 2000;
-const MOSQUITO_ALERT_FALLBACK = 'david.arrizon@sfdph.org';
+export const MOSQUITO_ALERT_FALLBACK = 'david.arrizon@sfdph.org';
 
 type AuthUser = { id: string; email: string; name?: string | null };
 
