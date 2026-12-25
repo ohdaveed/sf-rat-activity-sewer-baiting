@@ -314,7 +314,7 @@ export function filterAndSortBaitingRows(
   const term = filters.q.trim().toLowerCase();
 
   const filtered = rows.filter(row => {
-    if (filters.who === 'mine' && row.requestedById !== userId) return false;
+    if (filters.who === 'mine' && row.requestedById !== userId && !row.loggedByIds.includes(userId)) return false;
     if (filters.tech && row.requestedById !== filters.tech) return false;
     if (filters.status === 'Needs resend') {
       if (!row.needsResend) return false;

@@ -438,6 +438,8 @@ export type SewerBaitingRequestsRecordType = {
   /** "Area Feet". 0 decimal places, format: local (e.g. 1,000,000.50) */
   areaFeet?: number;
   exactSpot?: string;
+  previousRequestId?: string;
+  whatSDifferent?: string;
 };
 
 /** What you may write when creating or updating a record in the "Sewer Baiting Requests" table. */
@@ -487,6 +489,8 @@ export type SewerBaitingRequestsRecordInput = {
   sourceType: "Catch basin" | "Sewer manhole" | "Burrow" | "Area" | string | null;
   areaFeet: string | number | null;
   exactSpot: string | null;
+  previousRequestId: string | null;
+  whatSDifferent: string | null;
 };
 
 /** A record in the "Supervisors" table, as it is read back. */
@@ -509,14 +513,14 @@ export type EmailRecipientsRecordType = {
   /** Primary field. "Email" */
   email?: string;
   name?: string;
-  recipientType?: "Pestec" | "Always copied" | "Mosquito alerts" | "Pestec replies" | "Daily summary" | string;
+  recipientType?: "Pestec" | "Always copied" | "Mosquito alerts" | "Pestec replies" | "Daily summary" | "Technician emails" | string;
 };
 
 /** What you may write when creating or updating a record in the "Email Recipients" table. */
 export type EmailRecipientsRecordInput = {
   email: string | null;
   name: string | null;
-  recipientType: "Pestec" | "Always copied" | "Mosquito alerts" | "Pestec replies" | "Daily summary" | string | null;
+  recipientType: "Pestec" | "Always copied" | "Mosquito alerts" | "Pestec replies" | "Daily summary" | "Technician emails" | string | null;
 };
 
 /** A record in the "Technician Profiles" table, as it is read back. */

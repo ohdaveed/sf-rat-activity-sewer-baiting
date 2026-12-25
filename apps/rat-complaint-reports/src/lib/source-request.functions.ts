@@ -5,6 +5,8 @@ import { loadVisibleComplaint, requireSupervisor } from './access.server';
 import { loadReviewSpots } from './activity-spots.server';
 import { submissionKeySchema } from './offline-sync.server';
 import { toNoteView } from './reports.server';
+import { requestAgainSchema } from './request-again';
+import { requestAgain } from './request-again.server';
 import { setCovered } from './request-support.server';
 import { AREA_FEET, MAX_SUPPORTING, SOURCE_TYPES } from './source-request';
 import { sendSourceRequest } from './source-request.server';
@@ -67,4 +69,11 @@ export const sendSourceBaitingRequest = signedInFn({ method: 'POST', description
   .handler(async ({ data, context }) => {
     await requireSupervisor(context.user, 'send baiting requests');
     return sendSourceRequest(data, context.user);
+  });
+
+export const sendRequestAgain = signedInFn({ method: 'POST', description: 'Makes a second baiting request for places Pestec did not bait and emails it to Pestec (supervisors only)' })
+  .validator(requestAgainSchema)
+  .handler(async ({ data, context }) => {
+    await requireSupervisor(context.user, 'ask Pestec again');
+    return requestAgain(data, context.user);
   });

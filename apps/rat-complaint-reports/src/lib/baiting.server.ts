@@ -3,6 +3,7 @@ import { zite } from 'zitejs/db';
 import { isSupervisor } from './access.server';
 import { APP_ID } from './app-id';
 import { emailMapImage } from './email-map-image.server';
+import { technicianEmails, uniqueEmails } from './staff-recipients.server';
 import { mosquitoAlertEmail, type MosquitoAlert } from './mosquito-alert-email';
 import { parseSignLevels, type SignLevelMap } from './sign-levels';
 import { signLevelFields } from './sign-levels.server';
@@ -10,6 +11,7 @@ import { isEmailTestMode, sendOutgoingEmail } from './outgoing-email.server';
 import { pesticideLines } from './pesticide.server';
 import { loadStaffPestecResponses } from './pestec-staff.server';
 import { ensureRequestNumber, loadRequestAreas, loadRequestLocation, toPestecSpot } from './reports.server';
+import { loadAgainDetail } from './request-again.server';
 import { deleteRequestWithSupport, loadSupport } from './request-support.server';
 import { canCover, supportSummary } from './source-request';
 import { waitsForReview } from './activity-groups';
@@ -100,6 +102,15 @@ async function loadAllBaitingRows(now: Date) {
           r."treeWellsWithActivity" AS "treeWellsWithActivity",
           r."catchBasinsWithActivity" AS "catchBasinsWithActivity",
           r."requestedBy" AS "requestedBy",
+          (
+            SELECT json_agg(DISTINCT a."addedBy"->>0) FROM "ActivityAreas" a
+            WHERE a.id IN (SELECT ar."activityAreasId" FROM "ActivityAreasSewerBaitingRequests" ar WHERE ar."sewerBaitingRequestsId" = r.id)
+              OR a.id IN (
+                SELECT sa."activityAreasId" FROM "RequestSupportSewerBaitingRequests" sr
+                JOIN "ActivityAreasRequestSupport" sa ON sa."requestSupportId" = sr."requestSupportId"
+                WHERE sr."sewerBaitingRequestsId" = r.id
+              )
+          ) AS "loggedByIds",
           to_char(r."dateActivityObserved", 'YYYY-MM-DD') AS "dateActivityObserved",
           r.status AS status,
           r."pestecStatus" AS "pestecStatus",
@@ -164,6 +175,7 @@ async function loadAllBaitingRows(now: Date) {
       treeWellsWithActivity: maybeNum(raw.treeWellsWithActivity),
       catchBasinsWithActivity: maybeNum(raw.catchBasinsWithActivity),
       requestedById,
+      loggedByIds: stringList(raw.loggedByIds),
       requestedByName: directory.byId.get(requestedById) ?? 'Staff member',
       dateActivityObserved: dateObserved,
       status: text(raw.status) || 'Not sent',
@@ -301,8 +313,13 @@ export async function linkOrphanedBaitingRequests(complaintId: string, complaint
 
 export async function sendTechnicianMosquitoAlert(args: MosquitoAlert) {
   try {
-    const { records } = await zite.emailRecipients.findAll({ filters: { recipientType: 'Mosquito alerts' }, limit: 100 });
-    const to = records.map(item => item.email?.trim()).filter((email): email is string => Boolean(email));
+    const [{ records }, supervisors, technicians] = await Promise.all([
+      zite.emailRecipients.findAll({ filters: { recipientType: 'Mosquito alerts' }, limit: 100 }),
+      // No supervisor has sent anything yet, so every supervisor is told.
+      zite.supervisors.findAll({ limit: 200 }).then(found => found.records).catch(error => { console.error('Could not look up supervisors.', error); return []; }),
+      technicianEmails(),
+    ]);
+    const to = uniqueEmails([...records, ...supervisors].map(item => item.email).concat(technicians));
     const recipients = to.length ? to : [MOSQUITO_ALERT_FALLBACK];
     const result = await sendOutgoingEmail({
       to: recipients,
@@ -368,8 +385,9 @@ export async function loadBaitingRequestDetail(id: string, user: AuthUser): Prom
   }
 
   const batchId = firstId(record.requestBatch);
-  const [areas, location, batch, support] = await Promise.all([
+  const [areas, again, location, batch, support] = await Promise.all([
     loadRequestAreas(record),
+    loadAgainDetail(record, supervisor),
     loadRequestLocation(record),
     batchId ? zite.requestBatches.findOne({ id: batchId }) : undefined,
     loadSupport(id),
@@ -453,6 +471,7 @@ export async function loadBaitingRequestDetail(id: string, user: AuthUser): Prom
       pestecStatus: record.pestecStatus ?? '',
       baited: pestecVisits.some(visit => visit.locations.some(place => place.treated === 'Baited')),
     }),
+    ...again,
   };
 }
 

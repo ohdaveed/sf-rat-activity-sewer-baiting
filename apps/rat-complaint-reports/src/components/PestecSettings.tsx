@@ -18,16 +18,21 @@ export function PestecSettings({ canEdit }: { canEdit: boolean }) {
   const contacts = useQuery({ queryKey: contactsKey, queryFn: () => listDphContacts() });
   const replies = (contacts.data ?? []).filter((item: DphContact) => item.type === 'Pestec replies');
   const mosquito = (contacts.data ?? []).filter((item: DphContact) => item.type === 'Mosquito alerts');
+  const technicians = (contacts.data ?? []).filter((item: DphContact) => item.type === 'Technician emails');
   const summary = (contacts.data ?? []).filter((item: DphContact) => item.type === 'Daily summary');
   return (
     <>
-      <Section icon={<Reply className="h-5 w-5" />} title="Pestec replies and report copies" description="Replies to Pestec emails, and a copy of every treatment report Pestec sends, go to this one @sfdph.org address. The requesting technician is copied too.">
+      <Section icon={<Reply className="h-5 w-5" />} title="Pestec replies and report copies" description="Replies to Pestec emails, and a copy of every treatment report Pestec sends, go to this one @sfdph.org address. The supervisor who sent the request and the technicians who logged the activity are copied too, and so is the Technician emails list.">
         {canEdit && <ContactForm type="Pestec replies" buttonLabel="Replace address" />}
         <ContactList loading={contacts.isPending} items={replies} empty="No address set. Replies go to david.arrizon@sfdph.org until one is added." removable={false} />
       </Section>
-      <Section icon={<Bug className="h-5 w-5" />} title="Mosquito alerts" description="When Pestec reports mosquito larvae or adults at a PG&E vault or catch basin, these @sfdph.org addresses get an alert with the location and photos. No complaint details are included.">
+      <Section icon={<Bug className="h-5 w-5" />} title="Mosquito alerts" description="When a technician or Pestec reports mosquitoes, these @sfdph.org addresses get an alert with the location and photos. The Technician emails list gets it too, and so does the supervisor who sent the request, or every supervisor when a technician reports it. No complaint details are included.">
         {canEdit && <ContactForm type="Mosquito alerts" buttonLabel="Add address" />}
-        <ContactList loading={contacts.isPending} items={mosquito} empty="No address set. Alerts go to david.arrizon@sfdph.org until one is added." removable={canEdit} />
+        <ContactList loading={contacts.isPending} items={mosquito} empty="No address set. Alerts go only to supervisors and the Technician emails list." removable={canEdit} />
+      </Section>
+      <Section icon={<Mail className="h-5 w-5" />} title="Technician emails" description="These @sfdph.org addresses are told when a baiting request goes to Pestec, when Pestec confirms receipt, when Pestec reports treatment, and when mosquitoes are found.">
+        {canEdit && <ContactForm type="Technician emails" buttonLabel="Add address" />}
+        <ContactList loading={contacts.isPending} items={technicians} empty="No address set. Only supervisors, and technicians who logged the activity, are told." removable={canEdit} />
       </Section>
       <Section icon={<CalendarDays className="h-5 w-5" />} title="Daily summary" description="Who gets the weekday morning email about waiting work. Add one person who checks each day and one backup. They should be supervisors, because the Review links open only for them.">
         {canEdit && <ContactForm type="Daily summary" buttonLabel="Add address" />}

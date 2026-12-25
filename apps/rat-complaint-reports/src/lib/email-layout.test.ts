@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { banner, emailButtons, emailPage, fineNote, infoGrid, levelPill, paragraph, placeCard, placeCells, PRIVACY_NOTE, sectionHeading } from './email-layout';
+import { banner, emailButtons, emailPage, infoGrid, levelPill, paragraph, placeCard, placeCells, PRIVACY_NOTE, sectionHeading } from './email-layout';
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const place = { location: '2800 24th St', zipCode: '94110', crossStreet: 'York St', exactSpot: 'SE corner', latitude: 37.75, longitude: -122.42 };
@@ -11,7 +11,7 @@ describe('the shared email layout', () => {
     const html = emailPage({
       preview: bad, title: bad, subtitle: bad, banner: banner(bad), footer: [bad],
       body: paragraph(bad) + infoGrid([[bad, bad], ...placeCells({ location: bad, crossStreet: bad, zipCode: bad, exactSpot: bad })]) + placeCard({ eyebrow: bad, title: bad, rows: [[bad, bad]] })
-        + sectionHeading(bad) + fineNote(bad) + emailButtons([{ href: `https://example.com/"${bad}`, label: bad }]),
+        + sectionHeading(bad) + emailButtons([{ href: `https://example.com/"${bad}`, label: bad }]),
     });
     expect(html).not.toContain('<img');
     expect(html).not.toContain('com/"<');

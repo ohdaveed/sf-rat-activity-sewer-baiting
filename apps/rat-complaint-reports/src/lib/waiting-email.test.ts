@@ -2,8 +2,8 @@ import { describe, expect, it } from 'bun:test';
 import { APP_URL } from './app-id';
 import { summaryRecipients, waitingEmail } from './waiting-email';
 
-const none = { toReview: 0, failures: 0, overdue: 0, notConfirmed: 0, late: 0, couldNotTreat: 0 };
-const every = { toReview: 2, failures: 1, overdue: 3, notConfirmed: 2, late: 5, couldNotTreat: 4 };
+const none = { toReview: 0, failures: 0, overdue: 0, notConfirmed: 0, late: 0, couldNotTreat: 0, missedPlaces: 0 };
+const every = { toReview: 2, failures: 1, overdue: 3, notConfirmed: 2, late: 5, couldNotTreat: 4, missedPlaces: 6 };
 const words = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 
 describe('the weekday summary of waiting work', () => {
@@ -20,15 +20,23 @@ describe('the weekday summary of waiting work', () => {
 
   it('says item for one', () => expect(waitingEmail({ ...none, failures: 1 }, '2026-12-24')!.subject).toBe('1 item waiting - SF Vector Activity and Treatment Tracker'));
 
+  it('adds missed places to the email', () => {
+    const email = waitingEmail({ ...none, missedPlaces: 1 }, '2026-12-24')!;
+    expect(email.subject).toStartWith('1 item waiting');
+    expect(email.html).toContain('Partly treated: places not baited');
+    expect(email.html).toContain(`${APP_URL}/pestec?tab=unfinished`);
+  });
+
   it('gives every line its count and its own link', () => {
     const { html, subject } = waitingEmail(every, '2026-12-24')!;
-    expect(subject).toStartWith('12 items waiting');
+    expect(subject).toStartWith('18 items waiting');
     for (const [label, count, path] of [
       ['Activity to review', 2, '/review'],
       ['Treatment failures to send', 1, '/review#treatment-failures'],
       ['Overdue: no report after 14 days', 3, '/baiting-requests?pestecStatus=Overdue'],
       ['Not confirmed by Pestec', 2, '/baiting-requests?pestecStatus=Not%20confirmed'],
       ['Pestec could not treat', 4, '/baiting-requests?pestecStatus=Could%20not%20treat'],
+      ['Partly treated: places not baited', 6, '/pestec?tab=unfinished'],
     ] as const) {
       // The count and link sit under their own label, before the next one.
       const line = html.slice(html.indexOf(`>${label}</div>`)).split('</td>')[0]!;
@@ -38,7 +46,7 @@ describe('the weekday summary of waiting work', () => {
   });
 
   it('makes each link a button, so it is big enough to tap', () => {
-    expect(waitingEmail(every, '2026-12-24')!.html.match(/<a class="button"/g)).toHaveLength(5);
+    expect(waitingEmail(every, '2026-12-24')!.html.match(/<a class="button"/g)).toHaveLength(6);
   });
 
   it('says why the lines add up to more than the total', () => {

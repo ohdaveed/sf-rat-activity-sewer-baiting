@@ -15,6 +15,7 @@ import { focusFirstProblem } from '../lib/focus';
 import { cardsDone, doneSummary, errorMap, fixMessage, newFormLocation, newKey, progressLine, putBack, stateFromVisit, toSubmission, type FormLocation, type FormState, type SavedVisit } from '../lib/form-state';
 import { scrollBehavior } from '../lib/motion';
 import { submitPestecVisit } from '../lib/pestec.functions';
+import { formLocation } from '../lib/pestec-status';
 import { ChoiceChips, Field } from './controls';
 import { LocationCard } from './LocationCard';
 import { PhotoPicker, type Photo, type PhotoStatus } from './PhotoPicker';
@@ -29,28 +30,18 @@ export type PublicRequest = {
   locationId: string; nearbyAddresses: string[];
   /** Set when DPH asks Pestec to search a small area. */
   areaInstruction: string;
+  /** Set on a second request, for places Pestec didn't bait the first time. */
+  whatsDifferent: string;
   spots: Array<{ date: string; time: string; activity: string; severity: string; treat: string; exactSpot: string; sentBefore: boolean; latitude: number | null; longitude: number | null; address: string }>;
 };
 type PriorVisit = { visitType: string; dateResponded: string; locations: number };
 
-const withoutGps = (value: string) => value
-  .replace(/\s*GPS\s*[:=]?\s*-?\d{1,3}(?:\.\d+)?\s*,\s*-?\d{1,3}(?:\.\d+)?/gi, '')
-  .replace(/\s*-?\d{1,3}\.\d+\s*,\s*-?\d{1,3}\.\d+/g, '')
-  .replace(/[\s,–—-]+$/, '')
-  .trim();
-
-const cardFor = (item: StructureToTreat, request: PublicRequest) => {
-  const savedAddress = withoutGps(item.location);
-  const hasStreetAddress = /^\s*\d{1,6}\s+\S/.test(savedAddress) || /\b(?:street|st|avenue|ave|road|rd|boulevard|blvd|drive|dr|way|place|pl|court|ct)\b/i.test(savedAddress);
-  const address = hasStreetAddress ? savedAddress : [request.location, request.crossStreet ? `near ${request.crossStreet}` : '', request.zipCode].filter(Boolean).join(', ');
-  const exactSpot = withoutGps(item.exactSpot ?? '');
-  return newFormLocation({
-    ...item,
-    location: [address, exactSpot && !address.toLowerCase().includes(exactSpot.toLowerCase()) ? exactSpot : ''].filter(Boolean).join(' — ').slice(0, 300),
-    latitude: item.latitude === null ? '' : String(item.latitude),
-    longitude: item.longitude === null ? '' : String(item.longitude),
-  });
-};
+const cardFor = (item: StructureToTreat, request: PublicRequest) => newFormLocation({
+  ...item,
+  location: formLocation(item, request),
+  latitude: item.latitude === null ? '' : String(item.latitude),
+  longitude: item.longitude === null ? '' : String(item.longitude),
+});
 
 /** `name` is the one this phone last sent a report with. */
 function initialState(request: PublicRequest, name = ''): FormState {
@@ -383,6 +374,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
       <div className="space-y-1">
         <h2 className="px-1 text-base font-bold">Tree well burrows, catch basins and PG&amp;E vaults</h2>
         <p className="px-1 text-sm text-muted-foreground">One card for each place you treated or checked{request.locationId ? ` at location ${request.locationId}` : ''}. Remove any you didn’t visit.</p>
+        {request.whatsDifferent && <p className="break-words rounded-lg bg-muted/60 px-3 py-2.5 text-sm"><strong className="font-semibold">Second request.</strong> What’s different this time: {request.whatsDifferent}</p>}
         {request.areaInstruction && <p className="rounded-lg bg-muted/60 px-3 py-2.5 text-sm font-medium">{request.areaInstruction}</p>}
       </div>
       {errors.locations && <p role="alert" className="px-1 text-sm font-medium text-destructive">{errors.locations}</p>}

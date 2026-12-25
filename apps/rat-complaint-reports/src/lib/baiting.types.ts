@@ -63,6 +63,8 @@ export type BaitingRequestListRow = {
   treeWellsWithActivity: number | null;
   catchBasinsWithActivity: number | null;
   requestedById: string;
+  /** Who logged the activity on it, or the activity that supports it. */
+  loggedByIds: string[];
   requestedByName: string;
   dateActivityObserved: string;
   status: string;
@@ -147,6 +149,13 @@ export type BaitingRequestDetail = {
   supporting: Array<ActivityRow & { id: string; technicianName: string; treat: string; waiting: boolean; coverable: boolean; coveredBy: SupportRef | null }>;
   /** Supporting activity can be marked as covered while Pestec has this request or has treated it. */
   canCover: boolean;
+  /** Set for supervisors when Pestec can be asked again: the places to choose from, and a first draft of the message. */
+  askAgain: { message: string; places: Array<{ id: string; label: string; sure: boolean }> } | null;
+  /** A supervisor can say the places Pestec didn't bait need nothing more. */
+  canSettle: boolean;
+  previousRequest: SupportRef | null;
+  /** `sent` is false while the second request is saved, or went to the test address only. */
+  nextRequest: (SupportRef & { sent: boolean }) | null;
 };
 
 export type DuplicateBaitingMatch = {

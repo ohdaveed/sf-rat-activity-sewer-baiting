@@ -52,7 +52,7 @@ navy, text, label and border colors.
 **Rules**
 - Text contrast is at least 4.5:1.
 - Each colored block sets both its background and its text color, so dark mode can't leave unreadable text.
-- Amber means a warning or a change the reader must notice. It is never a level, so Moderate is grey, as in the app. Blue means the main facts. Use one strip per email at most.
+- Amber means a warning or a change the reader must notice. It is never a level, so Moderate is grey, as in the app. Blue means the main facts. Use one strip per email at most. An updated baiting request has the amber strip above its blue action block.
 - Red is only for the High pill.
 - Links are always underlined.
 
@@ -62,8 +62,9 @@ Emails use the mail app's or Zite's sans-serif font. Don't load web fonts. The P
 
 | Use | Email (px, size/line) | PDF (pt) |
 |---|---|---|
-| Title | 22/29 bold | 14 bold |
-| Section heading | 13/18 bold capitals | 11 bold |
+| Title | 22/29 bold; 26/32 on a baiting request | 14 bold |
+| Section heading | 13/18 bold capitals; 18/24 bold on a baiting request | 11 bold |
+| Place under the title, action headline | 18/25 and 20/27 bold, baiting requests only | not used |
 | Card or item title | 15/22 bold | 10 bold |
 | Value and body | 15/22 | 10 |
 | Subtitle and strip | 14/21 | 9 |
@@ -85,8 +86,9 @@ Parts always come in this order. Build each with its helper instead of new HTML.
 | 1 | Inbox preview line | `emailPage({ preview })` | Always. Adds the date or count the subject leaves out |
 | 2 | Navy header: department, title, subtitle | `emailPage({ title, subtitle })` | Always |
 | 3 | Strip | `banner()` | Only for a warning, a change, a due date or a headline count |
-| 4 | Buttons, when the reader must respond | `emailButtons()` + `fineNote()` | Baiting requests only |
-| 5 | Facts, two to a row | `infoGrid()`, starting with `placeCells()` | Every email about one place |
+| 4 | Action block: what to do and by when, then the buttons | `actionBlock()` | Baiting requests only |
+| 4a | Places to treat, a numbered row for each | `largeHeading()`, `placeTable()` | Baiting requests only |
+| 5 | Facts, two to a row | `infoGrid()`, starting with `placeCells()`. A baiting request uses `placeBlock()` for the place | Every email about one place |
 | 6 | Section heading and place cards | `sectionHeading()`, `placeCard()` | When there are several places or findings |
 | 7 | Link into the staff app | `emailButton()` | Staff emails about one record, and each line of the weekday summary. Never in an email to Pestec |
 | 8 | Footer, ending with the privacy line | `emailPage({ footer })` | Always |
@@ -110,6 +112,7 @@ Parts always come in this order. Build each with its helper instead of new HTML.
 - **Fact:** a label over a bold value. Leave out a fact with no value. Write "None" only when none is itself the news,
   such as "Pesticide Applied: None" or "Photos: None".
 - **Place card:** a title that names the thing and the corner, then up to about 8 short facts. Don't put a card in a card.
+- **Place table:** four columns: the place, what we found, observed and map. On a phone the column names go and each row's cells stack, so each cell must make sense without its column name. Keep places to treat apart from the rest.
 - **Pill:** 1 to 3 words, next to the fact it describes: a level (red for high, grey for the rest) or a status such as "Backdated Entry". The words must make sense without the color.
 - **Button:** one main button, plus one quiet button at most. The label says what it does, such as "Report treatment results", never "Click here". The weekday waiting summary is the exception: it has one quiet button per line, because each line opens a different list.
 - **Symbol:** `⚠` may start a warning, followed by words. No other symbols or emoji.
@@ -124,7 +127,7 @@ Parts always come in this order. Build each with its helper instead of new HTML.
 | Dates | Month, day and year. Add the time only when it matters | `Dec 22, 2026, 10:45 AM` |
 | Corners | Spelled out | `Southwest corner`, not `SW corner` |
 | Amounts | Number, then the unit in lowercase, singular for one | `1 briquet`, `8 oz` |
-| Labels over a value | Capitalize Each Main Word | `Date Observed` |
+| Labels over a value | Capitalize Each Main Word. Baiting requests use sentence case | `Date Observed`; `Date observed` |
 | Labels in a card | Sentence case with a colon | `Standing water:` |
 
 **Rules**

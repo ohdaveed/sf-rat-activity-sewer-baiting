@@ -1,6 +1,6 @@
 import { ZiteError } from 'zitejs/start';
 import { isEmailTestMode, sendOutgoingEmail } from './outgoing-email.server';
-import { activityRow } from './activity-row';
+import { activityRow, placeAddress } from './activity-row';
 import { parseSignLevels, signLabels } from './sign-levels';
 import { zite, type ComplaintsRecordType, type ActivityAreasRecordType, type SewerBaitingRequestsRecordType, type ComplaintNotesRecordType } from 'zitejs/db';
 import type { ComplaintSummary } from './reports.types';
@@ -10,7 +10,9 @@ import { isTestRecipient } from './pestec-recipients';
 import { sfToday } from './complaint-status.server';
 import { parseCatchBasinNotes } from './baiting-logic';
 import { formatFullDay } from './dates';
-import { activityCards, baitingRequestEmail, requestRows } from './baiting-request-email';
+import { requestSentEmail } from './request-sent-email';
+import { technicianEmails, uniqueEmails } from './staff-recipients.server';
+import { baitingRequestEmail, requestRows, treatBy, type RequestSpot } from './baiting-request-email';
 import { emailMapImage } from './email-map-image.server';
 import { cleanAttachments } from './attachments';
 import { groupByDate, needsTreatment, treatmentPointLabel, treatmentPointText } from './locations';
@@ -19,6 +21,7 @@ import { areaInstruction, supportSummary } from './source-request';
 import { staffPestDetails } from './baiting-logic';
 import { isOtherPestsOnly } from './pest-details';
 import { readCorrections } from './pesticide';
+import { requestedPlaces, type Place } from './request-again';
 
 export function toComplaintSummary(record: ComplaintsRecordType): ComplaintSummary {
   return {
@@ -248,8 +251,13 @@ export const NO_RATS_PROBLEM = 'Baiting requests are for rats and mice, and none
 type RequestOutcome = { sent: boolean; reason: 'missing_report' | 'already_sent' | 'no_activity' | 'no_recipient' | 'send_failed' | 'test_inbox' | 'sent' };
 const nothingSent = (reason: Exclude<RequestOutcome['reason'], 'sent'>): RequestOutcome => ({ sent: false, reason });
 
-/** Pins that already went to Pestec on an earlier request. They are listed as history, not as new work. */
-async function earlierActivityIds(request: SewerBaitingRequestsRecordType, areas: ActivityAreasRecordType[]) {
+/**
+ * Pins that already went to Pestec on an earlier request. They are listed as history, not as new work.
+ * A second request links only the pins to treat again, so on that one nothing is history. The Pestec app
+ * has the same rule in `listRequestSpots` and `loadBaitingSites`.
+ */
+export async function earlierActivityIds(request: SewerBaitingRequestsRecordType, areas: ActivityAreasRecordType[]) {
+  if (request.previousRequestId) return new Set<string>();
   const others = [...new Set(areas.flatMap(area => [area.sewerBaitingRequests ?? []].flat()))].filter(id => id !== request.id);
   if (!others.length) return new Set<string>();
   const { records } = await zite.sewerBaitingRequests.findAll({ filters: { id: { in: others } }, fields: ['sentToPestecAt'], limit: 500 });
@@ -277,20 +285,15 @@ const treatmentSummary = (points: readonly string[]) => (['Burrow', 'Catch basin
   .join(', ');
 
 /** The points this request asks Pestec to treat. Follows the Pestec form's own list, so both reach the same status. */
-export async function loadRequestedPoints(request: SewerBaitingRequestsRecordType) {
+export async function loadRequestedPoints(request: SewerBaitingRequestsRecordType): Promise<Place[]> {
   const areas = await loadRequestAreas(request);
   const earlier = await earlierActivityIds(request, areas);
-  // An area names no single place, so any one report finishes it.
-  const placed = needsTreatment(request.sourceType ?? '')
-    ? [{ structureType: request.sourceType ?? '', location: [request.locationOfSewer, request.crossStreet ? `near ${request.crossStreet}` : '', request.zipCode].filter(Boolean).join(', ') }]
-    : [];
-  return [...placed, ...areas
-    .filter(area => isRatArea(area) && !earlier.has(area.id) && needsTreatment(area.treatmentPoint ?? ''))
-    .map(area => ({
-      structureType: area.treatmentPoint ?? '',
-      location: [area.location, area.crossStreet ? `near ${area.crossStreet}` : '', area.zipCode].filter(Boolean).join(', '),
-    }))].slice(0, 25);
+  return requestedPlaces(request, areas.map(area => ({ ...area, sentBefore: earlier.has(area.id), isRat: isRatArea(area) })));
 }
+
+/** Mosquitoes have their own notice, so they stay out. */
+const pestsAndSigns = (pests: readonly string[] | undefined, signs: readonly string[] | undefined, levels: string | undefined) =>
+  ({ pests: (pests ?? []).filter(pest => pest !== 'Mosquitoes'), signs: signLabels(signs ?? [], parseSignLevels(levels)) });
 
 /** Everything one request adds to the email. */
 async function prepareRequest(request: SewerBaitingRequestsRecordType) {
@@ -311,8 +314,19 @@ async function prepareRequest(request: SewerBaitingRequestsRecordType) {
     loadSupport(request.id),
     emailMapImage(request.latitude, request.longitude),
   ]);
-  const treat = treatmentSummary([request.sourceType ?? '', ...activity.filter(area => !earlier.has(area.id)).map(area => area.treatmentPoint ?? '')]) || areaInstruction(request);
-  const { found, about } = requestRows(request, { requestNumber, treat, location, supporting: supportSummary(support), mapImage });
+  const treat = treatmentSummary([request.sourceType ?? '', ...activity.filter(area => !earlier.has(area.id)).map(area => area.treatmentPoint ?? '')]);
+  const address = placeAddress(request.locationOfSewer, request.crossStreet, request.zipCode);
+  const spots: RequestSpot[] = activity.map(area => ({
+    ...toPestecSpot(area), ...pestsAndSigns(area.pestsObserved, area.signsObserved, area.signLevels), treat: earlier.has(area.id) ? 'Sent before' : area.treatmentPoint ?? '',
+  }));
+  // A source placed on the map is a place to treat too, so the list matches the count.
+  if (needsTreatment(request.sourceType ?? '')) {
+    spots.unshift({
+      date: request.dateActivityObserved ?? '', pests: [], signs: [], severity: request.activityLevel ?? '', treat: request.sourceType!, address,
+      exactSpot: request.exactSpot ?? '', latitude: request.latitude ?? null, longitude: request.longitude ?? null,
+    });
+  }
+  const { where, found, details } = requestRows(request, { requestNumber, location, supporting: supportSummary(support), mapImage, spots });
   return {
     request,
     requestNumber,
@@ -320,12 +334,14 @@ async function prepareRequest(request: SewerBaitingRequestsRecordType) {
     treat,
     complaints: complaintRecords.filter(complaint => complaint !== undefined),
     isUpdate: Boolean(request.needsResend && request.sentToPestecAt),
-    place: [request.locationOfSewer, request.zipCode].filter(Boolean).join(', '),
-    dateObserved: formatFullDay(request.dateActivityObserved),
+    instruction: treat ? '' : areaInstruction(request),
+    different: request.whatSDifferent ?? '',
+    address: [request.locationOfSewer, request.zipCode].filter(Boolean).join(', '),
+    where,
     found,
-    about,
+    details,
+    spots: spots.map(spot => ({ ...spot, address: spot.address === address ? '' : spot.address })),
     hasActivity: activity.length > 0,
-    activity: activityCards(activity.map(area => ({ ...toPestecSpot(area), treat: earlier.has(area.id) ? 'Sent before' : area.treatmentPoint ?? '' }))),
     attachments: (request.photosOrMaps ?? []).map(file => ({ filename: file.filename || file.originalName || 'activity-photo', url: file.url, contentType: file.mimeType })),
   };
 }
@@ -346,7 +362,8 @@ export async function sendRequestToPestec(requestId: string, senderId: string): 
   ]);
   const { emails, replyTo, testMode, isTestSend } = addresses;
   if (!emails.length) return nothingSent('no_recipient');
-  const cc = addresses.copy(requester.email);
+  // The supervisor gets the staff notice instead of a copy, which would hold Pestec's own buttons.
+  const cc = addresses.copy();
 
   const subjectPrefix = `${isTestSend && !testMode ? '[Test] ' : ''}`;
   const { subject, html } = baitingRequestEmail({ ...item, requester });
@@ -374,7 +391,29 @@ export async function sendRequestToPestec(requestId: string, senderId: string): 
   }
   // The email is out by now, so a record that fails to update is logged, never reported as a failed send.
   await recordSend(item, isTestSend).catch(error => console.error(`Request ${item.requestNumber} was emailed, but its status was not updated.`, error));
+  await tellStaff(item, requester, isTestSend).catch(error => console.error(`Request ${item.requestNumber} was sent, but staff were not told.`, error));
   return isTestSend ? nothingSent('test_inbox') : { sent: true, reason: 'sent' };
+}
+
+/** Tells the supervisor who sent the request and the Technician emails list. A test goes only to the sender. */
+async function tellStaff(item: PreparedRequest, sender: { name: string; email?: string }, isTestSend: boolean) {
+  const to = uniqueEmails([sender.email, ...(isTestSend ? [] : await technicianEmails())]);
+  if (!to.length) return;
+  const { subject, html } = requestSentEmail({ ...item, requestId: item.request.id, sentBy: sender.name, due: item.link ? treatBy() : '' });
+  const result = await sendOutgoingEmail({
+    to,
+    subject: `${isTestSend ? '[Test] ' : ''}${subject}`,
+    html,
+    idempotencyKey: isTestSend ? `staff-sent-test-${item.request.id}-${Date.now()}` : `staff-sent-${item.request.id}-${item.request.resendCount ?? 0}`,
+  });
+  if (!result.success) throw new Error((result.warnings ?? []).join('; ') || 'The email was not accepted.');
+}
+
+/** Pestec has the second request now, so the one they couldn't treat is done. A partly treated one stays Treated. */
+async function closeAskedAgain(id: string, requestNumber: string) {
+  const previous = await zite.sewerBaitingRequests.findOne({ id, fields: ['pestecStatus'] });
+  if (previous?.pestecStatus !== 'Could not treat') return;
+  await zite.sewerBaitingRequests.update({ id, record: { pestecStatus: 'Closed', closeReason: `Asked again on ${requestNumber}.` } });
 }
 
 async function recordSend({ request, requestNumber, link, complaints, isUpdate }: PreparedRequest, isTestSend: boolean) {
@@ -393,6 +432,10 @@ async function recordSend({ request, requestNumber, link, complaints, isUpdate }
       ...linkFields,
     },
   });
+  if (request.previousRequestId) {
+    await closeAskedAgain(request.previousRequestId, requestNumber)
+      .catch(error => console.error(`Request ${requestNumber} was sent, but the one before it was not closed.`, error));
+  }
   // The complaint's own status stays as it is: it finishes with the inspection, not with this request (spec 4.5).
   const authorId = [request.requestedBy ?? []].flat()[0];
   await Promise.all(complaints.map(async complaint => {

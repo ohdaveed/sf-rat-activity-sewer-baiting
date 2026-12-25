@@ -234,6 +234,24 @@
   - `vite`, `wrangler`, `jsforce`, `tiptap` and `zod` were updated. No app code changed.
   - The repo now holds the **Monthly SF Pesticide Report** automation (`automations/monthly-sf-pesticide-report`), and `zite.config.json` lists the Anthropic and Fillout connections. No app code uses those two.
   - The `grill-me` and `grill-with-docs` agent skills are in `.claude/skills/`.
+- **Request again** asks Pestec to go back to places they reported on but didn't bait. Supervisors find it on the request's page once Pestec has reported on every place, or after the request was closed.
+  - It makes a new request with its own number, for only the places the supervisor ticks. Places the app is sure about start ticked. Each request can be asked again once.
+  - Places the app can't match to Pestec's report start unticked, with a note to check them. If the supervisor leaves a place out, the form names it and says the app won't remind them about it.
+  - If two supervisors ask again at the same moment, the first one's request is sent and the other is told.
+  - **What's different this time?** is required, and Pestec sees it in the email and on the form. The message starts with Pestec's own words from last time and can be edited.
+  - When the new request is sent, an old one marked "Could not treat" closes with "Asked again on SBR-…". A partly treated one stays **Treated**. A test send changes neither.
+  - Pestec's form gives the crew a card for each place sent again. The two requests link to each other.
+- **No more treatment needed** settles the places Pestec didn't bait on a treated request, with a required reason that Pestec never sees.
+- Treated requests with a place Pestec didn't bait now stay on Pestec results, under **Not finished**, as "Treated, 1 place not baited". The weekday email counts them on a new line, "Partly treated: places not baited". They leave both once Pestec is asked again or a supervisor says no more treatment is needed.
+- On Requests, **Mine** now also lists requests with activity you logged, not only the ones you sent. It says so under the button.
+- Pestec's treatment reports are now copied to the technicians who logged the activity, as well as the supervisor who sent the request. Each person gets one copy, and activity Pestec already had from an earlier request doesn't count.
+- On a complaint, "Pestec couldn't treat this" now opens the request's page, where these buttons are.
+- Email samples has the second request email.
+- The baiting request email has a new layout. It starts with what to treat and by when, then the two buttons, then one numbered row for each catch basin, tree well burrow or PG&E vault. Activity with nothing to treat is in its own list. A catch basin a supervisor places on the map is now on the list too. The updated and second requests use the same layout, and the email samples include an intersection with several catch basins.
+- New staff emails. The supervisor who sent a baiting request, and everyone on the new **Technician emails** list in Settings, are told when the request goes to Pestec and when Pestec confirms receipt. The supervisor gets this instead of a copy of Pestec's email, which holds Pestec's own buttons.
+- The Technician emails list is also copied on Pestec's treatment reports.
+- Mosquito alerts now go to supervisors and the Technician emails list too, whether a technician or Pestec finds the mosquitoes.
+- Emails to Pestec end with the office phone number, which can be tapped to call, the office address and a link to the program's web page, shown as sf.gov/hhvc.
 
 ## 2026-12-23
 - Mosquito reports can be corrected after sending. The technician who logged one, or a supervisor, taps **Correct this report** on the Mosquito reports page and gives a reason. The old answers, name and time are kept, and no email is sent.

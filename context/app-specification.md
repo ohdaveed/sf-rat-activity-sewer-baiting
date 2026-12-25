@@ -128,7 +128,7 @@ Also in the header: a Pending Sync button when items saved without signal are wa
 - One step: "Use my location" or a tap on the map drops a pin. The technician picks what they saw (Rats, Mosquitoes, Cockroaches, Other pest), and only the questions for those picks show and are saved.
 - Date seen: every pin has one, for every pest. It starts as the day the pin was dropped and can be made earlier, never later than today. A pin seen on an earlier day shows a "Backdated" pill on the form and in Review.
 - Rats: at least one sign (Droppings, Rub Marks, Gnawing, Damaged Toters, Live Rodent, Burrows, Other), each with a level (Low, Moderate, High). Live Rodent and Burrows are counted (1, 2 to 4, 5 or more, saved as Low, Moderate, High). The activity level is the highest level in the list. Then what Pestec should treat: Tree well burrow, Catch basin, PG&E vault, Nothing, or Not sure. If there is something to treat, the pin also needs the corner or side of the street (or a description) and a photo or "Couldn't take a photo".
-- Mosquitoes: a time beside the date seen. An earlier day or time saves the report as a Backdated report; otherwise it is a Field visit. If the phone is not at the pin, or the app cannot tell, the technician taps "Seen just now" or enters when. Then standing water and where, life stage (Egg raft, Larvae, Pupae, Adults), level, and any pesticide applied (product, amount, unit; several products allowed). Sending a mosquito report emails the Mosquito alerts list. Larvae or pupae in a catch basin also need the corner and a photo, and become a Treatment Failure (see 4.13).
+- Mosquitoes: a time beside the date seen. An earlier day or time saves the report as a Backdated report; otherwise it is a Field visit. If the phone is not at the pin, or the app cannot tell, the technician taps "Seen just now" or enters when. Then standing water and where, life stage (Egg raft, Larvae, Pupae, Adults), level, and any pesticide applied (product, amount, unit; several products allowed). Sending a mosquito report emails the Mosquito alerts list, every supervisor and the Technician emails list. Larvae or pupae in a catch basin also need the corner and a photo, and become a Treatment Failure (see 4.13).
 - Cockroaches: where. Other pest: what it was.
 - A form does not start with an answer nobody gave. What still starts filled in: Date seen (the day the pin was dropped), Date complaint received (today), the assigned inspector (you), FourStar briquets (1 for each catch basin corner), and on Pestec's form "Replaced on this visit?" (No) and the name from the last report sent from that phone.
 - Location: every pin belongs to a Location. Existing ones within 500 feet are offered, nearest first, or a new one is made. The form fills in a clear match; otherwise the technician must choose before sending. Only when the list cannot load, such as with no signal, can a pin be sent without one; the server then matches it by the same rules, or it waits in Review under Needs a location.
@@ -177,21 +177,28 @@ The stand-alone 8-question survey form is gone. /baiting-requests/new now opens 
   - Complainant details never appear on the map.
 
 4.9 Baiting Requests List & Request Page (/baiting-requests, /baiting-requests/$id)
-- List: search by location, ZIP, Complaint ID or request number; All / Mine; filters for Delivery status (with Test send while any request has only been test sent), Pestec status (with Not sent), Activity sign, Activity level, Requested by and Date observed; 25 per page; Export CSV (filtered rows only).
+- List: search by location, ZIP, Complaint ID or request number; All / Mine (requests you sent, or with activity you logged, supporting activity included); filters for Delivery status (with Test send while any request has only been test sent), Pestec status (with Not sent), Activity sign, Activity level, Requested by and Date observed; 25 per page; Export CSV (filtered rows only).
 - Columns: Location, Complaint, Activity observed, Level, Requested by, Observed, Delivery, Pestec status. On screens narrower than 1536 px the complaint number sits under the location.
 - A request that has not gone to Pestec shows Not sent under Pestec status, on the page and in the CSV. A test send shows Not sent and Test send. A request to send again shows Needs resend, with why: "No link: resend" (Pestec's link was revoked) or "Edited: resend" (edited since it was sent).
 - Request page: the request details, linked complaint, Location ID, photos, map pin, supporting activity (with Mark as covered and Put back in Review), the Pestec delivery card, and the Pestec response card (see 4.11).
 - Edit (the person who filed it, or a supervisor). Editing a sent request marks it "Edited since last sent" until a supervisor resends it. The edit screen warns about another request within 500 feet, or for the same Complaint ID or intersection, in the last 30 days.
 - Delete request (the person who filed it, or a supervisor; with a confirmation; not once Pestec has the request).
+- Request again (supervisors): once Pestec has reported on every place and at least one was not baited, or the request is Could not treat or Closed. It makes a new request, with its own number, for the places the supervisor ticks, and links the two. Places the app is sure were not baited start ticked; the rest say "Pestec's report doesn't clearly match this place." A place Pestec said they didn't bait stays counted until they report it baited at the same address; if a later visit baited an address nobody asked for, the supervisor decides. Places left unticked are named, with a warning that the app won't remind the supervisor about them. The supervisor must choose what's different this time: The problem was fixed, Pestec should bring different equipment, Try again, nothing has changed, or Other with a description. The message to Pestec starts with Pestec's own words from last time. When the new request is really sent, a Could not treat request closes with "Asked again on [Request Number]." A Treated one stays Treated. Each request can be asked again once.
+- No more treatment needed (supervisors, with a reason): settles the places not baited on a Treated request, which stays Treated. Pestec does not see the reason.
 - Close request (supervisors, with a reason): for a request Pestec has not finished. Closed is final, and later Pestec reports are saved but do not reopen it.
 
 4.10 Baiting Request Email & Settings Screen
 - Request email, one for each location:
   - To: the Pestec recipients saved in Settings. Each must be at @pestecipm.com, or be a test address (@sfdph.org or @inbox.mailtrap.io). While a test address is saved, requests go only to test addresses and count as a test send.
-  - Cc: the supervisor who sends it, plus any "Always copied" rows in the Email Recipients table. Settings has no screen for the Always copied list.
+  - The supervisor who sends it and the Technician emails list get a separate staff notice, without Pestec's buttons. When Pestec taps Confirm receipt, they get one more, once per request. A test send tells only the supervisor.
+  - Cc: any "Always copied" rows in the Email Recipients table. Settings has no screen for the Always copied list.
   - Reply-To: the "Pestec replies" address in Settings. If none is saved, a fallback address set in the code is used. Zite allows one Reply-To, so the sender is copied instead.
   - Subject: "Sewer baiting request - [place]", or "Updated sewer baiting request - [place]" when it is sent again after an edit.
-  - Body: the Request Number (SBR-year-sequence, for example SBR-2026-00123, with the year in San Francisco time); "Treat within 14 days — due by [date]"; two buttons, "Confirm receipt" and "Report treatment results", on one signed link to the Pestec form (see 4.11); the place with its corner, ZIP, GPS and "Open in Google Maps"; who requested it (the sending supervisor's name, email and work phone); and a card for every pin (what to treat, place, activity, level, date and time), ordered by date. Activity from an earlier request is listed as "Sent before". Up to 3 photos.
+  - Body, in this order: the place; "Treat [what] by [date]", 14 days out; two buttons, "Report treatment results" and "Confirm receipt", on one signed link to the Pestec form (see 4.11); on a second request, what's different this time; "Where to treat", with a numbered row for each place (corner, pests and signs, severity, time seen, map link); separate lists for activity with nothing to treat and activity sent before (on a repeat request, every place is to be treated again); the location with its map picture, GPS and "Open in Google Maps"; what we found; and the request details (Request Number such as SBR-2026-00123, with the year in San Francisco time, the sending supervisor's name, email and work phone, Location ID, nearby addresses and photo count).
+  - Up to 3 photos are attached.
+  - Every email to Pestec, treatment failure notices included, ends with the office phone, address and website (`office-contact.ts`). Staff emails don't.
+  - A source placed on the map is a row in "Where to treat". An area request has its instruction instead of a list. A row shows an address only when it isn't the request's own.
+  - An updated request adds an amber strip that says it replaces the earlier email.
   - Both buttons are left out until the ZITE_PESTEC_LINK_SECRET workspace secret is set.
   - Privacy rule: NEVER include complainant name, phone, email or address, the Complaint ID, complaint details, complaint notes, staff notes, technician names or source documents in any email to Pestec. Supporting activity is sent only as a count and the highest level.
 - Settings (/settings). Everyone can see it; only supervisors can change anything except their own profile:
@@ -199,6 +206,7 @@ The stand-alone 8-question survey form is gone. /baiting-requests/new now opens 
   - Pestec email recipients.
   - Pestec replies and report copies: the one @sfdph.org address that gets Pestec's replies and a copy of every treatment report.
   - Mosquito alerts: @sfdph.org addresses told when staff or Pestec report mosquitoes. Pestec rates mosquitoes only as Low, Moderate or High: no dip counts or species.
+  - Technician emails: @sfdph.org addresses told when a request goes to Pestec, when Pestec confirms receipt, when Pestec reports treatment, and when staff or Pestec find mosquitoes.
   - Daily summary: who gets the weekday waiting summary. Every supervisor, while the list is empty.
   - Pestec map link: create, copy, replace or turn off the one shared link to Pestec's map. Replacing it or turning it off stops the old link at once.
   - Bait products: what Pestec picks from on its form. "Other" with free text always stays.
@@ -214,7 +222,7 @@ The stand-alone 8-question survey form is gone. /baiting-requests/new now opens 
 - Up to 10 photos per visit and 25 cards. Unsent answers are kept on the phone, and a line by the Send button says so. Send waits until every photo is uploaded or removed.
 - A card shows "Done" once it has every answer it needs, and a line by the Send button counts the places done. A Send that needs fixes jumps to the first one. Removing a card shows an Undo button for 10 seconds.
 - Opening the form from either email button records Email First Opened At, the first time only, and only after the page loads in a browser, so mail-scanner previews do not count. "Confirm receipt" also records Acknowledged At and shows "Thanks, DPH knows you have [Request Number]". A sent report sets both if they are empty.
-- On send: saves a Pestec Treatment Visit and its Pestec Treatment Locations, updates the request's Pestec Status and dates, adds a "Pestec" note to the linked complaint, emails a summary to the Pestec replies address (the requester is copied), and, when larvae or adults are reported, emails the Mosquito alerts list (location, level, map link, photos; never complaint details). Sending the same report twice never saves or emails twice.
+- On send: saves a Pestec Treatment Visit and its Pestec Treatment Locations, updates the request's Pestec Status and dates, adds a "Pestec" note to the linked complaint, emails a summary to the Pestec replies address (the supervisor who sent the request and the technicians whose activity is new on it and the Technician emails list are copied, once each), and, when larvae or adults are reported, emails the Mosquito alerts list, that supervisor and the Technician emails list (location, level, map link, photos; never complaint details). Sending the same report twice never saves or emails twice.
 - Edit visit: Pestec can correct a sent report through the same link. A corrected report that was Reviewed goes back to New, and staff get an "Updated" email.
 - A request is Treated once every requested point is reported and at least one was baited. Until then it stays open as Responded. Could not treat also stays open until a supervisor closes it.
 - Shared map (/map on the Pestec app): one link for all of Pestec, with no expiry, managed in Settings. Read-only. Round pins are treatment failures from the last 12 months; square pins are the baiting requests sent to Pestec. The map link cannot open a request, and a request link cannot open the map.
@@ -244,10 +252,10 @@ The stand-alone 8-question survey form is gone. /baiting-requests/new now opens 
 - While records named DEMO or TEST exist, a "Hide demo and test records" switch takes them off all four Review tabs, the PUR Log and the Locations list on that device.
 
 4.14 Pestec Results, Emails and Scheduled Emails
-- Pestec results (/pestec): pick 30 days, 90 days (default), 6 months or 12 months. Three key numbers compare with the period before: Answered within 14 days, Locations reported and Heavy bait take (over half the bait eaten). Work lists are tabs, each with its count: Awaiting Pestec (with a second, red count when requests are overdue or not confirmed), Not finished, To review, Sewer problems, Mosquitoes, Bait used. Two charts, Days to respond and Bait eaten, each have a "Show as table" option and say why they are empty. A test send never starts the 14-day clock, so it is never timed, and the page says how many reports are on test sends or unsent requests.
+- Pestec results (/pestec): pick 30 days, 90 days (default), 6 months or 12 months. Three key numbers compare with the period before: Answered within 14 days, Locations reported and Heavy bait take (over half the bait eaten). Not finished also lists treated requests with places not baited, as "Treated, 1 place not baited", until Pestec is asked again or a supervisor settles them. Work lists are tabs, each with its count: Awaiting Pestec (with a second, red count when requests are overdue or not confirmed), Not finished, To review, Sewer problems, Mosquitoes, Bait used. Two charts, Days to respond and Bait eaten, each have a "Show as table" option and say why they are empty. A test send never starts the 14-day clock, so it is never timed, and the page says how many reports are on test sends or unsent requests.
 - Email samples (/email-samples): a sample of every email the two apps send, with made-up details, built by the same code as the real emails. Nothing is sent.
 - Email test mode: while the workspace secrets ZITE_MAILTRAP_API_KEY and ZITE_MAILTRAP_SANDBOX_ID are both set, every email from both apps and both scheduled emails goes only to the Pestec replies address in Settings, marked "[Test]", with a note saying who would have received it. If no address is saved, a Mailtrap test inbox catches it. To go live, delete the ZITE_MAILTRAP_API_KEY secret in Zite.
-- Weekday waiting summary: at 7:30 AM San Francisco time, Monday to Friday, emails the Daily summary list what is waiting (activity to review, treatment failures to send, requests that are overdue or not confirmed, and requests Pestec could not treat), with a link to each list. Nothing is sent when nothing waits.
+- Weekday waiting summary: at 7:30 AM San Francisco time, Monday to Friday, emails the Daily summary list what is waiting (activity to review, treatment failures to send, requests that are overdue or not confirmed, requests Pestec could not treat, and treated requests with places not baited), with a link to each list. Nothing is sent when nothing waits.
 - Monthly SF Pesticide Report: on the 8th at 9:00 AM San Francisco time, emails the previous month's pesticide applications in San Francisco to one SFDPH address set in the automation's code. Records marked "Entered by mistake" and locations that start with TEST or DEMO are left out, and the email says so.
 
 ====================================================================
@@ -363,7 +371,7 @@ Table 3: Activity Areas (53 fields) [one row per pin: pests, or signs of pests, 
 - Mosquito Corrections (Long text) [JSON history of corrections to a mosquito report]
 - Activity Edits (Long text) [JSON history of edits to logged activity: was, now, by, at]
 
-Table 4: Sewer Baiting Requests (46 fields)
+Table 4: Sewer Baiting Requests (48 fields)
 - Location of Sewer (Text)
 - Date Activity Observed (Date)
 - Complaint (Link to Complaints)
@@ -405,7 +413,9 @@ Table 4: Sewer Baiting Requests (46 fields)
 - Sign Levels (Long text) [same format as Activity Areas]
 - Location Record (Link to Locations)
 - Request Batch (Link to Request Batches) [requests sent together from Review]
-- Close Reason (Long text) [why a supervisor closed the request; required to close]
+- Close Reason (Long text) [why a supervisor closed the request; required to close. On a Treated request, why the places not baited need no more treatment]
+- Previous Request ID (Text) [on a repeat request, the record id of the request before it]
+- What's Different (Long text) [on a repeat request, what is different this time; Pestec sees it]
 - Request Support (Link from Request Support)
 - Source Type (Single select: Catch basin, Sewer manhole, Burrow, Area) [set only when the source was placed on the map]
 - Area Feet (Number) [how far to search, for an Area request]
@@ -418,7 +428,7 @@ Table 5: Supervisors (2 fields)
 Table 6: Email Recipients (3 fields)
 - Email (Email)
 - Name (Text)
-- Recipient Type (Single select: Pestec, Always copied, Mosquito alerts, Pestec replies, Daily summary) [Settings has no screen for "Always copied"]
+- Recipient Type (Single select: Pestec, Always copied, Mosquito alerts, Pestec replies, Daily summary, Technician emails) [Settings has no screen for "Always copied"]
 
 Table 7: Technician Profiles (2 fields)
 - Work Phone (Phone)

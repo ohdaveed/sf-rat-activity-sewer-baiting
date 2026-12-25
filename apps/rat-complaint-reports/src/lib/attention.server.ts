@@ -1,6 +1,7 @@
 import { zite } from 'zitejs/db';
 import { loadReviewSpots } from './activity-spots.server';
 import { countRequests, countToReview, type RequestCounts, type CountedRequest, type WaitingCounts } from './attention';
+import { loadStillMissed } from './missed-places.server';
 import { PAGE_SIZE, readAllPages } from './sql-pages';
 import { stillToSend } from './treatment-failures';
 import { loadTreatmentFailures } from './treatment-failures.server';
@@ -43,8 +44,8 @@ export async function loadReviewCount(): Promise<{ toReview: number; failures: n
 }
 
 export async function loadWaitingCounts(now = new Date()): Promise<WaitingCounts> {
-  const [review, { withoutComplaint: _withoutComplaint, ...requests }] = await Promise.all([loadReviewCount(), loadRequestCounts(now)]);
-  return { ...review, ...requests };
+  const [review, { withoutComplaint: _withoutComplaint, ...requests }, missed] = await Promise.all([loadReviewCount(), loadRequestCounts(now), loadStillMissed()]);
+  return { ...review, ...requests, missedPlaces: missed.length };
 }
 
 /** Who gets the weekday summary. Throws when there is nobody, so the automation fails where it can be seen. */

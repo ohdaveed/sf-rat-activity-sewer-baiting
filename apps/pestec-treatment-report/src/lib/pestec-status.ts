@@ -4,7 +4,22 @@ export type RequestedPoint = { structureType: string; location: string };
 export type ReportedVisit = { visitType: string; locations: ReadonlyArray<{ structureType: string; location: string; treated: string }> };
 
 const addressKey = (location: string) => location.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-const pointKey = (point: RequestedPoint) => `${point.structureType}|${addressKey(point.location)}`;
+export const pointKey = (point: RequestedPoint) => `${point.structureType}|${addressKey(point.location)}`;
+
+const withoutGps = (value: string) => value
+  .replace(/\s*GPS\s*[:=]?\s*-?\d{1,3}(?:\.\d+)?\s*,\s*-?\d{1,3}(?:\.\d+)?/gi, '')
+  .replace(/\s*-?\d{1,3}\.\d+\s*,\s*-?\d{1,3}\.\d+/g, '')
+  .replace(/[\s,–—-]+$/, '')
+  .trim();
+
+/** The address already on a card when Pestec opens the form. A report they didn't retype comes back with this text. */
+export function formLocation(place: { location: string; exactSpot?: string | null }, request: { location: string; crossStreet?: string | null; zipCode?: string | null }): string {
+  const savedAddress = withoutGps(place.location);
+  const hasStreetAddress = /^\s*\d{1,6}\s+\S/.test(savedAddress) || /\b(?:street|st|avenue|ave|road|rd|boulevard|blvd|drive|dr|way|place|pl|court|ct)\b/i.test(savedAddress);
+  const address = hasStreetAddress ? savedAddress : [request.location, request.crossStreet ? `near ${request.crossStreet}` : '', request.zipCode].filter(Boolean).join(', ');
+  const exactSpot = withoutGps(place.exactSpot ?? '');
+  return [address, exactSpot && !address.toLowerCase().includes(exactSpot.toLowerCase()) ? exactSpot : ''].filter(Boolean).join(' — ').slice(0, 300);
+}
 
 function tally(keys: readonly string[]) {
   const counts = new Map<string, number>();

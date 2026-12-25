@@ -47,6 +47,7 @@ import { ActivityTable } from './ActivityTable';
 import { BaitingRequestForm } from './BaitingRequestForm';
 import { BackLink, REQUESTS } from './BackLink';
 import { PestecResponses } from './PestecResponses';
+import { RequestAgain } from './RequestAgain';
 import { RequestSupport } from './RequestSupport';
 import { LevelText } from './LevelText';
 
@@ -453,6 +454,7 @@ export function BaitingRequestDetailView({
               isSupervisor={detail.canSend}
               onChanged={refresh}
             />
+            <RequestAgain detail={detail} />
           </section>
 
           <section className="space-y-3 rounded-lg border bg-card p-5 panel-shadow">

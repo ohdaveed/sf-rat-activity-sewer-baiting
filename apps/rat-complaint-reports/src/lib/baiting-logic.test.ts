@@ -139,6 +139,7 @@ describe('filterAndSortBaitingRows and CSV export', () => {
       treeWellsWithActivity: 2,
       catchBasinsWithActivity: 1,
       requestedById: 'u1',
+      loggedByIds: [],
       requestedByName: 'Alex Rivera',
       dateActivityObserved: '2026-12-20',
       status: 'Sent to Pestec',
@@ -171,6 +172,7 @@ describe('filterAndSortBaitingRows and CSV export', () => {
       treeWellsWithActivity: null,
       catchBasinsWithActivity: null,
       requestedById: 'u2',
+      loggedByIds: [],
       requestedByName: 'Jordan Lee',
       dateActivityObserved: '2026-12-21',
       status: 'Not sent',
@@ -210,6 +212,15 @@ describe('filterAndSortBaitingRows and CSV export', () => {
       '2026-12-22',
     );
     assert.deepEqual(awaitingOnly.map(r => r.id), ['r1']);
+  });
+
+  it('counts requests I sent or logged activity for as mine', () => {
+    const [sent] = sampleRows;
+    const rows = [{ ...sent!, id: 'sent' }, { ...sent!, id: 'logged', requestedById: 'u2', loggedByIds: ['u1'] }, { ...sent!, id: 'other', requestedById: 'u2', loggedByIds: ['u3'] }];
+    const found = (extra: { who: 'mine' | 'all'; tech: string }) => filterAndSortBaitingRows(rows, { q: '', status: 'All', pestecStatus: 'All', sign: '', level: '', range: 'all', sortBy: 'dateObserved', sortDir: 'desc', ...extra }, 'u1', '2026-12-24').map(row => row.id).sort();
+    assert.deepEqual(found({ who: 'mine', tech: '' }), ['logged', 'sent']);
+    // The technician filter still means who sent it.
+    assert.deepEqual(found({ who: 'all', tech: 'u1' }), ['sent']);
   });
 
   it('finds late requests by their late words, and still under Awaiting Pestec', () => {
