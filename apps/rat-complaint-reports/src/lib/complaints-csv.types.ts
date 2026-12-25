@@ -138,6 +138,8 @@ export type ImportBatchResult = {
   notesCreated: number;
   linkedBaitingRequests: number;
   failed: Array<{ rowNumber: number; complaintId: string; error: string }>;
+  /** Saved, but something else still needs a person. */
+  warnings: Array<{ rowNumber: number; complaintId: string; error: string }>;
 };
 
 export type GeocodeBatchItem = {

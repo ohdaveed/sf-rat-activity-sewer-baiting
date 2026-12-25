@@ -8,7 +8,10 @@ import {
   normalizeBaitEaten,
   normalizePestecDate,
   parseNonNegativeNumber,
+  normalizeEvidence,
+  normalizeMissingHardware,
   parsePestecCsvText,
+  rowCode,
   validatePestecImportRows,
   type PestecColumnTarget,
 } from './pestec-csv';
@@ -233,7 +236,10 @@ describe('validatePestecImportRows & deterministic dedupe', () => {
       rows,
       mapping,
       knownRequestNumbers: ['SBR-2026-00011', 'SBR-2026-00012'],
-      existingSubmissionKeys: [dupKey],
+      savedVisits: [{
+        submissionKey: dupKey, finished: true,
+        rows: [rowCode({ location: 'Valencia St & 16th St', structureType: 'Sewer manhole', treated: 'Baited', baitProduct: 'FirstStrike', baitPlaced: '2', baitConsumed: 0, baitEaten: 'None eaten', standingWater: 'No', mosquitoesSeen: 'None', obstructionTypes: null })],
+      }],
       todayIso: '2026-12-22',
     });
 
@@ -285,5 +291,61 @@ describe('parseNonNegativeNumber', () => {
     assert.deepEqual(parseNonNegativeNumber('1,000'), { ok: false });
     assert.deepEqual(parseNonNegativeNumber('1e3'), { ok: false });
     assert.deepEqual(parseNonNegativeNumber('1.5.2'), { ok: false });
+  });
+});
+
+describe('hardware, evidence and obstruction notes', () => {
+  const headers = ['Request Number', 'Date Responded', 'Location', 'Structure Type', 'Obstructed', 'Obstruction Notes', 'Evidence of Activity', 'Missing Hardware', 'Hardware Replaced'];
+  const check = (...rows: string[][]) => validatePestecImportRows({
+    rows, mapping: autoMapPestecHeaders(headers), knownRequestNumbers: ['SBR-1'], savedVisits: [], todayIso: '2026-12-22',
+  });
+  const row = (...rest: string[]) => ['SBR-1', '2026-12-20', '1 Main St', 'Sewer manhole', ...rest];
+
+  it('reads them from the file', () => {
+    const [visit] = check(row('Yes', 'Truck on the lid', 'droppings; gnaw marks', 'Wire and PVC', 'Yes')).readyVisits;
+    assert.deepEqual(visit.locations[0].evidenceOfActivity, ['Droppings', 'Gnawing']);
+    assert.deepEqual(visit.locations[0].missingHardware, ['Wire', 'PVC bait station']);
+    assert.equal(visit.locations[0].hardwareReplaced, true);
+    assert.equal(visit.locations[0].obstructionNotes, 'Truck on the lid');
+  });
+
+  it('names a value it does not know instead of dropping it', () => {
+    const { problems, readyVisits } = check(row('No', '', 'paw prints', 'hinge', 'No'), row('No', '', '', '', 'Yes'));
+    assert.equal(readyVisits.length, 0);
+    assert.deepEqual(problems[0].reasons, ['Unrecognized Evidence of Activity (paw prints)', 'Unrecognized Missing Hardware (hinge)']);
+    assert.deepEqual(problems[1].reasons, ['Hardware Replaced is Yes, but Missing Hardware does not say what was missing']);
+  });
+
+  it('reads the ways people write nothing', () => {
+    assert.deepEqual(normalizeMissingHardware('N/A'), ['None']);
+    assert.deepEqual(normalizeMissingHardware(''), []);
+    assert.deepEqual(normalizeEvidence('None seen'), ['None seen']);
+    assert.equal(normalizeEvidence('None, droppings'), null);
+  });
+});
+
+describe('a visit that is partly saved', () => {
+  const headers = ['Request Number', 'Date Responded', 'Location', 'Notes'];
+  const check = (rows: string[][], savedVisits: Parameters<typeof validatePestecImportRows>[0]['savedVisits']) => validatePestecImportRows({
+    rows, mapping: autoMapPestecHeaders(headers), knownRequestNumbers: ['SBR-1'], savedVisits, todayIso: '2026-12-22',
+  });
+  const row = (location: string, notes = '', day = '2026-12-20') => ['SBR-1', day, location, notes];
+  const first = check([row('1 Main St'), row('2 Main St'), row('3 Main St', '', 'bad date')], []);
+  const visit = first.readyVisits[0];
+  const saved = [{ submissionKey: visit.submissionKey, finished: true, rows: visit.locations.map(rowCode) }];
+
+  it('is ready again once the bad row is fixed, in the whole file or alone', () => {
+    assert.equal(first.problems.length, 1);
+    const whole = check([row('1 Main St'), row('2 Main St'), row('3 Main St')], saved);
+    assert.deepEqual([whole.readyVisits.length, whole.readyLocationCount, whole.skippedLocationCount], [1, 1, 2]);
+    const alone = check([row('3 Main St')], saved);
+    assert.deepEqual([alone.readyVisits.length, alone.readyLocationCount], [1, 1]);
+  });
+
+  it('is skipped when nothing is new, and says so when a saved place has other answers', () => {
+    assert.equal(check([row('2 Main St')], saved).skippedDuplicateVisits.length, 1);
+    const changed = check([row('2 Main St', 'Other note')], saved);
+    assert.equal(changed.readyVisits.length + changed.skippedDuplicateVisits.length, 0);
+    assert.match(changed.problems[0].reasons[0], /2 Main St is already saved .* Structure ID/);
   });
 });

@@ -1,5 +1,6 @@
 // Pure RFC-4180 CSV parser, header auto-matcher, field normalizers, and visit validator
 // for Supervisor-only Pestec CSV/XLSX imports (zero external dependencies).
+import { EVIDENCE, MISSING_HARDWARE } from '../../../pestec-treatment-report/src/lib/pestec-form';
 
 export const PESTEC_IMPORT_FIELD_KEYS = [
   'requestNumber',
@@ -17,6 +18,10 @@ export const PESTEC_IMPORT_FIELD_KEYS = [
   'baitEaten',
   'obstructed',
   'obstructionTypes',
+  'obstructionNotes',
+  'evidenceOfActivity',
+  'missingHardware',
+  'hardwareReplaced',
   'standingWater',
   'mosquitoesSeen',
   'mosquitoLevel',
@@ -44,6 +49,10 @@ export const PESTEC_IMPORT_FIELD_LABELS: Record<PestecImportFieldKey, string> = 
   baitEaten: 'Bait Eaten',
   obstructed: 'Obstructed',
   obstructionTypes: 'Obstruction Types',
+  obstructionNotes: 'Obstruction Notes',
+  evidenceOfActivity: 'Evidence of Activity',
+  missingHardware: 'Missing Hardware',
+  hardwareReplaced: 'Hardware Replaced',
   standingWater: 'Standing Water',
   mosquitoesSeen: 'Mosquitoes Seen',
   mosquitoLevel: 'Mosquito Level',
@@ -97,6 +106,12 @@ export type PestecMosquitoesSeenValue = (typeof PESTEC_MOSQUITOES_SEEN_VALUES)[n
 export const PESTEC_MOSQUITO_LEVELS = ['Low', 'Moderate', 'High'] as const;
 export type PestecMosquitoLevel = (typeof PESTEC_MOSQUITO_LEVELS)[number];
 
+/** The choices on Pestec's own form. */
+export const PESTEC_EVIDENCE_VALUES = EVIDENCE;
+export type PestecEvidenceValue = (typeof EVIDENCE)[number];
+export const PESTEC_MISSING_HARDWARE_VALUES = MISSING_HARDWARE;
+export type PestecMissingHardwareValue = (typeof MISSING_HARDWARE)[number];
+
 export const SF_COORDINATE_BOUNDS = {
   minLat: 37.70,
   maxLat: 37.84,
@@ -117,6 +132,10 @@ export type NormalizedPestecLocationImport = {
   baitEaten: PestecBaitEatenValue | null;
   obstructed: boolean;
   obstructionTypes: PestecObstructionType[];
+  obstructionNotes: string;
+  evidenceOfActivity: PestecEvidenceValue[];
+  missingHardware: PestecMissingHardwareValue[];
+  hardwareReplaced: boolean;
   standingWater: PestecStandingWaterValue;
   mosquitoesSeen: PestecMosquitoesSeenValue;
   mosquitoLevel: PestecMosquitoLevel | null;
@@ -264,6 +283,21 @@ const HEADER_ALIASES: Record<string, PestecImportFieldKey> = {
   'obstruction types': 'obstructionTypes',
   'obstruction type': 'obstructionTypes',
   'obstruction': 'obstructionTypes',
+
+  'obstruction notes': 'obstructionNotes',
+  'obstruction note': 'obstructionNotes',
+  'obstruction details': 'obstructionNotes',
+
+  'evidence of activity': 'evidenceOfActivity',
+  'evidence': 'evidenceOfActivity',
+  'signs of activity': 'evidenceOfActivity',
+  'signs observed': 'evidenceOfActivity',
+
+  'missing hardware': 'missingHardware',
+  'hardware missing': 'missingHardware',
+
+  'hardware replaced': 'hardwareReplaced',
+  'replaced hardware': 'hardwareReplaced',
 
   'standing water': 'standingWater',
   'water': 'standingWater',
@@ -506,6 +540,31 @@ export function normalizeObstructionTypes(raw: string): PestecObstructionType[] 
   return [...found];
 }
 
+const NOTHING = ['none', 'none seen', 'none missing', 'no', 'n', 'n/a', 'na', '0', 'false'];
+
+/** Turns a list such as "wire, PVC" into the form's choices. Null when a part isn't one of them, or "none" sits beside another. */
+function normalizeChoices<T extends string>(raw: string, none: T, words: ReadonlyArray<readonly [RegExp, T]>): T[] | null {
+  const cleaned = cleanCellText(raw).toLowerCase();
+  if (!cleaned) return [];
+  if (NOTHING.includes(cleaned)) return [none];
+  const found = new Set<T>();
+  for (const part of cleaned.split(/[;,|/&+\n]+|\band\b/).map(item => item.trim()).filter(Boolean)) {
+    const choice = NOTHING.includes(part) ? none : words.find(([pattern]) => pattern.test(part))?.[1];
+    if (!choice) return null;
+    found.add(choice);
+  }
+  return found.has(none) && found.size > 1 ? null : [...found];
+}
+
+export const normalizeEvidence = (raw: string) => normalizeChoices<PestecEvidenceValue>(raw, 'None seen', [
+  [/^bait (?:eaten|take)/, 'Bait eaten'], [/^gnaw/, 'Gnawing'], [/^dropping/, 'Droppings'], [/^(?:rub|grease)/, 'Rub marks'],
+  [/^live\b/, 'Live rodent'], [/^dead\b/, 'Dead rodent'], [/^burrow/, 'Burrows'], [/^other/, 'Other'],
+]);
+
+export const normalizeMissingHardware = (raw: string) => normalizeChoices<PestecMissingHardwareValue>(raw, 'None', [
+  [/^(?:missing )?wire/, 'Wire'], [/^(?:missing )?(?:pvc|bait station)/, 'PVC bait station'],
+]);
+
 export function normalizeStandingWater(raw: string): PestecStandingWaterValue | null {
   const cleaned = cleanCellText(raw);
   if (!cleaned) return 'Not checked';
@@ -576,6 +635,52 @@ function fnv1aHex(input: string): string {
   return (hash >>> 0).toString(16).padStart(8, '0');
 }
 
+type SavedAnswers = { [K in Exclude<keyof NormalizedPestecLocationImport, 'rowNumber'>]?: unknown };
+/** Short codes for one location row: `place` is where it was, `all` is every answer. No address leaves the server. */
+export type RowCode = { place: string; all: string };
+
+/** The same row from a file and from the database gives the same codes. */
+export function rowCode(row: SavedAnswers): RowCode {
+  const text = (value: unknown) => String(value ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+  const number = (value: unknown) => (value === null || value === undefined || value === '' ? '' : String(Number(Number(value).toFixed(6))));
+  const list = (value: unknown) => (Array.isArray(value) ? value.map(String).sort().join(',') : '');
+  const place = [text(row.location), text(row.structureType), text(row.structureId)];
+  return {
+    place: fnv1aHex(place.join('|')),
+    all: fnv1aHex([
+      ...place, text(row.treated), text(row.baitProduct), number(row.baitPlaced), number(row.baitConsumed), text(row.baitUnit), text(row.baitEaten),
+      list(row.evidenceOfActivity), String(Boolean(row.obstructed)), list(row.obstructionTypes), text(row.obstructionNotes), list(row.missingHardware),
+      String(Boolean(row.hardwareReplaced)), text(row.standingWater), text(row.mosquitoesSeen), text(row.mosquitoLevel), text(row.notes),
+      number(row.latitude), number(row.longitude),
+    ].join('|')),
+  };
+}
+
+/**
+ * Sorts a visit's rows into ones already saved, new ones, and ones whose place is saved with other answers. That last kind
+ * could be a correction or a second structure at the same address, so nobody guesses: the supervisor is told.
+ */
+export function compareWithSaved(rows: NormalizedPestecLocationImport[], saved: readonly RowCode[]) {
+  const left = [...saved];
+  const take = (matches: (code: RowCode) => boolean) => {
+    const at = left.findIndex(matches);
+    if (at >= 0) left.splice(at, 1);
+    return at >= 0;
+  };
+  const coded = rows.map(row => ({ row, code: rowCode(row) }));
+  const unmatched = coded.filter(({ code }) => !take(item => item.all === code.all));
+  const changed = unmatched.filter(({ code }) => take(item => item.place === code.place));
+  return { changed: changed.map(item => item.row), fresh: unmatched.filter(item => !changed.includes(item)).map(item => item.row) };
+}
+
+export const changedRowMessage = (row: Pick<NormalizedPestecLocationImport, 'location'>) =>
+  `${row.location} is already saved for this visit with other answers. If this is a second structure there, give it a Structure ID. A correction can't be imported.`;
+
+/** Only recent sightings send a mosquito alert, so loading old records doesn't send a pile of late emails. */
+export const MOSQUITO_ALERT_DAYS = 30;
+
+export type SavedPestecVisit = { submissionKey: string; /** The note, and any mosquito alert, are done too. */ finished: boolean; rows: RowCode[] };
+
 /** Deterministic submissionKey for a CSV-imported visit so re-uploading the same file never duplicates visits. */
 export function buildPestecCsvSubmissionKey(parts: {
   requestNumber: string;
@@ -599,7 +704,7 @@ export function validatePestecImportRows(params: {
   rows: string[][];
   mapping: PestecColumnTarget[];
   knownRequestNumbers: Iterable<string>;
-  existingSubmissionKeys: Iterable<string>;
+  savedVisits: Iterable<SavedPestecVisit>;
   todayIso: string;
 }): PestecValidationResult {
   const { rows, mapping, todayIso } = params;
@@ -608,11 +713,7 @@ export function validatePestecImportRows(params: {
     const norm = normalizeRequestNumber(num);
     if (norm) knownRequests.add(norm);
   }
-  const existingKeys = new Set<string>();
-  for (const key of params.existingSubmissionKeys) {
-    const trimmed = key.trim();
-    if (trimmed) existingKeys.add(trimmed);
-  }
+  const savedVisits = new Map(Array.from(params.savedVisits, visit => [visit.submissionKey, visit]));
 
   const colIndex = new Map<PestecImportFieldKey, number>();
   mapping.forEach((target, idx) => {
@@ -719,6 +820,20 @@ export function validatePestecImportRows(params: {
       reasons.push(`Unrecognized Treated value (${rawTreated})`);
     }
 
+    const rawEvidence = cellOf(rawRow, 'evidenceOfActivity');
+    const evidenceOfActivity = normalizeEvidence(rawEvidence);
+    if (!evidenceOfActivity) reasons.push(`Unrecognized Evidence of Activity (${rawEvidence})`);
+
+    const rawMissingHardware = cellOf(rawRow, 'missingHardware');
+    const missingHardware = normalizeMissingHardware(rawMissingHardware);
+    if (!missingHardware) reasons.push(`Unrecognized Missing Hardware (${rawMissingHardware})`);
+    const hardwareIsMissing = Boolean(missingHardware?.some(item => item !== 'None'));
+
+    const rawHardwareReplaced = cellOf(rawRow, 'hardwareReplaced');
+    const hardwareReplaced = normalizeBooleanFlag(rawHardwareReplaced);
+    if (hardwareReplaced === null) reasons.push(`Unrecognized Hardware Replaced value (${rawHardwareReplaced})`);
+    if (hardwareReplaced && missingHardware && !hardwareIsMissing) reasons.push('Hardware Replaced is Yes, but Missing Hardware does not say what was missing');
+
     const rawStandingWater = cellOf(rawRow, 'standingWater');
     const standingWater = normalizeStandingWater(rawStandingWater);
     if (!standingWater) {
@@ -796,6 +911,10 @@ export function validatePestecImportRows(params: {
       baitEaten: validTreated === 'Baited' ? baitEaten : null,
       obstructed: validObstructed,
       obstructionTypes: validObstructed ? (obstructionTypes.length ? obstructionTypes : ['Other']) : [],
+      obstructionNotes: validObstructed ? cellOf(rawRow, 'obstructionNotes').slice(0, 500) : '',
+      evidenceOfActivity: evidenceOfActivity ?? [],
+      missingHardware: missingHardware ?? [],
+      hardwareReplaced: Boolean(hardwareReplaced),
       standingWater: validStandingWater,
       mosquitoesSeen: validMosquitoesSeen,
       mosquitoLevel: validMosquitoesSeen !== 'None' ? mosquitoLevel : null,
@@ -828,14 +947,20 @@ export function validatePestecImportRows(params: {
   let skippedLocationCount = 0;
 
   for (const visit of grouped.values()) {
-    if (existingKeys.has(visit.submissionKey)) {
-      skippedDuplicateVisits.push(visit);
-      skippedLocationCount += visit.locations.length;
-    } else {
-      readyVisits.push(visit);
-      readyLocationCount += visit.locations.length;
+    const saved = savedVisits.get(visit.submissionKey);
+    const { changed, fresh } = compareWithSaved(visit.locations, saved?.rows ?? []);
+    for (const row of changed) {
+      problems.push({ rowNumber: row.rowNumber, requestNumber: visit.requestNumber, reasons: [changedRowMessage(row)], rawRow: rows[row.rowNumber - 2] ?? [] });
     }
+    const locations = visit.locations.filter(row => !changed.includes(row));
+    if (!locations.length) continue;
+    const kept = { ...visit, locations, rowNumbers: locations.map(row => row.rowNumber) };
+    readyLocationCount += fresh.length;
+    skippedLocationCount += locations.length - fresh.length;
+    if (saved?.finished && !fresh.length) skippedDuplicateVisits.push(kept);
+    else readyVisits.push(kept);
   }
+  problems.sort((a, b) => a.rowNumber - b.rowNumber);
 
   return {
     readyVisits,
