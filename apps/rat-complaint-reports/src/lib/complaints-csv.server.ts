@@ -4,6 +4,7 @@ import { ZiteError } from 'zitejs/start';
 import { complaintAccess, isSupervisor, requireSupervisor } from './access.server';
 import { findAllQueueIds, type QueueQuery } from './complaint-list.server';
 import { buildComplaintsExportCsv } from './complaints-csv';
+import type { ExistingComplaintMatch } from './batch-pdf-intake';
 import type {
   ComplaintExportRow,
   CsvImportContext,
@@ -56,14 +57,17 @@ export async function loadTeamDirectory(): Promise<StaffMemberOption[]> {
   }));
 }
 
-/** Load every existing normalized Complaint ID across all rows (including archived) in paginated chunks. */
-export async function loadAllExistingComplaintIds(): Promise<string[]> {
+/**
+ * Every Complaint ID in the app, a page at a time. Archived ones are for supervisors only: a technician's row with an archived ID
+ * is still skipped when the import runs.
+ */
+async function loadExistingComplaintIds(withArchived: boolean): Promise<string[]> {
   const ids: string[] = [];
   const chunk = 1_500;
   for (let offset = 0; offset < 15_000; offset += chunk) {
     const { rows } = await zite.sql({
-      query: `SELECT TRIM("complaintId") AS cid FROM "Complaints" WHERE TRIM(COALESCE("complaintId", '')) <> '' ORDER BY id LIMIT ${chunk} OFFSET $1::int`,
-      params: [offset],
+      query: `SELECT TRIM("complaintId") AS cid FROM "Complaints" WHERE TRIM(COALESCE("complaintId", '')) <> '' AND ($2::boolean OR NOT COALESCE("archived", false)) ORDER BY id LIMIT ${chunk} OFFSET $1::int`,
+      params: [offset, withArchived],
     });
     for (const row of rows) {
       const cid = String(row.cid ?? '').trim();
@@ -75,11 +79,8 @@ export async function loadAllExistingComplaintIds(): Promise<string[]> {
 }
 
 export async function loadCsvImportContext(user: { id: string; name?: string | null; email: string }): Promise<CsvImportContext> {
-  const [supervisor, staff, existingComplaintIds] = await Promise.all([
-    isSupervisor(user.email),
-    loadTeamDirectory(),
-    loadAllExistingComplaintIds(),
-  ]);
+  const supervisor = await isSupervisor(user.email);
+  const [staff, existingComplaintIds] = await Promise.all([loadTeamDirectory(), loadExistingComplaintIds(supervisor)]);
   return {
     currentUserId: user.id,
     currentUserName: user.name?.trim() || user.email,
@@ -88,6 +89,37 @@ export async function loadCsvImportContext(user: { id: string; name?: string | n
     staff,
     existingComplaintIds,
   };
+}
+
+/**
+ * Which of these IDs are taken, archived complaints included. A technician can't open an archived complaint, so its record ID is
+ * left out and the queue shows no link to it.
+ */
+export async function findExistingComplaintIds(user: { email: string }, complaintIds: readonly string[]): Promise<Record<string, ExistingComplaintMatch>> {
+  const wanted = [...new Set(complaintIds.map(id => id.trim().toUpperCase()).filter(Boolean))];
+  if (!wanted.length) return {};
+  const [supervisor, { rows }] = await Promise.all([
+    isSupervisor(user.email),
+    zite.sql({
+      query: `
+        SELECT c.id::text AS id, TRIM(c."complaintId") AS "complaintId", COALESCE(c."archived", false) AS archived
+        FROM "Complaints" c
+        WHERE UPPER(TRIM(COALESCE(c."complaintId", ''))) IN (
+          SELECT jsonb_array_elements_text($1::jsonb)
+        )
+        ORDER BY c.created_at ASC, c.id ASC
+      `,
+      params: [JSON.stringify(wanted)],
+    }),
+  ]);
+  const existing: Record<string, ExistingComplaintMatch> = {};
+  for (const row of rows) {
+    const complaintId = String(row.complaintId ?? '').trim();
+    const key = complaintId.toUpperCase();
+    if (!wanted.includes(key) || existing[key]) continue;
+    existing[key] = { recordId: row.archived && !supervisor ? '' : String(row.id), complaintId };
+  }
+  return existing;
 }
 
 async function complaintsWithId(complaintId: string): Promise<string[]> {

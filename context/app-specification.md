@@ -100,13 +100,13 @@ Also in the header: a Pending Sync button when items saved without signal are wa
 - Staff review each file before saving. Only missing required fields block saving.
 - Inspector: the name on the form is matched to a team member; if there is no match, the reviewer picks one.
 - Dated notes on the form become separate complaint notes. The redacted file is attached as the source document.
-- Leaving the queue asks first if some files are not complaints yet.
+- Leaving the queue, or reloading or closing the page, asks first if some files are not complaints yet.
 
 4.4 Import Existing Complaints — CSV
 - From "Import CSV" on Complaints.
 - Technicians import their own complaints: every row is assigned to them. Supervisors can assign rows to any team member with an Inspector email column.
 - Column headers are matched to complaint fields, and staff can change each match.
-- Before importing, a summary shows rows ready, rows already in the app (skipped) and rows with problems, with a download of the problem rows.
+- Before importing, a summary shows rows ready, rows already in the app (skipped; a technician's row with an archived complaint's ID is skipped when the import runs) and rows with problems, with a download of the problem rows.
 - A Notes column is split into dated notes wherever text starts with a date.
 - Addresses are matched to map pins in batches, with progress, so large files finish. Intersections are detected. A row with no match still imports as "Needs Pin".
 - Unlinked baiting requests with a matching Complaint ID are linked to the imported complaint.
