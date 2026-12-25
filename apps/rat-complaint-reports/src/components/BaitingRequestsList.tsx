@@ -441,7 +441,7 @@ export function BaitingRequestsListView({
 
       {data.truncated && (
         <p className="text-xs text-muted-foreground">
-          Showing the newest 2,000 baiting requests. Narrow your date range or filters to inspect older rows.
+          This list has only the newest 2,000 baiting requests. Older ones aren’t shown, even with filters on.
         </p>
       )}
     </div>

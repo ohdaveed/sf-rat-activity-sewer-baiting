@@ -72,6 +72,11 @@ const dayOf = (dateOnly: unknown, fallbackTimestamp: unknown): string => {
   return fallback ? sfDayOf(fallback) : '';
 };
 
+/** The Complaint ID typed on a request, unless that complaint is archived. Only supervisors see archived complaints. */
+const enteredId = `CASE WHEN EXISTS (
+            SELECT 1 FROM "Complaints" x WHERE COALESCE(x."archived", false) AND UPPER(TRIM(x."complaintId")) = UPPER(TRIM(r."complaintIdEntered"))
+          ) THEN NULL ELSE r."complaintIdEntered" END`;
+
 /** The whole city, newest records first, or everything around one point when `area` is given. */
 export async function loadActivityMapData(area?: { center: AreaPoint; feet: number }, now = new Date()): Promise<ActivityMapPayload> {
   const box = area && areaBox(area.center, area.feet);
@@ -187,7 +192,7 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
           r."demoSentAt" AS "demoSentAt",
           r.created_at AS "createdAt",
           MIN(c.id::text) AS "complaintRecordId",
-          COALESCE(MIN(c."complaintId"), r."complaintIdEntered") AS "complaintId"
+          COALESCE(MIN(c."complaintId"), ${enteredId}) AS "complaintId"
         FROM "SewerBaitingRequests" r
         LEFT JOIN "ComplaintsSewerBaitingRequests" cl ON cl."sewerBaitingRequestsId" = r.id
         LEFT JOIN "Complaints" c ON c.id = cl."complaintsId" AND NOT COALESCE(c."archived", false)
@@ -227,7 +232,7 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
           to_char(v."dateResponded", 'YYYY-MM-DD') AS "dateResponded",
           loc.created_at AS "createdAt",
           MIN(c.id::text) AS "complaintRecordId",
-          COALESCE(MIN(c."complaintId"), r."complaintIdEntered") AS "complaintId"
+          COALESCE(MIN(c."complaintId"), ${enteredId}) AS "complaintId"
         FROM "PestecTreatmentLocations" loc
         LEFT JOIN "PestecTreatmentLocationsPestecTreatmentVisits" lv ON lv."pestecTreatmentLocationsId" = loc.id
         LEFT JOIN "PestecTreatmentVisits" v ON v.id = lv."pestecTreatmentVisitsId"
