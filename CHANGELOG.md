@@ -1,6 +1,10 @@
 # Changelog
 
 ## 2026-12-25
+- **A baiting request Pestec may already have can't be deleted** (staff app). Not in Zite and not published yet.
+  - Before, if the email went out but the app couldn't save that, the request still showed only Not sent, and could be deleted until Pestec opened the email. Now it shows **Needs resend**, says that Pestec may already have it, and can't be deleted. Sending it again fixes it.
+  - If the app can't save before the email goes, no email is sent.
+  - If that happened to a request that had a test send first, the buttons in Pestec's email said the link had expired. They work now.
 - PUR Log cards show only what staff type into PUR, and are shorter. Not in Zite and not published yet.
   - Each card with pesticide has three short lines: the location with its PUR status; the exact spot, cross street, ZIP, site and "Target: Mosquitoes" (the corner comes before the street, the way a catch basin is found on a map); then "Applied" with the time, who logged it, **Open in Google Maps** and **Get directions**.
   - Each product is a tile with its amount and "Reg. No.". The tiles sit side by side on a wide screen and stack on a phone. The time is shown once for the card. If products were applied at different times, each tile keeps its own.

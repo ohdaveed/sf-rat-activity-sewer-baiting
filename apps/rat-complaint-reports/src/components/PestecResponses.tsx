@@ -79,6 +79,7 @@ export function PestecResponses({
       {demoOnly && <p className="mt-3 flex items-start gap-2 rounded-lg bg-accent px-3 py-2.5 text-sm font-medium text-accent-foreground"><FlaskConical className="mt-0.5 h-4 w-4 shrink-0" />Sent to the test address on {formatDay(sfDayOf(request.demoSentAt))}. Not sent to Pestec.</p>}
       {sent && request.pestecLinkExpiresAt && <p className="mt-1 text-xs text-muted-foreground">Pestec’s link works until {formatDay(request.pestecLinkExpiresAt.slice(0, 10))}.</p>}
       {resendReason(request) === 'no_link' && <p className="mt-1 text-xs text-accent-foreground">Pestec doesn’t have a working link. A supervisor needs to send this again.</p>}
+      {resendReason(request) === 'not_saved' && <p className="mt-1 text-xs text-accent-foreground">Pestec may already have this. The app couldn’t save whether the email went out. A supervisor needs to send this again.</p>}
       {resendReason(request) === 'edited' && <p className="mt-1 text-xs text-accent-foreground">Edited since last sent. Pestec still has the earlier version. A supervisor needs to send this again.</p>}
       {sent && timing.sentDay && (
         <div className="[container-type:inline-size]"><dl className="mt-3 grid grid-cols-2 gap-2 [@container_(min-width:26rem)]:grid-cols-4">

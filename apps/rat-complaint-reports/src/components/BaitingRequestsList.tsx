@@ -39,7 +39,7 @@ import type {
   BaitingSortField,
   BaitingStatusFilter,
 } from '../lib/baiting.types';
-import { PESTEC_NOT_SENT, isTestSendOnly, requestPestecState, resendReason } from '../lib/baiting-logic';
+import { PESTEC_NOT_SENT, isTestSendOnly, requestPestecState, resendReason, type ResendReason } from '../lib/baiting-logic';
 import { pestecLateWord } from '../lib/pestec-timing';
 import { PESTEC_STATE_TITLE } from './queue-pestec';
 import { LevelText } from './LevelText';
@@ -62,6 +62,8 @@ export type BaitingListData = {
   /** Some request, on any page, has only been test sent. */
   hasTestSends?: boolean;
 };
+
+const RESEND_LABELS: Record<ResendReason, string> = { edited: 'Edited: resend', no_link: 'No link: resend', not_saved: 'May be sent: resend' };
 
 /**
  * Pestec's side of a row. "Not sent" has no state to colour, so the table says it in plain words.
@@ -417,7 +419,7 @@ export function BaitingRequestsListView({
                           {isTestSendOnly(row) && <TestSendPill />}
                           {row.needsResend && (
                             <Badge tone="danger">
-                              {resendReason(row) === 'no_link' ? 'No link: resend' : 'Edited: resend'}
+                              {RESEND_LABELS[resendReason(row) ?? 'edited']}
                             </Badge>
                           )}
                         </div>
@@ -458,7 +460,7 @@ export function BaitingRequestsListView({
                       <PestecStatus row={row} />
                       {row.needsResend && (
                         <Badge tone="danger">
-                          {resendReason(row) === 'no_link' ? 'No link: resend' : 'Edited: resend'}
+                          {RESEND_LABELS[resendReason(row) ?? 'edited']}
                         </Badge>
                       )}
                       {row.cockroachesInCatchBasin && (

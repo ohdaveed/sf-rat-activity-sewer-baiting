@@ -27,10 +27,10 @@ const ACTIVITY_LEVEL_RANK: Record<string, number> = {
 };
 
 /** Once Pestec has a request, the record stays: a supervisor closes it with a reason. Test sends never reached Pestec. */
-export const isDeletableRequest = (request: DeletableFields) => !request.sentToPestecAt && request.status !== 'Sent to Pestec'
+export const isDeletableRequest = (request: DeletableFields) => !request.sentToPestecAt && request.status !== 'Sent to Pestec' && !request.needsResend
   // Opened, confirmed or reported on with no test send: Pestec got the email, and saving that it was sent failed.
   && (Boolean(request.demoSentAt) || !(request.emailFirstOpenedAt || request.acknowledgedAt || request.firstPestecResponseAt));
-type DeletableFields = Partial<Record<'sentToPestecAt' | 'status' | 'demoSentAt' | 'emailFirstOpenedAt' | 'acknowledgedAt' | 'firstPestecResponseAt', string | null>>;
+type DeletableFields = Partial<Record<'sentToPestecAt' | 'status' | 'demoSentAt' | 'emailFirstOpenedAt' | 'acknowledgedAt' | 'firstPestecResponseAt', string | null>> & { needsResend?: boolean | null };
 
 export type CatchBasinFlags = {
   cockroachesInCatchBasin: boolean;
@@ -408,15 +408,19 @@ export function baitingRequestsToCsv(rows: readonly BaitingRequestListRow[]): st
 export const needsResend = (request: { needsResend?: boolean | null; pestecStatus?: string | null }) =>
   Boolean(request.needsResend) && request.pestecStatus !== 'Closed';
 
-/** Why a request that was already sent has to be sent again. */
-export type ResendReason = 'edited' | 'no_link';
+/** Why a request has to be sent again. */
+export type ResendReason = 'edited' | 'no_link' | 'not_saved';
 
 /**
  * Two things ask for a resend. An edit leaves Pestec's link working, with the earlier answers behind it.
  * Revoke link ends the link and clears the day it runs out, so no day means no link, edited or not.
+ * On a request that isn't saved as sent, the email may have gone out, and saving that failed.
  */
-export const resendReason = (request: { needsResend: boolean; pestecLinkExpiresAt?: string | null }): ResendReason | null =>
-  (!request.needsResend ? null : request.pestecLinkExpiresAt ? 'edited' : 'no_link');
+export const resendReason = (request: { status: string; needsResend: boolean; pestecLinkExpiresAt?: string | null }): ResendReason | null => {
+  if (!request.needsResend) return null;
+  if (request.status !== 'Sent to Pestec') return 'not_saved';
+  return request.pestecLinkExpiresAt ? 'edited' : 'no_link';
+};
 
-/** Pestec has the request, but saving that failed. It still shows Not sent, or Needs resend. */
+/** Pestec has the request, but saving that failed. It shows Needs resend until it is sent again. */
 export const SENT_NOT_SAVED = 'Pestec got the email, but the app couldn’t save that it was sent. Send it again to update it. Pestec may get a second copy.';

@@ -292,21 +292,25 @@ describe('filterAndSortBaitingRows and CSV export', () => {
 
 describe('why a sent request needs sending again', () => {
   it('says edited while the link Pestec has still works', () => {
-    assert.equal(resendReason({ needsResend: true, pestecLinkExpiresAt: '2027-04-19' }), 'edited');
+    assert.equal(resendReason({ status: 'Sent to Pestec', needsResend: true, pestecLinkExpiresAt: '2027-04-19' }), 'edited');
   });
   it('says no link once the link was revoked, edited or not', () => {
-    assert.equal(resendReason({ needsResend: true, pestecLinkExpiresAt: '' }), 'no_link');
-    assert.equal(resendReason({ needsResend: true, pestecLinkExpiresAt: null }), 'no_link');
-    assert.equal(resendReason({ needsResend: true }), 'no_link');
+    assert.equal(resendReason({ status: 'Sent to Pestec', needsResend: true, pestecLinkExpiresAt: '' }), 'no_link');
+    assert.equal(resendReason({ status: 'Sent to Pestec', needsResend: true, pestecLinkExpiresAt: null }), 'no_link');
+    assert.equal(resendReason({ status: 'Sent to Pestec', needsResend: true }), 'no_link');
   });
 
+  it('says the send was not saved on a request that isn’t marked as sent, with a link or without', () => {
+    assert.equal(resendReason({ status: 'Not sent', needsResend: true, pestecLinkExpiresAt: '2027-04-19' }), 'not_saved');
+    assert.equal(resendReason({ status: 'Not sent', needsResend: true }), 'not_saved');
+  });
   it('never asks to resend a closed request', () => {
     assert.equal(needsResend({ needsResend: true, pestecStatus: 'Closed' }), false);
     assert.equal(needsResend({ needsResend: true, pestecStatus: 'Awaiting Pestec' }), true);
     assert.equal(needsResend({ needsResend: null, pestecStatus: '' }), false);
   });
   it('says nothing for a request that is up to date', () => {
-    assert.equal(resendReason({ needsResend: false, pestecLinkExpiresAt: '2027-04-19' }), null);
-    assert.equal(resendReason({ needsResend: false, pestecLinkExpiresAt: '' }), null);
+    assert.equal(resendReason({ status: 'Sent to Pestec', needsResend: false, pestecLinkExpiresAt: '2027-04-19' }), null);
+    assert.equal(resendReason({ status: 'Sent to Pestec', needsResend: false, pestecLinkExpiresAt: '' }), null);
   });
 });
