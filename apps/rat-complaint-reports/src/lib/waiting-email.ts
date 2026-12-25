@@ -8,8 +8,8 @@ import { emailButton, emailPage, html, infoGrid, paragraph, strong } from './ema
 
 const LINES = [
   { key: 'toReview', label: 'Activity to review', path: '/review', link: 'Open Review' },
-  { key: 'failures', label: 'Treatment failures to send', path: '/review#treatment-failures', link: 'Open treatment failures' },
-  { key: 'overdue', label: 'Overdue: no report after 14 days', path: '/baiting-requests?pestecStatus=Overdue', link: 'Open overdue requests' },
+  { key: 'failures', label: 'Treatment failure notices to send', path: '/review#treatment-failures', link: 'Open treatment failures' },
+  { key: 'overdue', label: 'Overdue: no Pestec report after 14 days', path: '/baiting-requests?pestecStatus=Overdue', link: 'Open overdue requests' },
   { key: 'notConfirmed', label: 'Not confirmed by Pestec', path: '/baiting-requests?pestecStatus=Not%20confirmed', link: 'Open unconfirmed requests' },
   { key: 'couldNotTreat', label: 'Pestec could not treat', path: '/baiting-requests?pestecStatus=Could%20not%20treat', link: 'Open untreated requests' },
   { key: 'missedPlaces', label: 'Partly treated: places not baited', path: '/pestec?tab=unfinished', link: 'Open unfinished requests' },
@@ -32,7 +32,7 @@ export function waitingEmail(counts: WaitingCounts, day: string): { subject: str
     html: emailPage({
       preview: `Counted on the morning of ${formatFullDay(day)}.`,
       title,
-      subtitle: `Please open each list below and work through it. These were counted on the morning of ${formatFullDay(day)}.`,
+      subtitle: `Please open each list and work through it. We counted these on the morning of ${formatFullDay(day)}.`,
       body: infoGrid(cells) + (both > 0 ? paragraph(note) : ''),
       footer: ['For staff only.', 'You get this email because your address is on the Daily summary list in Settings, or you are a supervisor and that list is empty.'],
     }),

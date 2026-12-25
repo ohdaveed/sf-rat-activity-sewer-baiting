@@ -70,15 +70,16 @@ export function noticeMessage(failure: Pick<TreatmentFailure, 'lifeStages' | 'lo
   const day = formatFullDay(failure.dateObserved);
   const corner = spotInWords(failure.exactSpot);
   const several = place.startsWith('catch basins');
-  const name = `Mosquito activity detected in catch basin${several ? 's' : ''}`;
-  const at = (where: string) => (where ? `${name} at ${where}` : name);
+  const name = `Mosquito activity found in catch basin${several ? 's' : ''}`;
+  const at = (where: string) => (where ? `${name} - ${where}` : name);
   return {
     subject: at(failure.location.trim()),
     heading: at([failure.location.trim(), corner].filter(Boolean).join(', ')),
-    summary: `Our staff found live mosquito ${stagesFound(failure)} in ${place}${day ? ` on ${day}` : ''}. ${several ? 'These catch basins are' : 'This catch basin is'} on your monthly treatment route.`,
-    note: 'This is for your records, and no reply is needed.',
+    // The heading names the address and corner, so the sentence doesn't repeat them.
+    summary: `${day ? `On ${day}, our` : 'Our'} staff found live mosquito ${stagesFound(failure)} in ${several ? 'these catch basins' : 'this catch basin'}. ${several ? 'They are' : 'It is'} on your monthly treatment route.`,
+    note: 'This notice is for your records. You do not need to reply.',
   };
 }
 
 /** The repeat strip: one line for each repeat catch basin, corners and dates only. */
-export const repeatBanner = (repeats: readonly string[]) => repeats.map(line => `Repeat catch basin — ${spotInWords(line)}`);
+export const repeatBanner = (repeats: readonly string[]) => repeats.map(line => `Repeat catch basin, ${spotInWords(line).replace(': found ', ': mosquitoes found ')}`);

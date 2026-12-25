@@ -47,7 +47,7 @@ function baitText(loc: Loc) {
   return [
     loc.baitProduct === OTHER_PRODUCT ? `Other: ${loc.baitProductOther}` : loc.baitProduct,
     loc.baitPlaced !== null ? `placed ${loc.baitPlaced} ${loc.baitUnit ?? ''}`.trim() : '',
-    loc.baitConsumed !== null ? `consumed ${loc.baitConsumed} ${loc.baitUnit ?? ''}`.trim() : '',
+    loc.baitConsumed !== null ? `${loc.baitConsumed} ${loc.baitUnit ?? ''}`.trim() + ' eaten' : '',
   ].filter(Boolean).join(', ');
 }
 
@@ -101,7 +101,7 @@ export function treatmentReportEmail(request: EmailRequest, number: string, { vi
   return emailPage({
     preview: `${headline} on ${day} for ${number}.`,
     title: treatmentReportSubject(request, number, { visit, locations }, update),
-    subtitle: `Pestec ${update ? 'changed its' : 'sent a'} treatment report. Please open the request to review it. It stays marked Unreviewed until someone does.`,
+    subtitle: `Pestec ${update ? 'changed its' : 'sent a'} report for this request. Please open the request and review it. It stays Unreviewed until someone does.`,
     banner: banner(html(`<strong>${escapeEmail(`${visit.visitType} visit on ${day}`)}</strong> — ${escapeEmail(headline)}.`
       + (locations.some(mosquitoFound) ? '<br><strong>&#9888; Pestec also reported mosquito activity.</strong>' : ''))),
     body: infoGrid([

@@ -18,7 +18,7 @@ const said = (change: Partial<TreatmentFailure> = {}, details: Partial<NoticeDet
 describe('the treatment failure notice to Pestec', () => {
   it('says the place, the finding and what DPH applied', () => {
     const { subject, text } = said();
-    assert.equal(subject, 'Mosquito activity detected in catch basin at 100 Test St');
+    assert.equal(subject, 'Mosquito activity found in catch basin - 100 Test St');
     for (const part of [
       '100 Test St, Northwest corner, 94103', 'Date Observed Dec 22, 2026', 'Mosquito larvae and pupae in catch basin water', 'High level', '1 attached',
       'Pesticide Applied by DPH FourStar Briquet, 1 briquet / EPA Reg. No. 83362-3-AA / Applied Dec 22, 2026, 10:15 AM',
@@ -34,6 +34,17 @@ describe('the treatment failure notice to Pestec', () => {
     assert.equal(text.split('EPA Reg. No.').length, 2);
     assert.equal(text.split('Applied Dec').length, 2);
   });
+  it('says the level once, with the red pill only for High', () => {
+    assert.ok(said({ level: 'Moderate' }).text.includes('Mosquito Level Moderate'));
+    assert.doesNotMatch(said({ level: 'Moderate' }).text, /Moderate level/);
+    assert.ok(said().text.includes('High / High level'));
+  });
+  it('ends with how to reach the office, and says only once that it is for records', () => {
+    const { text } = said();
+    assert.equal(text.split('for your records').length, 2);
+    assert.doesNotMatch(text, /courtesy notice|Observed Dec 22, 2026 \|/);
+    assert.match(text, /Questions\? Reply to this email or call\s+415-252-3800/);
+  });
   it('says None when no pesticide was applied', () => {
     assert.ok(said({}, { pesticides: [] }).text.includes('Pesticide Applied by DPH None'));
   });
@@ -41,7 +52,7 @@ describe('the treatment failure notice to Pestec', () => {
     assert.doesNotMatch(said().text, /Backdated|Repeat/);
     const { text } = said({}, { backdated: true }, ['NW corner: found 2 times']);
     assert.ok(text.includes('Dec 22, 2026 / Backdated Entry'));
-    assert.ok(text.includes('Repeat catch basin — Northwest corner: found 2 times'));
+    assert.ok(text.includes('Repeat catch basin, Northwest corner: mosquitoes found 2 times'));
   });
   it('escapes what people type, and works with no pin, corner or level', () => {
     const { html } = said({ location: '<b>1</b>', latitude: null, longitude: null, exactSpot: '', crossStreet: '', level: '' }, { pesticides: [{ text: '<i>x</i>', registration: '<u>1</u>', appliedAt: '' }] });

@@ -34,7 +34,7 @@ describe('the email samples', () => {
   });
   it('gives each catch basin at an intersection its own row', () => {
     const { html } = sample('baiting-intersection');
-    expect(html).toContain('We found rodent activity at the locations below.');
+    expect(html).toContain('We found rodent activity at the places below.');
     expect(html).toContain('3 catch basins');
     for (const part of ['Where to treat (3)', '3. Catch basin', 'Northwest corner', 'Northeast corner', 'Southwest corner']) expect(html).toContain(part);
   });
@@ -47,7 +47,7 @@ describe('the email samples', () => {
   });
   it('shows the EPA number, time and repeat strip in the notices to Pestec', () => {
     for (const part of ['EPA Reg. No. 00000-0-SAMPLE', 'Applied Dec 19, 2026, 10:45 AM']) expect(sample('failure-notice').html).toContain(part);
-    for (const part of ['Repeat catch basin — Southwest corner', 'Backdated Entry', '>None<']) expect(sample('failure-repeat').html).toContain(part);
+    for (const part of ['Repeat catch basin, Southwest corner: mosquitoes found 2 times', 'Backdated Entry', '>None<']) expect(sample('failure-repeat').html).toContain(part);
   });
   it('turns off every link in the preview and keeps the words', () => {
     for (const { id, html } of samples) {
@@ -58,7 +58,7 @@ describe('the email samples', () => {
   });
   it('shows the weekday summary with every line and the overlap note', () => {
     expect(sample('waiting-summary').subject).toBe('7 items waiting - SF Vector Activity and Treatment Tracker');
-    for (const part of ['Activity to review', 'Treatment failures to send', 'Overdue: no report', 'Not confirmed by Pestec', 'Pestec could not treat', 'Partly treated: places not baited', 'counts once']) expect(sample('waiting-summary').html).toContain(part);
+    for (const part of ['Activity to review', 'Treatment failure notices to send', 'Overdue: no Pestec report', 'Not confirmed by Pestec', 'Pestec could not treat', 'Partly treated: places not baited', 'counts once']) expect(sample('waiting-summary').html).toContain(part);
   });
   it('names the font on every table cell, which Outlook does not hand down from the page', () => {
     for (const { id, html } of samples) {

@@ -32,8 +32,8 @@ describe('the weekday summary of waiting work', () => {
     expect(subject).toStartWith('18 items waiting');
     for (const [label, count, path] of [
       ['Activity to review', 2, '/review'],
-      ['Treatment failures to send', 1, '/review#treatment-failures'],
-      ['Overdue: no report after 14 days', 3, '/baiting-requests?pestecStatus=Overdue'],
+      ['Treatment failure notices to send', 1, '/review#treatment-failures'],
+      ['Overdue: no Pestec report after 14 days', 3, '/baiting-requests?pestecStatus=Overdue'],
       ['Not confirmed by Pestec', 2, '/baiting-requests?pestecStatus=Not%20confirmed'],
       ['Pestec could not treat', 4, '/baiting-requests?pestecStatus=Could%20not%20treat'],
       ['Partly treated: places not baited', 6, '/pestec?tab=unfinished'],

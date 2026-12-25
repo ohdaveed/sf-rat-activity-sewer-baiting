@@ -39,10 +39,11 @@ export function failureNoticeEmail(failure: TreatmentFailure, { backdated, pesti
         ['Pesticide Applied by DPH', pesticides.length ? html(pesticides.map(pesticideLines).join('<br>')) : 'None'],
         ['Life Stages Observed', `Mosquito ${stagesFound(failure)} in catch basin water`],
         ['Standing Water', 'Yes, in the catch basin'],
-        ['Mosquito Level', failure.level && html(`${strong(failure.level)}<br>${levelPill(failure.level)}`)],
+        // The value already says the level. Only High gets the red pill as well.
+        ['Mosquito Level', failure.level && html([strong(failure.level), /^high/i.test(failure.level.trim()) && levelPill(failure.level)].filter(Boolean).join('<br>'))],
         ['Photos', failure.photos.length ? `${failure.photos.length} attached` : 'None'],
       ]),
-      footer: [...officeContact(day && `Observed ${escapeEmail(day)} | `), 'This courtesy notice is for tracking and awareness only.'],
+      footer: officeContact(),
     }),
   };
 }

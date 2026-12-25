@@ -1,6 +1,11 @@
 # Changelog
 
 ## 2026-12-25
+- **Plainer words in four emails.** No fact, label or button changed.
+  - **Sewer baiting request** (to Pestec): the request now reads "First, press **Confirm receipt** so we know you have this request. Then treat each place listed under “Where to treat”." It no longer says "apply pesticide" or "within 14 days", because the heading gives the date. The inbox line gives the count and due date. The footer is shorter sentences.
+  - **Treatment failure notice** (to Pestec): the subject is now "Mosquito activity found in catch basin - 100 Sample St". The first lines are shorter and say once that no reply is needed. The level shows once, with the red pill only for High. The footer is only the office contact lines.
+  - **Pestec treatment report** (to staff): "consumed" is now "eaten", to match "Bait eaten".
+  - **Weekday waiting summary** (to staff): two labels now read "Treatment failure notices to send" and "Overdue: no Pestec report after 14 days".
 - **Emails hold up better across mail apps.** The words and the layout are the same.
   - Every part of an email names the device's own font. Before, Outlook could fall back to Times New Roman inside a table.
   - The body and footer set their own white or grey background. Before, a mail app in dark mode could put the dark text on its own dark page.

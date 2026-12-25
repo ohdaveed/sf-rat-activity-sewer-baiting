@@ -18,7 +18,7 @@ describe('the emails staff get from a Pestec report', () => {
     const html = treatmentReportEmail(request, 'SBR-1', submission);
     expect(html).toMatch(/<h1[^>]*>Pestec [^<]* report - 2800 24th St, 94110<\/h1>/);
     expect(treatmentReportEmail(request, 'SBR-1', submission, null, true)).toMatch(/<h1[^>]*>Updated Pestec /);
-    for (const part of ['2 locations checked, 1 baited', 'Pestec also reported mosquito activity.', '1. Catch basin: Southeast corner', 'Example Blox, placed 8 oz, consumed 2 oz', 'Not baited', 'Debris', 'zite.so/baiting-requests/r1', 'Unreviewed']) expect(html).toContain(part);
+    for (const part of ['2 locations checked, 1 baited', 'Pestec also reported mosquito activity.', '1. Catch basin: Southeast corner', 'Example Blox, placed 8 oz, 2 oz eaten', 'Not baited', 'Debris', 'zite.so/baiting-requests/r1', 'Unreviewed']) expect(html).toContain(part);
     expect(html).toContain('Sample &lt;Tech&gt;');
   });
   it('links each place to its own pin, and falls back to the request pin', () => {

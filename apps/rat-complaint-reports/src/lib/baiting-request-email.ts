@@ -80,8 +80,8 @@ function placeLists(spots: readonly RequestSpot[]): string {
     };
   }));
   const others: Array<[string, string, RequestSpot[]]> = [
-    ['Nothing to treat', `We ${treat.length ? 'also ' : ''}found the activity below. There is nothing to treat there.`, pick(point => point === 'None')],
-    ['Sent before', 'We sent you this activity on an earlier request, so it isn’t part of this one.', pick(point => point === 'Sent before')],
+    ['Nothing to treat', `We ${treat.length ? 'also ' : ''}found the activity below. You do not need to treat it.`, pick(point => point === 'None')],
+    ['Sent before', 'This activity was on an earlier request. It is not part of this one.', pick(point => point === 'Sent before')],
     ['Activity', 'We found activity here.', pick(point => point !== 'None' && point !== 'Sent before' && !needsTreatment(point))],
   ];
   return (treat.length ? largeHeading(`Where to treat (${treat.length})`) + list('Treat', treat) : '')
@@ -118,10 +118,11 @@ export function baitingRequestEmail(item: BaitingRequestEmail): { subject: strin
   const toTreat = item.spots.filter(spot => needsTreatment(spot.treat)).length;
   const found = !item.treat && !item.instruction
     ? 'We found rodent activity during a field investigation.'
-    : item.hasActivity ? `We found rodent activity at the ${item.spots.length === 1 ? 'location' : 'locations'} below.` : 'We found rodent activity nearby.';
-  const job = toTreat ? 'apply pesticide at each place listed under “Where to treat”' : item.instruction ? '' : 'treat this location';
+    : item.hasActivity ? `We found rodent activity at the ${item.spots.length === 1 ? 'place' : 'places'} below.` : 'We found rodent activity nearby.';
+  const job = toTreat ? 'treat each place listed under “Where to treat”' : item.instruction ? '' : 'treat this location';
+  // One step to a sentence. The headline above already gives the day, so it isn't said again here.
   const ask = due
-    ? `Please confirm receipt${job ? `, then ${job}` : ' and finish'} within ${PESTEC_RESPONSE_TARGET_DAYS} days.`
+    ? `First, press <strong>Confirm receipt</strong> so we know you have this request.${job ? ` Then ${job}.` : ''}`
     : job ? `Please ${job}.` : '';
   const headline = [item.treat ? `Treat ${item.treat}` : item.instruction ? 'Check this area' : due ? 'Treat' : '', due && `by ${due}`].filter(Boolean).join(' ');
   const facts = (heading: string, cells: EmailCells) => {
@@ -132,14 +133,14 @@ export function baitingRequestEmail(item: BaitingRequestEmail): { subject: strin
   return {
     subject: `${title} - ${item.address || 'New report'}`,
     html: emailPage({
-      preview: `${due ? `Please treat by ${due}. ` : ''}${item.address || 'New report'}.`,
+      preview: due ? `${headline}. Please confirm receipt.` : `${item.address || 'New report'}.`,
       title,
       place: item.address,
       subtitle: '',
-      banner: (item.isUpdate ? banner(html('<strong>We have updated this request.</strong> Please use the details below in place of the earlier email.'), 'amber') : '')
+      banner: (item.isUpdate ? banner(html('<strong>We updated this request.</strong> Please use this email, not the earlier one.'), 'amber') : '')
         + actionBlock({
           headline,
-          lines: [`${found} ${ask}`.trim(), item.instruction && html(strong(item.instruction))],
+          lines: [html(`${found} ${ask}`.trim()), item.instruction && html(strong(item.instruction))],
           buttons: item.link ? [{ href: item.link.url, label: 'Report treatment results' }, { href: `${item.link.url}&confirm=1`, label: 'Confirm receipt', look: 'outline' }] : [],
           after: item.different && html(`What’s different this time<br>${strong(item.different)}`),
         }),
@@ -148,7 +149,7 @@ export function baitingRequestEmail(item: BaitingRequestEmail): { subject: strin
         + facts('What we found', item.found)
         + facts('Request details', item.details.map(([label, value]): [string, Text] => [label, label === 'Requested by' ? requestedBy : value])),
       footer: [
-        item.link ? html(`After you treat, use <strong>Report treatment results</strong> to tell us the bait used, any obstructions and any mosquito activity. Use it for every visit, including pulse baiting. Both buttons work until ${escapeEmail(sfDay(item.link.expiresAt))} and only for this request. No sign-in is needed.`) : '',
+        item.link ? html(`After each visit, press <strong>Report treatment results</strong>. Tell us what bait you used, anything that blocked you, and any mosquitoes you saw. Do this for every visit, including pulse baiting. Both buttons work until ${escapeEmail(sfDay(item.link.expiresAt))}. They work only for this request. You do not need to sign in.`) : '',
         ...officeContact(),
       ],
     }),
