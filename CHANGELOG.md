@@ -2,7 +2,7 @@
 
 ## 2026-12-25
 - Pills are now only for exceptions, so the few on a list are the rows to look at. Not in Zite and not published yet.
-  - A pill is white with a thin gray outline, a colored dot and dark words. A **red** dot means wrong or late: Overdue, Not confirmed, Could not treat, Missing EPA Reg. #, Didn’t sync. A **yellow** dot means something needs updating or a second look: Needs resend, Not finished, Partly treated, Needs updating, Backdated, Not baited. A test (Test send, Test mode, Demo) has a dashed outline and a hollow dot.
+  - A pill is white with a thin gray outline, a colored dot and dark words. A **red** dot means wrong or late: Overdue, Not confirmed, Could not treat, Didn’t sync. A **yellow** dot means something needs updating or a second look: Needs resend, Not finished, Partly treated, Needs updating, Backdated, Not baited. A test (Test send, Test mode, Demo) has a dashed outline and a hollow dot.
   - A normal status is plain text: Not sent, Sent to Pestec, Awaiting Pestec, Open, Activity logged, Request Sent, Pending entry.
   - A finished status is gray text: Treated, Added to PUR, Closed, Archived.
   - Activity levels are text, with only **High** in bold. Bait eaten is text too, bold from 51% up. The Bait eaten chart keeps its colors.

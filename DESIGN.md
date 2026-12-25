@@ -54,7 +54,7 @@ else is words. This keeps a list calm, so the few pills on it are the rows to lo
 
 | What it is | How it shows | Tone | Examples |
 |---|---|---|---|
-| Wrong, late or failed | White pill, **red** dot | `danger` | Overdue, Not confirmed, Could not treat, Missing EPA Reg. #, Didn't sync |
+| Wrong, late or failed | White pill, **red** dot | `danger` | Overdue, Not confirmed, Could not treat, Didn't sync |
 | Needs updating or a second look | White pill, **yellow** dot | `caution` | Needs resend, Not finished, Partly treated, Needs updating, Backdated, Not baited |
 | Not the real thing | White pill, dashed outline, hollow dot | `test` | Test send, Test mode, Demo |
 | Normal, still moving | Plain text in the usual text color | `plain` | Not sent, Sent to Pestec, Awaiting Pestec, Open, Pending entry |

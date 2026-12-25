@@ -93,13 +93,12 @@ export const treatedTone = (treated: string): BadgeTone => (treated === 'Baited'
 
 // ── PUR: is the pesticide in the state's Pesticide Use Report? ───────────────────────────────────────
 
-export type PurStatus = 'pending' | 'needs_updating' | 'added' | 'invalid_epa';
+export type PurStatus = 'pending' | 'needs_updating' | 'added';
 
 export const PUR_BADGES: Record<PurStatus, BadgeSpec> = {
   pending: badge('Pending entry', 'plain'),
   needs_updating: badge('Needs updating', 'caution'),
   added: badge('Added to PUR', 'quiet'),
-  invalid_epa: badge('Missing EPA Reg. #', 'danger'),
 };
 
 // ── Bait eaten: how much bait was gone, in words and as a chart color ────────────────────────────────

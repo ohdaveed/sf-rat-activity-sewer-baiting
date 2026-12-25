@@ -30,7 +30,7 @@ describe('pills and text', () => {
   it('keeps pills for exceptions: wrong, late, or off the normal path', () => {
     expect(pillKeys(DELIVERY_BADGES)).toEqual(['needs_resend', 'test_send']);
     expect(pillKeys(PESTEC_BADGES)).toEqual(['could_not_treat', 'not_confirmed', 'not_finished', 'overdue', 'test_send']);
-    expect(pillKeys(PUR_BADGES)).toEqual(['invalid_epa', 'needs_updating']);
+    expect(pillKeys(PUR_BADGES)).toEqual(['needs_updating']);
     expect(pillKeys(ACTIVITY_BADGES)).toEqual([]);
   });
   it('shows a normal status as plain text and a finished one in gray', () => {
