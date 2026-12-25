@@ -9,6 +9,8 @@ import {
   createOfflineQueueManager,
   createQueuedPhotoFile,
   isOfflineOrNetworkError,
+  isServerError,
+  MAX_SERVER_ERROR_TRIES,
   type OfflineActivityAreaPayload,
   type OfflineSyncHandlers,
   type UploadedPhotoRef,
@@ -672,5 +674,49 @@ describe('sending straight from the form', () => {
     await first;
     await manager.syncAll();
     assert.deepEqual([calls, manager.getSnapshot().items.length], [['upload', 'submit with 1 photo'], 0]);
+  });
+});
+
+describe('when the server fails', () => {
+  const entry = (submissionKey: string) => ({ kind: 'complaint_note' as const, submissionKey, complaintId: 'c1', payload: { complaintId: 'c1', note: 'Test', noteDate: '2026-12-23' } });
+  const failure = (code: string) => Object.assign(new Error('The database is busy'), { code });
+  const managerFailing = (fail: (key: string) => unknown, sent: string[] = []) => createOfflineQueueManager({
+    store: createMemoryQueueStore(), isOnline: () => true,
+    handlers: makeHandlers({ submitNote: async input => { const error = fail(input.submissionKey); if (error) throw error; sent.push(input.submissionKey); } }),
+  });
+
+  it('tells a server failure from a refusal', () => {
+    for (const error of [failure('INTERNAL_ERROR'), failure('RATE_LIMITED'), Object.assign(new Error('x'), { status: 500 }), new Error('Upload failed (503)'), new Error('Upload failed')]) assert.equal(isServerError(error), true);
+    for (const error of [failure('BAD_REQUEST'), failure('CONFLICT'), Object.assign(new Error('x'), { status: 404 }), new Error('Upload failed (403)'), new Error('Archived')]) assert.equal(isServerError(error), false);
+  });
+
+  it('keeps the item in the automatic list, sends the others, and sends it once the server is back', async () => {
+    let down = true;
+    const sent: string[] = [];
+    const manager = managerFailing(key => (down && key === 'a' ? failure('INTERNAL_ERROR') : null), sent);
+    await manager.enqueue(entry('a'));
+    await manager.enqueue(entry('b'));
+    const first = await manager.syncAll();
+    assert.deepEqual([first.failedCount, first.deferredCount, sent], [0, 1, ['b']]);
+    down = false;
+    assert.equal((await manager.syncAll({ includeFailed: false })).syncedCount, 1);
+    assert.deepEqual([sent, manager.getSnapshot().items], [['b', 'a'], []]);
+  });
+
+  it('asks for a tap after several server errors, so a lasting fault is seen', async () => {
+    const manager = managerFailing(() => failure('INTERNAL_ERROR'));
+    await manager.enqueue(entry('a'));
+    for (let tries = 1; tries < MAX_SERVER_ERROR_TRIES; tries += 1) assert.equal((await manager.syncAll()).failedCount, 0);
+    assert.equal((await manager.syncAll()).failedCount, 1);
+    assert.deepEqual(manager.getSnapshot().items.map(item => [item.status, item.lastError]), [['failed', 'The database is busy']]);
+  });
+
+  it('stops for now when the server says there are too many requests', async () => {
+    const tried: string[] = [];
+    const manager = managerFailing(key => { tried.push(key); return failure('RATE_LIMITED'); });
+    await manager.enqueue(entry('a'));
+    await manager.enqueue(entry('b'));
+    assert.equal((await manager.syncAll()).deferredCount, 1);
+    assert.equal(tried.length, 1);
   });
 });

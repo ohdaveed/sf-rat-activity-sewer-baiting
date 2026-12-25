@@ -232,6 +232,8 @@ function Inspection({ inspection, user }: { inspection: Details['inspections'][n
 
 function EditLocation({ data, onSaved }: { data: Details; onSaved: () => Promise<void> }) {
   const [form, setForm] = useState(() => ({
+    // Kept from when the form opened. After a merge, `data` is the other location, and these answers aren't about it.
+    id: data.location.id,
     kind: data.location.kind, address: data.location.address, crossStreet: data.location.crossStreet, zipCode: data.location.zipCode, blockLot: data.location.blockLot,
     latitude: data.location.latitude, longitude: data.location.longitude, nearbyIds: data.location.kind === 'Street spot' ? data.linked.map(item => item.id) : [], otherNearbyAddresses: data.otherNearbyAddresses,
   }));
@@ -242,7 +244,7 @@ function EditLocation({ data, onSaved }: { data: Details; onSaved: () => Promise
     event.preventDefault();
     setSaving(true);
     try {
-      await updateLocation({ data: { id: data.location.id, ...form } });
+      await updateLocation({ data: form });
       await onSaved();
       toast.success('Location saved.');
     } catch (error) { toast.error(message(error, 'Could not save this location.')); } finally { setSaving(false); }

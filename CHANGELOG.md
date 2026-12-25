@@ -1,6 +1,11 @@
 # Changelog
 
 ## 2026-12-25
+- Four fixes in the staff app for work that could be lost. Not in Zite and not published yet.
+  - A complaint made from a PDF is saved with all its notes or not at all. Before, a note that failed was dropped, and the page still said it was created with that note.
+  - A field note can be up to 20,000 characters, the same as a note from a PDF. The note box says when it is too long. Before, a note over 5,000 characters could be saved offline but never sync.
+  - When the server fails or is too busy, an item in Pending Sync is tried again by itself, about six times in nine minutes, and shows "Will try again". After that it shows "Didn’t sync" and needs a tap.
+  - Saving an edit of a location that was merged while the form was open is refused, with a message that names the location that was kept. Before, it overwrote that location's address and pin.
 - Pills are now only for exceptions, so the few on a list are the rows to look at. Not in Zite and not published yet.
   - A pill is white with a thin gray outline, a colored dot and dark words. A **red** dot means wrong or late: Overdue, Not confirmed, Could not treat, Didn’t sync. A **yellow** dot means something needs updating or a second look: Needs resend, Not finished, Partly treated, Needs updating, Backdated, Not baited. A test (Test send, Test mode, Demo) has a dashed outline and a hollow dot.
   - A normal status is plain text: Not sent, Sent to Pestec, Awaiting Pestec, Open, Activity logged, Request Sent, Pending entry.

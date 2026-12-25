@@ -32,7 +32,7 @@ const zite = new Proxy({} as Row, {
 });
 mock.module('zitejs/db', () => ({ zite }));
 mock.module('zitejs/start', () => ({ ZiteError: class extends Error { constructor(public code: string, message: string) { super(message); } } }));
-const { importComplaintsBatchServer } = await import('./complaints-csv.server');
+const { importComplaintsBatchServer, saveInitialNotes } = await import('./complaints-csv.server');
 
 const user = { id: 'u1', email: 'tech@sfdph.org' };
 const row = {
@@ -70,5 +70,30 @@ describe('importing complaints from a CSV', () => {
     expect(result.created).toMatchObject([{ complaintId: '9-1', needsGeocode: true }]);
     expect(result.warnings[0]?.error).toContain('may not be linked');
     expect(result.failed).toEqual([]);
+  });
+});
+
+describe('saving the notes of a complaint made from a PDF', () => {
+  const notes = [{ noteDate: '2026-12-20', note: 'Burrows seen', author: ['u1'] }, { noteDate: '2026-12-21', note: 'Called back', author: ['u1'] }];
+  beforeEach(() => { tables = { complaints: [{ id: 'c1', complaintId: '9-1' }] }; });
+
+  it('saves every note on the complaint', async () => {
+    await saveInitialNotes('c1', notes);
+    expect(tables.complaintNotes).toMatchObject(notes.map(note => ({ ...note, complaint: ['c1'], noteType: 'Field Note' })));
+  });
+
+  it('takes the complaint back and says so when a note fails', async () => {
+    failing = 'complaintNotes.bulkCreate';
+    await expect(saveInitialNotes('c1', notes)).rejects.toThrow('This complaint was not saved, because its notes could not be saved. Try again.');
+    expect([tables.complaints, tables.complaintNotes]).toEqual([[], []]);
+  });
+
+  it('says the complaint stayed when it could not be taken back', async () => {
+    failing = 'complaintNotes.bulkCreate';
+    const remove = saveInitialNotes('c1', notes);
+    failing = 'complaints.delete';
+    // bulkCreate has already failed by the time the delete runs.
+    await expect(remove).rejects.toThrow('The complaint is saved, but some of its notes may be missing.');
+    expect(tables.complaints).toHaveLength(1);
   });
 });
