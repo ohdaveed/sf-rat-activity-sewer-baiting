@@ -1,5 +1,5 @@
 import { zite } from 'zitejs/db';
-import { daysBetween, responsePeriod, responseWeeks, withEveryWeek, type SentRequest } from './pestec-response';
+import { daysBetween, responsePeriod, responseWeeks, withEveryMonth, withEveryWeek, type SentRequest } from './pestec-response';
 import { loadStillMissed } from './missed-places.server';
 import { FIRST_COMPLAINT_SQL } from './sql-pages';
 import { treatmentPointLabel } from './locations';
@@ -66,6 +66,7 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
   const prevTo = addDays(from, -1);
   const prevFrom = addDays(prevTo, -(rangeDays - 1));
   const toExclusive = addDays(to, 1);
+  const baitBy = rangeDays > 90 ? 'month' : 'week';
 
   const [requests, totals, baitWeeks, products, sewerFindings, mosquitoFindings, review, anyVisit, stillMissed] = await Promise.all([
     // Every baiting request that went to Pestec, with its first report day.
@@ -112,10 +113,10 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
       `,
       params: [prevFrom, from, toExclusive],
     }),
-    // Bait eaten answers by week, this period.
+    // Bait eaten answers by week or month, this period.
     zite.sql({
       query: `
-        SELECT to_char(date_trunc('week', v."dateResponded"), 'YYYY-MM-DD') AS week, loc."baitEaten" AS "baitEaten", COUNT(*) AS n
+        SELECT to_char(date_trunc('${baitBy}', v."dateResponded"), 'YYYY-MM-DD') AS week, loc."baitEaten" AS "baitEaten", COUNT(*) AS n
         ${LOCATION_JOINS}
         WHERE v."dateResponded" >= $1::date AND v."dateResponded" < $2::date AND loc."baitEaten" IS NOT NULL
         GROUP BY 1, 2
@@ -264,7 +265,8 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
       previous: responsePeriod(sent, prevFrom, prevTo, to),
       weeks: responseWeeks(sent, from, to),
     },
-    baitWeeks: withEveryWeek([...weeks.values()], to, week => ({ week, total: 0, counts: {} })),
+    baitBy,
+    baitWeeks: (baitBy === 'month' ? withEveryMonth : withEveryWeek)([...weeks.values()], to, week => ({ week, total: 0, counts: {} })),
     awaiting,
     unfinished,
     review: reviewRows,

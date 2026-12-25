@@ -72,6 +72,9 @@ export type PestecDashboard = {
     /** By the week the request was sent (Monday, YYYY-MM-DD). */
     weeks: ResponseWeek[];
   };
+  /** Whether each entry in baitWeeks is a week or a month. 6 and 12 months of weekly bars are too thin to read. */
+  baitBy: 'week' | 'month';
+  /** `week` is the first day of the bar: a Monday, or the first of the month. */
   baitWeeks: Array<{ week: string; total: number; counts: Record<string, number> }>;
   awaiting: AwaitingRow[];
   unfinished: UnfinishedRow[];
