@@ -443,6 +443,15 @@ export function isOfflineOrNetworkError(error: unknown, isOnline?: boolean): boo
   return false;
 }
 
+/**
+ * What the server's answer to a plain request says about the sign-in. Zite answers a signed-out one with 401. A redirect
+ * comes from something in between, such as a Wi-Fi network that wants its own sign-in, so the server never answered.
+ */
+export function signInAnswer(response: Pick<Response, 'status' | 'type'>): 'signed in' | 'signed out' | 'no answer' {
+  if (response.status === 401) return 'signed out';
+  return response.type === 'opaqueredirect' ? 'no answer' : 'signed in';
+}
+
 /** Tries after a server error before someone has to tap Try again. With sync-retry's waits, that is about nine minutes. */
 export const MAX_SERVER_ERROR_TRIES = 6;
 
@@ -960,6 +969,15 @@ export function createOfflineQueueManager(config: {
     return run;
   }
 
+  /** Someone tapped to send. A sync already going may have skipped or just failed theirs, so theirs runs after it. */
+  async function runAfterActive(isDone: (result: OfflineSyncResult) => boolean, task: () => Promise<OfflineSyncResult>): Promise<OfflineSyncResult> {
+    while (activeSyncPromise) {
+      const result = await activeSyncPromise.catch(emptyResult);
+      if (isDone(result)) return result;
+    }
+    return runSerialized(task);
+  }
+
   return {
     load: refreshFromStore,
 
@@ -1009,7 +1027,7 @@ export function createOfflineQueueManager(config: {
 
     syncAll(options = {}) {
       const includeFailed = options.includeFailed ?? false;
-      return runSerialized(async () => {
+      const task = async () => {
         if (!checkOnline()) return emptyResult();
         const current = sortQueueItems(await store.getAll());
         // Another tab may have sent or removed some of these.
@@ -1032,11 +1050,13 @@ export function createOfflineQueueManager(config: {
           }
         }
         return summarizeOutcomes(outcomes);
-      });
+      };
+      return includeFailed ? runAfterActive(() => items.length === 0, task) : runSerialized(task);
     },
 
     syncItem(submissionKey) {
-      return runSerialized(async () => {
+      const isDone = (result: OfflineSyncResult) => result.outcomes.some(outcome => outcome.submissionKey === submissionKey && outcome.status === 'synced');
+      return runAfterActive(isDone, async () => {
         if (!checkOnline() || !(await checkSignIn())) return emptyResult();
         const outcome = await syncSingleUnlocked(submissionKey);
         return outcome ? summarizeOutcomes([outcome]) : emptyResult();

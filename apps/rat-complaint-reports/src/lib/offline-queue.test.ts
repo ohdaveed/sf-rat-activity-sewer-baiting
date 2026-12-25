@@ -2,6 +2,7 @@ import { redirect } from '@tanstack/react-router';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  signInAnswer,
   activityAreaRequest,
   countQueueByStatus,
   createIndexedDbQueueStore,
@@ -31,6 +32,14 @@ function makeHandlers(overrides: Partial<OfflineSyncHandlers> = {}): OfflineSync
     ...overrides,
   };
 }
+
+describe('whether someone is signed in', () => {
+  it('takes only a 401 as signed out, so a Wi-Fi sign-in page is not mistaken for it', () => {
+    assert.equal(signInAnswer({ status: 401, type: 'basic' }), 'signed out');
+    assert.equal(signInAnswer({ status: 200, type: 'basic' }), 'signed in');
+    assert.equal(signInAnswer({ status: 0, type: 'opaqueredirect' }), 'no answer');
+  });
+});
 
 describe('isOfflineOrNetworkError', () => {
   it('classifies offline state and transport errors as offline/network errors', () => {
@@ -176,6 +185,42 @@ describe('OfflineQueueManager', () => {
     assert.equal(r2.syncedCount, 1);
     assert.equal(r3.syncedCount, 1);
     assert.equal(manager.getSnapshot().items.length, 0);
+  });
+
+  it('runs a tapped retry after the automatic sync that was already going', async () => {
+    const note = (key: string) => ({ kind: 'complaint_note' as const, submissionKey: key, complaintId: 'comp-1', payload: { complaintId: 'comp-1', note: 'Note', noteDate: '2026-12-22' } });
+    let open = () => {};
+    let gate = Promise.resolve();
+    let refuse = true;
+    const sent: string[] = [];
+    const manager = createOfflineQueueManager({
+      store: createMemoryQueueStore(), isOnline: () => true,
+      handlers: makeHandlers({
+        submitNote: async input => {
+          if (input.submissionKey === 'key-slow') await gate;
+          else if (refuse) throw Object.assign(new Error('Refused'), { code: 'BAD_REQUEST' });
+          sent.push(input.submissionKey);
+        },
+      }),
+    });
+    await manager.enqueue(note('key-refused'));
+    await manager.syncAll();
+    refuse = false;
+    for (const retry of [() => manager.syncItem('key-refused'), () => manager.syncAll({ includeFailed: true })]) {
+      sent.length = 0;
+      gate = new Promise<void>(resolve => { open = resolve; });
+      await manager.enqueue(note('key-slow'));
+      const auto = manager.syncAll();
+      const tapped = retry();
+      open();
+      assert.equal((await auto).syncedCount, 1);
+      assert.equal((await tapped).syncedCount, 1);
+      assert.deepEqual(sent, ['key-slow', 'key-refused']);
+      refuse = true;
+      await manager.enqueue(note('key-refused'));
+      await manager.syncAll();
+      refuse = false;
+    }
   });
 
   it('uploads queued photo Blobs on reconnect, checkpoints partial uploads, and forwards sendToPestec on baiting_request', async () => {

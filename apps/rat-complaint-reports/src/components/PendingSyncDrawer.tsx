@@ -54,6 +54,7 @@ import {
   type OfflineQueueManager,
   type OfflineSyncResult,
   type QueuedPhotoFile,
+  signInAnswer,
   waitingLabel,
 } from '../lib/offline-queue';
 import { createSyncRetry } from '../lib/sync-retry';
@@ -128,10 +129,9 @@ function itemPhotoCount(item: OfflineQueueItem): number {
 }
 
 /** Asks the server directly, without trusting what the phone says about its connection. */
-async function askServer(): Promise<'signed in' | 'signed out' | 'no answer'> {
+async function askServer(): Promise<ReturnType<typeof signInAnswer>> {
   try {
-    const response = await fetch('/log', { method: 'HEAD', cache: 'no-store', redirect: 'manual', headers: { accept: 'application/json' }, signal: AbortSignal.timeout(10_000) });
-    return response.status === 401 || response.type === 'opaqueredirect' ? 'signed out' : 'signed in';
+    return signInAnswer(await fetch('/log', { method: 'HEAD', cache: 'no-store', redirect: 'manual', headers: { accept: 'application/json' }, signal: AbortSignal.timeout(10_000) }));
   } catch {
     return 'no answer';
   }
