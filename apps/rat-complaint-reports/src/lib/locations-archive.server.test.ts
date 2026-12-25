@@ -86,7 +86,7 @@ mock.module('zitejs/db', () => ({
   },
 }));
 
-const { listLocationsWithCounts, setLocationArchived } = await import('./locations.server');
+const { listLocationsWithCounts, setLocationArchived, updateLocationRecord } = await import('./locations.server');
 const { loadBaitingRequestDetail } = await import('./baiting.server');
 
 const makeLocation = (id: string, address: string, extra: Row = {}): Row => ({
@@ -255,5 +255,21 @@ describe('loadBaitingRequestDetail supporting activity', () => {
     expect(byId.get(sentId)).toEqual({ waiting: false, coverable: false });
     expect(byId.get(coveredId)).toEqual({ waiting: false, coverable: false });
     expect(byId.get(mosquitoId)).toEqual({ waiting: false, coverable: false });
+  });
+});
+
+describe('updateLocationRecord', () => {
+  const edit = (id: string) => ({ id, kind: 'Property' as const, address: '10 Old St', latitude: 37.7, longitude: -122.4, nearbyIds: [] });
+
+  it('refuses an edit of a location that was merged, and leaves the kept one alone', async () => {
+    locationRows = [makeLocation(LOC_NONE, '10 Old St', { archived: true, mergedIntoId: LOC_BASIN }), makeLocation(LOC_BASIN, '30 Basin St')];
+    await expect(updateLocationRecord(edit(LOC_NONE))).rejects.toThrow('Nothing was saved. This location was merged into L-3333');
+    expect(locationRows[1]).toMatchObject({ address: '30 Basin St', latitude: 37.76 });
+  });
+
+  it('still saves an edit of a location that was not merged', async () => {
+    locationRows = [makeLocation(LOC_BASIN, '30 Basin St')];
+    await updateLocationRecord(edit(LOC_BASIN));
+    expect(locationRows[0]).toMatchObject({ address: '10 Old St', latitude: 37.7 });
   });
 });

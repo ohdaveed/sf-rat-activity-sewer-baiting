@@ -2,6 +2,9 @@ import type { NoteView } from './reports.types';
 
 export type TimelineYear = { year: string; notes: NoteView[] };
 
+/** The longest field note the server takes. The note box checks it too, so a note saved offline can always sync. */
+export const MAX_NOTE_LENGTH = 20_000;
+
 const PREVIEW_CHARS = 280;
 const PREVIEW_LINES = 4;
 

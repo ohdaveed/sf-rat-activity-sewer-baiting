@@ -420,6 +420,8 @@ export type LocationEdit = {
 
 export async function updateLocationRecord(input: LocationEdit) {
   const record = await requireLocation(input.id);
+  // The form shows the old place, so saving it here would put that place's address and pin on the one that was kept.
+  if (record.id !== input.id) throw new ZiteError('CONFLICT', `Nothing was saved. This location was merged into ${record.locationId || record.address} while you were editing. Close editing and check that one.`);
   await zite.locations.update({
     id: record.id,
     record: {

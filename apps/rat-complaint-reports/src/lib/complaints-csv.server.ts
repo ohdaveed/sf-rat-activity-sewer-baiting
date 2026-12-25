@@ -142,6 +142,23 @@ async function undoImportedComplaint(id: string) {
   await zite.complaints.delete({ id });
 }
 
+/** Saves the notes read from a complaint's PDF, all or none. If they can't be saved, the new complaint is taken back too. */
+export async function saveInitialNotes(complaintId: string, records: Array<{ noteDate: string; note: string; author: string[] }>) {
+  if (!records.length) return;
+  try {
+    await zite.complaintNotes.bulkCreate({ records: records.map(record => ({ ...record, complaint: [complaintId], noteType: 'Field Note' as const })) });
+  } catch (error) {
+    console.error('Could not save the notes of a new complaint.', complaintId, error);
+    const undone = await undoImportedComplaint(complaintId).then(() => true, undoError => {
+      console.error('Could not undo a complaint saved without its notes.', complaintId, undoError);
+      return false;
+    });
+    throw new ZiteError('INTERNAL_ERROR', undone
+      ? 'This complaint was not saved, because its notes could not be saved. Try again.'
+      : 'The complaint is saved, but some of its notes may be missing. Open it from Complaints and add them by hand.');
+  }
+}
+
 export async function importComplaintsBatchServer(
   user: { id: string; email: string },
   rows: NormalizedComplaintImportRow[],

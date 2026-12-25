@@ -117,6 +117,8 @@ type OfflineQueueItemBase = {
   status: OfflineQueueStatus;
   lastError: string | null;
   attemptCount: number;
+  /** Tries the server itself failed. Absent on items saved before this was counted. */
+  serverErrorCount?: number;
 };
 
 export type OfflineNoteQueueItem = OfflineQueueItemBase & {
@@ -191,8 +193,11 @@ export type OfflineItemSyncOutcome = {
   submissionKey: string;
   kind: OfflineEntryKind;
   complaintId: string;
-  status: 'synced' | 'deferred_offline' | 'failed';
+  /** `deferred_server` had signal, but the server failed. It is tried again without anyone tapping. */
+  status: 'synced' | 'deferred_offline' | 'deferred_server' | 'failed';
   sentToPestec?: boolean;
+  /** The server asked for fewer requests, so the rest of the list waits too. */
+  serverBusy?: boolean;
   error?: string;
 };
 
@@ -436,6 +441,27 @@ export function isOfflineOrNetworkError(error: unknown, isOnline?: boolean): boo
   }
 
   return false;
+}
+
+/** Tries after a server error before someone has to tap Try again. With sync-retry's waits, that is about nine minutes. */
+export const MAX_SERVER_ERROR_TRIES = 6;
+
+const isBusyServer = (error: unknown) => extractErrorCode(error) === 'RATE_LIMITED' || extractHttpStatus(error) === 429;
+
+/** The server failed or was too busy, so the same request can work later. A refusal such as BAD_REQUEST never will. */
+export function isServerError(error: unknown): boolean {
+  if (isBusyServer(error)) return true;
+  const status = extractHttpStatus(error);
+  if (status !== null) return status >= 500;
+  const code = extractErrorCode(error);
+  if (code) return code === 'INTERNAL_ERROR';
+  // Zite's photo uploads carry the status only in their message.
+  return error instanceof Error && /^Upload failed(?: \((?:429|5\d\d)\))?$/.test(error.message.trim());
+}
+
+/** What the list says about an item that hasn't synced yet. */
+export function waitingLabel(item: Pick<OfflineQueueItem, 'serverErrorCount'>): string {
+  return item.serverErrorCount ? 'Will try again' : 'Waiting for signal';
 }
 
 /** In-memory queue store used by unit tests and as a safe fallback when IndexedDB is unavailable. */
@@ -878,6 +904,8 @@ export function createOfflineQueueManager(config: {
     } catch (error) {
       // A lapsed sign-in throws a redirect. The item is fine, so it waits.
       const offline = isOfflineOrNetworkError(error, checkOnline()) || isRedirect(error);
+      const serverErrorCount = (working.serverErrorCount ?? 0) + (!offline && isServerError(error) ? 1 : 0);
+      const willRetry = !offline && isServerError(error) && serverErrorCount < MAX_SERVER_ERROR_TRIES;
       const message = error instanceof Error && error.message.trim()
         ? error.message.trim()
         : 'Could not sync this item. Try again when signal improves.';
@@ -886,7 +914,8 @@ export function createOfflineQueueManager(config: {
       const latest = (await store.get(working.submissionKey)) ?? working;
       const next: OfflineQueueItem = {
         ...latest,
-        status: offline ? 'queued' : 'failed',
+        status: offline || willRetry ? 'queued' : 'failed',
+        serverErrorCount,
         lastError: offline ? 'Connection lost while syncing. Waiting for signal.' : message,
         updatedAt: nowIso(),
       };
@@ -898,7 +927,8 @@ export function createOfflineQueueManager(config: {
         submissionKey: working.submissionKey,
         kind: working.kind,
         complaintId: working.complaintId,
-        status: offline ? 'deferred_offline' : 'failed',
+        status: offline ? 'deferred_offline' : willRetry ? 'deferred_server' : 'failed',
+        serverBusy: isBusyServer(error),
         error: next.lastError ?? undefined,
       };
     }
@@ -996,8 +1026,8 @@ export function createOfflineQueueManager(config: {
           const outcome = await syncSingleUnlocked(target.submissionKey);
           if (!outcome) continue;
           outcomes.push(outcome);
-          if (outcome.status === 'deferred_offline') {
-            // Stop the rest of the batch once connectivity drops again.
+          if (outcome.status === 'deferred_offline' || outcome.serverBusy) {
+            // Stop the rest of the batch once connectivity drops again, or the server asks for a break.
             break;
           }
         }
