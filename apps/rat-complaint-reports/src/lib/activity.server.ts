@@ -123,7 +123,7 @@ async function hasNewerActivity(complaintId: string, activityId: string, day: st
  * Saves one logged pin. Never emails Pestec: a supervisor sends baiting requests from the review screen.
  * Repeating a submissionKey returns the saved record, so a retry after a dropped signal changes nothing.
  */
-export async function saveActivity(input: SaveActivityInput, user: AuthUser): Promise<{ id: string; deduplicated: boolean }> {
+export async function saveActivity(input: SaveActivityInput, user: AuthUser): Promise<{ id: string; deduplicated: boolean; alertFailed?: true }> {
   const existingId = await findExistingRecordIdBySubmissionKey('ActivityAreas', input.submissionKey);
   const pests = input.noActivityObserved ? [] : input.pestsObserved ?? [];
   // Phones with the older form send only the catch basin switch.
@@ -133,15 +133,16 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
   const pesticides = mosquitoes ? appliedPesticides(input) : [];
   const appliedAt = input.pesticideAppliedAt ? loggedTime(input.pesticideAppliedAt) : mosquitoSeenAt ?? loggedTime(input.loggedAt);
   const { otherPest, ...pestAnswers } = readPestDetails(input.noActivityObserved ? {} : { ...input, pesticide: pesticideText(pesticides) }, pests, input.otherPest?.trim() ?? '');
-  /** The records are saved by now, so a failure in here must not make the phone think they weren't. */
-  const afterSaving = async (activityId: string, complaint: ComplaintsRecordType | undefined) => {
+  /** The records are saved by now, so a failure in here must not make the phone think they weren't. Says when the mosquito email failed. */
+  const afterSaving = async (activityId: string, complaint: ComplaintsRecordType | undefined): Promise<{ alertFailed?: true }> => {
     if (complaint) {
       const found = input.noActivityObserved ? 'nothing' : hasRats(pests, input.signsObserved) ? 'rats' : 'no rats';
-      const next = statusAfterInspection(complaint.status, found, {
-        ratsBefore: found === 'no rats' && await hasRatActivity(complaint.id),
-        overtaken: found === 'nothing' && await hasNewerActivity(complaint.id, activityId, observedDay(input.dateObserved), loggedTime(input.loggedAt)),
-      });
-      if (next !== complaint.status) {
+      const ratsBefore = found === 'no rats' && await hasRatActivity(complaint.id);
+      const overtaken = found === 'nothing' && await hasNewerActivity(complaint.id, activityId, observedDay(input.dateObserved), loggedTime(input.loggedAt));
+      // Read again last: someone may have closed it while this was saving.
+      const { status } = await zite.complaints.findOne({ id: complaint.id }).catch(() => undefined) ?? complaint;
+      const next = statusAfterInspection(status, found, { ratsBefore, overtaken });
+      if (next !== status) {
         await zite.complaints.update({ id: complaint.id, record: { status: next } })
           .catch(error => console.error('Activity was saved, but the complaint status was not updated.', error));
       }
@@ -152,7 +153,7 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
         console.error('Earlier findings at this catch basin could not be checked.', error);
         return [];
       });
-      await sendTechnicianMosquitoAlert({
+      const alert = {
         repeats,
         requestId: activityId,
         requestNumber: '',
@@ -168,22 +169,26 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
         appliedAt: pesticides.length ? appliedAt : undefined,
         requesterName: user.name?.trim() || '',
         photos: input.photos ?? [],
-      });
+      };
+      // One more try. Both use the same key, so the email can't go out twice.
+      if (!(await sendTechnicianMosquitoAlert(alert)) && !(await sendTechnicianMosquitoAlert(alert))) return { alertFailed: true };
     }
+    return {};
   };
   if (existingId) {
     // The first try may have stopped after the activity and before its pesticide. If so, finish what it left out.
     // Only for whoever logged it, so a key alone can't add pesticide to someone else's record.
     const existing = pesticides.length ? await zite.activityAreas.findOne({ id: existingId, fields: ['addedBy'] }) : undefined;
+    let outcome = {};
     const own = [existing?.addedBy ?? []].flat().includes(user.id);
     if (await savePesticides(existingId, pesticides, input, appliedAt, user.id, own)) {
       // The pesticide is saved. A complaint archived since then mustn't stop the mosquito alert.
       const complaint = input.complaintId
         ? await zite.complaints.findOne({ id: input.complaintId }).then(found => loadVisibleComplaint(user, found)).catch(() => undefined)
         : undefined;
-      await afterSaving(existingId, complaint);
+      outcome = await afterSaving(existingId, complaint);
     }
-    return { id: existingId, deduplicated: true };
+    return { id: existingId, deduplicated: true, ...outcome };
   }
 
   let complaint: ComplaintsRecordType | undefined;
@@ -253,6 +258,5 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
   // A failure here must reach the phone, so it tries again: the state needs every application.
   await savePesticides(saved.id, pesticides, input, appliedAt, user.id);
 
-  await afterSaving(saved.id, complaint);
-  return { id: saved.id, deduplicated: false };
+  return { id: saved.id, deduplicated: false, ...await afterSaving(saved.id, complaint) };
 }
