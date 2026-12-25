@@ -217,6 +217,21 @@ describe('the first real send after a test', () => {
   });
 });
 
+describe('the end date of Pestec’s link', () => {
+  const day = 86_400_000;
+  const resendWith = async (daysLeft: number) => {
+    process.env.ZITE_PESTEC_LINK_SECRET = 'x'.repeat(32);
+    const expires = Math.floor((Date.now() + daysLeft * day) / 1000) * 1000;
+    tables.sewerBaitingRequests = [{ id: 'r1', requestNumber: 'SBR-1', status: 'Sent to Pestec', needsResend: true, sentToPestecAt: '2026-12-20T18:00:00Z', pestecLinkVersion: 1, pestecLinkExpiresAt: new Date(expires).toISOString(), locationOfSewer: '1 Test St', pestsObserved: ['Rats'] }];
+    await sendRequestToPestec('r1', 'u1');
+    const saved = tables.sewerBaitingRequests[0]!;
+    expect(saved.pestecLinkVersion).toBe(1);
+    return Math.round((Date.parse(String(saved.pestecLinkExpiresAt)) - expires) / day);
+  };
+  it('stays the same on a resend', async () => expect(await resendWith(40)).toBe(0));
+  it('moves when it would come before the new due date', async () => expect(await resendWith(5)).toBe(120));
+});
+
 describe('a second request for the same place', () => {
   const repeat = (extra: Row) => {
     tables.sewerBaitingRequests = [{ id: 'r1', sentToPestecAt: '2026-12-01T18:00:00Z' }, { id: 'r2', requestNumber: 'SBR-2', status: 'Not sent', pestsObserved: ['Rats'], createdAt: '2026-12-20T18:00:00Z', activityArea: ['a1'], ...extra }];
@@ -226,6 +241,12 @@ describe('a second request for the same place', () => {
   it('asks Pestec to treat the same pin again', async () => {
     expect(await loadRequestedPoints(repeat({ previousRequestId: 'r1' }))).toHaveLength(1);
     expect(await loadRequestedPoints(repeat({ previousRequestId: null }))).toHaveLength(0);
+  });
+  it('still counts a pin as sent before after the first request is sent again', async () => {
+    const second = repeat({ previousRequestId: null });
+    // First sent December 1, sent again December 24, after the second request was made.
+    Object.assign(tables.sewerBaitingRequests![0]!, { sentToPestecAt: '2026-12-24T18:00:00Z', pestecLinkExpiresAt: '2027-03-31T18:00:00Z' });
+    expect(await loadRequestedPoints(second)).toHaveLength(0);
   });
   it('lists the pin as a place to treat in the email', async () => {
     repeat({ previousRequestId: 'r1' });

@@ -53,6 +53,9 @@ export const stringList = (value: unknown): string[] => {
   return [];
 };
 
+/** A list of rows built by the database, which can arrive as text. */
+export const jsonList = (value: unknown): Array<Record<string, unknown>> => (typeof value === 'string' ? JSON.parse(value) : value) ?? [];
+
 const firstId = (value: unknown): string => stringList(value)[0] ?? '';
 
 /** Where Pestec's notice stands. Larvae or pupae in a catch basin wait for one until a supervisor acts. */

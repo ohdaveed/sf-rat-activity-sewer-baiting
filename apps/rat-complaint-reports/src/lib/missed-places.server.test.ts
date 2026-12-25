@@ -13,9 +13,9 @@ mock.module('zitejs/db', () => ({
 }));
 const { loadStillMissed } = await import('./missed-places.server');
 
-type Request = { status?: string; sent?: string | null; closeReason?: string; previous?: string; source?: string };
-function request(id: string, { status = 'Treated', sent = '2026-12-02', closeReason, previous, source }: Request = {}) {
-  db.run('INSERT INTO "SewerBaitingRequests" VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, NULL)', [id, status, sent, '2026-12-01', closeReason ?? null, previous ?? null, source ?? null, '1 Main St']);
+type Request = { status?: string; sent?: string | null; closeReason?: string; previous?: string; source?: string; linkExpires?: string };
+function request(id: string, { status = 'Treated', sent = '2026-12-02', closeReason, previous, source, linkExpires }: Request = {}) {
+  db.run('INSERT INTO "SewerBaitingRequests" VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, NULL, ?)', [id, status, sent, '2026-12-01', closeReason ?? null, previous ?? null, source ?? null, '1 Main St', linkExpires ?? null]);
 }
 function place(id: string, on: string[], location: string, pests = '["Rats"]', exactSpot: string | null = null) {
   db.run('INSERT INTO "ActivityAreas" VALUES (?, ?, ?, NULL, NULL, ?, ?, NULL, ?)', [id, 'Catch basin', location, pests, '[]', exactSpot]);
@@ -34,7 +34,7 @@ function report(on: string, places: Record<string, string>, visitType = 'Pulse b
 
 beforeEach(() => {
   db = new Database(':memory:');
-  db.run(`CREATE TABLE "SewerBaitingRequests" (id TEXT, "pestecStatus" TEXT, "sentToPestecAt" TEXT, created_at TEXT, "closeReason" TEXT, "previousRequestId" TEXT, "sourceType" TEXT, "locationOfSewer" TEXT, "crossStreet" TEXT, "zipCode" TEXT, "exactSpot" TEXT);
+  db.run(`CREATE TABLE "SewerBaitingRequests" (id TEXT, "pestecStatus" TEXT, "sentToPestecAt" TEXT, created_at TEXT, "closeReason" TEXT, "previousRequestId" TEXT, "sourceType" TEXT, "locationOfSewer" TEXT, "crossStreet" TEXT, "zipCode" TEXT, "exactSpot" TEXT, "pestecLinkExpiresAt" TEXT);
     CREATE TABLE "PestecTreatmentVisits" (id TEXT, "visitType" TEXT);
     CREATE TABLE "ActivityAreas" (id TEXT, "treatmentPoint" TEXT, location TEXT, "crossStreet" TEXT, "zipCode" TEXT, "pestsObserved" TEXT, "signsObserved" TEXT, "otherActivity" TEXT, "exactSpot" TEXT);
     CREATE TABLE "ActivityAreasSewerBaitingRequests" ("activityAreasId" TEXT, "sewerBaitingRequestsId" TEXT);
@@ -83,6 +83,15 @@ describe('the requests with places still to decide on', () => {
     request('r2', { status: 'Awaiting Pestec', previous: 'r1', sent: null });
     expect(await loadStillMissed()).toHaveLength(1);
     db.run(`UPDATE "SewerBaitingRequests" SET "sentToPestecAt" = '2026-12-20' WHERE id = 'r2'`);
+    expect(await loadStillMissed()).toEqual([]);
+  });
+  it('skips activity Pestec already had when the first request was sent again later', async () => {
+    // First sent November 20. The link keeps that date, 120 days before it ends.
+    request('r0', { status: 'Closed', sent: '2026-12-15T18:00:00Z', linkExpires: '2027-03-20T18:00:00Z' });
+    request('r1');
+    place('a', ['r1'], '1 Main St');
+    place('b', ['r0', 'r1'], '2 Main St');
+    report('r1', { '1 Main St': 'Baited' });
     expect(await loadStillMissed()).toEqual([]);
   });
   it('skips activity Pestec already had and reports of other pests, but not on a second request', async () => {

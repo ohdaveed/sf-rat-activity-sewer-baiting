@@ -1,7 +1,8 @@
 import { zite } from 'zitejs/db';
-import { stringList } from '../../../rat-complaint-reports/src/lib/activity-map.server';
+import { jsonList, stringList } from '../../../rat-complaint-reports/src/lib/activity-map.server';
 import { findRepeatBasins, REPEAT_DAYS, repeatCounts } from '../../../rat-complaint-reports/src/lib/repeat-basins';
 import { pestecAddresses } from '../../../rat-complaint-reports/src/lib/reports.server';
+import { wasSentBefore } from '../../../rat-complaint-reports/src/lib/pestec-timing';
 import { stagesFound } from '../../../rat-complaint-reports/src/lib/treatment-failures';
 import { loadTreatmentFailures } from '../../../rat-complaint-reports/src/lib/treatment-failures.server';
 import { MAP_DAYS, type BaitingSite, type BaitingStatus, type MapSites, type MosquitoSite } from './activity-map';
@@ -79,10 +80,10 @@ async function loadBaitingSites(today: string, isTestSend: boolean): Promise<{ s
       query: `
         SELECT ar."sewerBaitingRequestsId"::text AS "requestId", a.location AS location, a."crossStreet" AS "crossStreet", a."zipCode" AS "zipCode", a."exactSpot" AS "exactSpot",
           a.latitude AS latitude, a.longitude AS longitude, a."treatmentPoint" AS "treatmentPoint", a."pestsObserved" AS "pestsObserved", a."signsObserved" AS "signsObserved", a."otherActivity" AS "otherActivity",
-          COALESCE(q."previousRequestId", '') = '' AND EXISTS (
-            SELECT 1 FROM "ActivityAreasSewerBaitingRequests" o JOIN "SewerBaitingRequests" e ON e.id = o."sewerBaitingRequestsId"
-            WHERE o."activityAreasId" = a.id AND e.id <> q.id AND e."sentToPestecAt" < q.created_at
-          ) AS "sentBefore"
+          q.created_at AS "madeAt",
+          (SELECT json_agg(json_build_object('sentToPestecAt', e."sentToPestecAt", 'pestecLinkExpiresAt', e."pestecLinkExpiresAt"))
+            FROM "ActivityAreasSewerBaitingRequests" o JOIN "SewerBaitingRequests" e ON e.id = o."sewerBaitingRequestsId"
+            WHERE o."activityAreasId" = a.id AND e.id <> q.id AND COALESCE(q."previousRequestId", '') = '') AS "otherRequests"
         FROM "ActivityAreasSewerBaitingRequests" ar
         JOIN "ActivityAreas" a ON a.id = ar."activityAreasId"
         JOIN "SewerBaitingRequests" q ON q.id = ar."sewerBaitingRequestsId"
@@ -108,7 +109,7 @@ async function loadBaitingSites(today: string, isTestSend: boolean): Promise<{ s
     const placed = placedSource(source);
     const logged = (placesFor.get(text(row.id)) ?? [])
       .filter(area => isRatActivity({ pestsObserved: stringList(area.pestsObserved), signsObserved: stringList(area.signsObserved), otherActivity: text(area.otherActivity) }))
-      .map(area => ({ treat: text(area.treatmentPoint), sentBefore: area.sentBefore === true, address: addressOf({ location: area.location, crossStreet: area.crossStreet, zipCode: area.zipCode }), exactSpot: text(area.exactSpot), latitude: number(area.latitude), longitude: number(area.longitude) }));
+      .map(area => ({ treat: text(area.treatmentPoint), sentBefore: wasSentBefore(jsonList(area.otherRequests), area.madeAt), address: addressOf({ location: area.location, crossStreet: area.crossStreet, zipCode: area.zipCode }), exactSpot: text(area.exactSpot), latitude: number(area.latitude), longitude: number(area.longitude) }));
     const status = STATUSES[text(row.pestecStatus)] ?? 'Waiting';
     const sentDay = sfDate(new Date(sentAt as string | Date).toISOString());
     return [{

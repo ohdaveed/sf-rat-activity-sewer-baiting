@@ -262,6 +262,10 @@ describe('a second request for the same place', () => {
   it('gives a repeat request a card for the same pin', async () => {
     expect((await listRequestSpots(repeat({ previousRequestId: 'r1' })))[0]!.sentBefore).toBe(false);
     expect((await listRequestSpots(repeat({ previousRequestId: null })))[0]!.sentBefore).toBe(true);
+    // Sent again after this request was made. The link still shows it first went on December 1.
+    const resent = repeat({ previousRequestId: null });
+    Object.assign(tables.sewerBaitingRequests![0]!, { sentToPestecAt: '2026-12-24T18:00:00Z', pestecLinkExpiresAt: '2027-03-31T18:00:00Z' });
+    expect((await listRequestSpots(resent))[0]!.sentBefore).toBe(true);
   });
   it('shows what is different, and never the message or the close reason', () => {
     const shown = toPublicRequest(repeat({ previousRequestId: 'r1', whatSDifferent: 'Other: Tree removed', additionalInformation: 'STAFF NOTE', closeReason: 'CLOSE REASON' }));

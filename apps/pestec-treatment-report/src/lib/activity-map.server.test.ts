@@ -40,7 +40,7 @@ const request = (extra: Row = {}): Row => ({
 });
 const place = (extra: Row = {}): Row => ({
   requestId: 'r1', location: '200 Oak St', crossStreet: '', zipCode: '94117', exactSpot: 'SE corner', latitude: 37.7701, longitude: -122.4301, treatmentPoint: 'Catch basin',
-  pestsObserved: ['Rats'], signsObserved: [], otherActivity: '', sentBefore: false, ...extra,
+  pestsObserved: ['Rats'], signsObserved: [], otherActivity: '', madeAt: `${ago(10)}T19:00:00Z`, otherRequests: null, ...extra,
 });
 const show = async (filters = {}) => visibleSites(await loadMapSites(), { ...DEFAULT_FILTERS, ...filters });
 
@@ -154,7 +154,10 @@ describe('what Pestec is sent', () => {
   });
 
   it('lists only the rat places this request asks to treat', async () => {
-    places = [place(), place({ sentBefore: true }), place({ treatmentPoint: 'None' }), place({ pestsObserved: ['Mosquitoes'] }), place({ requestId: 'other' })];
+    const earlier = JSON.stringify([{ sentToPestecAt: `${ago(30)}T19:00:00Z`, pestecLinkExpiresAt: null }]);
+    // First sent 30 days ago, and sent again after this request was made.
+    const resent = JSON.stringify([{ sentToPestecAt: `${ago(2)}T19:00:00Z`, pestecLinkExpiresAt: `${addDays(ago(30), 120)}T19:00:00Z` }]);
+    places = [place(), place({ otherRequests: earlier }), place({ otherRequests: resent }), place({ treatmentPoint: 'None' }), place({ pestsObserved: ['Mosquitoes'] }), place({ requestId: 'other' })];
     expect((await loadMapSites()).baiting[0]!.places).toHaveLength(1);
   });
 

@@ -3,6 +3,7 @@ import { zite, type PestecTreatmentVisitsRecordType, type SewerBaitingRequestsRe
 import { technicianEmails, uniqueEmails } from '../../../rat-complaint-reports/src/lib/staff-recipients.server';
 import { loadPestecResponses } from '../../../rat-complaint-reports/src/lib/pestec-staff.server';
 import { countsAsSent } from '../../../rat-complaint-reports/src/lib/test-sends.server';
+import { wasSentBefore } from '../../../rat-complaint-reports/src/lib/pestec-timing';
 import { isRatActivity } from './rat-activity';
 import { sendOutgoingEmail } from './outgoing-email.server';
 import { verifyPestecSignature } from './pestec-link.server';
@@ -95,10 +96,9 @@ async function loadRequestPins(request: SewerBaitingRequestsRecordType) {
   if (request.previousRequestId) return areas.map(area => ({ area, sentBefore: false }));
   const others = [...new Set(areas.flatMap(area => [area.sewerBaitingRequests ?? []].flat()))].filter(id => id !== request.id);
   const sent = others.length
-    ? (await zite.sewerBaitingRequests.findAll({ filters: { id: { in: others } }, fields: ['sentToPestecAt'], limit: 500 })).records
+    ? (await zite.sewerBaitingRequests.findAll({ filters: { id: { in: others } }, fields: ['sentToPestecAt', 'pestecLinkExpiresAt'], limit: 500 })).records
     : [];
-  const madeAt = Date.parse(String(request.createdAt ?? '')) || Date.now();
-  const earlier = new Set(sent.filter(record => record.sentToPestecAt && Date.parse(String(record.sentToPestecAt)) < madeAt).map(record => record.id));
+  const earlier = new Set(sent.filter(record => wasSentBefore([record], request.createdAt)).map(record => record.id));
   return areas.map(area => ({ area, sentBefore: [area.sewerBaitingRequests ?? []].flat().some(id => earlier.has(id)) }));
 }
 
