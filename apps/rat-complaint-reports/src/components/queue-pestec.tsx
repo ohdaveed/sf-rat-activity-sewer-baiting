@@ -34,6 +34,11 @@ export const PESTEC_STATE_TITLE: Record<string, string> = {
   Responded: 'Pestec reported, but some points are still waiting',
   'Could not treat': 'Pestec reported every point and baited none',
   'Test send': 'Sent to a test address only, not to Pestec',
+  'Queued with Pestec': 'Pestec confirmed receipt; no treatment report yet',
+  'Update pending': 'Waiting on DPH: a supervisor needs to send this request again',
+  'Edited: resend': 'Edited since it was sent. Pestec has the earlier version until it is sent again',
+  'No link: resend': 'Pestec has no working link until this request is sent again',
+  'Mosquito larvae': 'Staff saw mosquito larvae in this catch basin',
 };
 
 /** Pestec state of a complaint's baiting requests, plus a count of Pestec reports not yet marked Reviewed. */
