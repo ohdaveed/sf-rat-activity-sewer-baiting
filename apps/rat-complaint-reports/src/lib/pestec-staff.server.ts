@@ -1,6 +1,6 @@
 import { zite, type PestecTreatmentLocationsRecordType, type PestecTreatmentVisitsRecordType } from 'zitejs/db';
-import type { AttachmentRef } from './reports.types';
-import { shownReviewNote } from './visit-review';
+import type { AttachmentRef, PestecVisitView } from './reports.types';
+import { rowHasMosquitoes, shownReviewNote } from './visit-review';
 
 const files = (list: Array<{ url: string; filename?: string; originalName?: string; mimeType?: string }> = []): AttachmentRef[] =>
   list.map(file => ({ url: file.url, filename: file.filename || file.originalName || 'photo', mimeType: file.mimeType }));
@@ -54,9 +54,22 @@ export function toPestecVisitView(visit: PestecTreatmentVisitsRecordType, locati
   };
 }
 
+/** A report's emails go out right after it is saved. Give them this long before saying one is missing. */
+const EMAIL_WAIT_MS = 10 * 60_000;
+
+/** The staff emails about a report from Pestec's form that the app has no record of sending. Someone who reviewed it has seen it. */
+function emailsMissing(visit: PestecTreatmentVisitsRecordType, view: ReturnType<typeof toPestecVisitView>): NonNullable<PestecVisitView['emailsMissing']> {
+  if (view.source !== 'Link form' || view.reviewStatus === 'Reviewed') return [];
+  const savedAt = Math.max(...[view.submittedAt, view.lastEditedAt].map(time => (time ? new Date(time).getTime() : 0)));
+  if (Date.now() - savedAt < EMAIL_WAIT_MS) return [];
+  return [...(visit.summaryEmailedAt ? [] : ['report' as const]), ...(view.mosquitoAlertSentAt || !view.locations.some(rowHasMosquitoes) ? [] : ['mosquitoes' as const])];
+}
+
 /** For DPH screens only. The follow-up note is internal, so it is kept out of toPestecVisitView, which Pestec's page also gets. */
-const toStaffVisitView = (visit: PestecTreatmentVisitsRecordType, locations: PestecTreatmentLocationsRecordType[]) =>
-  ({ ...toPestecVisitView(visit, locations), reviewNote: shownReviewNote(visit.reviewStatus, visit.reviewNote) });
+const toStaffVisitView = (visit: PestecTreatmentVisitsRecordType, locations: PestecTreatmentLocationsRecordType[]) => {
+  const view = toPestecVisitView(visit, locations);
+  return { ...view, reviewNote: shownReviewNote(visit.reviewStatus, visit.reviewNote), emailsMissing: emailsMissing(visit, view) };
+};
 
 /** Pestec visits and their location rows for the given baiting requests, newest visit first. Pestec's page sees these. */
 export const loadPestecResponses = (requestIds: string[]) => loadVisits(requestIds, toPestecVisitView);
