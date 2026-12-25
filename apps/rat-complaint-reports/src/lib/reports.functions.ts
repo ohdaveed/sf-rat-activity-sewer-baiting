@@ -355,16 +355,19 @@ export const addComplaintNote = signedInFn({ method: 'POST', description: 'Adds 
         return existing ? toNoteView(existing) : null;
       },
       createNew: async () => {
-        const created = await zite.complaintNotes.create({
-          record: {
+        // Matching on the key means two tries at the same moment still save one note.
+        const { records: [created] } = await zite.complaintNotes.bulkCreate({
+          records: [{
             noteDate: data.noteDate ?? sfToday(),
             note: data.note,
             complaint: [complaint.id],
             author: [context.user.id],
             noteType: 'Field Note',
-            ...(submissionKey ? { submissionKey } : {}),
-          },
+            submissionKey: submissionKey ?? crypto.randomUUID(),
+          }],
+          matchOn: ['submissionKey'],
         });
+        if (!created) throw new ZiteError('CONFLICT', 'The note could not be saved. Try again.');
         return toNoteView(created);
       },
     });

@@ -7,11 +7,11 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { DatePicker } from '@project/components/ui/date-picker';
 import { directionsFromHere } from '../lib/directions-from-here';
 import { complaintDirectionsUrl } from '../lib/map-pins';
-import { addComplaintNote, archiveComplaint, listTechnicians, restoreComplaint, sendInspectionToPestec, updateComplaint } from '../lib/reports.functions';
+import { archiveComplaint, listTechnicians, restoreComplaint, sendInspectionToPestec, updateComplaint } from '../lib/reports.functions';
 import { complaintStatusLabel, complaintStatusTone, deliveryBadge, levelTone } from '../lib/status';
 import { complaintDetailQuery } from '../lib/queries';
 import { formatDay } from '../lib/dates';
-import { generateSubmissionKey, isOfflineOrNetworkError, OFFLINE_SAVED_TOAST, waitingLabel } from '../lib/offline-queue';
+import { generateSubmissionKey, OFFLINE_SAVED_TOAST, waitingLabel } from '../lib/offline-queue';
 import { BackLink, COMPLAINTS } from './BackLink';
 import { RecordProblem } from './RecordProblem';
 import { PestecResponses } from './PestecResponses';
@@ -37,6 +37,8 @@ const toDate = (value: string) => value ? new Date(`${value}T12:00:00`) : undefi
 const dateValue = (value?: Date) => value ? `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}` : '';
 type ReportStatus = 'Open' | 'Inspected' | 'No Activity' | 'Request Sent' | 'Closed';
 
+/** How long saving a note waits for the server. After that it sends by itself. */
+const NOTE_WAIT_MS = 20_000;
 const touch = 'h-11';
 const selectClass = 'h-11 w-full rounded-md border border-input bg-background px-3 text-base sm:text-sm';
 
@@ -54,7 +56,7 @@ export function ComplaintDetail({
   onArchived: () => void;
 }) {
   const queryClient = useQueryClient();
-  const { isOnline, enqueueNote, pendingForComplaint, savesToDevice, setDrawerOpen } = useOfflineSync();
+  const { isOnline, saveNote, pendingForComplaint, savesToDevice, setDrawerOpen } = useOfflineSync();
   const [note, setNote] = useState('');
   const [printing, setPrinting] = useState(false);
   const [areaDialogOpen, setAreaDialogOpen] = useState(false);
@@ -84,29 +86,21 @@ export function ComplaintDetail({
     noteSubmissionKeyRef.current = submissionKey;
     const noteDate = dateValue(new Date());
     setSavingNote(true);
-    const queue = async () => {
-      const stored = await enqueueNote({
+    try {
+      const saved = await saveNote({
         submissionKey,
         complaintId: complaint.id,
         complaintNumber: complaint.complaintId,
         location: complaint.address,
         payload: { complaintId: complaint.id, note: trimmed, noteDate },
-      });
+      }, NOTE_WAIT_MS);
       setNote('');
       noteSubmissionKeyRef.current = null;
-      if (stored) toast.info(OFFLINE_SAVED_TOAST);
-      return true;
-    };
-    try {
-      if (!isOnline) return await queue();
-      try {
-        await addComplaintNote({ data: { complaintId: complaint.id, note: trimmed, noteDate, submissionKey } });
-      } catch (error) {
-        if (isOfflineOrNetworkError(error, isOnline)) return await queue();
-        throw error;
+      if (saved === 'waiting') {
+        // Without storage, the offline provider shows its own warning.
+        if (savesToDevice) toast.info(isOnline ? 'Saved on this phone. It sends by itself soon.' : OFFLINE_SAVED_TOAST);
+        return true;
       }
-      setNote('');
-      noteSubmissionKeyRef.current = null;
       await queryClient.invalidateQueries({ queryKey: ['complaints', 'detail', id] });
       toast.success('Field note added.');
       return true;

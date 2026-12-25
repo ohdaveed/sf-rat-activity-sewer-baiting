@@ -313,6 +313,7 @@ describe('OfflineQueueManager', () => {
         },
         submitActivityArea: async input => {
           syncedAreas.push(input.submissionKey);
+          return {};
         },
       }),
     });
@@ -764,4 +765,63 @@ describe('when the server fails', () => {
     assert.equal((await manager.syncAll()).deferredCount, 1);
     assert.equal(tried.length, 1);
   });
+});
+
+describe('saving a note from its form', () => {
+  const note = { submissionKey: 'note-key-9', complaintId: 'c1', payload: { complaintId: 'c1', note: 'Test', noteDate: '2026-12-23' } };
+  const setup = (submitNote: OfflineSyncHandlers['submitNote'], isOnline = true) => {
+    const store = createMemoryQueueStore();
+    return { store, manager: createOfflineQueueManager({ store, isOnline: () => isOnline, handlers: makeHandlers({ submitNote }) }) };
+  };
+
+  it('keeps the note on the phone before sending it, and lets go once it is saved', async () => {
+    let heldWhileSending = 0;
+    const { store, manager } = setup(async () => { heldWhileSending = (await store.getAll()).length; });
+    assert.equal(await manager.saveNote(note, 50), 'sent');
+    assert.equal(heldWhileSending, 1);
+    assert.equal((await store.getAll()).length, 0);
+  });
+
+  it('leaves it waiting with no signal, no answer or a failing server', async () => {
+    const failures = [
+      setup(async () => {}, false),
+      setup(() => new Promise(() => {})),
+      setup(async () => { throw new TypeError('Failed to fetch'); }),
+      setup(async () => { throw Object.assign(new Error('Down'), { status: 500 }); }),
+    ];
+    for (const { store, manager } of failures) {
+      assert.equal(await manager.saveNote(note, 10), 'waiting');
+      assert.equal((await store.getAll()).length, 1);
+    }
+  });
+
+  it('is sent once when the queue syncs while the form is still sending it', async () => {
+    let sent = 0;
+    const { manager } = setup(async () => { sent += 1; await new Promise(done => setTimeout(done, 10)); });
+    const saving = manager.saveNote(note, 1000);
+    await new Promise(done => setTimeout(done, 2));
+    await Promise.all([saving, manager.syncAll()]);
+    assert.equal(sent, 1);
+    assert.equal(manager.getSnapshot().items.length, 0);
+  });
+
+  it('gives the note back to the form when the server refuses it', async () => {
+    const { store, manager } = setup(async () => { throw Object.assign(new Error('Restore this complaint before adding notes.'), { code: 'BAD_REQUEST' }); });
+    await assert.rejects(manager.saveNote(note, 50), /Restore this complaint/);
+    assert.equal((await store.getAll()).length, 0);
+  });
+
+  it('still sends when the phone will not store it', async () => {
+    let sent = 0;
+    const store = { ...createMemoryQueueStore(), put: async () => { throw new Error('QuotaExceededError'); } };
+    const manager = createOfflineQueueManager({ store, isOnline: () => true, handlers: makeHandlers({ submitNote: async () => { sent += 1; } }) });
+    assert.equal(await manager.saveNote(note, 50), 'sent');
+    assert.equal(sent, 1);
+  });
+});
+
+it('says when a pin synced but its mosquito email did not go out', async () => {
+  const manager = createOfflineQueueManager({ store: createMemoryQueueStore(), isOnline: () => true, handlers: makeHandlers({ submitActivityArea: async () => ({ alertFailed: true }) }) });
+  await manager.enqueue({ kind: 'activity_area', submissionKey: 'pin-key-1', complaintId: '', payload: { location: '1 Test St', signsObserved: [], photos: [] } as unknown as OfflineActivityAreaPayload });
+  assert.equal((await manager.syncAll()).alertFailedCount, 1);
 });
