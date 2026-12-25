@@ -9,7 +9,7 @@ let supervisors: Array<{ email: string }> = [];
 class ZiteError extends Error { constructor(public code: string, message: string) { super(message); } }
 mock.module('zitejs/start', () => ({ ZiteError }));
 mock.module('zitejs/email', () => ({ Email: { send: async (email: Sent) => { sent.push(email); return { success: true }; } } }));
-mock.module('zitejs/db', () => ({ zite: { sql: async () => ({ rows: [] }), emailRecipients: { findAll: async ({ filters }: { filters: { recipientType: string } }) => ({ records: list.filter(row => row.recipientType === filters.recipientType) }) }, supervisors: { findAll: async () => ({ records: supervisors }) } } }));
+mock.module('zitejs/db', () => ({ zite: { sql: async () => ({ rows: [] }), activityAreas: { update: async () => ({}) }, emailRecipients: { findAll: async ({ filters }: { filters: { recipientType: string } }) => ({ records: list.filter(row => row.recipientType === filters.recipientType) }) }, supervisors: { findAll: async () => ({ records: supervisors }) } } }));
 const { sendTechnicianMosquitoAlert } = await import('./baiting.server');
 
 type Args = Parameters<typeof sendTechnicianMosquitoAlert>[0];

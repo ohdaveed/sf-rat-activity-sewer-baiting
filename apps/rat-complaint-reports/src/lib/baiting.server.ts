@@ -319,6 +319,7 @@ export async function linkOrphanedBaitingRequests(complaintId: string, complaint
   return rows.length;
 }
 
+/** `requestId` is the activity's id. Records when it went out. */
 export async function sendTechnicianMosquitoAlert(args: MosquitoAlert) {
   try {
     const [{ records }, supervisors, technicians] = await Promise.all([
@@ -337,6 +338,11 @@ export async function sendTechnicianMosquitoAlert(args: MosquitoAlert) {
         ? `tech-mosquito-test-${args.requestId}-${Date.now()}`
         : `tech-mosquito-${args.requestId}`,
     });
+    if (result.success) {
+      // The email is out either way. Without this mark, the PUR Log offers to send it again.
+      await zite.activityAreas.update({ id: args.requestId, record: { mosquitoAlertSentAt: new Date().toISOString() } })
+        .catch(error => console.error('The mosquito alert went out, but that was not recorded.', error));
+    }
     return result.success;
   } catch (error) {
     console.error('Could not send technician mosquito alert.', error);

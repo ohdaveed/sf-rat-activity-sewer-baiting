@@ -291,21 +291,15 @@ export type ActivityAreasRecordType = {
   mosquitoReportType?: "Field visit" | "Backdated report" | string;
   /** "Mosquito Observed At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h, timezone displayed to user */
   mosquitoObservedAt?: string;
-  mosquitoesSeen?: "None" | "Larvae" | "Adults" | "Larvae and adults" | string;
-  mosquitoActivityLevel?: "Low" | "Moderate" | "High" | string;
-  mosquitoSourceType?: string;
   mosquitoStandingWater?: "Yes" | "No" | "Not checked" | string;
-  mosquitoTreatmentApplied?: boolean;
-  mosquitoProduct?: "BTI Dunk" | "BTI Granules" | "Other" | string;
-  mosquitoAmountUsed?: string;
-  otherMosquitoProduct?: string;
-  mosquitoNotes?: string;
   /** Links to pesticideApplications ("Pesticide Applications"). "Pesticide Applications" */
   pesticideApplications?: string | string[];
   /** Links to treatmentFailures ("Treatment Failures"). Single record only. "Treatment Failures" */
   treatmentFailures?: string | string[];
   mosquitoCorrections?: string;
   activityEdits?: string;
+  /** "Mosquito Alert Sent At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  mosquitoAlertSentAt?: string;
 };
 
 /** What you may write when creating or updating a record in the "Activity Areas" table. */
@@ -349,19 +343,12 @@ export type ActivityAreasRecordInput = {
   cockroachLocation: string | null;
   mosquitoReportType: "Field visit" | "Backdated report" | string | null;
   mosquitoObservedAt: string | Date | null;
-  mosquitoesSeen: "None" | "Larvae" | "Adults" | "Larvae and adults" | string | null;
-  mosquitoActivityLevel: "Low" | "Moderate" | "High" | string | null;
-  mosquitoSourceType: string | null;
   mosquitoStandingWater: "Yes" | "No" | "Not checked" | string | null;
-  mosquitoTreatmentApplied: string | boolean | null;
-  mosquitoProduct: "BTI Dunk" | "BTI Granules" | "Other" | string | null;
-  mosquitoAmountUsed: string | null;
-  otherMosquitoProduct: string | null;
-  mosquitoNotes: string | null;
   pesticideApplications: string | string[] | null;
   treatmentFailures: string | string[] | null;
   mosquitoCorrections: string | null;
   activityEdits: string | null;
+  mosquitoAlertSentAt: string | Date | null;
 };
 
 /** A record in the "Sewer Baiting Requests" table, as it is read back. */

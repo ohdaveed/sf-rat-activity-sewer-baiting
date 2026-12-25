@@ -10,6 +10,7 @@ let onSave = () => {};
 let created: Row[] = [];
 let mail: boolean[] = [];
 let tries = 0;
+let marked: Row[] = [];
 const quiet = { findOne: async () => undefined, findAll: async () => ({ records: [] }), update: async () => ({}), create: async () => ({}), bulkCreate: async ({ records }: { records: Row[] }) => { onSave(); created.push(...records); return { records: [{ id: 'made' }] }; } };
 class ZiteError extends Error { constructor(public code: string, message: string) { super(message); } }
 mock.module('zitejs/start', () => ({ ZiteError }));
@@ -22,6 +23,7 @@ mock.module('zitejs/db', () => ({ zite: new Proxy({} as Row, { get: (_, name: st
     return { rows: [{ newer }] };
   };
   if (name === 'complaints') return { ...quiet, findOne: async () => ({ ...complaint }), update: async ({ record }: { record: Row }) => Object.assign(complaint, record) };
+  if (name === 'activityAreas') return { ...quiet, update: async (change: Row) => { marked.push(change); return {}; } };
   return quiet;
 } }) }));
 const { saveActivity } = await import('./activity.server');
@@ -33,7 +35,7 @@ const nothingFound = async (status: string) => {
   return complaint.status;
 };
 
-beforeEach(() => { newer = false; asked = []; onSave = () => {}; created = []; mail = []; tries = 0; });
+beforeEach(() => { newer = false; asked = []; onSave = () => {}; created = []; mail = []; tries = 0; marked = []; });
 
 describe('the complaint status after "No activity found"', () => {
   it('becomes No Activity when it is the latest thing recorded', async () => {
@@ -77,9 +79,11 @@ describe('the mosquito alert email', () => {
     mail = [false, true];
     expect((await save()).alertFailed).toBeUndefined();
     expect(tries).toBe(2);
+    expect(marked).toEqual([{ id: 'made', record: { mosquitoAlertSentAt: expect.any(String) } }]);
   });
   it('is reported when both tries fail, and the activity stays saved', async () => {
     mail = [false, false];
     expect(await save()).toEqual({ id: 'made', deduplicated: false, alertFailed: true });
+    expect(marked).toEqual([]);
   });
 });

@@ -239,6 +239,7 @@ The stand-alone 8-question survey form is gone. /baiting-requests/new now opens 
 - Not built: Pestec sign-in by emailed code (see 6).
 
 4.12 PUR Log and Pesticide Records (/mosquito-reports)
+- If a report's mosquito alert email never went out, its card says "Staff may not have been emailed about these mosquitoes". Whoever logged it, or a supervisor, can tap "Send mosquito alert". It can't go out twice.
 - PUR Log: every mosquito report from logged activity, newest first, with or without pesticide. Search by location, Complaint ID, water source, product and note. Activity on archived complaints is left out.
 - Staff use it to enter pesticide in the state's Pesticide Use Report (PUR), then tap "Mark as added to PUR". A later correction asks for PUR to be updated, with "Mark as updated in PUR". "To do in PUR" (/mosquito-reports?pur=todo) lists only the reports that need either.
 - Each report with pesticide has a PUR status beside its location: Not in PUR yet or PUR needs updating (pills with a yellow dot) or Added to PUR (gray text). With "To do in PUR" on, Not in PUR yet is gray text too, because nearly every card there has it, and only PUR needs updating is a pill. On a phone the status is on its own line under the location. The page is at most 840 px wide.
@@ -258,7 +259,7 @@ The stand-alone 8-question survey form is gone. /baiting-requests/new now opens 
 - While records named DEMO or TEST exist, a "Hide demo and test records" switch takes them off all four Review tabs, the PUR Log and the Locations list on that device.
 
 4.14 Pestec Results, Emails and Scheduled Emails
-- Pestec results (/pestec): pick 30 days, 90 days (default), 6 months or 12 months. Three key numbers compare with the period before: Answered within 14 days, Locations reported and Heavy bait take (over half the bait eaten). Not finished also lists treated requests with places not baited, as "Treated, 1 place not baited", until Pestec is asked again or a supervisor settles them. Work lists are tabs, each with its count: Awaiting Pestec (with a second, red count when requests are overdue or not confirmed), Not finished, To review, Sewer problems, Mosquitoes, Bait used. Two charts, Days to respond and Bait eaten, each have a "Show as table" option and say why they are empty. A test send never starts the 14-day clock, so it is never timed, and the page says how many reports are on test sends or unsent requests.
+- Pestec results (/pestec): pick 30 days, 90 days (default), 6 months or 12 months. Three key numbers compare with the period before: Answered within 14 days, Locations reported and Heavy bait take (over half the bait eaten). Not finished also lists treated requests with places not baited, as "Treated, 1 place not baited", until Pestec is asked again or a supervisor settles them. Work lists are tabs, each with its count: Awaiting Pestec (with a second, red count when requests are overdue or not confirmed), Not finished, To review, Sewer problems, Mosquitoes, Bait used. Two charts, Days to respond and Bait eaten, each have a "Show as table" option and say why they are empty. A report dated before the request was first sent doesn't count toward the 14 days. A test send never starts the 14-day clock, so it is never timed, and the page says how many reports are on test sends or unsent requests.
 - Email samples (/email-samples): a sample of every email the two apps send, with made-up details, built by the same code as the real emails. Nothing is sent.
 - Email test mode: while the workspace secrets ZITE_MAILTRAP_API_KEY and ZITE_MAILTRAP_SANDBOX_ID are both set, every email from both apps and both scheduled emails goes only to the Pestec replies address in Settings, marked "[Test]", with a note saying who would have received it. If no address is saved, a Mailtrap test inbox catches it. To go live, delete the ZITE_MAILTRAP_API_KEY secret in Zite.
 - Weekday waiting summary: at 7:30 AM San Francisco time, Monday to Friday, emails the Daily summary list what is waiting (activity to review, treatment failures to send, requests that are overdue or not confirmed, requests Pestec could not treat, and treated requests with places not baited), with a link to each list. Nothing is sent when nothing waits.
@@ -363,18 +364,11 @@ Table 3: Activity Areas (53 fields) [one row per pin: pests, or signs of pests, 
 - Cockroach Location (Text)
 - Mosquito Report Type (Single select: Field visit, Backdated report)
 - Mosquito Observed At (Date and time)
-- Mosquitoes Seen (Single select: None, Larvae, Adults, Larvae and adults) [from an earlier draft; the app does not use it]
-- Mosquito Activity Level (Single select: Low, Moderate, High) [from an earlier draft; not used]
-- Mosquito Source Type (Text) [from an earlier draft; not used]
 - Mosquito Standing Water (Single select: Yes, No, Not checked)
-- Mosquito Treatment Applied (Checkbox) [from an earlier draft; not used]
-- Mosquito Product (Single select: BTI Dunk, BTI Granules, Other) [from an earlier draft; not used]
-- Mosquito Amount Used (Text) [from an earlier draft; not used]
-- Other Mosquito Product (Text) [from an earlier draft; not used]
-- Mosquito Notes (Long text) [from an earlier draft; not used]
 - Pesticide Applications (Link from Pesticide Applications)
 - Treatment Failures (Link from Treatment Failures)
 - Mosquito Corrections (Long text) [JSON history of corrections to a mosquito report]
+- Mosquito Alert Sent At (Date and time) [when staff were emailed; empty on activity logged before December 25, 2026]
 - Activity Edits (Long text) [JSON history of edits to logged activity: was, now, by, at]
 
 Table 4: Sewer Baiting Requests (48 fields)

@@ -10,6 +10,10 @@ import { activitiesWithPurToDo, PESTICIDE_LINE_SQL } from './pesticide.server';
 const PAGE_SIZE = 50;
 /** The same rule as `isDemoText` in review-board.ts: the location starts with DEMO or TEST. */
 const IS_DEMO_SQL = `(COALESCE(a.location, '') ~* '^\\s*(demo|test)\\y')`;
+/** Alerts weren't recorded before this, so an older report without one says nothing about its email. */
+const ALERTS_RECORDED_FROM = '2026-12-25T16:00:00Z';
+/** Logged a few minutes ago or more, and no alert went out. */
+const ALERT_MISSING_SQL = `(a."mosquitoAlertSentAt" IS NULL AND a.created_at >= '${ALERTS_RECORDED_FROM}'::timestamptz AND a.created_at < now() - interval '5 minutes')`;
 const text = (value: unknown) => (value == null ? '' : value instanceof Date ? value.toISOString() : String(value));
 const number = (value: unknown) => (value == null ? null : Number(value));
 
@@ -44,6 +48,7 @@ export const listMosquitoReports = signedInFn({ method: 'GET', description: 'Sea
             a."mosquitoStandingWater" AS "mosquitoStandingWater", a."standingWaterSource" AS "standingWaterSource",
             a."mosquitoLifeStage" AS "mosquitoLifeStage", a."mosquitoLevel" AS "mosquitoLevel",
             a."exactSpot" AS "exactSpot", a."mosquitoCorrections" AS "mosquitoCorrections", a."addedBy"->>0 AS "addedBy",
+            ${ALERT_MISSING_SQL} AS "alertMissing",
             ${PESTICIDE_LINE_SQL} AS "pesticide",
             u."name" AS "technicianName"
           FROM "ActivityAreas" a
@@ -94,6 +99,8 @@ export const listMosquitoReports = signedInFn({ method: 'GET', description: 'Sea
         },
         corrections: readCorrections(row.mosquitoCorrections),
         canCorrect: supervisor || text(row.addedBy) === context.user.id,
+        /** Staff may not have been emailed about it. */
+        alertMissing: row.alertMissing === true,
         notes: text(row.details),
         technicianName: text(row.technicianName),
       })),
