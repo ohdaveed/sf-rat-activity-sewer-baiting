@@ -34,10 +34,13 @@ export function startOfflineOpen(): (() => void) | undefined {
   return () => document.removeEventListener('visibilitychange', check);
 }
 
-async function hasStoredPage(): Promise<boolean> {
-  if (!navigator.serviceWorker?.controller) return false;
-  for (const name of await caches.keys()) {
-    if (name.startsWith('offline-') && await (await caches.open(name)).match('/log')) return true;
+/** The same limit as in public/sw.js, which doesn't open an older page. */
+const MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
+
+export async function hasStoredPage(stores: CacheStorage, now = Date.now()): Promise<boolean> {
+  for (const name of await stores.keys()) {
+    const page = name.startsWith('offline-') && await (await stores.open(name)).match('/log');
+    if (page && now - Number(page.headers.get('x-stored-at')) <= MAX_AGE_MS) return true;
   }
   return false;
 }
@@ -52,7 +55,7 @@ export function useOfflineOpen(active: boolean): OfflineOpen {
     let timer: ReturnType<typeof setTimeout>;
     let current = true;
     const check = async () => {
-      const ready = await hasStoredPage().catch(() => false);
+      const ready = Boolean(navigator.serviceWorker?.controller) && await hasStoredPage(caches).catch(() => false);
       // With no worker at all, it's switched off or this browser can't, so nothing is said.
       const worker = await navigator.serviceWorker?.getRegistration();
       if (!current) return;
