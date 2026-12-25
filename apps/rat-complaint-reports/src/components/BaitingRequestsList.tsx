@@ -1,13 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import {
-  ArrowDown,
-  ArrowUp,
-  ArrowUpDown,
-  Bug,
   ChevronDown,
   Download,
-  Droplets,
   ListChecks,
   RotateCcw,
   Search,
@@ -23,7 +18,7 @@ import { exportBaitingRequestsCsv } from '../lib/baiting.functions';
 import { saveCsv } from '../lib/csv-file';
 import { formatDay } from '../lib/dates';
 import { getMyAccess } from '../lib/reports.functions';
-import { isPillTone, levelTone } from '../lib/status';
+import { isPillTone } from '../lib/status';
 import {
   BAITING_LEVELS,
   BAITING_PESTEC_STATUS_FILTERS,
@@ -36,6 +31,7 @@ import type {
   BaitingPestecStatusFilter,
   BaitingRange,
   BaitingRequestListRow,
+  BaitingSortDir,
   BaitingSortField,
   BaitingStatusFilter,
 } from '../lib/baiting.types';
@@ -71,14 +67,19 @@ function StatusBadges({ badges, className }: { badges: RequestLineBadge[]; class
   return <>{badges.map(badge => <Badge key={badge.label} tone={badge.tone} title={PESTEC_STATE_TITLE[badge.state]} className={className}>{badge.label}</Badge>)}</>;
 }
 
-/** A complaint's number never breaks across lines. */
-function ComplaintNumber({ row, className = '' }: { row: BaitingRequestListRow; className?: string }) {
-  const number = row.complaintId || row.complaintIdEntered;
-  if (!number) return null;
-  return row.complaintRecordId
-    ? <Link to="/complaints/$id" params={{ id: row.complaintRecordId }} className={`whitespace-nowrap font-mono text-link underline underline-offset-2 ${className}`}>{number}</Link>
-    : <span className={`whitespace-nowrap font-mono ${className}`}>{number}</span>;
-}
+// The list has no column headers to sort by, so one list offers every order. Status goes in the order a request moves.
+const SORT_OPTIONS: Array<{ sortBy: BaitingSortField; sortDir: BaitingSortDir; label: string }> = [
+  { sortBy: 'dateObserved', sortDir: 'desc', label: 'Date observed, newest first' },
+  { sortBy: 'dateObserved', sortDir: 'asc', label: 'Date observed, oldest first' },
+  { sortBy: 'status', sortDir: 'asc', label: 'Status, not sent first' },
+  { sortBy: 'status', sortDir: 'desc', label: 'Status, closed first' },
+  { sortBy: 'activityLevel', sortDir: 'desc', label: 'Activity level, highest first' },
+  { sortBy: 'activityLevel', sortDir: 'asc', label: 'Activity level, lowest first' },
+  { sortBy: 'location', sortDir: 'asc', label: 'Location, A to Z' },
+  { sortBy: 'location', sortDir: 'desc', label: 'Location, Z to A' },
+  { sortBy: 'requestedBy', sortDir: 'asc', label: 'Requested by, A to Z' },
+  { sortBy: 'requestedBy', sortDir: 'desc', label: 'Requested by, Z to A' },
+];
 
 export function BaitingRequestsListView({
   data,
@@ -129,14 +130,6 @@ export function BaitingRequestsListView({
     filters.tech,
     filters.range !== 'all',
   ].filter(Boolean).length;
-
-  const toggleSort = (field: BaitingSortField) => {
-    if (filters.sortBy === field) {
-      onFiltersChange({ ...filters, sortDir: filters.sortDir === 'asc' ? 'desc' : 'asc', page: 0 });
-    } else {
-      onFiltersChange({ ...filters, sortBy: field, sortDir: field === 'location' || field === 'requestedBy' ? 'asc' : 'desc', page: 0 });
-    }
-  };
 
   const handleExport = async () => {
     setExporting(true);
@@ -318,13 +311,24 @@ export function BaitingRequestsListView({
       </div>
 
       <div className="overflow-hidden rounded-lg border bg-card panel-shadow">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b px-4 py-3">
           <p className="text-sm font-medium text-foreground" aria-live="polite">
             {data.total.toLocaleString()} request{data.total === 1 ? '' : 's'}
           </p>
-          <p className="text-xs text-muted-foreground">
-            Page {filters.page + 1} of {totalPages}
-          </p>
+          <label htmlFor="br-sort" className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
+            <span className="shrink-0">Sort by</span>
+            <select
+              id="br-sort"
+              value={`${filters.sortBy}:${filters.sortDir}`}
+              onChange={event => {
+                const [sortBy, sortDir] = event.target.value.split(':') as [BaitingSortField, BaitingSortDir];
+                onFiltersChange({ ...filters, sortBy, sortDir, page: 0 });
+              }}
+              className="h-11 min-w-0 cursor-pointer rounded-md border border-input bg-card px-3 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:text-sm"
+            >
+              {SORT_OPTIONS.map(option => <option key={`${option.sortBy}:${option.sortDir}`} value={`${option.sortBy}:${option.sortDir}`}>{option.label}</option>)}
+            </select>
+          </label>
         </div>
 
         {data.records.length === 0 ? (
@@ -335,135 +339,69 @@ export function BaitingRequestsListView({
             </p>
           </div>
         ) : (
-          <>
-            {/* Desktop table (keyboard-scrollable region per WCAG 1.4.10) */}
-            <div
-              tabIndex={0}
-              role="region"
-              aria-label="Baiting requests table"
-              className="hidden overflow-x-auto lg:block"
-            >
-              <table className="w-full text-left text-sm">
-                <caption className="sr-only">Baiting requests</caption>
-                <thead className="border-b bg-muted/40 text-xs font-semibold text-muted-foreground">
-                  <tr>
-                    <SortTh field="location" label="Location" current={filters} onSort={toggleSort} />
-                    {/* A complaint number is up to 20 characters and never breaks. Below 1536px that leaves the location too little room, so the number sits under the location instead. */}
-                    <th scope="col" className="hidden px-3 py-3 xl:px-4 2xl:table-cell">Complaint</th>
-                    <th scope="col" className="px-3 py-3 xl:px-4">Activity observed</th>
-                    <SortTh field="activityLevel" label="Level" current={filters} onSort={toggleSort} />
-                    <SortTh field="requestedBy" label="Requested by" current={filters} onSort={toggleSort} />
-                    <SortTh field="dateObserved" label="Observed" current={filters} onSort={toggleSort} />
-                    <SortTh field="status" label="Status" current={filters} onSort={toggleSort} />
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {data.records.map(row => (
-                    <tr key={row.id} className="transition hover:bg-secondary/40">
-                      <td className="px-3 py-3 xl:px-4">
-                        <Link
-                          to="/baiting-requests/$id"
-                          params={{ id: row.id }}
-                          className="font-medium text-link underline underline-offset-2"
-                        >
-                          {row.locationOfSewer || 'Location not entered'}
-                        </Link>
-                        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-                          {row.requestNumber && <span className="font-mono">{row.requestNumber}</span>}
-                          {row.crossStreet && <span>Cross: {row.crossStreet}</span>}
-                          {row.zipCode && <span className="font-mono">{row.zipCode}</span>}
-                          {(row.complaintId || row.complaintIdEntered) && <span className="2xl:hidden">Complaint <ComplaintNumber row={row} /></span>}
-                        </div>
-                      </td>
-                      <td className="hidden px-3 py-3 text-xs xl:px-4 2xl:table-cell">
-                        {row.complaintId || row.complaintIdEntered ? <ComplaintNumber row={row} className={row.complaintRecordId ? '' : 'text-muted-foreground'} /> : <span className="text-muted-foreground">-</span>}
-                      </td>
-                      <td className="max-w-xs px-3 py-3 xl:px-4 text-xs">
-                        <p className="text-foreground">{row.observedRodentActivity.join(', ') || '-'}</p>
-                        {(row.cockroachesInCatchBasin || row.mosquitoLarvaeInCatchBasin) && (
-                          <div className="mt-1 flex flex-wrap gap-1">
-                            {row.cockroachesInCatchBasin && (
-                              <Badge tone="plain">
-                                <Bug className="h-3 w-3" aria-hidden="true" />
-                                Catch-basin roaches
-                              </Badge>
-                            )}
-                            {row.mosquitoLarvaeInCatchBasin && (
-                              <Badge tone="caution">
-                                <Droplets className="h-3 w-3" aria-hidden="true" />
-                                Mosquito larvae
-                              </Badge>
-                            )}
-                          </div>
-                        )}
-                      </td>
-                      <td className="px-3 py-3 xl:px-4">
-                        {row.activityLevel ? <Badge tone={levelTone(row.activityLevel)}>{row.activityLevel}</Badge> : '-'}
-                      </td>
-                      <td className="px-3 py-3 xl:px-4 text-xs text-foreground">{row.requestedByName}</td>
-                      <td className="whitespace-nowrap px-3 py-3 xl:px-4 text-xs text-muted-foreground">
-                        {formatDay(row.dateActivityObserved) || '-'}
-                      </td>
-                      <td className="px-3 py-3 xl:px-4">
-                        {/* One status, then pills. Never blank: a request that has gone nowhere reads "Not sent". */}
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                          <StatusBadges badges={requestStatusLine(row)} />
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Cards below 1024px. On a phone each part has its own line. From 768px the status ends the line under the location and the pills sit at the right. */}
-            <ul className="divide-y lg:hidden">
-              {data.records.map(row => {
-                const line = requestStatusLine(row);
-                const status = line.filter(badge => !isPillTone(badge.tone));
-                const pills = line.filter(badge => isPillTone(badge.tone));
-                const details = [
-                  row.activityLevel && <LevelText key="level" level={row.activityLevel} className="text-xs" />,
-                  row.observedRodentActivity.join(', '),
-                  row.cockroachesInCatchBasin && 'Catch-basin roaches',
-                  (row.complaintId || row.complaintIdEntered) && <span key="complaint" className="whitespace-nowrap">Complaint {row.complaintId || row.complaintIdEntered}</span>,
-                  formatDay(row.dateActivityObserved),
-                  row.requestedByName,
-                ].filter(Boolean);
-                return (
-                  <li key={row.id}>
-                    <Link
-                      to="/baiting-requests/$id"
-                      params={{ id: row.id }}
-                      className="grid gap-y-2 px-4 py-3.5 transition active:bg-muted/60 md:grid-cols-[minmax(0,1fr)_auto] md:gap-x-4"
-                    >
-                      <div className="min-w-0">
-                        <p className="font-semibold text-foreground">{row.locationOfSewer || 'Location not entered'}</p>
-                        <p className="mt-0.5 text-xs text-muted-foreground">
-                          {[row.requestNumber, row.crossStreet ? `Cross: ${row.crossStreet}` : '', row.zipCode].filter(Boolean).join(' · ')}
-                          {status.length > 0 && <span aria-hidden="true" className="hidden md:inline"> · </span>}
-                          {status.length > 0 && (
-                            <span data-request-status className="mt-2 flex flex-wrap items-center gap-x-1.5 md:mt-0 md:inline-flex">
-                              <StatusBadges badges={status} className="md:text-xs md:font-medium" />
-                            </span>
-                          )}
-                        </p>
-                      </div>
-                      {(pills.length > 0 || row.mosquitoLarvaeInCatchBasin) && (
-                        <div data-request-pills className="flex flex-wrap items-center gap-1.5 md:col-start-2 md:row-start-1 md:max-w-xs md:justify-end md:self-start">
-                          <StatusBadges badges={pills} />
-                          {row.mosquitoLarvaeInCatchBasin && <Badge tone="caution">Mosquito larvae</Badge>}
-                        </div>
+          // One list at every width. On a phone each part has its own line. From 768px it is a compact row:
+          // the status ends the line under the location and the pills sit at the right.
+          <ul className="divide-y">
+            {data.records.map(row => {
+              const line = requestStatusLine(row);
+              const status = line.filter(badge => !isPillTone(badge.tone));
+              const pills = line.filter(badge => isPillTone(badge.tone));
+              const complaint = row.complaintId || row.complaintIdEntered;
+              const details = [
+                row.activityLevel && <LevelText key="level" level={row.activityLevel} className="text-xs" />,
+                row.observedRodentActivity.join(', '),
+                row.cockroachesInCatchBasin && 'Catch-basin roaches',
+                complaint && (
+                  <span key="complaint" className="whitespace-nowrap">
+                    Complaint{' '}
+                    {/* A link inside a card that is itself a link is too small to tap on a phone, so it is a link from 768px only. */}
+                    {row.complaintRecordId ? (
+                      <>
+                        <span className="md:hidden">{complaint}</span>
+                        <Link to="/complaints/$id" params={{ id: row.complaintRecordId }} className="relative z-10 hidden text-link underline underline-offset-2 md:inline">{complaint}</Link>
+                      </>
+                    ) : complaint}
+                  </span>
+                ),
+                formatDay(row.dateActivityObserved),
+                row.requestedByName,
+              ].filter(Boolean);
+              return (
+                <li key={row.id} className="relative grid gap-y-2 px-4 py-3.5 transition hover:bg-secondary/40 active:bg-muted/60 md:grid-cols-[minmax(0,1fr)_auto] md:gap-x-4 md:gap-y-1.5">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-foreground">
+                      {/* The link covers the whole row, so the row is one tap target and its name is the location. */}
+                      <Link
+                        to="/baiting-requests/$id"
+                        params={{ id: row.id }}
+                        className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+                      >
+                        {row.locationOfSewer || 'Location not entered'}
+                      </Link>
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {[row.requestNumber, row.crossStreet ? `Cross: ${row.crossStreet}` : '', row.zipCode].filter(Boolean).join(' · ')}
+                      {status.length > 0 && <span aria-hidden="true" className="hidden md:inline"> · </span>}
+                      {status.length > 0 && (
+                        <span data-request-status className="mt-2 flex flex-wrap items-center gap-x-1.5 md:mt-0 md:inline-flex">
+                          <StatusBadges badges={status} className="md:text-xs md:font-medium" />
+                        </span>
                       )}
-                      <p className="text-xs text-muted-foreground md:col-span-2">
-                        {details.flatMap((part, index) => (index ? [' · ', part] : [part]))}
-                      </p>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </>
+                    </p>
+                  </div>
+                  {(pills.length > 0 || row.mosquitoLarvaeInCatchBasin) && (
+                    <div data-request-pills className="flex flex-wrap items-center gap-1.5 md:col-start-2 md:row-start-1 md:max-w-md md:justify-end md:self-start">
+                      <StatusBadges badges={pills} />
+                      {row.mosquitoLarvaeInCatchBasin && <Badge tone="caution">Mosquito larvae</Badge>}
+                    </div>
+                  )}
+                  <p className="text-xs text-muted-foreground md:col-span-2">
+                    {details.flatMap((part, index) => (index ? [' · ', part] : [part]))}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
         )}
 
         <div className="flex items-center justify-between gap-3 border-t px-4 py-3">
@@ -511,41 +449,6 @@ export function BaitingRequestsLoading() {
       <Skeleton className="h-28 rounded-lg" />
       <Skeleton className="h-96 rounded-lg" />
     </div>
-  );
-}
-
-function SortTh({
-  field,
-  label,
-  current,
-  onSort,
-}: {
-  field: BaitingSortField;
-  label: string;
-  current: BaitingListFilters;
-  onSort: (field: BaitingSortField) => void;
-}) {
-  const active = current.sortBy === field;
-  const ariaSort = active ? (current.sortDir === 'asc' ? 'ascending' : 'descending') : 'none';
-  return (
-    <th scope="col" aria-sort={ariaSort} className="px-3 py-3 xl:px-4">
-      <button
-        type="button"
-        onClick={() => onSort(field)}
-        className="inline-flex cursor-pointer items-center gap-1 font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        {label}
-        {active ? (
-          current.sortDir === 'asc' ? (
-            <ArrowUp className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-          ) : (
-            <ArrowDown className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-          )
-        ) : (
-          <ArrowUpDown className="h-3.5 w-3.5 opacity-50" aria-hidden="true" />
-        )}
-      </button>
-    </th>
   );
 }
 

@@ -302,7 +302,7 @@ describe('filterAndSortBaitingRows and CSV export', () => {
     });
     it('never says a request is with Pestec while it has to be sent again', () => {
       assert.deepEqual(words(edited!), ['Update pending', 'Edited: resend']);
-      assert.deepEqual(tones(edited!), ['plain', 'caution']);
+      assert.deepEqual(tones(edited!), ['plain', 'danger']);
       assert.deepEqual(words({ ...edited!, pestecLinkExpiresAt: '' }), ['Update pending', 'No link: resend']);
       assert.deepEqual(words({ ...edited!, acknowledged: true }), ['Update pending', 'Edited: resend']);
       assert.deepEqual(words({ ...edited!, overdue: true }), ['Update pending', 'Edited: resend', 'Overdue']);

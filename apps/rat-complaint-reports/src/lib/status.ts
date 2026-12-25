@@ -52,8 +52,9 @@ export const REQUEST_LINE_BADGES = {
   // In place of "Awaiting Pestec" while the request has to be sent again: it is waiting on DPH, not on Pestec.
   update_pending: badge('Update pending', 'plain'),
   // Why it has to be sent again. An edit leaves Pestec the earlier version; a revoked link leaves them none.
-  resend_edited: badge('Edited: resend', 'caution'),
-  resend_no_link: badge('No link: resend', 'caution'),
+  // Red, like Needs resend: until someone sends it, Pestec is working from the wrong thing or nothing.
+  resend_edited: badge('Edited: resend', 'danger'),
+  resend_no_link: badge('No link: resend', 'danger'),
 } satisfies Record<string, BadgeSpec>;
 
 // ── Pestec: where the contractor's work stands ───────────────────────────────────────────────────────

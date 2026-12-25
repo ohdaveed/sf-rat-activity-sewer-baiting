@@ -24,7 +24,9 @@
   - The list no longer says "Sent to Pestec" beside the Pestec status. Each request has one plain status: **Not sent**, **Awaiting Pestec**, **Queued with Pestec** (Pestec confirmed receipt), then what Pestec reported.
   - A pill shows only when someone has to act. A late request reads **Awaiting Pestec** with an **Overdue** or **Not confirmed** pill.
   - A request to send again reads **Update pending** with its **Edited: resend** or **No link: resend** pill. Before, it read "Sent to Pestec · Awaiting Pestec" beside the resend pill, which said two things at once.
-  - On a phone the status and its pills each get their own line. From 768 px the status ends the line under the location and the pills sit at the right. From 1024 px the table has one **Status** column in place of Delivery and Pestec status, and it sorts in the order a request moves.
+  - The list is rows at every width; the table on computers is gone. On a phone the status and its pills each get their own line. From 768 px a row is compact: location at the left, pills at the right, and the status at the end of the line under the location.
+  - **Sort by**, above the rows, replaces the column headers. It has ten orders, on phones too. Status sorts in the order a request moves.
+  - From 768 px the complaint number in a row is a link to the complaint. The rest of the row opens the request.
   - **Queued with Pestec** is a new choice under the Pestec status filter. Those requests are still found under Awaiting Pestec.
   - Only the words on the screen changed. The saved Status and Pestec Status, both filters and the CSV columns are the same.
 
