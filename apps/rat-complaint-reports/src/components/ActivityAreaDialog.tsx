@@ -8,6 +8,8 @@ import { useUpload } from 'zitejs/upload';
 import { toast } from 'sonner';
 import { lookupCrossStreet } from '../lib/location.functions';
 import { saveActivityArea } from '../lib/case-file.functions';
+import { afterSignChange, missingEditedSigns } from '../lib/activity-groups';
+import { MOSQUITO_LARVAE_CATCH_BASIN_TAG } from '../lib/baiting-logic';
 import {
   ACTIVITY_SIGNS,
   ACTIVITY_LOCATION_TYPES,
@@ -164,6 +166,13 @@ export function ActivityAreaDialog({
     }
     if (latitude === undefined || longitude === undefined) {
       setError('Drop a pin on the map or tap Use my location so GPS coordinates are saved.');
+      return;
+    }
+    const otherActivity = area.otherPestsOnly || area.pestDetails.length > 0 ? MOSQUITO_LARVAE_CATCH_BASIN_TAG : '';
+    const after = afterSignChange({ pests: area.pests, signs: area.signsObserved, otherActivity, treatmentPoint: area.treatmentPoint }, signsObserved);
+    if (missingEditedSigns({ noActivityObserved: area.noActivityObserved, groupKey: 'edit', pests: area.pests, signs: area.signsObserved, otherActivity }, { pests: after.pests, signs: signsObserved })) {
+      setShowMissing(false);
+      setError('Choose at least one sign.');
       return;
     }
     const activityLevel = highestSignLevel(signsObserved, signLevels);

@@ -1,7 +1,7 @@
 import type { ActivityAreasRecordType } from 'zitejs/db';
 import { ZiteError } from 'zitejs/start';
 import { recordEdit, type ActivityAnswers } from './activity-edits';
-import { afterSignChange, highestLevel, isRodentActivity } from './activity-groups';
+import { afterSignChange, highestLevel, missingEditedSigns } from './activity-groups';
 import { gpsText } from './activity-row';
 import { stringList } from './activity-map.server';
 import { readCorrections } from './pesticide';
@@ -47,7 +47,7 @@ export function checkAreaEdit<T extends AreaRecord>(area: ActivityAreasRecordTyp
   const signs = stringList(record.signsObserved);
   const { pests, treatmentPoint } = afterSignChange(saved, signs);
   const counts = { noActivityObserved: Boolean(area.noActivityObserved), groupKey: area.groupKey ?? '' };
-  if (isRodentActivity({ ...counts, ...saved }) && !isRodentActivity({ ...counts, signs, pests })) throw new ZiteError('BAD_REQUEST', 'Choose at least one sign.');
+  if (missingEditedSigns({ ...counts, ...saved }, { pests, signs })) throw new ZiteError('BAD_REQUEST', 'Choose at least one sign.');
   return {
     ...record,
     // Older activity can have an overall level and no signs. It keeps that level.
