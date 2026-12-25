@@ -12,8 +12,11 @@ import { pesticideLines } from './pesticide.server';
 import { loadStaffPestecResponses } from './pestec-staff.server';
 import { ensureRequestNumber, loadRequestAreas, loadRequestLocation, toPestecSpot } from './reports.server';
 import { loadAgainDetail } from './request-again.server';
-import { deleteRequestWithSupport, loadSupport } from './request-support.server';
+import { deleteRequestWithSupport, deleteTestVisits, loadSupport } from './request-support.server';
 import { canCover, supportSummary } from './source-request';
+import { countsAsSent } from './test-sends.server';
+import { placeChanged } from './locations';
+import { locationForEditedRequest } from './locations.server';
 import { waitsForReview } from './activity-groups';
 import { isOtherPestsOnly } from './pest-details';
 import { staffPestDetails } from './baiting-logic';
@@ -358,6 +361,8 @@ export type UpdateBaitingInput = {
   harborageSitesObserved?: string;
   additionalInformation?: string;
   photosOrMaps?: Array<{ url: string; filename: string }>;
+  exactSpot?: string;
+  areaFeet?: number;
 };
 
 export async function loadBaitingRequestDetail(id: string, user: AuthUser): Promise<BaitingRequestDetail> {
@@ -468,7 +473,7 @@ export async function loadBaitingRequestDetail(id: string, user: AuthUser): Prom
       coveredBy: spot.state === 'unsent' ? spot.coveredBy : null,
     })),
     canCover: supervisor && canCover({
-      sent: Boolean(record.sentToPestecAt || record.demoSentAt),
+      sent: await countsAsSent(record),
       pestecStatus: record.pestecStatus ?? '',
       baited: pestecVisits.some(visit => visit.locations.some(place => place.treated === 'Baited')),
     }),
@@ -503,6 +508,11 @@ export async function updateBaitingRequestRecord(input: UpdateBaitingInput, user
     cockroachesInCatchBasin: input.cockroachesInCatchBasin,
     mosquitoLarvaeInCatchBasin: false,
   });
+  const place = { location: input.locationOfSewer.trim(), crossStreet: input.crossStreet?.trim() ?? '', zipCode: input.zipCode?.trim() ?? '', latitude: input.latitude ?? null, longitude: input.longitude ?? null };
+  const moved = placeChanged({ location: existing.locationOfSewer ?? '', crossStreet: existing.crossStreet, latitude: existing.latitude ?? null, longitude: existing.longitude ?? null }, place);
+  // Pages opened before this field existed don't send it. The corner of the old place would be wrong at a new one.
+  const exactSpot = input.exactSpot ?? (moved ? '' : undefined);
+  const locationId = await locationForEditedRequest(existing, place, user);
   const alreadySent = existing.status === 'Sent to Pestec' || Boolean(existing.sentToPestecAt);
 
   await zite.sewerBaitingRequests.update({
@@ -513,6 +523,9 @@ export async function updateBaitingRequestRecord(input: UpdateBaitingInput, user
       zipCode: input.zipCode?.trim() || null,
       latitude: input.latitude ?? null,
       longitude: input.longitude ?? null,
+      ...(exactSpot === undefined ? {} : { exactSpot: exactSpot.trim() || null }),
+      ...(existing.sourceType === 'Area' && input.areaFeet ? { areaFeet: input.areaFeet } : {}),
+      ...(locationId === undefined ? {} : { locationRecord: locationId ? [locationId] : null }),
       dateActivityObserved: input.dateActivityObserved,
       ...(complaintIdChanged ? { complaint: matchedComplaint ? [matchedComplaint.id] : null } : {}),
       complaintIdEntered: input.complaintIdEntered?.trim() || null,
@@ -547,6 +560,8 @@ export async function deleteBaitingRequestRecord(id: string, user: AuthUser) {
   if (!isDeletableRequest(existing)) {
     throw new ZiteError('BAD_REQUEST', 'Pestec already has this request, so it can’t be deleted. A supervisor can close it instead.');
   }
+  // Only a test send can have reports by now. They were never real treatments.
+  if (existing.demoSentAt) await deleteTestVisits(id);
   await deleteRequestWithSupport(id);
   return { deleted: true };
 }
