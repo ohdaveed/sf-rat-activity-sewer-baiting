@@ -160,7 +160,8 @@ function AppLayout() {
                   <DropdownMenuTrigger className={`relative ${mobileNavClass(moreActive)}`}>
                     <span className={mobileIconClass(moreActive)}><MoreHorizontal className="h-5 w-5" aria-hidden="true" /></span>
                     More
-                    <WaitingCount count={waiting} on="Review" className="absolute left-1/2 top-1 ml-1.5" />
+                    {/* A dot, not the number: the bar is on every page, and the number sits beside Review inside the menu. */}
+                    <WaitingCount count={waiting} on="Review" dot className="absolute left-1/2 top-1.5 ml-2.5" />
                   </DropdownMenuTrigger>
                   {/* Radix names the menu after its trigger, which would read the count twice. */}
                   <DropdownMenuContent side="top" align="end" className="min-w-56" aria-label="More" aria-labelledby={undefined}>
