@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { draftStore, technicianName } from './drafts';
+import { clearOldDrafts, draftStore, technicianName } from './drafts';
 import { cardsDone, doneSummary, errorMap, fixMessage, newFormLocation, progressLine, putBack, stateFromVisit, toSubmission, type FormLocation, type FormState, type SavedVisit } from './form-state';
 import { earliestVisitDay, notesWithSpot, splitSpot, submissionSchema } from './pestec-form';
 
@@ -112,6 +112,31 @@ describe('drafts on the phone', () => {
     const store = draftStore({ ...storage, setItem: () => { throw new Error('full'); } }, 'R1', 1);
     assert.deepEqual([store.report(), store.openEdit(), store.edit('v1')], [undefined, null, undefined]);
     store.saveReport(draft('new'));
+  });
+});
+
+describe('old drafts on the phone', () => {
+  const draft = { state: formWith({}), submissionKey: 'k' };
+  const phone = () => { const store = fakeStorage(); return { ...store, key: (index: number) => [...store.items.keys()][index] ?? null, get length() { return store.items.size; } }; };
+  const day = 86_400_000;
+  const now = Date.parse('2026-12-25T18:00:00Z');
+  it('go once their link has stopped, and others stay', () => {
+    const store = phone();
+    draftStore(store, 'OLD', 1, now - day).saveReport(draft);
+    draftStore(store, 'OLD', 1, now - day).saveEdit('v1', draft);
+    draftStore(store, 'R1', 1, now + day).saveReport(draft);
+    store.items.set('pestec-technician', '"Sam Lee"');
+    clearOldDrafts(store, now);
+    assert.deepEqual([...store.items.keys()], ['pestec-draft:R1:1', 'pestec-technician']);
+    assert.equal(draftStore(store, 'R1', 1, now + day).report()?.submissionKey, 'k');
+  });
+  it('from before this rule get as long as a link lasts', () => {
+    const store = phone();
+    store.items.set('pestec-draft:R1:1', JSON.stringify(draft));
+    clearOldDrafts(store, now);
+    assert.equal(draftStore(store, 'R1', 1).report()?.submissionKey, 'k');
+    clearOldDrafts(store, now + 121 * day);
+    assert.equal(store.items.size, 0);
   });
 });
 
