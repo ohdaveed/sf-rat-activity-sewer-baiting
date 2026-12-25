@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@project/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@project/components/ui/dialog';
 import { Input } from '@project/components/ui/input';
 import { mosquitoFormProblem, toMosquitoForm, type MosquitoForm } from '../lib/mosquito-correction';
-import { saveMosquitoCorrection } from '../lib/mosquito-correction.functions';
+import { saveMosquitoCorrection, sendMissedMosquitoAlert } from '../lib/mosquito-correction.functions';
 import type { listMosquitoReports } from '../lib/mosquito-reports.functions';
 import { EditPencil } from './EditPencil';
 import { LIFE_STAGES, STANDING_WATER, STREET_SIDES, WATER_SOURCES } from '../lib/pest-details';
@@ -30,6 +31,23 @@ export function CorrectMosquitoReport({ report }: { report: Report }) {
         <CorrectForm report={report} onDone={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Shown on a report whose alert email never went out. */
+export function SendMissedAlert({ id, location, canSend }: { id: string; location: string; canSend: boolean }) {
+  const queryClient = useQueryClient();
+  const send = useMutation({
+    mutationFn: () => sendMissedMosquitoAlert({ data: { id } }),
+    onSuccess: () => toast.success('Mosquito alert sent.'),
+    onError: error => toast.error(error instanceof Error ? error.message : 'The alert didn’t send.'),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['mosquitoReports'] }),
+  });
+  return (
+    <div className="mt-3 flex flex-col gap-3 rounded-md border border-warning-foreground/25 bg-warning p-3 text-sm text-warning-foreground sm:flex-row sm:items-center sm:justify-between">
+      <p className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />Staff may not have been emailed about these mosquitoes.</p>
+      {canSend && <Button type="button" variant="outline" className="h-11 shrink-0 text-foreground" aria-label={`Send mosquito alert: ${location}`} disabled={send.isPending} onClick={() => send.mutate()}>{send.isPending ? 'Sending…' : 'Send mosquito alert'}</Button>}
+    </div>
   );
 }
 

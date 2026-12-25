@@ -73,7 +73,8 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
       query: `
         SELECT r.id::text AS "requestId", r."requestNumber" AS "requestNumber", r."pestecStatus" AS "pestecStatus",
           r."sentToPestecAt" AS "sentToPestecAt", r."acknowledgedAt" AS "acknowledgedAt", r."emailFirstOpenedAt" AS "emailFirstOpenedAt", r."pestecLinkExpiresAt" AS "pestecLinkExpiresAt",
-          to_char(MIN(v."dateResponded"), 'YYYY-MM-DD') AS "firstVisitDay", COUNT(DISTINCT v.id) AS "visitCount",
+          to_char(MIN(v."dateResponded"), 'YYYY-MM-DD') AS "firstVisitDay",
+          string_agg(DISTINCT to_char(v."dateResponded", 'YYYY-MM-DD'), ',') AS "visitDays", COUNT(DISTINCT v.id) AS "visitCount",
           ${FIRST_COMPLAINT_SQL} AS "complaintRecordId", MIN(c."complaintId") AS "complaintId",
           COALESCE(r."zipCode", MIN(c."zipCode")) AS "zipCode", r."locationOfSewer" AS "locationOfSewer",
         EXISTS (
@@ -181,7 +182,9 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
     const sentDay = firstVisitDay && firstVisitDay < lastSentDay ? sfDayOf(firstSentAt(raw)) : lastSentDay;
     // Requests closed without a report aren't waiting for anything, so they count nowhere.
     if (!firstVisitDay && text(raw.pestecStatus) === 'Closed') continue;
-    sent.push({ sentDay, firstVisitDay });
+    // A report dated before the request was sent can't answer it, so the first one after that is timed. With none, the request isn't timed.
+    const answeredDay = text(raw.visitDays).split(',').filter(day => day >= sentDay).sort()[0] ?? '';
+    if (answeredDay || !firstVisitDay) sent.push({ sentDay, firstVisitDay: answeredDay });
     if (firstVisitDay) {
       const pestecStatus = text(raw.pestecStatus);
       const missed = missedOn.get(text(raw.requestId)) ?? 0;
