@@ -68,6 +68,13 @@ describe('a pin that arrives without a location', () => {
     expect((await file({}, { id: 'c1', locationRecord: ['far'] }))?.id).toBe('loc1');
     expect((await file({ location: '5 Elm St' }, { id: 'c1', locationRecord: ['loc1'] }))?.id).toBe('loc1');
   });
+  it('is not filed under the complaint’s property when it is a drain or vault', async () => {
+    const complaint = { id: 'c1', address: '100 Main St', locationRecord: ['loc1'] };
+    for (const treatmentPoint of ['Catch basin', 'Sewer manhole']) expect(await file({ treatmentPoint }, complaint)).toBeNull();
+    expect((await file({ treatmentPoint: 'Burrow' }, complaint))?.id).toBe('loc1');
+    // Someone at the spot chose it, so it stands.
+    expect((await file({ treatmentPoint: 'Catch basin', locationRecordId: 'loc1' }, complaint))?.id).toBe('loc1');
+  });
   it('leaves "no activity" records alone, and still saves when the list fails', async () => {
     expect(await file({ noActivityObserved: true })).toBeNull();
     listFails = true;
