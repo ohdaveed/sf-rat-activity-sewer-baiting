@@ -28,6 +28,16 @@ describe('the Pestec state on the Complaints page', () => {
   });
 });
 
+describe('a request that has to be sent again', () => {
+  it('needs attention until it is resent or closed', async () => {
+    const quiet = { sentToPestecAt: '2026-12-21T18:00:00Z', acknowledgedAt: '2026-12-21T19:00:00Z' };
+    expect(await summary(quiet)).toMatchObject({ needsAttention: false });
+    expect(await summary({ ...quiet, needsResend: true })).toMatchObject({ state: 'Awaiting Pestec', needsAttention: true });
+    expect(await summary({ ...quiet, needsResend: true, pestecStatus: 'Closed' })).toMatchObject({ needsAttention: false });
+    expect(asked).toContain('r."needsResend"');
+  });
+});
+
 describe('the reports still to review', () => {
   it('counts every report that is not Reviewed, flagged ones included', async () => {
     await summary();
