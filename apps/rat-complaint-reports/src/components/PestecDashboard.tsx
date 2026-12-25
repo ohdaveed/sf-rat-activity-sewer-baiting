@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ClientOnly, Link } from '@tanstack/react-router';
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Badge } from '@project/components/ui/badge';
@@ -51,6 +51,16 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
   const previous = data.response.previous;
   const sewerRows = useMemo(() => data.findings.filter(row => row.obstructed || (row.missingHardware.length > 0 && !row.hardwareReplaced)), [data.findings]);
   const mosquitoRows = useMemo(() => data.findings.filter(row => row.mosquitoesSeen && row.mosquitoesSeen !== 'None'), [data.findings]);
+  const tabBar = useRef<HTMLDivElement>(null);
+  // On a phone the tabs are wider than the screen, so a link to a later tab would open with that tab out of sight.
+  useEffect(() => {
+    const bar = tabBar.current;
+    const active = bar?.querySelector('[role="tab"][aria-selected="true"]');
+    if (!bar || !active) return;
+    const barBox = bar.getBoundingClientRect();
+    const tabBox = active.getBoundingClientRect();
+    if (tabBox.left < barBox.left || tabBox.right > barBox.right) bar.scrollLeft += tabBox.left + tabBox.width / 2 - (barBox.left + barBox.width / 2);
+  }, [tab, data.hasAnyData]);
   const needAction = data.awaiting.filter(row => row.overdue || row.acknowledgementLate).length;
   const unsentVisits = data.current.unsentVisits;
 
@@ -71,7 +81,7 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
         label="Locations reported" value={data.current.locations.toLocaleString()}
         note={plural(data.current.visits, 'visit')}
         detail={unsentVisits ? `${unsentVisits === data.current.visits ? 'All' : unsentVisits.toLocaleString()} on test sends or unsent requests` : ''}
-        compare={versus(data.current.locations, data.previous.locations, '', rangeLabel)}
+        compare={data.previous.visits ? versus(data.current.locations, data.previous.locations, '', rangeLabel) : `No reports in the ${rangeLabel} before`}
       />
       <Stat
         label="Heavy bait take" value={share(data.current.heavy, data.current.rated)}
@@ -83,13 +93,13 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
 
   return (
     <div className="space-y-5 sm:space-y-8">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
           <p className="flex items-center gap-2 text-sm font-semibold text-primary"><BarChart3 className="h-4 w-4" aria-hidden="true" />Baiting requests</p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Pestec results</h1>
           <p className="mt-1 text-sm text-muted-foreground">Results from {formatDay(data.range.from)} to {formatDay(data.range.to)}. <TabName>Awaiting Pestec</TabName>, <TabName>Not finished</TabName>, and <TabName>To review</TabName> always show all open work.</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+        <div className="flex flex-wrap items-center gap-2 lg:justify-end">
           {data.isSupervisor && <PestecCsvImportDialog />}
           <RangePicker value={range} onChange={onRangeChange} />
         </div>
@@ -101,7 +111,7 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
 
           <section aria-label="Work lists">
             <Tabs value={tab} onValueChange={value => onTabChange(value as DashboardTab)}>
-              <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+              <div ref={tabBar} className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
                 <TabsList className="h-auto w-max gap-1 p-1">
                   <WorkTab value="awaiting" count={data.awaiting.length} needAction={needAction}>Awaiting Pestec</WorkTab>
                   <WorkTab value="unfinished" count={data.unfinished.length}>Not finished</WorkTab>
@@ -326,6 +336,7 @@ function BaitKey() {
 function BaitTooltip({ active, payload }: { active?: boolean; payload?: Array<{ payload: BaitChartRow }> }) {
   const row = payload?.[0]?.payload;
   if (!active || !row) return null;
+  if (!row.total) return <div className="rounded-md border bg-popover p-3 text-sm text-popover-foreground shadow-md"><p className="font-semibold">Week of {formatDay(row.week)}</p><p className="mt-1 text-muted-foreground">No bait readings</p></div>;
   return (
     <div className="rounded-md border bg-popover p-3 text-sm text-popover-foreground shadow-md">
       <p className="font-semibold">Week of {formatDay(row.week)}</p>
@@ -370,9 +381,13 @@ function WorkTab({ value, count, needAction = 0, children }: { value: DashboardT
 /** A list column. csvOnly columns go in the CSV download but not on screen. */
 type Column<T> = { header: string; cell?: (row: T) => ReactNode; csv: (row: T) => string | number; className?: string; csvOnly?: boolean };
 
-function WorkList<T>({ rows, columns, rowKey, card, searchText, empty, csvName }: {
+function WorkList<T>({ rows, columns, rowKey, card, searchText, searchHint, empty, csvName, cardsOnTablet = false }: {
   rows: T[]; columns: Column<T>[]; rowKey: (row: T) => string; card: (row: T) => ReactNode;
   searchText: (row: T) => string; empty: string; csvName: string;
+  /** What the search box says it finds. Name only what searchText holds. */
+  searchHint: string;
+  /** Keeps the cards up to 1024 px, for a table too wide for a tablet. */
+  cardsOnTablet?: boolean;
 }) {
   const [term, setTerm] = useState('');
   const [shown, setShown] = useState(PAGE);
@@ -390,10 +405,10 @@ function WorkList<T>({ rows, columns, rowKey, card, searchText, empty, csvName }
         <label className="relative block sm:w-80">
           <span className="sr-only">Search this list</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={term} onChange={event => { setTerm(event.target.value); setShown(PAGE); }} placeholder="Search request, complaint, ZIP…" className="h-11 pl-9" />
+          <Input value={term} onChange={event => { setTerm(event.target.value); setShown(PAGE); }} placeholder={searchHint} className="h-11 pl-9" />
         </label>
         <div className="flex items-center justify-between gap-3">
-          <span className="text-xs text-muted-foreground">{filtered.length === rows.length ? plural(rows.length, 'row') : `${filtered.length} of ${rows.length} rows`}</span>
+          <span role="status" className="text-xs text-muted-foreground">{filtered.length === rows.length ? plural(rows.length, 'row') : `${filtered.length} of ${rows.length} rows`}</span>
           <Button variant="outline" className="h-11" onClick={() => downloadCsv(csvName, columns, filtered)} disabled={!filtered.length}><Download className="mr-2 h-4 w-4" />CSV</Button>
         </div>
       </div>
@@ -401,13 +416,13 @@ function WorkList<T>({ rows, columns, rowKey, card, searchText, empty, csvName }
         <p className="px-5 py-8 text-center text-sm text-muted-foreground">Nothing matches “{term}”. <button type="button" className="font-semibold text-primary underline-offset-2 hover:underline" onClick={() => setTerm('')}>Clear search</button></p>
       ) : (
         <>
-          <div className="hidden overflow-x-auto md:block">
+          <div className={`hidden overflow-x-auto ${cardsOnTablet ? 'lg:block' : 'md:block'}`}>
             <table className="w-full text-sm">
               <thead><tr className="border-b bg-muted/40 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">{shownColumns.map(column => <th key={column.header} scope="col" className={`px-4 py-3 ${column.className ?? ''}`}>{column.header}</th>)}</tr></thead>
               <tbody>{visible.map(row => <tr key={rowKey(row)} className="border-b last:border-0 align-top">{shownColumns.map(column => <td key={column.header} className={`px-4 py-3 ${column.className ?? ''}`}>{column.cell?.(row)}</td>)}</tr>)}</tbody>
             </table>
           </div>
-          <ul className="divide-y md:hidden">{visible.map(row => <li key={rowKey(row)} className="px-4 py-3.5">{card(row)}</li>)}</ul>
+          <ul className={`divide-y ${cardsOnTablet ? 'lg:hidden' : 'md:hidden'}`}>{visible.map(row => <li key={rowKey(row)} className="px-4 py-3.5">{card(row)}</li>)}</ul>
           {filtered.length > shown && (
             <div className="border-t p-3 text-center"><Button variant="ghost" className="h-11" onClick={() => setShown(count => count + PAGE)}>Show {Math.min(PAGE, filtered.length - shown)} more</Button></div>
           )}
@@ -453,7 +468,7 @@ function UnfinishedList({ rows }: { rows: UnfinishedRow[] }) {
   const status = (row: UnfinishedRow) => <Flag tone={badge(row).tone}>{label(row)}</Flag>;
   return (
     <WorkList
-      rows={rows} rowKey={row => row.requestId} csvName="pestec-not-finished"
+      rows={rows} rowKey={row => row.requestId} csvName="pestec-not-finished" searchHint="Search request, complaint, ZIP…"
       empty="No unfinished requests. Nothing needs a decision."
       searchText={row => [row.requestNumber, row.complaintId, row.zipCode, row.locationOfSewer].join(' ')}
       columns={[
@@ -486,7 +501,7 @@ function AwaitingList({ rows }: { rows: AwaitingRow[] }) {
     {rows.length > 0 && <p className="mb-1 text-sm font-semibold">{[overdue ? `${overdue} overdue` : '', notConfirmed ? `${notConfirmed} not confirmed` : ''].filter(Boolean).join(' · ') || 'None overdue'}</p>}
     <p className="mb-3 text-sm text-muted-foreground"><strong className="font-semibold text-foreground">Overdue</strong> means no report {PESTEC_RESPONSE_TARGET_DAYS} days after sending. <strong className="font-semibold text-foreground">Not confirmed</strong> means Pestec didn’t confirm receipt within {PESTEC_ACK_BUSINESS_DAYS} business days.</p>
     <WorkList
-      rows={rows} rowKey={row => row.requestId} csvName="pestec-awaiting"
+      rows={rows} rowKey={row => row.requestId} csvName="pestec-awaiting" searchHint="Search request, complaint, ZIP…"
       empty="Every request sent to Pestec has a report back."
       searchText={row => [row.requestNumber, row.complaintId, row.zipCode, row.locationOfSewer].join(' ')}
       columns={[
@@ -528,7 +543,7 @@ function ReviewList({ rows, isSupervisor }: { rows: ReviewRow[]; isSupervisor: b
   const actions = (row: ReviewRow) => <VisitReviewActions visitId={row.visitId} status={row.reviewStatus} note={row.reviewNote} isSupervisor={isSupervisor} subject={row.requestNumber || 'Pestec report'} />;
   return (
     <WorkList
-      rows={rows} rowKey={row => row.visitId} csvName="pestec-to-review"
+      rows={rows} rowKey={row => row.visitId} csvName="pestec-to-review" cardsOnTablet searchHint="Search request, complaint, technician…"
       empty="All Pestec reports have been reviewed."
       searchText={row => [row.requestNumber, row.complaintId, row.technician, row.visitType, row.reviewStatus].join(' ')}
       columns={[
@@ -572,7 +587,7 @@ function SewerList({ rows, rangeLabel, obstructed, missingHardware }: { rows: Fi
     <>
     {rows.length > 0 && <p className="mb-3 text-sm text-muted-foreground">In the last {rangeLabel}: {obstructed} obstructed · {missingHardware} missing wire or PVC, not replaced.</p>}
     <WorkList
-      rows={rows} rowKey={row => row.locationId} csvName="pestec-sewer-problems"
+      rows={rows} rowKey={row => row.locationId} csvName="pestec-sewer-problems" searchHint="Search request, complaint, structure…"
       empty={`No obstructed PG&E vaults or catch basins, and no missing wire or PVC in the last ${rangeLabel}.`}
       searchText={row => [row.requestNumber, row.complaintId, row.structure, obstruction(row), hardware(row)].join(' ')}
       columns={findingColumns([
@@ -595,7 +610,7 @@ function SewerList({ rows, rangeLabel, obstructed, missingHardware }: { rows: Fi
 function MosquitoList({ rows, rangeLabel }: { rows: FindingRow[]; rangeLabel: string }) {
   return (
     <WorkList
-      rows={rows} rowKey={row => row.locationId} csvName="pestec-mosquitoes"
+      rows={rows} rowKey={row => row.locationId} csvName="pestec-mosquitoes" searchHint="Search request, complaint, structure…"
       empty={`No mosquitoes reported in the last ${rangeLabel}.`}
       searchText={row => [row.requestNumber, row.complaintId, row.structure, row.mosquitoesSeen, row.mosquitoLevel].join(' ')}
       columns={findingColumns([
@@ -619,7 +634,7 @@ function ProductList({ rows, rangeLabel }: { rows: ProductRow[]; rangeLabel: str
   const amount = (value: number | null, unit: string) => (value === null ? '—' : `${value.toLocaleString(undefined, { maximumFractionDigits: 2 })}${unit ? ` ${unit}` : ''}`);
   return (
     <WorkList
-      rows={rows} rowKey={row => `${row.product}|${row.unit}`} csvName="pestec-bait-used"
+      rows={rows} rowKey={row => `${row.product}|${row.unit}`} csvName="pestec-bait-used" searchHint="Search bait product…"
       empty={`No baited locations in the last ${rangeLabel}.`}
       searchText={row => `${row.product} ${row.unit}`}
       columns={[

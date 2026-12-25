@@ -1,5 +1,5 @@
 import { zite } from 'zitejs/db';
-import { daysBetween, responsePeriod, responseWeeks, type SentRequest } from './pestec-response';
+import { daysBetween, responsePeriod, responseWeeks, withEveryWeek, type SentRequest } from './pestec-response';
 import { loadStillMissed } from './missed-places.server';
 import { FIRST_COMPLAINT_SQL } from './sql-pages';
 import { treatmentPointLabel } from './locations';
@@ -264,7 +264,7 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
       previous: responsePeriod(sent, prevFrom, prevTo, to),
       weeks: responseWeeks(sent, from, to),
     },
-    baitWeeks: [...weeks.values()],
+    baitWeeks: withEveryWeek([...weeks.values()], to, week => ({ week, total: 0, counts: {} })),
     awaiting,
     unfinished,
     review: reviewRows,

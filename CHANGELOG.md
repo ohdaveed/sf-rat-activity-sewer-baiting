@@ -1,6 +1,14 @@
 # Changelog
 
 ## 2026-12-25
+- Seven fixes on **Pestec results**. Not published yet.
+  - Both charts show every week from the first one with data to the end of the period. A week with nothing is a gap. Before, it was left out, so weeks far apart looked side by side.
+  - Each list's search box names what that list can search. **To review**, **Sewer problems**, **Mosquitoes** and **Bait used** no longer offer ZIP.
+  - Below 1024 px, the period buttons sit under the page's description and no longer cover it.
+  - A screen reader hears how many rows a search found.
+  - On a phone, a link to a later tab, such as **Bait used**, opens with that tab in view.
+  - **To review** shows cards up to 1024 px, so its buttons aren't cut off on a tablet.
+  - **Locations reported** says "No reports in the 12 months before" instead of "Up from 0".
 - **Missed mosquito alerts can be sent later, and early reports don't count toward 14 days** (#66, #154).
   - PUR Log: a report whose alert email never went out says "Staff may not have been emailed about these mosquitoes." Whoever logged it, or a supervisor, can tap **Send mosquito alert**. An alert can't go out twice.
   - A new Zite field on Activity Areas, **Mosquito Alert Sent At**, records when staff were emailed. Activity logged before today has none, and shows no message.
