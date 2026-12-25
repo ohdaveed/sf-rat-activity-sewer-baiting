@@ -42,6 +42,7 @@ function attentionItems(requests: RequestView[]): Item[] {
     if (isDemoOnly(request)) add('demo', 'Test send only. Not sent to Pestec.', 'action', <FlaskConical />);
     const resend = resendReason(request);
     if (resend === 'no_link') add('resend', 'Pestec has no working link. Send again.', 'action', <Link2Off />);
+    if (resend === 'not_saved') add('resend', 'Pestec may already have this. Send again to make sure.', 'action', <AlertTriangle />);
     if (resend === 'edited') add('resend', 'Edited since last sent. Send again.', 'action', <AlertTriangle />);
   }
   return items;

@@ -560,6 +560,9 @@ export async function deleteBaitingRequestRecord(id: string, user: AuthUser) {
   if (!supervisor && ownerId !== user.id) {
     throw new ZiteError('FORBIDDEN', 'Only the technician who filed this request or a supervisor can delete it.');
   }
+  if (existing.needsResend && existing.status !== 'Sent to Pestec') {
+    throw new ZiteError('BAD_REQUEST', 'Pestec may already have this request, so it can’t be deleted. Send it again first. Then a supervisor can close it.');
+  }
   if (!isDeletableRequest(existing)) {
     throw new ZiteError('BAD_REQUEST', 'Pestec already has this request, so it can’t be deleted. A supervisor can close it instead.');
   }

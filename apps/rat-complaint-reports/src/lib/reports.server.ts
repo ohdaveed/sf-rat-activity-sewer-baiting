@@ -375,6 +375,22 @@ export async function sendRequestToPestec(requestId: string, senderId: string): 
   const subjectPrefix = `${isTestSend && !testMode ? '[Test] ' : ''}`;
   const { subject, html } = baitingRequestEmail({ ...item, requester });
 
+  const firstSend = !isTestSend && request.status !== 'Sent to Pestec';
+  if (firstSend) {
+    try {
+      await tryAgain(() => markSending(item));
+    } catch (error) {
+      console.error(`Request ${item.requestNumber} was not emailed, because the app could not save that it was going out.`, error);
+      return nothingSent('send_failed');
+    }
+  }
+  const notSent = async () => {
+    if (firstSend) await tryAgain(() => unmarkSending(request)).catch(error => console.error(`Request ${item.requestNumber} was not emailed, but it still shows Needs resend.`, error));
+    return nothingSent('send_failed');
+  };
+  // The key names the link in the email, so sending again after a save that failed repeats the same email.
+  if (!isTestSend && item.link) item.request = { ...request, pestecLinkVersion: item.link.version };
+
   try {
     const result = await sendOutgoingEmail({
       to: emails,
@@ -384,16 +400,16 @@ export async function sendRequestToPestec(requestId: string, senderId: string): 
       html,
       attachments: item.attachments,
       // Test sends get their own key, so a later real send is never taken for a repeat of one.
-      idempotencyKey: isTestSend ? `pestec-test-${request.id}-${Date.now()}` : `pestec-${sendKeyOf(request)}`,
+      idempotencyKey: isTestSend ? `pestec-test-${request.id}-${Date.now()}` : `pestec-${sendKeyOf(item.request)}`,
     });
     if (!result.success) {
       console.error('Pestec activity email was not accepted by the sender.', result.warnings ?? []);
-      return nothingSent('send_failed');
+      return await notSent();
     }
     if (result.warnings?.length) console.warn('Pestec email warnings:', result.warnings);
   } catch (error) {
     console.error('Failed to send a Pestec inspection email.', error);
-    return nothingSent('send_failed');
+    return notSent();
   }
   // The email is out by now, so a record that fails to update is never reported as a failed send.
   const saved = await recordSend(item, isTestSend).then(() => true, error => {
@@ -432,7 +448,7 @@ async function closeAskedAgain(id: string, requestNumber: string) {
   await zite.sewerBaitingRequests.update({ id, record: { pestecStatus: 'Closed', closeReason: `Asked again on ${requestNumber}.` } });
 }
 
-/** Three tries in under a second. Pestec has the email by then, so giving up leaves a record that is wrong. */
+/** Three tries in under a second. */
 async function tryAgain(save: () => Promise<void>) {
   for (let left = 2; ; left -= 1) {
     try {
@@ -442,6 +458,31 @@ async function tryAgain(save: () => Promise<void>) {
       await new Promise(resolve => setTimeout(resolve, 250));
     }
   }
+}
+
+/**
+ * Saves that a first send to Pestec is starting, before the email goes. If the save after it fails, the request then
+ * shows Needs resend instead of passing for one Pestec never got, and the link in the email works.
+ * An earlier test send is cleared, because the Pestec app refuses the links of a request that was only test sent.
+ */
+async function markSending({ request, link }: PreparedRequest) {
+  await zite.sewerBaitingRequests.update({
+    id: request.id,
+    record: { needsResend: true, demoSentAt: null, ...(link && { pestecLinkVersion: link.version, pestecLinkExpiresAt: link.expiresAt }) },
+  });
+}
+
+/** The email was refused, so the request goes back to how it was. Not if another send of it got through meanwhile. */
+async function unmarkSending(request: SewerBaitingRequestsRecordType) {
+  const now = await zite.sewerBaitingRequests.findOne({ id: request.id });
+  if (!now || now.status === 'Sent to Pestec') return;
+  await zite.sewerBaitingRequests.update({
+    id: request.id,
+    record: {
+      needsResend: Boolean(request.needsResend), demoSentAt: request.demoSentAt ?? null,
+      pestecLinkVersion: request.pestecLinkVersion ?? null, pestecLinkExpiresAt: request.pestecLinkExpiresAt ?? null,
+    },
+  });
 }
 
 async function recordSend({ request, requestNumber, link, complaints, isUpdate }: PreparedRequest, isTestSend: boolean) {

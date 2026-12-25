@@ -38,6 +38,7 @@ export const PESTEC_STATE_TITLE: Record<string, string> = {
   'Update pending': 'Waiting on DPH: a supervisor needs to send this request again',
   'Edited: resend': 'Edited since it was sent. Pestec has the earlier version until it is sent again',
   'No link: resend': 'Pestec has no working link until this request is sent again',
+  'May be sent: resend': 'The app could not save whether the email went out, so Pestec may already have this',
   'Mosquito larvae': 'Staff saw mosquito larvae in this catch basin',
 };
 
