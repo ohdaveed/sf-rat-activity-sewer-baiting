@@ -10,20 +10,20 @@ import {
   parseNonNegativeNumber,
   normalizeEvidence,
   normalizeMissingHardware,
-  parsePestecCsvText,
   rowCode,
   validatePestecImportRows,
   type PestecColumnTarget,
 } from './pestec-csv';
+import { parseCsvText } from './complaints-csv';
 
-describe('parsePestecCsvText', () => {
+describe('reading a Pestec CSV', () => {
   it('parses RFC-4180 quoted commas, escaped quotes, multiline notes, and UTF-8 BOM', () => {
     const csv = [
       '\uFEFFRequest Number,Date Responded,Location,Notes',
       'SBR-2026-00011,2026-12-20,"Market St & 2nd St","Line 1\n""Quoted"" note, ok"',
     ].join('\r\n');
 
-    const rows = parsePestecCsvText(csv);
+    const rows = parseCsvText(csv);
     assert.equal(rows.length, 2);
     assert.deepEqual(rows[0], ['Request Number', 'Date Responded', 'Location', 'Notes']);
     assert.deepEqual(rows[1], [

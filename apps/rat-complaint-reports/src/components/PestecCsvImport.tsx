@@ -29,10 +29,11 @@ import {
   buildPestecProblemRowsCsv,
   isBlankRow,
   isPestecPiiBlockedHeader,
-  parsePestecCsvText,
   validatePestecImportRows,
   type PestecColumnTarget,
 } from '../lib/pestec-csv';
+import { parseCsvText } from '../lib/complaints-csv';
+import { decodeCsv } from '../lib/csv-file';
 import {
   getPestecCsvImportContext,
   importPestecVisitsBatch,
@@ -147,8 +148,7 @@ export function PestecCsvImportDialog() {
         const buffer = await file.arrayBuffer();
         parsedRows = await readXlsxRows(buffer);
       } else {
-        const text = await file.text();
-        parsedRows = parsePestecCsvText(text);
+        parsedRows = parseCsvText(decodeCsv(await file.arrayBuffer()));
       }
 
       const firstNonEmpty = parsedRows.findIndex(row => row.some(cell => cell.trim() !== ''));

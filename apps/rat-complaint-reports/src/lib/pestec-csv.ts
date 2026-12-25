@@ -1,4 +1,4 @@
-// Pure RFC-4180 CSV parser, header auto-matcher, field normalizers, and visit validator
+// Header auto-matcher, field normalizers, and visit validator
 // for Supervisor-only Pestec CSV/XLSX imports (zero external dependencies).
 import { EVIDENCE, MISSING_HARDWARE } from '../../../pestec-treatment-report/src/lib/pestec-form';
 
@@ -338,59 +338,6 @@ export function autoMapPestecHeaders(headers: string[]): PestecColumnTarget[] {
     }
     return 'ignore';
   });
-}
-
-/** RFC-4180 CSV parser supporting quoted commas, escaped quotes, multiline cells, CRLF/LF, and UTF-8 BOM. */
-export function parsePestecCsvText(rawText: string): string[][] {
-  const text = rawText.replace(/^\uFEFF/, '');
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let cell = '';
-  let inQuotes = false;
-
-  for (let i = 0; i < text.length; i += 1) {
-    const ch = text[i] ?? '';
-    if (inQuotes) {
-      if (ch === '"') {
-        if (text[i + 1] === '"') {
-          cell += '"';
-          i += 1;
-        } else {
-          inQuotes = false;
-        }
-      } else {
-        cell += ch;
-      }
-      continue;
-    }
-
-    if (ch === '"') {
-      inQuotes = true;
-    } else if (ch === ',') {
-      row.push(cell);
-      cell = '';
-    } else if (ch === '\r') {
-      row.push(cell);
-      rows.push(row);
-      row = [];
-      cell = '';
-      if (text[i + 1] === '\n') i += 1;
-    } else if (ch === '\n') {
-      row.push(cell);
-      rows.push(row);
-      row = [];
-      cell = '';
-    } else {
-      cell += ch;
-    }
-  }
-
-  if (cell.length > 0 || row.length > 0) {
-    row.push(cell);
-    rows.push(row);
-  }
-
-  return rows;
 }
 
 export function cleanCellText(value: string): string {
