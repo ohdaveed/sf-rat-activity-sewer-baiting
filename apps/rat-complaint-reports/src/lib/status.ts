@@ -60,6 +60,8 @@ export const REQUEST_LINE_BADGES = {
   // Red, like Needs resend: until someone sends it, Pestec is working from the wrong thing or nothing.
   resend_edited: badge('Edited: resend', 'danger'),
   resend_no_link: badge('No link: resend', 'danger'),
+  // Seen in the catch basin by DPH. It goes in a Treatment Failure Notice, so it is a second look, not late.
+  mosquito_larvae: badge('Mosquito larvae', 'caution'),
 } satisfies Record<string, BadgeSpec>;
 
 // ── Pestec: where the contractor's work stands ───────────────────────────────────────────────────────
@@ -222,6 +224,8 @@ export const MAX_PILLS = 2;
 export const ACTION_ORDER = [
   'Needs resend', 'Edited: resend', 'No link: resend', 'Could not treat', 'Overdue', 'Needs follow-up',
   'Not finished', 'PUR needs updating', 'Not in PUR yet', 'Needs updating', 'Partly treated', 'Not confirmed',
+  // Not in David's order. He asked for it under the two-pill limit, so it comes after everything he ranked.
+  'Mosquito larvae',
 ] as const;
 
 const actionRank = (spec: BadgeSpec) => {

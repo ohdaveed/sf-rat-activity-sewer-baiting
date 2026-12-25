@@ -18,7 +18,6 @@ import { exportBaitingRequestsCsv } from '../lib/baiting.functions';
 import { saveCsv } from '../lib/csv-file';
 import { formatDay } from '../lib/dates';
 import { getMyAccess } from '../lib/reports.functions';
-import { isPillTone } from '../lib/status';
 import {
   BAITING_LEVELS,
   BAITING_PESTEC_STATUS_FILTERS,
@@ -339,13 +338,15 @@ export function BaitingRequestsListView({
             </p>
           </div>
         ) : (
-          // One list at every width. On a phone each part has its own line. From 768px it is a compact row:
-          // the status ends the line under the location and the pills sit at the right.
+          // One list at every width. On a phone a row that needs action stacks: status, then its pills.
+          // From 768px it is a compact row: the status ends the line under the location and the pills sit at the right.
           <ul className="divide-y">
             {data.records.map(row => {
-              const line = requestStatusLine(row);
-              const status = line.filter(badge => !isPillTone(badge.tone));
-              const pills = line.filter(badge => isPillTone(badge.tone));
+              // At most two pills, test first. A status that didn't fit is in `status`, as text.
+              const { text: status, pills } = requestStatusLine(row);
+              // On a phone the status has its own line only when a pill follows it. With no pill it ends the
+              // line under the location, as it does from 768px, so a calm row is one line shorter.
+              const ownLine = pills.length > 0;
               const complaint = row.complaintId || row.complaintIdEntered;
               const details = [
                 row.activityLevel && <LevelText key="level" level={row.activityLevel} className="text-xs" />,
@@ -354,12 +355,16 @@ export function BaitingRequestsListView({
                 complaint && (
                   <span key="complaint" className="whitespace-nowrap">
                     Complaint{' '}
-                    {/* A link inside a card that is itself a link is too small to tap on a phone, so it is a link from 768px only. */}
+                    {/* A link inside a row that is itself a link. It sits above the row's link, and on a phone
+                        `before` grows the place to tap to 44px tall without moving the words. */}
                     {row.complaintRecordId ? (
-                      <>
-                        <span className="md:hidden">{complaint}</span>
-                        <Link to="/complaints/$id" params={{ id: row.complaintRecordId }} className="relative z-10 hidden text-link underline underline-offset-2 md:inline">{complaint}</Link>
-                      </>
+                      <Link
+                        to="/complaints/$id"
+                        params={{ id: row.complaintRecordId }}
+                        className="relative z-10 inline-block text-link underline underline-offset-2 before:absolute before:-inset-x-2 before:-inset-y-3.5 hover:decoration-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:before:hidden"
+                      >
+                        {complaint}
+                      </Link>
                     ) : complaint}
                   </span>
                 ),
@@ -369,30 +374,31 @@ export function BaitingRequestsListView({
               return (
                 <li key={row.id} className="relative grid gap-y-2 px-4 py-3.5 transition hover:bg-secondary/40 active:bg-muted/60 md:grid-cols-[minmax(0,1fr)_auto] md:gap-x-4 md:gap-y-1.5">
                   <div className="min-w-0">
-                    <p className="font-semibold text-foreground">
-                      {/* The link covers the whole row, so the row is one tap target and its name is the location. */}
+                    <p className="font-semibold">
+                      {/* The link covers the whole row, so the row is one tap target and its name is the location.
+                          It is blue and underlined, as links are everywhere else, so the row reads as one that opens. */}
                       <Link
                         to="/baiting-requests/$id"
                         params={{ id: row.id }}
-                        className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+                        className="text-link underline underline-offset-2 after:absolute after:inset-0 hover:decoration-2 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
                       >
                         {row.locationOfSewer || 'Location not entered'}
                       </Link>
                     </p>
                     <p className="mt-0.5 text-xs text-muted-foreground">
                       {[row.requestNumber, row.crossStreet ? `Cross: ${row.crossStreet}` : '', row.zipCode].filter(Boolean).join(' · ')}
-                      {status.length > 0 && <span aria-hidden="true" className="hidden md:inline"> · </span>}
+                      {/* The dot stays with the ZIP code, so a status that wraps never starts its line with a dot. */}
+                      {status.length > 0 && <span aria-hidden="true" className={ownLine ? 'hidden md:inline' : undefined}>{'\u00A0· '}</span>}
                       {status.length > 0 && (
-                        <span data-request-status className="mt-2 flex flex-wrap items-center gap-x-1.5 md:mt-0 md:inline-flex">
-                          <StatusBadges badges={status} className="md:text-xs md:font-medium" />
+                        <span data-request-status className={ownLine ? 'mt-2 flex flex-wrap items-center gap-x-1.5 md:mt-0 md:inline-flex' : 'inline-flex flex-wrap items-center gap-x-1.5'}>
+                          <StatusBadges badges={status} className={ownLine ? 'md:text-xs md:font-medium' : 'text-xs font-medium'} />
                         </span>
                       )}
                     </p>
                   </div>
-                  {(pills.length > 0 || row.mosquitoLarvaeInCatchBasin) && (
+                  {pills.length > 0 && (
                     <div data-request-pills className="flex flex-wrap items-center gap-1.5 md:col-start-2 md:row-start-1 md:max-w-md md:justify-end md:self-start">
                       <StatusBadges badges={pills} />
-                      {row.mosquitoLarvaeInCatchBasin && <Badge tone="caution">Mosquito larvae</Badge>}
                     </div>
                   )}
                   <p className="text-xs text-muted-foreground md:col-span-2">

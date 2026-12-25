@@ -278,10 +278,13 @@ describe('filterAndSortBaitingRows and CSV export', () => {
   });
 
   describe('the one status line a request gets in the Requests list', () => {
-    const [edited, plain] = sampleRows;
-    const sent: BaitingRequestListRow = { ...edited!, needsResend: false };
-    const words = (row: BaitingRequestListRow) => requestStatusLine(row).map(badge => badge.label);
-    const tones = (row: BaitingRequestListRow) => requestStatusLine(row).map(badge => badge.tone);
+    // The sample's first row has mosquito larvae. These rows don't, so each test adds the pill it is about.
+    const edited: BaitingRequestListRow = { ...sampleRows[0]!, mosquitoLarvaeInCatchBasin: false };
+    const plain = sampleRows[1];
+    const sent: BaitingRequestListRow = { ...edited, needsResend: false };
+    const line = (row: BaitingRequestListRow) => { const { text, pills } = requestStatusLine(row); return [...text, ...pills]; };
+    const words = (row: BaitingRequestListRow) => line(row).map(badge => badge.label);
+    const tones = (row: BaitingRequestListRow) => line(row).map(badge => badge.tone);
 
     it('never says "Sent to Pestec" beside a Pestec status: the page is the list of requests', () => {
       assert.deepEqual(words(sent), ['Awaiting Pestec']);
@@ -326,12 +329,32 @@ describe('filterAndSortBaitingRows and CSV export', () => {
       assert.deepEqual(words({ ...test, pestecStatus: 'Treated', baited: true }), ['Not sent', 'Treated', 'Test send']);
       assert.deepEqual(words({ ...test, pestecStatus: 'Responded' }), ['Not sent', 'Test send', 'Not finished']);
     });
-    it('puts text before pills, so a card reads status first', () => {
+    it('gives text and pills apart, and every pill is an exception', () => {
       const rows = [sent, edited!, plain!, { ...sent, overdue: true }, { ...edited!, pestecStatus: 'Treated' }, { ...plain!, demoSentAt: '2026-12-22T18:00:00Z', pestecStatus: 'Treated' }];
       for (const row of rows) {
-        const pills = requestStatusLine(row).map(badge => ['danger', 'caution', 'test'].includes(badge.tone));
-        assert.deepEqual(pills, [...pills].sort((a, b) => Number(a) - Number(b)));
+        const { text, pills } = requestStatusLine(row);
+        assert.ok(text.every(badge => ['plain', 'quiet', 'strong'].includes(badge.tone)));
+        assert.ok(pills.every(badge => ['danger', 'caution', 'info', 'test'].includes(badge.tone)));
       }
+    });
+    it('puts a test pill first, then the most pressing action', () => {
+      const test = { ...plain!, demoSentAt: '2026-12-22T18:00:00Z' };
+      assert.deepEqual(requestStatusLine({ ...test, pestecStatus: 'Could not treat' }).pills.map(badge => badge.label), ['Test send', 'Could not treat']);
+      // Resend is ahead of late, and red is ahead of yellow.
+      assert.deepEqual(requestStatusLine({ ...edited!, overdue: true }).pills.map(badge => badge.label), ['Edited: resend', 'Overdue']);
+      assert.deepEqual(requestStatusLine({ ...edited!, acknowledgementLate: true }).pills.map(badge => badge.label), ['Edited: resend', 'Not confirmed']);
+      assert.deepEqual(requestStatusLine({ ...sent, pestecStatus: 'Responded', mosquitoLarvaeInCatchBasin: true }).pills.map(badge => badge.label), ['Not finished', 'Mosquito larvae']);
+    });
+    it('shows two pills at most, and the rest as plain text after the status', () => {
+      const three = requestStatusLine({ ...edited!, overdue: true, mosquitoLarvaeInCatchBasin: true });
+      assert.deepEqual(three.pills.map(badge => badge.label), ['Edited: resend', 'Overdue']);
+      assert.deepEqual(three.text.map(badge => [badge.label, badge.tone]), [['Update pending', 'plain'], ['Mosquito larvae', 'plain']]);
+      // With a test pill there is room for one action.
+      const test = requestStatusLine({ ...plain!, demoSentAt: '2026-12-22T18:00:00Z', pestecStatus: 'Responded', mosquitoLarvaeInCatchBasin: true });
+      assert.deepEqual(test.pills.map(badge => badge.label), ['Test send', 'Not finished']);
+      assert.deepEqual(test.text.map(badge => badge.label), ['Not sent', 'Mosquito larvae']);
+      // The words that explain a status on hover stay with it when it becomes text.
+      assert.equal(three.text[1]!.state, 'Mosquito larvae');
     });
     it('finds queued requests under "Queued with Pestec" and still under "Awaiting Pestec"', () => {
       const rows = [

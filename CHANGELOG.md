@@ -43,9 +43,12 @@
   - The list no longer says "Sent to Pestec" beside the Pestec status. Each request has one plain status: **Not sent**, **Awaiting Pestec**, **Queued with Pestec** (Pestec confirmed receipt), then what Pestec reported.
   - A pill shows only when someone has to act. A late request reads **Awaiting Pestec** with an **Overdue** or **Not confirmed** pill.
   - A request to send again reads **Update pending** with its **Edited: resend** or **No link: resend** pill. Before, it read "Sent to Pestec · Awaiting Pestec" beside the resend pill, which said two things at once.
-  - The list is rows at every width; the table on computers is gone. On a phone the status and its pills each get their own line. From 768 px a row is compact: location at the left, pills at the right, and the status at the end of the line under the location.
+  - A row shows two pills at most. A **Test send** pill is always first. Then the most pressing ones show, in the same order as the PUR Log: send again, could not treat, overdue, then the yellow ones. **Mosquito larvae** now follows this rule and comes last. A status that doesn't fit shows as plain words beside the status, such as "Update pending · Mosquito larvae".
+  - The list is rows at every width; the table on computers is gone. From 768 px a row is compact: location at the left, pills at the right, and the status at the end of the line under the location.
+  - On a phone, a row with a pill gives the status its own line, with the pills on the line below. A row with no pill keeps the status on the request number line, so it is shorter.
+  - The location is a blue, underlined link again, so the row reads as one that opens.
   - **Sort by**, above the rows, replaces the column headers. It has ten orders, on phones too. Status sorts in the order a request moves.
-  - From 768 px the complaint number in a row is a link to the complaint. The rest of the row opens the request.
+  - The complaint number in a row is a link to the complaint, on phones too. The rest of the row opens the request.
   - **Queued with Pestec** is a new choice under the Pestec status filter. Those requests are still found under Awaiting Pestec.
   - Only the words on the screen changed. The saved Status and Pestec Status, both filters and the CSV columns are the same.
 

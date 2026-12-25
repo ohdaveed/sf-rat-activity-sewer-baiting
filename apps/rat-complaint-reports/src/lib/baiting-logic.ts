@@ -1,6 +1,6 @@
 import { serializeCsv } from './complaints-csv';
 import { addDays, pestecLateWord } from './pestec-timing';
-import { DELIVERY_BADGES, PESTEC_BADGES, REQUEST_LINE_BADGES, isPillTone, pestecBadge, pestecStatusLabel } from './status';
+import { DELIVERY_BADGES, PESTEC_BADGES, REQUEST_LINE_BADGES, arrangeBadges, pestecBadge, pestecStatusLabel } from './status';
 import type { BadgeSpec } from './status';
 import type {
   BaitingListFilters,
@@ -296,7 +296,7 @@ export const requestPestecState = (row: Pick<BaitingRequestListRow, 'pestecStatu
 export const requestListPestecLabel = (row: Pick<BaitingRequestListRow, 'overdue' | 'acknowledgementLate' | 'pestecStatus' | 'sentToPestecAt' | 'baited'>) =>
   pestecLateWord(row) ?? pestecStatusLabel(requestPestecState(row), row.baited);
 
-type StatusLineRow = Pick<BaitingRequestListRow, 'status' | 'pestecStatus' | 'baited' | 'overdue' | 'acknowledgementLate' | 'acknowledged' | 'sentToPestecAt' | 'demoSentAt' | 'needsResend' | 'pestecLinkExpiresAt'>;
+type StatusLineRow = Pick<BaitingRequestListRow, 'status' | 'pestecStatus' | 'baited' | 'overdue' | 'acknowledgementLate' | 'acknowledged' | 'sentToPestecAt' | 'demoSentAt' | 'needsResend' | 'pestecLinkExpiresAt' | 'mosquitoLarvaeInCatchBasin'>;
 
 /** A badge in a request's status line. `state` is the key for its hover text (`PESTEC_STATE_TITLE`). */
 export type RequestLineBadge = BadgeSpec & { state: string };
@@ -308,36 +308,38 @@ export const isQueuedWithPestec = (row: StatusLineRow) =>
   requestPestecState(row) === 'Awaiting Pestec' && row.acknowledged && !row.needsResend && !pestecLateWord(row);
 
 /**
- * The one status line a request gets in the Requests list, text first and then pills.
+ * The one status line a request gets in the Requests list: `text` to read first, then `pills`.
  * One plain status says where the request is, and a pill shows only when someone has to act:
  * - on its way: "Awaiting Pestec", or "Queued with Pestec" once Pestec confirmed receipt. No pill.
  * - late: "Awaiting Pestec" and an Overdue or Not confirmed pill.
  * - to send again: "Update pending" and the resend pill. It never reads "Awaiting Pestec" then, because
  *   the request is waiting on DPH. What Pestec already reported stays, since that did happen.
+ * - reported with work left (Not finished, Partly treated, Could not treat): the pill alone.
  * The page lists requests, so "Sent to Pestec" is not repeated beside these. Stored values never change.
+ * `arrangeBadges` in status.ts orders the pills and keeps them to two: a test pill first, then the most
+ * pressing action. Larvae seen in the catch basin counts as one of the row's pills. What doesn't fit is text.
  */
-export function requestStatusLine(row: StatusLineRow): RequestLineBadge[] {
-  const text: RequestLineBadge[] = [];
-  const pills: RequestLineBadge[] = [];
+export function requestStatusLine(row: StatusLineRow): { text: RequestLineBadge[]; pills: RequestLineBadge[] } {
+  const badges: RequestLineBadge[] = [];
   const reason = resendReason(row);
-  if (reason) pills.push(lineBadge(REQUEST_LINE_BADGES[reason === 'no_link' ? 'resend_no_link' : 'resend_edited']));
   const late = pestecLateWord(row);
   const state = requestPestecState(row);
   const sent = row.status === 'Sent to Pestec';
   // A report can come in through a test send's link, so an unsent request can have a Pestec status.
-  if (!sent) text.push(lineBadge(DELIVERY_BADGES.not_sent));
-  if (isTestSendOnly(row)) pills.push(lineBadge(DELIVERY_BADGES.test_send));
+  if (!sent) badges.push(lineBadge(DELIVERY_BADGES.not_sent));
+  if (isTestSendOnly(row)) badges.push(lineBadge(DELIVERY_BADGES.test_send));
+  if (reason) badges.push(lineBadge(REQUEST_LINE_BADGES[reason === 'no_link' ? 'resend_no_link' : 'resend_edited']));
   if (late || state === 'Awaiting Pestec') {
-    if (sent) text.push(reason ? lineBadge(REQUEST_LINE_BADGES.update_pending) : isQueuedWithPestec(row) ? lineBadge(REQUEST_LINE_BADGES.queued) : lineBadge(PESTEC_BADGES.awaiting));
-    if (late) pills.push(lineBadge(pestecBadge(late)));
+    if (sent) badges.push(reason ? lineBadge(REQUEST_LINE_BADGES.update_pending) : isQueuedWithPestec(row) ? lineBadge(REQUEST_LINE_BADGES.queued) : lineBadge(PESTEC_BADGES.awaiting));
+    if (late) badges.push(lineBadge(pestecBadge(late)));
   } else if (state === PESTEC_NOT_SENT) {
     // Saved as sent, with no send time and nothing from Pestec: say what is saved.
-    if (sent) text.push(lineBadge(DELIVERY_BADGES.sent));
+    if (sent) badges.push(lineBadge(DELIVERY_BADGES.sent));
   } else {
-    const reported = lineBadge(pestecBadge(state, row.baited), state);
-    (isPillTone(reported.tone) ? pills : text).push(reported);
+    badges.push(lineBadge(pestecBadge(state, row.baited), state));
   }
-  return [...text, ...pills];
+  if (row.mosquitoLarvaeInCatchBasin) badges.push(lineBadge(REQUEST_LINE_BADGES.mosquito_larvae));
+  return arrangeBadges(badges);
 }
 
 // The order a request moves in, for sorting by status. It follows the words the list shows.
