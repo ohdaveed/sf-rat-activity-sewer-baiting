@@ -1,6 +1,9 @@
 # Changelog
 
 ## 2026-12-25
+- **Two accessibility fixes made in Zite** (its WCAG 2.1 AA pass, Zite commit 13d6d23).
+  - Complaints on a computer: clicking anywhere on a row no longer opens the complaint. The **Complaint ID** link opens it, with a mouse or the keyboard. The list no longer fades while it refreshes.
+  - **Check before upload**: tabbing to a black box no longer selects it. Enter or Space selects it or lets it go, and the box the keyboard is on has a ring around it. Arrow keys and Delete work as before.
 - **Three pages ask the server less often, and the "Needs attention" count is fresh again.**
   - Complaints in map view asked for the map's complaints twice each time it opened. It asks once.
   - With **Needs attention** on, the count of requests without a complaint is asked for again each time Complaints opens, so work done on another page shows on return. Since this morning's loading change it could be up to 30 seconds old.

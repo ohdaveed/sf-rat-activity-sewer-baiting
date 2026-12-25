@@ -115,6 +115,11 @@ export function RedactionCheck({ check, fileName, onApprove, onFailed }: {
   const endDrag = () => { drag.current = null; };
   const onKey = (event: KeyboardEvent, index: number) => {
     if (busy) return;
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      setSelected(current => current === index ? null : index);
+      return;
+    }
     if (event.key === 'Delete' || event.key === 'Backspace') { event.preventDefault(); removeBox(index); return; }
     const by = { ArrowLeft: [-STEP, 0], ArrowRight: [STEP, 0], ArrowUp: [0, -STEP], ArrowDown: [0, STEP] }[event.key];
     if (!by) return;
@@ -166,15 +171,14 @@ export function RedactionCheck({ check, fileName, onApprove, onFailed }: {
               key={index}
               role="button"
               tabIndex={0}
-              aria-label={`Black box ${index + 1} of ${page.boxes.length}. Arrow keys move it, Shift with arrow keys resizes it, Delete removes it.`}
+              aria-label={`Black box ${index + 1} of ${page.boxes.length}. Press Enter or Space to select or deselect it. Arrow keys move it, Shift with arrow keys resizes it, Delete removes it.`}
               aria-pressed={selected === index}
-              onFocus={() => setSelected(index)}
               onKeyDown={event => onKey(event, index)}
               onPointerDown={event => startDrag(event, index, false)}
               onPointerMove={onDrag}
               onPointerUp={endDrag}
               onPointerCancel={endDrag}
-              className={`absolute cursor-move touch-none before:absolute before:-inset-2 before:content-[''] focus-visible:outline-none ${
+              className={`absolute cursor-move touch-none before:absolute before:-inset-2 before:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${
                 selected === index ? 'z-10 bg-black/70 ring-2 ring-primary ring-offset-1' : 'bg-black'
               }`}
               style={{ left: `${box.left * 100}%`, top: `${box.top * 100}%`, width: `${(box.right - box.left) * 100}%`, height: `${(box.bottom - box.top) * 100}%` }}

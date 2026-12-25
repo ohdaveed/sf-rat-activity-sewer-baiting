@@ -519,7 +519,7 @@ export function ReportsPage({
                 ? <EmptyState title="No active complaints assigned to you" body="Yours are closed or archived." action={<Button className="mt-5 h-11" onClick={() => setWho('all')}>Show all complaints</Button>} />
                 : <EmptyState title="No active complaints" body="New complaints show up here until they are closed." action={<Button className="mt-5 h-11" onClick={onNew}><Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />New complaint</Button>} />
         ) : (
-          <div className={`overflow-x-auto transition-opacity ${refreshing ? 'opacity-60' : ''}`}>
+          <div className="overflow-x-auto">
             <table className="hidden w-full min-w-[920px] text-left text-sm lg:table">
               <caption className="sr-only">
                 Complaints list showing {total} matching complaint{total === 1 ? '' : 's'}
@@ -560,11 +560,10 @@ export function ReportsPage({
                   return (
                     <tr
                       key={report.id}
-                      className={`group cursor-pointer transition-colors hover:bg-muted/35 ${isSelected ? 'bg-secondary/50' : ''}`}
-                      onClick={() => onOpen(report.id)}
+                      className={isSelected ? 'bg-secondary/50' : ''}
                     >
                       {canSelectRows && (
-                        <td className="w-11 px-3 py-2.5 text-sm leading-tight" onClick={event => event.stopPropagation()}>
+                        <td className="w-11 px-3 py-2.5 text-sm leading-tight">
                           <label className="-m-2 inline-flex h-11 w-11 cursor-pointer items-center justify-center">
                             <Checkbox
                               checked={isSelected}
@@ -580,9 +579,8 @@ export function ReportsPage({
                           to="/complaints/$id"
                           params={{ id: report.id }}
                           className="block rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                          onClick={event => event.stopPropagation()}
                         >
-                          <span className="block font-mono text-xs font-semibold text-primary tabular-nums underline-offset-2 group-hover:underline">
+                          <span className="block font-mono text-xs font-semibold text-primary tabular-nums underline-offset-2 hover:underline">
                             {report.complaintId}
                           </span>
                           {report.caseNumber && (
