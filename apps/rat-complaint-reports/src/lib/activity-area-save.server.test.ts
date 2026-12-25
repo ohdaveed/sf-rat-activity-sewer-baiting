@@ -1,5 +1,6 @@
 /// <reference types="bun-types/test" />
 import { describe, expect, it, mock } from 'bun:test';
+import { MOSQUITO_LARVAE_CATCH_BASIN_TAG } from './baiting-logic';
 
 class ZiteError extends Error { constructor(public code: string, message: string) { super(message); } }
 mock.module('zitejs/start', () => ({ ZiteError }));
@@ -40,14 +41,17 @@ describe('the same rules as the edit form', () => {
     expect(checkAreaEdit(edited, record, 1)).toMatchObject(record);
     expect(checkAreaEdit(edited, record, undefined)).toMatchObject(record);
   });
-  it('never makes older activity disappear', () => {
+  it('never makes older activity disappear, and refuses clearing all signs on modern rat activity', () => {
     expect(() => checkAreaEdit(area, none, 0)).toThrow('Choose at least one sign.');
+    expect(() => checkAreaEdit({ ...area, groupKey: 'g1', pestsObserved: ['Rats'], signsObserved: ['Droppings'] }, none, 0)).toThrow('Choose at least one sign.');
     expect(checkAreaEdit({ ...area, noActivityObserved: true, signsObserved: [], activityLevel: undefined }, none, 0)).toMatchObject(none);
   });
-  it('marks a mosquito report as rats when a sign is added', () => {
+  it('marks a mosquito report as rats when a sign is added, and reverts cleanly when signs are cleared', () => {
     expect(checkAreaEdit({ ...area, signsObserved: [], pestsObserved: ['Mosquitoes'], treatmentPoint: 'None' }, record, 0)).toMatchObject({ pestsObserved: ['Mosquitoes', 'Rats'], treatmentPoint: null });
+    expect(checkAreaEdit({ ...area, groupKey: 'g1', signsObserved: ['Droppings'], pestsObserved: ['Mosquitoes', 'Rats'], treatmentPoint: '' }, none, 0)).toMatchObject({ pestsObserved: ['Mosquitoes'], treatmentPoint: 'None' });
+    expect(checkAreaEdit({ ...area, groupKey: 'g1', signsObserved: ['Droppings'], pestsObserved: ['Rats'], otherActivity: MOSQUITO_LARVAE_CATCH_BASIN_TAG, treatmentPoint: '' }, none, 0)).toMatchObject({ pestsObserved: [], treatmentPoint: 'None' });
   });
   it('keeps the level of older activity saved without signs', () => {
-    expect(checkAreaEdit({ ...area, groupKey: 'g1', signsObserved: [], signLevels: undefined }, none, 0)).toMatchObject({ activityLevel: 'High' });
+    expect(checkAreaEdit({ ...area, groupKey: 'g1', pestsObserved: ['Rats'], signsObserved: [], signLevels: undefined }, { ...none, details: 'Fresh' }, 0)).toMatchObject({ activityLevel: 'High', details: 'Fresh' });
   });
 });

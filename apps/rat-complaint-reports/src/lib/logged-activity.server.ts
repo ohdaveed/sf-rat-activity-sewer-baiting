@@ -2,7 +2,7 @@ import { zite } from 'zitejs/db';
 import { ZiteError } from 'zitejs/start';
 import { isSupervisor } from './access.server';
 import { recordEdit } from './activity-edits';
-import { afterSignChange, canEditActivity, hasMosquitoes, highestLevel, isRodentActivity } from './activity-groups';
+import { afterSignChange, canEditActivity, hasMosquitoes, highestLevel, missingEditedSigns } from './activity-groups';
 import { loadReviewSpots } from './activity-spots.server';
 import type { ActivitySign } from './case-file-logic';
 import type { SignLevelMap } from './sign-levels';
@@ -36,7 +36,7 @@ export async function saveLoggedActivity(edit: ActivityEdit, user: { id: string;
   // Older activity can have an overall level and no signs. It keeps that level.
   const levels = signLevelFields({ signs: edit.signs, signLevels: edit.signLevels, activityLevel: spot.signs.length ? null : highestLevel([spot.activityLevel]) });
   const { pests, treatmentPoint } = afterSignChange(spot, edit.signs);
-  if (!isRodentActivity({ noActivityObserved: false, groupKey: spot.groupKey, signs: edit.signs, pests })) {
+  if (missingEditedSigns({ noActivityObserved: spot.noActivity, groupKey: spot.groupKey, pests: spot.pests, signs: spot.signs, otherActivity: spot.otherActivity }, { pests, signs: edit.signs })) {
     throw new ZiteError('BAD_REQUEST', 'Choose at least one sign.');
   }
   const next = { signs: edit.signs, signLevels: edit.signLevels, activityLevel: levels.activityLevel ?? '', pests, exactSpot, details, photos: edit.photos };

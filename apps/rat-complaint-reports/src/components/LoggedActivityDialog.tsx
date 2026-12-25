@@ -7,7 +7,7 @@ import { Button } from '@project/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@project/components/ui/dialog';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
-import { canEditActivity, hasMosquitoes, type ReviewSpot } from '../lib/activity-groups';
+import { afterSignChange, canEditActivity, hasMosquitoes, missingEditedSigns, type ReviewSpot } from '../lib/activity-groups';
 import { ACTIVITY_SIGNS, type ActivitySign } from '../lib/case-file-logic';
 import { editLoggedActivity } from '../lib/locations.functions';
 import { signsMissingLevel, type SignLevelMap } from '../lib/sign-levels';
@@ -73,6 +73,12 @@ function EditForm({ spot, onDone }: { spot: ReviewSpot; onDone: () => void }) {
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     if (save.isPending || isUploading) return;
+    const after = afterSignChange(spot, signs);
+    if (missingEditedSigns({ noActivityObserved: spot.noActivity, groupKey: spot.groupKey, pests: spot.pests, signs: spot.signs, otherActivity: spot.otherActivity }, { pests: after.pests, signs })) {
+      setShowMissing(false);
+      setError('Choose at least one sign.');
+      return;
+    }
     const missing = signsMissingLevel(signs, signLevels);
     setShowMissing(missing.length > 0);
     setError(missing.length ? `Choose Low, Moderate or High for: ${missing.join(', ')}.` : '');
