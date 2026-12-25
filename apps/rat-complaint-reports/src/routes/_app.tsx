@@ -20,7 +20,6 @@ const reviewCountQuery = queryOptions({ queryKey: ['review', 'count'], queryFn: 
 
 // Shared shell for every screen: header, navigation and footer.
 export const Route = createFileRoute('/_app')({
-  ssr: 'data-only',
   // Internal app: the platform signs staff in first, so this guard only narrows the type for pages below.
   beforeLoad: ({ context, location }) => {
     if (!context.user) throw redirect({ href: loginHref(location.href), reloadDocument: true });

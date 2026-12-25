@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Switch } from '@project/components/ui/switch';
 
 const HIDE_DEMO_KEY = 'review.hideDemo';
@@ -8,7 +8,8 @@ const saveHideDemo = (hide: boolean) => { try { window.localStorage.setItem(HIDE
 
 /** Whether records named DEMO or TEST are hidden. Review and the PUR Log share the choice. */
 export function useHideDemo() {
-  const [hide, setHide] = useState(readHideDemo);
+  const [hide, setHide] = useState(false);
+  useEffect(() => { setHide(readHideDemo()); }, []);
   return [hide, (next: boolean) => { setHide(next); saveHideDemo(next); }] as const;
 }
 

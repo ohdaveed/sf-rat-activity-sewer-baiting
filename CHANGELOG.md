@@ -1,6 +1,11 @@
 # Changelog
 
 ## 2026-12-25
+- **Pages are now drawn on the server first** (made in Zite, commit 9c76312). Not live yet.
+  - Before, the server sent each page's data and the browser drew the page. Now the server draws it too, so the first screen can show sooner.
+  - Things only the device knows are filled in a moment after the page shows: whether the screen is wide, the saved **Hide demo and test records** choice, where **Back** goes, and whether there is signal.
+  - Dates and times in **New complaint**, **Baiting request** and **Log activity** use San Francisco time, not the device's time zone.
+  - PUR Log with **Hide demo and test records** on asks the server twice again and shows the demo records for a moment. This undoes that part of the fix from earlier today (#179).
 - **Two accessibility fixes made in Zite** (its WCAG 2.1 AA pass, Zite commit 13d6d23).
   - Complaints on a computer: clicking anywhere on a row no longer opens the complaint. The **Complaint ID** link opens it, with a mouse or the keyboard. The list no longer fades while it refreshes.
   - **Check before upload**: tabbing to a black box no longer selects it. Enter or Space selects it or lets it go, and the box the keyboard is on has a ring around it. Arrow keys and Delete work as before.

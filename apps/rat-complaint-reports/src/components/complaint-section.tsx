@@ -2,13 +2,13 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@project/components/ui/collapsible';
 
-// Matches Tailwind's `sm` breakpoint. The app shell renders on the client only, so this is safe on first render.
-const isWide = () => typeof window !== 'undefined' && window.matchMedia('(min-width: 640px)').matches;
+// Matches Tailwind's `sm` breakpoint. The server and first browser render use the same baseline; the effect applies the device width after hydration.
+const isWide = () => window.matchMedia('(min-width: 640px)').matches;
 
 /** True while the screen is at least `px` wide. Follows resizes and rotation. */
 export function useMinWidth(px: number) {
   const query = `(min-width: ${px}px)`;
-  const [matches, setMatches] = useState(() => typeof window !== 'undefined' && window.matchMedia(query).matches);
+  const [matches, setMatches] = useState(false);
   useEffect(() => {
     const list = window.matchMedia(query);
     const update = () => setMatches(list.matches);
@@ -21,7 +21,10 @@ export function useMinWidth(px: number) {
 
 /** A card that folds away. Starts open on wider screens and closed on phones, unless `defaultOpen` is set. */
 export function CollapsibleSection({ title, icon, summary, defaultOpen, children }: { title: string; icon: ReactNode; summary?: string; defaultOpen?: boolean; children: ReactNode }) {
-  const [open, setOpen] = useState(() => defaultOpen ?? isWide());
+  const [open, setOpen] = useState(defaultOpen ?? false);
+  useEffect(() => {
+    if (defaultOpen === undefined) setOpen(isWide());
+  }, [defaultOpen]);
   return (
     <Collapsible open={open} onOpenChange={setOpen} asChild>
       <section className="rounded-2xl border bg-card shadow-sm">

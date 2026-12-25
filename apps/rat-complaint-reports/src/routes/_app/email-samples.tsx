@@ -13,7 +13,11 @@ const searchSchema = z.object({ email: z.enum(SAMPLE_IDS).optional().catch(undef
 export const Route = createFileRoute('/_app/email-samples')({
   validateSearch: search => searchSchema.parse(search),
   head: () => ({ meta: [{ title: 'Email samples · SF Vector Activity and Treatment Tracker' }] }),
-  loader: ({ context }) => context.queryClient.query({ queryKey: ['email-sample-map'], queryFn: () => getSampleMapImage(), staleTime: Infinity }).catch(() => undefined),
+  loader: async ({ context }) => {
+    const now = new Date().toISOString();
+    await context.queryClient.query({ queryKey: ['email-sample-map'], queryFn: () => getSampleMapImage(), staleTime: Infinity }).catch(() => undefined);
+    return { now };
+  },
   component: EmailSamplesPage,
 });
 
@@ -23,7 +27,8 @@ const WIDTHS = ['Phone', 'Computer'] as const;
 function EmailSamplesPage() {
   const { email } = Route.useSearch();
   const navigate = useNavigate();
-  const [now] = useState(() => new Date());
+  const { now: nowIso } = Route.useLoaderData();
+  const now = useMemo(() => new Date(nowIso), [nowIso]);
   // The samples show without the map picture until its signed address arrives.
   const { data } = useQuery({ queryKey: ['email-sample-map'], queryFn: () => getSampleMapImage(), staleTime: Infinity });
   const samples = useMemo(() => emailSamples(now, data?.url ?? null), [now, data?.url]);

@@ -57,13 +57,13 @@ const emptyDraft = (): ActivityDraft => ({ groupKey: generateSubmissionKey(), pi
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 /** Tall enough to tap: the stock toast button is 24px high. */
 const UNDO_BUTTON = '!h-11 !px-4 !text-sm !bg-primary !text-primary-foreground';
-const timeOf = (iso: string) => new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+const timeOf = (iso: string) => new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles' }).format(new Date(iso));
 /** When the pin was seen, for its header: the time it was dropped, or the earlier day for a backdated one. */
 function seenLabel(pin: DraftPin) {
   if (!isBackdated(pin)) return timeOf(pin.loggedAt);
   const at = new Date(seenAt(pin) || `${pin.dateObserved}T12:00`);
   if (Number.isNaN(at.getTime())) return 'No date';
-  const day = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(at);
+  const day = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'America/Los_Angeles' }).format(at);
   return seenAt(pin) ? `${day}, ${timeOf(at.toISOString())}` : day;
 }
 
@@ -74,6 +74,8 @@ function seenLabel(pin: DraftPin) {
 export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { complaint?: ComplaintSummary; backLabel: string; onCancel: () => void; onDone: (waiting: boolean) => void }) {
   const queryClient = useQueryClient();
   const { isOnline, enqueueActivityArea, sendNow } = useOfflineSync();
+  const [latestLocalNow, setLatestLocalNow] = useState('');
+  useEffect(() => { setLatestLocalNow(localNow()); }, []);
   const [draft, setDraft] = useState<ActivityDraft>(emptyDraft);
   const [openPin, setOpenPin] = useState('');
   const [files, setFiles] = useState<Record<string, QueuedPhotoFile[]>>({});
@@ -421,6 +423,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
                   pins={pins}
                   places={draft.places}
                   waitingPhotos={files[pin.id] ?? []}
+                  latestLocalNow={latestLocalNow}
                   onToggle={() => setOpenPin(openPin === pin.id ? '' : pin.id)}
                   onChange={next => {
                     change(pin.id, next);
@@ -508,7 +511,7 @@ function SpotField({ pin, onChange }: { pin: DraftPin; onChange: (next: Partial<
   );
 }
 
-function PinCard({ pin, number, open, locked, problem, place, listLoaded, pins, places, waitingPhotos, onToggle, onChange, onRemove, onPhotos, onRemoveWaitingPhoto }: {
+function PinCard({ pin, number, open, locked, problem, place, listLoaded, pins, places, waitingPhotos, latestLocalNow, onToggle, onChange, onRemove, onPhotos, onRemoveWaitingPhoto }: {
   pin: DraftPin;
   number: number;
   open: boolean;
@@ -520,6 +523,7 @@ function PinCard({ pin, number, open, locked, problem, place, listLoaded, pins, 
   pins: DraftPin[];
   places: ActivityDraft['places'];
   waitingPhotos: QueuedPhotoFile[];
+  latestLocalNow: string;
   onToggle: () => void;
   onChange: (next: Partial<DraftPin>) => void;
   /** Left out while the pins are being sent. */
@@ -604,7 +608,7 @@ function PinCard({ pin, number, open, locked, problem, place, listLoaded, pins, 
                   {pin.pesticides.map(item => <PesticideFields key={item.product} item={item} id={id(`pesticide-${PESTICIDE_CHOICES.indexOf(item.product)}`)} onChange={next => onChange({ pesticides: pin.pesticides.map(used => (used.product === item.product ? { ...used, ...next } : used)) })} />)}
                   {isBackdated(pin) && (
                     <Field label="When did you apply it?" htmlFor={id('applied')}>
-                      <Input id={id('applied')} type="datetime-local" className={fieldInputClass} max={localNow()} value={pin.appliedAt || seenAt(pin)} onChange={event => onChange({ appliedAt: event.target.value })} />
+                      <Input id={id('applied')} type="datetime-local" className={fieldInputClass} max={latestLocalNow} value={pin.appliedAt || seenAt(pin)} onChange={event => onChange({ appliedAt: event.target.value })} />
                     </Field>
                   )}
                 </>

@@ -186,7 +186,7 @@ function createBrowserQueueManager(isOnlineRef: { current: boolean }): OfflineQu
 
 export function OfflineSyncProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
-  const [isOnline, setIsOnline] = useState<boolean>(() => (typeof navigator === 'undefined' ? true : navigator.onLine !== false));
+  const [isOnline, setIsOnline] = useState(true);
   const [items, setItems] = useState<OfflineQueueItem[]>([]);
   const [isSyncing, setIsSyncing] = useState(false);
   const [savesToDevice, setSavesToDevice] = useState(true);
