@@ -17,13 +17,13 @@ const bait = (dateDay: string, over: Partial<MapPestecLocationItem> = {}) => ({
 }) as MapPestecLocationItem;
 
 describe('suggestedSources', () => {
-  it('offers catch basins and manholes only, nearest first', () => {
+  it('offers anything Pestec can treat, nearest first', () => {
     const areas = [
       area('far', { treatmentPoint: 'Sewer manhole', latitude: 37.7905 }), area('near', { treatmentPoint: 'Catch basin' }),
-      area('b', { treatmentPoint: 'Burrow' }), area('n', { treatmentPoint: 'None' }),
+      area('burrow', { treatmentPoint: 'Burrow', latitude: 37.7902 }), area('n', { treatmentPoint: 'None' }),
     ];
-    assert.deepEqual(suggestedSources(areas, center, 300).map(item => item.id), ['near', 'far']);
-    assert.deepEqual(suggestedSources(areas, center, 150).map(item => item.id), ['near']);
+    assert.deepEqual(suggestedSources(areas, center, 300).map(item => item.id), ['near', 'burrow', 'far']);
+    assert.deepEqual(suggestedSources(areas, center, 150).map(item => item.id), ['near', 'burrow']);
   });
   it('leaves out one another request covers', () => {
     assert.deepEqual(suggestedSources([area('done', { treatmentPoint: 'Catch basin', coveredBy: { id: 'r1', requestNumber: 'SBR-1' } })], center, 300), []);

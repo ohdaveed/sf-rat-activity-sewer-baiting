@@ -178,6 +178,10 @@ export function matchComplaint(complaint: ComplaintPlace, locations: readonly Lo
   return { type: 'none' };
 }
 
+/** Whether a complaint can be given a new location: it has none yet, or its address was corrected and no longer matches. */
+export const offersNewLocation = (address: string, location: { address: string } | null) =>
+  Boolean(address.trim()) && !(location && sameAddress(location.address, address));
+
 /** A new location for this pin is a street spot unless it has a street number and isn't a drain or vault. */
 export function kindForPin(pin: { location: string; locationType: string; treatmentPoint: string }): LocationKind {
   if (pin.treatmentPoint === 'Catch basin' || pin.treatmentPoint === 'Sewer manhole') return 'Street spot';

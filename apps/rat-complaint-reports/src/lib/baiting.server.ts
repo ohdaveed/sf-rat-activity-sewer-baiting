@@ -98,7 +98,9 @@ async function loadAllBaitingRows(now: Date) {
           COALESCE(NULLIF(r."zipCode", ''), MIN(c."zipCode")) AS "zipCode",
           MIN(c.id::text) AS "complaintRecordId",
           MIN(c."complaintId") AS "complaintId",
-          r."complaintIdEntered" AS "complaintIdEntered",
+          CASE WHEN EXISTS (
+            SELECT 1 FROM "Complaints" x WHERE COALESCE(x."archived", false) AND UPPER(TRIM(x."complaintId")) = UPPER(TRIM(r."complaintIdEntered"))
+          ) THEN NULL ELSE r."complaintIdEntered" END AS "complaintIdEntered",
           r."observedRodentActivity" AS "observedRodentActivity",
           r."pestsObserved" AS "pestsObserved",
           r."otherActivity" AS "otherActivity",
@@ -143,13 +145,13 @@ async function loadAllBaitingRows(now: Date) {
         LEFT JOIN "Complaints" c ON c.id = cl."complaintsId" AND NOT COALESCE(c."archived", false)
         GROUP BY r.id
         ORDER BY r."dateActivityObserved" DESC NULLS LAST, r.created_at DESC
-        LIMIT ${LIST_LIMIT}
+        LIMIT ${LIST_LIMIT + 1}
       `,
     }),
     loadStaffDirectory(),
   ]);
 
-  const rows: BaitingRequestListRow[] = res.rows.map(raw => {
+  const rows: BaitingRequestListRow[] = res.rows.slice(0, LIST_LIMIT).map(raw => {
     const requestedById = firstId(raw.requestedBy);
     const otherActivity = text(raw.otherActivity);
     const catchBasin = parseCatchBasinNotes(otherActivity);
@@ -199,7 +201,7 @@ async function loadAllBaitingRows(now: Date) {
     };
   });
 
-  return { rows, staff: directory.staff, truncated: res.truncated };
+  return { rows, staff: directory.staff, truncated: Boolean(res.truncated) || res.rows.length > LIST_LIMIT };
 }
 
 export async function listBaitingRequestsPage(filters: BaitingListFilters, userId: string, now = new Date()) {

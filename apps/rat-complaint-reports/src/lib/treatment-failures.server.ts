@@ -42,7 +42,7 @@ export async function loadTreatmentFailures({ activityId, since }: { activityId?
   const read = async (where: string, order: string, params: string[]) => (await zite.sql({
     query: `
       SELECT a.id::text AS id, a.location AS location, a."crossStreet" AS "crossStreet", a."zipCode" AS "zipCode", a."exactSpot" AS "exactSpot",
-        a.latitude AS latitude, a.longitude AS longitude, a."dateObserved"::text AS "dateObserved", a."mosquitoObservedAt" AS "mosquitoObservedAt", a."mosquitoReportType" AS "reportType",
+        a.latitude AS latitude, a.longitude AS longitude, a."dateObserved"::text AS "dateObserved", a."mosquitoObservedAt" AS "mosquitoObservedAt", a."mosquitoReportType" AS "reportType", COALESCE(a."loggedAt", a.created_at) AS "loggedAt",
         a."standingWaterSource" AS "standingWaterSource", a."mosquitoLifeStage" AS "mosquitoLifeStage", a."mosquitoLevel" AS "mosquitoLevel",
         ${OLDER_FORM} AS "olderForm", a.photos AS photos, a."photoSkipped" AS "photoSkipped", a."mosquitoCorrections" AS "mosquitoCorrections",
         ${PESTICIDE_LINE_SQL} AS pesticide, u."name" AS "technicianName",
@@ -57,14 +57,16 @@ export async function loadTreatmentFailures({ activityId, since }: { activityId?
   })).rows;
   const newest = `a."loggedAt" DESC LIMIT ${YEAR_LIMIT}`;
   const rows = activityId ? await read('a.id = $1::uuid', newest, [activityId])
-    : since ? await read('(a."mosquitoObservedAt" >= $1::date OR a."dateObserved" >= $1::date)', newest, [since])
+    : since ? await read(`(a."mosquitoObservedAt" >= $1::date OR a."dateObserved" >= $1::date
+        OR (a."mosquitoObservedAt" IS NULL AND a."dateObserved" IS NULL AND COALESCE(a."loggedAt", a.created_at) >= $1::date))`, newest, [since])
       : await readAllPages(afterId => read('a.id > $1::uuid', `a.id LIMIT ${PAGE_SIZE}`, [afterId]));
   return rows
     // Once a supervisor has acted on one, it stays listed even if a correction shows it wasn't a failure.
     .filter(row => showsFailure(row) || Boolean(row.recordId))
     .map(row => {
       const corrected = readCorrections(row.mosquitoCorrections).at(-1);
-      const dateObserved = sfDay(row.mosquitoObservedAt) || calendarDay(row.dateObserved);
+      // The older form could leave out the date. The day it was logged is the closest there is.
+      const dateObserved = sfDay(row.mosquitoObservedAt) || calendarDay(row.dateObserved) || sfDay(row.loggedAt);
       const photos = typeof row.photos === 'string' ? JSON.parse(row.photos) as unknown : row.photos;
       return {
         activityId: text(row.id),

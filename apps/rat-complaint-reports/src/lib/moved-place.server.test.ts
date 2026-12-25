@@ -28,7 +28,7 @@ const sql = async ({ query }: { query: string }) => ({
 mock.module('zitejs/start', () => ({ ZiteError }));
 mock.module('zitejs/email', () => ({ Email: { send: async () => ({ success: true }) } }));
 mock.module('zitejs/db', () => ({ zite: new Proxy({} as Row, { get: (_, name: string) => (name === 'sql' ? sql : name === 'auth' ? { findAllUsers: async () => ({ records: [] }) } : table(name)) }) }));
-const { saveAreaAtItsPlace } = await import('./locations.server');
+const { createLocationForComplaint, linkComplaintToLocation, saveAreaAtItsPlace, suggestForComplaint } = await import('./locations.server');
 const { deleteBaitingRequestRecord, updateBaitingRequestRecord } = await import('./baiting.server');
 const { loadSupportLinks } = await import('./support-links.server');
 const { setCovered } = await import('./request-support.server');
@@ -111,6 +111,32 @@ describe('activity whose address or pin is changed', () => {
     tables.inspections![0]!.externalInspectionNumber = 'EXT-1';
     await save({ location: '104 Main St' });
     expect(tables.inspections).toHaveLength(1);
+  });
+});
+
+describe('a complaint whose address is corrected', () => {
+  const complaint = () => tables.complaints![0]!;
+  beforeEach(() => { tables.complaints = [{ id: 'c1', complaintId: '420151', locationId: '777', address: '5 Elm St', latitude: 37.75, longitude: -122.4, locationRecord: ['l1'] }]; tables.locations![0]!.legacyId = '777'; });
+
+  it('gets a new location at the new address, once', async () => {
+    const made = await createLocationForComplaint(complaint() as never, user);
+    expect(made).toMatchObject({ address: '5 Elm St' });
+    expect(complaint().locationRecord).toEqual([made.id]);
+    // The answer was lost, so the button is pressed again.
+    expect((await createLocationForComplaint(complaint() as never, user)).id).toBe(made.id);
+    Object.assign(complaint(), { address: '7 Fir St' });
+    expect(await createLocationForComplaint(complaint() as never, user)).toMatchObject({ address: '7 Fir St' });
+    expect(tables.locations!.map(row => row.address)).toEqual(['100 Main St', '900 Pine St', '5 Elm St', '7 Fir St']);
+  });
+  it('is offered the location already at its new address', async () => {
+    Object.assign(complaint(), { address: '900 Pine Street' });
+    expect((await suggestForComplaint(complaint() as never)).map(item => [item.id, item.reason])).toEqual([['l2', 'address']]);
+  });
+  it('does not take a drain or vault along when it is linked', async () => {
+    const at = { complaint: ['c1'], inspection: null };
+    tables.activityAreas = [{ ...area(), ...at, id: 'burrow' }, { ...area(), ...at, id: 'basin', treatmentPoint: 'Catch basin' }];
+    await linkComplaintToLocation(complaint() as never, tables.locations![0] as never);
+    expect(tables.activityAreas!.map(row => Boolean(row.inspection))).toEqual([true, false]);
   });
 });
 

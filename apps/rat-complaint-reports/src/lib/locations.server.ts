@@ -5,7 +5,7 @@ import { APP_ID } from './app-id';
 import { loadReviewSpots } from './activity-spots.server';
 import { sfToday } from './complaint-status.server';
 import {
-  appLocationId, autoPlace, cleanLocationId, feetBetween, hasAddress, inspectionKey, isAppLocationId, kindForPin, likelyLocation, matchComplaint, movedAway, nearbyLocations, NEARBY_FEET, sameAddress, tidyAddress, visitsByDay,
+  addressKey, appLocationId, autoPlace, cleanLocationId, feetBetween, hasAddress, inspectionKey, isAppLocationId, isDrain, kindForPin, likelyLocation, matchComplaint, movedAway, nearbyLocations, NEARBY_FEET, offersNewLocation, sameAddress, tidyAddress, visitsByDay,
   type LocationKind, type LocationListItem, type LocationSummary,
 } from './locations';
 import { loadPestecResponses } from './pestec-staff.server';
@@ -223,8 +223,8 @@ export async function locationForActivity(
   const named = asked && hasAddress({ location: asked.address, latitude: asked.latitude ?? null, longitude: asked.longitude ?? null });
   let input = named ? activity : { ...activity, newLocation: undefined };
   if (!input.locationRecordId && !input.newLocation) {
-    // Nobody chose a location. Use the complaint's own, unless the pin is somewhere else.
-    const own = linkedId ? await resolveLocation(linkedId) : null;
+    // Nobody chose a location. Use the complaint's own, unless the pin is somewhere else, or is a drain or vault, which is its own location.
+    const own = linkedId && !isDrain(input.treatmentPoint ?? '') ? await resolveLocation(linkedId) : null;
     const feet = own && feetBetween({ latitude: input.latitude ?? null, longitude: input.longitude ?? null }, toLocationSummary(own));
     if (own && !(typeof feet === 'number' && feet > NEARBY_FEET)) return own;
     input = { ...input, ...await placeWithoutChoice(input) };
@@ -351,9 +351,10 @@ export async function assignActivityToLocation(activityIds: readonly string[], t
 export async function linkComplaintToLocation(complaint: ComplaintsRecordType, location: LocationsRecordType) {
   await zite.complaints.update({ id: complaint.id, record: { locationRecord: [location.id] } });
   // Activity logged before the complaint had a location comes along, unless its pin is somewhere else.
+  // A drain or vault is its own location, so a supervisor files it in Review.
   const { records } = await zite.activityAreas.findAll({ filters: { complaint: complaint.id }, limit: 500 });
   for (const area of records) {
-    if (firstId(area.inspection)) continue;
+    if (firstId(area.inspection) || isDrain(area.treatmentPoint ?? '')) continue;
     const feet = feetBetween({ latitude: area.latitude ?? null, longitude: area.longitude ?? null }, toLocationSummary(location));
     if (feet === null ? area.noActivityObserved : feet <= NEARBY_FEET) await fileActivity(area, location);
   }
@@ -384,7 +385,9 @@ export type LocationSuggestion = LocationSummary & { reason: 'different_address'
 
 /** What a complaint could belong to, best match first. */
 export async function suggestForComplaint(complaint: ComplaintsRecordType): Promise<LocationSuggestion[]> {
-  const locations = await loadLocations();
+  // Once its address is corrected, the location it is linked to would match by number and hide the right one.
+  const linkedId = firstId(complaint.locationRecord);
+  const locations = (await loadLocations()).filter(location => location.id !== linkedId);
   const match = matchComplaint({ locationId: complaint.locationId ?? '', address: complaint.address ?? '', blockLot: complaint.blockLot ?? '' }, locations);
   const point = { latitude: complaint.latitude ?? null, longitude: complaint.longitude ?? null };
   const matched = match.type === 'none' ? [] : match.type === 'link' ? [match.id] : match.ids;
@@ -396,12 +399,16 @@ export async function suggestForComplaint(complaint: ComplaintsRecordType): Prom
   ];
 }
 
+/** A new location at the complaint's address. Asking again once it has one there, such as after a lost answer, returns that one. */
 export async function createLocationForComplaint(complaint: ComplaintsRecordType, user: User) {
+  const address = complaint.address ?? '';
+  const current = firstId(complaint.locationRecord) ? await resolveLocation(firstId(complaint.locationRecord)) : null;
+  if (current && !offersNewLocation(address, toLocationSummary(current))) return toLocationSummary(current);
   const taken = complaint.locationId ? (await holdersOf(complaint.locationId)).length > 0 : false;
   const location = await createLocation({
-    key: `complaint-location:${complaint.id}`,
+    key: `complaint-location:${complaint.id}:${addressKey(address)}`,
     kind: 'Property',
-    address: complaint.address ?? '',
+    address,
     crossStreet: complaint.crossStreet ?? '',
     zipCode: complaint.zipCode ?? '',
     blockLot: complaint.blockLot ?? '',
@@ -440,7 +447,7 @@ export async function loadLocationPage(id: string, user: { id: string; isSupervi
     zite.sewerBaitingRequests.findAll({ filters: { locationRecord: record.id }, limit: 200, sort: [{ field: 'createdAt', direction: 'desc' }] }),
     zite.inspections.findAll({ filters: { locationRecord: record.id }, limit: 500, sort: [{ field: 'inspectedAt', direction: 'desc' }] }),
     zite.auth.findAllUsers({ appIds: [APP_ID], limit: 200 }),
-    canEditLocation(record, user),
+    record.archived ? false : canEditLocation(record, user),
   ]);
   const names = new Map(users.records.map(user => [user.id, user.name?.trim() || user.email]));
   const linked = locations.filter(item => linkedIds.includes(item.id));
@@ -509,6 +516,7 @@ export async function updateLocationRecord(input: LocationEdit, user: { id: stri
   const record = await requireLocation(input.id);
   // The form shows the old place, so saving it here would put that place's address and pin on the one that was kept.
   if (record.id !== input.id) throw new ZiteError('CONFLICT', `Nothing was saved. This location was merged into ${record.locationId || record.address} while you were editing. Close editing and check that one.`);
+  if (record.archived) throw new ZiteError('CONFLICT', 'This location is archived, so it can’t be changed. A supervisor can restore it first.');
   if (!(await canEditLocation(record, user))) throw new ZiteError('FORBIDDEN', 'Only someone who added or visited this location, or a supervisor, can change it.');
   await zite.locations.update({
     id: record.id,

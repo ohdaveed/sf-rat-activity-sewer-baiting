@@ -27,7 +27,7 @@ import { formatDay } from '../lib/dates';
 import { RequestLink } from './RequestSupport';
 import { getMyAccess } from '../lib/reports.functions';
 import { complaintStatusLabel, complaintStatusTone, DELIVERY_BADGES, levelTone, treatedTone } from '../lib/status';
-import { DEFAULT_MAP_FILTERS, awaitsRequest, filterMapData, isDefaultMapFilters } from '../lib/map-filters';
+import { DEFAULT_MAP_FILTERS, awaitsRequest, filterMapData, filtersForPins, isDefaultMapFilters } from '../lib/map-filters';
 import { clusterStacks, groupBySharedGps, listOf, opensAsList, type GpsStack, type MapBounds, type MapRenderNode } from '../lib/map-clustering';
 import { directionsFromHere } from '../lib/directions-from-here';
 import {
@@ -301,10 +301,7 @@ export function ActivityMapView({
       if (!bounds.isEmpty()) map.fitBounds(bounds, 24);
     }
     goToMap.current = true;
-    changeAreaView(
-      { ...areaView, view: 'pins' },
-      filters.layers.includes(measure) ? undefined : { ...filters, layers: MAP_LAYERS.filter(item => item === measure || filters.layers.includes(item)) },
-    );
+    changeAreaView({ ...areaView, view: 'pins' }, filtersForPins(filters, measure));
   };
 
   /** `asked` is a tap on Near me. A map moved while the phone was being found stays where it was put. */
@@ -911,7 +908,7 @@ export function ActivityMapView({
           </p>
         ) : anyTruncated && (
           <p className="text-xs text-muted-foreground">
-            Showing the newest 2,000 records per layer. Narrow the date range or technician filter to inspect older items.
+            Only the newest 2,000 records of each kind are loaded, so older ones may be missing.
           </p>
         )}
         {areaMode && (

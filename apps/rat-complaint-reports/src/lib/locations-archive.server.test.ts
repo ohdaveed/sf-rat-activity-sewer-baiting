@@ -269,6 +269,15 @@ describe('updateLocationRecord', () => {
     expect(locationRows[1]).toMatchObject({ address: '30 Basin St', latitude: 37.76 });
   });
 
+  it('refuses an edit of an archived location until it is restored', async () => {
+    locationRows = [makeLocation(LOC_BASIN, '30 Basin St', { archived: true })];
+    await expect(updateLocationRecord(edit(LOC_BASIN), boss)).rejects.toThrow('This location is archived');
+    expect(locationRows[0]).toMatchObject({ address: '30 Basin St' });
+    await setLocationArchived(LOC_BASIN, false);
+    await updateLocationRecord(edit(LOC_BASIN), boss);
+    expect(locationRows[0]).toMatchObject({ address: '10 Old St' });
+  });
+
   it('still saves an edit of a location that was not merged', async () => {
     locationRows = [makeLocation(LOC_BASIN, '30 Basin St')];
     await updateLocationRecord(edit(LOC_BASIN), boss);

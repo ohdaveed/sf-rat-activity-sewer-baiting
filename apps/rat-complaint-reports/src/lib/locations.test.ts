@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   addressKey, appLocationId, batchProblem, duplicateLocationIds, groupByDate, inspectionKey, isAppLocationId, isRequestOpen, kindForPin, likelyLocation,
-  legacyIdOf, locationPestecState, matchComplaint, nearbyLocations, sameAddress, tidyAddress, TREATMENT_POINTS, treatmentPointLabel, treatmentPointText, visitsByDay, type LocationSummary,
+  legacyIdOf, locationPestecState, matchComplaint, nearbyLocations, offersNewLocation, sameAddress, tidyAddress, TREATMENT_POINTS, treatmentPointLabel, treatmentPointText, visitsByDay, type LocationSummary,
 } from './locations';
 
 const place = (id: string, over: Partial<LocationSummary> = {}): LocationSummary => ({
@@ -75,6 +75,15 @@ describe('matchComplaint', () => {
   });
   it('never suggests a street spot by address', () => {
     assert.deepEqual(matchComplaint({ locationId: '', address: '100 Main St', blockLot: '' }, [place('s', { kind: 'Street spot' })]), { type: 'none' });
+  });
+});
+
+describe('offering a complaint a new location', () => {
+  it('does when it has none, or its address is no longer its location’s', () => {
+    assert.equal(offersNewLocation('100 Main St', null), true);
+    assert.equal(offersNewLocation('5 Elm St', place('a')), true);
+    assert.equal(offersNewLocation('100 MAIN STREET, APT 2', place('a')), false);
+    assert.equal(offersNewLocation(' ', null), false);
   });
 });
 

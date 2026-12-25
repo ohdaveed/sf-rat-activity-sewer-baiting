@@ -67,7 +67,7 @@ export function LocationDetail({ id }: { id: string }) {
           {location.latitude !== null && location.longitude !== null
             ? <p className="mt-1 grid justify-items-start text-sm"><a className="inline-flex min-h-11 items-center text-link underline underline-offset-2" href={googleMapsUrl(location.latitude, location.longitude)} target="_blank" rel="noopener noreferrer">Open in Google Maps</a><a className="inline-flex min-h-11 items-center text-link underline underline-offset-2" href={directionsUrl(location.latitude, location.longitude)} onClick={directionsFromHere} target="_blank" rel="noopener noreferrer">Get directions</a></p>
             : <p className="mt-1 text-sm font-medium">No pin yet. Add one before sending a baiting request.</p>}
-          {!data.canEdit && <p className="mt-2 text-sm text-muted-foreground">To correct this location, ask a supervisor.</p>}
+          {!data.canEdit && <p className="mt-2 text-sm text-muted-foreground">{!data.archived ? 'To correct this location, ask a supervisor.' : data.isSupervisor ? 'To correct this location, restore it first.' : 'This location is archived. Ask a supervisor to restore it before correcting it.'}</p>}
           <div className="mt-4 flex flex-wrap gap-2">
             {data.canEdit && <Button variant="outline" className="h-11" aria-expanded={editing} onClick={() => setEditing(!editing)}><Pencil className="mr-2 h-4 w-4" aria-hidden="true" />{editing ? 'Close editing' : 'Edit location'}</Button>}
             {data.isSupervisor && !data.archived && (

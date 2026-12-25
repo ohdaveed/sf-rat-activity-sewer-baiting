@@ -19,6 +19,8 @@ mock.module('zitejs/db', () => ({ zite: {
   emailRecipients: { findAll: async ({ filters }: { filters: Row }) => ({ records: filters.recipientType === 'Pestec' ? [{ email: 'crew@pestecipm.com' }] : [] }) },
   treatmentFailures: { bulkCreate: async () => ({ records: [] }) },
 } }));
+const { sfToday } = await import('./complaint-status.server');
+const { addDays } = await import('./treatment-failures');
 const { loadTreatmentFailures, loadRepeatBasins, sendFailureNotice } = await import('./treatment-failures.server');
 
 const corrections = (at: string) => JSON.stringify([{ was: 'Life stage: Larvae', now: 'Life stage: Adults', reason: 'Wrong', by: 'Test', at }]);
@@ -36,6 +38,17 @@ describe('failures after a correction', () => {
   it('says nothing about a correction made before sending', async () => {
     rows = [row({ ...sent, mosquitoCorrections: corrections('2026-12-09T18:00:00.000Z') })];
     expect(await loadTreatmentFailures()).toMatchObject([{ stillFailure: true, correctedAfterSending: false }]);
+  });
+});
+
+describe('a failure from the older form with no date', () => {
+  it('counts on the day it was logged', async () => {
+    const pin = { latitude: 37.76, longitude: -122.42 };
+    const [day, today] = [addDays(sfToday(), -20), sfToday()];
+    // 3 AM UTC is still the day before in San Francisco.
+    rows = [row({ ...pin, id: 'undated', dateObserved: null, loggedAt: `${addDays(day, 1)}T03:00:00.000Z` }), row({ ...pin, id: 'dated', dateObserved: today })];
+    expect((await loadTreatmentFailures()).find(item => item.activityId === 'undated')!.dateObserved).toBe(day);
+    expect((await loadRepeatBasins()).map(basin => [basin.confirmed, basin.days])).toEqual([[true, [day, today]]]);
   });
 });
 

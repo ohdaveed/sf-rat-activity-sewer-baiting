@@ -1,5 +1,5 @@
 import { addDays } from './pestec-timing';
-import { DEFAULT_MAP_LAYERS } from './activity-map.types';
+import { DEFAULT_MAP_LAYERS, MAP_LAYERS } from './activity-map.types';
 import type {
   ActivityMapPayload,
   FilteredMapResult,
@@ -193,6 +193,11 @@ export function filterMapData(payload: ActivityMapPayload, filters: MapFilterSta
       topZip,
     },
   };
+}
+
+/** The filters for "Show pins here". The pins are what the area counted, and an area counts more than repeat catch basins. */
+export function filtersForPins(filters: MapFilterState, measure: MapLayer): MapFilterState {
+  return { ...filters, repeats: false, layers: MAP_LAYERS.filter(layer => layer === measure || filters.layers.includes(layer)) };
 }
 
 export function isDefaultMapFilters(filters: MapFilterState): boolean {
