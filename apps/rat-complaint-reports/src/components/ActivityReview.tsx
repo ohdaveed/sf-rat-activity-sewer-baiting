@@ -90,7 +90,7 @@ const emptyClass = 'rounded-lg border border-dashed bg-card p-8 text-center text
 /** Supervisors review logged activity by location here and send it to Pestec, one email for each. */
 export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: ReviewTab; onTab: (tab: ReviewTab) => void }) {
   const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
-  const review = useQuery({ queryKey: ['review', 'activity'], queryFn: () => listActivityToReview(), enabled: access.data?.isSupervisor === true });
+  const review = useQuery({ queryKey: ['review', 'activity'], queryFn: () => listActivityToReview(), enabled: access.data?.isSupervisor === true, staleTime: 30_000 });
   // Same queries as the tabs below, so the tabs can show their counts.
   const failures = useQuery({ ...treatmentFailuresQuery, enabled: access.data?.isSupervisor === true });
   const basins = useQuery({ ...repeatBasinsQuery, enabled: access.data?.isSupervisor === true });

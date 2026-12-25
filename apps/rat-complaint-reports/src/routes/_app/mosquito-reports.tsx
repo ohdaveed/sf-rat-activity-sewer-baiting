@@ -19,6 +19,7 @@ import { purStatus } from '../../lib/pesticide';
 import { BACKDATED_BADGE, PUR_BADGES, arrangeBadges } from '../../lib/status';
 import { useSearchText } from '../../lib/use-search-text';
 import { listMosquitoReports } from '../../lib/mosquito-reports.functions';
+import { getMyAccess } from '../../lib/reports.functions';
 
 /** `report` is one report's id, from the button in its email. `pur` and `q` keep the PUR filter and the search after a reload. */
 const searchSchema = z.object({ report: z.string().uuid().optional().catch(undefined), pur: z.literal('todo').optional().catch(undefined), q: z.string().max(100).optional().catch(undefined) });
@@ -26,6 +27,16 @@ const searchSchema = z.object({ report: z.string().uuid().optional().catch(undef
 export const Route = createFileRoute('/_app/mosquito-reports')({
   validateSearch: search => searchSchema.parse(search),
   head: () => ({ meta: [{ title: 'PUR Log · SF Vector Activity and Treatment Tracker' }] }),
+  loaderDeps: ({ search }) => ({ report: search.report, purToDo: search.pur === 'todo' && !search.report, query: search.q ?? '' }),
+  loader: async ({ context, deps }) => {
+    await Promise.all([
+      context.queryClient.query({
+        queryKey: ['mosquitoReports', 0, deps.query, deps.report ?? '', deps.purToDo, false],
+        queryFn: () => listMosquitoReports({ data: { page: 0, query: deps.query, report: deps.report, purToDo: deps.purToDo, hideDemo: false } }),
+      }).catch(() => undefined),
+      context.queryClient.query({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 }).catch(() => undefined),
+    ]);
+  },
   component: MosquitoReportsPage,
 });
 
@@ -47,6 +58,7 @@ function MosquitoReportsPage() {
     queryFn: () => listMosquitoReports({ data: { page, query, report, purToDo, hideDemo } }),
     // Keeps the old list up while a search or page loads. Not for the filters, or an empty list, whose message would be wrong.
     placeholderData: (previous, previousQuery) => (previous?.records.length && previousQuery?.queryKey[4] === purToDo && previousQuery.queryKey[5] === hideDemo ? previous : undefined),
+    staleTime: 30_000,
   });
   const data = reports.data;
   // Kept from the last answer, so the switch doesn't blink off while a filter loads.

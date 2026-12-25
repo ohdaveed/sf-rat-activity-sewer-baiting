@@ -3,10 +3,16 @@ import { useQuery } from '@tanstack/react-query';
 import { RecordProblem } from '../../../../components/RecordProblem';
 import { LogActivityForm } from '../../../../components/LogActivityForm';
 import { complaintDetailQuery } from '../../../../lib/queries';
+import { locationChoicesQuery } from '../../../../components/LocationChoice';
 
 export const Route = createFileRoute('/_app/complaints/$id/inspect')({
   head: () => ({ meta: [{ title: 'Log activity · SF Vector Activity and Treatment Tracker' }] }),
-  loader: ({ context, params }) => context.queryClient.query(complaintDetailQuery(params.id)).catch(() => null),
+  loader: async ({ context, params }) => {
+    await Promise.all([
+      context.queryClient.query(complaintDetailQuery(params.id)).catch(() => null),
+      context.queryClient.query(locationChoicesQuery).catch(() => undefined),
+    ]);
+  },
   component: InspectPage,
 });
 

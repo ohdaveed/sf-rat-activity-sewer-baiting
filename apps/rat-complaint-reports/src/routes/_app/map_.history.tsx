@@ -2,6 +2,8 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { z } from 'zod';
 import { AreaHistory } from '../../components/AreaHistory';
 import { DEFAULT_AREA_FEET, isAreaFeet } from '../../lib/area-history';
+import { getAreaHistory } from '../../lib/activity-map.functions';
+import { getMyAccess } from '../../lib/reports.functions';
 
 const searchSchema = z.object({
   lat: z.number().min(-90).max(90).optional().catch(undefined),
@@ -12,6 +14,15 @@ const searchSchema = z.object({
 export const Route = createFileRoute('/_app/map_/history')({
   validateSearch: search => searchSchema.parse(search),
   head: () => ({ meta: [{ title: 'Area history · SF Vector Activity and Treatment Tracker' }] }),
+  loaderDeps: ({ search }) => ({ lat: search.lat, lng: search.lng, feet: search.feet ?? DEFAULT_AREA_FEET }),
+  loader: async ({ context, deps }) => {
+    const access = await context.queryClient.query({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 }).catch(() => null);
+    if (!access?.isSupervisor || deps.lat === undefined || deps.lng === undefined) return;
+    await context.queryClient.query({
+      queryKey: ['activityMap', 'area', deps.lat, deps.lng, deps.feet],
+      queryFn: () => getAreaHistory({ data: { latitude: deps.lat!, longitude: deps.lng!, feet: deps.feet } }),
+    }).catch(() => undefined);
+  },
   component: AreaHistoryPage,
 });
 

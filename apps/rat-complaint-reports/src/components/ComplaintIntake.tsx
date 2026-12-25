@@ -85,7 +85,7 @@ export function ComplaintIntake({ onBack, onCreated, onComplaintsCreated }: { on
   const [saving, setSaving] = useState(false);
   const [businessOpen, setBusinessOpen] = useState(false);
   const { user } = useRouteContext({ from: '/_app' });
-  const team = useQuery({ queryKey: ['staff', 'technicians'], queryFn: () => listTechnicians() });
+  const team = useQuery({ queryKey: ['staff', 'technicians'], queryFn: () => listTechnicians(), staleTime: 30_000 });
   const manuallyEdited = useRef(new Set<string>());
   const setForm = (nextOrUpdater: React.SetStateAction<IntakeValues>) => {
     const next = typeof nextOrUpdater === 'function' ? nextOrUpdater(formRef.current) : nextOrUpdater;

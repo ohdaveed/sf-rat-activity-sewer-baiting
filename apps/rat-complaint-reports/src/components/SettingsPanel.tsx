@@ -22,9 +22,9 @@ export function SettingsPanel() {
   const [error, setError] = useState('');
   const [workPhone, setWorkPhone] = useState('');
   const queryClient = useQueryClient();
-  const recipients = useQuery({ queryKey: ['pestec', 'recipients'], queryFn: () => listPestecRecipients() });
-  const emailMode = useQuery({ queryKey: ['pestec', 'email-mode'], queryFn: () => getEmailTestMode() });
-  const profilePhone = useQuery({ queryKey: ['profile', 'work-phone'], queryFn: () => getMyWorkPhone() });
+  const recipients = useQuery({ queryKey: ['pestec', 'recipients'], queryFn: () => listPestecRecipients(), staleTime: 30_000 });
+  const emailMode = useQuery({ queryKey: ['pestec', 'email-mode'], queryFn: () => getEmailTestMode(), staleTime: 30_000 });
+  const profilePhone = useQuery({ queryKey: ['profile', 'work-phone'], queryFn: () => getMyWorkPhone(), staleTime: 30_000 });
   useEffect(() => {
     if (profilePhone.data) setWorkPhone(profilePhone.data.workPhone);
   }, [profilePhone.data]);

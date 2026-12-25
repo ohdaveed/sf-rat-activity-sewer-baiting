@@ -35,7 +35,7 @@ export function LocationsList({ query, onQueryChange, filters, onFiltersChange }
   filters: ListFilters;
   onFiltersChange: (filters: ListFilters) => void;
 }) {
-  const locations = useQuery({ queryKey: ['locations', 'list'], queryFn: () => listLocations() });
+  const locations = useQuery({ queryKey: ['locations', 'list'], queryFn: () => listLocations(), staleTime: 30_000 });
   const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
   // Only supervisors can merge locations.
   const duplicates = useMemo(() => (access.data?.isSupervisor ? duplicateLocationIds(locations.data ?? []) : []), [access.data, locations.data]);

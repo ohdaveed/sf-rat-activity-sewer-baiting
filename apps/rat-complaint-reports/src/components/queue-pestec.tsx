@@ -9,10 +9,10 @@ import { PESTEC_BADGES, pestecStatusLabel, pestecTone } from '../lib/status';
 import type { QueuePestecSummary } from '../lib/reports.types';
 
 /** Same key and function as Settings, so adding or removing a recipient there updates every screen. */
-export const pestecRecipientsQuery = queryOptions({ queryKey: ['pestec', 'recipients'], queryFn: () => listPestecRecipients() });
+export const pestecRecipientsQuery = queryOptions({ queryKey: ['pestec', 'recipients'], queryFn: () => listPestecRecipients(), staleTime: 30_000 });
 
 /** Same key as Settings' test-mode banner. */
-export const emailTestModeQuery = queryOptions({ queryKey: ['pestec', 'email-mode'], queryFn: () => getEmailTestMode() });
+export const emailTestModeQuery = queryOptions({ queryKey: ['pestec', 'email-mode'], queryFn: () => getEmailTestMode(), staleTime: 30_000 });
 
 /**
  * True while baiting request emails can't reach Pestec: Mailtrap email test mode is on (workspace Secrets),

@@ -13,6 +13,7 @@ const activityMapQuery = () =>
   queryOptions({
     queryKey: ['activityMap', 'data'],
     queryFn: () => getActivityMapData(),
+    staleTime: 30_000,
   });
 
 const VALID_LAYERS = new Set<string>(MAP_LAYERS);

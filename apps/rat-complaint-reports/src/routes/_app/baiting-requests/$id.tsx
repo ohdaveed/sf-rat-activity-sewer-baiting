@@ -12,6 +12,7 @@ const baitingDetailQuery = (id: string) =>
   queryOptions({
     queryKey: ['baiting', 'detail', id],
     queryFn: () => getBaitingRequestDetail({ data: { id } }),
+    staleTime: 30_000,
     retry: (count, error) => !isMissingRecord(error) && count < 2,
   });
 
