@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-25
+- PUR Log: any staff member now sees activity with pesticide on an archived complaint, so it can still go into PUR (#129). Before, only supervisors and whoever logged it did. Technicians still can't find it by the archived Complaint ID.
 - Five more fixes on **Pestec results**.
   - For 6 and 12 months, **Bait eaten** has one bar for each month, by the day Pestec responded. 30 and 90 days still have one for each week.
   - On a phone, each list starts with 5 cards and **Show more**, so the key numbers are closer to the top.
