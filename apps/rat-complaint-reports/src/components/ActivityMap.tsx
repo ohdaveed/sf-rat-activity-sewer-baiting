@@ -28,7 +28,7 @@ import { RequestLink } from './RequestSupport';
 import { getMyAccess } from '../lib/reports.functions';
 import { complaintStatusLabel, complaintStatusTone, DELIVERY_BADGES, levelTone, treatedTone } from '../lib/status';
 import { DEFAULT_MAP_FILTERS, awaitsRequest, filterMapData, isDefaultMapFilters } from '../lib/map-filters';
-import { clusterStacks, groupBySharedGps, opensAsList, type GpsStack, type MapBounds, type MapRenderNode } from '../lib/map-clustering';
+import { clusterStacks, groupBySharedGps, listOf, opensAsList, type GpsStack, type MapBounds, type MapRenderNode } from '../lib/map-clustering';
 import { directionsFromHere } from '../lib/directions-from-here';
 import {
   MAP_COLORS,
@@ -500,16 +500,7 @@ export function ActivityMapView({
         placed.current = true;
         if (node.type === 'cluster') {
           if (opensAsList(node, map.getZoom() ?? 0)) {
-            setSelected({
-              stack: {
-                id: node.id,
-                key: `${node.latitude.toFixed(5)},${node.longitude.toFixed(5)}`,
-                latitude: node.latitude,
-                longitude: node.longitude,
-                items: node.items,
-              },
-              focusedId: null,
-            });
+            setSelected({ stack: listOf(node), focusedId: null });
             return;
           }
           const bounds = new google.maps.LatLngBounds(

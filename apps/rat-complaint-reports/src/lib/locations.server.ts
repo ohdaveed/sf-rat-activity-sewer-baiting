@@ -1,17 +1,18 @@
 import { ZiteError } from 'zitejs/start';
-import { zite, type ActivityAreasRecordType, type ComplaintsRecordType, type LocationsRecordType } from 'zitejs/db';
+import { zite, type ActivityAreasRecordType, type ComplaintsRecordType, type LocationsRecordType, type SewerBaitingRequestsRecordType } from 'zitejs/db';
 import { complaintAccess } from './access.server';
 import { APP_ID } from './app-id';
 import { loadReviewSpots } from './activity-spots.server';
 import { sfToday } from './complaint-status.server';
 import {
-  appLocationId, autoPlace, cleanLocationId, feetBetween, hasAddress, inspectionKey, isAppLocationId, kindForPin, matchComplaint, nearbyLocations, NEARBY_FEET, sameAddress, tidyAddress, visitsByDay,
+  appLocationId, autoPlace, cleanLocationId, feetBetween, hasAddress, inspectionKey, isAppLocationId, kindForPin, likelyLocation, matchComplaint, movedAway, nearbyLocations, NEARBY_FEET, sameAddress, tidyAddress, visitsByDay,
   type LocationKind, type LocationListItem, type LocationSummary,
 } from './locations';
 import { loadPestecResponses } from './pestec-staff.server';
 import { sfDayOf } from './pestec-timing';
 import { PAGE_SIZE, readAllPages } from './sql-pages';
 import { waitsForReview } from './activity-groups';
+import { streetSpotAt } from './source-request';
 
 // Locations tie complaints, inspections, activity, requests and treatments together. Activity belongs to an
 // inspection and an inspection to a location, so moving an inspection moves its activity with it.
@@ -250,14 +251,84 @@ export async function inspectionForActivity(location: LocationsRecordType, activ
 
 const activityDay = (area: ActivityAreasRecordType) => (area.dateObserved ? text(area.dateObserved).slice(0, 10) : area.createdAt ? sfDayOf(text(area.createdAt)) : sfToday());
 
-async function fileActivity(area: ActivityAreasRecordType, location: LocationsRecordType) {
+function visitFor(area: ActivityAreasRecordType, location: LocationsRecordType) {
   const day = activityDay(area);
-  const inspection = await ensureInspection({
+  return ensureInspection({
     groupKey: area.groupKey?.trim() || area.id, location, day,
     at: new Date(text(area.loggedAt) || text(area.createdAt) || `${day}T12:00:00-08:00`).toISOString(),
     technicianId: firstId(area.addedBy),
   });
-  await zite.activityAreas.update({ id: area.id, record: { inspection: [inspection] } });
+}
+
+async function fileActivity(area: ActivityAreasRecordType, location: LocationsRecordType) {
+  await zite.activityAreas.update({ id: area.id, record: { inspection: [await visitFor(area, location)] } });
+}
+
+/** An inspection that lost all its activity was filed in the wrong place. Keep it only if staff gave it a number. */
+async function dropEmptyInspection(id: string) {
+  const [inspection, left] = await Promise.all([zite.inspections.findOne({ id }), zite.activityAreas.findAll({ filters: { inspection: id }, limit: 1 })]);
+  if (inspection && !left.records.length && !inspection.externalInspectionNumber) await zite.inspections.delete({ id });
+}
+
+type AreaEdit = NonNullable<Parameters<typeof zite.activityAreas.update>[0]['record']>;
+const placeKey = (place: { location: string; latitude: number | null; longitude: number | null }) => [place.latitude, place.longitude, place.location.trim()].join(':');
+
+/**
+ * Saves edited activity. When its address or pin no longer fits the location it is filed under, it moves by the same
+ * rules as a pin that arrives without a choice: to the location at its new address, to a new one, or out to wait for a
+ * supervisor. Review lists only activity Pestec could treat, so anything else stays, or nobody could find it again.
+ * Returns where it went, with no address when it waits, or null when nothing had to move.
+ */
+export async function saveAreaAtItsPlace(area: ActivityAreasRecordType, record: AreaEdit & { location: string; latitude: number; longitude: number }, user: User): Promise<{ address: string; stayed?: true } | null> {
+  const inspectionId = firstId(area.inspection);
+  const inspection = inspectionId ? await zite.inspections.findOne({ id: inspectionId }) : undefined;
+  const current = inspection ? await resolveLocation(firstId(inspection.locationRecord)) : null;
+  const before = { location: area.location ?? '', crossStreet: area.crossStreet, latitude: area.latitude ?? null, longitude: area.longitude ?? null };
+  // "No activity found" is about the visit it was logged on, so it stays with that.
+  if (!current || area.noActivityObserved || !movedAway(before, record, toLocationSummary(current))) {
+    await zite.activityAreas.update({ id: area.id, record });
+    return null;
+  }
+  const { locationRecordId, newLocation } = await placeWithoutChoice({
+    submissionKey: `moved:${area.id}:${placeKey(record)}`, location: record.location, crossStreet: record.crossStreet ?? undefined, zipCode: record.zipCode ?? undefined,
+    locationType: record.locationType, treatmentPoint: record.treatmentPoint ?? area.treatmentPoint,
+    latitude: record.latitude, longitude: record.longitude,
+  });
+  const location = locationRecordId ? await resolveLocation(locationRecordId) : newLocation ? await createLocation(newLocation, user) : null;
+  if (!location) {
+    const [spot] = await loadReviewSpots({ ids: [area.id] });
+    const pests = [record.pestsObserved ?? spot?.pests ?? []].flat();
+    const signs = [record.signsObserved ?? spot?.signs ?? []].flat();
+    if (!spot || !waitsForReview({ ...spot, pests, signs })) {
+      await zite.activityAreas.update({ id: area.id, record });
+      return { address: toLocationSummary(current).address, stayed: true };
+    }
+  }
+  // One save, so activity is never left under its old location with a new pin.
+  await zite.activityAreas.update({ id: area.id, record: { ...record, inspection: location ? [await visitFor(area, location)] : null } });
+  await dropEmptyInspection(inspectionId).catch(error => console.error(`Inspection ${inspectionId} was left empty.`, error));
+  return { address: location ? toLocationSummary(location).address : '' };
+}
+
+/**
+ * The location a request belongs to after its place was edited: a known address, or for a drain or area the street spot
+ * there, and a new one when neither exists. Undefined when it stays where it is, null when the new place has no pin or address.
+ */
+export async function locationForEditedRequest(
+  request: Pick<SewerBaitingRequestsRecordType, 'id' | 'locationRecord' | 'locationOfSewer' | 'crossStreet' | 'latitude' | 'longitude' | 'sourceType'>,
+  place: { location: string; crossStreet: string; zipCode: string; latitude: number | null; longitude: number | null },
+  user: User,
+): Promise<string | null | undefined> {
+  const current = firstId(request.locationRecord) ? await resolveLocation(firstId(request.locationRecord)) : null;
+  const before = { location: request.locationOfSewer ?? '', crossStreet: request.crossStreet, latitude: request.latitude ?? null, longitude: request.longitude ?? null };
+  if (!current || !movedAway(before, place, toLocationSummary(current))) return undefined;
+  const { latitude, longitude } = place;
+  if (latitude === null || longitude === null || !hasAddress(place)) return null;
+  const locations = await loadLocations();
+  const known = (request.sourceType ? null : likelyLocation(place, nearbyLocations(place, locations))) ?? streetSpotAt({ latitude, longitude }, locations)?.id;
+  if (known) return known;
+  const kind = request.sourceType ? 'Street spot' : kindForPin({ location: place.location, locationType: '', treatmentPoint: '' });
+  return (await createLocation({ key: `request:${request.id}:${placeKey(place)}`, kind, address: place.location, crossStreet: place.crossStreet, zipCode: place.zipCode, latitude, longitude }, user)).id;
 }
 
 /** Files activity under a location, or moves it there. Activity already on a request stays where it is. */
@@ -273,11 +344,7 @@ export async function assignActivityToLocation(activityIds: readonly string[], t
   if (!location) throw new ZiteError('BAD_REQUEST', 'Choose a location.');
   const before = new Set(found.map(area => firstId(area.inspection)).filter(Boolean));
   for (const area of found) await fileActivity(area, location);
-  // An inspection that lost all its activity was filed in the wrong place. Keep it only if staff gave it a number.
-  for (const id of before) {
-    const [inspection, left] = await Promise.all([zite.inspections.findOne({ id }), zite.activityAreas.findAll({ filters: { inspection: id }, limit: 1 })]);
-    if (inspection && !left.records.length && !inspection.externalInspectionNumber) await zite.inspections.delete({ id });
-  }
+  for (const id of before) await dropEmptyInspection(id);
   return toLocationSummary(location);
 }
 

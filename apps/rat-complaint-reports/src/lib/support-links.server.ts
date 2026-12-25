@@ -1,6 +1,7 @@
 import { zite } from 'zitejs/db';
 import { PAGE_SIZE, readAllPages, uuidsOnly } from './sql-pages';
 import type { SupportLink } from './source-request';
+import { isTestSending } from './test-sends.server';
 
 const text = (value: unknown) => (value === null || value === undefined ? '' : String(value));
 
@@ -16,7 +17,8 @@ export async function loadSupportLinks(activityIds?: readonly string[]): Promise
         r.id::text AS "requestId",
         r."requestNumber" AS "requestNumber",
         r."pestecStatus" AS "pestecStatus",
-        (r."sentToPestecAt" IS NOT NULL OR r."demoSentAt" IS NOT NULL) AS sent,
+        r."sentToPestecAt" AS "sentToPestecAt",
+        r."demoSentAt" AS "demoSentAt",
         EXISTS (
           SELECT 1 FROM "PestecTreatmentVisitsSewerBaitingRequests" bv
           JOIN "PestecTreatmentLocationsPestecTreatmentVisits" bl ON bl."pestecTreatmentVisitsId" = bv."pestecTreatmentVisitsId"
@@ -34,11 +36,13 @@ export async function loadSupportLinks(activityIds?: readonly string[]): Promise
     `,
     params: ids ? [afterId, JSON.stringify(ids)] : [afterId],
   })).rows as Array<Record<string, unknown>>);
+  // A test send counts only while every email is a test, so it stops covering real activity after go-live.
+  const testsCount = rows.some(row => row.demoSentAt && !row.sentToPestecAt) && await isTestSending();
   const links = new Map<string, SupportLink>();
   for (const row of rows) {
     const id = text(row.requestId);
     const link = links.get(id) ?? {
-      id, requestNumber: text(row.requestNumber), supportingIds: [], coveredIds: [], sent: Boolean(row.sent), pestecStatus: text(row.pestecStatus), baited: Boolean(row.baited),
+      id, requestNumber: text(row.requestNumber), supportingIds: [], coveredIds: [], sent: Boolean(row.sentToPestecAt || (testsCount && row.demoSentAt)), pestecStatus: text(row.pestecStatus), baited: Boolean(row.baited),
     };
     link.supportingIds.push(text(row.activityId));
     if (row.covered) link.coveredIds.push(text(row.activityId));

@@ -11,6 +11,7 @@ import {
   updateBaitingRequestRecord,
 } from './baiting.server';
 import { signLevelsInput } from './sign-levels.server';
+import { AREA_FEET } from './source-request';
 import {
   BAITING_LEVELS,
   BAITING_PESTEC_STATUS_FILTERS,
@@ -100,7 +101,7 @@ export const updateBaitingRequest = signedInFn({
   method: 'POST',
   description: 'Updates a baiting request (creator or supervisor only) and flags Needs Resend when previously sent',
 })
-  .validator(baitingPayloadSchema.extend({ id: z.string().min(1) }))
+  .validator(baitingPayloadSchema.extend({ id: z.string().min(1), exactSpot: z.string().trim().max(320).optional(), areaFeet: z.number().int().min(1).max(Math.max(...AREA_FEET)).optional() }))
   .handler(async ({ data, context }) => updateBaitingRequestRecord(data, context.user));
 
 export const deleteBaitingRequest = signedInFn({

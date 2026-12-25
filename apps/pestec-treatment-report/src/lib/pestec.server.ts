@@ -2,6 +2,7 @@ import { ZiteError } from 'zitejs/start';
 import { zite, type PestecTreatmentVisitsRecordType, type SewerBaitingRequestsRecordType } from 'zitejs/db';
 import { technicianEmails, uniqueEmails } from '../../../rat-complaint-reports/src/lib/staff-recipients.server';
 import { loadPestecResponses } from '../../../rat-complaint-reports/src/lib/pestec-staff.server';
+import { countsAsSent } from '../../../rat-complaint-reports/src/lib/test-sends.server';
 import { isRatActivity } from './rat-activity';
 import { sendOutgoingEmail } from './outgoing-email.server';
 import { verifyPestecSignature } from './pestec-link.server';
@@ -41,6 +42,8 @@ export async function checkLink(link: LinkParams): Promise<LinkCheck> {
   const request = await zite.sewerBaitingRequests.findOne({ id: link.requestId });
   if (!request) return { ok: false, reason: 'invalid' };
   if (Number(request.pestecLinkVersion ?? 1) !== link.v) return { ok: false, reason: 'expired' };
+  // The link in a test email stops working once emails go to Pestec for real.
+  if (request.demoSentAt && !(await countsAsSent(request))) return { ok: false, reason: 'expired' };
   return { ok: true, request };
 }
 
