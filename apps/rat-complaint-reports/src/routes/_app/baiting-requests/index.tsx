@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
 import { z } from 'zod';
 import { listBaitingRequests } from '../../../lib/baiting.functions';
+import { getMyAccess } from '../../../lib/reports.functions';
 import {
   BAITING_LEVELS,
   BAITING_PESTEC_STATUS_FILTERS,
@@ -54,13 +55,19 @@ const baitingListQuery = (filters: BaitingListFilters) =>
           level: filters.level as '' | (typeof BAITING_LEVELS)[number],
         },
       }),
+    staleTime: 30_000,
   });
 
 export const Route = createFileRoute('/_app/baiting-requests/')({
   validateSearch: search => searchSchema.parse(search),
   head: () => ({ meta: [{ title: 'Baiting requests · SF Vector Activity and Treatment Tracker' }] }),
   loaderDeps: ({ search }) => toFilters(search),
-  loader: ({ context, deps }) => context.queryClient.query(baitingListQuery(deps)),
+  loader: async ({ context, deps }) => {
+    await Promise.all([
+      context.queryClient.query(baitingListQuery(deps)).catch(() => undefined),
+      context.queryClient.query({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 }).catch(() => undefined),
+    ]);
+  },
   pendingComponent: BaitingRequestsLoading,
   component: BaitingRequestsPage,
 });

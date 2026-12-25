@@ -28,7 +28,7 @@ const OUTCOMES = {
 } as const;
 
 /** Catch basins where Pestec's monthly treatment didn't work. */
-export const treatmentFailuresQuery = queryOptions({ queryKey: ['review', 'failures'], queryFn: () => listTreatmentFailures() });
+export const treatmentFailuresQuery = queryOptions({ queryKey: ['review', 'failures'], queryFn: () => listTreatmentFailures(), staleTime: 30_000 });
 
 // Short enough for three across on a small phone. Each row's Status says the rest.
 const FILTERS = [['waiting', 'To send'], ['sent', 'Sent'], ['settled', 'Settled']] as const;

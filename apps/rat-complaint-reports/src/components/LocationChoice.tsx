@@ -5,6 +5,7 @@ import { Button } from '@project/components/ui/button';
 import type { ReviewSpot } from '../lib/activity-groups';
 import { kindForPin, nearbyLocations, type LocationSummary } from '../lib/locations';
 import { assignActivityLocation, listLocationChoices } from '../lib/locations.functions';
+import { retryOnlyWithSignal } from '../lib/offline-loads';
 import { generateSubmissionKey } from '../lib/offline-queue';
 
 export type LocationOption = { value: string; title: string; detail: string };
@@ -16,7 +17,7 @@ export const nearbyOption = (location: LocationSummary & { feet: number }): Loca
   detail: [location.locationId, location.kind, feet(location.feet)].filter(Boolean).join(' · '),
 });
 
-export const locationChoicesQuery = { queryKey: ['locations', 'choices'], queryFn: () => listLocationChoices(), staleTime: 60_000 };
+export const locationChoicesQuery = { queryKey: ['locations', 'choices'], queryFn: () => listLocationChoices(), staleTime: 60_000, retry: retryOnlyWithSignal };
 
 /** Pick which location something belongs to. */
 export function LocationRadios({ name, legend, options, value, hint, onChange }: { name: string; legend: string; options: LocationOption[]; value: string; hint?: string; onChange: (value: string) => void }) {

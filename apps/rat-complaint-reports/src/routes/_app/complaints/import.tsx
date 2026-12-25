@@ -7,6 +7,7 @@ import { ComplaintsCsvImportView } from '../../../components/ComplaintsCsvImport
 const csvImportContextQuery = queryOptions({
   queryKey: ['complaints', 'csv-import-context'],
   queryFn: () => getCsvImportContext(),
+  staleTime: 30_000,
 });
 
 export const Route = createFileRoute('/_app/complaints/import')({

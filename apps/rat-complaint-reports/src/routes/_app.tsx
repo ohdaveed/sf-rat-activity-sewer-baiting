@@ -1,17 +1,20 @@
 import { useEffect, type ReactNode } from 'react';
 import { createFileRoute, Link, Outlet, redirect, useRouterState } from '@tanstack/react-router';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@project/components/ui/dropdown-menu';
 import { loginHref } from 'zitejs/start';
 import { Activity, BarChart3, Bug, ClipboardList, ListChecks, Mail, Map as MapIcon, MapPin, MoreHorizontal, PlusCircle, Send, Settings2 } from 'lucide-react';
 import { Badge } from '@project/components/ui/badge';
-import { useDemoMode } from '../components/queue-pestec';
+import { emailTestModeQuery, pestecRecipientsQuery, useDemoMode } from '../components/queue-pestec';
 import { WaitingCount } from '../components/WaitingCount';
 import { OfflineStatusBanner, OfflineSyncProvider, PendingSyncHeaderButton } from '../components/PendingSyncDrawer';
 import { getReviewCount } from '../lib/activity-review.functions';
 import { startOfflineOpen } from '../lib/offline-open';
 import { getMyAccess } from '../lib/reports.functions';
 import sfSeal from '../assets/sf-seal-white.webp';
+
+const accessQuery = queryOptions({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
+const reviewCountQuery = queryOptions({ queryKey: ['review', 'count'], queryFn: () => getReviewCount(), staleTime: 60_000 });
 
 // Shared shell for every screen: header, navigation and footer.
 export const Route = createFileRoute('/_app')({
@@ -20,6 +23,15 @@ export const Route = createFileRoute('/_app')({
   beforeLoad: ({ context, location }) => {
     if (!context.user) throw redirect({ href: loginHref(location.href), reloadDocument: true });
     return { user: context.user };
+  },
+  shouldReload: true,
+  loader: async ({ context }) => {
+    const [access] = await Promise.all([
+      context.queryClient.query(accessQuery).catch(() => null),
+      context.queryClient.query(pestecRecipientsQuery).catch(() => undefined),
+      context.queryClient.query(emailTestModeQuery).catch(() => undefined),
+    ]);
+    if (access?.isSupervisor) await context.queryClient.query(reviewCountQuery).catch(() => undefined);
   },
   component: AppLayout,
 });
@@ -80,20 +92,10 @@ function AppLayout() {
                   : pathname.startsWith('/email-samples')
                     ? 'emails'
                     : 'complaints';
-  const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
+  const access = useQuery(accessQuery);
   const isSupervisor = access.data?.isSupervisor === true;
   const canOpen = (item: { section: Section }) => item.section !== 'review' || isSupervisor;
-  const reviewCount = useQuery({ queryKey: ['review', 'count'], queryFn: () => getReviewCount(), enabled: isSupervisor, staleTime: 60_000, refetchOnWindowFocus: true });
-  const queryClient = useQueryClient();
-  // This layout never remounts, so an old count is fetched again on a page change or a return to the window.
-  // No timer: every fetch is a billed Zite run. The query's own focus refetch only covers a hidden tab coming back.
-  useEffect(() => {
-    if (!isSupervisor) return;
-    const refreshIfOld = () => void queryClient.refetchQueries({ queryKey: ['review', 'count'], stale: true }, { cancelRefetch: false });
-    refreshIfOld();
-    window.addEventListener('focus', refreshIfOld);
-    return () => window.removeEventListener('focus', refreshIfOld);
-  }, [pathname, isSupervisor, queryClient]);
+  const reviewCount = useQuery({ ...reviewCountQuery, enabled: isSupervisor, refetchOnWindowFocus: true });
   // An old number could be wrong, so a count that failed to load shows nothing.
   const waiting = isSupervisor && !reviewCount.isError ? reviewCount.data?.count ?? 0 : 0;
   const moreActive = MORE_NAV_ITEMS.some(item => item.section === section);
@@ -109,7 +111,7 @@ function AppLayout() {
         {/* The blue focus ring is too faint on navy, so the ring is white here. */}
         <header className="sticky top-0 z-20 bg-brand text-brand-foreground [--ring:var(--brand-foreground)]">
           <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-4 py-2.5 sm:px-8">
-            <Link to="/" className="flex min-h-11 min-w-0 items-center gap-3 text-left">
+            <Link to="/" className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left">
               <img src={sfSeal} alt="City and County of San Francisco seal" width={40} height={40} className="h-9 w-9 shrink-0 sm:h-10 sm:w-10" />
               <span className="min-w-0"><span className="block truncate text-sm font-semibold tracking-tight sm:text-base">SF Vector Activity and Treatment Tracker</span><span className="block truncate text-xs text-brand-foreground/80">Healthy Housing and Vector Control</span></span>
             </Link>
@@ -134,14 +136,14 @@ function AppLayout() {
           id="main-content"
           tabIndex={-1}
           className={`mx-auto w-full max-w-[1440px] flex-1 px-4 pt-4 pb-[calc(1.75rem_+_var(--bottom-nav-h,0px))] focus:outline-none ${
-            pathname === '/' ? 'sm:px-5 sm:py-4' : 'sm:px-8 sm:py-9'
+            pathname === '/' ? 'sm:px-5 sm:py-4' : 'sm:px-8 sm:py-8'
           }`}
         >
           <Outlet />
         </main>
         <footer className="hidden border-t bg-card/70 sm:block"><div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-muted-foreground sm:px-8"><span>For Healthy Housing and Vector Control staff · Complainant names and contact details are not included</span><span className="inline-flex items-center gap-1.5"><Activity className="h-3.5 w-3.5" aria-hidden="true" />Only supervisors send requests to Pestec</span></div></footer>
         {showBottomNav && (
-          <nav className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur supports-[backdrop-filter]:bg-card/90 sm:hidden" aria-label="Mobile">
+          <nav className="fixed inset-x-0 bottom-0 z-30 border-t bg-card pb-[env(safe-area-inset-bottom)] sm:hidden" aria-label="Mobile">
             <ul className="grid h-16 grid-cols-5">
               {MOBILE_NAV_ITEMS.map(item => (
                 <li key={item.to} className="flex">
@@ -177,5 +179,5 @@ function AppLayout() {
 }
 
 function TopNavLink({ to, active, icon, children }: { to: NavTarget; active: boolean; icon: ReactNode; children: ReactNode }) {
-  return <Link to={to} aria-current={active ? 'page' : undefined} className={`inline-flex items-center gap-2 whitespace-nowrap rounded-lg px-2 py-2 text-sm font-semibold transition lg:px-3 ${active ? 'bg-brand-soft text-secondary-foreground' : 'text-brand-foreground/85 hover:bg-brand-foreground/10 hover:text-brand-foreground'}`}><span className="hidden lg:block">{icon}</span><span>{children}</span></Link>;
+  return <Link to={to} aria-current={active ? 'page' : undefined} className={`inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-lg px-2 py-2 text-sm font-semibold transition lg:px-3 ${active ? 'bg-brand-soft text-secondary-foreground' : 'text-brand-foreground/85 hover:bg-brand-foreground/10 hover:text-brand-foreground'}`}><span className="hidden lg:block">{icon}</span><span>{children}</span></Link>;
 }

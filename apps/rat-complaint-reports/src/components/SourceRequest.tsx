@@ -35,7 +35,7 @@ type Result = Awaited<ReturnType<typeof sendSourceBaitingRequest>>;
 /** Lets a supervisor ask Pestec to treat one source or a small area, backed by activity nearby. */
 export function SourceRequest({ areaId, start }: { areaId?: string; start: SourcePoint | null }) {
   const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
-  const map = useQuery({ queryKey: ['activityMap', 'data'], queryFn: () => getActivityMapData(), enabled: access.data?.isSupervisor === true });
+  const map = useQuery({ queryKey: ['activityMap', 'data'], queryFn: () => getActivityMapData(), enabled: access.data?.isSupervisor === true, staleTime: 30_000 });
   if (access.isPending || (access.data?.isSupervisor && map.isPending)) {
     return <div className="mx-auto max-w-3xl animate-pulse space-y-4" aria-label="Loading activity"><div className="h-10 w-64 rounded bg-muted" /><div className="h-40 rounded-lg bg-muted" /></div>;
   }
@@ -60,7 +60,7 @@ export function SourceRequest({ areaId, start }: { areaId?: string; start: Sourc
 
 function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId?: string; start: SourcePoint | null }) {
   const queryClient = useQueryClient();
-  const recipients = useQuery({ queryKey: ['pestec', 'recipients'], queryFn: () => listPestecRecipients() });
+  const recipients = useQuery({ queryKey: ['pestec', 'recipients'], queryFn: () => listPestecRecipients(), staleTime: 30_000 });
   const lastKey = useRef<SendKey | null>(null);
   const opened = data.areas.find(area => area.id === areaId);
   const pin = start ?? (opened && opened.latitude !== null && opened.longitude !== null ? { latitude: opened.latitude, longitude: opened.longitude } : null);
@@ -88,7 +88,7 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
   const [error, setError] = useState('');
   const [result, setResult] = useState<Result | null>(null);
 
-  const details = useQuery({ queryKey: ['activityMap', 'source', source?.id], queryFn: () => getSourceActivity({ data: { id: source!.id } }), enabled: Boolean(source) });
+  const details = useQuery({ queryKey: ['activityMap', 'source', source?.id], queryFn: () => getSourceActivity({ data: { id: source!.id } }), enabled: Boolean(source), staleTime: 30_000 });
   const area = choice === 'area';
   const type: SourceType | '' = area ? 'Area' : placed.type;
   const point: SourcePoint | null = source

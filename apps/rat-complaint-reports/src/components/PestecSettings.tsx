@@ -15,7 +15,7 @@ const productsKey = ['pestecOptions', 'bait'] as const;
 
 /** Where Pestec's treatment reports, mosquito alerts and the daily summary go, and the bait products on Pestec's form. */
 export function PestecSettings({ canEdit }: { canEdit: boolean }) {
-  const contacts = useQuery({ queryKey: contactsKey, queryFn: () => listDphContacts() });
+  const contacts = useQuery({ queryKey: contactsKey, queryFn: () => listDphContacts(), staleTime: 30_000 });
   const replies = (contacts.data ?? []).filter((item: DphContact) => item.type === 'Pestec replies');
   const mosquito = (contacts.data ?? []).filter((item: DphContact) => item.type === 'Mosquito alerts');
   const technicians = (contacts.data ?? []).filter((item: DphContact) => item.type === 'Technician emails');
@@ -119,7 +119,7 @@ function ContactList({ items, query, empty, removable }: { items: DphContact[]; 
 function BaitProducts({ canEdit }: { canEdit: boolean }) {
   const queryClient = useQueryClient();
   const [label, setLabel] = useState('');
-  const products = useQuery({ queryKey: productsKey, queryFn: () => listBaitProducts() });
+  const products = useQuery({ queryKey: productsKey, queryFn: () => listBaitProducts(), staleTime: 30_000 });
   const add = useMutation({
     mutationFn: () => addBaitProduct({ data: { label } }),
     onSuccess: async () => { setLabel(''); await queryClient.invalidateQueries({ queryKey: productsKey }); toast.success('Bait product added.'); },

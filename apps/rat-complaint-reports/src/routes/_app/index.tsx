@@ -24,6 +24,7 @@ import {
 } from '../../lib/reports.functions';
 import { exportFilteredComplaintsCsv } from '../../lib/complaints-csv.functions';
 import { getRequestsWithoutComplaint } from '../../lib/pestec-dashboard.functions';
+import { listQueueMap } from '../../lib/queue-map.functions';
 import {
   canUserCloseComplaint,
   nextColumnSort,
@@ -68,6 +69,7 @@ type ListInput = {
 const reportsQuery = (input: ListInput) => queryOptions({
   queryKey: ['complaints', 'list', input],
   queryFn: () => listComplaints({ data: input }),
+  staleTime: 30_000,
 });
 export const myAccessQuery = queryOptions({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
 
@@ -110,8 +112,29 @@ const toInput = (search: QueueSearch): ListInput => ({
 export const Route = createFileRoute('/_app/')({
   validateSearch: search => searchSchema.parse(search),
   head: () => ({ meta: [{ title: 'Complaints · SF Vector Activity and Treatment Tracker' }, { name: 'description', content: 'Staff complaint intake and technician activity reports' }] }),
-  loaderDeps: ({ search }) => toInput(search),
-  loader: ({ context, deps }) => context.queryClient.query(reportsQuery(deps)),
+  loaderDeps: ({ search }) => ({ input: toInput(search), view: search.view }),
+  loader: async ({ context, deps }) => {
+    const tasks: Array<Promise<unknown>> = [
+      context.queryClient.query(reportsQuery(deps.input)),
+      context.queryClient.query(myAccessQuery),
+      context.queryClient.query({ queryKey: ['staff', 'technicians'], queryFn: () => listTechnicians(), staleTime: 30_000 }),
+    ];
+    if (deps.input.status === 'Needs attention') {
+      tasks.push(context.queryClient.query({ queryKey: ['review', 'withoutComplaint'], queryFn: () => getRequestsWithoutComplaint(), staleTime: 30_000 }));
+    }
+    if (deps.view === 'map') {
+      const mapFilters = {
+        who: deps.input.who,
+        q: deps.input.q,
+        status: deps.input.status === 'Active' ? 'Open' : deps.input.status,
+        inspectorId: deps.input.inspectorId,
+        dateRange: deps.input.dateRange,
+        needsPinOnly: deps.input.needsPinOnly,
+      };
+      tasks.push(context.queryClient.query({ queryKey: ['complaints', 'map', mapFilters], queryFn: () => listQueueMap({ data: mapFilters }) }));
+    }
+    await Promise.all(tasks.map(task => task.catch(() => undefined)));
+  },
   pendingComponent: LoadingPage,
   component: ComplaintsPage,
 });
@@ -137,7 +160,7 @@ function ComplaintsPage() {
   // Keeps the current rows on screen while the next search or page loads.
   const list = useQuery({ ...reportsQuery(input), placeholderData: keepPreviousData });
   // Sending, saving and deleting a request refresh `review`. Always stale, so anything else done on another page shows on return.
-  const withoutComplaint = useQuery({ queryKey: ['review', 'withoutComplaint'], queryFn: () => getRequestsWithoutComplaint(), enabled: input.status === 'Needs attention', staleTime: 0 });
+  const withoutComplaint = useQuery({ queryKey: ['review', 'withoutComplaint'], queryFn: () => getRequestsWithoutComplaint(), enabled: input.status === 'Needs attention', staleTime: 30_000 });
   // Trying again sets a count that never loaded back to pending, so the message stays up until there is an answer.
   const countFailed = input.status === 'Needs attention' && (withoutComplaint.isError || (withoutComplaint.isPending && withoutComplaint.errorUpdateCount > 0));
   const checkAgain = async () => {
@@ -147,7 +170,7 @@ function ComplaintsPage() {
     if (isSuccess && data.count === 0) toast.success('No requests without a complaint need attention.');
   };
   const access = useQuery(myAccessQuery);
-  const techniciansQuery = useQuery({ queryKey: ['staff', 'technicians'], queryFn: () => listTechnicians() });
+  const techniciansQuery = useQuery({ queryKey: ['staff', 'technicians'], queryFn: () => listTechnicians(), staleTime: 30_000 });
   const technicians = techniciansQuery.data ?? [];
   const { recipients, demoMode } = useDemoMode();
   const inspectorNames = useMemo(() => new Map(technicians.map(member => [member.id, member.name || member.email])), [technicians]);
