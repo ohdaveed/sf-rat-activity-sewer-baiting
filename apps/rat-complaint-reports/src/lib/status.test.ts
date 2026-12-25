@@ -155,7 +155,7 @@ describe('arrangeBadges: the order on one record, and at most two pills', () => 
     expect(labels([resend, overdue, test])).toEqual([['Test send', 'Edited: resend'], ['Overdue']]);
   });
   it('follows the order: resend, could not treat, overdue, follow-up, then the yellow ones', () => {
-    expect([...ACTION_ORDER]).toEqual(['Needs resend', 'Edited: resend', 'No link: resend', 'Could not treat', 'Overdue', 'Needs follow-up', 'Not finished', 'PUR needs updating', 'Not in PUR yet', 'Needs updating', 'Partly treated', 'Not confirmed', 'Mosquito larvae']);
+    expect([...ACTION_ORDER]).toEqual(['Needs resend', 'Edited: resend', 'No link: resend', 'May be sent: resend', 'Could not treat', 'Overdue', 'Needs follow-up', 'Not finished', 'PUR needs updating', 'Not in PUR yet', 'Needs updating', 'Partly treated', 'Not confirmed', 'Mosquito larvae']);
     const all = [PESTEC_BADGES.not_confirmed, partly, PUR_BADGES.pending, PUR_BADGES.needs_updating, PESTEC_BADGES.not_finished, NEEDS_FOLLOW_UP_BADGE, overdue, PESTEC_BADGES.could_not_treat, noLink];
     const order = (specs: typeof all): string[] => (specs.length ? [arrangeBadges(specs).pills[0].label, ...order(specs.filter(spec => spec !== arrangeBadges(specs).pills[0]))] : []);
     expect(order(all)).toEqual(['No link: resend', 'Could not treat', 'Overdue', 'Needs follow-up', 'Not finished', 'PUR needs updating', 'Not in PUR yet', 'Partly treated', 'Not confirmed']);

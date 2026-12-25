@@ -160,7 +160,7 @@ export function BaitingRequestDetailView({
       await Promise.all([refresh(), queryClient.invalidateQueries({ queryKey: ['review'] })]);
       if (result.sent) {
         toast.success(
-          detail.needsResend
+          detail.needsResend && detail.status === 'Sent to Pestec'
             ? `Updated request ${detail.requestNumber} resent to Pestec, marked as updated.`
             : `Request ${detail.requestNumber} emailed to Pestec.`,
         );
@@ -220,7 +220,9 @@ export function BaitingRequestDetailView({
     </div>
   );
   const showSendAction = detail.canSend && detail.status !== 'Sent to Pestec' && !detail.needsResend;
-  const noLink = resendReason(detail) === 'no_link';
+  const resend = resendReason(detail);
+  const noLink = resend === 'no_link';
+  const notSaved = resend === 'not_saved';
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-5 pb-12">
@@ -285,9 +287,9 @@ export function BaitingRequestDetailView({
           <div className="flex items-start gap-2.5">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
             <div>
-              <p className="font-semibold">{noLink ? 'Pestec has no working link' : 'Edited since last sent'}</p>
+              <p className="font-semibold">{notSaved ? 'Pestec may already have this' : noLink ? 'Pestec has no working link' : 'Edited since last sent'}</p>
               <p className="mt-0.5 text-xs">
-                {noLink ? 'The link was revoked.' : 'Pestec still has the earlier version.'} {!detail.canSend ? 'A supervisor can resend it.' : noLink ? 'Resend to email a new link.' : 'Resend to email the new details, marked as updated.'}
+                {notSaved ? 'The app couldn’t save whether the email went out.' : noLink ? 'The link was revoked.' : 'Pestec still has the earlier version.'} {!detail.canSend ? 'A supervisor can resend it.' : notSaved ? 'Resend to make sure. Pestec may get a second copy.' : noLink ? 'Resend to email a new link.' : 'Resend to email the new details, marked as updated.'}
               </p>
             </div>
           </div>
@@ -299,7 +301,7 @@ export function BaitingRequestDetailView({
               onClick={() => sendMutation.mutate()}
             >
               <Send className="mr-2 h-4 w-4" aria-hidden="true" />
-              {sendMutation.isPending ? 'Sending...' : noLink ? 'Resend request' : 'Resend updated request'}
+              {sendMutation.isPending ? 'Sending...' : noLink || notSaved ? 'Resend request' : 'Resend updated request'}
             </Button>
           )}
         </div>

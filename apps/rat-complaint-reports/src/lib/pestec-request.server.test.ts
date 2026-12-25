@@ -44,6 +44,7 @@ mock.module('zitejs/start', () => ({ ZiteError }));
 mock.module('zitejs/email', () => ({ Email: { send: async (email: Sent) => { if (failFor && email.subject.includes(failFor)) return { success: false }; if (email.subject.includes('request sent to Pestec')) staff.push(email); else { sent.push(email); duringSend(); } return { success: true }; } } }));
 const { saveRequest, sendEach } = await import('./activity-review.server');
 const { loadRequestedPoints, sendRequestToPestec } = await import('./reports.server');
+const { isDeletableRequest } = await import('./baiting-logic');
 
 const spot = (extra: Partial<ReviewSpot>) => ({
   id: 'a1', signs: [], signLevels: {}, activityLevel: '', pests: [], otherActivity: '', foodAndGarbageSources: '', harborageSitesObserved: '', treeWellsWithActivity: null,
@@ -175,32 +176,79 @@ describe('a request that changes while its email is sending', () => {
 });
 
 describe('a request that was emailed but could not be saved as sent', () => {
-  const start = () => { tables.sewerBaitingRequests = [{ id: 'r1', requestNumber: 'SBR-1', status: 'Not sent', resendCount: 0, lastEditedAt: '2026-12-21T18:00:00Z', locationOfSewer: '1 Test St', pestsObserved: ['Rats'] }]; };
-  it('is saved on the next try', async () => {
-    start();
-    failedSaves = 1;
-    expect(await sendRequestToPestec('r1', 'u1')).toEqual({ sent: true, reason: 'sent' });
-    expect(tables.sewerBaitingRequests![0]).toMatchObject({ status: 'Sent to Pestec' });
-  });
-  it('says so, and sending it again updates it under the same email key', async () => {
-    start();
-    failedSaves = 9;
+  const start = (extra: Row = {}) => { tables.sewerBaitingRequests = [{ id: 'r1', requestNumber: 'SBR-1', status: 'Not sent', resendCount: 0, lastEditedAt: '2026-12-21T18:00:00Z', locationOfSewer: '1 Test St', pestsObserved: ['Rats'], ...extra }]; };
+  const saved = () => tables.sewerBaitingRequests![0]!;
+  /** The database goes down once the email is out. */
+  const loseTheSave = async () => {
+    duringSend = () => { failedSaves = 9; };
     expect(await sendRequestToPestec('r1', 'u1')).toEqual({ sent: false, reason: 'sent_not_saved' });
     failedSaves = 0;
+    duringSend = () => {};
+  };
+  it('is saved on the next try', async () => {
+    start();
+    duringSend = () => { failedSaves = 1; };
     expect(await sendRequestToPestec('r1', 'u1')).toEqual({ sent: true, reason: 'sent' });
+    expect(saved()).toMatchObject({ status: 'Sent to Pestec', needsResend: false });
+  });
+  it('says so, asks for a resend and can’t be deleted', async () => {
+    start();
+    expect(isDeletableRequest(saved())).toBe(true);
+    await loseTheSave();
+    expect(saved()).toMatchObject({ status: 'Not sent', needsResend: true });
+    expect(isDeletableRequest(saved())).toBe(false);
+  });
+  it('is updated by sending it again, under the same email key', async () => {
+    start();
+    await loseTheSave();
+    expect(await sendRequestToPestec('r1', 'u1')).toEqual({ sent: true, reason: 'sent' });
+    expect(saved()).toMatchObject({ status: 'Sent to Pestec', needsResend: false });
     expect(new Set(sent.map(email => email.idempotencyKey)).size).toBe(1);
     expect(sent).toHaveLength(2);
+    expect(sent[1]!.html).toBe(sent[0]!.html);
   });
   it('gets a new email key once it is edited or its link is revoked, so the change is not taken for a repeat', async () => {
     start();
-    failedSaves = 9;
-    await sendRequestToPestec('r1', 'u1');
-    tables.sewerBaitingRequests![0]!.lastEditedAt = '2026-12-22T18:00:00Z';
-    await sendRequestToPestec('r1', 'u1');
-    tables.sewerBaitingRequests![0]!.pestecLinkVersion = 2;
-    failedSaves = 0;
+    await loseTheSave();
+    saved().lastEditedAt = '2026-12-22T18:00:00Z';
+    await loseTheSave();
+    saved().pestecLinkVersion = 2;
     await sendRequestToPestec('r1', 'u1');
     expect(new Set(sent.map(email => email.idempotencyKey)).size).toBe(3);
+  });
+  it('keeps Pestec’s link working after an earlier test send, and a resend repeats it', async () => {
+    process.env.ZITE_PESTEC_LINK_SECRET = 'x'.repeat(32);
+    start({ demoSentAt: '2026-12-20T18:00:00Z', pestecLinkVersion: 1, pestecLinkExpiresAt: new Date(Date.now() + 86_400_000).toISOString() });
+    await loseTheSave();
+    // The Pestec app refuses a link of another version, and any link of a request that only had a test send.
+    expect(saved()).toMatchObject({ pestecLinkVersion: 2, demoSentAt: null });
+    expect(isDeletableRequest(saved())).toBe(false);
+    await sendRequestToPestec('r1', 'u1');
+    expect(saved()).toMatchObject({ status: 'Sent to Pestec', pestecLinkVersion: 2 });
+    expect(new Set(sent.map(email => email.idempotencyKey)).size).toBe(1);
+    expect(sent[1]!.html).toBe(sent[0]!.html);
+  });
+  it('sends nothing when the database is down before the email goes', async () => {
+    start();
+    failedSaves = 9;
+    expect(await sendRequestToPestec('r1', 'u1')).toEqual({ sent: false, reason: 'send_failed' });
+    expect([...sent, ...staff]).toHaveLength(0);
+  });
+  it('goes back to how it was when the email is refused', async () => {
+    const before = { demoSentAt: '2026-12-20T18:00:00Z', pestecLinkVersion: 3, pestecLinkExpiresAt: '2027-02-01T00:00:00Z', needsResend: false };
+    process.env.ZITE_PESTEC_LINK_SECRET = 'x'.repeat(32);
+    start(before);
+    failFor = '1 Test St';
+    expect(await sendRequestToPestec('r1', 'u1')).toEqual({ sent: false, reason: 'send_failed' });
+    expect(saved()).toMatchObject({ status: 'Not sent', ...before });
+    expect(isDeletableRequest(saved())).toBe(true);
+  });
+  it('still can’t be deleted when a resend of it is refused', async () => {
+    start();
+    await loseTheSave();
+    failFor = '1 Test St';
+    await sendRequestToPestec('r1', 'u1');
+    expect(isDeletableRequest(saved())).toBe(false);
   });
 });
 
