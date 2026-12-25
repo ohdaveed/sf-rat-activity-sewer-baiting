@@ -4,6 +4,7 @@ import { formatFullDay } from './dates';
 import { actionBlock, banner, emailPage, escapeEmail, html, infoGrid, largeHeading, levelPill, mapLink, paragraph, placeBlock, placeTable, small, strong, type EmailPlace, type Text } from './email-layout';
 import { spotInWords } from './email-map';
 import { groupByDate, needsTreatment, treatmentPointLabel } from './locations';
+import { officeContact } from './office-contact';
 import { PESTEC_RESPONSE_TARGET_DAYS } from './pestec-timing';
 import { parseSignLevels, signLabels } from './sign-levels';
 
@@ -148,7 +149,7 @@ export function baitingRequestEmail(item: BaitingRequestEmail): { subject: strin
         + facts('Request details', item.details.map(([label, value]): [string, Text] => [label, label === 'Requested by' ? requestedBy : value])),
       footer: [
         item.link ? html(`After you treat, use <strong>Report treatment results</strong> to tell us the bait used, any obstructions and any mosquito activity. Use it for every visit, including pulse baiting. Both buttons work until ${escapeEmail(sfDay(item.link.expiresAt))} and only for this request. No sign-in is needed.`) : '',
-        'Questions? Reply to this email.',
+        ...officeContact(),
       ],
     }),
   };

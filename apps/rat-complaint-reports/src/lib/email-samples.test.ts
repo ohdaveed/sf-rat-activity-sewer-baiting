@@ -10,6 +10,12 @@ describe('the email samples', () => {
     expect(sample('staff-confirmed').subject).toContain('Pestec confirmed receipt');
     for (const id of ['staff-sent', 'staff-confirmed']) expect(sample(id).html).not.toContain('Report treatment results');
   });
+  it('gives Pestec the office phone and address, and leaves them off staff emails', () => {
+    for (const { id, to, html } of samples) {
+      const has = ['or call', 'href="tel:+14152523800"', '415-252-3800', 'Office: 49 South Van Ness Ave, Suite 600, San Francisco, CA 94103'].filter(part => html.includes(part)).length;
+      expect([id, has]).toEqual([id, to === 'Pestec' ? 4 : 0]);
+    }
+  });
   it('has one filled sample for each id, with no gaps in the text', () => {
     expect(samples.map(item => item.id)).toEqual([...SAMPLE_IDS]);
     for (const { id, subject, html } of samples) {

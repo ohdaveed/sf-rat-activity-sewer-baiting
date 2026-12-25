@@ -64,7 +64,7 @@ describe('a baiting request to Pestec', () => {
     expect(sent[0]!.html).not.toContain('Not specified');
     // The placed source is the place to treat, so it is on the list.
     for (const part of ['Where to treat (1)', '1. Catch basin', 'Northwest corner']) expect(sent[0]!.html).toContain(part);
-    for (const part of ['Sewer baiting request</h1>', 'Questions? Reply to this email.', 'This email does not include complaint details.']) expect(sent[0]!.html).toContain(part);
+    for (const part of ['Sewer baiting request</h1>', 'Questions? Reply to this email or call ', 'This email does not include complaint details.']) expect(sent[0]!.html).toContain(part);
   });
 
   it('asks for rats only when the same basin has larvae', async () => {
@@ -101,7 +101,7 @@ describe('a baiting request to Pestec', () => {
     await sendRequestToPestec('r1', 'u1');
     expect(sent[0]!.subject).toContain('Updated sewer baiting request - 1 Test St');
     expect(sent[0]!.subject).not.toContain('UPDATED');
-    for (const part of ['Updated sewer baiting request</h1>', 'We have updated this request.', 'in place of the earlier email', 'Questions? Reply to this email.']) expect(sent[0]!.html).toContain(part);
+    for (const part of ['Updated sewer baiting request</h1>', 'We have updated this request.', 'in place of the earlier email', 'Questions? Reply to this email or call ']) expect(sent[0]!.html).toContain(part);
   });
 
   it('sends one email per location, and a retry sends only the one that failed', async () => {
