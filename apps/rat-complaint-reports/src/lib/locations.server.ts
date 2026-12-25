@@ -422,17 +422,25 @@ async function nearbyIds(id: string) {
   return rows.map(row => text(row.id)).filter(other => other && other !== id);
 }
 
+/** Whoever added a location or made a visit there can correct it. So can a supervisor. */
+export async function canEditLocation(location: Pick<LocationsRecordType, 'id' | 'addedBy'>, user: { id: string; isSupervisor: boolean }) {
+  if (user.isSupervisor || [location.addedBy ?? []].flat().includes(user.id)) return true;
+  return (await zite.inspections.findAll({ filters: { locationRecord: location.id, technician: user.id }, limit: 1 })).records.length > 0;
+}
+
 /** Everything known about one location. */
-export async function loadLocationPage(id: string, supervisor: boolean) {
+export async function loadLocationPage(id: string, user: { id: string; isSupervisor: boolean }) {
+  const supervisor = user.isSupervisor;
   const record = await requireLocation(id);
   const location = toLocationSummary(record);
-  const [locations, linkedIds, spots, requestRows, inspectionRows, users] = await Promise.all([
+  const [locations, linkedIds, spots, requestRows, inspectionRows, users, canEdit] = await Promise.all([
     loadLocations(),
     nearbyIds(record.id),
     loadReviewSpots({ locationIds: [record.id], includeNone: true }),
     zite.sewerBaitingRequests.findAll({ filters: { locationRecord: record.id }, limit: 200, sort: [{ field: 'createdAt', direction: 'desc' }] }),
     zite.inspections.findAll({ filters: { locationRecord: record.id }, limit: 500, sort: [{ field: 'inspectedAt', direction: 'desc' }] }),
     zite.auth.findAllUsers({ appIds: [APP_ID], limit: 200 }),
+    canEditLocation(record, user),
   ]);
   const names = new Map(users.records.map(user => [user.id, user.name?.trim() || user.email]));
   const linked = locations.filter(item => linkedIds.includes(item.id));
@@ -456,6 +464,7 @@ export async function loadLocationPage(id: string, supervisor: boolean) {
   ]);
   return {
     location,
+    canEdit,
     archived: Boolean(record.archived),
     otherNearbyAddresses: record.otherNearbyAddresses ?? '',
     linked,
@@ -470,6 +479,7 @@ export async function loadLocationPage(id: string, supervisor: boolean) {
       at: inspection.inspectedAt ? new Date(inspection.inspectedAt).toISOString() : '',
       technicianName: names.get(firstId(inspection.technician)) ?? 'Staff member',
       externalNumber: inspection.externalInspectionNumber ?? '',
+      canNumber: canNumberVisit(inspection, user),
       activity: spots.filter(spot => spot.inspectionId === inspection.id),
     })), sfDayOf),
     requests: requestRows.records.map(request => ({
@@ -480,15 +490,26 @@ export async function loadLocationPage(id: string, supervisor: boolean) {
   };
 }
 
+const canNumberVisit = (inspection: { technician?: string | string[] | null }, user: { id: string; isSupervisor: boolean }) => user.isSupervisor || firstId(inspection.technician) === user.id;
+
+/** Saves the number a visit has in the separate inspections database. */
+export async function saveInspectionNumber(id: string, externalNumber: string, user: { id: string; isSupervisor: boolean }) {
+  const visit = await zite.inspections.findOne({ id });
+  if (!visit) throw new ZiteError('NOT_FOUND', 'That visit no longer exists.');
+  if (!canNumberVisit(visit, user)) throw new ZiteError('FORBIDDEN', 'Only the technician who made this visit, or a supervisor, can change its number.');
+  await zite.inspections.update({ id, record: { externalInspectionNumber: externalNumber || null } });
+}
+
 export type LocationEdit = {
   id: string; kind: LocationKind; address: string; crossStreet?: string; zipCode?: string; blockLot?: string;
   latitude: number | null; longitude: number | null; nearbyIds: string[]; otherNearbyAddresses?: string;
 };
 
-export async function updateLocationRecord(input: LocationEdit) {
+export async function updateLocationRecord(input: LocationEdit, user: { id: string; isSupervisor: boolean }) {
   const record = await requireLocation(input.id);
   // The form shows the old place, so saving it here would put that place's address and pin on the one that was kept.
   if (record.id !== input.id) throw new ZiteError('CONFLICT', `Nothing was saved. This location was merged into ${record.locationId || record.address} while you were editing. Close editing and check that one.`);
+  if (!(await canEditLocation(record, user))) throw new ZiteError('FORBIDDEN', 'Only someone who added or visited this location, or a supervisor, can change it.');
   await zite.locations.update({
     id: record.id,
     record: {
