@@ -102,7 +102,7 @@ function buildQueueSqlContext(query: Omit<QueueQuery, 'page'>) {
   return { matchParams, pinUserId, orderBySql };
 }
 
-/** Complaint ids that need attention (Pestec overdue, not confirmed, or reports to review), within the other filters. */
+/** Complaint ids that need attention (Pestec overdue, not confirmed or not finished, a request to send again, or reports to review), within the other filters. */
 async function needsAttentionIds(params: unknown[]) {
   const { rows } = await zite.sql({
     query: `SELECT DISTINCT c.id::text AS id FROM "Complaints" c

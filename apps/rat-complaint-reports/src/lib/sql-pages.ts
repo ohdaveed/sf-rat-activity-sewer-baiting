@@ -22,3 +22,6 @@ export async function readAllPages<Row extends Record<string, unknown>>(readPage
     afterId = String(page.at(-1)!.id);
   }
 }
+
+/** The record behind MIN(c."complaintId"), so a row with several complaints links to the one it names. */
+export const FIRST_COMPLAINT_SQL = `(array_agg(c.id::text ORDER BY c."complaintId", c.id))[1]`;

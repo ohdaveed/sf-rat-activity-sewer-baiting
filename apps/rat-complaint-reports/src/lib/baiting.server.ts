@@ -2,6 +2,7 @@ import { ZiteError } from 'zitejs/start';
 import { zite } from 'zitejs/db';
 import { isSupervisor } from './access.server';
 import { APP_ID } from './app-id';
+import { FIRST_COMPLAINT_SQL } from './sql-pages';
 import { emailMapImage } from './email-map-image.server';
 import { technicianEmails, uniqueEmails } from './staff-recipients.server';
 import { mosquitoAlertEmail, type MosquitoAlert } from './mosquito-alert-email';
@@ -96,7 +97,7 @@ async function loadAllBaitingRows(now: Date) {
           r."locationOfSewer" AS "locationOfSewer",
           r."crossStreet" AS "crossStreet",
           COALESCE(NULLIF(r."zipCode", ''), MIN(c."zipCode")) AS "zipCode",
-          MIN(c.id::text) AS "complaintRecordId",
+          ${FIRST_COMPLAINT_SQL} AS "complaintRecordId",
           MIN(c."complaintId") AS "complaintId",
           CASE WHEN EXISTS (
             SELECT 1 FROM "Complaints" x WHERE COALESCE(x."archived", false) AND UPPER(TRIM(x."complaintId")) = UPPER(TRIM(r."complaintIdEntered"))
@@ -497,10 +498,13 @@ export async function updateBaitingRequestRecord(input: UpdateBaitingInput, user
 
   const levelFields = signLevelFields({ signs: input.observedRodentActivity, signLevels: input.signLevels, activityLevel: input.activityLevel });
   // A request can cover activity from several complaints, so its links change only when someone edits the ID.
-  const linkedComplaints = await Promise.all([existing.complaint ?? []].flat().map(id => zite.complaints.findOne({ id, fields: ['complaintId'] })));
+  const complaintIds = [existing.complaint ?? []].flat();
+  const linkedComplaints = await Promise.all(complaintIds.map(id => zite.complaints.findOne({ id, fields: ['complaintId'] })));
   const knownIds = [existing.complaintIdEntered, ...linkedComplaints.map(item => item?.complaintId)].map(value => value?.trim() ?? '');
   const complaintIdChanged = !knownIds.includes(input.complaintIdEntered?.trim() ?? '');
   const matchedComplaint = complaintIdChanged ? await findMatchingComplaint(input.complaintIdEntered ?? '') : null;
+  // The form shows only the first complaint's ID, so only that one is replaced.
+  const complaint = [...new Set([...(matchedComplaint ? [matchedComplaint.id] : []), ...complaintIds.slice(1)])];
   // Larvae recorded before they had their own notice stay on file. The email leaves them out.
   const otherActivity = encodeCatchBasinNotes({
     cockroachesInCatchBasin: input.cockroachesInCatchBasin,
@@ -530,7 +534,7 @@ export async function updateBaitingRequestRecord(input: UpdateBaitingInput, user
       ...(existing.sourceType === 'Area' && input.areaFeet ? { areaFeet: input.areaFeet } : {}),
       ...(locationId === undefined ? {} : { locationRecord: locationId ? [locationId] : null }),
       dateActivityObserved: input.dateActivityObserved,
-      ...(complaintIdChanged ? { complaint: matchedComplaint ? [matchedComplaint.id] : null } : {}),
+      ...(complaintIdChanged ? { complaint: complaint.length ? complaint : null } : {}),
       complaintIdEntered: input.complaintIdEntered?.trim() || null,
       observedRodentActivity: input.observedRodentActivity,
       pestsObserved,

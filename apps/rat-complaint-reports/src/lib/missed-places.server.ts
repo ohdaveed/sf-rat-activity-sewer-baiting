@@ -1,12 +1,11 @@
 import { zite } from 'zitejs/db';
-import { stringList } from './activity-map.server';
+import { jsonList, stringList } from './activity-map.server';
 import { isOtherPestsOnly } from './pest-details';
+import { wasSentBefore } from './pestec-timing';
 import { missedPlaces, requestedPlaces, stillMissed } from './request-again';
 import { PAGE_SIZE, readAllPages } from './sql-pages';
 
 const text = (value: unknown) => (value === null || value === undefined ? '' : String(value));
-/** A list built by the database, which can arrive as text. */
-const list = (value: unknown): Array<Record<string, unknown>> => (typeof value === 'string' ? JSON.parse(value) : value) ?? [];
 
 /**
  * Treated requests with places Pestec didn't bait, until a supervisor asks again or says no more is needed. A second
@@ -21,10 +20,10 @@ export async function loadStillMissed(): Promise<Array<{ requestId: string; miss
         (SELECT json_agg(json_build_object(
             'id', a.id, 'treatmentPoint', a."treatmentPoint", 'location', a.location, 'crossStreet', a."crossStreet", 'zipCode', a."zipCode", 'exactSpot', a."exactSpot",
             'pests', a."pestsObserved", 'signs', a."signsObserved", 'otherActivity', a."otherActivity",
-            'sentBefore', COALESCE(r."previousRequestId", '') = '' AND EXISTS (
-              SELECT 1 FROM "ActivityAreasSewerBaitingRequests" o JOIN "SewerBaitingRequests" e ON e.id = o."sewerBaitingRequestsId"
-              WHERE o."activityAreasId" = a.id AND e.id <> r.id AND e."sentToPestecAt" < r.created_at
-            )))
+            'madeAt', r.created_at,
+            'otherRequests', (SELECT json_agg(json_build_object('sentToPestecAt', e."sentToPestecAt", 'pestecLinkExpiresAt', e."pestecLinkExpiresAt"))
+              FROM "ActivityAreasSewerBaitingRequests" o JOIN "SewerBaitingRequests" e ON e.id = o."sewerBaitingRequestsId"
+              WHERE o."activityAreasId" = a.id AND e.id <> r.id AND COALESCE(r."previousRequestId", '') = '')))
           FROM "ActivityAreasSewerBaitingRequests" ar JOIN "ActivityAreas" a ON a.id = ar."activityAreasId"
           WHERE ar."sewerBaitingRequestsId" = r.id) AS areas,
         (SELECT json_agg(json_build_object('visit', v.id, 'visitType', v."visitType", 'structureType', loc."structureType", 'location', loc.location, 'treated', loc.treated))
@@ -41,12 +40,12 @@ export async function loadStillMissed(): Promise<Array<{ requestId: string; miss
     params: [afterId],
   })).rows);
   return rows.flatMap(row => {
-    const areas = list(row.areas).map(area => ({
+    const areas = jsonList(row.areas).map(area => ({
       id: text(area.id), treatmentPoint: text(area.treatmentPoint), location: text(area.location), crossStreet: text(area.crossStreet), zipCode: text(area.zipCode), exactSpot: text(area.exactSpot),
-      sentBefore: Boolean(area.sentBefore), isRat: !isOtherPestsOnly({ pests: stringList(area.pests), signs: stringList(area.signs), otherActivity: text(area.otherActivity) }),
+      sentBefore: wasSentBefore(jsonList(area.otherRequests), area.madeAt), isRat: !isOtherPestsOnly({ pests: stringList(area.pests), signs: stringList(area.signs), otherActivity: text(area.otherActivity) }),
     }));
     const visits = new Map<string, { visitType: string; locations: Array<{ structureType: string; location: string; treated: string }> }>();
-    for (const place of list(row.reported)) {
+    for (const place of jsonList(row.reported)) {
       const visit = visits.get(text(place.visit)) ?? { visitType: text(place.visitType), locations: [] };
       visit.locations.push({ structureType: text(place.structureType), location: text(place.location), treated: text(place.treated) });
       visits.set(text(place.visit), visit);

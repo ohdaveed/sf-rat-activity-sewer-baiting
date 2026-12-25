@@ -1,5 +1,5 @@
 /// <reference types="bun-types/test" />
-import { afterAll, beforeEach, describe, expect, it, mock } from 'bun:test';
+import { afterAll, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test';
 
 // Runs the real routing code against a pretend mailbox. Nothing leaves this file.
 type Sent = { to: string[]; cc?: string[]; replyTo?: string; subject: string; html: string; idempotencyKey?: string };
@@ -40,5 +40,28 @@ describe('email test mode', () => {
     testMode(false);
     expect(await sendOutgoingEmail(email)).toMatchObject({ testInbox: false });
     expect(sent[0]).toMatchObject({ to: email.to, cc: email.cc, subject: email.subject });
+  });
+});
+
+describe('a photo that never loads', () => {
+  it('is left out, and the test email still goes to Mailtrap', async () => {
+    replies = [];
+    const shortWait = AbortSignal.timeout.bind(AbortSignal);
+    const timeout = spyOn(AbortSignal, 'timeout').mockImplementation(() => shortWait(5));
+    const before = globalThis.fetch;
+    globalThis.fetch = ((url: string, init?: RequestInit) => {
+      if (!String(url).startsWith('https://uploads.example.com/')) return before(url, init);
+      return new Promise((_, reject) => { init?.signal?.addEventListener('abort', () => reject(new Error('timed out'))); });
+    }) as typeof fetch;
+    try {
+      const result = await Promise.race([
+        sendOutgoingEmail({ ...email, attachments: [{ filename: 'a.jpg', url: 'https://uploads.example.com/a.jpg' }] }),
+        new Promise(resolve => setTimeout(() => resolve('stuck'), 200)),
+      ]);
+      expect(result).toMatchObject({ success: true, warnings: ['Not attached: a.jpg'] });
+    } finally {
+      globalThis.fetch = before;
+      timeout.mockRestore();
+    }
   });
 });

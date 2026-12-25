@@ -12,6 +12,8 @@ const APP_NAME = 'SF Vector Activity and Treatment Tracker';
 const MAILTRAP_SEND_URL = 'https://sandbox.api.mailtrap.io/api/send/';
 /** Attachments past this total are listed in the test banner instead of attached. */
 const MAX_TEST_ATTACHMENT_BYTES = 4_000_000;
+/** A photo that takes longer is listed in the banner too, so one slow file never holds up the email. */
+const ATTACHMENT_WAIT_MS = 10_000;
 
 type Attachment = { filename: string; url: string; contentType?: string };
 
@@ -95,7 +97,7 @@ async function loadAttachments(list: Attachment[]) {
   let total = 0;
   for (const file of list) {
     try {
-      const response = await fetch(file.url);
+      const response = await fetch(file.url, { signal: AbortSignal.timeout(ATTACHMENT_WAIT_MS) });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const buffer = await response.arrayBuffer();
       if (total + buffer.byteLength > MAX_TEST_ATTACHMENT_BYTES) { skipped.push(file.filename); continue; }

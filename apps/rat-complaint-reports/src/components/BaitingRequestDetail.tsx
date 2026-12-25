@@ -40,6 +40,7 @@ import { treatmentPointLabel } from '../lib/locations';
 import { signLabels } from '../lib/sign-levels';
 import { sendInspectionToPestec } from '../lib/reports.functions';
 import { formatDay } from '../lib/dates';
+import { sfDayOf } from '../lib/pestec-timing';
 import { deliveryBadge } from '../lib/status';
 import type { BaitingRequestDetail } from '../lib/baiting.types';
 import type { RequestView } from '../lib/reports.types';
@@ -148,6 +149,8 @@ export function BaitingRequestDetailView({
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ['baiting', 'detail', detail.id] }),
       queryClient.invalidateQueries({ queryKey: ['baiting', 'list'] }),
+      // Review shows what is saved, sent and closed too, and would act on its old copy.
+      queryClient.invalidateQueries({ queryKey: ['review'] }),
       detail.complaintRecordId
         ? queryClient.invalidateQueries({ queryKey: ['complaints', 'detail', detail.complaintRecordId] })
         : Promise.resolve(),
@@ -157,7 +160,7 @@ export function BaitingRequestDetailView({
   const sendMutation = useMutation({
     mutationFn: () => sendInspectionToPestec({ data: { requestId: detail.id } }),
     onSuccess: async result => {
-      await Promise.all([refresh(), queryClient.invalidateQueries({ queryKey: ['review'] })]);
+      await refresh();
       if (result.sent) {
         toast.success(
           detail.needsResend && detail.status === 'Sent to Pestec'
@@ -307,6 +310,17 @@ export function BaitingRequestDetailView({
         </div>
       )}
       {!showSendAction && sendProblem}
+      {detail.pestecVisits.filter(visit => visit.emailsMissing?.length).map(visit => (
+        <div key={visit.id} role="status" className="flex items-start gap-2.5 rounded-lg border border-warning-foreground/25 bg-warning p-4 text-sm text-warning-foreground">
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+          <div>
+            <p className="font-semibold">Staff may not have been emailed</p>
+            <p className="mt-0.5 text-xs">
+              The app has no record that {visit.emailsMissing!.map(name => (name === 'report' ? 'the report email' : 'the mosquito alert')).join(' or ')} went out for Pestec’s {formatDay(visit.dateResponded)} visit. The report itself is saved below. Tell anyone who needs to know, then mark the report Reviewed to clear this message.
+            </p>
+          </div>
+        </div>
+      ))}
 
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="min-w-0 space-y-5 lg:col-span-2">
@@ -437,7 +451,7 @@ export function BaitingRequestDetailView({
             <h2 className="text-base font-semibold">Pestec delivery</h2>
             <p className="text-xs text-muted-foreground">
               {detail.sentToPestecAt
-                ? `Last sent ${formatDay(detail.sentToPestecAt.slice(0, 10))}${detail.resendCount > 1 ? ` (${detail.resendCount} sends)` : ''}.`
+                ? `Last sent ${formatDay(sfDayOf(detail.sentToPestecAt))}${detail.resendCount > 1 ? ` (${detail.resendCount} sends)` : ''}.`
                 : 'Not sent to Pestec yet.'}
             </p>
             {showSendAction && (

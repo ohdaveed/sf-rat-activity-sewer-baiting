@@ -1,4 +1,5 @@
 import { zite } from 'zitejs/db';
+import { needsResend } from './baiting-logic';
 import { pestecLateWord, pestecTiming } from './pestec-timing';
 import type { QueuePestecState, QueuePestecSummary } from './reports.types';
 
@@ -10,7 +11,7 @@ const REPORTED: QueuePestecState[] = ['Could not treat', 'Responded', 'Treated',
 
 type RequestRow = {
   complaintId: string; sentToPestecAt: string; demoSentAt: string; acknowledgedAt: string; emailFirstOpenedAt: string;
-  pestecStatus: string; firstVisitDay: string; visitCount: number; unreviewed: number; baited: boolean;
+  pestecStatus: string; firstVisitDay: string; visitCount: number; unreviewed: number; baited: boolean; needsResend: boolean;
 };
 
 const text = (value: unknown) => (value === null || value === undefined ? '' : value instanceof Date ? value.toISOString() : String(value));
@@ -41,7 +42,7 @@ export async function loadQueuePestecSummaries(complaintIds: string[], now = new
     query: `
       SELECT l."complaintsId" AS "complaintId",
         r."pestecStatus" AS "pestecStatus", r."sentToPestecAt" AS "sentToPestecAt", r."demoSentAt" AS "demoSentAt",
-        r."acknowledgedAt" AS "acknowledgedAt", r."emailFirstOpenedAt" AS "emailFirstOpenedAt",
+        r."acknowledgedAt" AS "acknowledgedAt", r."emailFirstOpenedAt" AS "emailFirstOpenedAt", r."needsResend" AS "needsResend",
         to_char(MIN(v."dateResponded"), 'YYYY-MM-DD') AS "firstVisitDay",
         COUNT(v.id) AS "visitCount",
         COUNT(v.id) FILTER (WHERE v."reviewStatus" IS DISTINCT FROM 'Reviewed') AS "unreviewed",
@@ -64,7 +65,7 @@ export async function loadQueuePestecSummaries(complaintIds: string[], now = new
     const row: RequestRow = {
       complaintId: text(raw.complaintId), pestecStatus: text(raw.pestecStatus), sentToPestecAt: text(raw.sentToPestecAt),
       demoSentAt: text(raw.demoSentAt), acknowledgedAt: text(raw.acknowledgedAt), emailFirstOpenedAt: text(raw.emailFirstOpenedAt),
-      firstVisitDay: text(raw.firstVisitDay), visitCount: Number(raw.visitCount ?? 0), unreviewed: Number(raw.unreviewed ?? 0), baited: Boolean(raw.baited),
+      firstVisitDay: text(raw.firstVisitDay), visitCount: Number(raw.visitCount ?? 0), unreviewed: Number(raw.unreviewed ?? 0), baited: Boolean(raw.baited), needsResend: Boolean(raw.needsResend),
     };
     const state = requestState(row, now);
     const current = summaries.get(row.complaintId) ?? { state: null, baited: false, unreviewed: 0, needsAttention: false };
@@ -72,7 +73,7 @@ export async function loadQueuePestecSummaries(complaintIds: string[], now = new
     const unreviewed = current.unreviewed + row.unreviewed;
     summaries.set(row.complaintId, {
       state: first ? state : current.state, baited: first ? row.baited : current.baited, unreviewed,
-      needsAttention: current.needsAttention || unreviewed > 0 || (state !== null && UNFINISHED.includes(state)),
+      needsAttention: current.needsAttention || unreviewed > 0 || needsResend(row) || (state !== null && UNFINISHED.includes(state)),
     });
   }
   return summaries;

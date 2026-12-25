@@ -18,9 +18,10 @@ const table = (name: string) => {
     delete: async ({ id }: { id: string }) => { tables[name] = rows().filter(row => row.id !== id); },
   };
 };
-const sql = async ({ query }: { query: string }) => ({
+const sql = async ({ query, params }: { query: string; params?: unknown[] }) => ({
   rows: query.includes('FROM "ActivityAreas" a')
     ? tables.activityAreas!.map(row => ({ pestsObserved: ['Rats'], signsObserved: ['Burrows'], sentRequests: 0, openRequestId: null, ...row, inspectionId: 'i1', locationRecordId: 'l1' }))
+    : query.includes('UPPER(TRIM("complaintId"))') ? tables.complaints!.filter(row => row.complaintId === params?.[0])
     : query.includes('autonumber_id') ? [{ autonumber_id: 7 }]
     : query.includes('FROM "Locations" WHERE id >') ? tables.locations
       : query.includes('FROM "RequestSupport" s') ? (tables.supportRows ?? []) : [],
@@ -183,6 +184,29 @@ describe('a request whose place is changed', () => {
     start();
     await edit({ areaFeet: 250 });
     expect(request().areaFeet).toBeUndefined();
+  });
+});
+
+describe('a request that covers several complaints', () => {
+  const start = () => {
+    tables.complaints = [{ id: 'c1', complaintId: 'C-1' }, { id: 'c2', complaintId: 'C-2' }, { id: 'c9', complaintId: 'C-9' }];
+    tables.sewerBaitingRequests = [{ id: 'r1', requestedBy: ['u1'], status: 'Not sent', complaint: ['c1', 'c2'], complaintIdEntered: 'C-1', locationOfSewer: '100 Main St', latitude: 37.79, longitude: -122.39, locationRecord: ['l1'] }];
+  };
+  const edit = (complaintIdEntered: string) => updateBaitingRequestRecord({
+    id: 'r1', locationOfSewer: '100 Main St', latitude: 37.79, longitude: -122.39, dateActivityObserved: '2026-12-20', observedRodentActivity: [] as BaitingSign[], signLevels: {}, pestsObserved: ['Rats'], cockroachesInCatchBasin: false, complaintIdEntered,
+  } as Parameters<typeof updateBaitingRequestRecord>[0], user as never);
+  it('keeps the others when the ID on the form is changed or cleared', async () => {
+    start();
+    await edit('C-9');
+    expect(request().complaint).toEqual(['c9', 'c2']);
+    start();
+    await edit('');
+    expect(request().complaint).toEqual(['c2']);
+  });
+  it('keeps them all when the ID stays the same', async () => {
+    start();
+    await edit('C-1');
+    expect(request().complaint).toEqual(['c1', 'c2']);
   });
 });
 

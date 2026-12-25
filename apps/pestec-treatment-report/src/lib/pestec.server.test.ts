@@ -36,7 +36,7 @@ mock.module('zitejs/db', () => ({ zite }));
 mock.module('zitejs/start', () => ({ ZiteError }));
 mock.module('zitejs/email', () => ({ Email: { send: async (email: (typeof sent)[number]) => { if (mailDown) throw new Error('mail is down'); sent.push(email); return { success: true }; } } }));
 const { signPestecLink } = await import('./pestec-link.server');
-const { checkLink, listRequestSpots, loadSentVisits, recordLinkOpened, recordPestecVisit, toPublicRequest, updatePestecTreatmentVisit } = await import('./pestec.server');
+const { checkLink, listRequestSpots, loadRequestLocation, loadSentVisits, recordLinkOpened, recordPestecVisit, toPublicRequest, updatePestecTreatmentVisit } = await import('./pestec.server');
 const { emptyLocation } = await import('./pestec-form');
 
 type Request = Parameters<typeof recordPestecVisit>[0]['request'];
@@ -262,11 +262,49 @@ describe('a second request for the same place', () => {
   it('gives a repeat request a card for the same pin', async () => {
     expect((await listRequestSpots(repeat({ previousRequestId: 'r1' })))[0]!.sentBefore).toBe(false);
     expect((await listRequestSpots(repeat({ previousRequestId: null })))[0]!.sentBefore).toBe(true);
+    // Sent again after this request was made. The link still shows it first went on December 1.
+    const resent = repeat({ previousRequestId: null });
+    Object.assign(tables.sewerBaitingRequests![0]!, { sentToPestecAt: '2026-12-24T18:00:00Z', pestecLinkExpiresAt: '2027-03-31T18:00:00Z' });
+    expect((await listRequestSpots(resent))[0]!.sentBefore).toBe(true);
   });
   it('shows what is different, and never the message or the close reason', () => {
     const shown = toPublicRequest(repeat({ previousRequestId: 'r1', whatSDifferent: 'Other: Tree removed', additionalInformation: 'STAFF NOTE', closeReason: 'CLOSE REASON' }));
     expect(shown.whatsDifferent).toBe('Other: Tree removed');
     expect(JSON.stringify(shown)).not.toMatch(/STAFF NOTE|CLOSE REASON/);
+  });
+});
+
+describe('the linked addresses Pestec sees', () => {
+  it('leaves out archived and merged locations', async () => {
+    tables.locations = [
+      { id: 'l1', locationId: 'L-1', nearbyLocations: ['l2', 'l3', 'l4'] }, { id: 'l2', address: '2 Main St' },
+      { id: 'l3', address: '3 Main St', archived: true }, { id: 'l4', address: '4 Main St', mergedIntoId: 'l2' },
+    ];
+    expect((await loadRequestLocation({ locationRecord: ['l1'] } as unknown as Request)).nearbyAddresses).toEqual(['2 Main St']);
+  });
+});
+
+describe('the note on each complaint', () => {
+  const notes = () => (tables.complaintNotes ?? []).map(note => [note.complaint, note.submissionKey]);
+  beforeEach(() => {
+    tables.complaints = [{ id: 'c1' }, { id: 'c2' }, { id: 'c3', archived: true }];
+    tables.sewerBaitingRequests![0]!.complaint = ['c1', 'c2', 'c3'];
+  });
+  it('goes on every complaint on the request that is not archived', async () => {
+    await send(report());
+    expect(notes()).toEqual([[['c1'], 'pestec-key-1'], [['c2'], 'pestec-key-1-c2']]);
+    // A retry adds nothing.
+    await send(report());
+    expect(notes()).toHaveLength(2);
+    await correct(report({ pestecTechnician: 'Other Tech' }));
+    expect(notes()).toHaveLength(4);
+  });
+  it('is not repeated when an older report is sent again', async () => {
+    await send(report());
+    // Before every complaint got one, only the first did.
+    tables.complaintNotes = tables.complaintNotes!.slice(0, 1);
+    await send(report());
+    expect(notes()).toHaveLength(2);
   });
 });
 
