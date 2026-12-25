@@ -13,6 +13,8 @@ import { loadStaffPestecResponses } from './pestec-staff.server';
 import { loadQueuePestecSummaries } from './queue-pestec.server';
 import { isAllowedPestecRecipient, RECIPIENT_RULE } from './pestec-recipients';
 import { complaintAccess, isSupervisor, loadVisibleComplaint, requireSupervisor, requireTeamMember } from './access.server';
+import { isOurUpload, NOT_OUR_UPLOAD } from './attachments';
+import { RELATED_LIMIT } from './case-file-logic';
 import { findQueuePage, PAGE_SIZE, QUEUE_STATUS_OPTIONS } from './complaint-list.server';
 import { sfToday, statusChange } from './complaint-status.server';
 import {
@@ -64,8 +66,8 @@ export const listComplaints = signedInFn({ method: 'GET', description: 'Searches
   .handler(async ({ data, context }) => {
     // Only supervisors see archived complaints (spec section 2).
     if (data.status === 'Archived') await requireSupervisor(context.user, 'see archived complaints');
-    const { ids, total } = await findQueuePage({ ...data, userId: context.user.id });
-    if (!ids.length) return { records: [], total, page: data.page, pageSize: PAGE_SIZE };
+    const { ids, total, page } = await findQueuePage({ ...data, userId: context.user.id });
+    if (!ids.length) return { records: [], total, page, pageSize: PAGE_SIZE };
     const [found, pestec] = await Promise.all([
       zite.complaints.findAll({ filters: { id: { in: ids } }, fields: [...complaintFields], limit: PAGE_SIZE }),
       loadQueuePestecSummaries(ids),
@@ -75,7 +77,7 @@ export const listComplaints = signedInFn({ method: 'GET', description: 'Searches
       const record = byId.get(id);
       return record ? [{ ...clientComplaint(record), pestec: pestec.get(id) ?? null }] : [];
     });
-    return { records, total, page: data.page, pageSize: PAGE_SIZE };
+    return { records, total, page, pageSize: PAGE_SIZE };
   });
 
 function areaState(area: ActivityAreasRecordType, requests: SewerBaitingRequestsRecordType[]) {
@@ -93,11 +95,14 @@ export const getComplaintDetails = signedInFn({ method: 'GET', description: 'Loa
   .handler(async ({ data, context }) => {
     const [found, notes, areas, requests] = await Promise.all([
       zite.complaints.findOne({ id: data.id, fields: [...complaintFields] }),
-      zite.complaintNotes.findAll({ filters: { complaint: data.id }, limit: 100, sort: [{ field: 'createdAt', direction: 'desc' }] }),
-      zite.activityAreas.findAll({ filters: { complaint: data.id }, limit: 100, sort: [{ field: 'createdAt', direction: 'desc' }] }),
-      zite.sewerBaitingRequests.findAll({ filters: { complaint: data.id }, limit: 100, sort: [{ field: 'createdAt', direction: 'desc' }] }),
+      zite.complaintNotes.findAll({ filters: { complaint: data.id }, limit: RELATED_LIMIT + 1, sort: [{ field: 'createdAt', direction: 'desc' }] }),
+      zite.activityAreas.findAll({ filters: { complaint: data.id }, limit: RELATED_LIMIT + 1, sort: [{ field: 'createdAt', direction: 'desc' }] }),
+      zite.sewerBaitingRequests.findAll({ filters: { complaint: data.id }, limit: RELATED_LIMIT + 1, sort: [{ field: 'createdAt', direction: 'desc' }] }),
     ]);
     const complaint = await loadVisibleComplaint(context.user, found);
+    // One more than is shown was read, so the page knows when it leaves something out.
+    const capped = { notes: notes.records.length > RELATED_LIMIT, activity: areas.records.length > RELATED_LIMIT, requests: requests.records.length > RELATED_LIMIT };
+    for (const list of [notes, areas, requests]) list.records.length = Math.min(list.records.length, RELATED_LIMIT);
     const locationId = [complaint.locationRecord ?? []].flat()[0];
     const [location, pestecVisits, access, links, pesticides] = await Promise.all([
       locationId ? resolveLocation(locationId) : null,
@@ -109,6 +114,7 @@ export const getComplaintDetails = signedInFn({ method: 'GET', description: 'Loa
     const support = supportByActivity(links);
     return {
       access,
+      capped,
       complaint: clientComplaint(complaint),
       location: location ? toLocationSummary(location) : null,
       notes: notes.records.map(toNoteView),
@@ -127,7 +133,7 @@ export const listTechnicians = signedInFn({ method: 'GET', description: 'Lists s
     return records.map(user => ({ id: user.id, name: user.name, email: user.email }));
   });
 
-const attachmentSchema = z.array(z.object({ url: z.string().url(), filename: z.string().min(1) })).optional();
+const attachmentSchema = z.array(z.object({ url: z.string().url().refine(isOurUpload, NOT_OUR_UPLOAD), filename: z.string().min(1) })).optional();
 const initialNoteSchema = z.object({
   noteDate: z.string().max(20),
   note: z.string().trim().min(1).max(MAX_NOTE_LENGTH),
@@ -355,16 +361,19 @@ export const addComplaintNote = signedInFn({ method: 'POST', description: 'Adds 
         return existing ? toNoteView(existing) : null;
       },
       createNew: async () => {
-        const created = await zite.complaintNotes.create({
-          record: {
+        // Matching on the key means two tries at the same moment still save one note.
+        const { records: [created] } = await zite.complaintNotes.bulkCreate({
+          records: [{
             noteDate: data.noteDate ?? sfToday(),
             note: data.note,
             complaint: [complaint.id],
             author: [context.user.id],
             noteType: 'Field Note',
-            ...(submissionKey ? { submissionKey } : {}),
-          },
+            submissionKey: submissionKey ?? crypto.randomUUID(),
+          }],
+          matchOn: ['submissionKey'],
         });
+        if (!created) throw new ZiteError('CONFLICT', 'The note could not be saved. Try again.');
         return toNoteView(created);
       },
     });

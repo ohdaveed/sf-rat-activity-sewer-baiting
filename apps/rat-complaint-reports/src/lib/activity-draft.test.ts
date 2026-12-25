@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { isBackdated, localDay, newPin, phoneAtPin, pickSides, pickWaterSources, pinPayload, pinProblem, pinTitle, putPinBack, readActivityDraft, saveActivityDraft, sendProblemMessage } from './activity-draft';
+import { changeSeenTime, isBackdated, localDay, newPin, phoneAtPin, pickSides, pickWaterSources, pinPayload, pinProblem, pinTitle, putPinBack, readActivityDraft, saveActivityDraft, sendProblemMessage } from './activity-draft';
 
 const now = new Date('2026-12-22T18:00:00.000Z');
 const pin = () => newPin('pin-00001', { latitude: 37.76, longitude: -122.42 }, now);
@@ -279,5 +279,17 @@ describe('keeping unsent pins on the phone', () => {
   it('says so when the phone is full or blocks storage', () => {
     const full = { setItem: () => { throw new Error('QuotaExceededError'); }, removeItem: () => {} };
     assert.equal(saveActivityDraft(full, 'k', draft()), false);
+  });
+});
+
+describe('typing the time mosquitoes were seen', () => {
+  const dropped = new Date(2026, 11, 22, 9, 5);
+  const typed = (value: string, dateObserved = localDay(dropped)) => changeSeenTime({ ...newPin('pin-00009', { latitude: 37.76, longitude: -122.42 }, dropped), dateObserved }, value);
+  it('takes the time the pin was dropped as seen just now, so the box keeps it', () => {
+    assert.deepEqual(typed('09:05'), { seenTime: '', seenNow: true });
+  });
+  it('keeps any other time, and the same time on another day', () => {
+    assert.deepEqual(typed('08:00'), { seenTime: '08:00' });
+    assert.deepEqual(typed('09:05', '2026-12-21'), { seenTime: '09:05' });
   });
 });

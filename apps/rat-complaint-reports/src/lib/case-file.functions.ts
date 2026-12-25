@@ -6,6 +6,8 @@ import { complaintAccess, loadVisibleComplaint } from './access.server';
 import { autoLinkComplaint, saveAreaAtItsPlace } from './locations.server';
 import { signLevelFields, signLevelsInput } from './sign-levels.server';
 import { pesticideLines } from './pesticide.server';
+import { isOurUpload, NOT_OUR_UPLOAD } from './attachments';
+import { movedOutsideSf, OUTSIDE_SF } from './sf-bounds';
 import { toActivityView, toComplaintSummary } from './reports.server';
 import {
   ACTIVITY_LEVELS,
@@ -75,6 +77,7 @@ export const editComplaintDetails = signedInFn({
 
     const lat = data.latitude ?? null;
     const lng = data.longitude ?? null;
+    if (movedOutsideSf({ latitude: existing.latitude ?? null, longitude: existing.longitude ?? null }, { latitude: lat, longitude: lng })) throw new ZiteError('BAD_REQUEST', OUTSIDE_SF);
     const geocodeStatus = geocodeStatusForCoords(lat, lng);
 
     await zite.complaints.update({
@@ -165,6 +168,10 @@ export const saveActivityArea = signedInFn({
     if (!existingArea || !linkedIds.includes(complaint.id)) {
       throw new ZiteError('NOT_FOUND', 'Activity not found on this complaint.');
     }
+    if (movedOutsideSf({ latitude: existingArea.latitude ?? null, longitude: existingArea.longitude ?? null }, data)) throw new ZiteError('BAD_REQUEST', OUTSIDE_SF);
+    // Photos already on the activity can stay, wherever they are.
+    const kept = new Set((existingArea.photos ?? []).map(photo => photo.url));
+    if (data.photos.some(photo => !kept.has(photo.url) && !isOurUpload(photo.url))) throw new ZiteError('BAD_REQUEST', NOT_OUR_UPLOAD);
     // Deleted requests can leave their ids behind, so check that one still exists.
     const requests = await Promise.all([existingArea.sewerBaitingRequests ?? []].flat().map(id => zite.sewerBaitingRequests.findOne({ id })));
     if (requests.some(Boolean)) {

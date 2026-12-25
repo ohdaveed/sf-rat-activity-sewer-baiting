@@ -13,7 +13,8 @@ import type {
   NormalizedComplaintImportRow,
   StaffMemberOption,
 } from './complaints-csv.types';
-import { isInSf, resolveSfLocation, type SfLocation } from './sf-location.server';
+import { isInSf } from './sf-bounds';
+import { resolveSfLocation, type SfLocation } from './sf-location.server';
 
 const APP_ID = '4zm1c9duzo';
 

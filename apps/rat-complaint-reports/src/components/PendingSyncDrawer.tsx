@@ -41,6 +41,7 @@ import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { formatGpsCoords } from '../lib/device-gps';
 import {
+  ALERT_FAILED,
   activityAreaRequest,
   countQueueByStatus,
   createIndexedDbQueueStore,
@@ -48,26 +49,18 @@ import {
   KEEP_TAB_OPEN,
   type OfflineActivityAreaPayload,
   type OfflineEntryKind,
-  type OfflineNotePayload,
   type OfflineQueueCounts,
   type OfflineQueueItem,
   type OfflineQueueManager,
   type OfflineSyncResult,
   type QueuedPhotoFile,
+  signInAnswer,
   waitingLabel,
 } from '../lib/offline-queue';
 import { createSyncRetry } from '../lib/sync-retry';
 import { useOfflineOpen, type OfflineOpen } from '../lib/offline-open';
 import { loginHref } from 'zitejs/start';
 import { addActivityArea, addComplaintNote, createInspectionReport } from '../lib/reports.functions';
-
-type EnqueueNoteArgs = {
-  submissionKey?: string;
-  complaintId: string;
-  complaintNumber?: string;
-  location?: string;
-  payload: OfflineNotePayload;
-};
 
 type EnqueueActivityAreaArgs = {
   submissionKey?: string;
@@ -89,8 +82,9 @@ type OfflineSyncContextValue = {
   savesToDevice: boolean;
   /** Waiting items can't send until this person signs in again. */
   needsSignIn: boolean;
-  /** Both return whether the item was stored on the phone, not just in this tab. */
-  enqueueNote: (args: EnqueueNoteArgs) => Promise<boolean>;
+  /** Saves a note, on the phone first. See saveNote in offline-queue.ts. */
+  saveNote: OfflineQueueManager['saveNote'];
+  /** Returns whether the item was stored on the phone, not just in this tab. */
   enqueueActivityArea: (args: EnqueueActivityAreaArgs) => Promise<boolean>;
   /** Sends now. See sendNow in offline-queue.ts. */
   sendNow: OfflineQueueManager['sendNow'];
@@ -128,10 +122,9 @@ function itemPhotoCount(item: OfflineQueueItem): number {
 }
 
 /** Asks the server directly, without trusting what the phone says about its connection. */
-async function askServer(): Promise<'signed in' | 'signed out' | 'no answer'> {
+async function askServer(): Promise<ReturnType<typeof signInAnswer>> {
   try {
-    const response = await fetch('/log', { method: 'HEAD', cache: 'no-store', redirect: 'manual', headers: { accept: 'application/json' }, signal: AbortSignal.timeout(10_000) });
-    return response.status === 401 || response.type === 'opaqueredirect' ? 'signed out' : 'signed in';
+    return signInAnswer(await fetch('/log', { method: 'HEAD', cache: 'no-store', redirect: 'manual', headers: { accept: 'application/json' }, signal: AbortSignal.timeout(10_000) }));
   } catch {
     return 'no answer';
   }
@@ -158,9 +151,7 @@ function createBrowserQueueManager(isOnlineRef: { current: boolean }): OfflineQu
           },
         });
       },
-      submitActivityArea: async input => {
-        await addActivityArea({ data: activityAreaRequest(input) });
-      },
+      submitActivityArea: input => addActivityArea({ data: activityAreaRequest(input) }),
       submitBaitingRequest: async input => {
         const outcome = await createInspectionReport({
           data: {
@@ -219,6 +210,8 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
           queryClient.invalidateQueries({ queryKey: ['activityMap'] }),
           queryClient.invalidateQueries({ queryKey: ['review'] }),
           queryClient.invalidateQueries({ queryKey: ['locations'] }),
+          queryClient.invalidateQueries({ queryKey: ['mosquitoReports'] }),
+          queryClient.invalidateQueries({ queryKey: ['baiting'] }),
           ...result.affectedComplaintIds.map(complaintId =>
             queryClient.invalidateQueries({ queryKey: ['complaints', 'detail', complaintId] }),
           ),
@@ -229,6 +222,7 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
         const noun = result.syncedCount === 1 ? 'offline item' : 'offline items';
         toast.success(`Synced ${result.syncedCount} ${noun}.`, { id: 'offline-sync-complete' });
       }
+      if (result.alertFailedCount > 0) toast.warning(ALERT_FAILED, { id: 'mosquito-alert-failed', duration: Infinity });
       if (source === 'manual' && result.busyInAnotherTab) {
         toast.info('Another open tab is sending these. If they stay here, close that tab and try again.', { id: 'offline-sync-deferred' });
       }
@@ -329,11 +323,7 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
     else toast.dismiss('offline-keep-tab-open');
   }, [onlyInThisTab, items.length]);
 
-  const enqueueNote = useCallback(async (args: EnqueueNoteArgs) => {
-    const manager = managerRef.current!;
-    await manager.enqueue({ kind: 'complaint_note', ...args });
-    return manager.getSnapshot().savesToDevice;
-  }, []);
+  const saveNote = useCallback<OfflineQueueManager['saveNote']>((...args) => managerRef.current!.saveNote(...args), []);
 
   const enqueueActivityArea = useCallback(async (args: EnqueueActivityAreaArgs) => {
     const manager = managerRef.current!;
@@ -341,7 +331,7 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
     return manager.getSnapshot().savesToDevice;
   }, []);
 
-  const sendNow = useCallback<OfflineQueueManager['sendNow']>((...args) => managerRef.current!.sendNow(...args), []);
+  const sendNow = useCallback<OfflineQueueManager['sendNow']>((key, start, timeoutMs) => managerRef.current!.sendNow(key, start, timeoutMs), []);
 
   const syncNow = useCallback(async () => {
     const manager = managerRef.current!;
@@ -384,7 +374,7 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
       needsSignIn,
       drawerOpen,
       setDrawerOpen,
-      enqueueNote,
+      saveNote,
       enqueueActivityArea,
       sendNow,
       syncNow,
@@ -400,7 +390,7 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
       savesToDevice,
       needsSignIn,
       drawerOpen,
-      enqueueNote,
+      saveNote,
       enqueueActivityArea,
       sendNow,
       syncNow,

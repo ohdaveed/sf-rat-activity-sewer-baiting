@@ -3,6 +3,7 @@
 import { cleanAddressValue, detectIntersection, extractSfZip } from './complaints-csv';
 import { findCrossStreet, streetBaseKey, streetKey } from './cross-street.server';
 import { findBlockLot, readJson } from './parcel.server';
+import { isInSf } from './sf-bounds';
 
 type EasRow = {
   street_full_street_name?: string;
@@ -30,10 +31,6 @@ export type SfLocation = {
   crossStreet?: string;
   blockLot?: string;
 };
-
-export function isInSf(latitude: number, longitude: number) {
-  return latitude > 37.6 && latitude < 37.9 && longitude > -122.6 && longitude < -122.3;
-}
 
 /** Writes a city parcel number ("0811001") the way manual entry saves it ("0811/001"). */
 export function formatBlockLot(parcel: string): string {

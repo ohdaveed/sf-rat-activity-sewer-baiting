@@ -7,11 +7,11 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { DatePicker } from '@project/components/ui/date-picker';
 import { directionsFromHere } from '../lib/directions-from-here';
 import { complaintDirectionsUrl } from '../lib/map-pins';
-import { addComplaintNote, archiveComplaint, listTechnicians, restoreComplaint, sendInspectionToPestec, updateComplaint } from '../lib/reports.functions';
+import { archiveComplaint, listTechnicians, restoreComplaint, sendInspectionToPestec, updateComplaint } from '../lib/reports.functions';
 import { complaintStatusLabel, complaintStatusTone, deliveryBadge, levelTone } from '../lib/status';
 import { complaintDetailQuery } from '../lib/queries';
 import { formatDay } from '../lib/dates';
-import { generateSubmissionKey, isOfflineOrNetworkError, OFFLINE_SAVED_TOAST, waitingLabel } from '../lib/offline-queue';
+import { generateSubmissionKey, OFFLINE_SAVED_TOAST, waitingLabel } from '../lib/offline-queue';
 import { BackLink, COMPLAINTS } from './BackLink';
 import { RecordProblem } from './RecordProblem';
 import { PestecResponses } from './PestecResponses';
@@ -25,7 +25,7 @@ import { Link } from '@tanstack/react-router';
 import { Archive, ArchiveRestore, ClipboardList, Clock, ExternalLink, FileText, Loader2, Lock, MapPin, MessageSquare, MoreHorizontal, Navigation, Pencil, Plus, Printer, Send, UserRound } from 'lucide-react';
 import { toast } from 'sonner';
 import { signLabels } from '../lib/sign-levels';
-import { complaintNeedsPin } from '../lib/case-file-logic';
+import { complaintNeedsPin, RELATED_LIMIT } from '../lib/case-file-logic';
 import { generateComplaintFormPdf } from '../lib/complaint-print-pdf';
 import { ComplaintMiniMap } from './ComplaintMiniMap';
 import { ComplaintLocationCard } from './ComplaintLocationCard';
@@ -37,10 +37,14 @@ const toDate = (value: string) => value ? new Date(`${value}T12:00:00`) : undefi
 const dateValue = (value?: Date) => value ? `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}` : '';
 type ReportStatus = 'Open' | 'Inspected' | 'No Activity' | 'Request Sent' | 'Closed';
 
+/** How long saving a note waits for the server. After that it sends by itself. */
+const NOTE_WAIT_MS = 20_000;
 const touch = 'h-11';
 const selectClass = 'h-11 w-full rounded-md border border-input bg-background px-3 text-base sm:text-sm';
 
 const hasActivity = (request: RequestView) => Boolean(request.hasLoggedActivity) || request.pestsObserved.length > 0 || request.observedRodentActivity.length > 0;
+
+const OnlyNewest = ({ what }: { what: string }) => <p className="text-sm text-muted-foreground">Only the newest {RELATED_LIMIT} {what} are shown.</p>;
 
 export function ComplaintDetail({
   id,
@@ -54,7 +58,7 @@ export function ComplaintDetail({
   onArchived: () => void;
 }) {
   const queryClient = useQueryClient();
-  const { isOnline, enqueueNote, pendingForComplaint, savesToDevice, setDrawerOpen } = useOfflineSync();
+  const { isOnline, saveNote, pendingForComplaint, savesToDevice, setDrawerOpen } = useOfflineSync();
   const [note, setNote] = useState('');
   const [printing, setPrinting] = useState(false);
   const [areaDialogOpen, setAreaDialogOpen] = useState(false);
@@ -84,29 +88,21 @@ export function ComplaintDetail({
     noteSubmissionKeyRef.current = submissionKey;
     const noteDate = dateValue(new Date());
     setSavingNote(true);
-    const queue = async () => {
-      const stored = await enqueueNote({
+    try {
+      const saved = await saveNote({
         submissionKey,
         complaintId: complaint.id,
         complaintNumber: complaint.complaintId,
         location: complaint.address,
         payload: { complaintId: complaint.id, note: trimmed, noteDate },
-      });
+      }, NOTE_WAIT_MS);
       setNote('');
       noteSubmissionKeyRef.current = null;
-      if (stored) toast.info(OFFLINE_SAVED_TOAST);
-      return true;
-    };
-    try {
-      if (!isOnline) return await queue();
-      try {
-        await addComplaintNote({ data: { complaintId: complaint.id, note: trimmed, noteDate, submissionKey } });
-      } catch (error) {
-        if (isOfflineOrNetworkError(error, isOnline)) return await queue();
-        throw error;
+      if (saved === 'waiting') {
+        // Without storage, the offline provider shows its own warning.
+        if (savesToDevice) toast.info(isOnline ? 'Saved on this phone. It sends by itself soon.' : OFFLINE_SAVED_TOAST);
+        return true;
       }
-      setNote('');
-      noteSubmissionKeyRef.current = null;
       await queryClient.invalidateQueries({ queryKey: ['complaints', 'detail', id] });
       toast.success('Field note added.');
       return true;
@@ -193,12 +189,13 @@ export function ComplaintDetail({
   const inspector = (team.data ?? []).find((member: TeamMember) => member.id === complaint.assignedInspector[0]);
   const assignmentSummary = [complaintStatusLabel(complaint.status), complaint.assignedInspector[0] ? (inspector?.name || inspector?.email || 'Assigned') : 'Unassigned'].join(' · ');
   const recordSummary = [complaint.complaintType.split('/').at(-1)?.trim(), complaint.caseNumber && `311 #${complaint.caseNumber}`].filter(Boolean).join(' · ');
-  const { requests, notes, access, activityAreas, location } = details.data;
+  const { requests, notes, access, activityAreas, location, capped } = details.data;
   const foundAreas = activityAreas.filter(area => !area.noActivityObserved);
   const archived = complaint.archived;
   const needsPin = complaintNeedsPin(complaint);
   const pendingItems = pendingForComplaint(id);
-  const pendingNotes = pendingItems.filter(item => item.kind === 'complaint_note');
+  // The note being saved is still in the box, so it isn't listed as waiting too.
+  const pendingNotes = pendingItems.filter(item => item.kind === 'complaint_note').filter(item => !(savingNote && item.submissionKey === noteSubmissionKeyRef.current));
   const notesSummary = [
     notes.length ? `${notes.length} ${notes.length === 1 ? 'note' : 'notes'}` : 'No notes',
     latestNoteLine(notes),
@@ -233,6 +230,7 @@ export function ComplaintDetail({
             ))}
           </div>
         )}
+        {capped.requests && <OnlyNewest what="requests" />}
         {requests.length ? requests.map(request => <RequestCard key={request.id} request={request} fallbackAddress={complaint.address} complaintId={id} isSupervisor={access.isSupervisor} onSend={() => void resend(request.id)} />) : (
           <div className="rounded-2xl border border-dashed bg-card px-5 py-8 text-center">
             <p className="font-medium">No baiting requests yet</p>
@@ -254,6 +252,7 @@ export function ComplaintDetail({
           </div>
         </div>
 
+        {capped.activity && <OnlyNewest what="activity records" />}
         {activityAreas.length === 0 ? (
           <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
             No activity logged yet.
@@ -318,7 +317,7 @@ export function ComplaintDetail({
                           </Link>
                         </Button>
                       )}
-                      {area.state === 'unsent' && !area.noActivityObserved && (
+                      {access.canEdit && area.state === 'unsent' && !area.noActivityObserved && (
                       <Button
                         type="button"
                         variant="outline"
@@ -381,6 +380,7 @@ export function ComplaintDetail({
             <p className="mt-1 text-xs text-muted-foreground">{formatDay(item.payload.noteDate)} · Field Note ({savesToDevice ? 'saved on this device' : 'only in this tab'})</p>
           </article>
         ))}
+        {capped.notes && <OnlyNewest what="notes" />}
         {notes.length > 0 && <NoteTimeline notes={notes} />}
         {!notes.length && !pendingNotes.length && <p className="text-sm text-muted-foreground">No inspector notes yet.</p>}
       </div>

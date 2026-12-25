@@ -298,7 +298,8 @@ function ComplaintsPage() {
       <ReportsPage
         reports={reports}
         total={list.data?.total ?? 0}
-        page={input.page}
+        // The server opens the last page when the address asks for one past the end.
+        page={list.data?.page ?? input.page}
         pageSize={list.data?.pageSize ?? 25}
         loading={list.isPending}
         refreshing={list.isPlaceholderData}

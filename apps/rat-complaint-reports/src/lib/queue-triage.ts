@@ -112,20 +112,8 @@ export function shouldPinOwnComplaintsFirst(input: {
   return !input.inspectorId?.trim() && !input.sortBy;
 }
 
-/** Matches the SQL Needs Pin predicate: missing coordinates or geocodeStatus = 'Needs Pin'. */
-export function complaintNeedsPin(record: {
-  latitude?: number | null;
-  longitude?: number | null;
-  geocodeStatus?: string | null;
-}): boolean {
-  return (
-    record.latitude === null
-    || record.latitude === undefined
-    || record.longitude === null
-    || record.longitude === undefined
-    || record.geocodeStatus === 'Needs Pin'
-  );
-}
+/** Matches the SQL Needs Pin predicate. */
+export { complaintNeedsPin } from './case-file-logic';
 
 /** Deduplicates and trims complaint record IDs while preserving request order. */
 export function dedupeComplaintIds(ids: readonly string[]): string[] {
