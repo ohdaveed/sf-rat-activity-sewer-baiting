@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_MAP_FILTERS, awaitsRequest, cutoffDayForRange, filterMapData, hasValidCoordinates } from './map-filters';
+import { DEFAULT_MAP_FILTERS, awaitsRequest, cutoffDayForRange, filterMapData, filtersForPins, hasValidCoordinates } from './map-filters';
 import { MAP_COLORS, PIN_SVG_PATHS, complaintDirectionsUrl, layerLabel, pestPinUrl, pinFillColor, pinPest } from './map-pins';
 import type { ActivityMapPayload, MapPestecLocationItem, MapRecord } from './activity-map.types';
 
@@ -479,5 +479,20 @@ describe('filterMapData', () => {
     assert.equal(pinFillColor(pestecItems[0]), MAP_COLORS.low);
     assert.equal(pinFillColor(pestecItems[1]), MAP_COLORS.high);
     assert.equal(pinFillColor(pestecItems[2]), MAP_COLORS.moderate);
+  });
+});
+
+describe('filtersForPins', () => {
+  it('shows every record the area counted, not only repeat catch basins', () => {
+    const payload = makePayload();
+    const from = { ...DEFAULT_MAP_FILTERS, layers: ['areas' as const], repeats: true, range: 'all' as const };
+    assert.equal(filterMapData(payload, from).visibleRecords.length, 0);
+    const pins = filterMapData(payload, filtersForPins(from, 'complaints'));
+    assert.equal(pins.complaints.length, payload.complaints.length);
+    assert.equal(pins.areas.length, payload.areas.length);
+  });
+  it('keeps the other filters', () => {
+    const from = { ...DEFAULT_MAP_FILTERS, tech: 'u1', range: '90' as const };
+    assert.deepEqual(filtersForPins(from, 'areas'), from);
   });
 });

@@ -36,10 +36,12 @@ export function recordsForMeasure(records: MapRecord[], measure: AreaMeasure, le
 /**
  * The first day whose records are all loaded. The map loads only the newest records of each kind, so when a kind was
  * cut off, the oldest day may be part-loaded and days before it are missing. Null when nothing was cut off.
+ * Activity not yet sent loads first, however old it is, so for activity the cut is among what was sent.
  */
-export function completeSince(records: { dateDay: string }[], truncated: boolean): string | null {
+export function completeSince(records: { dateDay: string; state?: string }[], truncated: boolean): string | null {
   if (!truncated) return null;
-  const days = records.map(record => record.dateDay).filter(Boolean).sort();
+  const sent = records.filter(record => record.state === 'sent');
+  const days = (sent.length ? sent : records).map(record => record.dateDay).filter(Boolean).sort();
   return days.length ? addDays(days[0], 1) : null;
 }
 
@@ -287,14 +289,15 @@ export function summarizeAreas(
   const from = days ? addDays(today, -(days - 1)) : null;
   const before = previousWindow(today, range);
   const weeksFrom = addDays(today, -(WEEKS * 7 - 1));
-  const byKey = new Map<string, AreaSummary & { places: Map<string, number>; streets: Map<string, number> }>();
+  type Counts = Map<string, number>;
+  const byKey = new Map<string, AreaSummary & { places: Counts; streets: Counts; placesBefore: Counts; streetsBefore: Counts }>();
 
   const entry = (key: string, center: { lat: number; lng: number }) => {
     let found = byKey.get(key);
     if (!found) {
       found = {
         key, name: key, neighborhood: '', now: 0, before: 0, levels: { Low: 0, Moderate: 0, High: 0 }, weeks: Array(WEEKS).fill(0), center,
-        places: new Map(), streets: new Map(),
+        places: new Map(), streets: new Map(), placesBefore: new Map(), streetsBefore: new Map(),
       };
       byKey.set(key, found);
     }
@@ -324,26 +327,28 @@ export function summarizeAreas(
       if ('activityLevel' in record && (record.activityLevel === 'Low' || record.activityLevel === 'Moderate' || record.activityLevel === 'High')) {
         item.levels[record.activityLevel] += 1;
       }
-      if (place) item.places.set(place, (item.places.get(place) ?? 0) + 1);
-      const street = 'crossStreet' in record ? record.crossStreet.trim() : '';
-      if (street) item.streets.set(street, (item.streets.get(street) ?? 0) + 1);
     }
+    // The name comes from this period. One with records only in the period before is named by those.
+    const [places, streets] = isNow ? [item.places, item.streets] : isBefore ? [item.placesBefore, item.streetsBefore] : [];
+    if (places && place) places.set(place, (places.get(place) ?? 0) + 1);
+    const street = 'crossStreet' in record ? record.crossStreet.trim() : '';
+    if (streets && street) streets.set(street, (streets.get(street) ?? 0) + 1);
     if (isBefore) item.before += 1;
     if (inWeeks) item.weeks[weekIndex(today, day)] += 1;
   }
 
   const results: AreaSummary[] = [];
   const most = (counts: Map<string, number>) => [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? '';
-  for (const { places, streets, ...item } of byKey.values()) {
+  for (const { places, streets, placesBefore, streetsBefore, ...item } of byKey.values()) {
     if (!item.now && !item.before) continue;
-    item.neighborhood = by === 'neighborhoods' ? item.key : most(places);
+    item.neighborhood = by === 'neighborhoods' ? item.key : most(item.now ? places : placesBefore);
     if (by === 'neighborhoods') {
       const shape = NEIGHBORHOODS.find(n => n.name === item.key);
       item.squareMiles = shape?.squareMiles ?? 0;
       item.rate = item.squareMiles ? item.now / item.squareMiles : 0;
       item.center = shape ? { lat: (shape.box.south + shape.box.north) / 2, lng: (shape.box.west + shape.box.east) / 2 } : item.center;
     } else {
-      const street = most(streets);
+      const street = most(item.now ? streets : streetsBefore);
       item.name = street ? `Near ${street}` : item.neighborhood ? `Part of ${item.neighborhood}` : 'Grid cell';
     }
     results.push(item);
