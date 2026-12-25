@@ -2,6 +2,8 @@ import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
 import { LocationsList } from '../../../components/LocationsList';
 import { KIND_FILTERS } from '../../../lib/locations-list';
+import { listLocations } from '../../../lib/locations.functions';
+import { getMyAccess } from '../../../lib/reports.functions';
 
 // Filters live in the page address, so Back from a location and a reload bring them back.
 const searchSchema = z.object({
@@ -14,6 +16,12 @@ const searchSchema = z.object({
 export const Route = createFileRoute('/_app/locations/')({
   validateSearch: search => searchSchema.parse(search),
   head: () => ({ meta: [{ title: 'Locations · SF Vector Activity and Treatment Tracker' }] }),
+  loader: async ({ context }) => {
+    await Promise.all([
+      context.queryClient.query({ queryKey: ['locations', 'list'], queryFn: () => listLocations() }).catch(() => undefined),
+      context.queryClient.query({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 }).catch(() => undefined),
+    ]);
+  },
   component: LocationsPage,
 });
 

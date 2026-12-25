@@ -67,6 +67,7 @@ function AreaHistoryView({ center, feet, onChange }: Props) {
     queryKey: ['activityMap', 'area', center?.latitude, center?.longitude, feet],
     queryFn: () => getAreaHistory({ data: { latitude: center!.latitude, longitude: center!.longitude, feet } }),
     enabled: center !== null,
+    staleTime: 30_000,
   });
   const area = useMemo(() => (center && history.data ? buildAreaHistory(history.data, center, feet) : null), [center, feet, history.data]);
   const recentKeys = useMemo(() => new Set(area?.entries.filter(entry => entry.recent).map(entry => entry.key)), [area]);

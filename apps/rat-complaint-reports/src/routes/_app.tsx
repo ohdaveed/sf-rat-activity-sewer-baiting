@@ -1,17 +1,20 @@
 import { useEffect, type ReactNode } from 'react';
 import { createFileRoute, Link, Outlet, redirect, useRouterState } from '@tanstack/react-router';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@project/components/ui/dropdown-menu';
 import { loginHref } from 'zitejs/start';
 import { Activity, BarChart3, Bug, ClipboardList, ListChecks, Mail, Map as MapIcon, MapPin, MoreHorizontal, PlusCircle, Send, Settings2 } from 'lucide-react';
 import { Badge } from '@project/components/ui/badge';
-import { useDemoMode } from '../components/queue-pestec';
+import { emailTestModeQuery, pestecRecipientsQuery, useDemoMode } from '../components/queue-pestec';
 import { WaitingCount } from '../components/WaitingCount';
 import { OfflineStatusBanner, OfflineSyncProvider, PendingSyncHeaderButton } from '../components/PendingSyncDrawer';
 import { getReviewCount } from '../lib/activity-review.functions';
 import { startOfflineOpen } from '../lib/offline-open';
 import { getMyAccess } from '../lib/reports.functions';
 import sfSeal from '../assets/sf-seal-white.webp';
+
+const accessQuery = queryOptions({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
+const reviewCountQuery = queryOptions({ queryKey: ['review', 'count'], queryFn: () => getReviewCount(), staleTime: 60_000 });
 
 // Shared shell for every screen: header, navigation and footer.
 export const Route = createFileRoute('/_app')({
@@ -20,6 +23,15 @@ export const Route = createFileRoute('/_app')({
   beforeLoad: ({ context, location }) => {
     if (!context.user) throw redirect({ href: loginHref(location.href), reloadDocument: true });
     return { user: context.user };
+  },
+  shouldReload: true,
+  loader: async ({ context }) => {
+    const [access] = await Promise.all([
+      context.queryClient.query(accessQuery).catch(() => null),
+      context.queryClient.query(pestecRecipientsQuery).catch(() => undefined),
+      context.queryClient.query(emailTestModeQuery).catch(() => undefined),
+    ]);
+    if (access?.isSupervisor) await context.queryClient.query(reviewCountQuery).catch(() => undefined);
   },
   component: AppLayout,
 });
@@ -80,20 +92,10 @@ function AppLayout() {
                   : pathname.startsWith('/email-samples')
                     ? 'emails'
                     : 'complaints';
-  const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
+  const access = useQuery(accessQuery);
   const isSupervisor = access.data?.isSupervisor === true;
   const canOpen = (item: { section: Section }) => item.section !== 'review' || isSupervisor;
-  const reviewCount = useQuery({ queryKey: ['review', 'count'], queryFn: () => getReviewCount(), enabled: isSupervisor, staleTime: 60_000, refetchOnWindowFocus: true });
-  const queryClient = useQueryClient();
-  // This layout never remounts, so an old count is fetched again on a page change or a return to the window.
-  // No timer: every fetch is a billed Zite run. The query's own focus refetch only covers a hidden tab coming back.
-  useEffect(() => {
-    if (!isSupervisor) return;
-    const refreshIfOld = () => void queryClient.refetchQueries({ queryKey: ['review', 'count'], stale: true }, { cancelRefetch: false });
-    refreshIfOld();
-    window.addEventListener('focus', refreshIfOld);
-    return () => window.removeEventListener('focus', refreshIfOld);
-  }, [pathname, isSupervisor, queryClient]);
+  const reviewCount = useQuery({ ...reviewCountQuery, enabled: isSupervisor, refetchOnWindowFocus: true });
   // An old number could be wrong, so a count that failed to load shows nothing.
   const waiting = isSupervisor && !reviewCount.isError ? reviewCount.data?.count ?? 0 : 0;
   const moreActive = MORE_NAV_ITEMS.some(item => item.section === section);

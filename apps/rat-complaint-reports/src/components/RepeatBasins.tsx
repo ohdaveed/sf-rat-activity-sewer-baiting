@@ -10,7 +10,7 @@ import { isDemoText } from '../lib/review-board';
 import { listRepeatBasins } from '../lib/treatment-failures.functions';
 
 /** Catch basins that keep having larvae or pupae. */
-export const repeatBasinsQuery = queryOptions({ queryKey: ['review', 'repeat-basins'], queryFn: () => listRepeatBasins() });
+export const repeatBasinsQuery = queryOptions({ queryKey: ['review', 'repeat-basins'], queryFn: () => listRepeatBasins(), staleTime: 30_000 });
 
 export const visibleBasins = (basins: readonly RepeatBasin[], hideDemo: boolean) => basins.filter(basin => !hideDemo || !isDemoText(basin.sightings[0].location));
 

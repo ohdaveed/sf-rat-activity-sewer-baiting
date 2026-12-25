@@ -50,7 +50,7 @@ function useMyLocation() {
 
 /** The queue as a map: every complaint that matches the filters, where the technician is, and directions to each one. */
 export function QueueMap({ filters }: { filters: Filters }) {
-  const query = useQuery({ queryKey: ['complaints', 'map', filters], queryFn: () => listQueueMap({ data: filters }) });
+  const query = useQuery({ queryKey: ['complaints', 'map', filters], queryFn: () => listQueueMap({ data: filters }), staleTime: 30_000 });
   const { me, problem, retry } = useMyLocation();
   const [selected, setSelected] = useState<string[]>([]);
   const complaints = query.data?.complaints;

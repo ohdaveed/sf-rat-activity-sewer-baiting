@@ -68,7 +68,7 @@ export function ComplaintDetail({
   const wide = useMinWidth(1024);
   const noteSubmissionKeyRef = useRef<string | null>(null);
   const details = useQuery(complaintDetailQuery(id));
-  const team = useQuery({ queryKey: ['staff', 'technicians'], queryFn: () => listTechnicians() });
+  const team = useQuery({ queryKey: ['staff', 'technicians'], queryFn: () => listTechnicians(), staleTime: 30_000 });
   const complaint = details.data?.complaint;
   const invalidate = () => Promise.all([queryClient.invalidateQueries({ queryKey: ['complaints'] })]);
   // Archiving hides a complaint's activity from Review, and restoring brings it back.

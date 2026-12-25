@@ -13,6 +13,8 @@ declare namespace NodeJS {
     ZITE_NOTION_ACCESS_TOKEN: string;
     /** anthropic access token (anthropic) */
     ZITE_ANTHROPIC_ACCESS_TOKEN: string;
+    /** github access token (github) */
+    ZITE_GITHUB_ACCESS_TOKEN: string;
     ZITE_MAILTRAP_API_KEY: string;
     ZITE_MAILTRAP_SANDBOX_ID: string;
     ZITE_PESTEC_LINK_SECRET: string;

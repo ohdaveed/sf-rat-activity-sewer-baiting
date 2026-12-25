@@ -12,7 +12,7 @@ const linkKey = ['pestec', 'map-link'] as const;
 /** The one link Pestec opens the activity map with. Shown to supervisors only. */
 export function MapLinkSettings() {
   const queryClient = useQueryClient();
-  const link = useQuery({ queryKey: linkKey, queryFn: () => getPestecMapLink() });
+  const link = useQuery({ queryKey: linkKey, queryFn: () => getPestecMapLink(), staleTime: 30_000 });
   const saved = (message: string) => ({
     onSuccess: (next: Awaited<ReturnType<typeof getPestecMapLink>>) => { queryClient.setQueryData(linkKey, next); toast.success(message); },
     onError: (error: Error) => { toast.error(error.message); },

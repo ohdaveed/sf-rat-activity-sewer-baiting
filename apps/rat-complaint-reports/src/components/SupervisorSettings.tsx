@@ -15,7 +15,7 @@ export function SupervisorSettings({ canEdit }: { canEdit: boolean }) {
   const queryClient = useQueryClient();
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
-  const supervisors = useQuery({ queryKey: supervisorsKey, queryFn: () => listSupervisors() });
+  const supervisors = useQuery({ queryKey: supervisorsKey, queryFn: () => listSupervisors(), staleTime: 30_000 });
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['supervisors'] });
   const add = useMutation({
     mutationFn: () => addSupervisor({ data: { email } }),
