@@ -127,7 +127,6 @@ function ReportCard({ report }: { report: Awaited<ReturnType<typeof listMosquito
   // A report with no pesticide records keeps them in view: there is nothing to enter, and on an older report that line
   // can be the only place a pesticide is named.
   const seen = report.summary.charAt(0).toUpperCase() + report.summary.slice(1);
-  const site = [report.answers.waterSource, report.answers.exactSpot].filter(Boolean).join(', ');
   // One time for the card when every product shares it. Products applied at different times each keep their own.
   const times = [...new Set(report.pesticides.map(item => item.appliedAt))];
   const when = !treated ? seenTime(report.observedAt) : times.length === 1 ? appliedTime(times[0]) : '';
@@ -144,8 +143,9 @@ function ReportCard({ report }: { report: Awaited<ReturnType<typeof listMosquito
       </div>
       {/* Each fact carries the dot after it, so a wrapped line never starts with a dot. */}
       <p className="mt-1 flex flex-wrap gap-x-1.5 text-sm text-muted-foreground">
-        {[report.crossStreet && `Near ${report.crossStreet}`, report.zipCode].filter(Boolean).map(part => <span key={part as string}>{part} ·</span>)}
-        {site && <span><span className="font-medium text-foreground">{site}</span> ·</span>}
+        {/* The exact spot comes before the cross street, the way someone finds a catch basin on a map: the corner, then the street. */}
+        {[report.answers.exactSpot, report.crossStreet && `Near ${report.crossStreet}`, report.zipCode].filter(Boolean).map(part => <span key={part as string}>{part} ·</span>)}
+        {report.answers.waterSource && <span><span className="font-medium text-foreground">{report.answers.waterSource}</span> ·</span>}
         <span>Target: Mosquitoes</span>
       </p>
       {/* Who and when, then the map links: on one line from 768px, wrapping to their own line on a phone. */}
