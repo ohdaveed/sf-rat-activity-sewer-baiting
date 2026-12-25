@@ -5,6 +5,7 @@ import {
   canUserCloseComplaint,
   complaintNeedsPin,
   dedupeComplaintIds,
+  describeDisabledBulkClose,
   formatQueueCountPill,
   hasActiveQueueFilters,
   hasDirtyQueueControls,
@@ -271,5 +272,24 @@ describe('canUserCloseComplaint & planBulkClose', () => {
     assert.deepEqual(plan.skippedUnauthorizedIds, ['other', 'unassigned']);
     assert.deepEqual(plan.skippedArchivedIds, ['archived-own']);
     assert.deepEqual(plan.skippedAlreadyClosedIds, ['closed-own']);
+  });
+
+  it('explains visibly why Mark closed is disabled for already-closed vs unauthorized selections', () => {
+    assert.equal(
+      describeDisabledBulkClose({ closeableCount: 1, alreadyClosedCount: 1, unauthorizedCount: 1 }),
+      null,
+    );
+    assert.equal(
+      describeDisabledBulkClose({ closeableCount: 0, alreadyClosedCount: 2, unauthorizedCount: 0 }),
+      'Already closed',
+    );
+    assert.equal(
+      describeDisabledBulkClose({ closeableCount: 0, alreadyClosedCount: 0, unauthorizedCount: 2 }),
+      'Assigned inspector only',
+    );
+    assert.equal(
+      describeDisabledBulkClose({ closeableCount: 0, alreadyClosedCount: 1, unauthorizedCount: 1 }),
+      'Already closed or unassigned to you',
+    );
   });
 });

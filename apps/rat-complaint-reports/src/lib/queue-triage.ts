@@ -258,6 +258,18 @@ export function formatQueueCountPill(total: number, status: string): string {
   return `${total} matching`;
 }
 
+/** Short visible explanation when Mark closed is disabled in the bulk bar, or null when enabled. */
+export function describeDisabledBulkClose(input: {
+  closeableCount: number;
+  alreadyClosedCount: number;
+  unauthorizedCount: number;
+}): string | null {
+  if (input.closeableCount > 0) return null;
+  if (input.unauthorizedCount === 0 && input.alreadyClosedCount > 0) return 'Already closed';
+  if (input.unauthorizedCount > 0 && input.alreadyClosedCount === 0) return 'Assigned inspector only';
+  return 'Already closed or unassigned to you';
+}
+
 export type BulkCloseCandidate = {
   id: string;
   archived?: boolean | null;
