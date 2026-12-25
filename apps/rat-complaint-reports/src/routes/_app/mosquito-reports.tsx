@@ -8,7 +8,7 @@ import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { CorrectionHistory } from '../../components/CorrectionHistory';
-import { HideDemoSwitch, useHideDemo } from '../../components/HideDemoSwitch';
+import { HideDemoSwitch, readHideDemo, useHideDemo } from '../../components/HideDemoSwitch';
 import { LevelText } from '../../components/LevelText';
 import { CorrectMosquitoReport, SendMissedAlert } from '../../components/MosquitoCorrection';
 import { PesticideList, appliedTime } from '../../components/PesticideCorrection';
@@ -38,8 +38,9 @@ export const Route = createFileRoute('/_app/mosquito-reports')({
   loaderDeps: ({ search }) => ({ report: search.report, purToDo: search.pur === 'todo' && !search.report, query: search.q ?? '' }),
   loader: async ({ context, deps }) => {
     await Promise.all([
-      // The loader has no access to device storage; the page applies its saved preference in the browser.
-      context.queryClient.query(reportsQuery({ page: 0, query: deps.query, report: deps.report, purToDo: deps.purToDo, hideDemo: false })).catch(() => undefined),
+      // In the browser this reads the saved "Hide demo and test records" choice, as the page does, so the page uses this answer.
+      // On the server there is no device storage and it is off.
+      context.queryClient.query(reportsQuery({ page: 0, query: deps.query, report: deps.report, purToDo: deps.purToDo, hideDemo: readHideDemo() })).catch(() => undefined),
       context.queryClient.query({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 }).catch(() => undefined),
     ]);
   },
