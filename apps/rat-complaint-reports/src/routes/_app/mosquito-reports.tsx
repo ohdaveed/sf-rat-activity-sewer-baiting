@@ -62,7 +62,7 @@ function MosquitoReportsPage() {
     document.getElementById(MOSQUITO_RESULTS_ID)?.focus({ preventScroll: true });
   };
   const emptyText = report ? 'This report isn’t on the list. It may have been deleted, or its complaint archived.'
-    : purToDo ? (query ? 'Nothing left to enter in PUR matches that search.' : 'Nothing left to enter in PUR.')
+    : purToDo ? (query ? 'Nothing to do in PUR matches that search.' : 'Nothing to do in PUR.')
     : query ? 'No reports match that search.' : 'No mosquito reports yet. They appear here when someone picks Mosquitoes in Log activity.';
   return (
     <div className="mx-auto w-full max-w-[840px] space-y-5">
@@ -77,7 +77,7 @@ function MosquitoReportsPage() {
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <Input type="search" aria-label="Search mosquito reports" value={search} maxLength={100} onChange={event => { setSearch(event.target.value); setPage(0); }} placeholder="Location, complaint or product" className="h-11 pl-9 text-base sm:text-sm" />
         </div>
-        <Button type="button" variant={purToDo ? 'secondary' : 'outline'} aria-pressed={purToDo} className={`h-11 border hover:bg-secondary hover:text-secondary-foreground ${purToDo ? 'border-primary' : ''}`} onClick={() => { setPage(0); void navigate({ search: { pur: purToDo ? undefined : 'todo', q: search.trim() || undefined }, replace: true }); }}>{purToDo && <Check className="mr-1 h-4 w-4" aria-hidden="true" />}Still to enter in PUR</Button>
+        <Button type="button" variant={purToDo ? 'secondary' : 'outline'} aria-pressed={purToDo} className={`h-11 border hover:bg-secondary hover:text-secondary-foreground ${purToDo ? 'border-primary' : ''}`} onClick={() => { setPage(0); void navigate({ search: { pur: purToDo ? undefined : 'todo', q: search.trim() || undefined }, replace: true }); }}>{purToDo && <Check className="mr-1 h-4 w-4" aria-hidden="true" />}To do in PUR</Button>
       </div>}
       {!report && <HideDemoSwitch hide={hideDemo} count={demoTotal} onChange={next => { setHideDemo(next); setPage(0); }} />}
       <p role="status" className="sr-only">{!data ? '' : data.total ? `${data.total} ${data.total === 1 ? 'report' : 'reports'}` : emptyText}</p>
@@ -119,7 +119,7 @@ function ReportCard({ report, toDoOnly }: { report: Awaited<ReturnType<typeof li
   const linkClass = 'inline-flex min-h-11 items-center gap-1.5 text-link underline underline-offset-2';
   const treated = report.pesticides.length > 0;
   // At most two pills on a card. Backdated is a pill only when the PUR status isn't one. Otherwise it follows the date as a word.
-  // With "Still to enter in PUR" on, nearly every card is Not in PUR yet, so there it is gray text and the cards
+  // With "To do in PUR" on, nearly every card is Not in PUR yet, so there it is gray text and the cards
   // that need updating are the only ones with a pill. In the full list it stays a pill, to stand out from Added to PUR.
   const purBadge = status && (toDoOnly && status === 'pending' ? { ...PUR_BADGES.pending, tone: 'quiet' as const } : PUR_BADGES[status]);
   const shown = arrangeBadges([purBadge, report.reportType === 'Backdated report' && BACKDATED_BADGE]);
