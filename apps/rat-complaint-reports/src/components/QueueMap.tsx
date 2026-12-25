@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import { Loader } from '@googlemaps/js-api-loader';
 import { LocateFixed, Navigation } from 'lucide-react';
 import { Badge } from '@project/components/ui/badge';
@@ -20,7 +20,14 @@ const MOVED_MILES = 0.02;
 /** Farther away than this, the map stays on the complaints. */
 const NEARBY_MILES = 30;
 
-type Filters = NonNullable<Parameters<typeof listQueueMap>[0]>['data'];
+export type QueueMapFilters = NonNullable<Parameters<typeof listQueueMap>[0]>['data'];
+
+/** The page's loader and the map share this, so the loader's answer is the one the map uses. */
+export const queueMapQuery = (filters: QueueMapFilters) => queryOptions({
+  queryKey: ['complaints', 'map', filters],
+  queryFn: () => listQueueMap({ data: filters }),
+  staleTime: 30_000,
+});
 
 /** Follows the device while the map is open. The location stays on the device. */
 function useMyLocation() {
@@ -49,8 +56,8 @@ function useMyLocation() {
 }
 
 /** The queue as a map: every complaint that matches the filters, where the technician is, and directions to each one. */
-export function QueueMap({ filters }: { filters: Filters }) {
-  const query = useQuery({ queryKey: ['complaints', 'map', filters], queryFn: () => listQueueMap({ data: filters }), staleTime: 30_000 });
+export function QueueMap({ filters }: { filters: QueueMapFilters }) {
+  const query = useQuery(queueMapQuery(filters));
   const { me, problem, retry } = useMyLocation();
   const [selected, setSelected] = useState<string[]>([]);
   const complaints = query.data?.complaints;
