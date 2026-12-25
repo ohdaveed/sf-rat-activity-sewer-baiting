@@ -1,7 +1,7 @@
 # Changelog
 
 ## 2026-12-25
-- Fixed: opening a page after losing signal no longer waits for signal to come back. This matters most for **Log activity**, which now loads its location list on the way in. Not published yet.
+- Fixed: opening a page after losing signal no longer waits for signal to come back. That includes signal that comes back for a moment and drops again. This matters most for **Log activity**, which now loads its location list on the way in. Not published yet.
 - Three wording changes in the staff app. Not in Zite and not published yet.
   - PUR Log: the **Still to enter in PUR** button is now **To do in PUR**. When nothing is left, the list says "Nothing to do in PUR." The address `/mosquito-reports?pur=todo` is the same.
   - PUR Log: each product tile reads "EPA Reg. No." before the number. It read "Reg. No.". The emails already said "EPA Reg. No.", and the form's hint already names it.

@@ -9,12 +9,14 @@ import { emailTestModeQuery, pestecRecipientsQuery, useDemoMode } from '../compo
 import { WaitingCount } from '../components/WaitingCount';
 import { OfflineStatusBanner, OfflineSyncProvider, PendingSyncHeaderButton } from '../components/PendingSyncDrawer';
 import { getReviewCount } from '../lib/activity-review.functions';
+import { retryOnlyWithSignal } from '../lib/offline-loads';
 import { startOfflineOpen } from '../lib/offline-open';
 import { getMyAccess } from '../lib/reports.functions';
 import sfSeal from '../assets/sf-seal-white.webp';
 
-const accessQuery = queryOptions({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
-const reviewCountQuery = queryOptions({ queryKey: ['review', 'count'], queryFn: () => getReviewCount(), staleTime: 60_000 });
+// The loader below waits on these for every page, so they stop retrying as soon as signal is gone.
+const accessQuery = queryOptions({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000, retry: retryOnlyWithSignal });
+const reviewCountQuery = queryOptions({ queryKey: ['review', 'count'], queryFn: () => getReviewCount(), staleTime: 60_000, retry: retryOnlyWithSignal });
 
 // Shared shell for every screen: header, navigation and footer.
 export const Route = createFileRoute('/_app')({

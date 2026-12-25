@@ -8,7 +8,6 @@ export const complaintDetailQuery = (id: string) => queryOptions({
   queryFn: () => getComplaintDetails({ data: { id } }),
   staleTime: 30_000,
   gcTime: 24 * 60 * 60 * 1000,
-  networkMode: 'offlineFirst',
   // A missing complaint won't appear on retry, and offline checks should fall back immediately.
   retry: (failureCount, error) => {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
