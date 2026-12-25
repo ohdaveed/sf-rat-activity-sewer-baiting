@@ -90,7 +90,7 @@ describe('asking Pestec again', () => {
     const result = await again({ additionalInformation: 'Bring a crew' });
     expect(result.sent).toBe(true);
     expect(find(result.id)).toMatchObject({
-      previousRequestId: 'r1', whatsDifferent: 'The problem was fixed', submissionKey: expect.stringMatching(/^again:r1:/), activityArea: [a1], complaint: ['c1'], locationOfSewer: '100 Main St',
+      previousRequestId: 'r1', whatSDifferent: 'The problem was fixed', submissionKey: expect.stringMatching(/^again:r1:/), activityArea: [a1], complaint: ['c1'], locationOfSewer: '100 Main St',
       additionalInformation: 'Bring a crew', foodAndGarbageSources: 'Open bin', activityLevel: 'High', status: 'Sent to Pestec', requestedBy: ['u1'],
     });
     expect(find(result.id).photosOrMaps).toHaveLength(1);

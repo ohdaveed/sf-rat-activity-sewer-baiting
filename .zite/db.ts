@@ -439,7 +439,7 @@ export type SewerBaitingRequestsRecordType = {
   areaFeet?: number;
   exactSpot?: string;
   previousRequestId?: string;
-  whatsDifferent?: string;
+  whatSDifferent?: string;
 };
 
 /** What you may write when creating or updating a record in the "Sewer Baiting Requests" table. */
@@ -490,7 +490,7 @@ export type SewerBaitingRequestsRecordInput = {
   areaFeet: string | number | null;
   exactSpot: string | null;
   previousRequestId: string | null;
-  whatsDifferent: string | null;
+  whatSDifferent: string | null;
 };
 
 /** A record in the "Supervisors" table, as it is read back. */

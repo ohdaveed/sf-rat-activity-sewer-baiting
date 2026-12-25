@@ -239,7 +239,7 @@ describe('a second request for the same place', () => {
     expect((await listRequestSpots(repeat({ previousRequestId: null })))[0]!.sentBefore).toBe(true);
   });
   it('shows what is different, and never the message or the close reason', () => {
-    const shown = toPublicRequest(repeat({ previousRequestId: 'r1', whatsDifferent: 'Other: Tree removed', additionalInformation: 'STAFF NOTE', closeReason: 'CLOSE REASON' }));
+    const shown = toPublicRequest(repeat({ previousRequestId: 'r1', whatSDifferent: 'Other: Tree removed', additionalInformation: 'STAFF NOTE', closeReason: 'CLOSE REASON' }));
     expect(shown.whatsDifferent).toBe('Other: Tree removed');
     expect(JSON.stringify(shown)).not.toMatch(/STAFF NOTE|CLOSE REASON/);
   });

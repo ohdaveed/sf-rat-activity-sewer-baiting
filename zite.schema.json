@@ -2221,6 +2221,24 @@
             "type": "single_line_text",
             "template": {}
           }
+        },
+        {
+          "id": "fe5C7Bjentt",
+          "sdkName": "previousRequestId",
+          "definition": {
+            "name": "Previous Request ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f3jdwmG8K7x",
+          "sdkName": "whatSDifferent",
+          "definition": {
+            "name": "What's Different",
+            "type": "long_text",
+            "template": {}
+          }
         }
       ]
     },

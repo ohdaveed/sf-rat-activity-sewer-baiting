@@ -24,7 +24,7 @@ export function requestRows(request: RequestFields, { requestNumber, treat, loca
   const severity = request.activityLevel ?? '';
   const seen = [(request.pestsObserved ?? []).join(', '), signLabels(request.observedRodentActivity ?? [], parseSignLevels(request.signLevels)).join(', ')].filter(Boolean).join(' · ');
   const found: EmailCells = [
-    ['What’s Different This Time', request.whatsDifferent ?? ''],
+    ['What’s Different This Time', request.whatSDifferent ?? ''],
     ['Pests & Signs Observed', html([seen && strong(seen), levelPill(severity, 'severity')].filter(Boolean).join('<br>'))],
     ['Date Observed', formatFullDay(request.dateActivityObserved)],
     ['Supporting Activity', supporting],

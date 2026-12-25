@@ -107,7 +107,7 @@ async function createRepeat(submissionKey: string, input: RequestAgainInput, use
       ? { type: old.sourceType as SourceType, exactSpot: old.exactSpot ?? '', areaFeet: old.areaFeet ?? null }
       : null,
     place: { latitude, longitude, address: old.locationOfSewer ?? '', crossStreet: old.crossStreet ?? '', zipCode: old.zipCode ?? '' },
-    repeat: { previousRequestId: old.id, whatsDifferent: differentText(input.different, input.differentNote) },
+    repeat: { previousRequestId: old.id, whatSDifferent: differentText(input.different, input.differentNote) },
   }, null, user.id);
   return request;
 }

@@ -128,7 +128,7 @@ describe('a second request for the same place', () => {
     expect(sent[0]!.html).not.toContain('Sent before');
   });
   it('says what is different this time, only on a repeat', async () => {
-    repeat({ previousRequestId: 'r1', whatsDifferent: 'Other: Tree removed' });
+    repeat({ previousRequestId: 'r1', whatSDifferent: 'Other: Tree removed' });
     await sendRequestToPestec('r2', 'u1');
     repeat({ previousRequestId: null, sourceType: 'Catch basin' });
     await sendRequestToPestec('r2', 'u1');

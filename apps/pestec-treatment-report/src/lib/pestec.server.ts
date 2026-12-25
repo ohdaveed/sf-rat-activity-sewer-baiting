@@ -78,7 +78,7 @@ export function toPublicRequest(request: SewerBaitingRequestsRecordType) {
     acknowledged: Boolean(request.acknowledgedAt),
     areaInstruction: areaInstruction(request),
     /** Set on a second request, for places Pestec didn't bait the first time. */
-    whatsDifferent: request.whatsDifferent ?? '',
+    whatsDifferent: request.whatSDifferent ?? '',
   };
 }
 

@@ -126,8 +126,8 @@ export type RequestPlan = {
   placed: { type: SourceType; exactSpot: string; areaFeet: number | null } | null;
   /** Where Pestec should go. It can differ from the location's own pin. */
   place: { latitude: number; longitude: number; address: string; crossStreet: string; zipCode: string };
-  /** Set when Pestec is asked again about places they didn't bait. */
-  repeat?: { previousRequestId: string; whatsDifferent: string };
+  /** Set when Pestec is asked again about places they didn't bait. `whatSDifferent` is Zite's name for "What's Different". */
+  repeat?: { previousRequestId: string; whatSDifferent: string };
 };
 
 export async function saveRequest({ submissionKey, item, location, newSpots, sentSpots, complaintIds, supporting, placed, place, repeat }: RequestPlan, batchId: string | null, userId: string) {
