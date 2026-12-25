@@ -11,6 +11,14 @@ export const QUEUE_DATE_RANGE_LABELS: Record<QueueDateRange, string> = {
   '365': 'Last 12 months',
 };
 
+export const QUEUE_DATE_SHORT_LABELS: Record<QueueDateRange, string> = {
+  all: 'All',
+  '30': 'Last 30d',
+  '90': 'Last 90d',
+  '180': 'Last 6mo',
+  '365': 'Last 12mo',
+};
+
 export const QUEUE_SORT_FIELDS = ['dateReceived', 'complaintId', 'address', 'status'] as const;
 export type QueueSortField = (typeof QUEUE_SORT_FIELDS)[number];
 
@@ -21,6 +29,7 @@ export const QUEUE_LEGACY_SORTS = ['newest', 'oldest'] as const;
 export type QueueLegacySort = (typeof QUEUE_LEGACY_SORTS)[number];
 
 export const BULK_REASSIGN_MAX = 100;
+export const BULK_CLOSE_MAX = 100;
 
 export type ResolvedQueueSort = {
   sortBy: QueueSortField;
@@ -226,4 +235,106 @@ export function hasActiveQueueFilters(input: {
     || (input.dateRange && input.dateRange !== 'all')
     || input.needsPinOnly,
   );
+}
+
+/** Returns true when any queue filter OR sort order deviates from the default Active + Newest view. */
+export function hasDirtyQueueControls(input: {
+  q: string;
+  status: string;
+  inspectorId?: string;
+  dateRange?: QueueDateRange;
+  needsPinOnly?: boolean;
+  activeSort: ResolvedQueueSort;
+}): boolean {
+  const nonDefaultSort = input.activeSort.sortBy !== 'dateReceived' || input.activeSort.sortDir !== 'desc';
+  return hasActiveQueueFilters(input) || nonDefaultSort;
+}
+
+/** Formats the header count chip beside the Complaints heading (e.g. "2 active", "5 open", "4 matching"). */
+export function formatQueueCountPill(total: number, status: string): string {
+  if (status === 'Active') return `${total} active`;
+  if (status === 'Open') return `${total} open`;
+  if (status === 'Closed') return `${total} closed`;
+  return `${total} matching`;
+}
+
+export type BulkCloseCandidate = {
+  id: string;
+  archived?: boolean | null;
+  status?: string | null;
+  dateClosed?: string | null;
+  assignedInspector?: string | string[] | null;
+};
+
+export type BulkClosePlan = {
+  updates: Array<{ id: string; patch: { status: 'Closed'; dateClosed: string } }>;
+  skippedArchivedIds: string[];
+  skippedAlreadyClosedIds: string[];
+  skippedUnauthorizedIds: string[];
+  missingIds: string[];
+};
+
+/** True when the caller is permitted to close this complaint (supervisors: any non-archived; technicians: own assigned non-archived). */
+export function canUserCloseComplaint(
+  complaint: Pick<BulkCloseCandidate, 'archived' | 'assignedInspector'>,
+  caller: { userId: string; isSupervisor: boolean },
+): boolean {
+  if (complaint.archived) return false;
+  if (caller.isSupervisor) return true;
+  return [complaint.assignedInspector ?? []].flat().includes(caller.userId);
+}
+
+/**
+ * Plans a bulk close across selected complaints: skips missing, archived, unauthorized, and already-Closed records,
+ * and preserves any existing `dateClosed` value when closing active rows.
+ */
+export function planBulkClose(
+  requestedIds: readonly string[],
+  existingRecords: readonly BulkCloseCandidate[],
+  caller: { userId: string; isSupervisor: boolean },
+  today: string,
+): BulkClosePlan {
+  const uniqueIds = dedupeComplaintIds(requestedIds);
+  const byId = new Map(existingRecords.map(record => [record.id, record]));
+  const updates: Array<{ id: string; patch: { status: 'Closed'; dateClosed: string } }> = [];
+  const skippedArchivedIds: string[] = [];
+  const skippedAlreadyClosedIds: string[] = [];
+  const skippedUnauthorizedIds: string[] = [];
+  const missingIds: string[] = [];
+
+  for (const id of uniqueIds) {
+    const record = byId.get(id);
+    if (!record) {
+      missingIds.push(id);
+      continue;
+    }
+    if (record.archived) {
+      skippedArchivedIds.push(id);
+      continue;
+    }
+    if (!canUserCloseComplaint(record, caller)) {
+      skippedUnauthorizedIds.push(id);
+      continue;
+    }
+    if (record.status === 'Closed') {
+      skippedAlreadyClosedIds.push(id);
+      continue;
+    }
+    const existingClosed = record.dateClosed?.trim();
+    updates.push({
+      id,
+      patch: {
+        status: 'Closed',
+        dateClosed: existingClosed || today,
+      },
+    });
+  }
+
+  return {
+    updates,
+    skippedArchivedIds,
+    skippedAlreadyClosedIds,
+    skippedUnauthorizedIds,
+    missingIds,
+  };
 }
