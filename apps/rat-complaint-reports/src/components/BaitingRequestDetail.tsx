@@ -40,7 +40,7 @@ import { treatmentPointLabel } from '../lib/locations';
 import { signLabels } from '../lib/sign-levels';
 import { sendInspectionToPestec } from '../lib/reports.functions';
 import { formatDay } from '../lib/dates';
-import { badgeClass, deliveryBadge, levelTone } from '../lib/status';
+import { deliveryBadge } from '../lib/status';
 import type { BaitingRequestDetail } from '../lib/baiting.types';
 import type { RequestView } from '../lib/reports.types';
 import { ActivityTable } from './ActivityTable';
@@ -48,6 +48,7 @@ import { BaitingRequestForm } from './BaitingRequestForm';
 import { BackLink, REQUESTS } from './BackLink';
 import { PestecResponses } from './PestecResponses';
 import { RequestSupport } from './RequestSupport';
+import { LevelText } from './LevelText';
 
 const isImageAttachment = (filename: string, mimeType?: string) =>
   Boolean(mimeType?.startsWith('image/')) || /\.(png|jpe?g|gif|webp|heic)$/i.test(filename);
@@ -243,10 +244,10 @@ export function BaitingRequestDetailView({
           )}
           <Badge tone={deliveryBadge(detail).tone}>{deliveryBadge(detail).label}</Badge>
           {detail.activityLevel && (
-            <Badge tone={levelTone(detail.activityLevel)}>{detail.activityLevel} activity</Badge>
+            <LevelText level={detail.activityLevel} />
           )}
           {detail.cockroachesInCatchBasin && (
-            <Badge tone="neutral">
+            <Badge tone="plain">
               <Bug className="h-3.5 w-3.5" aria-hidden="true" />
               Cockroaches in catch basin
             </Badge>
@@ -360,29 +361,17 @@ export function BaitingRequestDetailView({
             <div className="space-y-3 border-t pt-4">
               <div>
                 <p className="text-xs font-medium text-muted-foreground">Observed rodent activity</p>
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  {detail.observedRodentActivity.length ? (
-                    signLabels(detail.observedRodentActivity, detail.signLevels).map(sign => (
-                      <span key={sign} className={`${badgeClass('neutral')} font-medium`}>
-                        {sign}
-                      </span>
-                    ))
-                  ) : (
-                    <span className="text-sm text-muted-foreground">None recorded</span>
-                  )}
-                </div>
+                {detail.observedRodentActivity.length ? (
+                  <p className="mt-1 text-sm text-foreground">{signLabels(detail.observedRodentActivity, detail.signLevels).join(', ')}</p>
+                ) : (
+                  <p className="mt-1 text-sm text-muted-foreground">None recorded</p>
+                )}
               </div>
 
               {detail.pestsObserved.length > 0 && (
                 <div>
                   <p className="text-xs font-medium text-muted-foreground">Pests observed</p>
-                  <div className="mt-1.5 flex flex-wrap gap-1.5">
-                    {detail.pestsObserved.map(pest => (
-                      <span key={pest} className={`${badgeClass('info')} font-medium`}>
-                        {pest}
-                      </span>
-                    ))}
-                  </div>
+                  <p className="mt-1 text-sm text-foreground">{detail.pestsObserved.join(', ')}</p>
                 </div>
               )}
 

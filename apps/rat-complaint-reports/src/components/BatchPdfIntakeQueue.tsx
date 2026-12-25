@@ -28,7 +28,7 @@ import { Label } from '@project/components/ui/label';
 import { Progress } from '@project/components/ui/progress';
 import { Textarea } from '@project/components/ui/textarea';
 import { checkExistingComplaintIds } from '../lib/batch-intake.functions';
-import { BADGE_TONES } from '../lib/status';
+import type { BadgeTone } from '../lib/status';
 import {
   ACCEPTED_BATCH_ACCEPT_ATTR,
   BATCH_COMPLAINT_TYPES,
@@ -89,24 +89,22 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function statusBadgeClass(status: BatchQueueStatus): string {
+// A pill only where the file needs someone: it failed, looks like a duplicate, or has to be checked.
+function statusTone(status: BatchQueueStatus): BadgeTone {
   switch (status) {
-    case 'ready':
-      return BADGE_TONES.info;
-    case 'created':
-      return BADGE_TONES.done;
-    case 'duplicate':
-      return BADGE_TONES.outline;
-    case 'needs_review':
-      return BADGE_TONES.caution;
     case 'error':
-      return BADGE_TONES.danger;
+      return 'danger';
+    case 'duplicate':
+    case 'needs_review':
+      return 'caution';
+    case 'ready':
     case 'reviewing':
-      return BADGE_TONES.review;
+      return 'plain';
+    case 'created':
     case 'queued':
     case 'skipped':
     default:
-      return BADGE_TONES.neutral;
+      return 'quiet';
   }
 }
 
@@ -875,7 +873,7 @@ export function BatchPdfIntakeQueue({
                             )}
                             <span className="truncate text-sm font-medium text-foreground">{item.fileName}</span>
                           </span>
-                          <Badge className={`shrink-0 ${statusBadgeClass(item.status)}`}>
+                          <Badge tone={statusTone(item.status)} className="shrink-0">
                             {item.status === 'reviewing' && (
                               <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
                             )}
@@ -906,7 +904,7 @@ export function BatchPdfIntakeQueue({
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="truncate text-lg font-semibold text-foreground">{activeItem.fileName}</h3>
-                    <Badge className={statusBadgeClass(activeItem.status)}>{batchStatusLabel(activeItem)}</Badge>
+                    <Badge tone={statusTone(activeItem.status)}>{batchStatusLabel(activeItem)}</Badge>
                   </div>
                   <p className="text-xs text-muted-foreground">
                     {activeItem.fileKind === 'pdf' ? 'PDF form' : 'Camera scan'} · {formatBytes(activeItem.fileSizeBytes)}

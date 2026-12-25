@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-25
+- Pills are now only for exceptions, so the few on a list are the rows to look at. Not in Zite and not published yet.
+  - A pill is white with a thin gray outline, a colored dot and dark words. A **red** dot means wrong or late: Overdue, Not confirmed, Could not treat, Didn’t sync. A **yellow** dot means something needs updating or a second look: Needs resend, Not finished, Partly treated, Needs updating, Backdated, Not baited. A test (Test send, Test mode, Demo) has a dashed outline and a hollow dot.
+  - A normal status is plain text: Not sent, Sent to Pestec, Awaiting Pestec, Open, Activity logged, Request Sent, Pending entry.
+  - A finished status is gray text: Treated, Added to PUR, Closed, Archived.
+  - Activity levels are text, with only **High** in bold. Bait eaten is text too, bold from 51% up. The Bait eaten chart keeps its colors.
+  - Counts such as "2 to review" are text, and lists of signs, pests and sewer problems are a comma list in place of a row of chips.
+  - The Requests list on a phone shows the level in the line under the status, such as "**High** activity · Droppings, Burrows".
+  - **Needs resend** and **Mosquitoes** changed from red to yellow: both ask for a follow-up, and neither is late or failed.
+  - On Pestec results, the tab counts are plain numbers, and the red count on **Awaiting Pestec** now reads "2 late".
+  - The colors are still the SF.gov red and yellow. DESIGN.md has the rule, under "Status badges". Emails and PDFs are unchanged.
+
 ## 2026-12-24
 - Importing files is safer.
   - **Import Pestec CSV** now reads **Evidence of Activity**, **Obstruction Notes**, **Missing Hardware** and **Hardware Replaced**. Before, they were dropped, so **Sewer problems** missed wire and PVC from imported visits. A value it doesn't know is listed as a problem row.

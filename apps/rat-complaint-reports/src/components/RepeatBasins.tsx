@@ -73,7 +73,7 @@ function BasinRow({ basin }: { basin: RepeatBasin }) {
           <span className="mt-1 block break-words lg:hidden">{[`Last found ${formatDay(latest.dateObserved)}`, foundText(latest.lifeStages), told].join(' · ')}</span>
           {!basin.confirmed && <span className="mt-1 block">A corner is missing, so check whether these are the same catch basin.</span>}
         </th>
-        <td className={cell}><Badge tone={basin.confirmed ? 'danger' : 'outline'}>{basin.confirmed ? `${basin.times} times` : `Possible repeat, ${basin.times} times`}</Badge></td>
+        <td className={cell}><Badge tone={basin.confirmed ? 'danger' : 'caution'}>{basin.confirmed ? `${basin.times} times` : `Possible repeat, ${basin.times} times`}</Badge></td>
         <td className={`${wideOnly} whitespace-nowrap`}>{formatDay(latest.dateObserved) || '-'}</td>
         <td className={wideOnly}>{foundText(latest.lifeStages)}</td>
         <td className={`${wideOnly} whitespace-nowrap`}>{told}</td>

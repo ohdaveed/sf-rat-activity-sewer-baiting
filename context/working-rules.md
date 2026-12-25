@@ -27,7 +27,7 @@ Rules from David, the workspace owner, for anyone or any agent changing these ap
 
 - Follow `DESIGN.md`, and `docs/emails-and-reports/DESIGN.md` for emails, PDFs and spreadsheets. Use the named color tokens, never raw hex values.
 - **Check every screen on a phone** (390 px wide). Most users are outdoors on a phone.
-- Badges: draw every badge with `<Badge tone="...">` or `badgeClass(...)`, using a tone from `packages/components/lib/badge-tones.ts`. A status gets its words and tone from `src/lib/status.ts` in the staff app. Do not color a badge by hand.
+- Badges: a pill is only for an exception (wrong, late, needs updating, or a test). A normal status is plain text and a finished one is gray text. Before adding a pill, check the rule in DESIGN.md under "Status badges". Draw every status with `<Badge tone="...">`, using a tone from `packages/components/lib/badge-tones.ts`: `danger`, `caution` and `test` are pills, `plain`, `strong` and `quiet` are text. A status gets its words and tone from `src/lib/status.ts` in the staff app. Do not color a badge by hand.
 - Meet WCAG 2.2 AA: tap targets at least 44 px, visible focus, status shown with words and not color alone.
 - Write in plain language, at about a grade 5 to 8 reading level: short sentences, common words, sentence case.
 - Use the words in `context/glossary.md`. For example: "activity", not "activity area"; "visit", never "inspection" for a trip to a location; "baiting request", not "referral".
