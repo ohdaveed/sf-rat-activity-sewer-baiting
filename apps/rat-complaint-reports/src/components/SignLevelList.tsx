@@ -26,7 +26,7 @@ export function SignLevelList<T extends string>({ options, signs, levels, onChan
     if (!sign) return;
     moved.current = null;
     const box = [...(root.current?.querySelectorAll<HTMLElement>('[data-sign]') ?? [])].find(item => item.dataset.sign === sign);
-    (box?.querySelector<HTMLElement>('[role="radio"]') ?? box)?.focus({ preventScroll: true });
+    (box?.querySelector<HTMLElement>('[role="radio"][tabindex="0"]') ?? box)?.focus({ preventScroll: true });
     box?.scrollIntoView({ block: 'nearest' });
   }, [signs]);
 

@@ -89,9 +89,29 @@ export function ComplaintIntake({ onBack, onCreated, onComplaintsCreated }: { on
   const manuallyEdited = useRef(new Set<string>());
   const setForm = (nextOrUpdater: React.SetStateAction<IntakeValues>) => {
     const next = typeof nextOrUpdater === 'function' ? nextOrUpdater(formRef.current) : nextOrUpdater;
+    const before = formRef.current;
     formRef.current = next;
     setFormState(next);
+    // An error goes away once its answer changes, whether it was typed or filled in from the map.
+    setErrors(current => Object.fromEntries(Object.entries(current).filter(([key]) => next[key as keyof IntakeValues] === before[key as keyof IntakeValues])));
   };
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [blank] = useState(() => JSON.stringify(form));
+  const leave = () => { if (JSON.stringify(formRef.current) === blank) onBack(); else setConfirmDiscard(true); };
+  const discardDialog = (
+    <AlertDialog open={confirmDiscard} onOpenChange={setConfirmDiscard}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Discard this complaint?</AlertDialogTitle>
+          <AlertDialogDescription>It hasn’t been saved. What you entered will be lost.</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Keep editing</AlertDialogCancel>
+          <AlertDialogAction onClick={onBack}>Discard</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
   const lookupSequence = useRef(0);
   const emailLookupSequence = useRef(0);
   const [checkingFacilityEmail, setCheckingFacilityEmail] = useState(false);
@@ -183,7 +203,7 @@ export function ComplaintIntake({ onBack, onCreated, onComplaintsCreated }: { on
         if (BUSINESS_FIELDS.some(key => next[key])) setBusinessOpen(true);
       });
       const firstProblem = [...REQUIRED_FIELDS, ...BUSINESS_FIELDS].find(key => next[key]);
-      if (firstProblem) document.querySelector<HTMLElement>(`#${firstProblem}, #${firstProblem}-field input`)?.focus();
+      if (firstProblem) document.getElementById(firstProblem)?.focus();
       toast.error('Check the highlighted fields before saving.');
       return;
     }
@@ -208,7 +228,8 @@ export function ComplaintIntake({ onBack, onCreated, onComplaintsCreated }: { on
   if (mode === 'picker') {
     return (
       <div className="mx-auto w-full max-w-4xl pb-12">
-        <Button variant="ghost" className="mb-5 -ml-3 h-11" onClick={onBack}><ArrowLeft className="mr-2 h-4 w-4" />Back to complaints</Button>
+        <Button variant="ghost" className="mb-5 -ml-3 h-11" onClick={leave}><ArrowLeft className="mr-2 h-4 w-4" />Back to complaints</Button>
+        {discardDialog}
         <div className="mb-7 flex items-start gap-4">
           <div><h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">New complaint report</h1><p className="mt-2 max-w-2xl text-sm text-muted-foreground">Choose how you want to enter the HHP complaint details.</p></div>
         </div>
@@ -223,7 +244,7 @@ export function ComplaintIntake({ onBack, onCreated, onComplaintsCreated }: { on
             </div>
           </button>
           
-          <div className="relative flex flex-col items-center justify-center gap-3 rounded-2xl border bg-card p-8 text-center shadow-sm transition-colors focus-within:bg-muted/50 hover:bg-muted/50">
+          <div className="relative flex flex-col items-center justify-center gap-3 rounded-2xl border bg-card p-8 text-center shadow-sm transition-colors focus-within:bg-muted/50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 hover:bg-muted/50">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
               <Upload className="h-6 w-6" />
             </div>
@@ -310,14 +331,13 @@ export function ComplaintIntake({ onBack, onCreated, onComplaintsCreated }: { on
               <FieldLabel htmlFor="complaintId" required>Complaint ID</FieldLabel>
               <div className="flex flex-col gap-2 lg:flex-row">
                 <Input {...invalidProps('complaintId')} id="complaintId" value={form.complaintId} onChange={event => set('complaintId', event.target.value)} placeholder="e.g. 420151 or 9-112569" autoComplete="off" spellCheck={false} aria-required className={`min-w-0 font-mono lg:flex-1 ${controlSize}`} />
-                <Button type="button" variant="outline" className="h-11 shrink-0 self-start lg:self-auto" onClick={() => { set('complaintId', generatedComplaintId()); setErrors(({ complaintId: _cleared, ...rest }) => rest); }}>Generate ID</Button>
+                <Button type="button" variant="outline" className="h-11 shrink-0 self-start lg:self-auto" onClick={() => { set('complaintId', generatedComplaintId()); }}>Generate ID</Button>
               </div>
               {fieldError('complaintId')}
             </div>
-            <div className="space-y-2" id="dateReceived-field">
-              <FieldLabel required>Date complaint received</FieldLabel>
-              {/* The picker names its box from the placeholder. */}
-              <DatePicker className="h-11" placeholder="Date complaint received (required)" value={toDate(form.dateReceived)} onChange={date => { manuallyEdited.current.add('dateReceived'); set('dateReceived', date ? localDate(date) : ''); }} />
+            <div className="space-y-2">
+              <FieldLabel htmlFor="dateReceived" required>Date complaint received</FieldLabel>
+              <DatePicker {...invalidProps('dateReceived')} id="dateReceived" aria-required className="h-11" value={toDate(form.dateReceived)} onChange={date => { manuallyEdited.current.add('dateReceived'); set('dateReceived', date ? localDate(date) : ''); }} />
               {fieldError('dateReceived')}
             </div>
             {selectField('complaintType', 'Complaint type', ['Rats', 'Mice', 'Other pest'])}
@@ -371,8 +391,9 @@ export function ComplaintIntake({ onBack, onCreated, onComplaintsCreated }: { on
             </CollapsibleContent>
           </section>
         </Collapsible>
-        <div className="flex flex-col-reverse justify-end gap-3 border-t pt-5 sm:flex-row"><Button type="button" variant="outline" className="h-11" onClick={onBack}>Cancel</Button><Button type="submit" disabled={saving} className="h-11 min-w-44">{saving ? 'Saving complaint…' : 'Save complaint'}</Button></div>
+        <div className="flex flex-col-reverse justify-end gap-3 border-t pt-5 sm:flex-row"><Button type="button" variant="outline" className="h-11" onClick={leave}>Cancel</Button><Button type="submit" disabled={saving} className="h-11 min-w-44">{saving ? 'Saving complaint…' : 'Save complaint'}</Button></div>
       </form>
+      {discardDialog}
     </div>
   );
 }

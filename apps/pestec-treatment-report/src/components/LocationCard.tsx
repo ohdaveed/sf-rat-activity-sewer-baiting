@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Bug, Check, Crosshair, Droplets, Loader2, Trash2 } from 'lucide-react';
 import { Badge } from '@project/components/ui/badge';
+import { moveRadioChoice, radioTabIndex } from '@project/components/lib/form-a11y';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
@@ -182,9 +183,9 @@ export function LocationCard({ index, value, onChange, onRemove, done, baitProdu
           )}
           {mosquitoVisible && mosquitoesFound && (
             <Field label="How many?" error={err('mosquitoLevel')}>
-              <div className="grid gap-2">
-                {MOSQUITO_LEVELS.map(level => (
-                  <button key={level} type="button" role="radio" aria-checked={value.mosquitoLevel === level} onClick={() => onChange({ mosquitoLevel: level })}
+              <div role="radiogroup" aria-label="How many mosquitoes" onKeyDown={moveRadioChoice} className="grid gap-2">
+                {MOSQUITO_LEVELS.map((level, index) => (
+                  <button key={level} type="button" role="radio" tabIndex={radioTabIndex(MOSQUITO_LEVELS, value.mosquitoLevel, index)} aria-checked={value.mosquitoLevel === level} onClick={() => onChange({ mosquitoLevel: level })}
                     className={`min-h-11 rounded-lg border px-3 py-2 text-left text-sm transition ${pressedClass} ${value.mosquitoLevel === level ? 'border-primary bg-primary text-primary-foreground active:bg-primary/85' : 'border-input bg-background hover:bg-muted active:bg-muted'}`}>
                     <span className="font-semibold">{level}</span><span className="block text-xs opacity-80">{MOSQUITO_LEVEL_HELP[level]}</span>
                   </button>
