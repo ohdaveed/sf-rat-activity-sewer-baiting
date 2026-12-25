@@ -74,6 +74,9 @@ function suggested(pin: DraftPin, nearby: readonly NearbyLocation[], shared: rea
   return hasAddress(pin) ? `new:${pin.id}` : 'later';
 }
 
+/** Whether a supervisor sees this pin in Review, so they can file it. Review leaves out pins without rats, and ones with nothing to treat. */
+export const reachesReview = (pin: Pick<DraftPin, 'pests' | 'treatmentPoint'>) => pin.pests.includes('Rats') && pin.treatmentPoint !== 'None';
+
 /** The location part of what gets saved for a pin. */
 export function placePayload(choice: PlaceChoice, pins: readonly DraftPin[], places: Readonly<Record<string, NewPlace>> = {}): { locationRecordId?: string; newLocation?: NewPlace } {
   if (choice.startsWith('id:')) return { locationRecordId: choice.slice(3) };
@@ -85,10 +88,10 @@ export function placePayload(choice: PlaceChoice, pins: readonly DraftPin[], pla
  * One line under a pin's location choices, so the technician can see the app looked for a saved location first.
  * It never stops a send by itself: the choice does that, as before.
  */
-export function placeHint(pin: Pick<DraftPin, 'place'>, { choice, nearby, shared }: PinPlace, listLoaded: boolean): string {
+export function placeHint(pin: Pick<DraftPin, 'place' | 'pests' | 'treatmentPoint'>, { choice, nearby, shared }: PinPlace, listLoaded: boolean): string {
   if (!listLoaded || pin.place) return '';
   if (choice.startsWith('id:')) return 'Matched to a saved location close by. Choose another if that is wrong.';
-  if (choice === 'later') return 'This pin has no address yet. Add one to make a new location, or a supervisor files the pin in Review.';
+  if (choice === 'later') return `This pin has no address yet. Add one to make a new location, or ${reachesReview(pin) ? 'a supervisor files the pin in Review' : 'the pin is saved without a location'}.`;
   if (!nearby.length) return shared.length ? '' : `No saved location within ${NEARBY_FEET} feet, so this pin makes a new one.`;
   if (choice) return '';
   return nearby.length === 1

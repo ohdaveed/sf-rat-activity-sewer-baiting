@@ -2,7 +2,7 @@
 
 ## 2026-12-24
 - Three fixes in the staff app from the whole-app audit:
-  - Log activity no longer makes a location named only by coordinates, such as "GPS 37.79000, -122.39000". A pin sent before its address is found waits in Review under **Needs a location**, unless its complaint already has a location nearby. The form says so and offers **Let a supervisor pick**. Pins waiting to sync from an older version follow the same rule.
+  - Log activity no longer makes a location named only by coordinates, such as "GPS 37.79000, -122.39000". A pin sent before its address is found waits in Review under **Needs a location**, unless its complaint already has a location nearby. The form says so and offers **Let a supervisor pick**. Review doesn't list pins without rats, or with nothing to treat, so those are saved without a location, and the form says that instead. Pins waiting to sync from an older version follow the same rule.
   - Placing the first map pin on a complaint keeps the cross street, block/lot and census tract it came with, and the city lookup fills only the blank ones. Moving a pin the complaint already had still clears the old values. **Save changes** waits for the lookup, up to 15 seconds, and a line under the map says when something wasn't found. Anything typed by hand stays.
   - Editing logged activity no longer offers "City Owned Property", which that field in the database doesn't have. Activity that takes its location type from a city-owned complaint is saved as "Other". The complaint keeps "City Owned Property".
 - Zite's agent now has four files to read in `context/`, listed in `context/index.json`: a workspace overview, the working rules, the glossary and the specification. No app code changed.
