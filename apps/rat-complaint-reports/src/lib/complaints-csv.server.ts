@@ -3,7 +3,7 @@ import { autoLinkComplaint } from './locations.server';
 import { ZiteError } from 'zitejs/start';
 import { complaintAccess, isSupervisor, requireSupervisor } from './access.server';
 import { findAllQueueIds, type QueueQuery } from './complaint-list.server';
-import { sfToday } from './complaint-status.server';
+import { sfToday, statusChange } from './complaint-status.server';
 import { buildComplaintsExportCsv } from './complaints-csv';
 import { dedupeComplaintIds, planBulkClose } from './queue-triage';
 import type { ExistingComplaintMatch } from './batch-pdf-intake';
@@ -424,7 +424,7 @@ export async function exportFilteredComplaintsServer(
   }
 
   const maxRows = 5_000;
-  const [supervisor, ids, staff] = await Promise.all([
+  const [canIncludeArchived, ids, staff] = await Promise.all([
     requestedIds ? isSupervisor(user.email) : Promise.resolve(query.status === 'Archived'),
     requestedIds ? Promise.resolve(requestedIds) : findAllQueueIds({ ...query, userId: user.id }, maxRows + 1),
     loadTeamDirectory(),
@@ -448,7 +448,7 @@ export async function exportFilteredComplaintsServer(
       limit: slice.length,
     });
     for (const r of records) {
-      if (requestedIds && r.archived && !supervisor) continue;
+      if (requestedIds && r.archived && !canIncludeArchived) continue;
       const inspectorId = [r.assignedInspector ?? []].flat()[0] as string | undefined;
       byId.set(r.id, {
         complaintId: r.complaintId ?? '',
@@ -526,7 +526,7 @@ export async function bulkCloseComplaintsServer(
 
   for (let index = 0; index < plan.updates.length; index += 10) {
     const batch = plan.updates.slice(index, index + 10);
-    await Promise.all(batch.map(item => zite.complaints.update({ id: item.id, record: item.patch })));
+    await Promise.all(batch.map(item => zite.complaints.update({ id: item.id, record: statusChange('Closed', item.patch.dateClosed) })));
   }
 
   return {

@@ -445,7 +445,7 @@ export function ReportsPage({
                       <button
                         type="button"
                         disabled={bulkBusy || technicians.length === 0}
-                        className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-sm px-2 text-sm font-medium text-link underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-sm px-2 text-sm font-medium text-link underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <span>Assign</span>
                         <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
@@ -471,7 +471,7 @@ export function ReportsPage({
                 type="button"
                 disabled={bulkBusy}
                 onClick={onExportSelectedCsv}
-                className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-sm px-2 text-sm font-medium text-link underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-sm px-2 text-sm font-medium text-link underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {exportingSelectedCsv && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
                 <span>{exportingSelectedCsv ? 'Exporting…' : 'Export'}</span>
@@ -483,7 +483,7 @@ export function ReportsPage({
                 disabled={bulkBusy || closeableSelectedCount === 0}
                 title={disabledCloseNote ?? undefined}
                 onClick={onRequestBulkClose}
-                className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-sm px-2 text-sm font-medium text-link underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-sm px-2 text-sm font-medium text-link underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {closing && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
                 <span>{closing ? 'Closing…' : 'Mark closed'}</span>
@@ -497,7 +497,7 @@ export function ReportsPage({
               type="button"
               onClick={onClearSelection}
               disabled={bulkBusy}
-              className="inline-flex min-h-11 cursor-pointer items-center rounded-sm px-2 text-xs font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-11 cursor-pointer items-center rounded-sm px-2 text-xs font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Clear
             </button>
@@ -579,7 +579,7 @@ export function ReportsPage({
                         <Link
                           to="/complaints/$id"
                           params={{ id: report.id }}
-                          className="block rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
+                          className="block rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                           onClick={event => event.stopPropagation()}
                         >
                           <span className="block font-mono text-xs font-semibold text-primary tabular-nums underline-offset-2 group-hover:underline">
@@ -776,7 +776,7 @@ function Toggle<T extends string>({ label, options, value, onChange }: { label: 
           type="button"
           aria-pressed={value === option.value}
           onClick={() => onChange(option.value)}
-          className={`min-h-11 min-w-[3.25rem] cursor-pointer rounded-md px-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
+          className={`min-h-11 min-w-[3.25rem] cursor-pointer rounded-md px-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
             value === option.value ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
           }`}
         >
