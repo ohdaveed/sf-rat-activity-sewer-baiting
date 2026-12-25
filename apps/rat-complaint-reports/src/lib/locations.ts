@@ -123,6 +123,25 @@ export function feetBetween(a: Point, b: Point): number | null {
 
 export type NearbyLocation<T extends LocationSummary = LocationSummary> = T & { feet: number };
 
+type Named = Point & { location: string; crossStreet?: string | null };
+/** A place named by streets, such as Mission St at 16th St. Its cross street is part of its name. */
+const isCorner = (location: string) => !/^\s*\d+[A-Z]?\s+\S/i.test(location);
+const sameText = (a: string, b: string) => a.trim() === b.trim() || sameAddress(a, b);
+const sameName = (a: Named, b: Named) => sameText(a.location, b.location)
+  && !(isCorner(b.location) && a.crossStreet?.trim() && b.crossStreet?.trim() && !sameText(a.crossStreet, b.crossStreet));
+
+/** Pins this close can be the same spot, allowing for phone GPS. */
+const NUDGE_FEET = 50;
+/** Whether an edit names another place, or moves the pin farther than a nudge. */
+export const placeChanged = (before: Named, after: Named) => !sameName(before, after) || (feetBetween(before, after) ?? 0) > NUDGE_FEET;
+
+/** Whether an edit took something away from the location it is filed under: to another address, or a pin too far away. */
+export function movedAway(before: Named, after: Named, location: LocationSummary): boolean {
+  if (!sameName(before, after) && !sameName({ ...location, location: location.address }, after)) return true;
+  const pinMoved = before.latitude !== after.latitude || before.longitude !== after.longitude;
+  return pinMoved && (feetBetween(after, location) ?? 0) > NEARBY_FEET;
+}
+
 /** Locations within 500 feet of a point, nearest first. */
 export function nearbyLocations<T extends LocationSummary>(point: Point, locations: readonly T[]): NearbyLocation<T>[] {
   return locations

@@ -3,7 +3,7 @@ import { signedInFn, ZiteError } from 'zitejs/start';
 import { zite } from 'zitejs/db';
 import { checkAreaEdit, withEditHistory } from './activity-area-save.server';
 import { complaintAccess, loadVisibleComplaint } from './access.server';
-import { autoLinkComplaint } from './locations.server';
+import { autoLinkComplaint, saveAreaAtItsPlace } from './locations.server';
 import { signLevelFields, signLevelsInput } from './sign-levels.server';
 import { pesticideLines } from './pesticide.server';
 import { toActivityView, toComplaintSummary } from './reports.server';
@@ -171,8 +171,8 @@ export const saveActivityArea = signedInFn({
       throw new ZiteError('CONFLICT', 'This activity is already on a baiting request, so it can\'t be changed. Log new activity instead.');
     }
     const by = { name: context.user.name?.trim() || context.user.email, at: new Date().toISOString() };
-    await zite.activityAreas.update({ id: data.areaId, record: withEditHistory(existingArea, checkAreaEdit(existingArea, record, data.seen), by) });
+    const movedTo = await saveAreaAtItsPlace(existingArea, withEditHistory(existingArea, checkAreaEdit(existingArea, record, data.seen), by), context.user);
     const refreshed = await zite.activityAreas.findOne({ id: data.areaId });
     if (!refreshed) throw new ZiteError('NOT_FOUND', 'Activity not found.');
-    return toActivityView(refreshed, (await pesticideLines([refreshed.id])).get(refreshed.id));
+    return { ...toActivityView(refreshed, (await pesticideLines([refreshed.id])).get(refreshed.id)), movedTo };
   });

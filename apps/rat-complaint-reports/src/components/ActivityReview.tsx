@@ -9,7 +9,7 @@ import { Checkbox } from '@project/components/ui/checkbox';
 import { Input } from '@project/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@project/components/ui/tabs';
 import { Textarea } from '@project/components/ui/textarea';
-import { parseCatchBasinNotes } from '../lib/baiting-logic';
+import { parseCatchBasinNotes, SENT_NOT_SAVED } from '../lib/baiting-logic';
 import { highestLevel, mergeSpots, reportGaps, type MergedActivity, type ReviewSpot } from '../lib/activity-groups';
 import { getActivityMapData } from '../lib/activity-map.functions';
 import type { ActivityMapPayload } from '../lib/activity-map.types';
@@ -405,6 +405,7 @@ function BatchDraft({ items, onItems, onBack }: { items: ReviewLocation[]; onIte
 export const NOT_SENT_REASON: Record<string, string> = {
   no_recipient: 'Saved, not sent: no Pestec email is saved in Settings.',
   test_inbox: 'Sent to the test address only. Nothing went to Pestec.',
+  sent_not_saved: SENT_NOT_SAVED,
 };
 
 function BatchSent({ result }: { result: BatchResult }) {

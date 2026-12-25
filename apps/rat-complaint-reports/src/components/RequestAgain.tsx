@@ -9,6 +9,7 @@ import { Textarea } from '@project/components/ui/textarea';
 import type { BaitingRequestDetail } from '../lib/baiting.types';
 import { noMoreTreatment } from '../lib/pestec-staff.functions';
 import { leftOutText, MAX_MESSAGE, requestAgainSchema, WHATS_DIFFERENT } from '../lib/request-again';
+import { SENT_NOT_SAVED } from '../lib/baiting-logic';
 import { sendRequestAgain } from '../lib/source-request.functions';
 import { Field, fieldTextareaClass } from './field-controls';
 
@@ -75,6 +76,7 @@ function AskAgainForm({ detail, askAgain, onSending, onDone }: { detail: Baiting
       if (result.sent) toast.success(`Request ${result.requestNumber} emailed to Pestec.`);
       else if (result.deliveryReason === 'test_inbox') toast.info('Sent to the test address only. Nothing went to Pestec.');
       else if (result.deliveryReason === 'no_recipient') toast.warning(`${result.requestNumber} is saved but not sent. Add a Pestec recipient in Settings, then send it from its page.`);
+      else if (result.deliveryReason === 'sent_not_saved') toast.warning(SENT_NOT_SAVED);
       else toast.warning(`${result.requestNumber} is saved, but the email did not go through. Send it again from its page.`);
       onDone();
       await navigate({ to: '/baiting-requests/$id', params: { id: result.id } });

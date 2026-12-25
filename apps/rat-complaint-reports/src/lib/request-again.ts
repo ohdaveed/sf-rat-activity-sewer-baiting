@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { formatFullDay } from './dates';
 import { needsTreatment, treatmentPointLabel } from './locations';
-import { formLocation, pointKey, type ReportedVisit, type RequestedPoint } from './pestec-status';
+import { formLocation, pointKey, pointNamer, type ReportedVisit, type RequestedPoint } from './pestec-status';
 import type { PestecVisitView } from './reports.types';
 
 // Asking Pestec again about places they reported on but didn't bait. Client code imports this.
@@ -39,21 +39,15 @@ export function missedPlaces(places: readonly Place[], visits: readonly Reported
   const missed: MissedPlaces = { count: 0, sure: [], unsure: [] };
   const sure = new Set<string>();
   const unsure = new Set<string>();
+  /** The group a row names. */
+  const groupOf = pointNamer(places);
   for (const type of new Set(places.map(place => place.structureType))) {
     const groups = new Map<string, Place[]>();
-    const withoutSpot = new Map<string, Set<string>>();
     for (const place of places) {
       if (place.structureType !== type) continue;
       const key = pointKey({ structureType: type, location: place.formLocation });
       groups.set(key, [...(groups.get(key) ?? []), place]);
-      withoutSpot.set(pointKey(place), (withoutSpot.get(pointKey(place)) ?? new Set()).add(key));
     }
-    /** The group a row names, or nothing when no place, or more than one, has that address. */
-    const groupOf = (row: RequestedPoint) => {
-      const key = pointKey(row);
-      const named = [...(withoutSpot.get(key) ?? [])];
-      return groups.has(key) ? key : named.length === 1 ? named[0] : undefined;
-    };
     const reports = visits.map(visit => {
       const rows = visit.locations.filter(row => row.structureType === type).map(row => ({ key: groupOf(row), baited: row.treated === 'Baited' }));
       const listed = (key: string) => rows.filter(row => row.key === key).length;
