@@ -20,7 +20,6 @@ import type { ReviewLocation } from '../lib/activity-review.server';
 import { formatDay } from '../lib/dates';
 import { batchProblem, groupByDate, MAX_BATCH_LOCATIONS, MAX_REQUEST_PHOTOS, treatmentPointText, type TreatmentPoint } from '../lib/locations';
 import { setTreatmentPoint } from '../lib/locations.functions';
-import { activityLevelBadgeClass } from '../lib/map-pins';
 import { getMyAccess, listPestecRecipients } from '../lib/reports.functions';
 import { isDemoText, openingTab, type ReviewTab } from '../lib/review-board';
 import { SIGN_LEVELS, signLabels, type SignLevel } from '../lib/sign-levels';
@@ -36,6 +35,8 @@ import { NeedsLocation } from './NeedsLocation';
 import { RepeatBasins, repeatBasinsQuery, visibleBasins } from './RepeatBasins';
 import { TreatmentFailures, treatmentFailuresQuery } from './TreatmentFailures';
 import { SupportingActivityPicker } from './SupportingActivityPicker';
+import { levelTone } from '../lib/status';
+import { LevelText } from './LevelText';
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 const spotSigns = (spot: ReviewSpot) => [...spot.pests, ...signLabels(spot.signs, spot.signLevels)].join(', ') || 'No sign recorded';
@@ -265,7 +266,7 @@ function LocationCard({ item, checked, onToggle }: { item: ReviewLocation; check
           {supports.length > 0 && <p className="mt-1 text-sm">Supports {supports.map((request, index) => <span key={request.id}>{index > 0 && ', '}<RequestLink request={request} /></span>)}</p>}
           {openRequest && <p className="mt-1 text-sm">Pestec already has {openRequest.requestNumber || 'a request'} here, sent {formatDay(openRequest.sentAt.slice(0, 10))}.</p>}
         </div>
-        {level && <Badge className={activityLevelBadgeClass(level)}>{level}</Badge>}
+        {level && <Badge tone={levelTone(level)}>{level}</Badge>}
       </div>
       <div className="border-t px-4 py-2.5">
         {groupByDate(newSpots.map(spot => ({ date: spot.dateObserved.slice(0, 10), spot }))).map(({ date, rows }) => (
@@ -473,7 +474,7 @@ function LocationEditor({ item, nearby, edits, position, problem, onEdit, onPoin
             {[location.crossStreet ? `near ${location.crossStreet}` : '', location.zipCode].filter(Boolean).map(value => ` · ${value}`).join('')}
           </p>
         </div>
-        {level && <Badge className={activityLevelBadgeClass(level)}>{level} overall</Badge>}
+        {level && <LevelText level={level} noun="overall" className="shrink-0" />}
       </div>
 
       {openRequest && (

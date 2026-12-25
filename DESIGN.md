@@ -42,64 +42,71 @@ ever switched on.
 | `destructive` / `destructive-soft` | `#9B3921` / `#F5E9E5` | Errors, delete, archive |
 | `brand` / `brand-soft` | `#043578` / `#AFCCF7` | Header navy and the highlight used on it |
 | `chart-1`…`chart-5` | `#2A60AF` `#E0A81A` `#1B674D` `#C55236` `#7D61B3` | Map layers and charts. Always pair with a pin shape or label, never color alone |
-| `tone-*` | See "Status badges" below | Badge fills, outlines and text. Used only through `<Badge tone>` |
+| `pill-*` | See "Status badges" below | The exception pill: white fill, gray outline, red or yellow dot. Used only through `<Badge tone>` |
 
 Rules: one action color (blue). `accent` yellow on buttons, banners and counts only means staff
 need to act, never decoration. Status is always text plus color, not color alone. No gradients.
 
 ### Status badges
 
-Every badge is a bordered pill: a 1px outline, a light fill and dark text, on one line
-(`whitespace-nowrap`), so it never wraps in a table and still reads outdoors on a tablet.
-The shape is `BADGE_BASE` and the colors are the tones in
-`packages/components/lib/badge-tones.ts`. Draw one with `<Badge tone="info">`, or put
-`badgeClass('info')` on a plain element.
+A pill is for an exception only: something wrong, late, or off the normal path. Everything
+else is words. This keeps a list calm, so the few pills on it are the rows to look at.
 
-The tones are built from the SF.gov colors above, not from a stock palette: grey, action blue,
-SF yellow, SF green, SF red and the data purple. A color means one thing everywhere, on a status
-and on a scale alike:
-
-- **Grey**: nothing yet, or over. **White with a grey outline**: waiting on someone else.
-- **Blue**: sent or handed off.
-- **Green**: fine. Done, or low on a scale.
-- **Yellow**: worth a look. Unfinished, or the middle of a scale. The full yellow means staff have to act.
-- **Red**: bad. Failed, late, or high on a scale. The stronger red is the top of a scale.
-- **Purple**: waiting for a supervisor.
-- **Dashed**: not the real thing (`test`) or no answer (`unknown`). Nothing else is dashed.
-
-Each tone has a fill, an outline and a text token (`bg-tone-info`, `border-tone-info-border`,
-`text-tone-info-foreground`). Light values are below; `.dark` in `index.css` has the dark set.
-Text on its fill is 7.8:1 or better in both, measured in the browser. Every outline is 3:1 or
-better against a white card, so the pill keeps its shape in glare.
-
-| Tone | Fill / outline / text | Means | Examples |
+| What it is | How it shows | Tone | Examples |
 |---|---|---|---|
-| `neutral` | `#EEF1F5` / `#8491A5` / `#333F50` | Not started, over, or a plain tag | Not sent, None eaten, Pending entry, Closed |
-| `outline` | white / `#8491A5` / `#333F50` | Waiting on someone else | Awaiting Pestec, Open |
-| `unknown` | white / dashed `#667488` / `#4A5261` | Can't be rated or isn't known | Couldn't rate |
-| `info` | `#E9F1FE` / `#5E8DD3` / `#123F85` | Sent or handed off | Sent to Pestec, Request Sent |
-| `done` | `#E9F7EC` / `#3D9072` / `#14523D` | Finished and checked | Treated, Added to PUR |
-| `low` | same as `done` | Low on a scale | Low, 1–25% eaten |
-| `caution` | `#FDF3D3` / `#B08600` / `#5C4200` | Unfinished, or the middle of a scale | Not finished, Moderate, 26–50% eaten, Backdated |
-| `urgent` | `#F9E3A3` / `#9A7200` / `#3F2E00` | Staff have to act | Needs updating |
-| `test` | `#FDF3D3` / dashed `#9A7200` / `#5C4200` | Test or demo only, never the real thing | Test send, Test mode |
-| `danger` | `#FAEAE4` / `#C55236` / `#7A2913` | Failed, late or blocked | Needs resend, Overdue, Could not treat |
-| `elevated` | same as `danger` | High on a scale | High, 51–75% eaten |
-| `critical` | `#F3C9BB` / `#9B3921` / `#4A1508` | The top of a scale | 76–100% eaten, All gone |
-| `review` | `#F1ECF9` / `#8E74C2` / `#44297F` | Waiting for a supervisor | To review, Activity logged |
+| Wrong, late or failed | White pill, **red** dot | `danger` | Overdue, Not confirmed, Could not treat, Missing EPA Reg. #, Didn't sync |
+| Needs updating or a second look | White pill, **yellow** dot | `caution` | Needs resend, Not finished, Partly treated, Needs updating, Backdated, Not baited |
+| Not the real thing | White pill, dashed outline, hollow dot | `test` | Test send, Test mode, Demo |
+| Normal, still moving | Plain text in the usual text color | `plain` | Not sent, Sent to Pestec, Awaiting Pestec, Open, Pending entry |
+| A level or amount worth finding | Plain text, bold | `strong` | High, 51–75% eaten, All gone |
+| Finished, over, or nothing to report | Gray text | `quiet` | Treated, Added to PUR, Closed, None eaten, Couldn't rate |
 
-- Low, Moderate and High use the same green, yellow and red as the map pins.
-- `low` and `elevated` keep their own names so a scale can get its own look later without
-  touching the screens.
-- Meaning comes from the words first, then the color. A badge always has words.
-- `src/lib/status.ts` in the staff app is the one place that says which status gets which words
-  and tone. It never changes a stored value: `Responded` shows as "Not finished", `76-100%` as
-  "76–100% eaten".
+Rules:
+
+- **Ask "is this an exception?" before drawing a pill.** A normal or finished status, a level,
+  a count, a type and an ID are never pills. If most rows on a list would get the pill, it
+  isn't an exception: make it text.
+- **The pill** is white with a thin gray outline, a colored dot at the left and the label in
+  the normal dark text color, on one line (`whitespace-nowrap`). The color is in the dot only.
+- **The word carries the meaning, not the dot.** A pill always has words, and a screen reader
+  never hears the dot (`aria-hidden`). The yellow dot has a dark ring and the test dot is
+  hollow, so the three still differ without color.
+- **Red** means wrong or late. **Yellow** means something needs updating or a second look.
+  There is no green, blue or purple pill.
+- **Levels** (Low, Moderate, High) are text. Only the word **High** is bold, so a supervisor
+  can still scan a list for it. In a line of text write the noun: "**High** activity".
+  `LevelText` in the staff app does this.
+- **Counts** are text: "2 to review" in bold where staff have to act, plain otherwise.
+- **Lists of things seen** (signs, pests, obstructions) are a comma list, not a row of chips.
+- **Finished is gray text, not a gray pill.** The gray is `muted-foreground`.
+- Text statuses in a row are separated by a middle dot, which `<Badge>` adds by itself.
+
+Draw every one with `<Badge tone="...">` from `packages/components/ui/badge.tsx`. The tones
+are in `packages/components/lib/badge-tones.ts`. `src/lib/status.ts` in the staff app is the
+one place that says which status gets which words and tone. It never changes a stored value:
+`Responded` shows as "Not finished", `76-100%` as "76–100% eaten".
+
+Tokens (`--pill-*` in each app's `index.css`), with contrast measured in the browser:
+
+| Token | Light | Dark | Contrast |
+|---|---|---|---|
+| `pill` | `#FFFFFF` | `#16233A` (the card color) | |
+| `pill-foreground` | `#0B0C0C` | `#E6EBF2` | Words on the pill: 19.6:1 light, 13.1:1 dark |
+| `pill-border` | `#8491A5` | `#8A9AB5` | Outline on a white card 3.2:1, on a dark card 5.5:1 |
+| `pill-danger` | `#C55236` (SF red 3) | `#E88F75` | Red dot on the pill: 4.5:1 light, 6.5:1 dark |
+| `pill-caution` | `#E0A81A` (SF yellow 3) | `#F9E3A3` | Yellow fill of the dot. Too pale alone on white, so it has a ring |
+| `pill-caution-ring` | `#8A6500` | `#F9E3A3` | Ring round the yellow dot and the hollow test dot: 5.3:1 light, 12.4:1 dark |
+
+Gray text for a finished status (`muted-foreground`) is 7.9:1 on white and 7.4:1 on a dark
+card. WCAG asks for 4.5:1 for text and 3:1 for the dot and the outline.
+
+Emails and PDFs keep their own pill style (`docs/emails-and-reports/DESIGN.md`).
 
 Bait eaten chart: segments use `fillHex` with a 1px `strokeHex` outline from `ACTIVITY_BADGES`
 in `status.ts`, bottom to top in `BAIT_EATEN_CHART_SERIES` order. These are the only hex
 values outside `index.css`, because a chart needs literal colors. They are the map pin colors,
-with a lighter green, so each step up the stack is darker than the last.
+with a lighter green, so each step up the stack is darker than the last. The chart keeps its
+colors: only the bait-eaten words beside it turned into text.
 
 | Level | Fill | Outline |
 |---|---|---|
@@ -160,7 +167,8 @@ Line length for reading text: 60–75 characters (`max-w-prose` or `max-w-2xl`).
 - **Inputs**: white, 1px `input` border, 44px tall, 16px text, label above (`.field-label`), help
   below (`.field-help`), error text in `destructive` under the field with what to do next.
 - **Cards**: white, 1px `border`, 4px corners, hairline shadow or none. No cards inside cards.
-- **Status badges**: bordered pills in the tones listed under Color. See "Status badges" under Color.
+- **Status badges**: a white pill with a colored dot for an exception, plain or gray text for
+  everything else. See "Status badges" under Color.
   `src/lib/status.ts` is the one place that maps a status to its words and tone. Don't style a
   badge with `bg-*` or `text-*` classes on the page.
 - **Banners**: soft background + matching text (`warning`, `success-soft`, `destructive-soft`,

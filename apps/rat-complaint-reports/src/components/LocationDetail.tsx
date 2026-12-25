@@ -4,8 +4,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Archive, ArchiveRestore, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@project/components/ui/alert-dialog';
-import { badgeClass } from '@project/components/lib/badge-tones';
-import { cn } from '@project/components/lib/utils';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Checkbox } from '@project/components/ui/checkbox';
@@ -19,15 +17,15 @@ import { archiveLocation, getLocation, mergeLocation, setInspectionNumber, setTr
 import { locationIds } from '../lib/locations-list';
 import { isMissingRecord } from '../lib/missing-record';
 import { directionsFromHere } from '../lib/directions-from-here';
-import { activityLevelBadgeClass, directionsUrl, googleMapsUrl } from '../lib/map-pins';
-import { complaintStatusClass, complaintStatusLabel, pestecStatusLabel, requestStatusClass, someBaited } from '../lib/status';
+import { directionsUrl, googleMapsUrl } from '../lib/map-pins';
+import { complaintStatusLabel, complaintStatusTone, levelTone, pestecStatusLabel, pestecTone, requestStatusTone, someBaited } from '../lib/status';
 import { BackLink, LOCATIONS } from './BackLink';
 import { RecordProblem } from './RecordProblem';
 import { ActivityTable, TreatmentPointSelect } from './ActivityTable';
 import { AssignLocation, LocationRadios, nearbyOption } from './LocationChoice';
 import { LocationPicker } from './LocationPicker';
 import { LoggedActivityEdits } from './LoggedActivityDialog';
-import { PESTEC_STATE_TITLE, pestecStateClass } from './queue-pestec';
+import { PESTEC_STATE_TITLE } from './queue-pestec';
 import { ChoiceChips, Field, fieldInputClass, fieldTextareaClass } from './field-controls';
 
 type Details = Awaited<ReturnType<typeof getLocation>>;
@@ -61,7 +59,7 @@ export function LocationDetail({ id }: { id: string }) {
         <header className="rounded-lg border bg-card p-4 sm:p-5">
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-sm font-semibold text-primary">
             {ids.appId && <span>{ids.appId}</span>}
-            {ids.legacyId && <span className={cn(badgeClass('neutral'), 'font-mono font-medium')}>Legacy ID {ids.legacyId}</span>}
+            {ids.legacyId && <span className="font-medium text-muted-foreground">{ids.appId ? '· ' : ''}Legacy ID {ids.legacyId}</span>}
             {data.archived && <span>{ids.appId || ids.legacyId ? '· ' : ''}Archived</span>}
           </p>
           <h1 className="mt-1 break-words text-2xl font-semibold tracking-tight sm:text-3xl">{location.address || 'No address'}</h1>
@@ -120,7 +118,7 @@ export function LocationDetail({ id }: { id: string }) {
                 <li key={request.id} className="px-4 py-3 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <Link to="/baiting-requests/$id" params={{ id: request.id }} className="inline-flex min-h-11 items-center font-semibold text-link underline underline-offset-2">{request.requestNumber || 'Baiting request'}</Link>
-                    <Badge className={state ? pestecStateClass(state) : requestStatusClass(request.status, true)} title={state ? PESTEC_STATE_TITLE[state] : undefined}>{state ? pestecStatusLabel(state, someBaited(request.visits)) : request.status}</Badge>
+                    <Badge tone={state ? pestecTone(state) : requestStatusTone(request.status, true)} title={state ? PESTEC_STATE_TITLE[state] : undefined}>{state ? pestecStatusLabel(state, someBaited(request.visits)) : request.status}</Badge>
                   </div>
                   <p className="text-muted-foreground">{request.sentAt ? `Sent ${formatDay(request.sentAt.slice(0, 10))}` : 'Not sent'}</p>
                   {request.visits.map(visit => (
@@ -160,7 +158,7 @@ function Complaints({ items, empty }: { items: Details['complaints']; empty: str
         <li key={item.id}>
           <Link to="/complaints/$id" params={{ id: item.id }} className="flex min-h-14 items-center justify-between gap-3 px-4 py-2 text-sm hover:bg-muted/60">
             <span className="min-w-0"><span className="block font-medium text-link underline underline-offset-2">{item.complaintId}</span><span className="block break-words text-muted-foreground">{[item.address, item.unitNumber && `unit ${item.unitNumber}`, formatDay(item.dateReceived)].filter(Boolean).join(' · ')}</span></span>
-            <Badge className={complaintStatusClass(item.status, item.archived)}>{item.archived ? 'Archived' : complaintStatusLabel(item.status)}</Badge>
+            <Badge tone={complaintStatusTone(item.status, item.archived)}>{item.archived ? 'Archived' : complaintStatusLabel(item.status)}</Badge>
           </Link>
         </li>
       ))}
@@ -196,7 +194,7 @@ function Inspection({ inspection, user }: { inspection: Details['inspections'][n
           <h3 className="font-semibold">{[formatDay(inspection.date), sfTime(inspection.at)].filter(Boolean).join(', ')}</h3>
           <p className="text-sm text-muted-foreground">{inspection.technicianName}{found.length ? '' : ' · No activity found'}</p>
         </div>
-        {level && <Badge className={activityLevelBadgeClass(level)}>{level}</Badge>}
+        {level && <Badge tone={levelTone(level)}>{level}</Badge>}
       </div>
       {found.length > 0 && (
         <div className="mt-3">

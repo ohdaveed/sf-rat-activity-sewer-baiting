@@ -23,7 +23,6 @@ import { COUNT_LABELS, COUNTED_SIGNS, DRAFT_PESTS, DRAFT_SIGNS, DRAFT_TREATMENT_
 import { captureDeviceGps } from '../lib/device-gps';
 import { deleteDraftPhotos, loadDraftPhotos, saveDraftPhoto } from '../lib/draft-photos';
 import { lookupCrossStreet } from '../lib/location.functions';
-import { activityLevelBadgeClass } from '../lib/map-pins';
 import { scrollBehavior } from '../lib/motion';
 import { TREATMENT_LABELS } from '../lib/locations';
 import { LIFE_STAGES, ROACH_PLACES, STANDING_WATER, STREET_SIDES, WATER_SOURCES } from '../lib/pest-details';
@@ -40,6 +39,7 @@ import { useOfflineSync } from './PendingSyncDrawer';
 import { SignLevelList } from './SignLevelList';
 import { ChoiceChips, Field, MultiChips, ToggleRow, fieldInputClass, fieldTextareaClass } from './field-controls';
 import { PesticideFields } from './PesticideFields';
+import { levelTone } from '../lib/status';
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const MAX_PHOTOS = 10;
@@ -530,7 +530,7 @@ function PinCard({ pin, number, open, problem, place, listLoaded, pins, places, 
             <span className="block truncate text-sm font-semibold">{pinTitle(pin)}</span>
             <span className="block truncate text-xs text-muted-foreground">{summary}</span>
           </span>
-          {level && <Badge className={activityLevelBadgeClass(level)}>{level}</Badge>}
+          {level && <Badge tone={levelTone(level)}>{level}</Badge>}
           <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
         </button>
         <Button type="button" variant="ghost" size="icon" className="h-11 w-11 shrink-0 text-muted-foreground" onClick={onRemove} disabled={!onRemove} aria-label={`Remove pin ${number}`}>

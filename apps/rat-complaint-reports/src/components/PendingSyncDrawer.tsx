@@ -56,7 +56,6 @@ import {
   type QueuedPhotoFile,
 } from '../lib/offline-queue';
 import { createSyncRetry } from '../lib/sync-retry';
-import { BADGE_TONES } from '../lib/status';
 import { useOfflineOpen, type OfflineOpen } from '../lib/offline-open';
 import { loginHref } from 'zitejs/start';
 import { addActivityArea, addComplaintNote, createInspectionReport } from '../lib/reports.functions';
@@ -108,12 +107,6 @@ const KIND_LABELS: Record<OfflineEntryKind, string> = {
   baiting_request: 'Field report',
 };
 
-const KIND_BADGE_CLASSES: Record<OfflineEntryKind, string> = {
-  // What kind of record it is, not a status, so all three are plain tags.
-  complaint_note: BADGE_TONES.neutral,
-  activity_area: BADGE_TONES.neutral,
-  baiting_request: BADGE_TONES.neutral,
-};
 
 function formatQueuedTimestamp(iso: string): string {
   const date = new Date(iso);
@@ -579,11 +572,7 @@ export function PendingSyncDrawer() {
                 <DialogPrimitive.Title className="font-heading text-xl font-semibold text-foreground">
                   Pending Sync
                 </DialogPrimitive.Title>
-                <Badge
-                  className={
-                    isOnline ? BADGE_TONES.done : BADGE_TONES.caution
-                  }
-                >
+                <Badge tone={isOnline ? 'quiet' : 'caution'}>
                   {isOnline ? (
                     <Wifi className="h-3.5 w-3.5" aria-hidden="true" />
                   ) : (
@@ -687,16 +676,16 @@ function QueueItemCard({
   const timestamp = formatQueuedTimestamp(item.createdAt);
   const isItemSyncing = item.status === 'syncing';
   const statusBadge = isItemSyncing
-    ? { label: 'Syncing', className: BADGE_TONES.info }
+    ? { label: 'Syncing', tone: 'plain' as const }
     : item.status === 'failed'
-      ? { label: 'Didn’t sync', className: BADGE_TONES.danger }
-      : { label: 'Waiting for signal', className: BADGE_TONES.caution };
+      ? { label: 'Didn’t sync', tone: 'danger' as const }
+      : { label: 'Waiting for signal', tone: 'caution' as const };
 
   return (
     <li className="rounded border bg-card p-4 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Badge className={KIND_BADGE_CLASSES[item.kind]}>{KIND_LABELS[item.kind]}</Badge>
-        <Badge className={statusBadge.className}>
+        <span className="text-sm font-semibold text-foreground">{KIND_LABELS[item.kind]}</span>
+        <Badge tone={statusBadge.tone}>
           {isItemSyncing ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
           ) : item.status === 'failed' ? (

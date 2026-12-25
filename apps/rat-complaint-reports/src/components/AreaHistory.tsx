@@ -12,10 +12,10 @@ import type { MapRecord } from '../lib/activity-map.types';
 import { AREA_RADII, buildAreaHistory, feetToMeters, type AreaFeet, type AreaPoint, type HistoryEntry } from '../lib/area-history';
 import { formatDay } from '../lib/dates';
 import { groupBySharedGps } from '../lib/map-clustering';
-import { MAP_COLORS, PIN_SVG_PATHS, activityLevelBadgeClass, layerLabel, pestPinUrl, pinFillColor, pinPest, recordLabel, recordTitle, repeatCountOf } from '../lib/map-pins';
+import { MAP_COLORS, PIN_SVG_PATHS, layerLabel, pestPinUrl, pinFillColor, pinPest, recordLabel, recordTitle, repeatCountOf } from '../lib/map-pins';
 import { getMyAccess } from '../lib/reports.functions';
-import { complaintStatusClass, complaintStatusLabel } from '../lib/status';
-import { KpiCard, PestGlyph, PinGlyph, RecordGlyph, pestecTreatedBadgeClass } from './ActivityMap';
+import { complaintStatusLabel, complaintStatusTone, levelTone, treatedTone } from '../lib/status';
+import { KpiCard, PestGlyph, PinGlyph, RecordGlyph } from './ActivityMap';
 
 const SF_CENTER = { lat: 37.7749, lng: -122.4194 };
 const stackKeyOf = (record: MapRecord, stacks: ReturnType<typeof groupBySharedGps>) =>
@@ -322,10 +322,10 @@ function HistoryRow({ entry, active, sameSpot, onSelect }: { entry: HistoryEntry
         <span className="flex flex-wrap items-center gap-1.5">
           <RecordGlyph record={record} />
           <span className="text-xs font-semibold">{record.kind === 'areas' && record.noActivityObserved ? 'No activity found' : record.kind === 'areas' ? (record.otherPestsOnly ? record.pests.join(', ') : 'Rodent activity') : layerLabel(record.kind)}</span>
-          {(record.kind === 'areas' || record.kind === 'requests') && record.activityLevel && <Badge className={activityLevelBadgeClass(record.activityLevel)}>{record.activityLevel}</Badge>}
-          {record.kind === 'complaints' && <Badge className={complaintStatusClass(record.status)}>{complaintStatusLabel(record.status)}</Badge>}
-          {record.kind === 'pestec' && record.treated && <Badge className={pestecTreatedBadgeClass(record.treated)}>{record.treated}</Badge>}
-          {recent && <Badge tone="outline">Recent</Badge>}
+          {(record.kind === 'areas' || record.kind === 'requests') && record.activityLevel && <Badge tone={levelTone(record.activityLevel)}>{record.activityLevel}</Badge>}
+          {record.kind === 'complaints' && <Badge tone={complaintStatusTone(record.status)}>{complaintStatusLabel(record.status)}</Badge>}
+          {record.kind === 'pestec' && record.treated && <Badge tone={treatedTone(record.treated)}>{record.treated}</Badge>}
+          {recent && <Badge tone="plain">Recent</Badge>}
         </span>
         <span className="block text-sm">{recordTitle(record)}</span>
         <span className="block text-xs text-muted-foreground">{[formatDay(record.dateDay) || 'No date recorded', signs].filter(Boolean).join(' · ')}</span>

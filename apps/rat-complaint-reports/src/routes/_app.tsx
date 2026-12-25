@@ -3,14 +3,14 @@ import { createFileRoute, Link, Outlet, redirect, useRouterState } from '@tansta
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@project/components/ui/dropdown-menu';
 import { loginHref } from 'zitejs/start';
-import { Activity, BarChart3, Bug, ClipboardList, FlaskConical, ListChecks, Mail, Map as MapIcon, MapPin, MoreHorizontal, PlusCircle, Send, Settings2 } from 'lucide-react';
+import { Activity, BarChart3, Bug, ClipboardList, ListChecks, Mail, Map as MapIcon, MapPin, MoreHorizontal, PlusCircle, Send, Settings2 } from 'lucide-react';
+import { Badge } from '@project/components/ui/badge';
 import { useDemoMode } from '../components/queue-pestec';
 import { WaitingCount } from '../components/WaitingCount';
 import { OfflineStatusBanner, OfflineSyncProvider, PendingSyncHeaderButton } from '../components/PendingSyncDrawer';
 import { getReviewCount } from '../lib/activity-review.functions';
 import { startOfflineOpen } from '../lib/offline-open';
 import { getMyAccess } from '../lib/reports.functions';
-import { badgeClass } from '../lib/status';
 import sfSeal from '../assets/sf-seal-white.webp';
 
 // Shared shell for every screen: header, navigation and footer.
@@ -120,7 +120,7 @@ function AppLayout() {
               </Link>
               {demoMode && (
                 <Link to="/settings" title="Baiting request emails go to a test address, not to Pestec" className="inline-flex min-h-11 shrink-0 items-center sm:min-h-0">
-                  <span className={`${badgeClass('test')} py-1`}><FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />Test mode</span>
+                  <Badge tone="test" className="py-1">Test mode</Badge>
                 </Link>
               )}
             </div>

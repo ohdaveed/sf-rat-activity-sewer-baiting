@@ -15,11 +15,10 @@ import { isDemoOnly } from './complaint-attention';
 import { ReviewNote, VisitReviewActions } from './VisitReview';
 import { rowHasMosquitoes } from '../lib/visit-review';
 import { requestPestecLabel, resendReason } from '../lib/baiting-logic';
-import { pestecStatusClass, someBaited } from '../lib/status';
+import { pestecTone, someBaited } from '../lib/status';
 import type { PestecLocationView, PestecVisitView, RequestView } from '../lib/reports.types';
 
 // The colors live in lib/status.ts. Exported from here as well, for the screens that already import it from this file.
-export { pestecStatusClass };
 
 const mosquito = rowHasMosquitoes;
 
@@ -59,7 +58,7 @@ export function PestecResponses({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-sm font-semibold"><Truck className="h-4 w-4 text-primary" />Pestec response</h3>
         <div className="flex flex-wrap items-center gap-2">
-          {(late || request.pestecStatus) && <Badge className={pestecStatusClass(late ?? request.pestecStatus)}>{requestPestecLabel({ ...timing, pestecStatus: request.pestecStatus, baited: someBaited(request.pestecVisits) })}</Badge>}
+          {(late || request.pestecStatus) && <Badge tone={pestecTone(late ?? request.pestecStatus)}>{requestPestecLabel({ ...timing, pestecStatus: request.pestecStatus, baited: someBaited(request.pestecVisits) })}</Badge>}
           {closable && <CloseRequestButton request={request} onClosed={refresh} />}
           {sent && (
             <AlertDialog>
@@ -159,8 +158,8 @@ function VisitCard({ visit, isSupervisor, defaultOpen = false }: { visit: Pestec
             <span className="mt-0.5 block text-xs text-muted-foreground">{visit.pestecTechnician || 'Pestec'} · {visit.locations.length} location{visit.locations.length === 1 ? '' : 's'}, {baited} baited</span>
           </span>
           <span className="flex flex-wrap items-center gap-1.5">
-            {hasMosquito && <Badge tone="danger"><Bug className="h-3 w-3" aria-hidden="true" />Mosquitoes</Badge>}
-            <Badge tone={reviewed ? 'neutral' : flagged ? 'caution' : 'review'}>{flagged && <Flag className="h-3 w-3" aria-hidden="true" />}{reviewed ? 'Reviewed' : flagged ? 'Needs follow-up' : 'Unreviewed'}</Badge>
+            {hasMosquito && <Badge tone="caution"><Bug className="h-3 w-3" aria-hidden="true" />Mosquitoes</Badge>}
+            <Badge tone={reviewed ? 'quiet' : flagged ? 'caution' : 'plain'}>{flagged && <Flag className="h-3 w-3" aria-hidden="true" />}{reviewed ? 'Reviewed' : flagged ? 'Needs follow-up' : 'Unreviewed'}</Badge>
             <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
           </span>
         </CollapsibleTrigger>

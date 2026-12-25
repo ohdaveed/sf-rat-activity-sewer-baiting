@@ -4,10 +4,9 @@ import { Checkbox } from '@project/components/ui/checkbox';
 import { MAP_RANGES, type MapActivityAreaItem, type MapRange } from '../lib/activity-map.types';
 import { formatDay } from '../lib/dates';
 import { feetBetween } from '../lib/locations';
-import { activityLevelBadgeClass } from '../lib/map-pins';
-import { badgeClass } from '../lib/status';
 import { DEFAULT_SUPPORT_FEET, DEFAULT_SUPPORT_RANGE, MAX_SUPPORTING, SUPPORT_FEET, supportingCandidates, type SourcePoint } from '../lib/source-request';
 import { Field, nativeSelectClass } from './field-controls';
+import { levelTone } from '../lib/status';
 
 const RANGES: Record<MapRange, string> = { 30: 'Last 30 days', 90: 'Last 90 days', 180: 'Last 6 months', 365: 'Last 12 months', all: 'Any date' };
 const feetLabel = (feet: number) => (feet === 1320 ? 'A quarter mile (1,320 feet)' : `${feet} feet`);
@@ -55,9 +54,9 @@ export function SupportingActivityPicker({ areas, center, today, sourceId, value
                   <span className="min-w-0 flex-1 text-sm">
                     <span className="block break-words font-medium">{area.location || 'No address'}</span>
                     <span className="block text-xs text-muted-foreground">{[area.signsObserved.join(', ') || 'Rodent activity', formatDay(area.dateDay), `${Math.round(area.feet).toLocaleString('en-US')} feet away`].filter(Boolean).join(' · ')}</span>
-                    {area.state === 'sent' && <span className={`${badgeClass('info')} mt-1 flex w-fit font-medium`}>Already sent</span>}
+                    {area.state === 'sent' && <span className="mt-1 block text-xs font-medium text-foreground">Already sent</span>}
                   </span>
-                  {area.activityLevel && <Badge className={`shrink-0 ${activityLevelBadgeClass(area.activityLevel)}`}>{area.activityLevel}</Badge>}
+                  {area.activityLevel && <Badge tone={levelTone(area.activityLevel)} className="shrink-0">{area.activityLevel}</Badge>}
                 </label>
               </li>
             );
