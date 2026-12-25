@@ -259,18 +259,19 @@ describe('loadBaitingRequestDetail supporting activity', () => {
   });
 });
 
+const boss = { id: 'boss', isSupervisor: true };
 describe('updateLocationRecord', () => {
   const edit = (id: string) => ({ id, kind: 'Property' as const, address: '10 Old St', latitude: 37.7, longitude: -122.4, nearbyIds: [] });
 
   it('refuses an edit of a location that was merged, and leaves the kept one alone', async () => {
     locationRows = [makeLocation(LOC_NONE, '10 Old St', { archived: true, mergedIntoId: LOC_BASIN }), makeLocation(LOC_BASIN, '30 Basin St')];
-    await expect(updateLocationRecord(edit(LOC_NONE))).rejects.toThrow('Nothing was saved. This location was merged into L-3333');
+    await expect(updateLocationRecord(edit(LOC_NONE), boss)).rejects.toThrow('Nothing was saved. This location was merged into L-3333');
     expect(locationRows[1]).toMatchObject({ address: '30 Basin St', latitude: 37.76 });
   });
 
   it('still saves an edit of a location that was not merged', async () => {
     locationRows = [makeLocation(LOC_BASIN, '30 Basin St')];
-    await updateLocationRecord(edit(LOC_BASIN));
+    await updateLocationRecord(edit(LOC_BASIN), boss);
     expect(locationRows[0]).toMatchObject({ address: '10 Old St', latitude: 37.7 });
   });
 });

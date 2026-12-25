@@ -58,6 +58,8 @@
   - The complaint number in a row is a link to the complaint, on phones too. The rest of the row opens the request.
   - **Queued with Pestec** is a new choice under the Pestec status filter. Those requests are still found under Awaiting Pestec.
   - Only the words on the screen changed. The saved Status and Pestec Status, both filters and the CSV columns are the same.
+- **Fewer people can change a location or an inspection number** (staff app, not published yet). Before, any technician could. Now a location can be corrected by whoever added it, anyone who made a visit there, or a supervisor. An inspection number can be changed by the technician who made that visit, or a supervisor.
+- **A request finished over several visits becomes Treated** (both apps, not published yet). Before, when two basins shared an address and each was reported on a different visit, the request could stay on "Responded". A request already in that state is corrected the next time Pestec reports on it.
 
 ## 2026-12-24
 - Importing files is safer.

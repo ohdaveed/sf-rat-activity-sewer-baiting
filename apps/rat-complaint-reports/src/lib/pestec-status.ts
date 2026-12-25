@@ -1,10 +1,24 @@
 // When a baiting request is finished. Same file in both apps: the Pestec form and the CSV import must agree.
 
-export type RequestedPoint = { structureType: string; location: string };
+/** `formLocation` is the address on the point's card when Pestec opens the form, with the exact spot. */
+export type RequestedPoint = { structureType: string; location: string; formLocation?: string };
 export type ReportedVisit = { visitType: string; locations: ReadonlyArray<{ structureType: string; location: string; treated: string }> };
 
 const addressKey = (location: string) => location.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 export const pointKey = (point: RequestedPoint) => `${point.structureType}|${addressKey(point.location)}`;
+const cardKey = (point: RequestedPoint) => pointKey({ ...point, location: point.formLocation ?? point.location });
+
+/** Which requested point a reported row names, as Pestec's form wrote it or without the exact spot. Nothing when no point, or more than one, has that address. */
+export function pointNamer(points: readonly RequestedPoint[]): (row: RequestedPoint) => string | undefined {
+  const cards = new Set(points.map(cardKey));
+  const withoutSpot = new Map<string, Set<string>>();
+  for (const point of points) withoutSpot.set(pointKey(point), (withoutSpot.get(pointKey(point)) ?? new Set()).add(cardKey(point)));
+  return row => {
+    const key = pointKey(row);
+    const named = [...(withoutSpot.get(key) ?? [])];
+    return cards.has(key) ? key : named.length === 1 ? named[0] : undefined;
+  };
+}
 
 const withoutGps = (value: string) => value
   .replace(/\s*GPS\s*[:=]?\s*-?\d{1,3}(?:\.\d+)?\s*,\s*-?\d{1,3}(?:\.\d+)?/gi, '')
@@ -42,8 +56,9 @@ function mostInOneVisit(visits: ReadonlyArray<readonly string[]>) {
  * address was retyped.
  */
 export function pointsNotReported(points: readonly RequestedPoint[], visits: ReadonlyArray<readonly RequestedPoint[]>): number {
-  const asked = tally(points.map(pointKey));
-  const reported = mostInOneVisit(visits.map(rows => rows.map(pointKey)));
+  const asked = tally(points.map(cardKey));
+  const nameOf = pointNamer(points);
+  const reported = mostInOneVisit(visits.map(rows => rows.flatMap(row => nameOf(row) ?? [])));
   const missingByType = new Map<string, number>();
   for (const [key, count] of asked) {
     const missing = count - Math.min(count, reported.get(key) ?? 0);
@@ -53,9 +68,9 @@ export function pointsNotReported(points: readonly RequestedPoint[], visits: Rea
   const spare = mostInOneVisit(visits.map(rows => {
     const left = new Map(asked);
     return rows.flatMap(row => {
-      const key = pointKey(row);
-      const open = left.get(key) ?? 0;
-      if (!open) return [row.structureType];
+      const key = nameOf(row);
+      const open = key ? left.get(key) ?? 0 : 0;
+      if (!key || !open) return [row.structureType];
       left.set(key, open - 1);
       return [];
     });

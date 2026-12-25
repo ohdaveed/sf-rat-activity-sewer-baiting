@@ -67,8 +67,9 @@ export function LocationDetail({ id }: { id: string }) {
           {location.latitude !== null && location.longitude !== null
             ? <p className="mt-1 grid justify-items-start text-sm"><a className="inline-flex min-h-11 items-center text-link underline underline-offset-2" href={googleMapsUrl(location.latitude, location.longitude)} target="_blank" rel="noopener noreferrer">Open in Google Maps</a><a className="inline-flex min-h-11 items-center text-link underline underline-offset-2" href={directionsUrl(location.latitude, location.longitude)} onClick={directionsFromHere} target="_blank" rel="noopener noreferrer">Get directions</a></p>
             : <p className="mt-1 text-sm font-medium">No pin yet. Add one before sending a baiting request.</p>}
+          {!data.canEdit && <p className="mt-2 text-sm text-muted-foreground">To correct this location, ask a supervisor.</p>}
           <div className="mt-4 flex flex-wrap gap-2">
-            <Button variant="outline" className="h-11" aria-expanded={editing} onClick={() => setEditing(!editing)}><Pencil className="mr-2 h-4 w-4" aria-hidden="true" />{editing ? 'Close editing' : 'Edit location'}</Button>
+            {data.canEdit && <Button variant="outline" className="h-11" aria-expanded={editing} onClick={() => setEditing(!editing)}><Pencil className="mr-2 h-4 w-4" aria-hidden="true" />{editing ? 'Close editing' : 'Edit location'}</Button>}
             {data.isSupervisor && !data.archived && (
               <AlertDialog>
                 <AlertDialogTrigger asChild><Button variant="ghost" className="h-11"><Archive className="mr-2 h-4 w-4" aria-hidden="true" />Archive</Button></AlertDialogTrigger>
@@ -83,7 +84,7 @@ export function LocationDetail({ id }: { id: string }) {
         </header>
       </div>
 
-      {editing && <EditLocation data={data} onSaved={async () => { await refresh(); setEditing(false); }} />}
+      {editing && data.canEdit && <EditLocation data={data} onSaved={async () => { await refresh(); setEditing(false); }} />}
 
       {location.kind === 'Street spot' && (
         <Section title="Nearby addresses">
@@ -214,10 +215,11 @@ function Inspection({ inspection, user }: { inspection: Details['inspections'][n
           />
         </div>
       )}
-      <div className="mt-3 flex flex-wrap items-end gap-2">
+      {!inspection.canNumber && inspection.externalNumber && <p className="mt-3 text-sm">Inspection number: <span className="font-medium">{inspection.externalNumber}</span></p>}
+      {inspection.canNumber && <div className="mt-3 flex flex-wrap items-end gap-2">
         <Field label="Inspection number (optional)" htmlFor={inputId} hint="From the inspections database."><Input id={inputId} className={fieldInputClass} maxLength={60} value={number} onChange={event => setNumber(event.target.value)} /></Field>
         {number.trim() !== inspection.externalNumber && <Button className="h-11" onClick={() => void saveNumber()}>Save number</Button>}
-      </div>
+      </div>}
       {movable.length > 0 && (
         <details className="mt-3 rounded-lg border">
           <summary className="flex min-h-11 cursor-pointer items-center px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Move activity to another location</summary>
