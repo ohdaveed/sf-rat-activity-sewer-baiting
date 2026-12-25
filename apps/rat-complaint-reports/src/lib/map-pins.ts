@@ -1,6 +1,5 @@
 import type { MapLayer, MapRecord } from './activity-map.types';
 import { hasRats } from './pest-details';
-import { levelClass } from './status';
 
 /**
  * SF.gov data palette from DESIGN.md (`--chart-1` .. `--chart-5` and `--brand`).
@@ -62,9 +61,6 @@ export function activityLevelColor(level: string): string {
       return MAP_COLORS.unset;
   }
 }
-
-/** Badge colors for Low, Moderate and High. The map in lib/status.ts decides them. */
-export const activityLevelBadgeClass = levelClass;
 
 export function pestecStatusColor(record: {
   treated: string;

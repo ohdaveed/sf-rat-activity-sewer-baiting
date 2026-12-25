@@ -5,7 +5,7 @@ import { listPestecRecipients } from '../lib/reports.functions';
 import { getEmailTestMode } from '../lib/pestec-staff.functions';
 import { isTestRecipient } from '../lib/pestec-recipients';
 import { PESTEC_ACK_BUSINESS_DAYS, PESTEC_RESPONSE_TARGET_DAYS } from '../lib/pestec-timing';
-import { PESTEC_BADGES, pestecStatusClass, pestecStatusLabel } from '../lib/status';
+import { PESTEC_BADGES, pestecStatusLabel, pestecTone } from '../lib/status';
 import type { QueuePestecSummary } from '../lib/reports.types';
 
 /** Same key and function as Settings, so adding or removing a recipient there updates every screen. */
@@ -26,7 +26,6 @@ export function useDemoMode() {
 }
 
 /** Late, test and stored states all get their color from lib/status.ts. */
-export const pestecStateClass = pestecStatusClass;
 
 export const PESTEC_STATE_TITLE: Record<string, string> = {
   Overdue: `No Pestec treatment report ${PESTEC_RESPONSE_TARGET_DAYS} days after the request was sent`,
@@ -42,7 +41,7 @@ export function QueuePestecBadges({ pestec, empty = null }: { pestec: QueuePeste
   if (!pestec || (!pestec.state && !pestec.unreviewed)) return <>{empty}</>;
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
-      {pestec.state && <Badge className={pestecStateClass(pestec.state)} title={PESTEC_STATE_TITLE[pestec.state]}>{pestecStatusLabel(pestec.state, pestec.baited)}</Badge>}
+      {pestec.state && <Badge tone={pestecTone(pestec.state)} title={PESTEC_STATE_TITLE[pestec.state]}>{pestecStatusLabel(pestec.state, pestec.baited)}</Badge>}
       {pestec.unreviewed > 0 && <Badge tone={PESTEC_BADGES.to_review.tone} title="Pestec reports not marked Reviewed, including follow-ups">{pestec.unreviewed} to review</Badge>}
     </span>
   );

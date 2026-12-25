@@ -69,7 +69,7 @@ import {
   type QueueSortField,
   type ResolvedQueueSort,
 } from '../../lib/queue-triage';
-import { complaintStatusClass, complaintStatusLabel } from '../../lib/status';
+import { complaintStatusLabel, complaintStatusTone } from '../../lib/status';
 import { saveCsv } from '../../lib/csv-file';
 import { formatDay } from '../../lib/dates';
 import { QueueMap } from '../../components/QueueMap';
@@ -721,9 +721,9 @@ function ReportsPage({
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2">
-            {dateRange !== 'all' && <Badge tone="neutral">{QUEUE_DATE_RANGE_LABELS[dateRange]}</Badge>}
-            {needsPinOnly && <Badge tone="caution">Needs Pin</Badge>}
-            <Badge tone="neutral" className={status === 'Active' ? 'hidden sm:inline-flex' : ''}>{complaintStatusLabel(status)}</Badge>
+            {dateRange !== 'all' && <Badge tone="plain">{QUEUE_DATE_RANGE_LABELS[dateRange]}</Badge>}
+            {needsPinOnly && <Badge tone="plain">Needs Pin</Badge>}
+            <Badge tone="plain" className={status === 'Active' ? 'hidden sm:inline-flex' : ''}>{complaintStatusLabel(status)}</Badge>
             <div className="sm:hidden">{viewToggle}</div>
           </div>
         </div>
@@ -1001,7 +1001,7 @@ function EmptyState({ title, body, action }: { title: string; body: string; acti
 }
 
 function StatusBadge({ report }: { report: ComplaintSummary }) {
-  return <Badge className={`shrink-0 ${complaintStatusClass(report.status, report.archived)}`}>{report.archived ? 'Archived' : complaintStatusLabel(report.status)}</Badge>;
+  return <Badge tone={complaintStatusTone(report.status, report.archived)} className="shrink-0">{report.archived ? 'Archived' : complaintStatusLabel(report.status)}</Badge>;
 }
 
 function InspectorName({ report, names, userId }: { report: ComplaintSummary; names: Map<string, string>; userId: string }) {

@@ -10,13 +10,13 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Textarea } from '@project/components/ui/textarea';
 import { BackdatedPill } from './BackdatedPill';
 import { formatDay } from '../lib/dates';
-import { activityLevelBadgeClass } from '../lib/map-pins';
 import { bulkFailed, bulkSummary, isDemoText, MAX_BULK_NOTICES, repeatMarks, type BulkOutcome, type BulkSummary, type RepeatMark } from '../lib/review-board';
 import { sortFailures, stillToSend, type TreatmentFailure } from '../lib/treatment-failures';
 import { listTreatmentFailures, sendTreatmentFailureNotice, settleTreatmentFailure } from '../lib/treatment-failures.functions';
 import { Field, fieldTextareaClass } from './field-controls';
 import { useDemoMode } from './queue-pestec';
 import { repeatBasinsQuery } from './RepeatBasins';
+import { levelTone } from '../lib/status';
 
 const OUTCOMES = {
   sent: ['success', 'Report sent to Pestec.'],
@@ -269,11 +269,11 @@ function FailureRow({ item, mark, busy: bulkBusy, tick }: { item: TreatmentFailu
           {foundText(item)}
           <span className="block text-xs text-muted-foreground">{pesticideText(item)}</span>
         </td>
-        <td className={wideOnly}>{item.level ? <Badge className={activityLevelBadgeClass(item.level)}>{item.level}</Badge> : <span className="text-muted-foreground">Not recorded</span>}</td>
+        <td className={wideOnly}>{item.level ? <Badge tone={levelTone(item.level)}>{item.level}</Badge> : <span className="text-muted-foreground">Not recorded</span>}</td>
         <td className={cell}>
           <span className="flex flex-wrap gap-1.5">
-            <Badge tone={waiting ? 'neutral' : item.status === 'Sent' ? 'info' : item.status === 'Resolved' ? 'done' : 'outline'}>{waiting ? 'Waiting to send' : item.status === 'Sent' ? `Report sent ${formatDay(item.sentDay)}` : item.status}</Badge>
-            {mark && <Badge tone={mark.confirmed ? 'danger' : 'outline'}>{mark.confirmed ? `Repeat, ${mark.times} times` : 'Possible repeat'}</Badge>}
+            <Badge tone={item.status === 'Resolved' ? 'quiet' : 'plain'}>{waiting ? 'Waiting to send' : item.status === 'Sent' ? `Report sent ${formatDay(item.sentDay)}` : item.status}</Badge>
+            {mark && <Badge tone={mark.confirmed ? 'danger' : 'caution'}>{mark.confirmed ? `Repeat, ${mark.times} times` : 'Possible repeat'}</Badge>}
             {item.backdated && <BackdatedPill />}
             {item.correctedAfterSending && <Badge tone="caution">Corrected after sending</Badge>}
           </span>

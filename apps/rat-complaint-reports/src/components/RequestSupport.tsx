@@ -7,9 +7,9 @@ import { Button } from '@project/components/ui/button';
 import { Checkbox } from '@project/components/ui/checkbox';
 import type { BaitingRequestDetail } from '../lib/baiting.types';
 import { formatDay } from '../lib/dates';
-import { activityLevelBadgeClass } from '../lib/map-pins';
 import { canCoverTogether, type SupportRef } from '../lib/source-request';
 import { setActivityCovered } from '../lib/source-request.functions';
+import { levelTone } from '../lib/status';
 
 type Supporting = BaitingRequestDetail['supporting'][number];
 const activities = (count: number) => `${count} ${count === 1 ? 'activity' : 'activities'}`;
@@ -49,7 +49,7 @@ export function RequestSupport({ detail }: { detail: BaitingRequestDetail }) {
       {item.coveredBy && <span className="mt-0.5 block text-xs">Covered by {item.coveredBy.id === detail.id ? 'this request' : <RequestLink request={item.coveredBy} />}</span>}
     </span>
   );
-  const level = (item: Supporting) => item.severity && <Badge className={`shrink-0 ${activityLevelBadgeClass(item.severity)}`}>{item.severity}</Badge>;
+  const level = (item: Supporting) => item.severity && <Badge tone={levelTone(item.severity)} className="shrink-0">{item.severity}</Badge>;
   const burrows = detail.canCover ? waiting.filter(item => !together.includes(item.id)) : [];
   const rest = detail.supporting.filter(item => !burrows.includes(item));
 
