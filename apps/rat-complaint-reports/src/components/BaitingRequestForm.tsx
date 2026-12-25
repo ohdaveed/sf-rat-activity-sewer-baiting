@@ -21,6 +21,7 @@ import { toast } from 'sonner';
 import { checkDuplicateBaitingRequests, updateBaitingRequest } from '../lib/baiting.functions';
 import { lookupCrossStreet } from '../lib/location.functions';
 import { formatDay } from '../lib/dates';
+import { placeMoved } from '../lib/moved-place';
 import { SIGN_LEVELS, highestSignLevel, signsMissingLevel } from '../lib/sign-levels';
 import { BAITING_PESTS, BAITING_SIGNS } from '../lib/baiting.types';
 import type { BaitingPest, BaitingRequestDetail, BaitingSign, DuplicateBaitingMatch } from '../lib/baiting.types';
@@ -119,13 +120,18 @@ export function BaitingRequestForm({
     existing.crossStreet ? 'intersection' : 'address',
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
+  /** What was typed for the exact spot, or null while nobody has touched it. A new address leaves the old one out. */
+  const [typedSpot, setTypedSpot] = useState<string | null>(null);
+  const hasSpot = Boolean(existing.sourceType) && existing.sourceType !== 'Area';
+  const moved = placeMoved({ ...existing, location: existing.locationOfSewer }, { ...form, location: form.locationOfSewer });
+  const exactSpot = typedSpot ?? (moved ? '' : existing.exactSpot);
   const [saving, setSaving] = useState(false);
   const [locating, setLocating] = useState(false);
   const [duplicates, setDuplicates] = useState<DuplicateBaitingMatch[]>([]);
 
   const formRef = useRef<HTMLFormElement>(null);
   const crossLookup = useRef(0);
-  const crossEdited = useRef(Boolean(existing.crossStreet));
+  const crossEdited = useRef(false);
 
   const queryClient = useQueryClient();
   const { upload, isUploading } = useUpload();
@@ -235,9 +241,10 @@ export function BaitingRequestForm({
 
   const submitForm = async () => {
     const parsed = formSchema.safeParse(form);
-    if (!parsed.success) {
-      const nextErrors: Record<string, string> = {};
-      parsed.error.issues.forEach(issue => {
+    const spotMissing = hasSpot && !exactSpot.trim() && (moved || Boolean(existing.exactSpot));
+    if (!parsed.success || spotMissing) {
+      const nextErrors: Record<string, string> = spotMissing ? { exactSpot: 'Say where exactly, such as "NW corner".' } : {};
+      parsed.error?.issues.forEach(issue => {
         const field = issue.path[0];
         if (field && !nextErrors[String(field)]) nextErrors[String(field)] = issue.message;
       });
@@ -268,6 +275,7 @@ export function BaitingRequestForm({
         zipCode: v.zipCode || undefined,
         latitude: v.latitude,
         longitude: v.longitude,
+        exactSpot: hasSpot ? exactSpot.trim() : undefined,
         dateActivityObserved: v.dateActivityObserved,
         complaintIdEntered: v.complaintIdEntered || undefined,
         observedRodentActivity: v.observedRodentActivity,
@@ -429,6 +437,23 @@ export function BaitingRequestForm({
               />
             </Field>
           </div>
+
+          {hasSpot && (
+            <Field label="Where exactly?" htmlFor="baiting-spot" hint={moved && existing.exactSpot ? `The place changed. It was: ${existing.exactSpot}. Pestec sees this.` : 'Pestec sees this. Example: NW corner, in front of the bus stop.'} error={errors.exactSpot}>
+              <Input
+                id="baiting-spot"
+                required
+                aria-invalid={Boolean(errors.exactSpot)}
+                className={fieldInputClass}
+                maxLength={200}
+                value={exactSpot}
+                onChange={event => {
+                  setTypedSpot(event.target.value);
+                  setErrors(({ exactSpot: _cleared, ...others }) => others);
+                }}
+              />
+            </Field>
+          )}
 
           <LocationPicker
             value={{ latitude: form.latitude, longitude: form.longitude }}

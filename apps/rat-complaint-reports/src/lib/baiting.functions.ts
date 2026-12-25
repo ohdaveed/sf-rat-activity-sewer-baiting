@@ -43,6 +43,7 @@ const baitingPayloadSchema = z.object({
   zipCode: z.string().max(20).optional(),
   latitude: z.number().finite().nullable().optional(),
   longitude: z.number().finite().nullable().optional(),
+  exactSpot: z.string().trim().max(200).optional(),
   dateActivityObserved: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose the date activity was observed.'),
   complaintIdEntered: z.string().max(60).optional(),
   observedRodentActivity: z.array(z.enum(BAITING_SIGNS)),

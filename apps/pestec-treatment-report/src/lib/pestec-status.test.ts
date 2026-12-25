@@ -44,6 +44,23 @@ describe('pestecStatusFor', () => {
   it('finishes on any report when the request lists no points', () => {
     assert.equal(status([visit([[A, 'Baited']])], []), 'Treated');
   });
+  describe('two basins at one address, told apart by the exact spot', () => {
+    const NW = { ...A, formLocation: '100 Main St — NW corner' };
+    const SE = { ...A, formLocation: '100 Main St — SE corner' };
+    const row = (point: typeof NW) => ({ structureType: point.structureType, location: point.formLocation });
+    it('is Treated once each was reported, on one visit or two', () => {
+      assert.equal(status([visit([[row(NW), 'Baited']]), visit([[row(SE), 'Baited']])], [NW, SE]), 'Treated');
+      assert.equal(status([visit([[row(NW), 'Baited'], [row(SE), 'Not baited']])], [NW, SE]), 'Treated');
+    });
+    it('stays open when the same one was reported twice', () => {
+      assert.equal(status([visit([[row(NW), 'Baited']]), visit([[row(NW), 'Baited']])], [NW, SE]), 'Responded');
+    });
+    it('still takes rows with only the address', () => {
+      assert.equal(status([visit([[A, 'Baited'], [A, 'Baited']])], [NW, SE]), 'Treated');
+      assert.equal(status([visit([[A, 'Baited']])], [NW, SE]), 'Responded');
+      assert.equal(status([visit([[A, 'Baited']]), visit([[B, 'Baited']])], [NW, { ...B, formLocation: '200 Main St — alley' }]), 'Treated');
+    });
+  });
   it('leaves Closed alone, and changes nothing before the first report', () => {
     assert.equal(status([visit([[A, 'Baited']])], [A], 'Closed'), 'Closed');
     assert.equal(status([], [A], null), 'Awaiting Pestec');
