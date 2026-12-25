@@ -1,6 +1,13 @@
 # Changelog
 
 ## 2026-12-25
+- **Area history is easier to use on a phone** (supervisors, `/map/history`).
+  - The map now shows on the first screen. The four tall cards are one strip of three counts: **Rodent activity** (last 90 days, and how many are older), **Complaints** (open and closed) and **Last baited**, which also says how many requests are open and how many visits baited. "Never" no longer sits alone above a list with a request in it.
+  - The search box shows the address the area is around, so a phone has no extra line for it.
+  - Fixed: swiping up on the map with one finger to scroll the page dragged the map off the area. One finger now scrolls the page and two move the map. The map fits the circle again when the phone turns, and **Back to area** shows after the map is moved.
+  - The map key is now buttons. Tap **Baiting request** or **Mosquitoes** to show only that kind on the map and in the list. Tap more to add them, and **Show all** to clear. The counts above the map still cover the whole area.
+  - The list has a date column, and a date is printed once for the rows that share it. A Pestec visit is one row that says how many points it had; tap it to see each point. **Sort by** has Newest first, Oldest first and Place. Place groups the rows under each location, so its name isn't repeated. A baiting request row shows where it stands with Pestec. The word "Recent" is gone from the rows.
+  - **Copy link** copies the address of the area as shown, with its size, filter and order.
 - Seven fixes on **Pestec results**.
   - Both charts show every week from the first one with data to the end of the period. A week with nothing is a gap. Before, it was left out, so weeks far apart looked side by side.
   - Each list's search box names what that list can search. **To review**, **Sewer problems**, **Mosquitoes** and **Bait used** no longer offer ZIP.
