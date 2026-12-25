@@ -108,7 +108,7 @@ function EditForm({ spot, onDone }: { spot: ReviewSpot; onDone: () => void }) {
         <SignLevelList options={ACTIVITY_SIGNS} signs={signs} levels={signLevels} onChange={(next, levels) => { setSigns(next); setSignLevels(levels); }} showMissing={showMissing} />
       </div>
       {mosquitoes
-        ? <p className="text-sm text-muted-foreground">To change where exactly, use <span className="font-medium text-foreground">Correct this report</span> on Mosquito reports.</p>
+        ? <p className="text-sm text-muted-foreground">To change where exactly, edit its report in the <span className="font-medium text-foreground">PUR Log</span>.</p>
         : <Field label="Where exactly?" htmlFor={id('exact')} hint="Pestec sees this. Example: NW corner, in front of the bus stop."><Input id={id('exact')} className={fieldInputClass} maxLength={320} value={exactSpot} onChange={event => setExactSpot(event.target.value)} /></Field>}
       <Field label="Staff note (Pestec doesn’t see this)" htmlFor={id('note')}><Textarea id={id('note')} rows={3} className={fieldTextareaClass} maxLength={10_000} value={details} onChange={event => setDetails(event.target.value)} /></Field>
       <div className="space-y-2">

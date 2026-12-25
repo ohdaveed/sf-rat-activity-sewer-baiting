@@ -71,6 +71,14 @@ _Avoid_: Past 14 days, late
 A baiting request Pestec has not confirmed receiving within 2 business days. It can be overdue too; a list with room for one word shows Overdue.
 _Avoid_: Not acknowledged
 
+**Queued with Pestec**:
+A baiting request Pestec has confirmed receiving and not yet reported on, while it is still on time. The Requests list shows it in place of Awaiting Pestec. It is a word on the screen only: the saved Pestec Status stays Awaiting Pestec.
+_Avoid_: Scheduled (no visit date is saved), acknowledged
+
+**Update Pending**:
+What the Requests list shows in place of Awaiting Pestec while a sent request has to be sent again, because it was edited or its link was revoked. The request is waiting on DPH, not on Pestec.
+_Avoid_: Awaiting Pestec beside a resend pill
+
 **Source**:
 The catch basin, PG&E vault, tree well burrow or area a baiting request asks Pestec to treat. A PG&E vault is saved as "Sewer manhole".
 _Avoid_: Target, sewer entrance

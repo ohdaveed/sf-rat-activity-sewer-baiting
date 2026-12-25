@@ -12,7 +12,7 @@ import { PestecCsvImportDialog } from './PestecCsvImport';
 import { useMinWidth } from './complaint-section';
 import { downloadCsv } from '../lib/download-csv';
 import { formatDay } from '../lib/dates';
-import { levelTone, pestecBadge, type BadgeTone } from '../lib/status';
+import { NEEDS_FOLLOW_UP_BADGE, PESTEC_BADGES, levelTone, pestecBadge, type BadgeTone } from '../lib/status';
 import { PESTEC_ACK_BUSINESS_DAYS, PESTEC_RESPONSE_TARGET_DAYS } from '../lib/pestec-timing';
 import { BAIT_BANDS, baitChartRows, responseGap, type BaitBand, type BaitChartRow } from '../lib/pestec-bait-chart';
 import type { AwaitingRow, DashboardRange, FindingRow, PestecDashboard as Dashboard, ProductRow, ReviewRow, UnfinishedRow } from '../lib/pestec-dashboard.types';
@@ -441,7 +441,7 @@ function AwaitingFlags({ row }: { row: AwaitingRow }) {
   return (
     <div className="flex flex-wrap gap-1.5">
       {row.overdue && <Flag tone="danger">Overdue</Flag>}
-      {row.acknowledgementLate && <Flag tone="danger">Not confirmed</Flag>}
+      {row.acknowledgementLate && <Flag tone={PESTEC_BADGES.not_confirmed.tone}>{PESTEC_BADGES.not_confirmed.label}</Flag>}
       {!row.overdue && !row.acknowledgementLate && <Flag tone="plain">{row.acknowledged ? 'Receipt confirmed' : 'Waiting'}</Flag>}
     </div>
   );
@@ -538,13 +538,13 @@ function ReviewList({ rows, isSupervisor }: { rows: ReviewRow[]; isSupervisor: b
         { header: 'Visit', cell: row => <><span className="block">{row.visitType || '—'}</span>{row.technician && <span className="text-xs text-muted-foreground">{row.technician}</span>}</>, csv: row => [row.visitType, row.technician].filter(Boolean).join(' · ') },
         { header: 'Locations', cell: row => <span className="tabular-nums">{row.locations}</span>, csv: row => row.locations, className: 'text-right' },
         { header: 'Findings', cell: row => <FindingCounts row={row} />, csv: row => `${row.obstructed} obstructed; ${row.missingHardware} missing hardware; ${row.mosquito} mosquito` },
-        { header: 'Review', cell: row => <div className="space-y-2">{row.reviewStatus === 'Needs follow-up' && <Flag tone="caution">Needs follow-up</Flag>}<ReviewNote status={row.reviewStatus} note={row.reviewNote} /><div className="flex flex-wrap gap-2">{actions(row)}</div></div>, csv: row => row.reviewStatus, className: 'min-w-[13rem] max-w-xs' },
+        { header: 'Review', cell: row => <div className="space-y-2">{row.reviewStatus === 'Needs follow-up' && <Flag tone={NEEDS_FOLLOW_UP_BADGE.tone}>{NEEDS_FOLLOW_UP_BADGE.label}</Flag>}<ReviewNote status={row.reviewStatus} note={row.reviewNote} /><div className="flex flex-wrap gap-2">{actions(row)}</div></div>, csv: row => row.reviewStatus, className: 'min-w-[13rem] max-w-xs' },
       ]}
       card={row => (
         <div className="space-y-2">
           <div className="flex items-start justify-between gap-3">
             <RequestLinks row={row} />
-            {row.reviewStatus === 'Needs follow-up' && <Flag tone="caution">Needs follow-up</Flag>}
+            {row.reviewStatus === 'Needs follow-up' && <Flag tone={NEEDS_FOLLOW_UP_BADGE.tone}>{NEEDS_FOLLOW_UP_BADGE.label}</Flag>}
           </div>
           <p className="text-sm">{row.visitType || 'Visit'} · responded {formatDay(row.dateResponded) || '—'} · {plural(row.locations, 'location')}</p>
           {row.technician && <p className="text-xs text-muted-foreground">{row.technician}</p>}

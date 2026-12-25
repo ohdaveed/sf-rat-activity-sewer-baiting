@@ -28,6 +28,7 @@ export const BAITING_PESTEC_STATUS_FILTERS = [
   'All',
   'Not sent',
   'Awaiting Pestec',
+  'Queued with Pestec',
   'Overdue',
   'Not confirmed',
   'Responded',
@@ -74,6 +75,8 @@ export type BaitingRequestListRow = {
   /** Late, by the same rules as Pestec results. Both can be true. */
   overdue: boolean;
   acknowledgementLate: boolean;
+  /** Pestec confirmed receipt of the request. */
+  acknowledged: boolean;
   sentToPestecAt: string;
   demoSentAt: string;
   lastEditedAt: string;

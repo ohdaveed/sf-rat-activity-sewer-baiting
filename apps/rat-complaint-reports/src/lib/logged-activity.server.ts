@@ -31,7 +31,7 @@ export async function saveLoggedActivity(edit: ActivityEdit, user: { id: string;
   const exactSpot = edit.exactSpot.trim();
   const details = edit.details.trim();
   if (hasMosquitoes(spot) && exactSpot !== spot.exactSpot.trim()) {
-    throw new ZiteError('BAD_REQUEST', 'This activity has mosquitoes. To change where exactly, use Correct this report on the Mosquito reports page.');
+    throw new ZiteError('BAD_REQUEST', 'This activity has mosquitoes. To change where exactly, edit its report in the PUR Log.');
   }
   // Older activity can have an overall level and no signs. It keeps that level.
   const levels = signLevelFields({ signs: edit.signs, signLevels: edit.signLevels, activityLevel: spot.signs.length ? null : highestLevel([spot.activityLevel]) });
