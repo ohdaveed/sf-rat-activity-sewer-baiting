@@ -42,7 +42,7 @@ describe('the shared email layout', () => {
     const html = infoGrid([['A', 'one'], ['Empty', ''], ['B', 'two'], ['C', 'three']]);
     expect(html.match(/<tr>/g)).toHaveLength(2);
     expect(html).not.toContain('Empty');
-    expect(html.match(/class="hhvc-col"/g)).toHaveLength(4);
+    expect(html.match(/class="hhvc-col hhvc-text"/g)).toHaveLength(4);
     expect(emailPage({ preview: '', title: 'x', subtitle: '', body: html })).toContain('@media only screen and (max-width:600px)');
     expect(infoGrid([['A', ''], ['B', ' ']])).toBe('');
   });

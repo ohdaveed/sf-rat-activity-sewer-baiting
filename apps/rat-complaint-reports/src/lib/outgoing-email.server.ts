@@ -1,5 +1,6 @@
 import { zite } from 'zitejs/db';
 import { Email } from 'zitejs/email';
+import { COLORS, FONT } from './email-layout';
 
 /**
  * Every Pestec email goes through here. While the workspace Secrets ZITE_MAILTRAP_API_KEY and
@@ -79,7 +80,7 @@ async function sendToTestAddress(email: OutgoingEmail, address: string): Promise
   return { success: result.success, testInbox: true, warnings: result.warnings };
 }
 
-const testBanner = (note: string) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="#f9e3a3" style="padding:10px 12px;background-color:#f9e3a3;color:#5c4200;font-size:14px;line-height:20px;"><strong>Test email.</strong> ${note}</td></tr></table><div style="height:16px;line-height:16px;">&nbsp;</div>`;
+const testBanner = (note: string) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td class="hhvc-amber" bgcolor="${COLORS.amberBg}" style="${FONT}padding:10px 12px;background-color:${COLORS.amberBg};color:${COLORS.amberText};font-size:14px;line-height:20px;"><strong>Test email.</strong> ${note}</td></tr></table><div style="height:16px;line-height:16px;">&nbsp;</div>`;
 
 const escapeHtml = (value: string) => value
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');

@@ -70,15 +70,17 @@ export function noticeMessage(failure: Pick<TreatmentFailure, 'lifeStages' | 'lo
   const day = formatFullDay(failure.dateObserved);
   const corner = spotInWords(failure.exactSpot);
   const several = place.startsWith('catch basins');
-  const name = `Mosquito activity detected in catch basin${several ? 's' : ''}`;
-  const at = (where: string) => (where ? `${name} at ${where}` : name);
+  const name = 'Mosquito activity notice';
+  const at = (where: string) => (where ? `${name}: ${where}` : name);
   return {
-    subject: at(failure.location.trim()),
+    // The wording David chose on Dec 25, 2026. The subject names the corner too, as the title does.
+    subject: at([failure.location.trim(), corner].filter(Boolean).join(', ')),
     heading: at([failure.location.trim(), corner].filter(Boolean).join(', ')),
-    summary: `Our staff found live mosquito ${stagesFound(failure)} in ${place}${day ? ` on ${day}` : ''}. ${several ? 'These catch basins are' : 'This catch basin is'} on your monthly treatment route.`,
-    note: 'This is for your records, and no reply is needed.',
+    summary: `${day ? `On ${day}, ` : ''}Department staff observed live mosquito ${stagesFound(failure)} in the catch ${several ? 'basins listed below, which are' : 'basin listed below, which is'} part of your scheduled monthly treatment route.`,
+    note: 'This notice is provided for your records; no response is required.',
   };
 }
 
 /** The repeat strip: one line for each repeat catch basin, corners and dates only. */
-export const repeatBanner = (repeats: readonly string[]) => repeats.map(line => `Repeat catch basin — ${spotInWords(line)}`);
+export const repeatBanner = (repeats: readonly string[]) => repeats.map(line =>
+  `Repeat detection — ${spotInWords(line).replace(': found ', ' catch basin: Live mosquitoes observed ').replace(' in 12 months', ' in the past 12 months')}.`);

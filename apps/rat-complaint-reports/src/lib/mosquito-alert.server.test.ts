@@ -56,12 +56,12 @@ describe('the mosquito alert to staff', () => {
     expect(text).not.toContain('Review');
     expect(text).toContain('Pesticide Applied None');
     expect(text).not.toContain('Action needed');
-    expect(html).not.toContain('#f9e3a3');
+    expect(html).not.toContain('bgcolor="#f9e3a3"');
   });
   it('asks for action when larvae are waiting for a supervisor and no pesticide went down', async () => {
     const { text, html } = await send({ found: { ...found, pesticide: '' } });
     expect(text).toContain('Action needed: No pesticide applied');
-    expect(html).toContain('#f9e3a3');
+    expect(html).toContain('bgcolor="#f9e3a3"');
   });
   it('marks backdated reports and shows when no photos are attached', async () => {
     const { text } = await send({ found: { ...found, mosquitoReportType: 'Backdated report' } });
