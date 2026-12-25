@@ -8,6 +8,7 @@
   - The map key is now buttons. Tap **Baiting request** or **Mosquitoes** to show only that kind on the map and in the list. Tap more to add them, and **Show all** to clear. The counts above the map still cover the whole area.
   - The list has a date column, and a date is printed once for the rows that share it. A Pestec visit is one row that says how many points it had; tap it to see each point. **Sort by** has Newest first, Oldest first and Place. Place groups the rows under each location, so its name isn't repeated. A baiting request row shows where it stands with Pestec. The word "Recent" is gone from the rows.
   - **Copy link** copies the address of the area as shown, with its size, filter and order.
+- On a phone, **More** shows a small dot when something is waiting on Review. The number is beside **Review** inside the menu. On a computer the number is still beside **Review**.
 - Seven fixes on **Pestec results**.
   - Both charts show every week from the first one with data to the end of the period. A week with nothing is a gap. Before, it was left out, so weeks far apart looked side by side.
   - Each list's search box names what that list can search. **To review**, **Sewer problems**, **Mosquitoes** and **Bait used** no longer offer ZIP.
@@ -22,7 +23,7 @@
   - Choosing **Busy grid cells** opens the busiest cell on the map.
   - **Request baiting at map center** is inside the map. On a phone it is still under it.
   - The table under the map has a bar beside each count, in the map's colors.
-  - The count beside **Review** is yellow only while Review is open. **More** on a phone is unchanged.
+  - The count beside **Review** is yellow only while Review is open.
 - **Missed mosquito alerts can be sent later, and early reports don't count toward 14 days** (#66, #154).
   - PUR Log: a report whose alert email never went out says "Staff may not have been emailed about these mosquitoes." Whoever logged it, or a supervisor, can tap **Send mosquito alert**. An alert can't go out twice.
   - A new Zite field on Activity Areas, **Mosquito Alert Sent At**, records when staff were emailed. Activity logged before today has none, and shows no message.
