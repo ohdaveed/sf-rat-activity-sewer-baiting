@@ -73,7 +73,7 @@ describe('correcting a saved application', () => {
     assert.equal(correctPesticide(saved, saved, [], by), null);
   });
   it('asks what was wrong, from a short list', () => {
-    assert.deepEqual(CORRECTION_REASONS, ['Wrong amount', 'Wrong product details', 'Duplicate entry', 'Nothing was applied', 'Other']);
+    assert.deepEqual(CORRECTION_REASONS, ['Wrong amount', 'Wrong product details', 'Wrong date or time', 'Duplicate entry', 'Nothing was applied', 'Other']);
     assert.equal(correctionProblem('', '', false), 'Choose what was wrong.');
     assert.equal(correctionProblem('Wrong amount', '', false), '');
   });

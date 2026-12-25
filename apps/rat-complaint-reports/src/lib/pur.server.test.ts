@@ -1,6 +1,7 @@
 /// <reference types="bun-types/test" />
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
-import { lastPurMark, lastPurUndo, purTask, purTaskText, readPurHistory } from './pesticide';
+import type { SaveActivityInput } from './activity.server';
+import { lastPurMark, lastPurUndo, purTask, purTaskText, readCorrections, readPurHistory } from './pesticide';
 
 // Runs the real save against a pretend database.
 type Row = Record<string, any>;
@@ -8,13 +9,18 @@ let rows: Row[];
 let failOn = '';
 class ZiteError extends Error { constructor(public code: string, message: string) { super(message); } }
 mock.module('zitejs/start', () => ({ ZiteError }));
-mock.module('zitejs/db', () => ({ zite: { sql: async () => ({ rows: [{ records: JSON.stringify(rows.map(row => ({ ...applied(row), purHistory: row.purHistory, activityId: row.activityId }))) }] }), pesticideApplications: {
-  findAll: async ({ filters }: { filters: { id: { in: string[] } } }) => ({ records: rows.filter(row => filters.id.in.includes(row.id)) }),
+mock.module('zitejs/db', () => ({ zite: { sql: async ({ query, params = [] }: { query: string; params?: any[] }) => ({
+  rows: query.includes('"Supervisors"') ? (params[0] === 'lead@sfdph.org' ? [{ ok: 1 }] : [])
+    : rows.map(row => ({ activityId: row.activityId, product: row.product, registration: row.registrationNumber, amount: row.amount, unit: row.unit, mistake: row.enteredByMistake, purHistory: row.purHistory, appliedAt: row.appliedAt })).slice(params[0], params[0] + 1_500),
+}), activityAreas: { findOne: async () => ({ id: 'a1', zipCode: '94110' }) }, pesticideApplications: {
+  findOne: async ({ id }: { id: string }) => rows.find(row => row.id === id),
+  bulkCreate: async ({ records }: { records: Row[] }) => { rows.push(...records); return { records }; },
+  findAll: async ({ filters }: { filters: { id?: { in: string[] } } }) => ({ records: rows.filter(row => filters.id?.in.includes(row.id)) }),
   update: async ({ id, record }: { id: string; record: Row }) => { if (id === failOn) throw new Error('down'); Object.assign(rows.find(row => row.id === id)!, record); },
 } } }));
-const { activitiesWithPurToDo, savePurMark } = await import('./pesticide.server');
+const { activitiesWithPurToDo, correctApplication, savePesticides, savePurMark } = await import('./pesticide.server');
 
-const applied = (row: Row) => ({ product: row.product, registration: row.registrationNumber, amount: row.amount, unit: row.unit, mistake: row.enteredByMistake, purHistory: readPurHistory(row.purHistory) });
+const applied = (row: Row) => ({ product: row.product, registration: row.registrationNumber, amount: row.amount, unit: row.unit, mistake: row.enteredByMistake, purHistory: readPurHistory(row.purHistory), appliedAt: row.appliedAt });
 const tasks = () => rows.map(row => purTask(applied(row)).task);
 const last = () => lastPurMark(rows.map(applied));
 const ids = () => rows.map(row => ({ id: row.id, seen: JSON.parse(row.corrections ?? '[]').length }));
@@ -118,5 +124,75 @@ describe('marking pesticide as added to PUR', () => {
     failOn = '';
     await save();
     expect(tasks()).toEqual(['none', 'none']);
+  });
+});
+
+describe('correcting when pesticide was applied', () => {
+  const tech = { id: 'u1', email: 'tech@sfdph.org', name: 'Tech' };
+  const old = '2026-12-01T18:00:00.000Z';
+  const fixed = '2026-11-30T17:15:00.000Z';
+  const texts = () => rows.map(row => purTaskText(applied(row)));
+  const change = (appliedAt: string | undefined, user = tech, seen = 0) => correctApplication({ id: 'p1', seen, appliedAt, code: 'Wrong date or time', note: '' }, user);
+  beforeEach(() => { for (const row of rows) Object.assign(row, { appliedAt: old, appliedBy: ['u1'] }); });
+
+  it('changes only the time, and keeps the old one', async () => {
+    await change(fixed);
+    expect(rows[0]).toMatchObject({ appliedAt: fixed, product: 'Product p1', amount: 1, enteredByMistake: false });
+    expect(readCorrections(rows[0]!.corrections)).toEqual([expect.objectContaining({
+      was: 'Product p1 (1-2-AA), 1 oz, applied Dec 1, 2026, 10:00 AM', now: 'Product p1 (1-2-AA), 1 oz, applied Nov 30, 2026, 9:15 AM', reason: 'Wrong date or time', by: 'Tech',
+    })]);
+  });
+  it('refuses a missing or future time, no change, and anyone else but a supervisor', async () => {
+    await expect(change(undefined)).rejects.toThrow('Enter when it was applied.');
+    await expect(change(new Date(Date.now() + 3_600_000).toISOString())).rejects.toThrow('future');
+    await expect(change('2026-12-01T18:00:30.000Z')).rejects.toThrow('Nothing was changed.');
+    await expect(change(fixed, { id: 'u2', email: 'other@sfdph.org', name: 'Other' })).rejects.toThrow('Only the technician');
+    await change(fixed, { id: 'u3', email: 'lead@sfdph.org', name: 'Lead' });
+    expect(rows[0]!.appliedAt).toBe(fixed);
+  });
+  it('asks for PUR to be updated, also when the mark was made before marks kept the time', async () => {
+    await save();
+    rows[1]!.purHistory = JSON.stringify([{ inPur: { product: 'Product p2', registration: '1-2-AA', amount: 1, unit: 'oz' }, by: 'Ana', at: '2026-12-02T00:00:00.000Z' }]);
+    expect(tasks()).toEqual(['none', 'none']);
+    await change(fixed);
+    await correctApplication({ id: 'p2', seen: 0, appliedAt: fixed, code: 'Wrong date or time', note: '' }, tech);
+    expect(tasks()).toEqual(['change', 'change']);
+    expect(await activitiesWithPurToDo()).toEqual(['activity p1', 'activity p2']);
+    expect(texts()[0]).toBe('Change when Product p1 (1-2-AA), 1 oz was applied: from Dec 1, 2026, 10:00 AM to Nov 30, 2026, 9:15 AM');
+    correct(0, { amount: 3 });
+    expect(texts()[0]).toBe('Change Product p1 (1-2-AA), 1 oz, applied Dec 1, 2026, 10:00 AM to Product p1 (1-2-AA), 3 oz, applied Nov 30, 2026, 9:15 AM');
+    await save();
+    expect(tasks()).toEqual(['none', 'none']);
+  });
+  it('still corrects the product, and leaves the time alone', async () => {
+    await correctApplication({ id: 'p1', seen: 0, applied: { product: 'Product p1', registration: '1-2-AA', amount: 2, unit: 'oz' }, code: 'Wrong amount', note: '' }, tech);
+    expect(rows[0]).toMatchObject({ amount: 2, appliedAt: old });
+    await correctApplication({ id: 'p1', seen: 1, applied: null, code: 'Duplicate entry', note: '' }, tech);
+    expect(rows[0]).toMatchObject({ amount: 2, enteredByMistake: true });
+  });
+});
+
+describe('reading and saving pesticide records', () => {
+  it('opens a record whose history can no longer be read, and never writes over what it said', async () => {
+    Object.assign(rows[0]!, { corrections: '[{"was":"1 oz', purHistory: '[{"inPur":', appliedBy: ['u1'], appliedAt: '2026-12-01T18:00:00.000Z' });
+    expect(readCorrections(rows[0]!.corrections)).toHaveLength(1);
+    expect(await activitiesWithPurToDo()).toEqual(['activity p1', 'activity p2']);
+    await correctApplication({ id: 'p1', seen: 1, applied: { product: 'Product p1', registration: '1-2-AA', amount: 2, unit: 'oz' }, code: 'Wrong amount', note: '' }, { id: 'u1', email: 'tech@sfdph.org' });
+    expect(readCorrections(rows[0]!.corrections)).toHaveLength(2);
+    expect(rows[0]!.corrections).toContain('1 oz');
+    await save(undefined, 'Nader', [{ id: 'p1', seen: 2 }]);
+    expect(rows[0]!.purHistory).toContain('inPur\\":');
+    expect(tasks()[0]).toBe('none');
+  });
+  it('checks every record for PUR, a page at a time', async () => {
+    rows = Array.from({ length: 3_200 }, (_, index) => ({ ...rows[0], id: `p${index}`, activityId: `activity ${index}` }));
+    expect(await activitiesWithPurToDo()).toHaveLength(3_200);
+  });
+  it("uses the activity's ZIP when the phone sent none, as the state report needs one", async () => {
+    const used = [{ product: 'FourStar Briquet', registration: '83362-3-AA', amount: 1, unit: 'Briquets' }];
+    const input = { submissionKey: 'key', location: '1 Main St' } as SaveActivityInput;
+    await savePesticides('a1', used, input, '2026-12-01T18:00:00.000Z', 'u1');
+    await savePesticides('a1', used, { ...input, zipCode: '94103' }, '2026-12-01T18:00:00.000Z', 'u1');
+    expect(rows.slice(2).map(row => row.zipCode)).toEqual(['94110', '94103']);
   });
 });

@@ -4,13 +4,15 @@ import { toast } from 'sonner';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@project/components/ui/dialog';
+import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
 import type { listMosquitoReports } from '../lib/mosquito-reports.functions';
 import { amountText } from '../lib/pest-details';
-import { CORRECTION_REASONS, correctionProblem, newPesticide, PESTICIDE_CHOICES, pesticideAnswer, pesticideProblem, pesticideRecords, removesApplication, type CorrectionReason } from '../lib/pesticide';
+import { appliedAtProblem, CORRECTION_REASONS, correctionProblem, newPesticide, PESTICIDE_CHOICES, pesticideAnswer, pesticideProblem, pesticideRecords, removesApplication, type CorrectionReason } from '../lib/pesticide';
 import { correctPesticideApplication } from '../lib/pesticide.functions';
 import { CorrectionHistory } from './CorrectionHistory';
-import { ChoiceChips, Field, fieldTextareaClass } from './field-controls';
+import { ChoiceChips, Field, fieldInputClass, fieldTextareaClass } from './field-controls';
+import { fromLocal, toLocal } from './MosquitoCorrection';
 import { PesticideFields } from './PesticideFields';
 
 type Applied = Awaited<ReturnType<typeof listMosquitoReports>>['records'][number]['pesticides'][number];
@@ -63,14 +65,16 @@ function CorrectForm({ item, onDone }: { item: Applied; onDone: () => void }) {
   const [note, setNote] = useState('');
   // A duplicate, or an application that never happened, is taken out. It keeps its values.
   const removes = code !== '' && removesApplication(code);
+  const timeOnly = code === 'Wrong date or time';
+  const [appliedAt, setAppliedAt] = useState(() => fromLocal(toLocal(item.appliedAt)));
   const applied = removes ? null : pesticideRecords([answer])[0] ?? null;
   const save = useMutation({
-    mutationFn: (reason: CorrectionReason) => correctPesticideApplication({ data: { id: item.id, seen, applied, code: reason, note } }),
+    mutationFn: (reason: CorrectionReason) => correctPesticideApplication({ data: { id: item.id, seen, code: reason, note, ...(timeOnly ? { appliedAt } : { applied }) } }),
     onSuccess: () => { toast.success('Correction saved.'); onDone(); },
     onError: error => toast.error(error instanceof Error ? error.message : 'The correction didn’t save.'),
     onSettled: () => Promise.all(['mosquitoReports', 'activityMap', 'review', 'locations'].map(name => queryClient.invalidateQueries({ queryKey: [name] }))),
   });
-  const problem = (code && !removes && pesticideProblem([answer])) || correctionProblem(code, note, removes);
+  const problem = (timeOnly ? appliedAtProblem(appliedAt) : code && !removes && pesticideProblem([answer])) || correctionProblem(code, note, removes);
   const [showProblem, setShowProblem] = useState(false);
   return (
     <form className="space-y-4" onSubmit={event => { event.preventDefault(); if (problem || !code) setShowProblem(true); else save.mutate(code); }}>
@@ -82,7 +86,12 @@ function CorrectForm({ item, onDone }: { item: Applied; onDone: () => void }) {
         <ChoiceChips<CorrectionReason> name="What was wrong?" options={CORRECTION_REASONS} value={code || null} onChange={setCode} />
       </Field>
       {removes && <p className="text-sm text-muted-foreground">This takes the application out of the count for the state. The record stays, crossed out.</p>}
-      {code && !removes && (
+      {timeOnly && (
+        <Field label="Date and time applied" htmlFor={`applied-${item.id}`}>
+          <Input id={`applied-${item.id}`} type="datetime-local" className={fieldInputClass} max={toLocal(new Date().toISOString())} value={toLocal(appliedAt)} onChange={event => setAppliedAt(fromLocal(event.target.value))} />
+        </Field>
+      )}
+      {code && !removes && !timeOnly && (
         <>
           {code !== 'Wrong amount' && (
             <Field label="Product">

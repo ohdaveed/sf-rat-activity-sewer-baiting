@@ -1,3 +1,4 @@
+import { sfDateTime } from './activity-row';
 import { amountText, PESTICIDE_UNITS, type PesticideUnit } from './pest-details';
 
 // Pesticide technicians apply for mosquitoes. The state gets a report of every application.
@@ -75,9 +76,9 @@ export function readPesticides(saved: Record<string, unknown>): PesticideAnswer[
 export const isTreatmentFailure = (waterSource: string, lifeStages: readonly string[]) =>
   waterSource.split('Other: ')[0].split(', ').includes('Catch basin') && lifeStages.some(stage => stage === 'Larvae' || stage === 'Pupae');
 
-export type SavedPesticide = { product: string; registration: string; amount: number | null; unit: string; mistake: boolean };
+export type SavedPesticide = { product: string; registration: string; amount: number | null; unit: string; mistake: boolean; appliedAt?: string };
 /** Why a saved application is corrected. One of these is always picked, so a review can count each kind. */
-export const CORRECTION_REASONS = ['Wrong amount', 'Wrong product details', 'Duplicate entry', 'Nothing was applied', 'Other'] as const;
+export const CORRECTION_REASONS = ['Wrong amount', 'Wrong product details', 'Wrong date or time', 'Duplicate entry', 'Nothing was applied', 'Other'] as const;
 export type CorrectionReason = (typeof CORRECTION_REASONS)[number];
 /** These two take the application out of what is reported to the state. The others change it. */
 export const removesApplication = (code: CorrectionReason) => code === 'Duplicate entry' || code === 'Nothing was applied';
@@ -100,9 +101,21 @@ const savedLine = (item: SavedPesticide) => (item.mistake
   ? 'Entered by mistake'
   : `${item.product} (${item.registration || 'no registration number'}), ${amountText(item.amount, item.unit)}`);
 
+/** The form's times have no seconds. A time nobody recorded isn't a difference: marks made before they kept the time have none. */
+const sameTime = (a?: string, b?: string) => !a || !b || Math.floor(Date.parse(a) / 60_000) === Math.floor(Date.parse(b) / 60_000);
+const appliedLine = (item: SavedPesticide) => `${savedLine(item)}, applied ${sfDateTime(item.appliedAt) || 'at a time not recorded'}`;
+
+/** What is wrong with a corrected time, or ''. */
+export const appliedAtProblem = (value: string | undefined, now = Date.now()) => {
+  const time = Date.parse(value ?? '');
+  if (Number.isNaN(time)) return 'Enter when it was applied.';
+  return time > now ? 'The time it was applied can’t be in the future.' : '';
+};
+
 /** The history with this change added, or null when nothing changed. */
 export function correctPesticide(saved: SavedPesticide, next: SavedPesticide, history: readonly PesticideCorrection[], by: { name: string; at: string; code: CorrectionReason; note: string }): PesticideCorrection[] | null {
-  const [was, now] = [savedLine(saved), savedLine(next)];
+  const line = sameTime(saved.appliedAt, next.appliedAt) && Boolean(saved.appliedAt) === Boolean(next.appliedAt) ? savedLine : appliedLine;
+  const [was, now] = [line(saved), line(next)];
   const reason = [by.code === 'Other' ? '' : by.code, by.note.trim()].filter(Boolean).join(': ');
   return was === now ? null : [...history, { was, now, code: by.code, reason, by: by.name, at: by.at }];
 }
@@ -116,32 +129,48 @@ export function pesticideAnswer(saved: Omit<SavedPesticide, 'mistake'>): Pestici
   return { product: 'Other', name: saved.product, ...(saved.registration && { registration: saved.registration }), amount, ...(unit && { unit }) };
 }
 
-export function readCorrections(raw: unknown): PesticideCorrection[] {
-  if (typeof raw !== 'string' || !raw) return [];
-  const value: unknown = JSON.parse(raw);
-  return Array.isArray(value) ? value as PesticideCorrection[] : [];
+/** A saved JSON list, or null when it can't be read. One bad record must not stop the page or the PUR list from opening. */
+function savedList<T>(raw: string): T[] | null {
+  try {
+    const value: unknown = JSON.parse(raw);
+    return Array.isArray(value) ? value as T[] : null;
+  } catch {
+    return null;
+  }
 }
 
+export function readCorrections(raw: unknown): PesticideCorrection[] {
+  if (typeof raw !== 'string' || !raw) return [];
+  // The text stays in the entry, so the next correction saves it again instead of writing over it.
+  return savedList<PesticideCorrection>(raw) ?? [{ was: 'Earlier corrections can’t be read', now: raw, by: '', at: '' }];
+}
+
+/** Marks made before times could be corrected have no `appliedAt`. */
 type InPur = Omit<SavedPesticide, 'mistake'>;
 /**
  * One time someone said PUR was up to date: what it holds for this application since then. Null means not in PUR.
  * An undone mark stays in the history with who undid it, but no longer counts.
  */
-export type PurMark = { inPur: InPur | null; by: string; at: string; undone?: { by: string; at: string } };
+export type PurMark = { inPur: InPur | null; by: string; at: string; undone?: { by: string; at: string }; /** Older marks that can't be read, kept as saved. */ unread?: string };
 type PurRecord = SavedPesticide & { purHistory: readonly PurMark[] };
 
 /** The mark that counts now. */
 export const currentPurMark = (history: readonly PurMark[]) => history.filter(mark => !mark.undone).at(-1);
 
 /** What PUR should hold for this application. */
-export const forPur = ({ mistake, product, registration, amount, unit }: SavedPesticide): InPur | null => (mistake ? null : { product, registration, amount, unit });
+export const forPur = ({ mistake, product, registration, amount, unit, appliedAt }: SavedPesticide): InPur | null => (mistake ? null : { product, registration, amount, unit, ...(appliedAt && { appliedAt }) });
+
+/** Adds the time to marks made before marks kept it. Used when the time is corrected, so PUR shows as out of date. */
+export const withMarkTimes = (history: readonly PurMark[], appliedAt: string) =>
+  history.map(mark => (mark.inPur && !mark.inPur.appliedAt ? { ...mark, inPur: { ...mark.inPur, appliedAt } } : mark));
 
 /** What staff still have to do in the state's Pesticide Use Report (PUR), where they enter each application by hand. */
 export function purTask(item: PurRecord): { task: 'add' | 'change' | 'remove' | 'none'; inPur: string; now: string } {
   const [had, wanted] = [currentPurMark(item.purHistory)?.inPur ?? null, forPur(item)];
   // Compares the values, not the wording, so rewording the line never makes an old mark look out of date.
-  const same = had && wanted ? had.product === wanted.product && had.registration === wanted.registration && had.amount === wanted.amount && had.unit === wanted.unit : had === wanted;
-  const line = (value: InPur | null) => (value ? savedLine({ ...value, mistake: false }) : '');
+  const same = had && wanted ? had.product === wanted.product && had.registration === wanted.registration && had.amount === wanted.amount && had.unit === wanted.unit && sameTime(had.appliedAt, wanted.appliedAt) : had === wanted;
+  const describe = had && wanted && !sameTime(had.appliedAt, wanted.appliedAt) ? appliedLine : savedLine;
+  const line = (value: InPur | null) => (value ? describe({ ...value, mistake: false }) : '');
   return { task: same ? 'none' : !had ? 'add' : wanted ? 'change' : 'remove', inPur: line(had), now: line(wanted) };
 }
 
@@ -153,7 +182,11 @@ export function purTaskText(item: PurRecord): string {
   if (task === 'none') return now && `Already there: ${now}`;
   const had = currentPurMark(item.purHistory)?.inPur;
   const [was, is] = [had ? amountText(had.amount, had.unit) : '', amountText(item.amount, item.unit)];
-  return had?.product === item.product && had.registration === item.registration && was && is
+  const moved = !sameTime(had?.appliedAt, item.appliedAt);
+  if (had && moved && purTask({ ...item, appliedAt: had.appliedAt }).task === 'none') {
+    return `Change when ${savedLine(item)} was applied: from ${sfDateTime(had.appliedAt)} to ${sfDateTime(item.appliedAt)}`;
+  }
+  return !moved && had?.product === item.product && had.registration === item.registration && was && is
     ? `Change ${item.product} (${item.registration || 'no registration number'}) from ${was} to ${is}`
     : `Change ${inPur} to ${now}`;
 }
@@ -179,6 +212,5 @@ export function lastPurUndo(items: readonly PurRecord[]) {
 
 export function readPurHistory(raw: unknown): PurMark[] {
   if (typeof raw !== 'string' || !raw) return [];
-  const value: unknown = JSON.parse(raw);
-  return Array.isArray(value) ? value as PurMark[] : [];
+  return savedList<PurMark>(raw) ?? [{ inPur: null, by: '', at: '', undone: { by: '', at: '' }, unread: raw }];
 }
