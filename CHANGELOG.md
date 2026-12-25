@@ -9,6 +9,13 @@
   - On a phone, a link to a later tab, such as **Bait used**, opens with that tab in view.
   - **To review** shows cards up to 1024 px, so its buttons aren't cut off on a tablet.
   - **Locations reported** says "No reports in the 12 months before" instead of "Up from 0".
+- **The Activity map shows higher on the page on a computer.** Not published yet.
+  - The numbers, the date range and the filters take less room. On a narrow window the map starts about 380 px higher.
+  - **Baiting requests (30 days)** and **Requests not sent** are one number, **Baiting requests**. It follows the date range and says how many are waiting to be sent. Each number names the dates it counts.
+  - Choosing **Busy grid cells** opens the busiest cell on the map.
+  - **Request baiting at map center** is inside the map. On a phone it is still under it.
+  - The table under the map has a bar beside each count, in the map's colors.
+  - The count beside **Review** is yellow only while Review is open. **More** on a phone is unchanged.
 - **Missed mosquito alerts can be sent later, and early reports don't count toward 14 days** (#66, #154).
   - PUR Log: a report whose alert email never went out says "Staff may not have been emailed about these mosquitoes." Whoever logged it, or a supervisor, can tap **Send mosquito alert**. An alert can't go out twice.
   - A new Zite field on Activity Areas, **Mosquito Alert Sent At**, records when staff were emailed. Activity logged before today has none, and shows no message.
