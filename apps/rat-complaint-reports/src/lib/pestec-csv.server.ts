@@ -11,6 +11,7 @@ import { loadRequestedPoints } from './reports.server';
 import {
   changedRowMessage,
   compareWithSaved,
+  MAX_VISIT_LOCATIONS,
   MOSQUITO_ALERT_DAYS,
   normalizeRequestNumber,
   rowCode,
@@ -40,6 +41,26 @@ const FORM_VERSION = 2;
 
 const SAVED_ROWS_PAGE = 1_500;
 
+/** Request numbers, newest request first, a page at a time. */
+const REQUEST_NUMBERS = `
+  SELECT TRIM("requestNumber") AS "requestNumber"
+  FROM "SewerBaitingRequests"
+  WHERE TRIM(COALESCE("requestNumber", '')) <> ''
+  ORDER BY created_at DESC, id
+  LIMIT ${SAVED_ROWS_PAGE} OFFSET $1::int
+`;
+
+async function loadRequestNumbers(): Promise<string[]> {
+  const numbers = new Set<string>();
+  for (let offset = 0; ; offset += SAVED_ROWS_PAGE) {
+    const { rows } = await zite.sql({ query: REQUEST_NUMBERS, params: [offset] });
+    for (const row of rows) numbers.add(normalizeRequestNumber(String(row.requestNumber ?? '')));
+    if (rows.length < SAVED_ROWS_PAGE) break;
+  }
+  numbers.delete('');
+  return [...numbers];
+}
+
 /** Every location row an import saved, newest visit first, with what is needed to tell whether its visit is finished. */
 export const SAVED_IMPORT_ROWS = `
   SELECT TRIM(v."submissionKey") AS "submissionKey", to_char(v."dateResponded", 'YYYY-MM-DD') AS "dateResponded",
@@ -65,6 +86,17 @@ export const SAVED_IMPORT_ROWS = `
   ORDER BY v.created_at DESC, loc.id
   LIMIT ${SAVED_ROWS_PAGE} OFFSET $1::int
 `;
+
+/**
+ * When Pestec was there, as a time on that San Francisco day (noon or 1 PM). The file gives only the day.
+ * A visit today isn't stamped later than now.
+ */
+const visitTime = (day: string, now: string) => {
+  const time = `${day}T20:00:00.000Z`;
+  return time < now ? time : now;
+};
+const pickTime = (which: 'first' | 'last', saved: string | null | undefined, time: string) =>
+  saved && (which === 'first' ? Date.parse(saved) <= Date.parse(time) : Date.parse(saved) >= Date.parse(time)) ? saved : time;
 
 const isRecent = (day: string) => day >= addDays(sfDayOf(new Date()), -MOSQUITO_ALERT_DAYS);
 
@@ -94,26 +126,10 @@ export async function loadPestecCsvImportContext(user: {
 }): Promise<PestecCsvImportContext> {
   await requireSupervisor(user, 'import Pestec treatment data');
 
-  const [requestsRes, savedVisits] = await Promise.all([
-    zite.sql({
-      query: `
-        SELECT TRIM("requestNumber") AS "requestNumber"
-        FROM "SewerBaitingRequests"
-        WHERE TRIM(COALESCE("requestNumber", '')) <> ''
-        ORDER BY created_at DESC
-        LIMIT 2000
-      `,
-    }),
+  const [knownRequestNumbers, savedVisits] = await Promise.all([
+    loadRequestNumbers(),
     loadSavedVisits(),
   ]);
-
-  const knownRequestNumbers = [
-    ...new Set(
-      requestsRes.rows
-        .map(row => normalizeRequestNumber(String(row.requestNumber ?? '')))
-        .filter(Boolean),
-    ),
-  ];
 
   return { knownRequestNumbers, savedVisits };
 }
@@ -200,7 +216,7 @@ export async function importPestecVisitsBatchServer(
         filters: { submissionKey: visit.submissionKey },
       });
       const [savedRows, note] = await Promise.all([
-        existing ? zite.pestecTreatmentLocations.findAll({ filters: { visit: existing.id }, limit: 200 }).then(res => res.records) : [],
+        existing ? zite.pestecTreatmentLocations.findAll({ filters: { visit: existing.id }, limit: MAX_VISIT_LOCATIONS }).then(res => res.records) : [],
         complaintId ? zite.complaintNotes.findOne({ filters: { submissionKey: `pestec-${visit.submissionKey}` } }) : undefined,
       ]);
       // Rows are matched by what they say, not by their place in the file: a file with only the fixed rows adds just those.
@@ -219,6 +235,7 @@ export async function importPestecVisitsBatchServer(
         continue;
       }
 
+      const visitedAt = visitTime(visit.dateResponded, now);
       const requestNum = request.requestNumber?.trim() || visit.requestNumber;
       const visitResult = existing ? { records: [existing] } : await zite.pestecTreatmentVisits.bulkCreate({
         records: [
@@ -298,17 +315,17 @@ export async function importPestecVisitsBatchServer(
         });
       }
 
-      if (locationRecords.length) {
-        await zite.pestecTreatmentLocations.bulkCreate({ records: locationRecords, matchOn: ['rowKey'] });
+      for (let start = 0; start < locationRecords.length; start += 100) {
+        await zite.pestecTreatmentLocations.bulkCreate({ records: locationRecords.slice(start, start + 100), matchOn: ['rowKey'] });
       }
       if (!allSaved) await zite.sewerBaitingRequests.update({
         id: request.id,
         record: {
           pestecStatus: await loadPestecStatus(request, await loadRequestedPoints(request)),
-          firstPestecResponseAt: request.firstPestecResponseAt ?? now,
-          lastPestecVisitAt: now,
-          emailFirstOpenedAt: request.emailFirstOpenedAt ?? now,
-          acknowledgedAt: request.acknowledgedAt ?? now,
+          firstPestecResponseAt: pickTime('first', request.firstPestecResponseAt, visitedAt),
+          lastPestecVisitAt: pickTime('last', request.lastPestecVisitAt, visitedAt),
+          emailFirstOpenedAt: request.emailFirstOpenedAt ?? visitedAt,
+          acknowledgedAt: request.acknowledgedAt ?? visitedAt,
         },
       });
 

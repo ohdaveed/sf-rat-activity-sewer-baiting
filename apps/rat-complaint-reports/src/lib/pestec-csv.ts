@@ -112,6 +112,29 @@ export type PestecEvidenceValue = (typeof EVIDENCE)[number];
 export const PESTEC_MISSING_HARDWARE_VALUES = MISSING_HARDWARE;
 export type PestecMissingHardwareValue = (typeof MISSING_HARDWARE)[number];
 
+/** What the server takes. The preview checks these too, so one visit over a limit can't fail the visits sent with it. */
+export const MAX_VISIT_LOCATIONS = 200;
+export const MAX_BATCH_VISITS = 20;
+export const MAX_BAIT_AMOUNT = 100_000;
+const BATCH_LOCATIONS = 100;
+
+/** Groups visits to send together. A big visit goes alone. */
+export function batchVisits<T extends { locations: readonly unknown[] }>(visits: readonly T[]): T[][] {
+  const batches: T[][] = [];
+  let count = 0;
+  for (const visit of visits) {
+    const batch = batches.at(-1);
+    if (batch && batch.length < MAX_BATCH_VISITS && count + visit.locations.length <= BATCH_LOCATIONS) {
+      batch.push(visit);
+      count += visit.locations.length;
+    } else {
+      batches.push([visit]);
+      count = visit.locations.length;
+    }
+  }
+  return batches;
+}
+
 export const SF_COORDINATE_BOUNDS = {
   minLat: 37.70,
   maxLat: 37.84,
@@ -419,12 +442,13 @@ export function normalizeStructureType(raw: string): PestecStructureType | null 
   return null;
 }
 
-export function normalizeTreated(raw: string, hasBaitDetails: boolean, obstructed: boolean): PestecTreatedValue | null {
+/** Null when the cell is blank and the rest of the row doesn't say, so a place is never counted as baited on a guess. */
+export function normalizeTreated(raw: string, row: { visitType: PestecVisitType | null; baitPlaced: number | null; hasBaitDetails: boolean; obstructed: boolean }): PestecTreatedValue | null {
   const cleaned = cleanCellText(raw);
   if (!cleaned) {
-    if (hasBaitDetails) return 'Baited';
-    if (obstructed) return 'Not baited';
-    return 'Baited';
+    if (row.baitPlaced) return 'Baited';
+    if (row.hasBaitDetails) return row.baitPlaced === null && row.visitType !== 'Inspection only' ? 'Baited' : null;
+    return row.obstructed || row.visitType === 'Inspection only' ? 'Not baited' : null;
   }
   const low = cleaned.toLowerCase();
   if (['baited', 'treated', 'yes', 'y', 'true', '1'].includes(low)) return 'Baited';
@@ -741,6 +765,7 @@ export function validatePestecImportRows(params: {
 
     const baitPlaced = placedRes.ok ? placedRes.value : null;
     const baitConsumed = consumedRes.ok ? consumedRes.value : null;
+    if (Math.max(baitPlaced ?? 0, baitConsumed ?? 0) > MAX_BAIT_AMOUNT) reasons.push(`Bait amount is too large. The limit is ${MAX_BAIT_AMOUNT.toLocaleString('en-US')}`);
     if (baitPlaced !== null && baitConsumed !== null && baitConsumed > baitPlaced) {
       reasons.push('Bait Consumed cannot be greater than Bait Placed');
     }
@@ -762,9 +787,9 @@ export function validatePestecImportRows(params: {
 
     const hasBaitDetails = Boolean(baitProduct || baitPlaced !== null || baitConsumed !== null || baitEaten);
     const rawTreated = cellOf(rawRow, 'treated');
-    const treated = normalizeTreated(rawTreated, hasBaitDetails, Boolean(obstructed));
+    const treated = normalizeTreated(rawTreated, { visitType, baitPlaced, hasBaitDetails, obstructed: Boolean(obstructed) });
     if (!treated) {
-      reasons.push(`Unrecognized Treated value (${rawTreated})`);
+      reasons.push(rawTreated ? `Unrecognized Treated value (${rawTreated})` : 'Treated is blank. Enter Baited or Not baited');
     }
 
     const rawEvidence = cellOf(rawRow, 'evidenceOfActivity');
@@ -901,6 +926,13 @@ export function validatePestecImportRows(params: {
     }
     const locations = visit.locations.filter(row => !changed.includes(row));
     if (!locations.length) continue;
+    const total = (saved?.rows.length ?? 0) + fresh.length;
+    if (fresh.length && total > MAX_VISIT_LOCATIONS) {
+      for (const row of locations) {
+        problems.push({ rowNumber: row.rowNumber, requestNumber: visit.requestNumber, reasons: [`This visit has ${total} locations. The limit is ${MAX_VISIT_LOCATIONS} for one visit`], rawRow: rows[row.rowNumber - 2] ?? [] });
+      }
+      continue;
+    }
     const kept = { ...visit, locations, rowNumbers: locations.map(row => row.rowNumber) };
     readyLocationCount += fresh.length;
     skippedLocationCount += locations.length - fresh.length;

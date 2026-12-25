@@ -26,6 +26,7 @@ import {
   PESTEC_IMPORT_FIELD_KEYS,
   PESTEC_IMPORT_FIELD_LABELS,
   autoMapPestecHeaders,
+  batchVisits,
   buildPestecProblemRowsCsv,
   isBlankRow,
   isPestecPiiBlockedHeader,
@@ -40,7 +41,6 @@ import {
 } from '../lib/pestec-csv.functions';
 import { checkFileSize, readXlsxRows } from '../lib/xlsx-reader';
 
-const IMPORT_BATCH_SIZE = 20;
 
 function todaySfIso(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date());
@@ -213,8 +213,8 @@ export function PestecCsvImportDialog() {
     let mosquitoAlertsSent = 0;
     const failed: ImportProgress['failed'] = [];
 
-    for (let i = 0; i < visits.length; i += IMPORT_BATCH_SIZE) {
-      const batch = visits.slice(i, i + IMPORT_BATCH_SIZE);
+    let processed = 0;
+    for (const batch of batchVisits(visits)) {
       try {
         const res = await importPestecVisitsBatch({ data: { visits: batch } });
         visitsCreated += res.visitsCreated;
@@ -234,10 +234,11 @@ export function PestecCsvImportDialog() {
         }
       }
 
+      processed += batch.length;
       setProgress({
-        running: i + batch.length < visits.length,
-        done: i + batch.length >= visits.length,
-        processedVisits: Math.min(visits.length, i + batch.length),
+        running: processed < visits.length,
+        done: processed >= visits.length,
+        processedVisits: processed,
         totalVisits: visits.length,
         visitsCreated,
         locationsCreated,

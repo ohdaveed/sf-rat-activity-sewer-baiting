@@ -1,6 +1,9 @@
 import { z } from 'zod';
 import { signedInFn } from 'zitejs/start';
 import {
+  MAX_BAIT_AMOUNT,
+  MAX_BATCH_VISITS,
+  MAX_VISIT_LOCATIONS,
   PESTEC_BAIT_EATEN_VALUES,
   PESTEC_BAIT_UNITS,
   PESTEC_EVIDENCE_VALUES,
@@ -25,8 +28,8 @@ const pestecLocationImportSchema = z.object({
   structureId: z.string().max(100).default(''),
   treated: z.enum(PESTEC_TREATED_VALUES),
   baitProduct: z.string().max(120).default(''),
-  baitPlaced: z.number().finite().min(0).max(100_000).nullable(),
-  baitConsumed: z.number().finite().min(0).max(100_000).nullable(),
+  baitPlaced: z.number().finite().min(0).max(MAX_BAIT_AMOUNT).nullable(),
+  baitConsumed: z.number().finite().min(0).max(MAX_BAIT_AMOUNT).nullable(),
   baitUnit: z.enum(PESTEC_BAIT_UNITS).nullable(),
   baitEaten: z.enum(PESTEC_BAIT_EATEN_VALUES).nullable(),
   obstructed: z.boolean(),
@@ -50,7 +53,7 @@ const pestecVisitImportSchema = z.object({
   visitType: z.enum(PESTEC_VISIT_TYPES),
   pestecTechnician: z.string().trim().min(1).max(120),
   overallNotes: z.string().max(2000).default(''),
-  locations: z.array(pestecLocationImportSchema).min(1).max(25),
+  locations: z.array(pestecLocationImportSchema).min(1).max(MAX_VISIT_LOCATIONS),
   rowNumbers: z.array(z.number().int().min(1)).default([]),
 });
 
@@ -65,7 +68,7 @@ export const importPestecVisitsBatch = signedInFn({
 })
   .validator(
     z.object({
-      visits: z.array(pestecVisitImportSchema).min(1).max(25),
+      visits: z.array(pestecVisitImportSchema).min(1).max(MAX_BATCH_VISITS),
     }),
   )
   .handler(async ({ data, context }) => importPestecVisitsBatchServer(context.user, data.visits));
