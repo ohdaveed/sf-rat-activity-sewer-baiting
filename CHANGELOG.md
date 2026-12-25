@@ -202,7 +202,7 @@
 - Pestec's treatment reports are now copied to the technicians who logged the activity, as well as the supervisor who sent the request. Each person gets one copy, and activity Pestec already had from an earlier request doesn't count.
 - On a complaint, "Pestec couldn't treat this" now opens the request's page, where these buttons are.
 - Email samples has the second request email.
-- The baiting request email now says "locations below". Settings has a new sample of that email for an intersection with several catch basins, each on its own card.
+- The baiting request email has a new layout. It starts with what to treat and by when, then the two buttons, then one numbered row for each catch basin, tree well burrow or PG&E vault. Activity with nothing to treat is in its own list. A catch basin a supervisor places on the map is now on the list too. The updated and second requests use the same layout, and the email samples include an intersection with several catch basins.
 
 ## 2026-12-23
 - Mosquito reports can be corrected after sending. The technician who logged one, or a supervisor, taps **Correct this report** on the Mosquito reports page and gives a reason. The old answers, name and time are kept, and no email is sent.

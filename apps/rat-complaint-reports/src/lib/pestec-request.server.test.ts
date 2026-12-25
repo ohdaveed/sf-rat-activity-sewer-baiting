@@ -54,8 +54,10 @@ describe('a baiting request to Pestec', () => {
     expect(request.pestsObserved).toEqual(['Rats']);
     expect(await sendRequestToPestec(request.id, 'u1')).toEqual({ sent: true, reason: 'sent' });
     expect(sent[0]!.html).toContain('We found rodent activity nearby.');
-    expect(sent[0]!.html).toContain('>Rats · Droppings<');
+    expect(sent[0]!.html).toContain('Rats: droppings');
     expect(sent[0]!.html).not.toContain('Not specified');
+    // The placed source is the place to treat, so it is on the list.
+    for (const part of ['Where to treat (1)', '1. Catch basin', 'Northwest corner']) expect(sent[0]!.html).toContain(part);
     for (const part of ['Sewer baiting request</h1>', 'Questions? Reply to this email.', 'This email does not include complaint details.']) expect(sent[0]!.html).toContain(part);
   });
 
@@ -64,7 +66,7 @@ describe('a baiting request to Pestec', () => {
     tables.activityAreas = [{ id: 'a1', pestsObserved: ['Rats', 'Mosquitoes'], signsObserved: [], treatmentPoint: 'Catch basin', groupKey: 'g', otherActivity: tag }];
     const { request } = await save([spot({ pests: ['Rats', 'Mosquitoes'], otherActivity: tag })], [], null);
     await sendRequestToPestec(request.id, 'u1');
-    expect(sent[0]!.html).toContain('listed next to “Treat” below');
+    expect(sent[0]!.html).toContain('listed under “Where to treat”');
     expect(sent[0]!.html).not.toMatch(/mosquito|larvae|Other pest/i);
   });
 
@@ -82,7 +84,7 @@ describe('a baiting request to Pestec', () => {
       { id: 'r2', requestNumber: 'SBR-2', status: 'Not sent', pestsObserved: [], activityArea: ['a2'] },
     ];
     await sendRequestToPestec('r1', 'u1');
-    expect(sent[0]!.html).toContain('>1 tree well burrow<');
+    expect(sent[0]!.html).toContain('Treat 1 tree well burrow');
     expect(sent[0]!.html).not.toMatch(/Larvae St|catch basin<|\d catch basin/);
     await expect(sendRequestToPestec('r2', 'u1')).rejects.toThrow('SBR-2: Baiting requests are for rats');
     expect(sent).toHaveLength(1);
@@ -124,15 +126,15 @@ describe('a second request for the same place', () => {
   it('lists the pin as a place to treat in the email', async () => {
     repeat({ previousRequestId: 'r1' });
     await sendRequestToPestec('r2', 'u1');
-    expect(sent[0]!.html).toContain('Place 1 of 1 · Treat');
-    expect(sent[0]!.html).not.toContain('Sent before');
+    expect(sent[0]!.html).toContain('Where to treat (1)');
+    expect(sent[0]!.html).not.toContain('earlier request');
   });
   it('says what is different this time, only on a repeat', async () => {
     repeat({ previousRequestId: 'r1', whatSDifferent: 'Other: Tree removed' });
     await sendRequestToPestec('r2', 'u1');
     repeat({ previousRequestId: null, sourceType: 'Catch basin' });
     await sendRequestToPestec('r2', 'u1');
-    for (const part of ['What’s Different This Time', 'Other: Tree removed']) {
+    for (const part of ['What’s different this time', 'Other: Tree removed']) {
       expect(sent[0]!.html).toContain(part);
       expect(sent[1]!.html).not.toContain(part);
     }

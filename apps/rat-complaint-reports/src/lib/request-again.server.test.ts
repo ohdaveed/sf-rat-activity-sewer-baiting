@@ -97,12 +97,12 @@ describe('asking Pestec again', () => {
     expect(tables.requestSupport!.filter(row => row.request.includes(result.id)).map(row => row.activity)).toEqual([[a5]]);
     expect(find('r1')).toMatchObject({ pestecStatus: 'Closed', closeReason: `Asked again on ${result.requestNumber}.` });
     expect(sent).toHaveLength(1);
-    expect(sent[0]!.html).toContain('Place 1 of 1 · Treat');
+    expect(sent[0]!.html).toContain('Where to treat (1)');
   });
   it('sends only the missed place of a partly treated request, which stays Treated', async () => {
     const result = await again({ requestId: 'r3', placeIds: [a4] });
     expect(find(result.id).activityArea).toEqual([a4]);
-    expect(sent[0]!.html).toContain('Place 1 of 1 · Treat');
+    expect(sent[0]!.html).toContain('Where to treat (1)');
     expect(find('r3').pestecStatus).toBe('Treated');
   });
   it('refuses a place that was baited, and needs at least one', async () => {

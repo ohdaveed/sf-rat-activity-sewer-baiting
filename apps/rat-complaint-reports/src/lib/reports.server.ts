@@ -1,6 +1,6 @@
 import { ZiteError } from 'zitejs/start';
 import { isEmailTestMode, sendOutgoingEmail } from './outgoing-email.server';
-import { activityRow } from './activity-row';
+import { activityRow, placeAddress } from './activity-row';
 import { parseSignLevels, signLabels } from './sign-levels';
 import { zite, type ComplaintsRecordType, type ActivityAreasRecordType, type SewerBaitingRequestsRecordType, type ComplaintNotesRecordType } from 'zitejs/db';
 import type { ComplaintSummary } from './reports.types';
@@ -10,7 +10,7 @@ import { isTestRecipient } from './pestec-recipients';
 import { sfToday } from './complaint-status.server';
 import { parseCatchBasinNotes } from './baiting-logic';
 import { formatFullDay } from './dates';
-import { activityCards, baitingRequestEmail, requestRows } from './baiting-request-email';
+import { baitingRequestEmail, requestRows, type RequestSpot } from './baiting-request-email';
 import { emailMapImage } from './email-map-image.server';
 import { cleanAttachments } from './attachments';
 import { groupByDate, needsTreatment, treatmentPointLabel, treatmentPointText } from './locations';
@@ -289,6 +289,10 @@ export async function loadRequestedPoints(request: SewerBaitingRequestsRecordTyp
   return requestedPlaces(request, areas.map(area => ({ ...area, sentBefore: earlier.has(area.id), isRat: isRatArea(area) })));
 }
 
+/** Mosquitoes have their own notice, so they stay out. */
+const pestsAndSigns = (pests: readonly string[] | undefined, signs: readonly string[] | undefined, levels: string | undefined) =>
+  ({ pests: (pests ?? []).filter(pest => pest !== 'Mosquitoes'), signs: signLabels(signs ?? [], parseSignLevels(levels)) });
+
 /** Everything one request adds to the email. */
 async function prepareRequest(request: SewerBaitingRequestsRecordType) {
   // A pin logged without signs still counts as activity. Records without a group predate that rule.
@@ -308,8 +312,19 @@ async function prepareRequest(request: SewerBaitingRequestsRecordType) {
     loadSupport(request.id),
     emailMapImage(request.latitude, request.longitude),
   ]);
-  const treat = treatmentSummary([request.sourceType ?? '', ...activity.filter(area => !earlier.has(area.id)).map(area => area.treatmentPoint ?? '')]) || areaInstruction(request);
-  const { found, about } = requestRows(request, { requestNumber, treat, location, supporting: supportSummary(support), mapImage });
+  const treat = treatmentSummary([request.sourceType ?? '', ...activity.filter(area => !earlier.has(area.id)).map(area => area.treatmentPoint ?? '')]);
+  const address = placeAddress(request.locationOfSewer, request.crossStreet, request.zipCode);
+  const spots: RequestSpot[] = activity.map(area => ({
+    ...toPestecSpot(area), ...pestsAndSigns(area.pestsObserved, area.signsObserved, area.signLevels), treat: earlier.has(area.id) ? 'Sent before' : area.treatmentPoint ?? '',
+  }));
+  // A source placed on the map is a place to treat too, so the list matches the count.
+  if (needsTreatment(request.sourceType ?? '')) {
+    spots.unshift({
+      date: request.dateActivityObserved ?? '', pests: [], signs: [], severity: request.activityLevel ?? '', treat: request.sourceType!, address,
+      exactSpot: request.exactSpot ?? '', latitude: request.latitude ?? null, longitude: request.longitude ?? null,
+    });
+  }
+  const { where, found, details } = requestRows(request, { requestNumber, location, supporting: supportSummary(support), mapImage, spots });
   return {
     request,
     requestNumber,
@@ -317,12 +332,14 @@ async function prepareRequest(request: SewerBaitingRequestsRecordType) {
     treat,
     complaints: complaintRecords.filter(complaint => complaint !== undefined),
     isUpdate: Boolean(request.needsResend && request.sentToPestecAt),
-    place: [request.locationOfSewer, request.zipCode].filter(Boolean).join(', '),
-    dateObserved: formatFullDay(request.dateActivityObserved),
+    instruction: treat ? '' : areaInstruction(request),
+    different: request.whatSDifferent ?? '',
+    address: [request.locationOfSewer, request.zipCode].filter(Boolean).join(', '),
+    where,
     found,
-    about,
+    details,
+    spots: spots.map(spot => ({ ...spot, address: spot.address === address ? '' : spot.address })),
     hasActivity: activity.length > 0,
-    activity: activityCards(activity.map(area => ({ ...toPestecSpot(area), treat: earlier.has(area.id) ? 'Sent before' : area.treatmentPoint ?? '' }))),
     attachments: (request.photosOrMaps ?? []).map(file => ({ filename: file.filename || file.originalName || 'activity-photo', url: file.url, contentType: file.mimeType })),
   };
 }

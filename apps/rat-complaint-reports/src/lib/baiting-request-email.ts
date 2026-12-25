@@ -1,130 +1,154 @@
 import type { SewerBaitingRequestsRecordType } from 'zitejs/db';
 import { parseCatchBasinNotes } from './baiting-logic';
 import { formatFullDay } from './dates';
-import { banner, emailButtons, emailPage, escapeEmail, fineNote, html, infoGrid, levelPill, mapLink, placeCard, placeCells, sectionHeading, small, strong, type EmailPlace, type Text } from './email-layout';
+import { actionBlock, banner, emailPage, escapeEmail, html, infoGrid, largeHeading, levelPill, mapLink, paragraph, placeBlock, placeTable, small, strong, type EmailPlace, type Text } from './email-layout';
 import { spotInWords } from './email-map';
-import { groupByDate, treatmentPointLabel } from './locations';
+import { groupByDate, needsTreatment, treatmentPointLabel } from './locations';
 import { PESTEC_RESPONSE_TARGET_DAYS } from './pestec-timing';
 import { parseSignLevels, signLabels } from './sign-levels';
 
 type EmailCells = Array<[string, Text]>;
-type RequestSpot = EmailPlace & { date: string; time?: string; activity: string; severity: string; treat: string; address: string };
 type RequestFields = Partial<SewerBaitingRequestsRecordType>;
+/** One place in the email. `treat` is the treatment point, 'None', 'Sent before', or '' when nobody recorded it. */
+export type RequestSpot = Pick<EmailPlace, 'exactSpot' | 'latitude' | 'longitude'> & {
+  date: string; time?: string; pests: readonly string[]; signs: readonly string[]; severity: string; treat: string;
+  /** '' when it is the request's own address, which the title already says. */
+  address: string;
+};
 
 const sfDay = (iso: string) => new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(iso));
 const treatBy = () => sfDay(new Date(Date.now() + PESTEC_RESPONSE_TARGET_DAYS * 86_400_000).toISOString());
+/** "Rats: droppings, rub marks (high)". */
+const seenText = (pests: readonly string[], signs: readonly string[]) =>
+  (pests.length && signs.length ? `${pests.join(', ')}: ${signs.join(', ').toLowerCase()}` : [...pests, ...signs].join(', '));
 
-/** Every fact Pestec is told about a request. Nothing about complaints belongs in here. */
-export function requestRows(request: RequestFields, { requestNumber, treat, location, supporting, mapImage }: {
-  requestNumber: string; treat: string; location: { locationId: string; nearbyAddresses: string[] } | null | undefined; supporting: string;
+/** Every fact Pestec is told about a request, apart from its list of places. Nothing about complaints belongs in here. */
+export function requestRows(request: RequestFields, { requestNumber, location, supporting, mapImage, spots }: {
+  requestNumber: string; location: { locationId: string; nearbyAddresses: string[] } | null | undefined; supporting: string;
   /** The signed map picture for the request's pin, from emailMapImage. */
   mapImage?: string | null;
-}): { found: EmailCells; about: EmailCells } {
+  spots: readonly RequestSpot[];
+}): { where: EmailPlace; found: EmailCells; details: EmailCells } {
   const catchBasin = parseCatchBasinNotes(request.otherActivity);
-  const severity = request.activityLevel ?? '';
-  const seen = [(request.pestsObserved ?? []).join(', '), signLabels(request.observedRodentActivity ?? [], parseSignLevels(request.signLevels)).join(', ')].filter(Boolean).join(' · ');
-  const found: EmailCells = [
-    ['What’s Different This Time', request.whatSDifferent ?? ''],
-    ['Pests & Signs Observed', html([seen && strong(seen), levelPill(severity, 'severity')].filter(Boolean).join('<br>'))],
-    ['Date Observed', formatFullDay(request.dateActivityObserved)],
-    ['Supporting Activity', supporting],
-    ['Catch Basin Observations', catchBasin.cockroachesInCatchBasin ? 'Cockroaches in catch basin' : ''],
-    ['Tree Wells With Activity', String(request.treeWellsWithActivity ?? '')],
-    ['Catch Basins With Activity', String(request.catchBasinsWithActivity ?? '')],
-    ['Food or Garbage Sources', request.foodAndGarbageSources ?? ''],
-    ['Harborage Sites', request.harborageSitesObserved ?? ''],
-    ['Other Activity', catchBasin.otherActivityNote],
-    ['Additional Information', request.additionalInformation ?? ''],
-  ];
-  // Every fact Pestec is sent is said once, with its own label.
-  const about: EmailCells = [
-    ...placeCells({ ...request, location: request.locationOfSewer, mapImage }),
-    ['Request Number', requestNumber],
-    // Filled in by baitingRequestEmail, which knows who sends it.
-    ['Requested By', ''],
-    ['Apply Pesticide At', treat],
-    ['Photos', request.photosOrMaps?.length ? `${request.photosOrMaps.length} attached` : 'None'],
-    ['Location ID', location?.locationId ?? ''],
-    ['Nearby Addresses', location?.nearbyAddresses.join('; ') ?? ''],
-  ];
-  return { found, about };
+  const seen = seenText(request.pestsObserved ?? [], signLabels(request.observedRodentActivity ?? [], parseSignLevels(request.signLevels)));
+  // Each place says its own severity and corner, so these are only said here when no place does.
+  const severity = spots.some(spot => spot.severity) ? '' : levelPill(request.activityLevel, 'severity');
+  const corner = spotInWords(request.exactSpot);
+  const cornerListed = spots.some(spot => spotInWords(spot.exactSpot) === corner);
+  return {
+    where: { location: request.locationOfSewer, crossStreet: request.crossStreet, zipCode: request.zipCode, exactSpot: cornerListed ? '' : request.exactSpot, latitude: request.latitude, longitude: request.longitude, mapImage },
+    found: [
+      ['Pests and signs', html([seen && strong(seen), severity].filter(Boolean).join('<br>'))],
+      ['Date observed', formatFullDay(request.dateActivityObserved)],
+      ['Supporting activity', supporting],
+      ['Catch basin observations', catchBasin.cockroachesInCatchBasin ? 'Cockroaches in catch basin' : ''],
+      ['Tree wells with activity', String(request.treeWellsWithActivity ?? '')],
+      ['Catch basins with activity', String(request.catchBasinsWithActivity ?? '')],
+      ['Food or garbage sources', request.foodAndGarbageSources ?? ''],
+      ['Harborage sites', request.harborageSitesObserved ?? ''],
+      ['Other activity', catchBasin.otherActivityNote],
+      ['Additional information', request.additionalInformation ?? ''],
+    ],
+    details: [
+      ['Request number', requestNumber],
+      // Filled in by baitingRequestEmail, which knows who sends it.
+      ['Requested by', ''],
+      ['Location ID', location?.locationId ?? ''],
+      ['Nearby addresses', location?.nearbyAddresses.join('; ') ?? ''],
+      ['Photos', request.photosOrMaps?.length ? `${request.photosOrMaps.length} attached` : 'None'],
+    ],
+  };
 }
 
-/** Each place with activity on its own card, newest first, always with the same labels in the same order. */
-export function activityCards(spots: RequestSpot[]) {
-  if (!spots.length) return '';
-  const ordered = groupByDate(spots).flatMap(({ rows }) => rows);
-  return `${sectionHeading(`Activity at this location (${spots.length})`)}${ordered.map((spot, index) => {
-    const nothing = spot.treat === 'None' ? 'Nothing to treat' : spot.treat === 'Sent before' ? 'Sent before' : '';
-    return placeCard({
-      eyebrow: `Place ${index + 1} of ${spots.length} · ${nothing || 'Treat'}`,
-      title: [nothing ? 'Activity' : treatmentPointLabel(spot.treat), spotInWords(spot.exactSpot)].filter(Boolean).join(' — '),
-      rows: [
-        ['Address', spot.address],
-        ['Activity', spot.activity],
-        ['Severity', spot.severity],
-        ['Observed', [formatFullDay(spot.date), spot.time ?? ''].filter(Boolean).join(', ')],
-        ['', html(mapLink(spot, 'Open spot in Google Maps'))],
-      ],
-    });
-  }).join('')}`;
+/** The places to treat, then the ones Pestec should leave alone, numbered straight through. Newest first in each list. */
+function placeLists(spots: readonly RequestSpot[]): string {
+  const pick = (keep: (treat: string) => boolean) => groupByDate(spots.filter(spot => keep(spot.treat))).flatMap(({ rows }) => rows);
+  const treat = pick(needsTreatment);
+  let number = 0;
+  const list = (heading: string, rows: readonly RequestSpot[]) => placeTable(heading, rows.map(spot => {
+    number += 1;
+    const corner = spotInWords(spot.exactSpot);
+    return {
+      title: `${number}. ${needsTreatment(spot.treat) ? treatmentPointLabel(spot.treat) : 'Activity'}`,
+      lines: [corner, spot.address],
+      found: seenText(spot.pests, spot.signs) || 'Rodent activity nearby',
+      severity: spot.severity,
+      observed: spot.date ? [formatFullDay(spot.date), spot.time ?? ''] : ['Date not recorded'],
+      map: html(mapLink(spot, 'Open map', `Open map for place ${number}${corner ? `, ${corner}` : ''}`) || 'No pin recorded'),
+    };
+  }));
+  const others: Array<[string, string, RequestSpot[]]> = [
+    ['Nothing to treat', `We ${treat.length ? 'also ' : ''}found the activity below. There is nothing to treat there.`, pick(point => point === 'None')],
+    ['Sent before', 'We sent you this activity on an earlier request, so it isn’t part of this one.', pick(point => point === 'Sent before')],
+    ['Activity', 'We found activity here.', pick(point => point !== 'None' && point !== 'Sent before' && !needsTreatment(point))],
+  ];
+  return (treat.length ? largeHeading(`Where to treat (${treat.length})`) + list('Treat', treat) : '')
+    + others.map(([heading, note, rows]) => (rows.length ? paragraph(note) + list(heading, rows) : '')).join('');
 }
 
 export type BaitingRequestEmail = {
   isUpdate: boolean;
-  requestNumber: string;
-  /** The address, or '' when none was recorded. */
-  place: string;
-  /** Already written out, such as "Dec 22, 2026". */
-  dateObserved: string;
+  /** The address and ZIP, or '' when none was recorded. */
+  address: string;
+  /** Such as "1 burrow, 2 catch basins", or '' when there is nothing to count. */
   treat: string;
+  /** What to do for an area request, which has no list of places. */
+  instruction: string;
+  /** Why Pestec is asked again. '' on a first request. */
+  different: string;
   link: { url: string; expiresAt: string } | null | undefined;
-  about: EmailCells;
+  /** These three come from `requestRows`. */
+  where: EmailPlace;
   found: EmailCells;
+  details: EmailCells;
+  spots: readonly RequestSpot[];
+  /** False when the only place is one a supervisor put on the map. */
   hasActivity: boolean;
-  /** From `activityCards`. */
-  activity: string;
   requester: { name: string; email?: string; workPhone: string };
 };
 
 /** The email that asks Pestec to treat one location. */
 export function baitingRequestEmail(item: BaitingRequestEmail): { subject: string; html: string } {
   const title = item.isUpdate ? 'Updated sewer baiting request' : 'Sewer baiting request';
-  const address = item.place || 'New report';
   const { name, email, workPhone } = item.requester;
-  const requestedBy = html([name && strong(name), [email, workPhone].filter(Boolean).map(value => small(value!)).join(' · ')].filter(Boolean).join('<br>'));
-  // A source placed on the map has no activity cards, so there is no Treat line to point to.
-  const askToTreat = item.treat && !item.hasActivity
-    ? 'We found rodent activity nearby. Please treat the location described below.'
-    : item.treat
-    ? 'We found rodent activity at the locations below. Please apply pesticide at each burrow, catch basin or PG&E vault listed next to “Treat” below.'
-    : 'We found rodent activity during a field investigation.';
+  const requestedBy = html([name && strong(name), ...[email, workPhone].filter(Boolean).map(value => small(value!))].filter(Boolean).join('<br>'));
   const due = item.link ? treatBy() : '';
-  const ask = [
-    due ? `<strong>Treat within ${PESTEC_RESPONSE_TARGET_DAYS} days — due by ${escapeEmail(due)}.</strong>` : '',
-    item.treat ? `Apply pesticide at ${strong(item.treat)}${item.place ? ` (${escapeEmail(item.place)})` : ''}.` : '',
-  ].filter(Boolean).join(' ');
-  const updated = item.isUpdate ? '<strong>We have updated this request.</strong> Please use the details below in place of the earlier email.' : '';
+  const toTreat = item.spots.filter(spot => needsTreatment(spot.treat)).length;
+  const found = !item.treat && !item.instruction
+    ? 'We found rodent activity during a field investigation.'
+    : item.hasActivity ? `We found rodent activity at the ${item.spots.length === 1 ? 'location' : 'locations'} below.` : 'We found rodent activity nearby.';
+  const job = toTreat ? 'apply pesticide at each place listed under “Where to treat”' : item.instruction ? '' : 'treat this location';
+  const ask = due
+    ? `Please confirm receipt${job ? `, then ${job}` : ' and finish'} within ${PESTEC_RESPONSE_TARGET_DAYS} days.`
+    : job ? `Please ${job}.` : '';
+  const headline = [item.treat ? `Treat ${item.treat}` : item.instruction ? 'Check this area' : due ? 'Treat' : '', due && `by ${due}`].filter(Boolean).join(' ');
+  const facts = (heading: string, cells: EmailCells) => {
+    const grid = infoGrid(cells);
+    return grid && largeHeading(heading) + grid;
+  };
+  const where = placeBlock(item.where);
   return {
-    subject: `${title} - ${address}`,
+    subject: `${title} - ${item.address || 'New report'}`,
     html: emailPage({
-      preview: `${due ? `Please treat by ${due}. ` : ''}${address}.`,
+      preview: `${due ? `Please treat by ${due}. ` : ''}${item.address || 'New report'}.`,
       title,
-      subtitle: `${askToTreat}${due ? ` Please confirm receipt and treat by ${due}.` : ''}`,
-      banner: banner(html([updated, ask].filter(Boolean).join('<br>')), item.isUpdate ? 'amber' : 'blue'),
-      body: (item.link ? pestecActions(item.link.url, item.link.expiresAt) : '')
-        + infoGrid(item.about.map(([label, value]): [string, Text] => [label, label === 'Requested By' ? requestedBy : value]))
-        + sectionHeading('What we found') + infoGrid(item.found)
-        + item.activity,
+      place: item.address,
+      subtitle: '',
+      banner: (item.isUpdate ? banner(html('<strong>We have updated this request.</strong> Please use the details below in place of the earlier email.'), 'amber') : '')
+        + actionBlock({
+          headline,
+          lines: [`${found} ${ask}`.trim(), item.instruction && html(strong(item.instruction))],
+          buttons: item.link ? [{ href: item.link.url, label: 'Report treatment results' }, { href: `${item.link.url}&confirm=1`, label: 'Confirm receipt', look: 'outline' }] : [],
+          after: item.different && html(`What’s different this time<br>${strong(item.different)}`),
+        }),
+      body: placeLists(item.spots)
+        + (where && largeHeading('Location') + where)
+        + facts('What we found', item.found)
+        + facts('Request details', item.details.map(([label, value]): [string, Text] => [label, label === 'Requested by' ? requestedBy : value])),
       footer: [
-        [`Request ${item.requestNumber}`, item.dateObserved && `Observed ${item.dateObserved}`].filter(Boolean).join(' | '),
+        item.link ? html(`After you treat, use <strong>Report treatment results</strong> to tell us the bait used, any obstructions and any mosquito activity. Use it for every visit, including pulse baiting. Both buttons work until ${escapeEmail(sfDay(item.link.expiresAt))} and only for this request. No sign-in is needed.`) : '',
         'Questions? Reply to this email.',
       ],
     }),
   };
-}
-
-function pestecActions(url: string, expiresAt: string) {
-  return emailButtons([{ href: url, label: 'Report treatment results' }, { href: `${url}&confirm=1`, label: 'Confirm receipt', look: 'quiet' }])
-    + fineNote(html(`Please confirm receipt so we know you have this request. After you treat, use <strong>Report treatment results</strong> to tell us the bait used, any obstructions and any mosquito activity. Use it for every visit, including pulse baiting. Both buttons work until ${escapeEmail(sfDay(expiresAt))} and only for this request. No sign-in is needed.`));
 }

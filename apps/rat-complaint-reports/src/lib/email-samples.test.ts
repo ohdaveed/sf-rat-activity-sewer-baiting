@@ -18,14 +18,14 @@ describe('the email samples', () => {
     }
   });
   it('shows what changed in the repeat request', () => {
-    for (const part of ['What’s Different This Time', 'The problem was fixed', 'This is a second request for']) expect(sample('baiting-repeat').html).toContain(part);
-    expect(sample('baiting-request').html).not.toContain('What’s Different This Time');
+    for (const part of ['What’s different this time', 'The problem was fixed', 'This is a second request for']) expect(sample('baiting-repeat').html).toContain(part);
+    expect(sample('baiting-request').html).not.toContain('What’s different this time');
   });
-  it('gives each catch basin at an intersection its own card', () => {
+  it('gives each catch basin at an intersection its own row', () => {
     const { html } = sample('baiting-intersection');
     expect(html).toContain('We found rodent activity at the locations below.');
     expect(html).toContain('3 catch basins');
-    for (const part of ['Place 1 of 3', 'Place 3 of 3', 'Northwest corner', 'Northeast corner', 'Southwest corner']) expect(html).toContain(part);
+    for (const part of ['Where to treat (3)', '3. Catch basin', 'Northwest corner', 'Northeast corner', 'Southwest corner']) expect(html).toContain(part);
   });
   it('shows each version of the mosquito email', () => {
     expect(sample('mosquito-applied').html).toContain('Applied Dec 19, 2026, 10:45 AM');

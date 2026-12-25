@@ -51,6 +51,10 @@ export function sfDateTime(iso: string | null | undefined): string {
   return Number.isFinite(time) ? DATE_TIME.format(time).replace(/\u202f/g, ' ') : '';
 }
 
+/** "100 Main St, near 2nd St, 94110". */
+export const placeAddress = (location?: string | null, crossStreet?: string | null, zipCode?: string | null) =>
+  [location, crossStreet ? `near ${crossStreet}` : '', zipCode].filter(Boolean).join(', ');
+
 export function activityRow(input: {
   dateObserved: string; loggedAt: string; pests: readonly string[]; signs: readonly string[]; signLevels: SignLevelMap; activityLevel: string;
   latitude: number | null; longitude: number | null; location: string; crossStreet: string; zipCode: string; exactSpot: string;
@@ -62,7 +66,7 @@ export function activityRow(input: {
     severity: input.activityLevel,
     latitude: input.latitude,
     longitude: input.longitude,
-    address: [input.location, input.crossStreet ? `near ${input.crossStreet}` : '', input.zipCode].filter(Boolean).join(', '),
+    address: placeAddress(input.location, input.crossStreet, input.zipCode),
     exactSpot: input.exactSpot,
   };
 }

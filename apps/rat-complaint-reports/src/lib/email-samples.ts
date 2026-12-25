@@ -1,5 +1,5 @@
 import { pestecMosquitoEmail, pestecMosquitoSubject, treatmentReportEmail, treatmentReportSubject } from '../../../pestec-treatment-report/src/lib/pestec-emails';
-import { activityCards, baitingRequestEmail, requestRows } from './baiting-request-email';
+import { baitingRequestEmail, requestRows, type RequestSpot } from './baiting-request-email';
 import { formatFullDay } from './dates';
 import { failureNoticeEmail, type NoticeDetails } from './failure-notice-email';
 import { mosquitoAlertEmail, type MosquitoAlert } from './mosquito-alert-email';
@@ -26,22 +26,23 @@ const PLACE = SAMPLE_PLACE;
 export function emailSamples(now = new Date(), mapImage: string | null = null): EmailSample[] {
   const today = sfDayOf(now);
   const seen = addDays(today, -1);
+  const pin = { latitude: PLACE.latitude, longitude: PLACE.longitude };
 
-  const atAddress = {
+  const atAddress: { place: string; treat: string; location: { locationId: string; nearbyAddresses: string[] }; spots: RequestSpot[] } = {
     place: `${PLACE.location}, ${PLACE.zipCode}`, treat: '1 catch basin', location: { locationId: 'L-SAMPLE', nearbyAddresses: ['102 Sample St', '104 Sample St'] },
     spots: [
-      { date: seen, time: '10:20 AM', activity: 'Rats: droppings, burrows', severity: 'High', treat: 'Catch basin', address: SPOT_ADDRESS, ...PLACE },
-      { date: seen, time: '10:35 AM', activity: 'Rats: rub marks', severity: 'Low', treat: 'None', address: SPOT_ADDRESS, ...PLACE, exactSpot: 'NE corner' },
+      { ...pin, date: seen, time: '10:20 AM', pests: ['Rats'], signs: ['Droppings', 'Burrows'], severity: 'High', treat: 'Catch basin', address: '', exactSpot: 'SW corner' },
+      { ...pin, date: seen, time: '10:35 AM', pests: ['Rats'], signs: ['Rub Marks'], severity: 'Low', treat: 'None', address: '', exactSpot: 'NE corner' },
     ],
   };
-  const corner = (time: string, exactSpot: string, activity: string, severity: string, latitude: number, longitude: number) =>
-    ({ date: seen, time, activity, severity, treat: 'Catch basin', address: `${INTERSECTION}, ${PLACE.zipCode}`, exactSpot, latitude, longitude });
+  const corner = (time: string, exactSpot: string, signs: string[], severity: string, latitude: number, longitude: number): RequestSpot =>
+    ({ date: seen, time, pests: ['Rats'], signs, severity, treat: 'Catch basin', address: '', exactSpot, latitude, longitude });
   const atIntersection: typeof atAddress = {
     place: `${INTERSECTION}, ${PLACE.zipCode}`, treat: '3 catch basins', location: { locationId: 'L-SAMPLE', nearbyAddresses: ['98 Sample St', '100 Sample St'] },
     spots: [
-      { ...PLACE, ...corner('10:20 AM', 'NW corner', 'Rats: droppings', 'High', 37.7529, -122.4092) },
-      { ...PLACE, ...corner('10:24 AM', 'NE corner', 'Rats: rub marks', 'Moderate', 37.7529, -122.409) },
-      { ...PLACE, ...corner('10:31 AM', 'SW corner', 'Rats: droppings, rub marks', 'High', 37.7527, -122.4092) },
+      corner('10:20 AM', 'NW corner', ['Droppings'], 'High', 37.7529, -122.4092),
+      corner('10:24 AM', 'NE corner', ['Rub Marks'], 'Moderate', 37.7529, -122.409),
+      corner('10:31 AM', 'SW corner', ['Droppings', 'Rub Marks'], 'High', 37.7527, -122.4092),
     ],
   };
 
@@ -51,11 +52,11 @@ export function emailSamples(now = new Date(), mapImage: string | null = null): 
       dateActivityObserved: seen, foodAndGarbageSources: 'Open trash bin by the curb', ...change,
     } as Parameters<typeof requestRows>[0];
     return baitingRequestEmail({
-      isUpdate, requestNumber: NUMBER, place, dateObserved: formatFullDay(seen), treat,
+      isUpdate, address: place, treat, instruction: '', different: request.whatSDifferent ?? '',
       link: { url: 'https://example.com/?sample=1', expiresAt: `${addDays(today, 60)}T20:00:00Z` },
-      ...requestRows(request, { requestNumber: NUMBER, treat, location, supporting: '', mapImage }),
+      ...requestRows(request, { requestNumber: NUMBER, location, supporting: '', mapImage, spots }),
       hasActivity: true,
-      activity: activityCards(spots),
+      spots,
       requester: { name: 'Sample Supervisor', email: 'supervisor@example.com', workPhone: '(415) 555-0100' },
     });
   };
@@ -66,7 +67,6 @@ export function emailSamples(now = new Date(), mapImage: string | null = null): 
     found: { mosquitoReportType: 'Field visit', mosquitoStandingWater: 'Yes', standingWaterSource: 'Catch basin', mosquitoLifeStage: ['Larvae', 'Pupae'], mosquitoLevel: 'High', pesticide: '', ...found },
   }, true);
 
-  const pin = { latitude: PLACE.latitude, longitude: PLACE.longitude };
   const request = { id: RECORD_ID, locationOfSewer: PLACE.location, crossStreet: PLACE.crossStreet, zipCode: PLACE.zipCode, ...pin };
   const visitPlace = {
     structureId: '', baitProductOther: '', obstructed: false, obstructionTypes: [], obstructionNotes: '', missingHardware: [], hardwareReplaced: false, photos: [], notes: '', ...pin,
