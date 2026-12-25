@@ -43,7 +43,7 @@ mock.module('zitejs/db', () => ({ zite }));
 mock.module('zitejs/start', () => ({ ZiteError }));
 mock.module('zitejs/email', () => ({ Email: { send: async (email: Sent) => { if (failFor && email.subject.includes(failFor)) return { success: false }; if (email.subject.includes('request sent to Pestec')) staff.push(email); else { sent.push(email); duringSend(); } return { success: true }; } } }));
 const { saveRequest, sendEach } = await import('./activity-review.server');
-const { loadRequestedPoints, sendRequestToPestec } = await import('./reports.server');
+const { loadRequestedPoints, loadRequestLocation, pestecAddresses, sendRequestToPestec } = await import('./reports.server');
 
 const spot = (extra: Partial<ReviewSpot>) => ({
   id: 'a1', signs: [], signLevels: {}, activityLevel: '', pests: [], otherActivity: '', foodAndGarbageSources: '', harborageSitesObserved: '', treeWellsWithActivity: null,
@@ -295,5 +295,39 @@ describe('the staff notice when a request goes to Pestec', () => {
     failFor = '1 Test St';
     await sendRequestToPestec('r1', 'u1');
     expect(staff).toHaveLength(0);
+  });
+  it('copies nobody on a test sent to a test address', async () => {
+    tables.emailRecipients![0]!.email = 'demo@sfdph.org';
+    await sendRequestToPestec('r1', 'u1');
+    expect(sent[0]!.to).toEqual(['demo@sfdph.org']);
+    expect(sent[0]!.cc).toBeUndefined();
+    // Someone sending a test treatment failure notice still gets their own copy.
+    expect((await pestecAddresses()).copy('boss@sfdph.org')).toEqual(['boss@sfdph.org']);
+  });
+  it('takes a repeated tap on a test as one email, and a later test as a new one', async () => {
+    tables.emailRecipients![0]!.email = 'demo@sfdph.org';
+    await sendRequestToPestec('r1', 'u1');
+    // The second tap read the request before the first one was recorded.
+    const { demoSentAt } = tables.sewerBaitingRequests![0]!;
+    delete tables.sewerBaitingRequests![0]!.demoSentAt;
+    await new Promise(resolve => setTimeout(resolve, 3));
+    await sendRequestToPestec('r1', 'u1');
+    tables.sewerBaitingRequests![0]!.demoSentAt = demoSentAt;
+    await sendRequestToPestec('r1', 'u1');
+    for (const box of [sent, staff]) {
+      const keys = box.map(email => email.idempotencyKey);
+      expect(keys[0]).toBe(keys[1]!);
+      expect(keys[2]).not.toBe(keys[0]!);
+    }
+  });
+});
+
+describe('the addresses linked to a street spot', () => {
+  it('leaves out archived and merged locations', async () => {
+    tables.locations = [
+      { id: 'l1', locationId: 'L-1', nearbyLocations: ['l2', 'l3', 'l4'] }, { id: 'l2', address: '2 Main St' },
+      { id: 'l3', address: '3 Main St', archived: true }, { id: 'l4', address: '4 Main St', mergedIntoId: 'l2' },
+    ];
+    expect(await loadRequestLocation({ locationRecord: ['l1'] })).toMatchObject({ nearbyAddresses: ['2 Main St'] });
   });
 });
