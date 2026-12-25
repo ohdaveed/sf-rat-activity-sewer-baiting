@@ -1,6 +1,11 @@
 # Changelog
 
 ## 2026-12-25
+- **The Pestec report form is easier to use on a phone.** Not in Zite and not published yet.
+  - The bar at the bottom is one row, about half as tall. The reminder that reports are public records is now beside the notes and photos.
+  - The date DPH asks for treatment by is right under the address.
+  - **Not baited** asks **Why not?** with four answers to tap. **Couldn't get to it** also marks the place as obstructed. **Another reason** needs a few words. The answer is saved in the place's notes, as before.
+  - **Copy summary**, after sending, copies the products and amounts for Pestec's own records.
 - **Pages are now drawn on the server first** (made in Zite, commit 9c76312). Not live yet.
   - Before, the server sent each page's data and the browser drew the page. Now the server draws it too, so the first screen can show sooner.
   - Things only the device knows are filled in a moment after the page shows: whether the screen is wide, the saved **Hide demo and test records** choice, where **Back** goes, and whether there is signal.

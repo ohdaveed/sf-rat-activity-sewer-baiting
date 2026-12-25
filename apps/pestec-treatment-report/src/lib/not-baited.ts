@@ -1,0 +1,23 @@
+import type { FormLocation } from './form-state';
+import { BLOCKED, reasonOf, type WhyNot } from './pestec-form';
+
+type Answers = Pick<FormLocation, 'notes' | 'obstructed' | 'obstructionTypes'>;
+
+/** What they typed themselves, after the reason. */
+const typedAfterReason = (notes: string) => notes.slice(reasonOf(notes)?.length ?? 0).replace(/^\.\s*/, '');
+
+/** "Couldn't get to it" answered the obstruction question for them. Take that back, unless they said what blocked it. */
+const takeBackObstructed = (row: Answers): Partial<Answers> =>
+  (reasonOf(row.notes ?? '') === BLOCKED && row.obstructed && !row.obstructionTypes?.length ? { obstructed: null } : {});
+
+/** Puts the reason at the start of the notes, in place of an earlier one, and keeps anything they typed. */
+export function withReason(row: Answers, reason: WhyNot): Partial<Answers> {
+  const typed = typedAfterReason(row.notes ?? '');
+  return { ...takeBackObstructed(row), ...(reason === BLOCKED ? { obstructed: true } : {}), notes: `${reason}.${typed ? ` ${typed}` : ''}` };
+}
+
+/** Baiting a place after all drops the reason it wasn't. */
+export function withTreated(row: Answers, treated: NonNullable<FormLocation['treated']>): Partial<Answers> & Pick<FormLocation, 'treated'> {
+  if (treated !== 'Baited' || !reasonOf(row.notes ?? '')) return { treated };
+  return { ...takeBackObstructed(row), treated, notes: typedAfterReason(row.notes ?? '') };
+}

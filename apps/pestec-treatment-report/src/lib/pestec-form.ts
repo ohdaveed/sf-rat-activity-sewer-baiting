@@ -45,7 +45,14 @@ const optionalText = (max = MAX_TEXT) => text(max).optional().default('');
 const amount = z.number({ message: 'Enter a number.' }).finite().min(0, { message: 'Use 0 or more.' }).max(100000).nullable();
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { message: 'Pick a date.' });
 export const photoSchema = z.object({ url: z.string().url(), filename: z.string().trim().min(1).max(200) });
-const hasUserNote = (notes: string) => notes.replace(/^Spot from DPH: [^\n]*(?:\n|$)/, '').trim().length > 0;
+const userNote = (notes: string) => notes.replace(/^Spot from DPH: [^\n]*(?:\n|$)/, '').trim();
+
+export const BLOCKED = "Couldn't get to it";
+const ANOTHER_REASON = 'Another reason';
+/** Why a place was not baited. Saved as the first words of its notes, so staff read it in every report and email. */
+export const WHY_NOT = ['No activity found', BLOCKED, 'Already treated', ANOTHER_REASON] as const;
+export type WhyNot = (typeof WHY_NOT)[number];
+export const reasonOf = (notes: string) => WHY_NOT.find(reason => notes === reason || notes.startsWith(`${reason}.`));
 
 export const locationSchema = z.object({
   structureType: z.enum(STRUCTURE_TYPES, { message: 'Pick what you treated or checked.' }),
@@ -96,7 +103,11 @@ export const locationSchema = z.object({
     }
   }
   if (!row.standingWater && !isBurrow(row.structureType)) issue('standingWater', 'Answer the standing water question.');
-  if (row.treated === 'Not baited' && !hasUserNote(row.notes)) issue('notes', 'Briefly explain why it was not baited.');
+  if (row.treated === 'Not baited') {
+    const note = userNote(row.notes);
+    if (!note) issue('notes', 'Say why it was not baited.');
+    else if (note.replace(/\.$/, '') === ANOTHER_REASON) issue('notes', 'Say what the reason was.');
+  }
   if (row.obstructed && row.obstructionTypes.length === 0) issue('obstructionTypes', 'Pick at least one obstruction.');
   if (row.obstructed && row.obstructionTypes.includes('Other') && !row.obstructionNotes) issue('obstructionNotes', 'Describe the obstruction.');
   if (row.missingHardware.includes('None') && row.missingHardware.length > 1) issue('missingHardware', '“None” cannot go with Wire or PVC.');

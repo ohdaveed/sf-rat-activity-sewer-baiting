@@ -1,4 +1,4 @@
-import { dropHiddenAnswers, emptyLocation, notesWithSpot, OTHER_PRODUCT, splitSpot, submissionSchema, type LocationInput, type VisitInput } from './pestec-form';
+import { dropHiddenAnswers, emptyLocation, notesWithSpot, OTHER_PRODUCT, splitSpot, structureLabel, submissionSchema, type LocationInput, type VisitInput } from './pestec-form';
 import type { loadSentVisits } from './pestec.server';
 
 /** A visit already sent to DPH, as the page loads it. */
@@ -118,3 +118,15 @@ export function doneSummary(locations: ReadonlyArray<{ treated?: string | null }
 
 /** For the line by the Send button, so Pestec can see what is left before sending. */
 export const progressLine = (done: readonly boolean[]) => `${done.filter(Boolean).length} of ${done.length} ${done.length === 1 ? 'place' : 'places'} done`;
+
+/** The report as plain text, for Pestec's own records. */
+export function reportSummary({ visit, locations }: FormState, request: { requestNumber: string; location: string }) {
+  const amount = (word: string, value: string, unit: string | null) => (value.trim() ? `${word} ${value.trim()} ${unit ?? ''}`.trim() : '');
+  const places = locations.map((row, index) => {
+    const details = row.treated === 'Baited'
+      ? [row.baitProduct === OTHER_PRODUCT ? row.baitProductOther : row.baitProduct, amount('placed', row.baitPlaced, row.baitUnit), amount('consumed', row.baitConsumed, row.baitUnit)].filter(Boolean).join(', ')
+      : (row.notes ?? '').trim();
+    return `${index + 1}. ${row.structureType ? structureLabel(row.structureType) : 'Structure'}, ${row.location}: ${row.treated}${details ? `. ${details}` : ''}`;
+  });
+  return [[request.requestNumber, request.location].filter(Boolean).join(' · '), [visit.visitType, visit.dateResponded, visit.pestecTechnician].filter(Boolean).join(' · '), ...places].join('\n');
+}

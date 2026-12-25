@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { clearOldDrafts, draftStore, technicianName } from './drafts';
-import { cardsDone, doneSummary, errorMap, fixMessage, newFormLocation, progressLine, putBack, stateFromVisit, toSubmission, type FormLocation, type FormState, type SavedVisit } from './form-state';
+import { cardsDone, doneSummary, errorMap, fixMessage, newFormLocation, progressLine, putBack, reportSummary, stateFromVisit, toSubmission, type FormLocation, type FormState, type SavedVisit } from './form-state';
 import { earliestVisitDay, notesWithSpot, splitSpot, submissionSchema } from './pestec-form';
 
 const formWith = (...cards: Array<Partial<FormLocation>>): FormState => ({
@@ -209,6 +209,26 @@ describe('the summary after a report is sent', () => {
   it('counts the places and the ones baited', () => {
     assert.equal(doneSummary([{ treated: 'Baited' }, { treated: 'Not baited' }, { treated: 'Baited' }]), '3 places, 2 baited');
     assert.equal(doneSummary([{ treated: 'Not baited' }]), '1 place, 0 baited');
+  });
+});
+
+describe('the summary Pestec can copy', () => {
+  it('lists the product and amounts, or why a place was not baited', () => {
+    const state: FormState = {
+      visit: { visitType: 'Initial baiting', dateResponded: '2026-12-25', pestecTechnician: 'Sam', overallNotes: '', photos: [] },
+      locations: [
+        newFormLocation({ structureType: 'Catch basin', location: '1 Main St', treated: 'Baited', baitProduct: 'Other', baitProductOther: 'Block X', baitPlaced: '4', baitConsumed: '0', baitUnit: 'Blocks' }),
+        newFormLocation({ structureType: 'Burrow', location: '3 Main St', treated: 'Baited', baitProduct: 'Block Y' }),
+        newFormLocation({ structureType: 'Burrow', location: '5 Main St', treated: 'Not baited', notes: 'Already treated.' }),
+      ],
+    };
+    assert.equal(reportSummary(state, { requestNumber: 'SBR-1', location: '1 Main St' }), [
+      'SBR-1 · 1 Main St',
+      'Initial baiting · 2026-12-25 · Sam',
+      '1. Catch basin, 1 Main St: Baited. Block X, placed 4 Blocks, consumed 0 Blocks',
+      '2. Tree well burrow, 3 Main St: Baited. Block Y',
+      '3. Tree well burrow, 5 Main St: Not baited. Already treated.',
+    ].join('\n'));
   });
 });
 

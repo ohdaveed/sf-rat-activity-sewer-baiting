@@ -7,9 +7,10 @@ import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
 import {
   AMOUNTS_OPTIONAL, BAIT_EATEN, isBurrow, BAIT_UNITS, EVIDENCE, MISSING_HARDWARE, MOSQUITOES_SEEN, MOSQUITO_LEVELS,
-  MOSQUITO_LEVEL_HELP, OBSTRUCTION_TYPES, OTHER_PRODUCT, STANDING_WATER, STRUCTURE_LABELS, STRUCTURE_TYPES, structureLabel, TREATED,
+  MOSQUITO_LEVEL_HELP, OBSTRUCTION_TYPES, OTHER_PRODUCT, STANDING_WATER, STRUCTURE_LABELS, STRUCTURE_TYPES, structureLabel, TREATED, WHY_NOT, reasonOf,
 } from '../lib/pestec-form';
 import { mosquitoShown, type FormLocation } from '../lib/form-state';
+import { withReason, withTreated } from '../lib/not-baited';
 import { ChoiceChips, Field, MultiChips, YesNo, nativeSelectClass, pressedClass } from './controls';
 import { PhotoPicker, type Photo, type PhotoStatus } from './PhotoPicker';
 
@@ -62,6 +63,7 @@ export function LocationCard({ index, value, onChange, onRemove, done, baitProdu
       { enableHighAccuracy: true, timeout: 15000 },
     );
   };
+  const reason = reasonOf(value.notes ?? '');
   // A card that was removed or replaced must not pass on a late answer.
   const stopLocating = useRef<() => unknown>(() => {});
   useEffect(() => () => { stopLocating.current(); }, []);
@@ -103,9 +105,18 @@ export function LocationCard({ index, value, onChange, onRemove, done, baitProdu
 
         <div className="border-t pt-5">
           <Field label="Did you bait it?" error={err('treated')}>
-            <ChoiceChips name="Treated" options={TREATED} value={value.treated} onChange={treated => onChange({ treated })} />
+            <ChoiceChips name="Treated" options={TREATED} value={value.treated} onChange={treated => onChange(withTreated(value, treated))} />
           </Field>
-          {value.treated === 'Not baited' && <p role="status" className="mt-3 rounded-lg border border-accent bg-accent px-3 py-2.5 text-sm font-medium text-accent-foreground">Please explain why below. If access was blocked, mark “Yes” under Was it obstructed? and add the details.</p>}
+          {value.treated === 'Not baited' && (
+            <div className="mt-4 space-y-4 rounded-xl bg-muted/40 p-3 sm:p-4">
+              <Field label="Why not?" error={reason ? undefined : err('notes')}>
+                <ChoiceChips name="Why not" options={WHY_NOT} value={reason ?? null} onChange={picked => onChange(withReason(value, picked))} />
+              </Field>
+              <Field label="Details" htmlFor={id('notes')} hint="This is a public record. Do not include residents' names or contact details." error={reason ? err('notes') : undefined}>
+                <Textarea id={id('notes')} rows={2} className="text-base sm:text-sm" value={value.notes ?? ''} maxLength={1700} onChange={event => onChange({ notes: event.target.value })} />
+              </Field>
+            </div>
+          )}
         </div>
 
         {baited && (
@@ -195,10 +206,10 @@ export function LocationCard({ index, value, onChange, onRemove, done, baitProdu
           )}
         </div>}
 
-        <Field label={value.treated === 'Not baited' ? 'Reason it was not baited' : 'Notes (optional)'} htmlFor={id('notes')} hint={value.treated === 'Not baited' ? 'Briefly explain why. Do not include resident names or contact details.' : 'Do not include residents\' names or contact details.'} error={err('notes')}>
-          <Textarea id={id('notes')} rows={value.treated === 'Not baited' ? 3 : 2} className="text-base sm:text-sm" value={value.notes ?? ''} maxLength={1700} onChange={event => onChange({ notes: event.target.value })} />
-        </Field>
-        <Field label="Photos (optional)" hint="Keep people, faces and license plates out of frame." error={err('photos')}>
+        {value.treated !== 'Not baited' && <Field label="Notes (optional)" htmlFor={id('notes')} hint="This is a public record. Do not include residents' names or contact details." error={err('notes')}>
+          <Textarea id={id('notes')} rows={2} className="text-base sm:text-sm" value={value.notes ?? ''} maxLength={1700} onChange={event => onChange({ notes: event.target.value })} />
+        </Field>}
+        <Field label="Photos (optional)" hint="Photos are public records. Keep people, faces and license plates out of frame." error={err('photos')}>
           <PhotoPicker photos={value.photos ?? []} remaining={photosRemaining} onAdd={onAddPhoto} onRemove={at => onChange({ photos: value.photos.filter((_, i) => i !== at) })} onStatus={onPhotoStatus} />
         </Field>
       </div>
