@@ -60,7 +60,7 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
         LEFT JOIN "PestecTreatmentVisitsSewerBaitingRequests" vl ON vl."sewerBaitingRequestsId" = r.id
         LEFT JOIN "PestecTreatmentVisits" v ON v.id = vl."pestecTreatmentVisitsId"
         LEFT JOIN "ComplaintsSewerBaitingRequests" cl ON cl."sewerBaitingRequestsId" = r.id
-        LEFT JOIN "Complaints" c ON c.id = cl."complaintsId"
+        LEFT JOIN "Complaints" c ON c.id = cl."complaintsId" AND NOT COALESCE(c."archived", false)
         WHERE r."sentToPestecAt" IS NOT NULL
         GROUP BY r.id
         ORDER BY r."sentToPestecAt" DESC
@@ -121,7 +121,7 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
         LEFT JOIN "PestecTreatmentVisitsSewerBaitingRequests" vl ON vl."pestecTreatmentVisitsId" = v.id
         LEFT JOIN "SewerBaitingRequests" r ON r.id = vl."sewerBaitingRequestsId"
         LEFT JOIN "ComplaintsSewerBaitingRequests" cl ON cl."sewerBaitingRequestsId" = r.id
-        LEFT JOIN "Complaints" c ON c.id = cl."complaintsId"
+        LEFT JOIN "Complaints" c ON c.id = cl."complaintsId" AND NOT COALESCE(c."archived", false)
         WHERE v."dateResponded" >= $1::date AND v."dateResponded" < $2::date
           AND (${OBSTRUCTED_SQL} OR ${MISSING_HARDWARE_SQL} OR ${MOSQUITO_SQL})
         GROUP BY loc.id, v.id
@@ -151,7 +151,7 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
         LEFT JOIN "PestecTreatmentVisitsSewerBaitingRequests" vl ON vl."pestecTreatmentVisitsId" = v.id
         LEFT JOIN "SewerBaitingRequests" r ON r.id = vl."sewerBaitingRequestsId"
         LEFT JOIN "ComplaintsSewerBaitingRequests" cl ON cl."sewerBaitingRequestsId" = r.id
-        LEFT JOIN "Complaints" c ON c.id = cl."complaintsId"
+        LEFT JOIN "Complaints" c ON c.id = cl."complaintsId" AND NOT COALESCE(c."archived", false)
         WHERE v."reviewStatus" IS NULL OR v."reviewStatus" IN ('New', 'Needs follow-up')
         GROUP BY v.id
         ORDER BY v."submittedAt" DESC NULLS LAST, v."dateResponded" DESC NULLS LAST
