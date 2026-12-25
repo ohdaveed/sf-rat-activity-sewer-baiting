@@ -185,7 +185,7 @@ export function ActivityAreaDialog({
 
     setSaving(true);
     try {
-      await saveActivityArea({
+      const { movedTo } = await saveActivityArea({
         data: {
           complaintId: complaint.id,
           areaId: area.id,
@@ -204,7 +204,9 @@ export function ActivityAreaDialog({
           photos: photos.map(p => ({ url: p.url, filename: p.filename || 'photo.jpg' })),
         },
       });
-      toast.success('Activity updated.');
+      if (!movedTo) toast.success('Activity updated.');
+      else if (movedTo.address) toast.success(`Activity updated and moved to ${movedTo.address}.`);
+      else toast.warning('Activity updated. It no longer matches its old location, so a supervisor has to choose the new one.');
       await onSaved();
       onOpenChange(false);
     } catch (err) {

@@ -139,7 +139,8 @@ const coverSpot = (activityId: string): Row => ({
   requestId: REQ_SENT,
   requestNumber: 'SBR-2026-00001',
   pestecStatus: 'Awaiting Pestec',
-  sent: true,
+  sentToPestecAt: '2026-12-20T18:00:00.000Z',
+  demoSentAt: null,
   baited: false,
 });
 

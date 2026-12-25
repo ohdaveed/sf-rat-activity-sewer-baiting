@@ -27,8 +27,10 @@ const ACTIVITY_LEVEL_RANK: Record<string, number> = {
 };
 
 /** Once Pestec has a request, the record stays: a supervisor closes it with a reason. Test sends never reached Pestec. */
-export const isDeletableRequest = (request: { sentToPestecAt?: string | null; status?: string | null }) =>
-  !request.sentToPestecAt && request.status !== 'Sent to Pestec';
+export const isDeletableRequest = (request: DeletableFields) => !request.sentToPestecAt && request.status !== 'Sent to Pestec'
+  // Opened, confirmed or reported on with no test send: Pestec got the email, and saving that it was sent failed.
+  && (Boolean(request.demoSentAt) || !(request.emailFirstOpenedAt || request.acknowledgedAt || request.firstPestecResponseAt));
+type DeletableFields = Partial<Record<'sentToPestecAt' | 'status' | 'demoSentAt' | 'emailFirstOpenedAt' | 'acknowledgedAt' | 'firstPestecResponseAt', string | null>>;
 
 export type CatchBasinFlags = {
   cockroachesInCatchBasin: boolean;
@@ -415,3 +417,6 @@ export type ResendReason = 'edited' | 'no_link';
  */
 export const resendReason = (request: { needsResend: boolean; pestecLinkExpiresAt?: string | null }): ResendReason | null =>
   (!request.needsResend ? null : request.pestecLinkExpiresAt ? 'edited' : 'no_link');
+
+/** Pestec has the request, but saving that failed. It still shows Not sent, or Needs resend. */
+export const SENT_NOT_SAVED = 'Pestec got the email, but the app couldn’t save that it was sent. Send it again to update it. Pestec may get a second copy.';

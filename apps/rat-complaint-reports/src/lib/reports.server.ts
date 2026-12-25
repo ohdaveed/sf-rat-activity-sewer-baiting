@@ -8,7 +8,7 @@ import { buildPestecLinkUrl, signPestecLink } from './pestec-link.server';
 import { PESTEC_RESPONSE_TARGET_DAYS, sfDayOf } from './pestec-timing';
 import { isTestRecipient } from './pestec-recipients';
 import { sfToday } from './complaint-status.server';
-import { needsResend, parseCatchBasinNotes } from './baiting-logic';
+import { isTestSendOnly, needsResend, parseCatchBasinNotes } from './baiting-logic';
 import { formatFullDay } from './dates';
 import { requestSentEmail } from './request-sent-email';
 import { technicianEmails, uniqueEmails } from './staff-recipients.server';
@@ -211,20 +211,26 @@ export async function ensureRequestNumber(request: SewerBaitingRequestsRecordTyp
  * The signed "Report treatment results" link for a request. Resends reuse the same version and
  * expiry, so the link Pestec already has keeps working; Revoke link bumps the version.
  * Returns null, and the email goes out without the button, until ZITE_PESTEC_LINK_SECRET is set.
+ *
+ * The first real send after a test starts a new version, so the link in the test email stops working.
  */
-async function pestecLinkFor(request: SewerBaitingRequestsRecordType) {
+async function pestecLinkFor(request: SewerBaitingRequestsRecordType, isTestSend: boolean) {
   const secret = process.env.ZITE_PESTEC_LINK_SECRET;
   if (!secret || secret.length < 32) {
     console.warn('ZITE_PESTEC_LINK_SECRET is not set (or shorter than 32 characters); the Pestec email goes out without the Report treatment results button.');
     return null;
   }
-  const version = Number(request.pestecLinkVersion ?? 1) || 1;
-  const storedExpiry = request.pestecLinkExpiresAt ? new Date(String(request.pestecLinkExpiresAt)) : null;
+  const afterTest = !isTestSend && isTestSendOnly(request);
+  const version = linkVersionOf(request) + (afterTest ? 1 : 0);
+  const storedExpiry = request.pestecLinkExpiresAt && !afterTest ? new Date(String(request.pestecLinkExpiresAt)) : null;
   const expiresAt = storedExpiry && storedExpiry.getTime() > Date.now() ? storedExpiry : new Date(Date.now() + PESTEC_LINK_DAYS * 86_400_000);
   const exp = Math.floor(expiresAt.getTime() / 1000);
   const sig = await signPestecLink(secret, request.id, version, exp);
   return { url: buildPestecLinkUrl(PESTEC_FORM_URL, { requestId: request.id, v: version, exp, sig }), version, expiresAt: new Date(exp * 1000).toISOString() };
 }
+
+const linkVersionOf = (request: Pick<SewerBaitingRequestsRecordType, 'pestecLinkVersion'>) => Number(request.pestecLinkVersion ?? 1) || 1;
+const editedAt = (request: Pick<SewerBaitingRequestsRecordType, 'lastEditedAt'>) => (request.lastEditedAt ? new Date(String(request.lastEditedAt)).getTime() : 0);
 
 async function findRequesterInfo(requestedBy: string | string[] | undefined) {
   const userId = [requestedBy ?? []].flat()[0];
@@ -248,7 +254,7 @@ async function findRequesterInfo(requestedBy: string | string[] | undefined) {
 
 export const NO_RATS_PROBLEM = 'Baiting requests are for rats and mice, and none were logged here. Mosquito larvae in a catch basin go to Pestec as a treatment failure notice.';
 
-type RequestOutcome = { sent: boolean; reason: 'missing_report' | 'already_sent' | 'no_activity' | 'no_recipient' | 'send_failed' | 'test_inbox' | 'sent' };
+type RequestOutcome = { sent: boolean; reason: 'missing_report' | 'already_sent' | 'no_activity' | 'no_recipient' | 'send_failed' | 'test_inbox' | 'sent_not_saved' | 'sent' };
 const nothingSent = (reason: Exclude<RequestOutcome['reason'], 'sent'>): RequestOutcome => ({ sent: false, reason });
 
 /**
@@ -296,7 +302,7 @@ const pestsAndSigns = (pests: readonly string[] | undefined, signs: readonly str
   ({ pests: (pests ?? []).filter(pest => pest !== 'Mosquitoes'), signs: signLabels(signs ?? [], parseSignLevels(levels)) });
 
 /** Everything one request adds to the email. */
-async function prepareRequest(request: SewerBaitingRequestsRecordType) {
+async function prepareRequest(request: SewerBaitingRequestsRecordType, isTestSend: boolean) {
   // A pin logged without signs still counts as activity. Records without a group predate that rule.
   const logged = (await loadRequestAreas(request)).filter(area => !area.noActivityObserved);
   const activity = logged.filter(isRatArea);
@@ -308,7 +314,7 @@ async function prepareRequest(request: SewerBaitingRequestsRecordType) {
   const [complaintRecords, requestNumber, link, location, earlier, support, mapImage] = await Promise.all([
     Promise.all([...new Set([request.complaint ?? []].flat())].map(id => zite.complaints.findOne({ id }))),
     ensureRequestNumber(request),
-    pestecLinkFor(request),
+    pestecLinkFor(request, isTestSend),
     loadRequestLocation(request),
     earlierActivityIds(request, activity),
     loadSupport(request.id),
@@ -354,14 +360,13 @@ export async function sendRequestToPestec(requestId: string, senderId: string): 
   // An edit or a revoked link asks for a resend, but closing the request ends that.
   if (request.pestecStatus === 'Closed') throw new ZiteError('CONFLICT', `${request.requestNumber || 'This request'} is closed, so it can’t be sent to Pestec.`);
   if (request.status === 'Sent to Pestec' && !request.needsResend) return nothingSent('already_sent');
-  const item = await prepareRequest(request);
-  if (!item) return nothingSent('no_activity');
-
-  const [addresses, requester] = await Promise.all([
-    pestecAddresses(),
+  const addresses = await pestecAddresses();
+  const [item, requester] = await Promise.all([
+    prepareRequest(request, addresses.isTestSend),
     // The contact Pestec sees is the supervisor who sends it, never a technician who filed it.
     findRequesterInfo(senderId),
   ]);
+  if (!item) return nothingSent('no_activity');
   const { emails, replyTo, testMode, isTestSend } = addresses;
   if (!emails.length) return nothingSent('no_recipient');
   // The supervisor gets the staff notice instead of a copy, which would hold Pestec's own buttons.
@@ -379,8 +384,7 @@ export async function sendRequestToPestec(requestId: string, senderId: string): 
       html,
       attachments: item.attachments,
       // Test sends get their own key, so a later real send is never taken for a repeat of one.
-      // The resend count lets an updated request go out again while a repeated tap does not.
-      idempotencyKey: isTestSend ? `pestec-test-${request.id}-${Date.now()}` : `pestec-${request.id}-${request.resendCount ?? 0}`,
+      idempotencyKey: isTestSend ? `pestec-test-${request.id}-${Date.now()}` : `pestec-${sendKeyOf(request)}`,
     });
     if (!result.success) {
       console.error('Pestec activity email was not accepted by the sender.', result.warnings ?? []);
@@ -391,11 +395,21 @@ export async function sendRequestToPestec(requestId: string, senderId: string): 
     console.error('Failed to send a Pestec inspection email.', error);
     return nothingSent('send_failed');
   }
-  // The email is out by now, so a record that fails to update is logged, never reported as a failed send.
-  await recordSend(item, isTestSend).catch(error => console.error(`Request ${item.requestNumber} was emailed, but its status was not updated.`, error));
+  // The email is out by now, so a record that fails to update is never reported as a failed send.
+  const saved = await recordSend(item, isTestSend).then(() => true, error => {
+    console.error(`Request ${item.requestNumber} was emailed, but its status was not updated.`, error);
+    return false;
+  });
   await tellStaff(item, requester, isTestSend).catch(error => console.error(`Request ${item.requestNumber} was sent, but staff were not told.`, error));
-  return isTestSend ? nothingSent('test_inbox') : { sent: true, reason: 'sent' };
+  if (isTestSend) return nothingSent('test_inbox');
+  return saved ? { sent: true, reason: 'sent' } : nothingSent('sent_not_saved');
 }
+
+/**
+ * Names one version of a request, so a repeated tap sends one email. A resend, an edit or a revoked link makes a new
+ * one. Without the last two, a change made after an email that was never saved as sent would be taken for a repeat.
+ */
+const sendKeyOf = (request: SewerBaitingRequestsRecordType) => [request.id, request.resendCount ?? 0, linkVersionOf(request), editedAt(request)].join('-');
 
 /** Tells the supervisor who sent the request and the Technician emails list. A test goes only to the sender. */
 async function tellStaff(item: PreparedRequest, sender: { name: string; email?: string }, isTestSend: boolean) {
@@ -406,7 +420,7 @@ async function tellStaff(item: PreparedRequest, sender: { name: string; email?: 
     to,
     subject: `${isTestSend ? '[Test] ' : ''}${subject}`,
     html,
-    idempotencyKey: isTestSend ? `staff-sent-test-${item.request.id}-${Date.now()}` : `staff-sent-${item.request.id}-${item.request.resendCount ?? 0}`,
+    idempotencyKey: isTestSend ? `staff-sent-test-${item.request.id}-${Date.now()}` : `staff-sent-${sendKeyOf(item.request)}`,
   });
   if (!result.success) throw new Error((result.warnings ?? []).join('; ') || 'The email was not accepted.');
 }
@@ -418,22 +432,38 @@ async function closeAskedAgain(id: string, requestNumber: string) {
   await zite.sewerBaitingRequests.update({ id, record: { pestecStatus: 'Closed', closeReason: `Asked again on ${requestNumber}.` } });
 }
 
-async function recordSend({ request, requestNumber, link, complaints, isUpdate }: PreparedRequest, isTestSend: boolean) {
-  const linkFields = link ? { pestecLinkVersion: link.version, pestecLinkExpiresAt: link.expiresAt } : {};
-  if (isTestSend) {
-    // A test send is not a Pestec referral: no Sent status, no 14-day clock, no complaint note.
-    // Record when it went so staff can see it, and keep the link details so the test email's form link works.
-    await zite.sewerBaitingRequests.update({ id: request.id, record: { demoSentAt: new Date().toISOString(), ...linkFields } });
-    return;
+/** Three tries in under a second. Pestec has the email by then, so giving up leaves a record that is wrong. */
+async function tryAgain(save: () => Promise<void>) {
+  for (let left = 2; ; left -= 1) {
+    try {
+      return await save();
+    } catch (error) {
+      if (!left) throw error;
+      await new Promise(resolve => setTimeout(resolve, 250));
+    }
   }
-  await zite.sewerBaitingRequests.update({
-    id: request.id,
-    record: {
-      status: 'Sent to Pestec', sentToPestecAt: new Date().toISOString(), needsResend: false, resendCount: (request.resendCount ?? 0) + 1,
-      pestecStatus: request.pestecStatus || 'Awaiting Pestec',
-      ...linkFields,
-    },
+}
+
+async function recordSend({ request, requestNumber, link, complaints, isUpdate }: PreparedRequest, isTestSend: boolean) {
+  const sentAt = new Date().toISOString();
+  await tryAgain(async () => {
+    // Sending takes a few seconds. Someone may have closed or edited the request, or revoked its link, since it was read.
+    const now = await zite.sewerBaitingRequests.findOne({ id: request.id });
+    if (!now) throw new Error('The request was deleted while its email was sending.');
+    const revoked = linkVersionOf(now) !== linkVersionOf(request);
+    const linkFields = link && !revoked ? { pestecLinkVersion: link.version, pestecLinkExpiresAt: link.expiresAt } : {};
+    await zite.sewerBaitingRequests.update({
+      id: request.id,
+      // A test send is not a Pestec referral: no Sent status, no 14-day clock, no complaint note.
+      // Record when it went so staff can see it, and keep the link details so the test email's form link works.
+      record: isTestSend ? { demoSentAt: sentAt, ...linkFields } : {
+        status: 'Sent to Pestec', sentToPestecAt: sentAt, needsResend: revoked || editedAt(now) !== editedAt(request), resendCount: (request.resendCount ?? 0) + 1,
+        ...(now.pestecStatus ? {} : { pestecStatus: 'Awaiting Pestec' }),
+        ...linkFields,
+      },
+    });
   });
+  if (isTestSend) return;
   if (request.previousRequestId) {
     await closeAskedAgain(request.previousRequestId, requestNumber)
       .catch(error => console.error(`Request ${requestNumber} was sent, but the one before it was not closed.`, error));

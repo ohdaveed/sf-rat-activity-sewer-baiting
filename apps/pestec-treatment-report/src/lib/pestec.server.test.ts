@@ -1,5 +1,5 @@
 /// <reference types="bun-types/test" />
-import { beforeEach, describe, expect, it, mock } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 
 // Runs the real saving code against a pretend database and mailbox. Nothing leaves this file.
 type Row = Record<string, unknown>;
@@ -35,7 +35,8 @@ class ZiteError extends Error { constructor(public code: string, message: string
 mock.module('zitejs/db', () => ({ zite }));
 mock.module('zitejs/start', () => ({ ZiteError }));
 mock.module('zitejs/email', () => ({ Email: { send: async (email: (typeof sent)[number]) => { if (mailDown) throw new Error('mail is down'); sent.push(email); return { success: true }; } } }));
-const { listRequestSpots, loadSentVisits, recordLinkOpened, recordPestecVisit, toPublicRequest, updatePestecTreatmentVisit } = await import('./pestec.server');
+const { signPestecLink } = await import('./pestec-link.server');
+const { checkLink, listRequestSpots, loadSentVisits, recordLinkOpened, recordPestecVisit, toPublicRequest, updatePestecTreatmentVisit } = await import('./pestec.server');
 const { emptyLocation } = await import('./pestec-form');
 
 type Request = Parameters<typeof recordPestecVisit>[0]['request'];
@@ -57,6 +58,30 @@ beforeEach(() => {
   placesDown = false;
   usersDown = false;
   tables = { sewerBaitingRequests: [{ id: 'r1', requestNumber: 'SBR-1', locationOfSewer: '50 Request St', zipCode: '94110', createdAt: '2026-12-10T18:00:00Z', sentToPestecAt: '2026-12-22T18:00:00Z', complaint: ['c1'] }] };
+});
+
+describe('the link in a test email', () => {
+  const saved = { ...process.env };
+  afterEach(() => { process.env = { ...saved } as typeof process.env; });
+  const check = async (fields: Row, recipient: string) => {
+    const secret = 'x'.repeat(32);
+    Object.assign(process.env, { ZITE_PESTEC_LINK_SECRET: secret, ZITE_MAILTRAP_API_KEY: '' });
+    Object.assign(tables.sewerBaitingRequests![0]!, fields);
+    tables.emailRecipients = [{ recipientType: 'Pestec', email: recipient }];
+    const exp = Math.floor(Date.now() / 1000) + 3600;
+    const result = await checkLink({ requestId: 'r1', v: 1, exp, sig: await signPestecLink(secret, 'r1', 1, exp) });
+    return result.ok ? 'ok' : result.reason;
+  };
+  const testOnly = { sentToPestecAt: null, demoSentAt: '2026-12-20T18:00:00Z' };
+  it('works only while emails are tests', async () => {
+    expect(await check(testOnly, 'tester@sfdph.org')).toBe('ok');
+    expect(await check(testOnly, 'crew@pestecipm.com')).toBe('expired');
+  });
+  it('is no reason to refuse a request Pestec was really sent', async () => {
+    expect(await check({ demoSentAt: '2026-12-20T18:00:00Z' }, 'crew@pestecipm.com')).toBe('ok');
+    // Emailed, but the app could not save that.
+    expect(await check({ sentToPestecAt: null, demoSentAt: null }, 'crew@pestecipm.com')).toBe('ok');
+  });
 });
 
 describe('a correction to a sent visit', () => {

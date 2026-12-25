@@ -34,7 +34,7 @@ import {
   DropdownMenuTrigger,
 } from '@project/components/ui/dropdown-menu';
 import { Skeleton } from '@project/components/ui/skeleton';
-import { isDeletableRequest, resendReason } from '../lib/baiting-logic';
+import { isDeletableRequest, resendReason, SENT_NOT_SAVED } from '../lib/baiting-logic';
 import { deleteBaitingRequest } from '../lib/baiting.functions';
 import { treatmentPointLabel } from '../lib/locations';
 import { signLabels } from '../lib/sign-levels';
@@ -91,7 +91,7 @@ function toPestecRequestView(detail: BaitingRequestDetail): RequestView {
   };
 }
 
-function DeleteRequestMenu({ requestNumber, pending, onDelete }: { requestNumber: string; pending: boolean; onDelete: () => void }) {
+function DeleteRequestMenu({ requestNumber, testReports, pending, onDelete }: { requestNumber: string; testReports: number; pending: boolean; onDelete: () => void }) {
   const [confirming, setConfirming] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   return (
@@ -115,7 +115,7 @@ function DeleteRequestMenu({ requestNumber, pending, onDelete }: { requestNumber
           <AlertDialogHeader>
             <AlertDialogTitle>Delete {requestNumber || 'this baiting request'}?</AlertDialogTitle>
             <AlertDialogDescription>
-              This permanently deletes the baiting request from the workspace. Linked complaints stay intact.
+              This permanently deletes the baiting request{testReports > 0 && `, with ${testReports === 1 ? 'the test report' : `the ${testReports} test reports`} sent on it`}. Linked complaints stay intact.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -168,6 +168,8 @@ export function BaitingRequestDetailView({
         toast.info('Sent to the test address only. Nothing went to Pestec.');
       } else if (result.reason === 'no_recipient') {
         toast.warning('Add a Pestec recipient in Settings before sending.');
+      } else if (result.reason === 'sent_not_saved') {
+        toast.warning(SENT_NOT_SAVED);
       } else if (result.reason === 'already_sent') {
         toast.info('This request has already been sent to Pestec.');
       } else {
@@ -232,7 +234,7 @@ export function BaitingRequestDetailView({
             </Button>
             {/* Sent requests are closed from the Pestec response card, not deleted. */}
             {isDeletableRequest(detail) && (
-              <DeleteRequestMenu requestNumber={detail.requestNumber} pending={deleteMutation.isPending} onDelete={() => deleteMutation.mutate()} />
+              <DeleteRequestMenu requestNumber={detail.requestNumber} testReports={detail.pestecVisits.length} pending={deleteMutation.isPending} onDelete={() => deleteMutation.mutate()} />
             )}
           </div>
         )}
