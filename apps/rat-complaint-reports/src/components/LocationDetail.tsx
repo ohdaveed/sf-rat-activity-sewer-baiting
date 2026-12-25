@@ -34,7 +34,7 @@ const message = (error: unknown, fallback: string) => (error instanceof Error ? 
 /** Everything known about one property or street spot. */
 export function LocationDetail({ id }: { id: string }) {
   const queryClient = useQueryClient();
-  const details = useQuery({ queryKey: ['locations', 'detail', id], queryFn: () => getLocation({ data: { id } }), retry: (count, error) => !isMissingRecord(error) && count < 2 });
+  const details = useQuery({ queryKey: ['locations', 'detail', id], queryFn: () => getLocation({ data: { id } }), staleTime: 30_000, retry: (count, error) => !isMissingRecord(error) && count < 2 });
   const [editing, setEditing] = useState(false);
   const refresh = () => Promise.all(['locations', 'review', 'complaints', 'activityMap'].map(name => queryClient.invalidateQueries({ queryKey: [name] })));
 

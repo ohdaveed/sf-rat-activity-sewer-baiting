@@ -25,6 +25,10 @@
     "anthropic": {
       "type": "anthropic",
       "connectionId": "svc_423786"
+    },
+    "github": {
+      "type": "github",
+      "connectionId": "svc_606276"
     }
   },
   "envVars": {

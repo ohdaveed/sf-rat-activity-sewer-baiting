@@ -13,6 +13,7 @@ const searchSchema = z.object({ email: z.enum(SAMPLE_IDS).optional().catch(undef
 export const Route = createFileRoute('/_app/email-samples')({
   validateSearch: search => searchSchema.parse(search),
   head: () => ({ meta: [{ title: 'Email samples · SF Vector Activity and Treatment Tracker' }] }),
+  loader: ({ context }) => context.queryClient.query({ queryKey: ['email-sample-map'], queryFn: () => getSampleMapImage(), staleTime: Infinity }).catch(() => undefined),
   component: EmailSamplesPage,
 });
 

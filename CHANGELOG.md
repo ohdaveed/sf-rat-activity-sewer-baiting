@@ -6,6 +6,7 @@
   - A new Zite field on Activity Areas, **Mosquito Alert Sent At**, records when staff were emailed. Activity logged before today has none, and shows no message.
   - Pestec results: a report dated before the request was first sent no longer counts as an answer within 14 days. The next report after it is timed. With none, the request isn't timed.
   - Eight empty mosquito fields from an earlier draft and the unused Fillout connection are removed from Zite.
+- Fixed: opening a page after losing signal no longer waits for signal to come back. This matters most for **Log activity**, which now loads its location list on the way in. Not published yet.
 - Three wording changes in the staff app.
   - PUR Log: the **Still to enter in PUR** button is now **To do in PUR**. When nothing is left, the list says "Nothing to do in PUR." The address `/mosquito-reports?pur=todo` is the same.
   - PUR Log: each product tile reads "EPA Reg. No." before the number. It read "Reg. No.". The emails already said "EPA Reg. No.", and the form's hint already names it.

@@ -3,9 +3,11 @@ import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { COMPLAINTS, useGoBack } from '../../../components/BackLink';
 import { ComplaintIntake } from '../../../components/ComplaintIntake';
+import { listTechnicians } from '../../../lib/reports.functions';
 
 export const Route = createFileRoute('/_app/complaints/new')({
   head: () => ({ meta: [{ title: 'New complaint · SF Vector Activity and Treatment Tracker' }] }),
+  loader: ({ context }) => context.queryClient.query({ queryKey: ['staff', 'technicians'], queryFn: () => listTechnicians() }).catch(() => undefined),
   component: NewComplaintPage,
 });
 
