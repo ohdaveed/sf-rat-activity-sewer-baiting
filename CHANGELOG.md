@@ -9,7 +9,7 @@
   - On a phone, a link to a later tab, such as **Bait used**, opens with that tab in view.
   - **To review** shows cards up to 1024 px, so its buttons aren't cut off on a tablet.
   - **Locations reported** says "No reports in the 12 months before" instead of "Up from 0".
-- **The Activity map shows higher on the page on a computer.** Not published yet.
+- **The Activity map shows higher on the page on a computer.**
   - The numbers, the date range and the filters take less room. On a narrow window the map starts about 380 px higher.
   - **Baiting requests (30 days)** and **Requests not sent** are one number, **Baiting requests**. It follows the date range and says how many are waiting to be sent. Each number names the dates it counts.
   - Choosing **Busy grid cells** opens the busiest cell on the map.
@@ -21,8 +21,8 @@
   - A new Zite field on Activity Areas, **Mosquito Alert Sent At**, records when staff were emailed. Activity logged before today has none, and shows no message.
   - Pestec results: a report dated before the request was first sent no longer counts as an answer within 14 days. The next report after it is timed. With none, the request isn't timed.
   - Eight empty mosquito fields from an earlier draft and the unused Fillout connection are removed from Zite.
-- Fixed: opening **Log activity** no longer hangs when signal comes back for a moment and drops again. Not published yet.
-- Fixed: opening a page after losing signal no longer waits for signal to come back. This matters most for **Log activity**, which now loads its location list on the way in. Not published yet.
+- Fixed: opening **Log activity** no longer hangs when signal comes back for a moment and drops again.
+- Fixed: opening a page after losing signal no longer waits for signal to come back. This matters most for **Log activity**, which now loads its location list on the way in.
 - Three wording changes in the staff app.
   - PUR Log: the **Still to enter in PUR** button is now **To do in PUR**. When nothing is left, the list says "Nothing to do in PUR." The address `/mosquito-reports?pur=todo` is the same.
   - PUR Log: each product tile reads "EPA Reg. No." before the number. It read "Reg. No.". The emails already said "EPA Reg. No.", and the form's hint already names it.
