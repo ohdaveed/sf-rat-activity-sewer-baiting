@@ -71,6 +71,12 @@ export const SORT_DROPDOWN_OPTIONS: Array<{
   { value: 'status:desc', label: 'Status (Z to A)', shortLabel: 'Status (Z–A)', sortBy: 'status', sortDir: 'desc' },
 ];
 
+/** A click on a table row opens its complaint, unless it landed on the link, the checkbox or another control, or the person was selecting text. */
+function rowClickOpens(target: EventTarget): boolean {
+  if (target instanceof Element && target.closest('a, button, input, label, [role="checkbox"]')) return false;
+  return !window.getSelection()?.toString();
+}
+
 export function ReportsPage({
   reports,
   total,
@@ -519,7 +525,7 @@ export function ReportsPage({
                 ? <EmptyState title="No active complaints assigned to you" body="Yours are closed or archived." action={<Button className="mt-5 h-11" onClick={() => setWho('all')}>Show all complaints</Button>} />
                 : <EmptyState title="No active complaints" body="New complaints show up here until they are closed." action={<Button className="mt-5 h-11" onClick={onNew}><Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />New complaint</Button>} />
         ) : (
-          <div className={`overflow-x-auto transition-opacity ${refreshing ? 'opacity-60' : ''}`}>
+          <div className="overflow-x-auto">
             <table className="hidden w-full min-w-[920px] text-left text-sm lg:table">
               <caption className="sr-only">
                 Complaints list showing {total} matching complaint{total === 1 ? '' : 's'}
@@ -560,11 +566,12 @@ export function ReportsPage({
                   return (
                     <tr
                       key={report.id}
-                      className={`group cursor-pointer transition-colors hover:bg-muted/35 ${isSelected ? 'bg-secondary/50' : ''}`}
-                      onClick={() => onOpen(report.id)}
+                      className={`group cursor-pointer hover:bg-muted/35 ${isSelected ? 'bg-secondary/50' : ''}`}
+                      // A shortcut for the mouse. The Complaint ID link is what the keyboard and screen readers use.
+                      onClick={event => { if (rowClickOpens(event.target)) onOpen(report.id); }}
                     >
                       {canSelectRows && (
-                        <td className="w-11 px-3 py-2.5 text-sm leading-tight" onClick={event => event.stopPropagation()}>
+                        <td className="w-11 px-3 py-2.5 text-sm leading-tight">
                           <label className="-m-2 inline-flex h-11 w-11 cursor-pointer items-center justify-center">
                             <Checkbox
                               checked={isSelected}
@@ -580,7 +587,6 @@ export function ReportsPage({
                           to="/complaints/$id"
                           params={{ id: report.id }}
                           className="block rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                          onClick={event => event.stopPropagation()}
                         >
                           <span className="block font-mono text-xs font-semibold text-primary tabular-nums underline-offset-2 group-hover:underline">
                             {report.complaintId}

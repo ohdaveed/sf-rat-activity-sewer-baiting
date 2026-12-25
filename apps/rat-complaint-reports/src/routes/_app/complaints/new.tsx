@@ -7,16 +7,22 @@ import { listTechnicians } from '../../../lib/reports.functions';
 
 export const Route = createFileRoute('/_app/complaints/new')({
   head: () => ({ meta: [{ title: 'New complaint · SF Vector Activity and Treatment Tracker' }] }),
-  loader: ({ context }) => context.queryClient.query({ queryKey: ['staff', 'technicians'], queryFn: () => listTechnicians() }).catch(() => undefined),
+  loader: async ({ context }) => {
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date());
+    await context.queryClient.query({ queryKey: ['staff', 'technicians'], queryFn: () => listTechnicians() }).catch(() => undefined);
+    return { today };
+  },
   component: NewComplaintPage,
 });
 
 function NewComplaintPage() {
+  const { today } = Route.useLoaderData();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { goBack } = useGoBack('/complaints/new', COMPLAINTS);
   return (
     <ComplaintIntake
+      initialDate={today}
       onBack={goBack}
       onCreated={async complaint => {
         await queryClient.invalidateQueries({ queryKey: ['complaints'] });

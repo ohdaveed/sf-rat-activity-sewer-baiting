@@ -1,6 +1,14 @@
 # Changelog
 
 ## 2026-12-25
+- **Pages are now drawn on the server first** (made in Zite, commit 9c76312). Not live yet.
+  - Before, the server sent each page's data and the browser drew the page. Now the server draws it too, so the first screen can show sooner.
+  - Things only the device knows are filled in a moment after the page shows: whether the screen is wide, the saved **Hide demo and test records** choice, where **Back** goes, and whether there is signal.
+  - Dates and times in **New complaint**, **Baiting request** and **Log activity** use San Francisco time, not the device's time zone.
+  - PUR Log with **Hide demo and test records** on still asks the server once when you open it from another page. Only the very first page of a visit asks twice and shows the demo records for a moment, because the server can't see the switch.
+- **Two accessibility fixes made in Zite** (its WCAG 2.1 AA pass, Zite commit 13d6d23).
+  - Complaints on a computer: the list no longer fades while it refreshes. Clicking a row still opens the complaint, and the **Complaint ID** link opens it from the keyboard. A click on the checkbox, or while text is selected, does not.
+  - **Check before upload**: tabbing to a black box no longer selects it. Enter or Space selects it or lets it go, and the box the keyboard is on has a ring around it. Arrow keys and Delete work as before.
 - **New wording in four emails.** No fact label, section heading or button changed.
   - **Sewer baiting request** (to Pestec), in the wording David chose: the heading starts "Action required:". The request reads "Rodent activity has been identified at the locations below. Please **Confirm receipt** first to acknowledge this request, then complete treatment at each site listed under “Where to treat”." It no longer says "within 14 days", because the heading gives the date. The note above places with nothing to treat is "For reference only — no treatment required". The inbox line gives the count and due date.
   - **Treatment failure notice** (to Pestec), in the wording David chose: the subject and title are "Mosquito activity notice: 100 Sample St, Southwest corner". The first lines and the repeat strip are reworded, and the strip says "in the past 12 months". The level shows once, with the red pill only for High.

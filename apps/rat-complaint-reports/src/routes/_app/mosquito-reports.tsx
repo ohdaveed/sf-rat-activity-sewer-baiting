@@ -38,7 +38,8 @@ export const Route = createFileRoute('/_app/mosquito-reports')({
   loaderDeps: ({ search }) => ({ report: search.report, purToDo: search.pur === 'todo' && !search.report, query: search.q ?? '' }),
   loader: async ({ context, deps }) => {
     await Promise.all([
-      // The "Hide demo and test records" choice is read where the page reads it, so the page uses this answer.
+      // In the browser this reads the saved "Hide demo and test records" choice, as the page does, so the page uses this answer.
+      // On the server there is no device storage and it is off.
       context.queryClient.query(reportsQuery({ page: 0, query: deps.query, report: deps.report, purToDo: deps.purToDo, hideDemo: readHideDemo() })).catch(() => undefined),
       context.queryClient.query({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 }).catch(() => undefined),
     ]);

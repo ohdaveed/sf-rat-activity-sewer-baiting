@@ -36,7 +36,9 @@ type IntakeValues = {
   /** Empty means the person creating the complaint (spec 4.2: required, defaults to the creator). */
   assignedInspectorId: string;
 };
-const localDate = (date = new Date()) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+const localDate = (date?: Date) => date
+  ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+  : new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date());
 /** For complaints that arrive without an ID, such as walk-ins. The server still refuses one that's already used. */
 const generatedComplaintId = () => `HHVC-${localDate().replaceAll('-', '')}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
 const toDate = (value: string) => value ? new Date(`${value}T12:00:00`) : undefined;
@@ -57,8 +59,8 @@ const schema = z.object({
   complaintDetails: z.string().trim().min(1, 'Enter the complaint details.'), sourceDocuments: z.array(z.object({ url: z.string().url(), filename: z.string() })),
   assignedInspectorId: z.string(),
 });
-const initialValues = (): IntakeValues => ({
-  complaintId: '', caseNumber: '', dateReceived: localDate(), locationType: '', complaintType: '', methodReceived: '',
+const initialValues = (today = localDate()): IntakeValues => ({
+  complaintId: '', caseNumber: '', dateReceived: today, locationType: '', complaintType: '', methodReceived: '',
   address: '', locationId: '', crossStreet: '', unitNumber: '', blockLot: '', zipCode: '', censusTract: '', facilityName: '', facilityWebsite: '', facilityOwnership: '',
   facilityContactName: '', facilityContactPhone: '', facilityContactEmail: '', complaintDetails: '', sourceDocuments: [], assignedInspectorId: '',
 });
@@ -73,13 +75,13 @@ function FieldLabel({ htmlFor, required = false, children }: { htmlFor?: string;
   return <Label htmlFor={htmlFor}>{children}{required && <span aria-hidden="true" className="text-destructive"> *</span>}</Label>;
 }
 
-export function ComplaintIntake({ onBack, onCreated, onComplaintsCreated }: { onBack: () => void; onCreated: (complaint: ComplaintSummary) => void; onComplaintsCreated: (count: number) => void }) {
+export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCreated }: { initialDate: string; onBack: () => void; onCreated: (complaint: ComplaintSummary) => void; onComplaintsCreated: (count: number) => void }) {
   const [mode, setMode] = useState<'picker' | 'manual' | 'batch'>('picker');
   const [initialBatchFiles, setInitialBatchFiles] = useState<File[] | null>(null);
   const [confirmLeaveBatch, setConfirmLeaveBatch] = useState(false);
   const [leaveBatchToComplaints, setLeaveBatchToComplaints] = useState(false);
 
-  const [form, setFormState] = useState<IntakeValues>(initialValues);
+  const [form, setFormState] = useState<IntakeValues>(() => initialValues(initialDate));
   const formRef = useRef(form);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);

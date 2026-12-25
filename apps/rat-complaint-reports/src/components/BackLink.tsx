@@ -1,4 +1,4 @@
-import { useMemo, type MouseEvent } from 'react';
+import { useEffect, useState, type MouseEvent } from 'react';
 import { useRouter } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
@@ -9,8 +9,9 @@ type Fallback = { to: '/' | '/map' | '/locations' | '/baiting-requests'; label: 
 /** `record` is the page's own path without filters, such as /complaints/123. Its sub-pages are never where Back goes. */
 export function useGoBack(record: string, fallback: Fallback) {
   const router = useRouter();
-  // Worked out once per record: while the next page loads, this one is still on screen and must not change its link.
-  const origin = useMemo(() => cameFromHere(router.history, record), [router, record]);
+  // History storage is browser-only; start from the same fallback on the server and hydrate, then restore the richer back destination.
+  const [origin, setOrigin] = useState<ReturnType<typeof cameFromHere>>(null);
+  useEffect(() => { setOrigin(cameFromHere(router.history, record)); }, [router, record]);
   const goBack = () => {
     const now = cameFromHere(router.history, record);
     // Going back in the browser's history keeps the other page's own Back link right.
