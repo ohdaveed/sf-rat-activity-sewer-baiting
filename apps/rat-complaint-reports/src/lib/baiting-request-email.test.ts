@@ -66,7 +66,7 @@ describe('the baiting request email', () => {
   });
   it('stacks the rows on a phone, without the column names', () => {
     expect(email()).toMatch(/@media only screen and \(max-width:600px\).*\.hhvc-head\{display:none!important;\}/);
-    expect(email()).toContain('class="hhvc-head"');
+    expect(email()).toContain('class="hhvc-head ');
   });
 });
 

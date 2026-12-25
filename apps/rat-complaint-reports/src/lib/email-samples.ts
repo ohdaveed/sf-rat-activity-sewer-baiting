@@ -144,10 +144,11 @@ export function emailSamples(now = new Date(), mapImage: string | null = null): 
 }
 
 /**
- * The email in a page of its own, close to the frame Zite adds when it sends. Links lose their address, so a sample
- * can't open anything.
+ * The email in a page of its own, close to the frame Zite adds when it sends: its font and 20px margin, the 640px
+ * column, and its "light only" color scheme (read from a test email on Dec 25, 2026). Links lose their address, so a
+ * sample can't open anything.
  */
-export const samplePage = (html: string) => '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Email sample</title>'
+export const samplePage = (html: string) => '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light only"><title>Email sample</title>'
   // The frame is as tall as the email, so it never needs its own scrollbar. One would also narrow the email while it is measured.
   + '<style>html{overflow-y:hidden}body{margin:0;padding:20px;background:#fff;color:#202124;font:14px/1.5 Inter,Helvetica,Arial,sans-serif}.frame{max-width:640px}a.button{display:inline-block;padding:10px 24px;font-size:16px;line-height:24px;font-weight:600;text-decoration:none}</style></head>'
   + `<body><div class="frame">${html.replace(/(<a\b[^>]*?) href="[^"]*"/g, '$1')}</div></body></html>`;

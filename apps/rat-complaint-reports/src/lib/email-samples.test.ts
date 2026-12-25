@@ -60,6 +60,43 @@ describe('the email samples', () => {
     expect(sample('waiting-summary').subject).toBe('7 items waiting - SF Vector Activity and Treatment Tracker');
     for (const part of ['Activity to review', 'Treatment failures to send', 'Overdue: no report', 'Not confirmed by Pestec', 'Pestec could not treat', 'Partly treated: places not baited', 'counts once']) expect(sample('waiting-summary').html).toContain(part);
   });
+  it('names the font on every table cell, which Outlook does not hand down from the page', () => {
+    for (const { id, html } of samples) {
+      const bare = (html.match(/<t[dh]\b[^>]*>/g) ?? []).filter(cell => !cell.includes("font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;"));
+      expect([id, bare]).toEqual([id, []]);
+    }
+  });
+  it('sets its own white behind the text, so a dark mail app cannot put dark text on a dark page', () => {
+    for (const { id, html } of samples) {
+      const body = html.match(/<td class="hhvc-pad hhvc-bg hhvc-text"[^>]*>/)?.[0] ?? '';
+      expect([id, body.includes('bgcolor="#ffffff"') && body.includes('background-color:#ffffff') && body.includes('color:#0b0c0c')]).toEqual([id, true]);
+    }
+  });
+  it('has dark colors for every class it uses, and uses every class it has', () => {
+    for (const { id, html } of samples) {
+      const style = html.slice(html.indexOf('<style'), html.indexOf('</style>'));
+      expect(style).toContain('@media (prefers-color-scheme:dark){');
+      const defined = new Set(style.match(/\.hhvc-[a-z]+/g));
+      const used = new Set((html.slice(html.indexOf('</style>')).match(/class="[^"]*"/g) ?? []).flatMap(item => item.match(/hhvc-[a-z]+/g) ?? []).map(name => `.${name}`));
+      expect([id, [...used].filter(name => !defined.has(name))]).toEqual([id, []]);
+    }
+    const everyClass = new Set(samples.flatMap(({ html }) => html.slice(html.indexOf('</style>')).match(/hhvc-[a-z]+/g) ?? []));
+    const style = samples[0].html.slice(samples[0].html.indexOf('<style'), samples[0].html.indexOf('</style>'));
+    expect([...new Set(style.match(/hhvc-[a-z]+/g))].filter(name => !everyClass.has(name))).toEqual([]);
+  });
+  it('gives every text color in the email a dark partner, apart from white text on the navy and blue', () => {
+    for (const { id, html } of samples) {
+      const lone = (html.slice(html.indexOf('</style>')).match(/<(?!a class="button")[a-z0-9]+\b[^>]*[;"]color:#[0-9a-f]{6}[^>]*>/g) ?? [])
+        .filter(tag => !/class="[^"]*hhvc-/.test(tag) && !/[;"]color:(#ffffff|#e9f1fe)/.test(tag));
+      expect([id, lone]).toEqual([id, []]);
+    }
+  });
+  it('stays far below the size where Gmail cuts an email off', () => {
+    for (const { id, html } of samples) expect([id, html.length < 60_000]).toEqual([id, true]);
+  });
+  it('shows the sample in a page like the one Zite sends, which says light only', () => {
+    expect(samplePage('<p>x</p>')).toContain('<meta name="color-scheme" content="light only">');
+  });
   it('counts the places in the Pestec emails', () => {
     expect(sample('pestec-report').html).toContain('2 locations checked, 1 baited');
     expect(sample('pestec-mosquito').html).toContain('Mosquitoes detected at 1 location');

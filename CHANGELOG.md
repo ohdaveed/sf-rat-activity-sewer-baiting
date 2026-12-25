@@ -1,6 +1,12 @@
 # Changelog
 
 ## 2026-12-25
+- **Emails hold up better across mail apps.** The words and the layout are the same.
+  - Every part of an email names the device's own font. Before, Outlook could fall back to Times New Roman inside a table.
+  - The body and footer set their own white or grey background. Before, a mail app in dark mode could put the dark text on its own dark page.
+  - Emails carry dark colors for mail apps that ask for them. Apple's Mail is the one that should use them; that is not yet checked on a real iPhone or Mac. Gmail and Outlook on Windows still show the light email. The navy header and blue buttons stay the same.
+  - On a device set to dark mode, the **Email samples** tab now shows each sample in its dark colors.
+  - `docs/emails-and-reports/DESIGN.md` now says what Zite keeps and throws away when it sends an email.
 - **Three pages ask the server less often, and the "Needs attention" count is fresh again.**
   - Complaints in map view asked for the map's complaints twice each time it opened. It asks once.
   - With **Needs attention** on, the count of requests without a complaint is asked for again each time Complaints opens, so work done on another page shows on return. Since this morning's loading change it could be up to 30 seconds old.

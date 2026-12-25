@@ -51,14 +51,41 @@ navy, text, label and border colors.
 
 **Rules**
 - Text contrast is at least 4.5:1.
-- Each colored block sets both its background and its text color, so dark mode can't leave unreadable text.
+- Each colored block sets both its background and its text color, so dark mode can't leave unreadable text. The white body and the footer do too, with `bgcolor` and `background-color`.
 - Amber means a warning or a change the reader must notice. It is never a level, so Moderate is grey, as in the app. Blue means the main facts. Use one strip per email at most. An updated baiting request has the amber strip above its blue action block.
 - Red is only for the High pill.
 - Links are always underlined.
 
+### Dark mode
+
+`DARK` in `email-layout.ts` holds the dark colors. A `@media (prefers-color-scheme: dark)` rule swaps them in by class.
+The navy header and the blue buttons stay as they are.
+
+| Class | Put it on | Dark value | Contrast |
+|---|---|---|---|
+| `hhvc-bg` | The white body and a white footer | `#0f1722` | |
+| `hhvc-card` | Grey cards, table headers, a grey footer | `#1b2533` | |
+| `hhvc-text` | Values and body text | `#eef2f7` | 16.0:1 on the page, 13.7:1 on cards |
+| `hhvc-muted` | Labels, small print, footer | `#b6c0cf` | 9.8:1 and 8.4:1 |
+| `hhvc-link` | Links outside a button | `#9ec5ff` | 10.2:1 and 8.7:1 |
+| `hhvc-line` | Anything with a grey border | `#37445a` | |
+| `hhvc-edge`, `hhvc-rule` | The navy card edge and table header rule | `#7fb0f5` | 8.1:1 on the page |
+| `hhvc-blue` | Blue strip, action block, status pill | `#e9f1fe` on `#12305c` | 11.5:1 |
+| `hhvc-amber` | Amber strip, test strip | `#f9e3a3` on `#3d2f06` | 10.3:1 |
+| `hhvc-high` | The High pill | `#ffb9a6` on `#40190f` | 9.3:1 |
+
+**Rules**
+- Every tag that sets a text color inline has one of these classes, apart from white text on the navy and blue. A test checks this.
+- Dark mode is an extra. Apple Mail supports the rule. Gmail and Outlook on Windows ignore it and show the light email, or change the colors themselves. The light email must be right first.
+- As of Dec 25, 2026 the dark colors were checked in a browser only, not on a real iPhone or Mac.
+- Zite's page says "light only" and has no background of its own, so the dark rule also colors `body`.
+
 ## Type
 
-Emails use the mail app's or Zite's sans-serif font. Don't load web fonts. The PDF uses Helvetica, which is built into PDF readers.
+Every table cell names the font: `-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif`,
+from `FONT` in `email-layout.ts`. That is the system font on each device. Outlook does not always pass the page's font
+down into a table, so a cell without it can fall back to Times New Roman. Don't load web fonts. The PDF uses Helvetica,
+which is built into PDF readers.
 
 | Use | Email (px, size/line) | PDF (pt) |
 |---|---|---|
@@ -97,8 +124,16 @@ Parts always come in this order. Build each with its helper instead of new HTML.
 
 **Phones:** at 600px or less the two columns stack, left then right. Zite's frame is 640px wide at most.
 
+**What Zite does to an email** (read from a test email on Dec 25, 2026)
+- Zite adds the page around the email: the doctype, `<head>`, `<body>` and a 640px column. The app sends only what goes inside. A `<meta>` tag, a `<title>` or an Outlook comment (`<!--[if mso]>`) in the email is thrown away.
+- Zite keeps classes, inline styles, `bgcolor`, and every `@media` rule in the `<style>` block. Rules outside `@media` are written onto the tags.
+- Zite writes the light text color onto `<strong>` and onto a cell with no color of its own. The dark rule resets `<strong>`.
+- Zite rebuilds each `<a class="button">` as a full-width row with a version Outlook can draw.
+
 **Mail app limits**
-- Tables and inline styles only. No flexbox, grid, background images or scripts.
+- Tables and inline styles only. No flexbox, grid, background images or scripts. No CSS variables.
+- The `<style>` block holds only the phone rule and the dark colors. An email must still read well without it: the Gmail phone app drops it for a mailbox that is not Google's, and Outlook on Windows ignores `@media`. There, the two columns and the place table stay side by side on a phone.
+- Don't use `overflow-x: auto` to scroll a wide table. Outlook on Windows ignores it and the Gmail Android app can't scroll to the hidden part. Stack the cells instead.
 - Layout tables have `role="presentation"`. A table of data doesn't: it has `<th scope="col">` headers.
 - Buttons are `<a class="button">`, which Zite turns into a version Outlook can show.
 - Outlook on Windows ignores the phone rule, so two columns must also read well side by side.
@@ -200,5 +235,5 @@ Escape everything a person typed. Samples, tests and screenshots use made-up det
 5. Read it in black and white. Every warning and level must still be clear.
 6. Try the longest address, no pin, no photos, and 1 and 10 places.
 7. Run `bun test apps automations packages`.
-8. For a layout change, send a test email and open it in Outlook on Windows, Gmail and iPhone Mail.
+8. For a layout change, send a test email and open it in Outlook on Windows, Gmail and iPhone Mail, in light and dark.
 9. For a PDF, print a case file that runs over one page.
