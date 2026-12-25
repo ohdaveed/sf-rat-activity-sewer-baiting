@@ -130,7 +130,7 @@ function AppLayout() {
             </div>
           </div>
           <nav className="mx-auto hidden max-w-[1440px] flex-wrap items-center gap-1 px-4 pb-2.5 sm:flex sm:px-6 lg:px-5" aria-label="Primary">
-            {DESKTOP_NAV_ITEMS.filter(canOpen).map(item => <TopNavLink key={item.to} to={item.to} active={section === item.section} icon={item.icon}>{item.label}{item.section === 'review' && <WaitingCount count={waiting} className="ml-1.5 align-top" />}</TopNavLink>)}
+            {DESKTOP_NAV_ITEMS.filter(canOpen).map(item => <TopNavLink key={item.to} to={item.to} active={section === item.section} icon={item.icon}>{item.label}{item.section === 'review' && <WaitingCount count={waiting} quiet={section !== 'review'} className="ml-1.5 align-top" />}</TopNavLink>)}
           </nav>
         </header>
         <OfflineStatusBanner />

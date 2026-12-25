@@ -12,7 +12,6 @@ import {
   History,
   Locate,
   LocateFixed,
-  Map as MapIcon,
   MapPin,
   Navigation,
   RotateCcw,
@@ -27,7 +26,7 @@ import { formatDay } from '../lib/dates';
 import { RequestLink } from './RequestSupport';
 import { getMyAccess } from '../lib/reports.functions';
 import { complaintStatusLabel, complaintStatusTone, DELIVERY_BADGES, levelTone, treatedTone } from '../lib/status';
-import { DEFAULT_MAP_FILTERS, awaitsRequest, filterMapData, filtersForPins, isDefaultMapFilters } from '../lib/map-filters';
+import { DEFAULT_MAP_FILTERS, awaitsRequest, baitingRequestsNote, filterMapData, filtersForPins, isDefaultMapFilters } from '../lib/map-filters';
 import { clusterStacks, groupBySharedGps, listOf, opensAsList, type GpsStack, type MapBounds, type MapRenderNode } from '../lib/map-clustering';
 import { directionsFromHere } from '../lib/directions-from-here';
 import {
@@ -52,7 +51,7 @@ import {
   DEFAULT_AREA_MEASURE,
   NEIGHBORHOODS,
   breakLabels,
-  busyCellCount,
+  busyCells,
   cellBreaks,
   cellCorners,
   completeSince,
@@ -73,6 +72,8 @@ import { LevelText } from './LevelText';
 
 const SF_CENTER = { lat: 37.7749, lng: -122.4194 };
 const SF_DEFAULT_ZOOM = 12;
+/** A grid cell is about 90 pixels wide here, with the blocks around it in view. */
+const CELL_ZOOM = 15;
 
 const RANGE_LABELS: Record<MapRange, { full: string; short: string }> = {
   '30': { full: '30 days', short: '30d' },
@@ -188,6 +189,8 @@ export function ActivityMapView({
   const mapElement = useRef<HTMLDivElement>(null);
   const mapBox = useRef<HTMLDivElement>(null);
   const goToMap = useRef(false);
+  /** The cell the Busy grid cells tile was asked to show, until its panel has the focus. */
+  const [goToCell, setGoToCell] = useState<string | null>(null);
   const mapRef = useRef<GoogleMapInstance | null>(null);
   const markersRef = useRef<GoogleMarkerInstance[]>([]);
 
@@ -284,6 +287,15 @@ export function ActivityMapView({
     if (shape) mapRef.current?.panTo(shape.center);
     requestAnimationFrame(() => document.getElementById('area-panel-heading')?.focus());
   };
+  const showCell = (cell: { key: string; center: { lat: number; lng: number } }) => {
+    changeAreaView({ ...areaView, view: 'grid' });
+    placed.current = true;
+    setSelected(null);
+    setSelectedArea(cell.key);
+    mapRef.current?.setCenter(cell.center);
+    mapRef.current?.setZoom(CELL_ZOOM);
+    setGoToCell(cell.key);
+  };
   const showPinsIn = (area: AreaShape) => {
     placed.current = true;
     const map = mapRef.current;
@@ -368,6 +380,14 @@ export function ActivityMapView({
     mapBox.current?.scrollIntoView({ block: 'center' });
     mapBox.current?.focus({ preventScroll: true });
   }, [view]);
+
+  // The view can still be changing to Grid when the tile is tapped, so wait for the cell's panel.
+  useEffect(() => {
+    if (!goToCell || selectedShape?.key !== goToCell) return;
+    setGoToCell(null);
+    mapBox.current?.scrollIntoView({ block: 'center' });
+    document.getElementById('area-panel-heading')?.focus({ preventScroll: true });
+  }, [goToCell, selectedShape]);
 
   // Keep selected stack in sync with active filters (close sheet if filtered out).
   useEffect(() => {
@@ -582,39 +602,33 @@ export function ActivityMapView({
   };
   const viewPicker = <ViewPicker value={view} onChange={pickView} />;
   const areaControls = areaMode && <AreaControls state={areaView} onChange={changeAreaView} compareNote={compareNote} />;
-  const busyCells = busyCellCount(cells, filters.range);
+  const busy = busyCells(cells, filters.range);
   const busyFrom = cellBreaks(filters.range)[3];
   const rangePicker = <RangePicker value={filters.range} onChange={range => onFiltersChange({ ...filters, range })} />;
-  const supervisorActions = access.data?.isSupervisor && (
-    <div className="flex flex-wrap gap-2 sm:justify-end">
-      <Button type="button" className="h-11" onClick={requestAtCenter}><Target className="h-4 w-4" aria-hidden="true" />Request baiting at map center</Button>
-      <Button asChild variant="outline" className="h-11 bg-card">
-        <Link to="/map/history"><History className="h-4 w-4" aria-hidden="true" />Area history</Link>
-      </Button>
-    </div>
+  const isSupervisor = Boolean(access.data?.isSupervisor);
+  const requestButton = isSupervisor && (
+    <Button type="button" className="pointer-events-auto h-11 sm:shadow-md" onClick={requestAtCenter}><Target className="h-4 w-4" aria-hidden="true" />Request baiting at map center</Button>
   );
+  const historyButton = isSupervisor && (
+    <Button asChild variant="outline" className="h-11 bg-card">
+      <Link to="/map/history"><History className="h-4 w-4" aria-hidden="true" />Area history</Link>
+    </Button>
+  );
+  const { openComplaints, baitingRequests, requestsNotSent } = filtered.kpis;
+  const scope = days ? `Last ${RANGE_LABELS[filters.range].full}` : 'All time';
   const kpiTiles = (
-    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-      <KpiCard
-        label="Open complaints"
-        value={filtered.kpis.openComplaints.toLocaleString()}
-        note={filtered.kpis.openComplaints > 0 ? 'All dates. Still need a visit.' : 'All dates. None need a visit.'}
-      />
-      <KpiCard
-        label="Baiting requests (30 days)"
-        value={filtered.kpis.baitingRequestsLast30Days.toLocaleString()}
-        note="Observed in the last 30 days"
-      />
-      <KpiCard
-        label="Requests not sent"
-        value={filtered.kpis.requestsNotSent.toLocaleString()}
-        note={filtered.kpis.requestsNotSent > 0 ? 'Waiting to send to Pestec' : 'All matching requests sent'}
-        alert={filtered.kpis.requestsNotSent > 0}
-      />
-      <KpiCard
+    <div className="grid gap-3 sm:grid-cols-3">
+      <StatTile label="Open complaints" scope="All dates" value={openComplaints} note={openComplaints > 0 ? 'Still need a visit' : 'None need a visit'} />
+      <StatTile label="Baiting requests" scope={scope} value={baitingRequests} note={baitingRequestsNote(baitingRequests, requestsNotSent)} alert={requestsNotSent > 0} />
+      <StatTile
         label="Busy grid cells"
-        value={busyCells.toLocaleString()}
-        note={`About 3 blocks each, with ${busyFrom} or more ${measureLabels.plural}, ${period.now}`}
+        scope={scope}
+        value={busy.length}
+        note={`${busyFrom} or more ${measureLabels.plural} each`}
+        action={busy[0] && {
+          label: `${busy.length > 1 ? 'Show the busiest' : 'Show on map'}: ${busy[0].name}${busy[0].neighborhood ? `, ${busy[0].neighborhood}` : ''}`,
+          onClick: () => showCell(busy[0]),
+        }}
       />
     </div>
   );
@@ -683,21 +697,14 @@ export function ActivityMapView({
   );
 
   return (
-    <div className="space-y-4 sm:space-y-6">
-      <header className="flex items-center justify-between gap-3 sm:items-end">
-        <div className="min-w-0">
-          <p className="hidden items-center gap-2 text-sm font-medium text-primary sm:flex">
-            <MapIcon className="h-4 w-4" aria-hidden="true" />
-            San Francisco · Citywide view
-          </p>
-          <h1 className="text-2xl font-semibold tracking-tight sm:mt-1 sm:text-3xl">Activity map</h1>
-          <p className="mt-1 hidden text-sm text-muted-foreground sm:block">
-            Complaints, activity, baiting requests and treatment visits with saved pins.
-          </p>
-        </div>
+    <div className="space-y-4">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="min-w-0 text-2xl font-semibold tracking-tight sm:text-3xl">Activity map</h1>
         {wide ? (
-          <div className="flex flex-col items-end gap-2">
-            {supervisorActions}
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Without a map there is no frame to hold it. */}
+            {mapError && requestButton}
+            {historyButton}
             {rangePicker}
           </div>
         ) : (
@@ -712,13 +719,13 @@ export function ActivityMapView({
 
       {!wide && viewPicker}
 
-      <div id="map-filter-panel" className={`${filtersOpen ? '' : 'hidden sm:block'} space-y-3 rounded-lg border bg-card p-3 panel-shadow sm:p-4`}>
+      <div id="map-filter-panel" className={`${filtersOpen ? '' : 'hidden sm:block'} space-y-3 rounded-lg border bg-card p-3 panel-shadow`}>
         {!wide && rangePicker}
         {(wide || areaMode) && (
-          <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+          <div className="flex flex-wrap items-end gap-x-4 gap-y-2 sm:items-center">
             {wide && viewPicker}
             {areaControls}
-            {areaMode && resetButton}
+            {!wide && resetButton}
           </div>
         )}
         {!areaMode && <div className="flex flex-wrap items-center gap-2">
@@ -755,10 +762,11 @@ export function ActivityMapView({
             <PestGlyph pest="Mosquitoes" count={2} />
             Only repeat catch basins
           </button>
-          {resetButton}
+          {!wide && resetButton}
         </div>}
 
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+        <div className="flex items-end gap-2.5">
+        <div className="grid flex-1 grid-cols-1 gap-2.5 sm:grid-cols-3 md:gap-4">
           <FilterSelect
             id="map-filter-sign"
             label="Rat sign"
@@ -783,6 +791,8 @@ export function ActivityMapView({
             emptyLabel="All technicians"
             options={data.staff.map(member => ({ value: member.id, label: member.name }))}
           />
+        </div>
+        {wide && resetButton}
         </div>
 
         {(filters.sign || filters.level) && (areaMode ? measure === 'complaints' : filters.layers.includes('complaints')) && (
@@ -815,7 +825,7 @@ export function ActivityMapView({
             </div>
           )}
 
-          {mapReady && (
+          {mapReady && !mapError && (
             <div className="pointer-events-none absolute left-3 right-14 top-3 flex flex-wrap items-center gap-2">
               <button
                 type="button"
@@ -831,6 +841,7 @@ export function ActivityMapView({
                   Near me
                 </button>
               )}
+              {wide && requestButton}
             </div>
           )}
 
@@ -874,14 +885,14 @@ export function ActivityMapView({
             period={period}
             area={selectedShape}
             totals={areaTotals}
-            isSupervisor={Boolean(access.data?.isSupervisor)}
+            isSupervisor={isSupervisor}
             onShowPins={showPinsIn}
             onClose={() => setSelectedArea(null)}
           />
         )}
         </div>
 
-        {!wide && supervisorActions}
+        {!wide && isSupervisor && <div className="flex flex-wrap gap-2">{requestButton}{historyButton}</div>}
 
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-3 py-2.5 text-xs text-muted-foreground sm:px-4">
           {wide || areaMode ? (
@@ -900,6 +911,11 @@ export function ActivityMapView({
               </span>
             )}
           </div>
+          {areaMode && (
+            <p className="w-full border-t pt-2.5 text-sm text-foreground">
+              Counts are records staff logged, so they also show where staff looked. An area with no color may not have been checked.
+            </p>
+          )}
         </div>
 
         {areaMode ? countsCutOff && loadedSince && (
@@ -909,11 +925,6 @@ export function ActivityMapView({
         ) : anyTruncated && (
           <p className="text-xs text-muted-foreground">
             Only the newest 2,000 records of each kind are loaded, so older ones may be missing.
-          </p>
-        )}
-        {areaMode && (
-          <p className="text-xs text-muted-foreground">
-            Counts are records staff logged, so they also show where staff looked. An area with no color may not have been checked.
           </p>
         )}
       </div>
@@ -929,14 +940,14 @@ export function ActivityMapView({
 
 export function ActivityMapLoading() {
   return (
-    <div className="space-y-4 sm:space-y-6">
-      <Skeleton className="h-16 w-72 sm:h-20 sm:w-96" />
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        {Array.from({ length: 4 }, (_, index) => (
+    <div className="space-y-4">
+      <Skeleton className="h-11 w-48" />
+      <div className="hidden grid-cols-3 gap-3 sm:grid">
+        {Array.from({ length: 3 }, (_, index) => (
           <Skeleton key={index} className="h-24 rounded-lg" />
         ))}
       </div>
-      <Skeleton className="h-28 rounded-lg" />
+      <Skeleton className="h-11 rounded-lg sm:h-32" />
       <Skeleton className="h-[min(66dvh,660px)] min-h-[420px] rounded-2xl" />
     </div>
   );
@@ -966,24 +977,55 @@ function RangePicker({ value, onChange }: { value: MapRange; onChange: (range: M
   );
 }
 
+/** A number above the map. `scope` says which dates it counts, because one tile ignores the date range. */
+function StatTile({ label, scope, value, note, alert = false, action }: {
+  label: string;
+  scope: string;
+  value: number;
+  note: string;
+  alert?: boolean;
+  action?: { label: string; onClick: () => void };
+}) {
+  const className = `block w-full rounded-lg border px-3.5 py-2.5 text-left panel-shadow ${alert ? 'border-accent bg-accent/35' : 'bg-card'}`;
+  // Spans only, because the tile can be a button.
+  const content = (
+    <>
+      <span className="flex flex-wrap items-baseline justify-between gap-x-2 text-xs">
+        <span className="font-semibold text-foreground">{label}</span>
+        <span className="text-muted-foreground">{scope}</span>
+      </span>
+      <span className="mt-0.5 flex flex-wrap items-baseline gap-x-2">
+        <span className="text-2xl font-semibold tracking-tight text-foreground">{value.toLocaleString()}</span>
+        <span className={`text-xs ${alert ? 'font-medium text-foreground' : 'text-muted-foreground'}`}>{note}</span>
+      </span>
+    </>
+  );
+  if (!action) return <div className={className}>{content}</div>;
+  return (
+    <button type="button" onClick={action.onClick} className={`${className} cursor-pointer transition hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1`}>
+      {content}
+      <span className="mt-0.5 flex items-center gap-1 text-xs font-medium text-link underline underline-offset-2">
+        <span className="min-w-0">{action.label}</span>
+        <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      </span>
+    </button>
+  );
+}
+
 export function KpiCard({
   label,
   value,
   note,
-  alert = false,
   mono = false,
 }: {
   label: string;
   value: string;
   note: string;
-  alert?: boolean;
   mono?: boolean;
 }) {
   return (
     <div
-      className={`rounded-lg border p-3.5 panel-shadow sm:p-4 ${
-        alert ? 'border-accent bg-accent/35' : 'bg-card'
-      }`}
+      className="rounded-lg border bg-card p-3.5 panel-shadow sm:p-4"
     >
       <p className="text-xs font-medium text-muted-foreground">{label}</p>
       <p className={`mt-1.5 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl ${mono ? 'font-mono' : ''}`}>
@@ -1010,8 +1052,8 @@ function FilterSelect({
   options: Array<{ value: string; label: string }>;
 }) {
   return (
-    <label htmlFor={id} className="block">
-      <span className="mb-1 block text-xs font-medium text-muted-foreground">{label}</span>
+    <label htmlFor={id} className="block md:flex md:items-center md:gap-2">
+      <span className="mb-1 block shrink-0 text-xs font-medium text-muted-foreground md:mb-0">{label}</span>
       <select
         id={id}
         value={value}

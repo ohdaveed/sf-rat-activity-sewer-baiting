@@ -41,7 +41,7 @@ const VIEW_LABELS: Record<MapView, string> = { grid: 'Grid', neighborhoods: 'Nei
 
 export function ViewPicker({ value, onChange }: { value: MapView; onChange: (view: MapView) => void }) {
   return (
-    <div role="group" aria-label="Show as" className="grid shrink-0 grid-cols-[1fr_auto_1fr] rounded-lg border bg-card p-1 panel-shadow sm:grid-cols-3">
+    <div role="group" aria-label="Show as" className="grid shrink-0 grid-cols-[1fr_auto_1fr] rounded-lg border bg-card p-1 panel-shadow sm:grid-cols-[auto_auto_auto]">
       {MAP_VIEWS.map(option => {
         const active = option === value;
         return (
@@ -75,8 +75,8 @@ export function AreaControls({
 }) {
   return (
     <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
-      <label htmlFor="map-area-count" className="block min-w-48 flex-1 sm:flex-none">
-        <span className="mb-1 block text-xs font-medium text-muted-foreground">Count</span>
+      <label htmlFor="map-area-count" className="block min-w-48 flex-1 sm:flex sm:flex-none sm:items-center sm:gap-2">
+        <span className="mb-1 block text-xs font-medium text-muted-foreground sm:mb-0">Count</span>
         <select
           id="map-area-count"
           value={state.measure}
@@ -376,6 +376,15 @@ export function AreaPanel({
   );
 }
 
+/** A row's share of the largest value, in the row's color on the map and its key. The number beside it says the same. */
+function ValueBar({ value, max, color }: { value: number; max: number; color: string | null }) {
+  return (
+    <span className="block h-3 w-16 shrink-0 sm:w-32" aria-hidden="true">
+      <span className="block h-full min-w-2 rounded-r-sm border border-black/15" style={{ width: `${(value / max) * 100}%`, backgroundColor: color ?? 'transparent' }} />
+    </span>
+  );
+}
+
 /** The same numbers as the map, as a table, for keyboards, screen readers and anyone who'd rather read than look. */
 export function AreaTable({
   view,
@@ -406,6 +415,11 @@ export function AreaTable({
   }, [shapes, view, compare]);
   const shown = showAll ? rows : rows.slice(0, 10);
   const unit = view === 'grid' ? 'cells' : 'neighborhoods';
+  // The bar goes beside the number the map colors: the count in a cell, the rate in a neighborhood. A change can be
+  // up or down, so comparing keeps the plain swatch.
+  const maxCount = Math.max(1, ...rows.map(row => row.now));
+  const rates = rows.filter(row => row.now >= MIN_STABLE_RECORDS).map(row => row.rate ?? 0);
+  const maxRate = Math.max(...rates, 0) || 1;
 
   return (
     <section aria-labelledby="area-table-heading" className="rounded-lg border bg-card panel-shadow">
@@ -423,7 +437,7 @@ export function AreaTable({
             <thead className="text-left text-xs text-muted-foreground">
               <tr className="border-b">
                 <th scope="col" className="px-4 py-2 font-medium">{view === 'grid' ? 'Cell' : 'Neighborhood'}</th>
-                <th scope="col" className="px-2 py-2 text-right font-medium">{cap(period.now)}</th>
+                <th scope="col" className={`py-2 text-right font-medium ${!compare && view === 'grid' ? 'pl-2 pr-4' : 'px-2'}`}>{cap(period.now)}</th>
                 {compare && <th scope="col" className="px-2 py-2 text-right font-medium">Before</th>}
                 {compare && <th scope="col" className="px-4 py-2 text-right font-medium">Change</th>}
                 {!compare && view === 'neighborhoods' && <th scope="col" className="px-4 py-2 text-right font-medium">Per sq mi</th>}
@@ -439,18 +453,35 @@ export function AreaTable({
                       onClick={() => onSelect(row.key)}
                       className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-link underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      <span className="h-3 w-3 shrink-0 rounded-sm border border-black/15" style={{ backgroundColor: row.fill ?? 'transparent' }} aria-hidden="true" />
+                      {compare && <span className="h-3 w-3 shrink-0 rounded-sm border border-black/15" style={{ backgroundColor: row.fill ?? 'transparent' }} aria-hidden="true" />}
                       <span className="min-w-0">
                         <span className="block truncate">{row.name}</span>
                         {view === 'grid' && row.neighborhood && <span className="block truncate text-xs text-muted-foreground no-underline">{row.neighborhood}</span>}
                       </span>
                     </button>
                   </th>
-                  <td className="px-2 py-2 text-right font-mono">{row.now.toLocaleString()}</td>
+                  <td className={`py-2 text-right font-mono ${!compare && view === 'grid' ? 'pl-2 pr-4' : 'px-2'}`}>
+                    {!compare && view === 'grid' ? (
+                      <span className="flex items-center justify-end gap-2">
+                        <ValueBar value={row.now} max={maxCount} color={row.fill} />
+                        <span className="min-w-8">{row.now.toLocaleString()}</span>
+                      </span>
+                    ) : row.now.toLocaleString()}
+                  </td>
                   {compare && <td className="px-2 py-2 text-right font-mono">{row.before.toLocaleString()}</td>}
                   {compare && <td className="px-4 py-2 text-right">{changeText(row)}</td>}
                   {!compare && view === 'neighborhoods' && (
-                    <td className="px-4 py-2 text-right font-mono">{row.now >= MIN_STABLE_RECORDS ? fmtRate(row.rate ?? 0) : <span className="font-sans text-xs text-muted-foreground">Too few</span>}</td>
+                    <td className="px-4 py-2 text-right font-mono">{row.now >= MIN_STABLE_RECORDS ? (
+                      <span className="flex items-center justify-end gap-2">
+                        <ValueBar value={row.rate ?? 0} max={maxRate} color={row.fill} />
+                        <span className="min-w-8">{fmtRate(row.rate ?? 0)}</span>
+                      </span>
+                    ) : (
+                      <span className="flex items-center justify-end gap-2 font-sans text-xs text-muted-foreground">
+                        <span className="h-3 w-3 shrink-0 rounded-sm border border-black/15" style={{ backgroundColor: row.fill ?? 'transparent' }} aria-hidden="true" />
+                        Too few
+                      </span>
+                    )}</td>
                   )}
                 </tr>
               ))}

@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_MAP_FILTERS, awaitsRequest, cutoffDayForRange, filterMapData, filtersForPins, hasValidCoordinates } from './map-filters';
+import { baitingRequestsNote, DEFAULT_MAP_FILTERS, awaitsRequest, cutoffDayForRange, filterMapData, filtersForPins, hasValidCoordinates } from './map-filters';
 import { MAP_COLORS, PIN_SVG_PATHS, complaintDirectionsUrl, layerLabel, pestPinUrl, pinFillColor, pinPest } from './map-pins';
 import type { ActivityMapPayload, MapPestecLocationItem, MapRecord } from './activity-map.types';
 
@@ -262,7 +262,7 @@ describe('filterMapData', () => {
     assert.equal(result.visibleMapped.length, 5); // c2 has no pin
     assert.equal(result.visibleUnmappedCount, 1);
     assert.equal(result.kpis.openComplaints, 7); // every date, not only the 30 days shown
-    assert.equal(result.kpis.baitingRequestsLast30Days, 2);
+    assert.equal(result.kpis.baitingRequests, 2);
     assert.equal(result.kpis.requestsNotSent, 1);
     assert.deepEqual(result.kpis.topZip, { zip: '94103', count: 3 }); // tie 94103 (3) vs 94105 (3) -> alphabetical tiebreak
   });
@@ -278,7 +278,7 @@ describe('filterMapData', () => {
     assert.deepEqual(result.areas.map(a => a.id), ['a1']);
     assert.deepEqual(result.requests.map(r => r.id), ['r1']);
     assert.equal(result.kpis.openComplaints, 7); // the rat sign and level filters don't change it
-    assert.equal(result.kpis.baitingRequestsLast30Days, 1);
+    assert.equal(result.kpis.baitingRequests, 1);
     assert.equal(result.kpis.requestsNotSent, 0);
     assert.deepEqual(result.kpis.topZip, { zip: '94105', count: 3 });
   });
@@ -332,7 +332,7 @@ describe('filterMapData', () => {
     assert.deepEqual(result.areas.map(a => a.id), []);
     assert.deepEqual(result.requests.map(r => r.id), ['r1', 'r3']);
     assert.equal(result.kpis.openComplaints, 4); // this technician's only
-    assert.equal(result.kpis.baitingRequestsLast30Days, 1); // only r1 is in last 30 days
+    assert.equal(result.kpis.baitingRequests, 2); // r1 and r3: the count follows the date range
     assert.equal(result.kpis.requestsNotSent, 1); // r3 is Not sent
   });
 
@@ -349,6 +349,14 @@ describe('filterMapData', () => {
       const { topZip: _other, ...kpis } = filterMapData(makePayload(), { ...DEFAULT_MAP_FILTERS, ...change }).kpis;
       assert.deepEqual(kpis, all);
     }
+  });
+
+  it('says how many of the counted requests still have to be sent', () => {
+    assert.equal(baitingRequestsNote(0, 0), 'None in this period');
+    assert.equal(baitingRequestsNote(3, 0), 'All sent to Pestec');
+    assert.equal(baitingRequestsNote(45, 45), 'All waiting to send to Pestec');
+    assert.equal(baitingRequestsNote(1, 1), 'Waiting to send to Pestec');
+    assert.equal(baitingRequestsNote(45, 12), '12 waiting to send to Pestec');
   });
 
   it('finds mosquitoes by their own level', () => {

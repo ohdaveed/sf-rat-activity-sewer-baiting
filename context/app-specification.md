@@ -158,7 +158,8 @@ The stand-alone 8-question survey form is gone. /baiting-requests/new now opens 
 
 4.8 Map (San Francisco Activity Map, /map)
 - Area history (/map/history, supervisors only, checked on the server): everything recorded within 500 ft (default), ¼ mile or ½ mile of a chosen point, newest first by year. Solid pins are from the last 90 days, hollow pins are older. Only records with a map pin; archived complaints are left out.
-- Summary cards (they follow the filters): Open complaints, Baiting requests (30 days), Requests not sent, Busy grid cells (cells in the two darkest colors for what is counted and the date range).
+- Summary cards, in one row on a computer and under the map on a phone. Each names the dates it counts. Open complaints: all dates; only the technician filter changes it. Baiting requests: follows every filter and the date range, says how many are still waiting to be sent, and is yellow while any are. Busy grid cells: cells in the two darkest colors for what is counted and the date range; choosing the card opens the Grid at the busiest one.
+- Request baiting at map center (supervisors) is a button inside the map frame on a computer, and under the map on a phone.
 - Show as (in the page address as `view`): Grid (default), Neighborhoods, Pins.
   - Where it opens: on a computer, the citywide Grid. On a phone (a screen under 640 px wide), Pins around the phone's location at street level, about 3 blocks in every direction, with the usual Pins defaults (complaints, activity and baiting requests from the last 30 days; treatment visits off). The citywide Grid shows while the phone is found. If location is off, takes more than 8 seconds or is outside San Francisco, the map stays citywide with a one-line hint. A late location never moves a map the person has already moved or opened with Show pins here. A link to Grid or Neighborhoods stays citywide. **Near me** (phones only) tries again. The location stays on the device, and the last view is not remembered.
   - Grid: fixed six-sided cells 200 m from center to corner, about 3 blocks across. Color is the number of records in the cell, light for few and dark for many, in five classes with fixed breaks for each date range so a color keeps its meaning (30 days: 1, 2, 3–4, 5–7, 8+; 90 days: 1–2, 3–5, 6–10, 11–20, 21+; 6 months: 1–3, 4–8, 9–16, 17–30, 31+; 12 months: 1–5, 6–15, 16–30, 31–60, 61+). A tap within 24 pixels of a cell picks it.
@@ -167,8 +168,8 @@ The stand-alone 8-question survey form is gone. /baiting-requests/new now opens 
   - Count (Grid and Neighborhoods; `count`): Rat activity (default; activity with rats or their signs, not "no activity" visits or other pests), Complaints, or Baiting requests.
   - Compare with the period before (`compare`): colors each area by change against the same number of days just before, blue for fewer, gray for about the same (within 15%), orange for more. Areas with fewer than 5 records in both periods together count as about the same. Off for All time, and off when the earlier period reaches past the newest 2,000 loaded records.
   - Picking an area shows its count, the period before or its rate, Low / Moderate / High bars, 12 weekly bars, Show pins here, and for a grid cell Area history and (supervisors) Request baiting here.
-  - A table under the map lists the same areas, top 10 first, for keyboards and screen readers.
-  - The page says that counts are records staff logged, so they also show where staff looked.
+  - A table under the map lists the same areas, top 10 first, for keyboards and screen readers. A bar in the map's color sits beside the count (Grid) or the rate (Neighborhoods).
+  - The map key says that counts are records staff logged, so they also show where staff looked.
 - Filters: Layers (complaints, activity, baiting requests, treatment visits; Pins view), Rat sign, Activity level (Low / Moderate / High, mosquito levels included), Requested by / Technician, Date range.
 - Pins:
   - Each layer has its own pin shape, with a map key. Pest icons sit beside their reports. Mosquito pins show their notice status.
