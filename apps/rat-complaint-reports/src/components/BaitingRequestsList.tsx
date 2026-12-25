@@ -23,7 +23,7 @@ import { exportBaitingRequestsCsv } from '../lib/baiting.functions';
 import { saveCsv } from '../lib/csv-file';
 import { formatDay } from '../lib/dates';
 import { getMyAccess } from '../lib/reports.functions';
-import { DELIVERY_BADGES, levelTone, pestecBadge, requestStatusTone } from '../lib/status';
+import { isPillTone, levelTone } from '../lib/status';
 import {
   BAITING_LEVELS,
   BAITING_PESTEC_STATUS_FILTERS,
@@ -39,8 +39,8 @@ import type {
   BaitingSortField,
   BaitingStatusFilter,
 } from '../lib/baiting.types';
-import { PESTEC_NOT_SENT, isTestSendOnly, requestPestecState, resendReason } from '../lib/baiting-logic';
-import { pestecLateWord } from '../lib/pestec-timing';
+import { requestStatusLine } from '../lib/baiting-logic';
+import type { RequestLineBadge } from '../lib/baiting-logic';
 import { PESTEC_STATE_TITLE } from './queue-pestec';
 import { LevelText } from './LevelText';
 
@@ -64,18 +64,12 @@ export type BaitingListData = {
 };
 
 /**
- * Pestec's side of a row. "Not sent" has no state to colour, so the table says it in plain words.
- * A phone card leaves it out: the Delivery pill beside it already says so.
+ * A request's status: one plain status, then a pill only where someone has to act.
+ * `requestStatusLine` picks the words, so a row never says two things that disagree.
  */
-function PestecStatus({ row, showNotSent = false }: { row: BaitingRequestListRow; showNotSent?: boolean }) {
-  const state = pestecLateWord(row) ?? requestPestecState(row);
-  if (state === PESTEC_NOT_SENT) return showNotSent ? <span className="whitespace-nowrap text-xs font-medium text-muted-foreground">{PESTEC_NOT_SENT}</span> : null;
-  const badge = pestecBadge(state, row.baited);
-  return <Badge tone={badge.tone} title={PESTEC_STATE_TITLE[state]}>{badge.label}</Badge>;
+function StatusBadges({ badges, className }: { badges: RequestLineBadge[]; className?: string }) {
+  return <>{badges.map(badge => <Badge key={badge.label} tone={badge.tone} title={PESTEC_STATE_TITLE[badge.state]} className={className}>{badge.label}</Badge>)}</>;
 }
-
-/** A second pill beside "Not sent": the request went to a test address only. */
-const TestSendPill = () => <Badge tone={DELIVERY_BADGES.test_send.tone} title={PESTEC_STATE_TITLE['Test send']}>{DELIVERY_BADGES.test_send.label}</Badge>;
 
 /** A complaint's number never breaks across lines. */
 function ComplaintNumber({ row, className = '' }: { row: BaitingRequestListRow; className?: string }) {
@@ -360,8 +354,7 @@ export function BaitingRequestsListView({
                     <SortTh field="activityLevel" label="Level" current={filters} onSort={toggleSort} />
                     <SortTh field="requestedBy" label="Requested by" current={filters} onSort={toggleSort} />
                     <SortTh field="dateObserved" label="Observed" current={filters} onSort={toggleSort} />
-                    <SortTh field="status" label="Delivery" current={filters} onSort={toggleSort} />
-                    <th scope="col" className="px-3 py-3 xl:px-4">Pestec status</th>
+                    <SortTh field="status" label="Status" current={filters} onSort={toggleSort} />
                   </tr>
                 </thead>
                 <tbody className="divide-y">
@@ -412,19 +405,10 @@ export function BaitingRequestsListView({
                         {formatDay(row.dateActivityObserved) || '-'}
                       </td>
                       <td className="px-3 py-3 xl:px-4">
-                        <div className="flex flex-wrap gap-1">
-                          <Badge tone={requestStatusTone(row.status, true)}>{row.status}</Badge>
-                          {isTestSendOnly(row) && <TestSendPill />}
-                          {row.needsResend && (
-                            <Badge tone="caution">
-                              {resendReason(row) === 'no_link' ? 'No link: resend' : 'Edited: resend'}
-                            </Badge>
-                          )}
+                        {/* One status, then pills. Never blank: a request that has gone nowhere reads "Not sent". */}
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <StatusBadges badges={requestStatusLine(row)} />
                         </div>
-                      </td>
-                      <td className="px-3 py-3 xl:px-4">
-                        {/* Never a bare dash: every word here is one the Pestec status filter offers. */}
-                        <PestecStatus row={row} showNotSent />
                       </td>
                     </tr>
                   ))}
@@ -432,56 +416,52 @@ export function BaitingRequestsListView({
               </table>
             </div>
 
-            {/* Mobile stacked rows */}
+            {/* Cards below 1024px. On a phone each part has its own line. From 768px the status ends the line under the location and the pills sit at the right. */}
             <ul className="divide-y lg:hidden">
-              {data.records.map(row => (
-                <li key={row.id}>
-                  <Link
-                    to="/baiting-requests/$id"
-                    params={{ id: row.id }}
-                    className="block space-y-2 px-4 py-3.5 transition active:bg-muted/60"
-                  >
-                    <div className="flex items-start justify-between gap-2">
+              {data.records.map(row => {
+                const line = requestStatusLine(row);
+                const status = line.filter(badge => !isPillTone(badge.tone));
+                const pills = line.filter(badge => isPillTone(badge.tone));
+                const details = [
+                  row.activityLevel && <LevelText key="level" level={row.activityLevel} className="text-xs" />,
+                  row.observedRodentActivity.join(', '),
+                  row.cockroachesInCatchBasin && 'Catch-basin roaches',
+                  (row.complaintId || row.complaintIdEntered) && <span key="complaint" className="whitespace-nowrap">Complaint {row.complaintId || row.complaintIdEntered}</span>,
+                  formatDay(row.dateActivityObserved),
+                  row.requestedByName,
+                ].filter(Boolean);
+                return (
+                  <li key={row.id}>
+                    <Link
+                      to="/baiting-requests/$id"
+                      params={{ id: row.id }}
+                      className="grid gap-y-2 px-4 py-3.5 transition active:bg-muted/60 md:grid-cols-[minmax(0,1fr)_auto] md:gap-x-4"
+                    >
                       <div className="min-w-0">
                         <p className="font-semibold text-foreground">{row.locationOfSewer || 'Location not entered'}</p>
                         <p className="mt-0.5 text-xs text-muted-foreground">
-                          {[row.requestNumber, row.crossStreet ? `Cross: ${row.crossStreet}` : '', row.zipCode]
-                            .filter(Boolean)
-                            .join(' · ')}
+                          {[row.requestNumber, row.crossStreet ? `Cross: ${row.crossStreet}` : '', row.zipCode].filter(Boolean).join(' · ')}
+                          {status.length > 0 && <span aria-hidden="true" className="hidden md:inline"> · </span>}
+                          {status.length > 0 && (
+                            <span data-request-status className="mt-2 flex flex-wrap items-center gap-x-1.5 md:mt-0 md:inline-flex">
+                              <StatusBadges badges={status} className="md:text-xs md:font-medium" />
+                            </span>
+                          )}
                         </p>
                       </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <Badge tone={requestStatusTone(row.status, true)}>{row.status}</Badge>
-                      {isTestSendOnly(row) && <TestSendPill />}
-                      <PestecStatus row={row} />
-                      {row.needsResend && (
-                        <Badge tone="caution">
-                          {resendReason(row) === 'no_link' ? 'No link: resend' : 'Edited: resend'}
-                        </Badge>
+                      {(pills.length > 0 || row.mosquitoLarvaeInCatchBasin) && (
+                        <div data-request-pills className="flex flex-wrap items-center gap-1.5 md:col-start-2 md:row-start-1 md:max-w-xs md:justify-end md:self-start">
+                          <StatusBadges badges={pills} />
+                          {row.mosquitoLarvaeInCatchBasin && <Badge tone="caution">Mosquito larvae</Badge>}
+                        </div>
                       )}
-                      {row.cockroachesInCatchBasin && (
-                        <Badge tone="plain">
-                          Catch-basin roaches
-                        </Badge>
-                      )}
-                      {row.mosquitoLarvaeInCatchBasin && (
-                        <Badge tone="caution">
-                          Mosquito larvae
-                        </Badge>
-                      )}
-                    </div>
-
-                    <p className="text-xs text-muted-foreground">
-                      {[row.activityLevel, row.observedRodentActivity.join(', '), row.complaintId || row.complaintIdEntered, formatDay(row.dateActivityObserved), row.requestedByName]
-                        .map((part, index) => (index === 0 && part ? <LevelText key="level" level={part} className="text-xs" /> : index === 2 && part ? <span key="complaint" className="whitespace-nowrap">Complaint {part}</span> : part))
-                        .filter(Boolean)
-                        .flatMap((part, index) => (index ? [' · ', part] : [part]))}
-                    </p>
-                  </Link>
-                </li>
-              ))}
+                      <p className="text-xs text-muted-foreground md:col-span-2">
+                        {details.flatMap((part, index) => (index ? [' · ', part] : [part]))}
+                      </p>
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
           </>
         )}

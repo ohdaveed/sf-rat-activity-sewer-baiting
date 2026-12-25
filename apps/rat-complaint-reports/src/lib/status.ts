@@ -40,6 +40,22 @@ export function deliveryStatus(request: Delivery): DeliveryStatus {
 
 export const deliveryBadge = (request: Delivery) => DELIVERY_BADGES[deliveryStatus(request)];
 
+// ── Requests list: the one status line a request gets ───────────────────────────────────────────────
+
+/**
+ * Words only the Requests list uses. Every row there is a request, so it never says "Sent to Pestec" beside
+ * what Pestec is doing. `requestStatusLine` in baiting-logic.ts picks them; nothing here is a stored value.
+ */
+export const REQUEST_LINE_BADGES = {
+  // Pestec confirmed receipt and has not reported yet. Nothing for DPH to do, so it is text.
+  queued: badge('Queued with Pestec', 'plain'),
+  // In place of "Awaiting Pestec" while the request has to be sent again: it is waiting on DPH, not on Pestec.
+  update_pending: badge('Update pending', 'plain'),
+  // Why it has to be sent again. An edit leaves Pestec the earlier version; a revoked link leaves them none.
+  resend_edited: badge('Edited: resend', 'caution'),
+  resend_no_link: badge('No link: resend', 'caution'),
+} satisfies Record<string, BadgeSpec>;
+
 // ── Pestec: where the contractor's work stands ───────────────────────────────────────────────────────
 
 export type PestecStatus =

@@ -1,6 +1,7 @@
 import { serializeCsv } from './complaints-csv';
 import { addDays, pestecLateWord } from './pestec-timing';
-import { pestecStatusLabel } from './status';
+import { DELIVERY_BADGES, PESTEC_BADGES, REQUEST_LINE_BADGES, isPillTone, pestecBadge, pestecStatusLabel } from './status';
+import type { BadgeSpec } from './status';
 import type {
   BaitingListFilters,
   BaitingPest,
@@ -259,7 +260,7 @@ export function compareBaitingRows(
       cmp = (ACTIVITY_LEVEL_RANK[a.activityLevel] ?? 0) - (ACTIVITY_LEVEL_RANK[b.activityLevel] ?? 0);
       break;
     case 'status':
-      cmp = a.status.localeCompare(b.status);
+      cmp = requestStatusRank(a) - requestStatusRank(b);
       break;
     case 'requestedBy':
       cmp = a.requestedByName.localeCompare(b.requestedByName);
@@ -295,9 +296,69 @@ export const requestPestecState = (row: Pick<BaitingRequestListRow, 'pestecStatu
 export const requestListPestecLabel = (row: Pick<BaitingRequestListRow, 'overdue' | 'acknowledgementLate' | 'pestecStatus' | 'sentToPestecAt' | 'baited'>) =>
   pestecLateWord(row) ?? pestecStatusLabel(requestPestecState(row), row.baited);
 
-// A late request is still awaiting Pestec, so it is found under both.
+type StatusLineRow = Pick<BaitingRequestListRow, 'status' | 'pestecStatus' | 'baited' | 'overdue' | 'acknowledgementLate' | 'acknowledged' | 'sentToPestecAt' | 'demoSentAt' | 'needsResend' | 'pestecLinkExpiresAt'>;
+
+/** A badge in a request's status line. `state` is the key for its hover text (`PESTEC_STATE_TITLE`). */
+export type RequestLineBadge = BadgeSpec & { state: string };
+
+const lineBadge = (spec: BadgeSpec, state: string = spec.label): RequestLineBadge => ({ ...spec, state });
+
+/** Awaiting Pestec, on time, confirmed by Pestec, and nothing for DPH to send again. */
+export const isQueuedWithPestec = (row: StatusLineRow) =>
+  requestPestecState(row) === 'Awaiting Pestec' && row.acknowledged && !row.needsResend && !pestecLateWord(row);
+
+/**
+ * The one status line a request gets in the Requests list, text first and then pills.
+ * One plain status says where the request is, and a pill shows only when someone has to act:
+ * - on its way: "Awaiting Pestec", or "Queued with Pestec" once Pestec confirmed receipt. No pill.
+ * - late: "Awaiting Pestec" and an Overdue or Not confirmed pill.
+ * - to send again: "Update pending" and the resend pill. It never reads "Awaiting Pestec" then, because
+ *   the request is waiting on DPH. What Pestec already reported stays, since that did happen.
+ * The page lists requests, so "Sent to Pestec" is not repeated beside these. Stored values never change.
+ */
+export function requestStatusLine(row: StatusLineRow): RequestLineBadge[] {
+  const text: RequestLineBadge[] = [];
+  const pills: RequestLineBadge[] = [];
+  const reason = resendReason(row);
+  if (reason) pills.push(lineBadge(REQUEST_LINE_BADGES[reason === 'no_link' ? 'resend_no_link' : 'resend_edited']));
+  const late = pestecLateWord(row);
+  const state = requestPestecState(row);
+  const sent = row.status === 'Sent to Pestec';
+  // A report can come in through a test send's link, so an unsent request can have a Pestec status.
+  if (!sent) text.push(lineBadge(DELIVERY_BADGES.not_sent));
+  if (isTestSendOnly(row)) pills.push(lineBadge(DELIVERY_BADGES.test_send));
+  if (late || state === 'Awaiting Pestec') {
+    if (sent) text.push(reason ? lineBadge(REQUEST_LINE_BADGES.update_pending) : isQueuedWithPestec(row) ? lineBadge(REQUEST_LINE_BADGES.queued) : lineBadge(PESTEC_BADGES.awaiting));
+    if (late) pills.push(lineBadge(pestecBadge(late)));
+  } else if (state === PESTEC_NOT_SENT) {
+    // Saved as sent, with no send time and nothing from Pestec: say what is saved.
+    if (sent) text.push(lineBadge(DELIVERY_BADGES.sent));
+  } else {
+    const reported = lineBadge(pestecBadge(state, row.baited), state);
+    (isPillTone(reported.tone) ? pills : text).push(reported);
+  }
+  return [...text, ...pills];
+}
+
+// The order a request moves in, for sorting by status. It follows the words the list shows.
+function requestStatusRank(row: BaitingRequestListRow) {
+  // An unsent request reads "Not sent" first, even with a report from a test send's link.
+  if (row.status !== 'Sent to Pestec') return 0;
+  const state = pestecLateWord(row) ? 'Awaiting Pestec' : requestPestecState(row);
+  switch (state) {
+    case 'Awaiting Pestec': return row.needsResend ? 1 : isQueuedWithPestec(row) ? 3 : 2;
+    case 'Responded': return 4;
+    case 'Could not treat': return 5;
+    case 'Treated': return 6;
+    case 'Closed': return 7;
+    default: return 2;
+  }
+}
+
+// A late or queued request is still awaiting Pestec, so it is found under both.
 function matchesPestecStatus(row: BaitingRequestListRow, wanted: BaitingListFilters['pestecStatus']) {
   if (wanted === 'All') return true;
+  if (wanted === 'Queued with Pestec') return isQueuedWithPestec(row);
   if (wanted === 'Overdue') return row.overdue;
   if (wanted === 'Not confirmed') return row.acknowledgementLate;
   return requestPestecState(row) === wanted;

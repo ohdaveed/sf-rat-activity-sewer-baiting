@@ -20,6 +20,13 @@
 - **Pins are locked while they send** (staff app). Before, a pin could still be changed after you tapped Send. The app sent the older answers, then removed the pin, so the changes and any new photos were lost. A pin that fails to send opens again for changes, and you can still add new pins while others send.
 - **A late "No activity found" no longer replaces newer work** (staff app). A record saved without signal can reach the app days later. If something was seen on the complaint after it, or a baiting request was sent after it, the complaint keeps its status. A record sent right away still sets No Activity.
 - **A closed baiting request can't go to Pestec again** (staff app). Before, one that was edited, or whose link was revoked, could still be resent. The app now refuses, and closed requests no longer show "Needs resend" or the Resend button.
+- **One status per baiting request** (staff app, Requests list). Not in Zite and not published yet.
+  - The list no longer says "Sent to Pestec" beside the Pestec status. Each request has one plain status: **Not sent**, **Awaiting Pestec**, **Queued with Pestec** (Pestec confirmed receipt), then what Pestec reported.
+  - A pill shows only when someone has to act. A late request reads **Awaiting Pestec** with an **Overdue** or **Not confirmed** pill.
+  - A request to send again reads **Update pending** with its **Edited: resend** or **No link: resend** pill. Before, it read "Sent to Pestec · Awaiting Pestec" beside the resend pill, which said two things at once.
+  - On a phone the status and its pills each get their own line. From 768 px the status ends the line under the location and the pills sit at the right. From 1024 px the table has one **Status** column in place of Delivery and Pestec status, and it sorts in the order a request moves.
+  - **Queued with Pestec** is a new choice under the Pestec status filter. Those requests are still found under Awaiting Pestec.
+  - Only the words on the screen changed. The saved Status and Pestec Status, both filters and the CSV columns are the same.
 
 ## 2026-12-24
 - Importing files is safer.
