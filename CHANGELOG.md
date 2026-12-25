@@ -1,11 +1,51 @@
 # Changelog
 
 ## 2026-12-25
-- **A baiting request Pestec may already have can't be deleted** (staff app). Not in Zite and not published yet.
+- **Many smaller fixes from the open issue lists** (#60, #129, #154).
+  - **Logging activity and working offline**
+    - Request baiting here suggests tree well burrows nearby.
+    - A catch basin or PG&E vault logged with no signal is no longer filed under the complaint's property by itself.
+    - Pins can't be placed outside San Francisco. The cross street is right where two streets share a name.
+    - A field note is saved on the phone before it is sent, so closing the app can't lose it.
+    - The app says when a mosquito alert email didn't go out, after trying twice, and when an earlier try had already saved a pin.
+    - Logging activity no longer reopens a complaint that was closed a moment before.
+    - The home page opens Log activity by itself only when nothing loads for 30 seconds. Log activity still opens when the server is down.
+    - A Wi-Fi sign-in page no longer shows as "Signed out".
+  - **Complaints and locations**
+    - Correcting a complaint's address can give it a new location. An archived location can't be changed until a supervisor restores it.
+    - A complaint's page says when it shows only the newest 100 notes, activities or requests. **Edit** on an activity shows only if you can edit it.
+    - Technicians no longer see archived Complaint IDs on Pestec results, the baiting list, map popups or imports.
+  - **Map and repeat catch basins**
+    - A repeat catch basin is matched by notes such as "NW corner by the bus stop". A report with no date counts on the day it was logged. One with no pin is only a possible repeat.
+    - **Show pins here** shows every record the area counted.
+    - The map and the baiting list say when older records were left out.
+  - **Baiting requests and Pestec**
+    - Needs attention includes complaints with a request that has to be sent again.
+    - A request's page says when an email to staff about Pestec's report may not have gone out.
+    - Pestec's report is noted on every open complaint on the request, not just the first. Changing the Complaint ID on a request keeps its other complaints.
+    - Sending an older request again no longer adds its finished places to a newer one, or makes a late report look on time. If the link was close to its end, Pestec gets 120 more days.
+    - A test sent to a test address copies nobody but the person who sent it.
+    - Pestec no longer sees archived or merged locations among the linked addresses.
+    - Pestec results links each row to the right complaint, shows 0 when no bait was eaten, and no longer lets sewer problems push mosquitoes off the list.
+    - Pestec's unsent answers are cleared from the phone once the link stops working.
+    - Sample emails are no longer cut off at the bottom.
+  - **Pesticide records**
+    - You can correct when pesticide was applied: choose **Wrong date or time**. The old time stays in the history, and PUR shows as needing an update.
+    - The monthly report keeps San Francisco records with a mistyped ZIP.
+  - **Imports and PDFs**
+    - Pestec import: a blank "Treated" cell no longer counts as baited unless the row shows it. One visit can have up to 200 locations. Visit times come from the file, not the day you import.
+    - Complaint import: a row that is too long is listed as a problem and no longer stops the other rows.
+    - Dates, accents and quote marks are read more reliably. Notes dated without a year get the likely year.
+    - The PDF queue warns you before a reload or close loses unsaved files. Long addresses wrap in the printed complaint form.
+  - **Keyboard and screen readers**
+    - A group of choices is one Tab stop, and the arrow keys move between choices. Hints and errors are read out with their field, and date boxes are named by their label.
+    - On a new complaint, an error clears when its answer changes, and Cancel asks before throwing away what you entered.
+  - Files must come from Zite's own file storage. A link to a file anywhere else is refused.
+- **A baiting request Pestec may already have can't be deleted** (staff app).
   - Before, if the email went out but the app couldn't save that, the request still showed only Not sent, and could be deleted until Pestec opened the email. Now it shows **Needs resend**, says that Pestec may already have it, and can't be deleted. Sending it again fixes it.
   - If the app can't save before the email goes, no email is sent.
   - If that happened to a request that had a test send first, the buttons in Pestec's email said the link had expired. They work now.
-- PUR Log cards show only what staff type into PUR, and are shorter. Not in Zite and not published yet.
+- PUR Log cards show only what staff type into PUR, and are shorter.
   - Each card with pesticide has three short lines: the location with its PUR status; the exact spot, cross street, ZIP, site and "Target: Mosquitoes" (the corner comes before the street, the way a catch basin is found on a map); then "Applied" with the time, who logged it, **Open in Google Maps** and **Get directions**.
   - Each product is a tile with its amount and "Reg. No.". The tiles sit side by side on a wide screen and stack on a phone. The time is shown once for the card. If products were applied at different times, each tile keeps its own.
   - A **Copy** button beside each registration number copies it, for pasting into the state's site.
@@ -51,7 +91,7 @@
 - **Pins are locked while they send** (staff app). Before, a pin could still be changed after you tapped Send. The app sent the older answers, then removed the pin, so the changes and any new photos were lost. A pin that fails to send opens again for changes, and you can still add new pins while others send.
 - **A late "No activity found" no longer replaces newer work** (staff app). A record saved without signal can reach the app days later. If something was seen on the complaint after it, or a baiting request was sent after it, the complaint keeps its status. A record sent right away still sets No Activity.
 - **A closed baiting request can't go to Pestec again** (staff app). Before, one that was edited, or whose link was revoked, could still be resent. The app now refuses, and closed requests no longer show "Needs resend" or the Resend button.
-- **One status per baiting request** (staff app, Requests list). Not in Zite and not published yet.
+- **One status per baiting request** (staff app, Requests list).
   - The list no longer says "Sent to Pestec" beside the Pestec status. Each request has one plain status: **Not sent**, **Awaiting Pestec**, **Queued with Pestec** (Pestec confirmed receipt), then what Pestec reported.
   - A pill shows only when someone has to act. A late request reads **Awaiting Pestec** with an **Overdue** or **Not confirmed** pill.
   - A request to send again reads **Update pending** with its **Edited: resend** or **No link: resend** pill. Before, it read "Sent to Pestec · Awaiting Pestec" beside the resend pill, which said two things at once.
@@ -63,8 +103,8 @@
   - The complaint number in a row is a link to the complaint, on phones too. The rest of the row opens the request.
   - **Queued with Pestec** is a new choice under the Pestec status filter. Those requests are still found under Awaiting Pestec.
   - Only the words on the screen changed. The saved Status and Pestec Status, both filters and the CSV columns are the same.
-- **Fewer people can change a location or an inspection number** (staff app, not published yet). Before, any technician could. Now a location can be corrected by whoever added it, anyone who made a visit there, or a supervisor. An inspection number can be changed by the technician who made that visit, or a supervisor.
-- **A request finished over several visits becomes Treated** (both apps, not published yet). Before, when two basins shared an address and each was reported on a different visit, the request could stay on "Responded". A request already in that state is corrected the next time Pestec reports on it.
+- **Fewer people can change a location or an inspection number** (staff app). Before, any technician could. Now a location can be corrected by whoever added it, anyone who made a visit there, or a supervisor. An inspection number can be changed by the technician who made that visit, or a supervisor.
+- **A request finished over several visits becomes Treated** (both apps). Before, when two basins shared an address and each was reported on a different visit, the request could stay on "Responded". A request already in that state is corrected the next time Pestec reports on it.
 
 ## 2026-12-24
 - Importing files is safer.
