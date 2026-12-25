@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isOurUpload, NOT_OUR_UPLOAD } from './attachments';
 import { signedInFn } from 'zitejs/start';
 import {
   deleteBaitingRequestRecord,
@@ -36,7 +37,7 @@ const listFilterSchema = z.object({
   page: z.number().int().min(0).max(500).default(0),
 });
 
-const attachmentSchema = z.array(z.object({ url: z.string().url(), filename: z.string().min(1) })).max(3).optional();
+const attachmentSchema = z.array(z.object({ url: z.string().url().refine(isOurUpload, NOT_OUR_UPLOAD), filename: z.string().min(1) })).max(3).optional();
 
 const baitingPayloadSchema = z.object({
   locationOfSewer: z.string().trim().min(1, 'Enter the location.').max(500),

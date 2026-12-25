@@ -441,9 +441,8 @@ export function PendingSyncHeaderButton() {
         ? `Sync issue (${counts.total})`
         : `Pending Sync (${counts.total})`;
 
-  const ariaLabel = !isOnline
-    ? `Offline mode. ${counts.total} items waiting to sync. Open Pending Sync drawer.`
-    : `${counts.total} items in Pending Sync${hasFailures ? `, ${counts.failed} didn’t sync` : ''}. Open Pending Sync drawer.`;
+  // Starts with the words on the button, so "tap Sync issue" works for someone using their voice.
+  const ariaLabel = `${label}. ${hasFailures ? `${counts.failed} didn’t sync. ` : ''}Open Pending Sync.`;
 
   return (
     <button
