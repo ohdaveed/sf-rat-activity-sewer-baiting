@@ -76,7 +76,7 @@ describe('correcting logged activity', () => {
     Object.assign(row, { pestsObserved: ['Mosquitoes'], signsObserved: [], exactSpot: 'NW corner' });
     await save({ signs: ['Droppings'], signLevels: { Droppings: 'Low' }, exactSpot: 'NW corner' });
     expect(row.pestsObserved).toEqual(['Mosquitoes', 'Rats']);
-    await expect(save({ exactSpot: 'SE corner', seen: 1 })).rejects.toThrow('Correct this report');
+    await expect(save({ exactSpot: 'SE corner', seen: 1 })).rejects.toThrow('edit its report in the PUR Log');
   });
   it('puts a mosquito report in Review once it has a rat sign, and takes it back out if the sign was a mistake', async () => {
     Object.assign(row, { pestsObserved: ['Mosquitoes'], signsObserved: [], signLevels: null, activityLevel: null, treatmentPoint: 'None' });
