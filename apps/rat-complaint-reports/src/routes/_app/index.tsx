@@ -24,7 +24,6 @@ import {
 } from '../../lib/reports.functions';
 import { exportFilteredComplaintsCsv } from '../../lib/complaints-csv.functions';
 import { getRequestsWithoutComplaint } from '../../lib/pestec-dashboard.functions';
-import { listQueueMap } from '../../lib/queue-map.functions';
 import {
   canUserCloseComplaint,
   nextColumnSort,
@@ -49,7 +48,7 @@ import {
   type QueueStatus,
   type QueueWho,
 } from '../../components/ComplaintsQueueView';
-import { QueueMap } from '../../components/QueueMap';
+import { QueueMap, queueMapQuery, type QueueMapFilters } from '../../components/QueueMap';
 import { useDemoMode } from '../../components/queue-pestec';
 
 type ListInput = {
@@ -72,6 +71,17 @@ const reportsQuery = (input: ListInput) => queryOptions({
   staleTime: 30_000,
 });
 export const myAccessQuery = queryOptions({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
+// Sending, saving and deleting a request refresh `review`.
+const withoutComplaintQuery = queryOptions({ queryKey: ['review', 'withoutComplaint'], queryFn: () => getRequestsWithoutComplaint() });
+/** The map shows what the list shows. The loader and the page both use this, so they ask for the same thing. */
+const toMapFilters = (input: ListInput): QueueMapFilters => ({
+  who: input.who,
+  q: input.q,
+  status: input.status,
+  inspectorId: input.inspectorId,
+  dateRange: input.dateRange,
+  needsPinOnly: input.needsPinOnly,
+});
 
 const needsPinSearchSchema = z
   .union([z.boolean(), z.enum(['true', 'false', '1', '0'])])
@@ -119,20 +129,9 @@ export const Route = createFileRoute('/_app/')({
       context.queryClient.query(myAccessQuery),
       context.queryClient.query({ queryKey: ['staff', 'technicians'], queryFn: () => listTechnicians(), staleTime: 30_000 }),
     ];
-    if (deps.input.status === 'Needs attention') {
-      tasks.push(context.queryClient.query({ queryKey: ['review', 'withoutComplaint'], queryFn: () => getRequestsWithoutComplaint(), staleTime: 30_000 }));
-    }
-    if (deps.view === 'map') {
-      const mapFilters = {
-        who: deps.input.who,
-        q: deps.input.q,
-        status: deps.input.status === 'Active' ? 'Open' : deps.input.status,
-        inspectorId: deps.input.inspectorId,
-        dateRange: deps.input.dateRange,
-        needsPinOnly: deps.input.needsPinOnly,
-      };
-      tasks.push(context.queryClient.query({ queryKey: ['complaints', 'map', mapFilters], queryFn: () => listQueueMap({ data: mapFilters }) }));
-    }
+    // Asked again every time the page opens, so anything done on another page shows on return.
+    if (deps.input.status === 'Needs attention') tasks.push(context.queryClient.query({ ...withoutComplaintQuery, staleTime: 0 }));
+    if (deps.view === 'map') tasks.push(context.queryClient.query(queueMapQuery(toMapFilters(deps.input))));
     await Promise.all(tasks.map(task => task.catch(() => undefined)));
   },
   pendingComponent: LoadingPage,
@@ -159,8 +158,8 @@ function ComplaintsPage() {
 
   // Keeps the current rows on screen while the next search or page loads.
   const list = useQuery({ ...reportsQuery(input), placeholderData: keepPreviousData });
-  // Sending, saving and deleting a request refresh `review`. Always stale, so anything else done on another page shows on return.
-  const withoutComplaint = useQuery({ queryKey: ['review', 'withoutComplaint'], queryFn: () => getRequestsWithoutComplaint(), enabled: input.status === 'Needs attention', staleTime: 30_000 });
+  // The loader has just asked. Five seconds only stops a second ask right behind it. An older answer is asked for again.
+  const withoutComplaint = useQuery({ ...withoutComplaintQuery, enabled: input.status === 'Needs attention', staleTime: 5_000 });
   // Trying again sets a count that never loaded back to pending, so the message stays up until there is an answer.
   const countFailed = input.status === 'Needs attention' && (withoutComplaint.isError || (withoutComplaint.isPending && withoutComplaint.errorUpdateCount > 0));
   const checkAgain = async () => {
@@ -346,16 +345,7 @@ function ComplaintsPage() {
 
   const mapView = search.view === 'map'
     ? (
-        <QueueMap
-          filters={{
-            who: input.who,
-            q: input.q,
-            status: input.status,
-            inspectorId: input.inspectorId,
-            dateRange: input.dateRange,
-            needsPinOnly: input.needsPinOnly,
-          }}
-        />
+        <QueueMap filters={toMapFilters(input)} />
       )
     : null;
 

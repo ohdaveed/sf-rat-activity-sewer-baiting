@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { Switch } from '@project/components/ui/switch';
 
 const HIDE_DEMO_KEY = 'review.hideDemo';
-/** The choice is kept on this device. Private browsing can refuse storage, and then it lasts for the visit. */
-const readHideDemo = () => { try { return window.localStorage.getItem(HIDE_DEMO_KEY) === '1'; } catch { return false; } };
+/** The choice is kept on this device. Private browsing can refuse storage, and then it lasts for the visit. The server can't see it and reads it as off. */
+export const readHideDemo = () => { try { return window.localStorage.getItem(HIDE_DEMO_KEY) === '1'; } catch { return false; } };
 const saveHideDemo = (hide: boolean) => { try { window.localStorage.setItem(HIDE_DEMO_KEY, hide ? '1' : '0'); } catch { /* kept for this visit only */ } };
 
 /** Whether records named DEMO or TEST are hidden. Review and the PUR Log share the choice. */

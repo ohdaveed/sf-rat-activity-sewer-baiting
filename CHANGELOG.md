@@ -1,6 +1,10 @@
 # Changelog
 
 ## 2026-12-25
+- **Three pages ask the server less often, and the "Needs attention" count is fresh again.**
+  - Complaints in map view asked for the map's complaints twice each time it opened. It asks once.
+  - With **Needs attention** on, the count of requests without a complaint is asked for again each time Complaints opens, so work done on another page shows on return. Since this morning's loading change it could be up to 30 seconds old.
+  - PUR Log with **Hide demo and test records** on asked for the full list first and threw it away. It asks once, for the list it shows. The very first page of a visit still asks twice, because the server can't see the switch.
 - **Area history is easier to use on a phone** (supervisors, `/map/history`).
   - The map now shows on the first screen. The four tall cards are one strip of three counts: **Rodent activity** (last 90 days, and how many are older), **Complaints** (open and closed) and **Last baited**, which also says how many requests are open and how many visits baited. "Never" no longer sits alone above a list with a request in it.
   - The search box shows the address the area is around, so a phone has no extra line for it.

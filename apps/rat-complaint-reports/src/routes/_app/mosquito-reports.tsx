@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import { Check, ChevronLeft, ChevronRight, ExternalLink, Navigation, Search } from 'lucide-react';
 import { z } from 'zod';
 import { Badge } from '@project/components/ui/badge';
@@ -8,7 +8,7 @@ import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { CorrectionHistory } from '../../components/CorrectionHistory';
-import { HideDemoSwitch, useHideDemo } from '../../components/HideDemoSwitch';
+import { HideDemoSwitch, readHideDemo, useHideDemo } from '../../components/HideDemoSwitch';
 import { LevelText } from '../../components/LevelText';
 import { CorrectMosquitoReport, SendMissedAlert } from '../../components/MosquitoCorrection';
 import { PesticideList, appliedTime } from '../../components/PesticideCorrection';
@@ -24,16 +24,22 @@ import { getMyAccess } from '../../lib/reports.functions';
 /** `report` is one report's id, from the button in its email. `pur` and `q` keep the PUR filter and the search after a reload. */
 const searchSchema = z.object({ report: z.string().uuid().optional().catch(undefined), pur: z.literal('todo').optional().catch(undefined), q: z.string().max(100).optional().catch(undefined) });
 
+type ReportsInput = { page: number; query: string; report?: string; purToDo: boolean; hideDemo: boolean };
+/** The loader and the page share this, so the loader's answer is the one the page uses. */
+const reportsQuery = ({ page, query, report, purToDo, hideDemo }: ReportsInput) => queryOptions({
+  queryKey: ['mosquitoReports', page, query, report ?? '', purToDo, hideDemo],
+  queryFn: () => listMosquitoReports({ data: { page, query, report, purToDo, hideDemo } }),
+  staleTime: 30_000,
+});
+
 export const Route = createFileRoute('/_app/mosquito-reports')({
   validateSearch: search => searchSchema.parse(search),
   head: () => ({ meta: [{ title: 'PUR Log · SF Vector Activity and Treatment Tracker' }] }),
   loaderDeps: ({ search }) => ({ report: search.report, purToDo: search.pur === 'todo' && !search.report, query: search.q ?? '' }),
   loader: async ({ context, deps }) => {
     await Promise.all([
-      context.queryClient.query({
-        queryKey: ['mosquitoReports', 0, deps.query, deps.report ?? '', deps.purToDo, false],
-        queryFn: () => listMosquitoReports({ data: { page: 0, query: deps.query, report: deps.report, purToDo: deps.purToDo, hideDemo: false } }),
-      }).catch(() => undefined),
+      // The "Hide demo and test records" choice is read where the page reads it, so the page uses this answer.
+      context.queryClient.query(reportsQuery({ page: 0, query: deps.query, report: deps.report, purToDo: deps.purToDo, hideDemo: readHideDemo() })).catch(() => undefined),
       context.queryClient.query({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 }).catch(() => undefined),
     ]);
   },
@@ -54,11 +60,9 @@ function MosquitoReportsPage() {
   const [page, setPage] = useState(0);
   const [hideDemo, setHideDemo] = useHideDemo();
   const reports = useQuery({
-    queryKey: ['mosquitoReports', page, query, report ?? '', purToDo, hideDemo],
-    queryFn: () => listMosquitoReports({ data: { page, query, report, purToDo, hideDemo } }),
+    ...reportsQuery({ page, query, report, purToDo, hideDemo }),
     // Keeps the old list up while a search or page loads. Not for the filters, or an empty list, whose message would be wrong.
     placeholderData: (previous, previousQuery) => (previous?.records.length && previousQuery?.queryKey[4] === purToDo && previousQuery.queryKey[5] === hideDemo ? previous : undefined),
-    staleTime: 30_000,
   });
   const data = reports.data;
   // Kept from the last answer, so the switch doesn't blink off while a filter loads.
