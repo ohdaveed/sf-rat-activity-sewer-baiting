@@ -19,8 +19,8 @@ describe('pills and text', () => {
     for (const cls of ['inline-flex', 'whitespace-nowrap', 'rounded-full', 'border', 'bg-pill', 'text-pill-foreground', 'text-xs', 'font-semibold']) expect(PILL_BASE.split(' ')).toContain(cls);
     expect(Object.keys(PILL_DOTS).sort()).toEqual([...PILL_TONES].sort());
     expect(new Set(Object.values(PILL_DOTS)).size).toBe(3);
-    expect(BADGE_TONES.test).toContain('border-dashed');
-    expect(BADGE_TONES.danger).not.toContain('border-dashed');
+    // Every pill has the same solid outline. Only the dot tells them apart.
+    for (const tone of PILL_TONES) expect(BADGE_TONES[tone]).not.toContain('border-dashed');
   });
   it('gives a text status no fill, outline or padding', () => {
     for (const tone of ['plain', 'strong', 'quiet'] as const) expect(BADGE_TONES[tone]).not.toMatch(/(^| )(bg-|border|rounded|px-|py-)/);

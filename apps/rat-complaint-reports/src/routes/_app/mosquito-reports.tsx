@@ -7,6 +7,7 @@ import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Skeleton } from '@project/components/ui/skeleton';
+import { BackdatedPill } from '../../components/BackdatedPill';
 import { CorrectionHistory } from '../../components/CorrectionHistory';
 import { HideDemoSwitch, useHideDemo } from '../../components/HideDemoSwitch';
 import { LevelText } from '../../components/LevelText';
@@ -30,7 +31,8 @@ export const Route = createFileRoute('/_app/mosquito-reports')({
 });
 
 const dateTime = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Los_Angeles' });
-const showTime = (value: string) => (Number.isFinite(Date.parse(value)) ? dateTime.format(new Date(value)) : 'Time not recorded');
+// Says what the time is the time of: each pesticide line below has its own, for when it was applied.
+const seenTime = (value: string) => (Number.isFinite(Date.parse(value)) ? `Seen ${dateTime.format(new Date(value))}` : 'Time not recorded');
 
 function MosquitoReportsPage() {
   const { report, pur, q } = Route.useSearch();
@@ -67,7 +69,7 @@ function MosquitoReportsPage() {
     <div className="mx-auto w-full max-w-4xl space-y-5">
       <header className="space-y-3">
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">PUR Log</h1>
-        <p className="text-sm text-muted-foreground">Mosquito reports, and the pesticide to enter in the state Pesticide Use Report (PUR).</p>
+        <p className="text-sm text-muted-foreground">Mosquito reports and the pesticide applied. Enter the pesticide in the state Pesticide Use Report (PUR) yourself, then mark it here. This app sends nothing to the state.</p>
       </header>
       {report ? (
         <Button asChild variant="outline" className="h-11"><Link to="/mosquito-reports" search={{}}>Show all mosquito reports</Link></Button>
@@ -124,20 +126,22 @@ function ReportCard({ report }: { report: Awaited<ReturnType<typeof listMosquito
       <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
         {/* Each fact says what it is. A bare "Moderate" beside "Field visit" read as one phrase. */}
         {report.level && <LevelText level={report.level} noun="mosquito activity" />}
-        <Badge tone="plain">{report.reportType}</Badge>
+        {/* A field visit is the usual kind, so only a backdated report says so. */}
+        {report.reportType === 'Backdated report' && <BackdatedPill />}
         {pur && <Badge tone={PUR_BADGES[pur].tone}>{PUR_BADGES[pur].label}</Badge>}
       </div>
-      <p className="mt-1 text-sm text-muted-foreground">{[report.answers.exactSpot, report.crossStreet && `Near ${report.crossStreet}`, report.zipCode, showTime(report.observedAt), report.technicianName].filter(Boolean).join(' · ')}</p>
+      <p className="mt-1 text-sm text-muted-foreground">{[report.answers.exactSpot, report.crossStreet && `Near ${report.crossStreet}`, report.zipCode, seenTime(report.observedAt), report.technicianName].filter(Boolean).join(' · ')}</p>
       {/* The capital is set here, not with ::first-letter, which tools that read the page's text split from the word: "E gg raft". */}
       <p className="mt-2 text-sm">{report.summary.charAt(0).toUpperCase() + report.summary.slice(1)}</p>
       <CorrectionHistory items={report.corrections} />
-      <PesticideList items={report.pesticides} />
-      <PurStatus items={report.pesticides} location={report.location} />
+      <PesticideList items={report.pesticides} location={report.location} />
       {report.notes && <p className="mt-2 whitespace-pre-wrap break-words text-sm text-muted-foreground">{report.notes}</p>}
       {report.latitude !== null && report.longitude !== null && (<>
         <a href={googleMapsUrl(report.latitude, report.longitude)} target="_blank" rel="noopener noreferrer" aria-label={`Open ${report.location} in Google Maps`} className="mt-1 inline-flex min-h-11 items-center gap-2 text-sm text-link underline underline-offset-2">Open in Google Maps<ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /></a>
         <a href={directionsUrl(report.latitude, report.longitude)} onClick={directionsFromHere} target="_blank" rel="noopener noreferrer" aria-label={`Get directions to ${report.location}`} className="flex min-h-11 w-fit items-center gap-2 text-sm text-link underline underline-offset-2">Get directions<Navigation className="h-3.5 w-3.5" aria-hidden="true" /></a>
       </>)}
+      {/* Last on the card, so the one thing to do sits in the same place on every card. */}
+      <PurStatus items={report.pesticides} location={report.location} />
     </li>
   );
 }

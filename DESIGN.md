@@ -56,7 +56,7 @@ else is words. This keeps a list calm, so the few pills on it are the rows to lo
 |---|---|---|---|
 | Wrong, late or failed | White pill, **red** dot | `danger` | Overdue, Not confirmed, Could not treat, Didn't sync |
 | Needs updating or a second look | White pill, **yellow** dot | `caution` | Needs resend, Not finished, Partly treated, PUR needs updating, Backdated, Not baited |
-| Not the real thing | White pill, dashed outline, hollow dot | `test` | Test send, Test mode, Demo |
+| Not the real thing | White pill, hollow dot | `test` | Test send, Test mode, Demo |
 | Normal, still moving | Plain text in the usual text color | `plain` | Not sent, Sent to Pestec, Awaiting Pestec, Open, Not in PUR yet |
 | A level or amount worth finding | Plain text, bold | `strong` | High, 51–75% eaten, All gone |
 | Finished, over, or nothing to report | Gray text | `quiet` | Treated, Added to PUR, Closed, None eaten, Couldn't rate |
@@ -71,6 +71,7 @@ Rules:
 - **The word carries the meaning, not the dot.** A pill always has words, and a screen reader
   never hears the dot (`aria-hidden`). The yellow dot has a dark ring and the test dot is
   hollow, so the three still differ without color.
+- **Every pill has the same solid outline.** No dashed or dotted pill, for a test or anything else.
 - **Red** means wrong or late. **Yellow** means something needs updating or a second look.
   There is no green, blue or purple pill.
 - **Levels** (Low, Moderate, High) are text. Only the word **High** is bold, so a supervisor

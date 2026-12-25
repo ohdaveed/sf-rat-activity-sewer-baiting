@@ -27,8 +27,8 @@ export const BADGE_TONES: Record<BadgeTone, string> = {
   danger: `${PILL_BASE} border-pill-border`,
   /** Needs updating or a second look. Yellow dot with a dark ring. */
   caution: `${PILL_BASE} border-pill-border`,
-  /** Test or demo only, never the real thing. Dashed outline and a hollow dot. */
-  test: `${PILL_BASE} border-dashed border-pill-border`,
+  /** Test or demo only, never the real thing. A hollow dot. The outline is solid, like every other pill. */
+  test: `${PILL_BASE} border-pill-border`,
   /** A normal status: on its way, nothing to fix. */
   plain: `${TEXT_BASE} text-foreground`,
   /** A normal value people scan for, such as High activity. */

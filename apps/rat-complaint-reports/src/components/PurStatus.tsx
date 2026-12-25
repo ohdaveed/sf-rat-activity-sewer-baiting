@@ -50,18 +50,17 @@ export function PurStatus({ items, location }: { items: Applied[]; location: str
     <section ref={section} tabIndex={-1} aria-label={`PUR for ${location}`} aria-busy={save.isPending} className="mt-3 space-y-2 text-sm outline-none">
       {due && !isNew && (
         <div className="rounded-lg bg-warning p-3 text-warning-foreground">
-          <p className="font-medium">PUR needs updating</p>
+          <p className="font-medium">What to change in PUR</p>
           <ul className="mt-1 list-disc space-y-1 break-words pl-5">
             {tasks.map(item => item.text && <li key={item.id}>{item.text}</li>)}
           </ul>
         </div>
       )}
-      {due && <Button type="button" className="h-11" disabled={save.isPending} aria-label={`${label}: ${location}`} onClick={() => save.mutate(undefined)}>{save.isPending ? 'Saving…' : label}</Button>}
       {!due && last && (
         <div className="flex flex-wrap items-center gap-x-3">
           <p className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
-            <span><span className="font-medium">{isNew ? 'Removed from PUR' : 'Added to PUR'} </span><span className="text-muted-foreground">{last.by} · {dateTime.format(new Date(last.at))}</span></span>
+            <span><span className="font-medium">{isNew ? 'Removed from PUR' : 'Added to PUR'} </span><span className="text-muted-foreground">by {last.by} · {dateTime.format(new Date(last.at))}</span></span>
           </p>
           {undo}
         </div>
@@ -69,13 +68,15 @@ export function PurStatus({ items, location }: { items: Applied[]; location: str
       {/* Earlier marks stay out of the way, so the one thing to do next stands alone. */}
       {earlier > 0 && (
         <details className="text-muted-foreground">
-          <summary className="cursor-pointer py-3">PUR history ({earlier})</summary>
+          <summary className="cursor-pointer py-3">PUR history</summary>
           <ul className="space-y-1 pb-2">
-            {due && last && <li className="flex flex-wrap items-center gap-x-3"><span>Last marked: {last.by} · {dateTime.format(new Date(last.at))}</span>{undo}</li>}
-            {undone && <li>Mark undone: {undone.by} · {dateTime.format(new Date(undone.at))}</li>}
+            {due && last && <li className="flex flex-wrap items-center gap-x-3"><span>Marked by {last.by} · {dateTime.format(new Date(last.at))}</span>{undo}</li>}
+            {undone && <li>A later mark was undone by {undone.by} · {dateTime.format(new Date(undone.at))}</li>}
           </ul>
         </details>
       )}
+      {/* The main button is the last thing on the card. */}
+      {due && <Button type="button" className="h-11" disabled={save.isPending} aria-label={`${label}: ${location}`} onClick={() => save.mutate(undefined)}>{save.isPending ? 'Saving…' : label}</Button>}
     </section>
   );
 }

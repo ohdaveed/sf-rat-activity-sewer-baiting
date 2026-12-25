@@ -87,7 +87,7 @@ describe('marking pesticide as added to PUR', () => {
     correct(0, { enteredByMistake: true });
     expect(texts()[0]).toBe('Remove Product p1 (1-2-AA), 1 oz');
     correct(0, { product: 'Product p1', amount: 1, enteredByMistake: false });
-    expect(texts()[0]).toBe('Already there: Product p1 (1-2-AA), 1 oz');
+    expect(texts()[0]).toBe('Already in PUR: Product p1 (1-2-AA), 1 oz');
   });
   it('asks to remove a mistake only when PUR has it', async () => {
     correct(1, { enteredByMistake: true });

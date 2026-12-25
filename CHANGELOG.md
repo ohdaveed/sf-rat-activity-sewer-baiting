@@ -2,11 +2,16 @@
 
 ## 2026-12-25
 - PUR Log cards are easier to read and to change. Not in Zite and not published yet.
-  - The line under each location says what each fact is. "Moderate · Field visit · Pending entry" read as one phrase. It now reads "Moderate mosquito activity · Field visit · Not in PUR yet", with only **High** in bold.
+  - The line under each location says what each fact is. "Moderate · Field visit · Pending entry" read as one phrase. It now reads "Moderate mosquito activity · Not in PUR yet", with only **High** in bold.
+  - **Field visit** no longer shows, because nearly every report is one. A backdated report shows the **Backdated** pill.
   - The PUR status names PUR: **Not in PUR yet** (was Pending entry), **PUR needs updating** (was Needs updating) and **Added to PUR** (no change).
-  - **Correct this report** at the bottom left of a card is now a pencil in the card's top right corner. **Correct** under each pesticide is a pencil in that line's top right corner. Each pencil is 44 px to tap and is named for screen readers, such as "Edit report: 1455 Golden Gate Avenue".
+  - Times say what they are: "Seen Dec 22, 2026, 10:05 AM" on the report and "Applied Dec 22, 2026, 10:20 AM" on each pesticide.
+  - **Correct this report** at the bottom left of a card is now a pencil in the card's top right corner. **Correct** under each pesticide is a pencil in that line's top right corner. Each pencil is 44 px to tap, shows "Edit" when the pointer is on it, and is named for screen readers, such as "Edit mosquito report: 1455 Golden Gate Avenue".
   - The two forms are now **Edit mosquito report** and **Edit pesticide record**, with **Save changes**. They still keep the old answers, and the history still reads "Corrected once".
-  - In every list of text statuses, the middle dot now stays at the end of a line that wraps. A second line no longer starts with a dot.
+  - The PUR part is now last on the card, so **Mark as added to PUR** is in the same place on every card. The yellow list is headed "What to change in PUR". A finished card reads "Added to PUR by" and the name. PUR history reads "Marked by" and "A later mark was undone by".
+  - The line under the page name now says that the app sends nothing to the state: staff enter the pesticide in PUR themselves, then mark it here.
+- No pill has a dashed outline any more. **Test send**, **Test mode** and **Demo** keep their hollow dot and get the same solid outline as every other pill.
+- In every list of text statuses, the middle dot now stays at the end of a line that wraps. A second line no longer starts with a dot.
 - Pills are now only for exceptions, so the few on a list are the rows to look at.
   - A pill is white with a thin gray outline, a colored dot and dark words. A **red** dot means wrong or late: Overdue, Not confirmed, Could not treat, Didn’t sync. A **yellow** dot means something needs updating or a second look: Needs resend, Not finished, Partly treated, Needs updating, Backdated, Not baited. A test (Test send, Test mode, Demo) has a dashed outline and a hollow dot.
   - A normal status is plain text: Not sent, Sent to Pestec, Awaiting Pestec, Open, Activity logged, Request Sent, Pending entry.

@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@project/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@project/components/ui/dialog';
@@ -8,6 +7,7 @@ import { Input } from '@project/components/ui/input';
 import { mosquitoFormProblem, toMosquitoForm, type MosquitoForm } from '../lib/mosquito-correction';
 import { saveMosquitoCorrection } from '../lib/mosquito-correction.functions';
 import type { listMosquitoReports } from '../lib/mosquito-reports.functions';
+import { EditPencil } from './EditPencil';
 import { LIFE_STAGES, STANDING_WATER, STREET_SIDES, WATER_SOURCES } from '../lib/pest-details';
 import { SIGN_LEVELS } from '../lib/sign-levels';
 import { ChoiceChips, Field, fieldInputClass, MultiChips } from './field-controls';
@@ -25,7 +25,7 @@ export function CorrectMosquitoReport({ report }: { report: Report }) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button type="button" variant="ghost" size="icon" className="-my-2 -mr-2 h-11 w-11 shrink-0" title="Edit report" aria-label={`Edit report: ${report.location}`}><Pencil className="h-5 w-5" aria-hidden="true" /></Button></DialogTrigger>
+      <DialogTrigger asChild><EditPencil className="-my-2 -mr-2" label={`Edit mosquito report: ${report.location}`} /></DialogTrigger>
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <CorrectForm report={report} onDone={() => setOpen(false)} />
       </DialogContent>

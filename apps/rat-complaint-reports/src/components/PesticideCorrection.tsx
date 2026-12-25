@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
@@ -11,16 +10,18 @@ import { amountText } from '../lib/pest-details';
 import { CORRECTION_REASONS, correctionProblem, newPesticide, PESTICIDE_CHOICES, pesticideAnswer, pesticideProblem, pesticideRecords, removesApplication, type CorrectionReason } from '../lib/pesticide';
 import { correctPesticideApplication } from '../lib/pesticide.functions';
 import { CorrectionHistory } from './CorrectionHistory';
+import { EditPencil } from './EditPencil';
 import { ChoiceChips, Field, fieldTextareaClass } from './field-controls';
 import { PesticideFields } from './PesticideFields';
 
 type Applied = Awaited<ReturnType<typeof listMosquitoReports>>['records'][number]['pesticides'][number];
 
 const dateTime = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Los_Angeles' });
-const showTime = (value: string) => (Number.isFinite(Date.parse(value)) ? dateTime.format(new Date(value)) : 'Time not recorded');
+// Says what the time is the time of. The report above has its own time, for when the mosquitoes were seen.
+const appliedTime = (value: string) => (Number.isFinite(Date.parse(value)) ? `Applied ${dateTime.format(new Date(value))}` : 'Time not recorded');
 
 /** Each product applied, what was corrected, and a way to edit it. */
-export function PesticideList({ items }: { items: Applied[] }) {
+export function PesticideList({ items, location }: { items: Applied[]; location: string }) {
   if (!items.length) return null;
   return (
     <ul aria-label="Pesticide applied" className="mt-3 divide-y rounded-md border">
@@ -32,8 +33,8 @@ export function PesticideList({ items }: { items: Applied[] }) {
             <span className={`min-w-0 break-words ${item.mistake ? 'line-through' : ''}`}>{item.product}, {amountText(item.amount, item.unit)}</span>
             {item.mistake && <Badge tone="danger">Entered by mistake</Badge>}
           </div>
-          {item.canCorrect && <CorrectDialog item={item} />}
-          <p className="col-span-2 text-muted-foreground">{[item.registration ? `Reg. No. ${item.registration}` : 'No registration number', showTime(item.appliedAt)].filter(Boolean).join(' · ')}</p>
+          {item.canCorrect && <CorrectDialog item={item} location={location} />}
+          <p className="col-span-2 text-muted-foreground">{[item.registration ? `Reg. No. ${item.registration}` : 'No registration number', appliedTime(item.appliedAt)].filter(Boolean).join(' · ')}</p>
           <div className="col-span-2"><CorrectionHistory items={item.corrections} /></div>
         </li>
       ))}
@@ -41,11 +42,11 @@ export function PesticideList({ items }: { items: Applied[] }) {
   );
 }
 
-function CorrectDialog({ item }: { item: Applied }) {
+function CorrectDialog({ item, location }: { item: Applied; location: string }) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button type="button" variant="ghost" size="icon" className="-my-1 -mr-2 h-11 w-11 shrink-0" title="Edit pesticide" aria-label={`Edit ${item.product}, ${amountText(item.amount, item.unit)}`}><Pencil className="h-5 w-5" aria-hidden="true" /></Button></DialogTrigger>
+      <DialogTrigger asChild><EditPencil className="-my-1 -mr-2" label={`Edit pesticide: ${[item.product, amountText(item.amount, item.unit), location].filter(Boolean).join(', ')}`} /></DialogTrigger>
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <CorrectForm item={item} onDone={() => setOpen(false)} />
       </DialogContent>
