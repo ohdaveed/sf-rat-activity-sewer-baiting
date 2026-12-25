@@ -96,8 +96,8 @@ export const treatedTone = (treated: string): BadgeTone => (treated === 'Baited'
 export type PurStatus = 'pending' | 'needs_updating' | 'added';
 
 export const PUR_BADGES: Record<PurStatus, BadgeSpec> = {
-  pending: badge('Pending entry', 'plain'),
-  needs_updating: badge('Needs updating', 'caution'),
+  pending: badge('Not in PUR yet', 'plain'),
+  needs_updating: badge('PUR needs updating', 'caution'),
   added: badge('Added to PUR', 'quiet'),
 };
 

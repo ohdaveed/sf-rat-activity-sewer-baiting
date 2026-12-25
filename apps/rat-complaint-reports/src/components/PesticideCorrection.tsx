@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
@@ -18,22 +19,22 @@ type Applied = Awaited<ReturnType<typeof listMosquitoReports>>['records'][number
 const dateTime = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Los_Angeles' });
 const showTime = (value: string) => (Number.isFinite(Date.parse(value)) ? dateTime.format(new Date(value)) : 'Time not recorded');
 
-/** Each product applied, what was corrected, and a way to correct it. */
+/** Each product applied, what was corrected, and a way to edit it. */
 export function PesticideList({ items }: { items: Applied[] }) {
   if (!items.length) return null;
   return (
     <ul aria-label="Pesticide applied" className="mt-3 divide-y rounded-md border">
       {items.map(item => (
-        <li key={item.id} className="flex flex-wrap items-center justify-between gap-x-3 px-3 py-2 text-sm">
-          <div className="min-w-0">
-            <div className={`flex flex-wrap items-center gap-x-2 gap-y-1 ${item.mistake ? 'text-muted-foreground' : 'font-medium'}`}>
-              <span className={item.mistake ? 'line-through' : undefined}>{item.product}, {amountText(item.amount, item.unit)}</span>
-              {item.mistake && <Badge tone="danger">Entered by mistake</Badge>}
-            </div>
-            <p className="text-muted-foreground">{[item.registration ? `Reg. No. ${item.registration}` : 'No registration number', showTime(item.appliedAt)].filter(Boolean).join(' · ')}</p>
+        // The pencil sits at the top right of its line at every width. The details and the history take the full width below,
+        // so a narrow phone does not squeeze them beside the button.
+        <li key={item.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
+          <div className={`flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 ${item.mistake ? 'text-muted-foreground' : 'font-medium'}`}>
+            <span className={`min-w-0 break-words ${item.mistake ? 'line-through' : ''}`}>{item.product}, {amountText(item.amount, item.unit)}</span>
+            {item.mistake && <Badge tone="danger">Entered by mistake</Badge>}
           </div>
           {item.canCorrect && <CorrectDialog item={item} />}
-          <CorrectionHistory items={item.corrections} />
+          <p className="col-span-2 text-muted-foreground">{[item.registration ? `Reg. No. ${item.registration}` : 'No registration number', showTime(item.appliedAt)].filter(Boolean).join(' · ')}</p>
+          <div className="col-span-2"><CorrectionHistory items={item.corrections} /></div>
         </li>
       ))}
     </ul>
@@ -44,7 +45,7 @@ function CorrectDialog({ item }: { item: Applied }) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button type="button" variant="outline" className="h-11" aria-label={`Correct ${item.product}`}>Correct</Button></DialogTrigger>
+      <DialogTrigger asChild><Button type="button" variant="ghost" size="icon" className="-my-1 -mr-2 h-11 w-11 shrink-0" title="Edit pesticide" aria-label={`Edit ${item.product}, ${amountText(item.amount, item.unit)}`}><Pencil className="h-5 w-5" aria-hidden="true" /></Button></DialogTrigger>
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <CorrectForm item={item} onDone={() => setOpen(false)} />
       </DialogContent>
@@ -66,8 +67,8 @@ function CorrectForm({ item, onDone }: { item: Applied; onDone: () => void }) {
   const applied = removes ? null : pesticideRecords([answer])[0] ?? null;
   const save = useMutation({
     mutationFn: (reason: CorrectionReason) => correctPesticideApplication({ data: { id: item.id, seen, applied, code: reason, note } }),
-    onSuccess: () => { toast.success('Correction saved.'); onDone(); },
-    onError: error => toast.error(error instanceof Error ? error.message : 'The correction didn’t save.'),
+    onSuccess: () => { toast.success('Pesticide updated.'); onDone(); },
+    onError: error => toast.error(error instanceof Error ? error.message : 'The changes didn’t save.'),
     onSettled: () => Promise.all(['mosquitoReports', 'activityMap', 'review', 'locations'].map(name => queryClient.invalidateQueries({ queryKey: [name] }))),
   });
   const problem = (code && !removes && pesticideProblem([answer])) || correctionProblem(code, note, removes);
@@ -75,7 +76,7 @@ function CorrectForm({ item, onDone }: { item: Applied; onDone: () => void }) {
   return (
     <form className="space-y-4" onSubmit={event => { event.preventDefault(); if (problem || !code) setShowProblem(true); else save.mutate(code); }}>
       <DialogHeader>
-        <DialogTitle>Correct pesticide record</DialogTitle>
+        <DialogTitle>Edit pesticide record</DialogTitle>
         <DialogDescription>The old value stays in the record, with your name and reason.</DialogDescription>
       </DialogHeader>
       <Field label="What was wrong?">
@@ -96,7 +97,7 @@ function CorrectForm({ item, onDone }: { item: Applied; onDone: () => void }) {
       {showProblem && problem && <p role="alert" className="text-sm font-medium text-destructive">{problem}</p>}
       <DialogFooter className="gap-2">
         <Button type="button" variant="outline" className="h-11" onClick={onDone}>Cancel</Button>
-        <Button type="submit" className="h-11" disabled={save.isPending}>{save.isPending ? 'Saving…' : 'Save correction'}</Button>
+        <Button type="submit" className="h-11" disabled={save.isPending}>{save.isPending ? 'Saving…' : 'Save changes'}</Button>
       </DialogFooter>
     </form>
   );

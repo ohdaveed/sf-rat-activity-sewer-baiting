@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@project/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@project/components/ui/dialog';
@@ -24,7 +25,7 @@ export function CorrectMosquitoReport({ report }: { report: Report }) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button type="button" variant="outline" className="h-11" aria-label={`Correct this report: ${report.location}`}>Correct this report</Button></DialogTrigger>
+      <DialogTrigger asChild><Button type="button" variant="ghost" size="icon" className="-my-2 -mr-2 h-11 w-11 shrink-0" title="Edit report" aria-label={`Edit report: ${report.location}`}><Pencil className="h-5 w-5" aria-hidden="true" /></Button></DialogTrigger>
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <CorrectForm report={report} onDone={() => setOpen(false)} />
       </DialogContent>
@@ -48,16 +49,16 @@ function CorrectForm({ report, onDone }: { report: Report; onDone: () => void })
       if (!standingWater || !level) throw new Error('Answer every question first.');
       return saveMosquitoCorrection({ data: { id: report.id, seen, answers: { ...form, standingWater, level } } });
     },
-    onSuccess: ({ newFailure }) => { toast.success(newFailure ? 'Correction saved. This is now a treatment failure, waiting in Review for a supervisor.' : 'Correction saved.'); onDone(); },
-    onError: error => toast.error(error instanceof Error ? error.message : 'The correction didn’t save.'),
+    onSuccess: ({ newFailure }) => { toast.success(newFailure ? 'Report updated. This is now a treatment failure, waiting in Review for a supervisor.' : 'Report updated.'); onDone(); },
+    onError: error => toast.error(error instanceof Error ? error.message : 'The changes didn’t save.'),
     onSettled: () => Promise.all(['mosquitoReports', 'activityMap', 'review', 'locations', 'complaints'].map(name => queryClient.invalidateQueries({ queryKey: [name] }))),
   });
   const problem = mosquitoFormProblem(form);
   return (
     <form className="space-y-4" onSubmit={event => { event.preventDefault(); if (problem) setShowProblem(true); else save.mutate(); }}>
       <DialogHeader>
-        <DialogTitle>Correct mosquito report</DialogTitle>
-        <DialogDescription>The old answers stay in the record, with your name and the time. No email is sent.</DialogDescription>
+        <DialogTitle>Edit mosquito report</DialogTitle>
+        <DialogDescription>The old answers stay in the record, with your name and the time. No email is sent. To change a pesticide, use the pencil beside it.</DialogDescription>
       </DialogHeader>
       <Field label="When were they seen?" htmlFor={id('seen')}>
         <Input id={id('seen')} type="datetime-local" className={fieldInputClass} value={toLocal(form.observedAt)} onChange={event => change({ observedAt: fromLocal(event.target.value) })} />
@@ -84,7 +85,7 @@ function CorrectForm({ report, onDone }: { report: Report; onDone: () => void })
       {showProblem && problem && <p role="alert" className="text-sm font-medium text-destructive">{problem}</p>}
       <DialogFooter className="gap-2">
         <Button type="button" variant="outline" className="h-11" onClick={onDone}>Cancel</Button>
-        <Button type="submit" className="h-11" disabled={save.isPending}>{save.isPending ? 'Saving…' : 'Save correction'}</Button>
+        <Button type="submit" className="h-11" disabled={save.isPending}>{save.isPending ? 'Saving…' : 'Save changes'}</Button>
       </DialogFooter>
     </form>
   );

@@ -17,9 +17,10 @@ export const isPillTone = (tone: BadgeTone): tone is PillTone => (PILL_TONES as 
 export const PILL_BASE =
   'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border bg-pill px-2.5 py-0.5 text-xs font-semibold leading-tight text-pill-foreground';
 
-// Text statuses sit in a line with other details. When one follows another badge, a middle dot goes between them.
+// Text statuses sit in a line with other details. When another text status follows, a middle dot goes between them.
+// The dot belongs to the one before it, so a line that wraps ends with the dot and the next line never starts with one.
 const TEXT_BASE =
-  "inline-flex items-center gap-1.5 text-sm leading-tight [[data-badge]+&]:before:text-muted-foreground [[data-badge]+&]:before:content-['·']";
+  "inline-flex items-center gap-1.5 text-sm leading-tight [&:has(+[data-badge=text])]:after:text-muted-foreground [&:has(+[data-badge=text])]:after:content-['·']";
 
 export const BADGE_TONES: Record<BadgeTone, string> = {
   /** Wrong, late, failed or blocked. Red dot. */

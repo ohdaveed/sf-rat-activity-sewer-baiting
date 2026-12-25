@@ -9,13 +9,14 @@ import { Input } from '@project/components/ui/input';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { CorrectionHistory } from '../../components/CorrectionHistory';
 import { HideDemoSwitch, useHideDemo } from '../../components/HideDemoSwitch';
+import { LevelText } from '../../components/LevelText';
 import { CorrectMosquitoReport } from '../../components/MosquitoCorrection';
 import { PesticideList } from '../../components/PesticideCorrection';
 import { MOSQUITO_RESULTS_ID, PurStatus } from '../../components/PurStatus';
 import { directionsFromHere } from '../../lib/directions-from-here';
 import { directionsUrl, googleMapsUrl } from '../../lib/map-pins';
 import { purStatus } from '../../lib/pesticide';
-import { levelTone, PUR_BADGES } from '../../lib/status';
+import { PUR_BADGES } from '../../lib/status';
 import { useSearchText } from '../../lib/use-search-text';
 import { listMosquitoReports } from '../../lib/mosquito-reports.functions';
 
@@ -115,9 +116,14 @@ function ReportCard({ report }: { report: Awaited<ReturnType<typeof listMosquito
   const pur = purStatus(report.pesticides);
   return (
     <li className="rounded-md border bg-card p-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="min-w-0 basis-full break-words text-base font-semibold">{report.location}</h2>
-        {report.level && <Badge tone={levelTone(report.level)}>{report.level}</Badge>}
+      {/* The pencil hangs in the top right corner. The heading comes first in the page, so a screen reader hears the place before the button. */}
+      <div className="flex items-start gap-3">
+        <h2 className="min-w-0 flex-1 break-words text-base font-semibold">{report.location}</h2>
+        {report.canCorrect && <CorrectMosquitoReport report={report} />}
+      </div>
+      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+        {/* Each fact says what it is. A bare "Moderate" beside "Field visit" read as one phrase. */}
+        {report.level && <LevelText level={report.level} noun="mosquito activity" />}
         <Badge tone="plain">{report.reportType}</Badge>
         {pur && <Badge tone={PUR_BADGES[pur].tone}>{PUR_BADGES[pur].label}</Badge>}
       </div>
@@ -128,7 +134,6 @@ function ReportCard({ report }: { report: Awaited<ReturnType<typeof listMosquito
       <PesticideList items={report.pesticides} />
       <PurStatus items={report.pesticides} location={report.location} />
       {report.notes && <p className="mt-2 whitespace-pre-wrap break-words text-sm text-muted-foreground">{report.notes}</p>}
-      {report.canCorrect && <div className="mt-3"><CorrectMosquitoReport report={report} /></div>}
       {report.latitude !== null && report.longitude !== null && (<>
         <a href={googleMapsUrl(report.latitude, report.longitude)} target="_blank" rel="noopener noreferrer" aria-label={`Open ${report.location} in Google Maps`} className="mt-1 inline-flex min-h-11 items-center gap-2 text-sm text-link underline underline-offset-2">Open in Google Maps<ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /></a>
         <a href={directionsUrl(report.latitude, report.longitude)} onClick={directionsFromHere} target="_blank" rel="noopener noreferrer" aria-label={`Get directions to ${report.location}`} className="flex min-h-11 w-fit items-center gap-2 text-sm text-link underline underline-offset-2">Get directions<Navigation className="h-3.5 w-3.5" aria-hidden="true" /></a>
