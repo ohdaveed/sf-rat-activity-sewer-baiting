@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   NEIGHBORHOODS,
   breakLabels,
-  busyCellCount,
+  busyCells,
   cellBreaks,
   cellCenter,
   cellCorners,
@@ -181,11 +181,11 @@ describe('summarizeAreas', () => {
     assert.equal(places[0].key, 'Tenderloin', 'the small Tenderloin has the higher rate');
   });
 
-  it('counts busy cells at the top two classes', () => {
-    const many = Array.from({ length: 5 }, (_, i) => activity(`m${i}`, MISSION.lat, MISSION.lng, '2026-12-10'));
-    const cells = summarizeAreas(many, { today: TODAY, range: '30', by: 'grid' });
-    assert.equal(busyCellCount(cells, '30'), 1);
-    assert.equal(busyCellCount(cells, '90'), 0);
+  it('lists busy cells, those in the top two classes, busiest first', () => {
+    const at = (id: string, count: number, lat: number, lng: number) => Array.from({ length: count }, (_, i) => activity(`${id}${i}`, lat, lng, '2026-12-10'));
+    const cells = summarizeAreas([...at('a', 5, MISSION.lat, MISSION.lng), ...at('b', 6, 37.7835, -122.4115), ...at('c', 4, 37.73, -122.45)], { today: TODAY, range: '30', by: 'grid' });
+    assert.deepEqual(busyCells(cells, '30').map(cell => cell.now), [6, 5]);
+    assert.deepEqual(busyCells(cells, '90'), []);
   });
 });
 

@@ -5,11 +5,13 @@ import { beforeEach, describe, expect, it, mock } from 'bun:test';
 type Row = Record<string, unknown>;
 let requests: Row[] = [];
 let findings: Row[] = [];
+let bait: Row[] = [];
 let queries: string[] = [];
 const isSewerProblem = (row: Row) => Boolean(row.obstructed);
 mock.module('zitejs/db', () => ({ zite: { sql: async ({ query }: { query: string }) => {
   queries.push(query);
   if (query.includes('AS "firstVisitDay"')) return { rows: requests };
+  if (query.includes('date_trunc')) return { rows: bait };
   if (!query.includes('AS "locationId"')) return { rows: [] };
   const where = query.slice(query.lastIndexOf('WHERE'));
   const wanted = findings.filter(row => (where.includes('obstructed') && isSewerProblem(row)) || (where.includes('mosquitoesSeen') && row.mosquitoesSeen));
@@ -19,9 +21,9 @@ const { loadPestecDashboard } = await import('./pestec-dashboard.server');
 
 const now = new Date('2026-12-22T20:00:00Z');
 const load = () => loadPestecDashboard(90, now);
-const request = (extra: Row): Row => ({ requestId: 'r1', pestecStatus: 'Treated', sentToPestecAt: '2026-11-01T18:00:00Z', pestecLinkExpiresAt: '2027-03-01T18:00:00Z', firstVisitDay: null, ...extra });
+const request = (extra: Row): Row => ({ requestId: 'r1', pestecStatus: 'Treated', sentToPestecAt: '2026-11-01T18:00:00Z', pestecLinkExpiresAt: '2027-03-01T18:00:00Z', firstVisitDay: null, visitDays: extra.firstVisitDay ?? null, ...extra });
 
-beforeEach(() => { requests = []; findings = []; queries = []; });
+beforeEach(() => { requests = []; findings = []; bait = []; queries = []; });
 
 describe('how fast Pestec answered', () => {
   it('counts a late report as late after the request is sent again', async () => {
@@ -34,6 +36,15 @@ describe('how fast Pestec answered', () => {
   it('goes by the last send for a report that came after it', async () => {
     requests = [request({ firstVisitDay: '2026-12-05', sentToPestecAt: '2026-12-01T18:00:00Z' })];
     expect((await load()).response.current).toMatchObject({ due: 1, withinTarget: 1, medianDays: 4 });
+  });
+  it('leaves out a report dated before the request was first sent', async () => {
+    requests = [request({ firstVisitDay: '2026-10-20' })];
+    const { response, awaiting } = await load();
+    expect(response.current).toMatchObject({ due: 0, withinTarget: 0, unanswered: 0, medianDays: null });
+    expect(awaiting).toHaveLength(0);
+    // The next report, dated after it was sent, is the one that is timed.
+    requests = [request({ firstVisitDay: '2026-10-20', visitDays: '2026-10-20,2026-11-21' })];
+    expect((await load()).response.current).toMatchObject({ due: 1, withinTarget: 0, medianDays: 20 });
   });
 });
 
@@ -49,5 +60,30 @@ describe('the lists of problems', () => {
   it('shows a place with both once, newest first', async () => {
     findings = [{ locationId: 'both', dateResponded: '2026-12-01', obstructed: true, mosquitoesSeen: 'Larvae' }, { locationId: 'new', dateResponded: '2026-12-09', mosquitoesSeen: 'Adults' }];
     expect((await load()).findings.map(row => row.locationId)).toEqual(['new', 'both']);
+  });
+});
+
+describe('the Bait eaten bars', () => {
+  const bars = async (days: 30 | 90 | 180 | 365) => {
+    const { baitBy, baitWeeks } = await loadPestecDashboard(days, now);
+    return { baitBy, starts: baitWeeks.map(bar => bar.week), sql: queries.find(query => query.includes('date_trunc'))! };
+  };
+  it('are weeks for 30 and 90 days', async () => {
+    bait = [{ week: '2026-12-07', baitEaten: '1-25%', n: 2 }];
+    for (const days of [30, 90] as const) {
+      queries = [];
+      const { baitBy, starts, sql } = await bars(days);
+      expect([baitBy, starts]).toEqual(['week', ['2026-12-07', '2026-12-14', '2026-12-21']]);
+      expect(sql).toContain("date_trunc('week'");
+    }
+  });
+  it('are months for 6 and 12 months, by the day Pestec responded', async () => {
+    bait = [{ week: '2026-10-01', baitEaten: '1-25%', n: 2 }];
+    for (const days of [180, 365] as const) {
+      queries = [];
+      const { baitBy, starts, sql } = await bars(days);
+      expect([baitBy, starts]).toEqual(['month', ['2026-10-01', '2026-11-01', '2026-12-01']]);
+      expect(sql).toContain("date_trunc('month'");
+    }
   });
 });

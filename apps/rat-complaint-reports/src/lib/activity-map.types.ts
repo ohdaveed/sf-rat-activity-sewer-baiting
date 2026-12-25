@@ -182,7 +182,9 @@ export type MapFilterState = {
 export type MapKpis = {
   /** Open complaints of any date. Only the technician filter changes it. */
   openComplaints: number;
-  baitingRequestsLast30Days: number;
+  /** Requests that match every filter, the date range included. */
+  baitingRequests: number;
+  /** How many of `baitingRequests` haven't gone to Pestec. */
   requestsNotSent: number;
   topZip: { zip: string; count: number } | null;
 };

@@ -51,7 +51,6 @@ const areaMatches = (area: Pick<MapActivityAreaItem, 'signsObserved' | 'activity
 export function filterMapData(payload: ActivityMapPayload, filters: MapFilterState): FilteredMapResult {
   const activeLayers = new Set<MapLayer>(filters.layers);
   const cutoff = cutoffDayForRange(payload.today, filters.range);
-  const last30Cutoff = addDays(payload.today, -29);
   const hasActivityFilter = Boolean(filters.sign || filters.level);
 
   const areas = payload.areas.filter(
@@ -155,13 +154,6 @@ export function filterMapData(payload: ActivityMapPayload, filters: MapFilterSta
     .filter(group => !filters.tech || group.technicianId === filters.tech)
     .reduce((total, group) => total + group.count, 0);
 
-  const baitingRequestsLast30Days = payload.requests.filter(
-    request =>
-      matchesDate(request.dateDay, last30Cutoff)
-      && (!filters.tech || request.technicianId === filters.tech)
-      && matchesSignAndLevel(request.signsObserved, request.activityLevel, filters.sign, filters.level),
-  ).length;
-
   const requestsNotSent = matchingRequests.filter(item => item.status !== 'Sent to Pestec').length;
 
   const zipCounts = new Map<string, number>();
@@ -188,11 +180,19 @@ export function filterMapData(payload: ActivityMapPayload, filters: MapFilterSta
     layerCounts,
     kpis: {
       openComplaints,
-      baitingRequestsLast30Days,
+      baitingRequests: matchingRequests.length,
       requestsNotSent,
       topZip,
     },
   };
+}
+
+/** What the Baiting requests number tile says under its count. */
+export function baitingRequestsNote(total: number, notSent: number): string {
+  if (!total) return 'None in this period';
+  if (!notSent) return 'All sent to Pestec';
+  if (notSent < total) return `${notSent.toLocaleString()} waiting to send to Pestec`;
+  return total === 1 ? 'Waiting to send to Pestec' : 'All waiting to send to Pestec';
 }
 
 /** The filters for "Show pins here". The pins are what the area counted, and an area counts more than repeat catch basins. */

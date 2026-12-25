@@ -10,7 +10,7 @@ import { Skeleton } from '@project/components/ui/skeleton';
 import { CorrectionHistory } from '../../components/CorrectionHistory';
 import { HideDemoSwitch, useHideDemo } from '../../components/HideDemoSwitch';
 import { LevelText } from '../../components/LevelText';
-import { CorrectMosquitoReport } from '../../components/MosquitoCorrection';
+import { CorrectMosquitoReport, SendMissedAlert } from '../../components/MosquitoCorrection';
 import { PesticideList, appliedTime } from '../../components/PesticideCorrection';
 import { MOSQUITO_RESULTS_ID, PurDone, PurHistoryList, PurMarkButton, PurToChange, usePur } from '../../components/PurStatus';
 import { directionsFromHere } from '../../lib/directions-from-here';
@@ -173,6 +173,7 @@ function ReportCard({ report, toDoOnly }: { report: Awaited<ReturnType<typeof li
         </>)}
       </div>
       {!treated && <p className="mt-1 text-sm">{report.level && <><LevelText level={report.level} noun="mosquito activity" /> · </>}{seen}</p>}
+      {report.alertMissing && <SendMissedAlert id={report.id} location={report.location} canSend={report.canCorrect} />}
       <PurToChange pur={pur} className="mt-2" />
       <PesticideList items={report.pesticides} location={report.location} showTime={times.length > 1} className="mt-3" />
       <PurDone pur={pur} className="mt-3" />

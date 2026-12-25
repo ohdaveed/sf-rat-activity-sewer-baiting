@@ -1,7 +1,35 @@
 # Changelog
 
 ## 2026-12-25
-- Three wording changes in the staff app. Not in Zite and not published yet.
+- Five more fixes on **Pestec results**.
+  - For 6 and 12 months, **Bait eaten** has one bar for each month, by the day Pestec responded. 30 and 90 days still have one for each week.
+  - On a phone, each list starts with 5 cards and **Show more**, so the key numbers are closer to the top.
+  - Date and number columns sort when you press the header: highest or newest first, then the reverse, then the list's own order. The CSV download keeps the order. In **Bait used**, only **Locations** sorts, because blocks, oz and lb can't be ranked together.
+  - The "14-day target" label sits above its line.
+  - While the page loads, the gray boxes are in the same order as the page.
+- Seven fixes on **Pestec results**.
+  - Both charts show every week from the first one with data to the end of the period. A week with nothing is a gap. Before, it was left out, so weeks far apart looked side by side.
+  - Each list's search box names what that list can search. **To review**, **Sewer problems**, **Mosquitoes** and **Bait used** no longer offer ZIP.
+  - Below 1024 px, the period buttons sit under the page's description and no longer cover it.
+  - A screen reader hears how many rows a search found.
+  - On a phone, a link to a later tab, such as **Bait used**, opens with that tab in view.
+  - **To review** shows cards up to 1024 px, so its buttons aren't cut off on a tablet.
+  - **Locations reported** says "No reports in the 12 months before" instead of "Up from 0".
+- **The Activity map shows higher on the page on a computer.**
+  - The numbers, the date range and the filters take less room. On a narrow window the map starts about 380 px higher.
+  - **Baiting requests (30 days)** and **Requests not sent** are one number, **Baiting requests**. It follows the date range and says how many are waiting to be sent. Each number names the dates it counts.
+  - Choosing **Busy grid cells** opens the busiest cell on the map.
+  - **Request baiting at map center** is inside the map. On a phone it is still under it.
+  - The table under the map has a bar beside each count, in the map's colors.
+  - The count beside **Review** is yellow only while Review is open. **More** on a phone is unchanged.
+- **Missed mosquito alerts can be sent later, and early reports don't count toward 14 days** (#66, #154).
+  - PUR Log: a report whose alert email never went out says "Staff may not have been emailed about these mosquitoes." Whoever logged it, or a supervisor, can tap **Send mosquito alert**. An alert can't go out twice.
+  - A new Zite field on Activity Areas, **Mosquito Alert Sent At**, records when staff were emailed. Activity logged before today has none, and shows no message.
+  - Pestec results: a report dated before the request was first sent no longer counts as an answer within 14 days. The next report after it is timed. With none, the request isn't timed.
+  - Eight empty mosquito fields from an earlier draft and the unused Fillout connection are removed from Zite.
+- Fixed: opening **Log activity** no longer hangs when signal comes back for a moment and drops again.
+- Fixed: opening a page after losing signal no longer waits for signal to come back. This matters most for **Log activity**, which now loads its location list on the way in.
+- Three wording changes in the staff app.
   - PUR Log: the **Still to enter in PUR** button is now **To do in PUR**. When nothing is left, the list says "Nothing to do in PUR." The address `/mosquito-reports?pur=todo` is the same.
   - PUR Log: each product tile reads "EPA Reg. No." before the number. It read "Reg. No.". The emails already said "EPA Reg. No.", and the form's hint already names it.
   - Requests list on a phone: the line under the location shows the cross street without the word "Cross:", such as "SBR-2026-00021 · Steiner Street · 94115". This leaves room for the status on the same line. From 768 px the word still shows, and a screen reader still says it at every width.

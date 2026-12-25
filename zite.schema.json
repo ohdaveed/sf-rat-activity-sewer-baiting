@@ -1335,76 +1335,6 @@
           }
         },
         {
-          "id": "fbWxMJhqKLc",
-          "sdkName": "mosquitoesSeen",
-          "definition": {
-            "name": "Mosquitoes Seen",
-            "type": "single_select",
-            "template": {
-              "options": [
-                {
-                  "value": "nDiK",
-                  "label": "None",
-                  "color": "gray"
-                },
-                {
-                  "value": "4dRs",
-                  "label": "Larvae",
-                  "color": "orange"
-                },
-                {
-                  "value": "bYYX",
-                  "label": "Adults",
-                  "color": "blue"
-                },
-                {
-                  "value": "n2Rq",
-                  "label": "Larvae and adults",
-                  "color": "red"
-                }
-              ],
-              "disableColors": false
-            }
-          }
-        },
-        {
-          "id": "fcccSu6QRem",
-          "sdkName": "mosquitoActivityLevel",
-          "definition": {
-            "name": "Mosquito Activity Level",
-            "type": "single_select",
-            "template": {
-              "options": [
-                {
-                  "value": "dVL3",
-                  "label": "Low",
-                  "color": "green"
-                },
-                {
-                  "value": "dwsA",
-                  "label": "Moderate",
-                  "color": "yellow"
-                },
-                {
-                  "value": "iQeX",
-                  "label": "High",
-                  "color": "red"
-                }
-              ],
-              "disableColors": false
-            }
-          }
-        },
-        {
-          "id": "fb7usA44f3j",
-          "sdkName": "mosquitoSourceType",
-          "definition": {
-            "name": "Mosquito Source Type",
-            "type": "single_line_text",
-            "template": {}
-          }
-        },
-        {
           "id": "fqE32jJewVA",
           "sdkName": "mosquitoStandingWater",
           "definition": {
@@ -1430,72 +1360,6 @@
               ],
               "disableColors": false
             }
-          }
-        },
-        {
-          "id": "fjLByqummoq",
-          "sdkName": "mosquitoTreatmentApplied",
-          "definition": {
-            "name": "Mosquito Treatment Applied",
-            "type": "checkbox",
-            "template": {
-              "defaultValue": false
-            }
-          }
-        },
-        {
-          "id": "ftFRK3YteKX",
-          "sdkName": "mosquitoProduct",
-          "definition": {
-            "name": "Mosquito Product",
-            "type": "single_select",
-            "template": {
-              "options": [
-                {
-                  "value": "qt9a",
-                  "label": "BTI Dunk",
-                  "color": "blue"
-                },
-                {
-                  "value": "62aT",
-                  "label": "BTI Granules",
-                  "color": "green"
-                },
-                {
-                  "value": "mJ6z",
-                  "label": "Other",
-                  "color": "gray"
-                }
-              ],
-              "disableColors": false
-            }
-          }
-        },
-        {
-          "id": "fpnXqizaFDh",
-          "sdkName": "mosquitoAmountUsed",
-          "definition": {
-            "name": "Mosquito Amount Used",
-            "type": "single_line_text",
-            "template": {}
-          }
-        },
-        {
-          "id": "ft4sFnUow3R",
-          "sdkName": "otherMosquitoProduct",
-          "definition": {
-            "name": "Other Mosquito Product",
-            "type": "single_line_text",
-            "template": {}
-          }
-        },
-        {
-          "id": "fgNAPgcn5m6",
-          "sdkName": "mosquitoNotes",
-          "definition": {
-            "name": "Mosquito Notes",
-            "type": "long_text",
-            "template": {}
           }
         },
         {
@@ -1542,6 +1406,20 @@
             "name": "Activity Edits",
             "type": "long_text",
             "template": {}
+          }
+        },
+        {
+          "id": "f2ztstUP85K",
+          "sdkName": "mosquitoAlertSentAt",
+          "definition": {
+            "name": "Mosquito Alert Sent At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
           }
         }
       ]

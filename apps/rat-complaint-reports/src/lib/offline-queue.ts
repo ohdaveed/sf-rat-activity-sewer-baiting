@@ -224,7 +224,7 @@ export type OfflineQueueCounts = {
 
 export const OFFLINE_SAVED_TOAST = 'Saved offline. Will sync automatically when signal returns.';
 /** The activity is saved, but nobody was emailed about the mosquitoes. */
-export const ALERT_FAILED = 'The activity is saved, but the mosquito alert email did not go out. Tell your supervisor about the mosquitoes.';
+export const ALERT_FAILED = 'The activity is saved, but the mosquito alert email did not go out. Open the report in the PUR Log to send it again, or tell your supervisor.';
 /** Shown when the phone won't store anything, so waiting items are only in this tab. */
 export const KEEP_TAB_OPEN = "Not saved on this phone. Keep this tab open until it's sent, or it will be lost.";
 const DEFAULT_DB_NAME = 'sf-rat-activity-offline-v1';

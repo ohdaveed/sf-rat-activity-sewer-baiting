@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { median, responsePeriod, responseWeeks } from './pestec-response';
+import { median, responsePeriod, responseWeeks, withEveryMonth, withEveryWeek } from './pestec-response';
 
 const today = '2026-12-22';
 const period = (requests: Array<[string, string]>) =>
@@ -31,8 +31,29 @@ describe('responseWeeks', () => {
     assert.deepEqual(responseWeeks(requests, '2026-10-01', today), [
       { week: '2026-12-07', medianDays: 3, answered: 1, waiting: 1 },
       { week: '2026-12-14', medianDays: null, answered: 0, waiting: 1 },
+      { week: '2026-12-21', medianDays: null, answered: 0, waiting: 0 },
     ]);
   });
+  it('has nothing to show when nothing was sent', () => { assert.deepEqual(responseWeeks([], '2026-10-01', today), []); });
+});
+
+describe('withEveryWeek', () => {
+  const fill = (weeks: string[], to: string) => withEveryWeek(weeks.map(week => ({ week, n: 1 })), to, week => ({ week, n: 0 })).map(row => `${row.week}:${row.n}`);
+  it('adds the empty weeks between two weeks and up to the end of the period', () => {
+    assert.deepEqual(fill(['2026-11-23', '2026-12-14'], '2026-12-25'), ['2026-11-23:1', '2026-11-30:0', '2026-12-07:0', '2026-12-14:1', '2026-12-21:0']);
+  });
+  it('starts at the first week with data, across a clock change and a new year', () => {
+    assert.deepEqual(fill(['2026-10-26'], '2026-11-09'), ['2026-10-26:1', '2026-11-02:0', '2026-11-09:0']);
+    assert.deepEqual(fill(['2026-12-28'], '2027-01-04'), ['2026-12-28:1', '2027-01-04:0']);
+  });
+  it('keeps no weeks when there is no data', () => { assert.deepEqual(fill([], '2026-12-25'), []); });
 });
 
 it('median averages the middle two', () => { assert.equal(median([9, 1, 4, 6]), 5); });
+
+describe('withEveryMonth', () => {
+  it('adds the empty months up to the end of the period, across a new year', () => {
+    const months = withEveryMonth([{ week: '2026-10-01', n: 1 }, { week: '2027-01-01', n: 1 }], '2027-02-01', week => ({ week, n: 0 }));
+    assert.deepEqual(months.map(row => `${row.week}:${row.n}`), ['2026-10-01:1', '2026-11-01:0', '2026-12-01:0', '2027-01-01:1', '2027-02-01:0']);
+  });
+});

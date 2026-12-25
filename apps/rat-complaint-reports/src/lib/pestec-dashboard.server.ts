@@ -1,5 +1,5 @@
 import { zite } from 'zitejs/db';
-import { daysBetween, responsePeriod, responseWeeks, type SentRequest } from './pestec-response';
+import { daysBetween, responsePeriod, responseWeeks, withEveryMonth, withEveryWeek, type SentRequest } from './pestec-response';
 import { loadStillMissed } from './missed-places.server';
 import { FIRST_COMPLAINT_SQL } from './sql-pages';
 import { treatmentPointLabel } from './locations';
@@ -66,6 +66,7 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
   const prevTo = addDays(from, -1);
   const prevFrom = addDays(prevTo, -(rangeDays - 1));
   const toExclusive = addDays(to, 1);
+  const baitBy = rangeDays > 90 ? 'month' : 'week';
 
   const [requests, totals, baitWeeks, products, sewerFindings, mosquitoFindings, review, anyVisit, stillMissed] = await Promise.all([
     // Every baiting request that went to Pestec, with its first report day.
@@ -73,7 +74,8 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
       query: `
         SELECT r.id::text AS "requestId", r."requestNumber" AS "requestNumber", r."pestecStatus" AS "pestecStatus",
           r."sentToPestecAt" AS "sentToPestecAt", r."acknowledgedAt" AS "acknowledgedAt", r."emailFirstOpenedAt" AS "emailFirstOpenedAt", r."pestecLinkExpiresAt" AS "pestecLinkExpiresAt",
-          to_char(MIN(v."dateResponded"), 'YYYY-MM-DD') AS "firstVisitDay", COUNT(DISTINCT v.id) AS "visitCount",
+          to_char(MIN(v."dateResponded"), 'YYYY-MM-DD') AS "firstVisitDay",
+          string_agg(DISTINCT to_char(v."dateResponded", 'YYYY-MM-DD'), ',') AS "visitDays", COUNT(DISTINCT v.id) AS "visitCount",
           ${FIRST_COMPLAINT_SQL} AS "complaintRecordId", MIN(c."complaintId") AS "complaintId",
           COALESCE(r."zipCode", MIN(c."zipCode")) AS "zipCode", r."locationOfSewer" AS "locationOfSewer",
         EXISTS (
@@ -111,10 +113,10 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
       `,
       params: [prevFrom, from, toExclusive],
     }),
-    // Bait eaten answers by week, this period.
+    // Bait eaten answers by week or month, this period.
     zite.sql({
       query: `
-        SELECT to_char(date_trunc('week', v."dateResponded"), 'YYYY-MM-DD') AS week, loc."baitEaten" AS "baitEaten", COUNT(*) AS n
+        SELECT to_char(date_trunc('${baitBy}', v."dateResponded"), 'YYYY-MM-DD') AS week, loc."baitEaten" AS "baitEaten", COUNT(*) AS n
         ${LOCATION_JOINS}
         WHERE v."dateResponded" >= $1::date AND v."dateResponded" < $2::date AND loc."baitEaten" IS NOT NULL
         GROUP BY 1, 2
@@ -181,7 +183,9 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
     const sentDay = firstVisitDay && firstVisitDay < lastSentDay ? sfDayOf(firstSentAt(raw)) : lastSentDay;
     // Requests closed without a report aren't waiting for anything, so they count nowhere.
     if (!firstVisitDay && text(raw.pestecStatus) === 'Closed') continue;
-    sent.push({ sentDay, firstVisitDay });
+    // A report dated before the request was sent can't answer it, so the first one after that is timed. With none, the request isn't timed.
+    const answeredDay = text(raw.visitDays).split(',').filter(day => day >= sentDay).sort()[0] ?? '';
+    if (answeredDay || !firstVisitDay) sent.push({ sentDay, firstVisitDay: answeredDay });
     if (firstVisitDay) {
       const pestecStatus = text(raw.pestecStatus);
       const missed = missedOn.get(text(raw.requestId)) ?? 0;
@@ -261,7 +265,8 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
       previous: responsePeriod(sent, prevFrom, prevTo, to),
       weeks: responseWeeks(sent, from, to),
     },
-    baitWeeks: [...weeks.values()],
+    baitBy,
+    baitWeeks: (baitBy === 'month' ? withEveryMonth : withEveryWeek)([...weeks.values()], to, week => ({ week, total: 0, counts: {} })),
     awaiting,
     unfinished,
     review: reviewRows,

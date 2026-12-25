@@ -191,7 +191,8 @@ Line length for reading text: 60–75 characters (`max-w-prose` or `max-w-2xl`).
 - **Header**: SF.gov navy (`brand`) bar with the white City and County of San Francisco seal
   (`src/assets/sf-seal-white.webp`, 96px render of sf.gov's 2026 seal, shown at 36–40px), app name
   and section in white. Desktop nav: its own row under the title, active item `brand-soft`,
-  Settings as an icon at the top right. Phones keep the bottom nav, with More for the pages that don't fit (white,
+  Settings as an icon at the top right. The count beside Review is yellow only while Review is open; on other
+  pages it is white on a lighter navy, so the active tab stands out. Phones keep the bottom nav, with More for the pages that don't fit (white,
   active item in `primary`).
 - **Map**: layers use `chart-*` colors and distinct pin shapes, with a map key.
 

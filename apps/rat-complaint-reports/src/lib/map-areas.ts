@@ -356,8 +356,8 @@ export function summarizeAreas(
   return results.sort((a, b) => (b.rate ?? b.now) - (a.rate ?? a.now) || b.now - a.now || a.key.localeCompare(b.key));
 }
 
-/** Cells at the top two color classes for the range. */
-export function busyCellCount(summaries: AreaSummary[], range: MapRange): number {
+/** Cells at the top two color classes for the range, busiest first. */
+export function busyCells(summaries: AreaSummary[], range: MapRange): AreaSummary[] {
   const threshold = cellBreaks(range)[3];
-  return summaries.filter(s => s.now >= threshold).length;
+  return summaries.filter(s => s.now >= threshold).sort((a, b) => b.now - a.now || a.key.localeCompare(b.key));
 }
