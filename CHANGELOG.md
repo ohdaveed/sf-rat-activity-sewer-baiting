@@ -1,6 +1,14 @@
 # Changelog
 
 ## 2026-12-25
+- **Area history is easier to use on a phone** (supervisors, `/map/history`).
+  - The map now shows on the first screen. The four tall cards are one strip of three counts: **Rodent activity** (last 90 days, and how many are older), **Complaints** (open and closed) and **Last baited**, which also says how many requests are open and how many visits baited. "Never" no longer sits alone above a list with a request in it.
+  - The search box shows the address the area is around, so a phone has no extra line for it.
+  - Fixed: swiping up on the map with one finger to scroll the page dragged the map off the area. One finger now scrolls the page and two move the map. The map fits the circle again when the phone turns, and **Back to area** shows after the map is moved.
+  - The map key is now buttons. Tap **Baiting request** or **Mosquitoes** to show only that kind on the map and in the list. Tap more to add them, and **Show all** to clear. The counts above the map still cover the whole area.
+  - The list has a date column, and a date is printed once for the rows that share it. A Pestec visit is one row that says how many points it had; tap it to see each point. **Sort by** has Newest first, Oldest first and Place. Place groups the rows under each location, so its name isn't repeated. A baiting request row shows where it stands with Pestec. The word "Recent" is gone from the rows.
+  - **Copy link** copies the address of the area as shown, with its size, filter and order.
+- On a phone, **More** shows a small dot when something is waiting on Review. The number is beside **Review** inside the menu. On a computer the number is still beside **Review**.
 - PUR Log: any staff member now sees activity with pesticide on an archived complaint, so it can still go into PUR (#129). Before, only supervisors and whoever logged it did. Technicians still can't find it by the archived Complaint ID.
 - Five more fixes on **Pestec results**.
   - For 6 and 12 months, **Bait eaten** has one bar for each month, by the day Pestec responded. 30 and 90 days still have one for each week.
@@ -22,7 +30,7 @@
   - Choosing **Busy grid cells** opens the busiest cell on the map.
   - **Request baiting at map center** is inside the map. On a phone it is still under it.
   - The table under the map has a bar beside each count, in the map's colors.
-  - The count beside **Review** is yellow only while Review is open. **More** on a phone is unchanged.
+  - The count beside **Review** is yellow only while Review is open.
 - **Missed mosquito alerts can be sent later, and early reports don't count toward 14 days** (#66, #154).
   - PUR Log: a report whose alert email never went out says "Staff may not have been emailed about these mosquitoes." Whoever logged it, or a supervisor, can tap **Send mosquito alert**. An alert can't go out twice.
   - A new Zite field on Activity Areas, **Mosquito Alert Sent At**, records when staff were emailed. Activity logged before today has none, and shows no message.

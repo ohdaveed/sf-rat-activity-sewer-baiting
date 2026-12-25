@@ -41,7 +41,7 @@ One person can have several of these jobs.
 | --- | --- | --- | --- |
 | S1 | review new activity by location and send up to 10 at once | Pestec gets clear requests | ✅ |
 | S2 | ask for one source or a small area, backed by nearby activity | we treat the cause | ✅ |
-| S3 | be told when something is waiting for me | nothing sits unseen | ✅ A count beside **Review** and a weekday morning email (G1, built) |
+| S3 | be told when something is waiting for me | nothing sits unseen | ✅ A count beside **Review** (a dot on **More** on a phone) and a weekday morning email (G1, built) |
 | S4 | see which requests are late or not confirmed | I can call Pestec | ✅ On Pestec results. **Needs attention** on Complaints also counts late requests with no complaint (G4, built) |
 | S5 | try again when Pestec could not treat a place | the problem still gets fixed | 🟡 G2. Only by a workaround |
 | S6 | tell Pestec about larvae in a catch basin, and see repeat basins | they know where treatment failed | ✅ |
