@@ -1,5 +1,5 @@
 import { ZiteError } from 'zitejs/start';
-import { zite, type ActivityAreasRecordType, type ComplaintsRecordType, type InspectionsRecordType, type LocationsRecordType } from 'zitejs/db';
+import { zite, type ActivityAreasRecordType, type ComplaintsRecordType, type LocationsRecordType } from 'zitejs/db';
 import { complaintAccess } from './access.server';
 import { APP_ID } from './app-id';
 import { loadReviewSpots } from './activity-spots.server';
@@ -250,24 +250,14 @@ export async function inspectionForActivity(location: LocationsRecordType, activ
 
 const activityDay = (area: ActivityAreasRecordType) => (area.dateObserved ? text(area.dateObserved).slice(0, 10) : area.createdAt ? sfDayOf(text(area.createdAt)) : sfToday());
 
-/** The visit this activity belongs to at a location, made if needed. */
-export async function visitFor(area: ActivityAreasRecordType, location: LocationsRecordType) {
+async function fileActivity(area: ActivityAreasRecordType, location: LocationsRecordType) {
   const day = activityDay(area);
-  return ensureInspection({
+  const inspection = await ensureInspection({
     groupKey: area.groupKey?.trim() || area.id, location, day,
     at: new Date(text(area.loggedAt) || text(area.createdAt) || `${day}T12:00:00-08:00`).toISOString(),
     technicianId: firstId(area.addedBy),
   });
-}
-
-async function fileActivity(area: ActivityAreasRecordType, location: LocationsRecordType) {
-  await zite.activityAreas.update({ id: area.id, record: { inspection: [await visitFor(area, location)] } });
-}
-
-/** An inspection that lost all its activity was filed in the wrong place. Keep it only if staff gave it a number. */
-export async function removeEmptyInspection(id: string) {
-  const [inspection, left] = await Promise.all([zite.inspections.findOne({ id }), zite.activityAreas.findAll({ filters: { inspection: id }, limit: 1 })]);
-  if (inspection && !left.records.length && !inspection.externalInspectionNumber) await zite.inspections.delete({ id });
+  await zite.activityAreas.update({ id: area.id, record: { inspection: [inspection] } });
 }
 
 /** Files activity under a location, or moves it there. Activity already on a request stays where it is. */
@@ -283,7 +273,11 @@ export async function assignActivityToLocation(activityIds: readonly string[], t
   if (!location) throw new ZiteError('BAD_REQUEST', 'Choose a location.');
   const before = new Set(found.map(area => firstId(area.inspection)).filter(Boolean));
   for (const area of found) await fileActivity(area, location);
-  for (const id of before) await removeEmptyInspection(id);
+  // An inspection that lost all its activity was filed in the wrong place. Keep it only if staff gave it a number.
+  for (const id of before) {
+    const [inspection, left] = await Promise.all([zite.inspections.findOne({ id }), zite.activityAreas.findAll({ filters: { inspection: id }, limit: 1 })]);
+    if (inspection && !left.records.length && !inspection.externalInspectionNumber) await zite.inspections.delete({ id });
+  }
   return toLocationSummary(location);
 }
 
@@ -429,7 +423,7 @@ export async function loadLocationPage(id: string, user: { id: string; isSupervi
   };
 }
 
-const canNumberVisit = (inspection: Pick<InspectionsRecordType, 'technician'>, user: { id: string; isSupervisor: boolean }) => user.isSupervisor || firstId(inspection.technician) === user.id;
+const canNumberVisit = (inspection: { technician?: string | string[] | null }, user: { id: string; isSupervisor: boolean }) => user.isSupervisor || firstId(inspection.technician) === user.id;
 
 /** Saves the number a visit has in the separate inspections database. */
 export async function saveInspectionNumber(id: string, externalNumber: string, user: { id: string; isSupervisor: boolean }) {

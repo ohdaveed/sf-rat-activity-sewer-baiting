@@ -185,7 +185,7 @@ export function ActivityAreaDialog({
 
     setSaving(true);
     try {
-      const { placeNote } = await saveActivityArea({
+      await saveActivityArea({
         data: {
           complaintId: complaint.id,
           areaId: area.id,
@@ -204,7 +204,7 @@ export function ActivityAreaDialog({
           photos: photos.map(p => ({ url: p.url, filename: p.filename || 'photo.jpg' })),
         },
       });
-      toast.success(`Activity updated. ${placeNote}`.trim(), placeNote ? { duration: 10_000 } : undefined);
+      toast.success('Activity updated.');
       await onSaved();
       onOpenChange(false);
     } catch (err) {

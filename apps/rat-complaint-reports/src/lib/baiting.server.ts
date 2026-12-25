@@ -19,8 +19,6 @@ import { isOtherPestsOnly } from './pest-details';
 import { staffPestDetails } from './baiting-logic';
 import { activityRow } from './activity-row';
 import { sfDayOf, addDays, pestecTiming } from './pestec-timing';
-import { placeMoved } from './moved-place';
-import { locationForMovedRequest } from './moved-place.server';
 import {
   needsResend,
   BAITING_PAGE_SIZE,
@@ -346,8 +344,6 @@ export type UpdateBaitingInput = {
   zipCode?: string;
   latitude?: number | null;
   longitude?: number | null;
-  /** Pages opened before this field existed don't send it. */
-  exactSpot?: string;
   dateActivityObserved: string;
   complaintIdEntered?: string;
   observedRodentActivity: BaitingSign[];
@@ -491,13 +487,6 @@ export async function updateBaitingRequestRecord(input: UpdateBaitingInput, user
     throw new ZiteError('FORBIDDEN', 'Only the technician who filed this request or a supervisor can edit it.');
   }
 
-  const place = { location: input.locationOfSewer.trim(), crossStreet: input.crossStreet, zipCode: input.zipCode, latitude: input.latitude ?? null, longitude: input.longitude ?? null };
-  const hasSpot = Boolean(existing.sourceType) && existing.sourceType !== 'Area';
-  const moved = placeMoved({ location: existing.locationOfSewer ?? '', latitude: existing.latitude ?? null, longitude: existing.longitude ?? null }, place);
-  // The old corner means nothing at a new address, and Pestec would look there.
-  const exactSpot = input.exactSpot ?? (moved ? '' : existing.exactSpot ?? '');
-  if (hasSpot && !exactSpot && (moved || existing.exactSpot)) throw new ZiteError('BAD_REQUEST', 'Say where exactly, such as "NW corner". If you don’t see that question, refresh the page.');
-
   const levelFields = signLevelFields({ signs: input.observedRodentActivity, signLevels: input.signLevels, activityLevel: input.activityLevel });
   // A request can cover activity from several complaints, so its links change only when someone edits the ID.
   const linkedComplaints = await Promise.all([existing.complaint ?? []].flat().map(id => zite.complaints.findOne({ id, fields: ['complaintId'] })));
@@ -516,13 +505,9 @@ export async function updateBaitingRequestRecord(input: UpdateBaitingInput, user
   });
   const alreadySent = existing.status === 'Sent to Pestec' || Boolean(existing.sentToPestecAt);
 
-  const locationChange = await locationForMovedRequest(existing, place, user);
-
   await zite.sewerBaitingRequests.update({
     id: input.id,
     record: {
-      ...locationChange,
-      ...(hasSpot ? { exactSpot: exactSpot || null } : {}),
       locationOfSewer: input.locationOfSewer.trim(),
       crossStreet: input.crossStreet?.trim() || null,
       zipCode: input.zipCode?.trim() || null,
