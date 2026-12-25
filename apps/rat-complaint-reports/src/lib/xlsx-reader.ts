@@ -171,8 +171,9 @@ function parseDateStyleIndices(stylesXml: string | null): Set<number> {
     const idMatch = /numFmtId="(\d+)"/.exec(attrs);
     const codeMatch = /formatCode="([^"]*)"/.exec(attrs);
     if (!idMatch || !codeMatch) continue;
-    const code = decodeXmlEntities(codeMatch[1] ?? '').replace(/"[^"]*"/g, '');
-    if (/[ymdh]/i.test(code) && !/^\[?\$/.test(code.trim())) {
+    // Drops quoted words, escaped and spacing characters, and brackets such as [Red], [$-F800] or [$USD]. [h] is a time.
+    const code = decodeXmlEntities(codeMatch[1] ?? '').replace(/"[^"]*"|[\\_*].|\[(?!h+\]|m+\]|s+\])[^\]]*\]/gi, '');
+    if (/[ymdh]/i.test(code)) {
       customDateFmtIds.add(Number(idMatch[1]));
     }
   }
@@ -195,6 +196,10 @@ function parseDateStyleIndices(stylesXml: string | null): Set<number> {
   }
   return dateStyleIndexes;
 }
+
+/** Days between Excel's two starting points. Older Mac files count from 1904. */
+const DAYS_TO_1904 = 1462;
+const countsFrom1904 = (workbookXml: string | null) => /<workbookPr\b[^>]*\bdate1904="(?:1|true)"/.test(workbookXml ?? '');
 
 function excelSerialToIsoDate(serial: number): string {
   // Excel 1900 date system (accounts for the 1900 leap year bug: epoch 1899-12-30).
@@ -256,6 +261,7 @@ export async function readXlsxRows(buffer: ArrayBuffer): Promise<string[][]> {
 
   const sharedStrings = parseSharedStrings(sharedXml);
   const dateStyles = parseDateStyleIndices(stylesXml);
+  const extraDays = countsFrom1904(workbookXml) ? DAYS_TO_1904 : 0;
 
   const rows: string[][] = [];
   let filledRows = 0;
@@ -295,7 +301,9 @@ export async function readXlsxRows(buffer: ArrayBuffer): Promise<string[][]> {
         const vMatch = /<v>([\s\S]*?)<\/v>/.exec(body);
         const raw = vMatch ? decodeXmlEntities(vMatch[1] ?? '') : '';
         if (raw && cellType !== 'str' && styleIdx >= 0 && dateStyles.has(styleIdx) && /^\d+(?:\.\d+)?$/.test(raw.trim())) {
-          value = excelSerialToIsoDate(Number(raw.trim()));
+          const serial = Number(raw.trim());
+          // Under 1 is a time of day with no date.
+          value = excelSerialToIsoDate(serial < 1 ? serial : serial + extraDays);
         } else {
           value = raw;
         }

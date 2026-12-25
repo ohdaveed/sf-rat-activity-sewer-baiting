@@ -100,13 +100,13 @@ Also in the header: a Pending Sync button when items saved without signal are wa
 - Staff review each file before saving. Only missing required fields block saving.
 - Inspector: the name on the form is matched to a team member; if there is no match, the reviewer picks one.
 - Dated notes on the form become separate complaint notes. The redacted file is attached as the source document.
-- Leaving the queue asks first if some files are not complaints yet.
+- Leaving the queue, or reloading or closing the page, asks first if some files are not complaints yet.
 
 4.4 Import Existing Complaints — CSV
 - From "Import CSV" on Complaints.
 - Technicians import their own complaints: every row is assigned to them. Supervisors can assign rows to any team member with an Inspector email column.
 - Column headers are matched to complaint fields, and staff can change each match.
-- Before importing, a summary shows rows ready, rows already in the app (skipped) and rows with problems, with a download of the problem rows.
+- Before importing, a summary shows rows ready, rows already in the app (skipped; a technician's row with an archived complaint's ID is skipped when the import runs) and rows with problems, with a download of the problem rows.
 - A Notes column is split into dated notes wherever text starts with a date.
 - Addresses are matched to map pins in batches, with progress, so large files finish. Intersections are detected. A row with no match still imports as "Needs Pin".
 - Unlinked baiting requests with a matching Complaint ID are linked to the imported complaint.
@@ -232,7 +232,7 @@ The stand-alone 8-question survey form is gone. /baiting-requests/new now opens 
 - Staff app, Pestec response card on each request: Sent, Opened, Confirmed and Reported dates; Pestec's visits, newest first, one row per place; New / Reviewed / Needs follow-up; Mark reviewed; Needs follow-up (asks for a note that only DPH staff see); Revoke link; Close request (supervisors).
 - Not Confirmed: no receipt 2 business days after sending. Overdue: no report 14 days after sending. A closed request is never overdue.
 - Test send: a send in email test mode or to a test address records Demo Sent At and shows "Test send". The request stays Not sent, no 14-day clock starts, and it can be sent to Pestec for real later. Once Pestec emails are no longer tests, the link in a test email stops working and a request that was only test sent stops covering activity. The first real send gets a new link version and a full 120 days.
-- Supervisors can import Pestec treatment data from a CSV file on the Pestec results page. An import that stopped part way is finished by importing the same file again.
+- Supervisors can import Pestec treatment data from a CSV file on the Pestec results page. An import that stopped part way is finished by importing the same file again. A row with Treated left blank is counted as baited only when the row shows bait was placed or lists other bait details on a baiting visit; as not baited when the place was obstructed or the visit was an inspection, with no bait details; otherwise it is a problem row. One visit can have up to 200 locations. The request's visit dates come from the file, not from the day of the import.
   - Rows are matched by what they say. A file with only the fixed rows adds just those to the visit. A place already saved for the visit with other answers is listed as a problem, not overwritten.
   - It reads evidence of activity, obstruction notes, missing hardware and hardware replaced, with the same choices as Pestec's form.
   - Mosquitoes seen in the last 30 days are emailed to the Mosquito alerts list, one email per visit. Older sightings are saved without an email.
@@ -247,7 +247,7 @@ The stand-alone 8-question survey form is gone. /baiting-requests/new now opens 
 - A pencil in the top right corner of the card edits the report, and a pencil in the top right corner of each product tile edits that product. "Edit report" or "Edit product" pops up when the pointer or the keyboard focus is on one, and the pencil gets a gray fill under the pointer.
 - The list of what to change in PUR sits right under the top lines. The main button is last on the card: full width on a phone, at the bottom right from 768 px.
 - Each product applied is its own Pesticide Application record. It is never deleted, and a correction keeps the earlier value, the reason, who and when.
-- Correcting a pesticide record starts with "What was wrong?": Wrong amount, Wrong product details, Duplicate entry, Nothing was applied, or Other. Nothing is picked in advance, and a note is needed only for Other. Duplicate entry and Nothing was applied take the application out of what is reported: it stays on the page, crossed out, with an "Entered by mistake" badge. Corrections made before this list keep the reason people typed.
+- Correcting a pesticide record starts with "What was wrong?": Wrong amount, Wrong product details, Wrong date or time, Duplicate entry, Nothing was applied, or Other. Nothing is picked in advance, and a note is needed only for Other. Wrong date or time changes only when it was applied, never to a time in the future, and a report already in PUR then needs updating. Duplicate entry and Nothing was applied take the application out of what is reported: it stays on the page, crossed out, with an "Entered by mistake" badge. Corrections made before this list keep the reason people typed.
 - While records named DEMO or TEST exist, "Hide demo and test records" takes them off the list and out of the count. It is the same switch as on Review and Locations, so one choice covers all three.
 
 4.13 Treatment Failures and Repeat Catch Basins (Review tabs, supervisors)
@@ -262,7 +262,7 @@ The stand-alone 8-question survey form is gone. /baiting-requests/new now opens 
 - Email samples (/email-samples): a sample of every email the two apps send, with made-up details, built by the same code as the real emails. Nothing is sent.
 - Email test mode: while the workspace secrets ZITE_MAILTRAP_API_KEY and ZITE_MAILTRAP_SANDBOX_ID are both set, every email from both apps and both scheduled emails goes only to the Pestec replies address in Settings, marked "[Test]", with a note saying who would have received it. If no address is saved, a Mailtrap test inbox catches it. To go live, delete the ZITE_MAILTRAP_API_KEY secret in Zite.
 - Weekday waiting summary: at 7:30 AM San Francisco time, Monday to Friday, emails the Daily summary list what is waiting (activity to review, treatment failures to send, requests that are overdue or not confirmed, requests Pestec could not treat, and treated requests with places not baited), with a link to each list. Nothing is sent when nothing waits.
-- Monthly SF Pesticide Report: on the 8th at 9:00 AM San Francisco time, emails the previous month's pesticide applications in San Francisco to one SFDPH address set in the automation's code. Records marked "Entered by mistake" and locations that start with TEST or DEMO are left out, and the email says so.
+- Monthly SF Pesticide Report: on the 8th at 9:00 AM San Francisco time, emails the previous month's pesticide applications in San Francisco to one SFDPH address set in the automation's code. A record counts as in San Francisco by its ZIP code or its map pin, or when it has neither. Records elsewhere, records marked "Entered by mistake" and locations that start with TEST or DEMO are left out, and the email says so.
 
 ====================================================================
 5. DATABASE SCHEMA

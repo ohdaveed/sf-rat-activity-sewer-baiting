@@ -150,6 +150,16 @@ export async function generateComplaintFormPdf(payload: PrintableComplaintPayloa
     }
   };
 
+  /** A bold heading above its details. A long address goes onto a second line. */
+  const drawItemHeading = (text: string, size = 10, color = INK) => {
+    const lines = wrapLines(text, bold, size, CONTENT_WIDTH);
+    ensureSpace(15 + lines.length * 13);
+    for (const line of lines) {
+      page.drawText(line, { x: MARGIN, y, size, font: bold, color });
+      y -= 13;
+    }
+  };
+
   const drawParagraph = (text: string, fontSize = 10, indent = 0) => {
     const lines = wrapLines(text, regular, fontSize, CONTENT_WIDTH - indent);
     for (const line of lines) {
@@ -180,9 +190,7 @@ export async function generateComplaintFormPdf(payload: PrintableComplaintPayloa
     drawParagraph('No activity recorded.');
   } else {
     for (const area of sections.areas) {
-      ensureSpace(28);
-      page.drawText(pdfSafe(area.heading), { x: MARGIN, y, size: 10, font: bold, color: INK });
-      y -= 13;
+      drawItemHeading(area.heading);
       if (area.meta) {
         const metaLines = wrapLines(area.meta, regular, 9, CONTENT_WIDTH - 8);
         for (const line of metaLines) {
@@ -201,9 +209,7 @@ export async function generateComplaintFormPdf(payload: PrintableComplaintPayloa
     drawParagraph('No baiting requests linked.');
   } else {
     for (const req of sections.requests) {
-      ensureSpace(26);
-      page.drawText(pdfSafe(req.heading), { x: MARGIN, y, size: 10, font: bold, color: INK });
-      y -= 13;
+      drawItemHeading(req.heading);
       if (req.meta) {
         for (const line of wrapLines(req.meta, regular, 9, CONTENT_WIDTH - 8)) {
           ensureSpace(12);
@@ -220,9 +226,7 @@ export async function generateComplaintFormPdf(payload: PrintableComplaintPayloa
     drawParagraph('No inspector notes recorded.');
   } else {
     for (const note of sections.notes) {
-      ensureSpace(28);
-      page.drawText(pdfSafe(note.header), { x: MARGIN, y, size: 9, font: bold, color: NAVY });
-      y -= 13;
+      drawItemHeading(note.header, 9, NAVY);
       drawParagraph(note.body, 9, 8);
       y -= 4;
     }

@@ -189,6 +189,15 @@ export function BatchPdfIntakeQueue({
     };
   }, []);
 
+  // Files not saved yet live only in this tab, so the browser asks before a reload or close loses them.
+  const unfinished = items.some(item => item.status !== 'created' && item.status !== 'skipped');
+  useEffect(() => {
+    if (!unfinished) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [unfinished]);
+
   const runDuplicateLookup = async (rawIds: string[]): Promise<Record<string, ExistingComplaintMatch>> => {
     const unique = Array.from(new Set(rawIds.map(id => id.trim()).filter(Boolean)));
     if (!unique.length) return {};
@@ -1434,7 +1443,7 @@ export function BatchPdfIntakeQueue({
 
                     {/* Item action bar */}
                     <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-                      <Button type="button" variant="outline" className="h-11" onClick={() => onBack(items.some(item => item.status !== 'created' && item.status !== 'skipped'))}>
+                      <Button type="button" variant="outline" className="h-11" onClick={() => onBack(unfinished)}>
                         Done / Back to complaints
                       </Button>
                       <div className="flex flex-wrap items-center gap-2">

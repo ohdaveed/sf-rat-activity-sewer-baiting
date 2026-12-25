@@ -24,6 +24,7 @@ describe('the monthly pesticide report', () => {
   });
   it('says that test and demo records are left out', () => {
     expect(words(pesticideReportEmail('December 2026', [item]).html)).toContain('Records at a location named TEST or DEMO are left out.');
+    expect(words(pesticideReportEmail('December 2026', [item]).html)).toContain('Records whose ZIP code and map pin are both outside San Francisco are left out.');
   });
   it('still sends when nothing was applied, and escapes what people type', () => {
     expect(words(pesticideReportEmail('December 2026', []).html)).toContain('None were recorded in San Francisco');
