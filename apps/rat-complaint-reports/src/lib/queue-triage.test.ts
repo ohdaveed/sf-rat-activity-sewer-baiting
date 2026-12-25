@@ -91,6 +91,8 @@ describe('resolveEffectiveInspectorId, shouldPinOwnComplaintsFirst & complaintNe
 
   it('detects missing coordinates or Needs Pin geocodeStatus', () => {
     assert.equal(complaintNeedsPin({ latitude: null, longitude: -122.4, geocodeStatus: 'Mapped' }), true);
+    assert.equal(complaintNeedsPin({ latitude: 0, longitude: 0, geocodeStatus: 'Mapped' }), true);
+    assert.equal(complaintNeedsPin({ geocodeStatus: 'Mapped' }), true);
     assert.equal(complaintNeedsPin({ latitude: 37.77, longitude: null, geocodeStatus: 'Mapped' }), true);
     assert.equal(complaintNeedsPin({ latitude: 37.77, longitude: -122.4, geocodeStatus: 'Needs Pin' }), true);
     assert.equal(complaintNeedsPin({ latitude: 37.77, longitude: -122.4, geocodeStatus: 'Mapped' }), false);

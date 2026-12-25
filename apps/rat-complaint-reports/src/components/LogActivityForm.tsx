@@ -23,6 +23,7 @@ import { changeSeenTime, clockOf, COUNT_LABELS, COUNTED_SIGNS, DRAFT_PESTS, DRAF
 import { captureDeviceGps } from '../lib/device-gps';
 import { deleteDraftPhotos, loadDraftPhotos, saveDraftPhoto } from '../lib/draft-photos';
 import { lookupCrossStreet } from '../lib/location.functions';
+import { isInSf, OUTSIDE_SF } from '../lib/sf-bounds';
 import { scrollBehavior } from '../lib/motion';
 import { TREATMENT_LABELS } from '../lib/locations';
 import { LIFE_STAGES, ROACH_PLACES, STANDING_WATER, STREET_SIDES, WATER_SOURCES } from '../lib/pest-details';
@@ -163,6 +164,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
     try {
       // A fresh reading each time: the technician may have walked to the next spot.
       const point = await captureDeviceGps({ maximumAge: 0 });
+      if (!isInSf(point.latitude, point.longitude)) throw new Error(OUTSIDE_SF);
       // The phone is where the pin is, so it was seen now.
       const id = addPin(point, true);
       // Without a map (offline) the coordinates stand in for the address.

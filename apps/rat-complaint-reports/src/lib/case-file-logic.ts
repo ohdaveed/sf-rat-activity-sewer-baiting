@@ -48,10 +48,13 @@ export const ACTIVITY_LEVELS = ['Low', 'Moderate', 'High'] as const;
 export type ActivitySign = (typeof ACTIVITY_SIGNS)[number];
 export type ActivityLevel = (typeof ACTIVITY_LEVELS)[number];
 
+/** How many notes, activities and requests a complaint's page shows, newest first. */
+export const RELATED_LIMIT = 100;
+
 /** True when a complaint has no saved map coordinates or is explicitly marked Needs Pin. */
-export function complaintNeedsPin(complaint: Pick<ComplaintSummary, 'latitude' | 'longitude' | 'geocodeStatus'>): boolean {
-  const hasCoords = complaint.latitude !== null
-    && complaint.longitude !== null
+export function complaintNeedsPin(complaint: { latitude?: number | null; longitude?: number | null; geocodeStatus?: string | null }): boolean {
+  const hasCoords = complaint.latitude != null
+    && complaint.longitude != null
     && Number.isFinite(complaint.latitude)
     && Number.isFinite(complaint.longitude)
     && !(complaint.latitude === 0 && complaint.longitude === 0);
