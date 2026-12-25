@@ -2,6 +2,7 @@ import { ZiteError } from 'zitejs/start';
 import { zite } from 'zitejs/db';
 import { isSupervisor } from './access.server';
 import { APP_ID } from './app-id';
+import { FIRST_COMPLAINT_SQL } from './sql-pages';
 import { emailMapImage } from './email-map-image.server';
 import { technicianEmails, uniqueEmails } from './staff-recipients.server';
 import { mosquitoAlertEmail, type MosquitoAlert } from './mosquito-alert-email';
@@ -96,7 +97,7 @@ async function loadAllBaitingRows(now: Date) {
           r."locationOfSewer" AS "locationOfSewer",
           r."crossStreet" AS "crossStreet",
           COALESCE(NULLIF(r."zipCode", ''), MIN(c."zipCode")) AS "zipCode",
-          MIN(c.id::text) AS "complaintRecordId",
+          ${FIRST_COMPLAINT_SQL} AS "complaintRecordId",
           MIN(c."complaintId") AS "complaintId",
           r."complaintIdEntered" AS "complaintIdEntered",
           r."observedRodentActivity" AS "observedRodentActivity",

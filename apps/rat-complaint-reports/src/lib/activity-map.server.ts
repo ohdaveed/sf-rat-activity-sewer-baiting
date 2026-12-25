@@ -18,6 +18,7 @@ import { isOtherPestsOnly } from './pest-details';
 import { isTreatmentFailure } from './pesticide';
 import { repeatCounts } from './repeat-basins';
 import { FAILURE_STATUSES, type FailureStatus } from './treatment-failures';
+import { FIRST_COMPLAINT_SQL } from './sql-pages';
 import { loadRepeatBasins } from './treatment-failures.server';
 
 // Read-only SQL behind the San Francisco Activity Map (§4.8).
@@ -134,7 +135,7 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
             SELECT f.status FROM "ActivityAreasTreatmentFailures" af JOIN "TreatmentFailures" f ON f.id = af."treatmentFailuresId"
             WHERE af."activityAreasId" = a.id LIMIT 1
           ) AS "failureStatus",
-          MIN(c.id::text) AS "complaintRecordId",
+          ${FIRST_COMPLAINT_SQL} AS "complaintRecordId",
           MIN(c."complaintId") AS "complaintId",
           COUNT(DISTINCT r.id) FILTER (WHERE r."sentToPestecAt" IS NOT NULL) AS "sentRequests",
           MIN(r.id::text) AS "requestId",
@@ -187,7 +188,7 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
           r."sentToPestecAt" AS "sentToPestecAt",
           r."demoSentAt" AS "demoSentAt",
           r.created_at AS "createdAt",
-          MIN(c.id::text) AS "complaintRecordId",
+          ${FIRST_COMPLAINT_SQL} AS "complaintRecordId",
           COALESCE(MIN(c."complaintId"), r."complaintIdEntered") AS "complaintId"
         FROM "SewerBaitingRequests" r
         LEFT JOIN "ComplaintsSewerBaitingRequests" cl ON cl."sewerBaitingRequestsId" = r.id
@@ -227,7 +228,7 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
           r."requestedBy" AS "requestedBy",
           to_char(v."dateResponded", 'YYYY-MM-DD') AS "dateResponded",
           loc.created_at AS "createdAt",
-          MIN(c.id::text) AS "complaintRecordId",
+          ${FIRST_COMPLAINT_SQL} AS "complaintRecordId",
           COALESCE(MIN(c."complaintId"), r."complaintIdEntered") AS "complaintId"
         FROM "PestecTreatmentLocations" loc
         LEFT JOIN "PestecTreatmentLocationsPestecTreatmentVisits" lv ON lv."pestecTreatmentLocationsId" = loc.id
