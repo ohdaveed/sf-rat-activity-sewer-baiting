@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'bun:test';
-import { baitingRequestEmail, type BaitingRequestEmail, type RequestSpot } from './baiting-request-email';
+import { afterEach, describe, expect, it, setSystemTime } from 'bun:test';
+import { baitingRequestEmail, treatBy, type BaitingRequestEmail, type RequestSpot } from './baiting-request-email';
 
 const words = (html: string) => html.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<(?:br|\/t[dhr]|\/p|\/div|\/h\d)[^>]*>/g, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
 const spot = (extra: Partial<RequestSpot> = {}): RequestSpot => ({
@@ -67,5 +67,14 @@ describe('the baiting request email', () => {
   it('stacks the rows on a phone, without the column names', () => {
     expect(email()).toMatch(/@media only screen and \(max-width:600px\).*\.hhvc-head\{display:none!important;\}/);
     expect(email()).toContain('class="hhvc-head"');
+  });
+});
+
+describe('the day to treat by', () => {
+  afterEach(() => { setSystemTime(); });
+  it('is 14 San Francisco days on, also when the clocks change in between', () => {
+    // 12:30 AM on October 25, 2026. Clocks go back on November 1.
+    setSystemTime(new Date('2026-10-25T07:30:00Z'));
+    expect(treatBy()).toBe('Nov 8, 2026');
   });
 });
