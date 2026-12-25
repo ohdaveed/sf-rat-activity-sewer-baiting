@@ -125,8 +125,8 @@ export async function loadRequestLocation(request: SewerBaitingRequestsRecordTyp
   const id = [request.locationRecord ?? []].flat()[0];
   const location = id ? await zite.locations.findOne({ id }) : undefined;
   if (!location) return { locationId: '', nearbyAddresses: [] };
-  const linked = await Promise.all([location.nearbyLocations ?? []].flat().map(nearby => zite.locations.findOne({ id: nearby, fields: ['address'] })));
-  const addresses = [...linked.map(item => item?.address?.trim() ?? ''), ...(location.otherNearbyAddresses ?? '').split('\n').map(line => line.trim())];
+  const linked = await Promise.all([location.nearbyLocations ?? []].flat().map(nearby => zite.locations.findOne({ id: nearby, fields: ['address', 'archived', 'mergedIntoId'] })));
+  const addresses = [...linked.filter(item => item && !item.archived && !item.mergedIntoId).map(item => item?.address?.trim() ?? ''), ...(location.otherNearbyAddresses ?? '').split('\n').map(line => line.trim())];
   return { locationId: location.locationId ?? '', nearbyAddresses: [...new Set(addresses.filter(Boolean))] };
 }
 
@@ -382,8 +382,9 @@ async function saveVisit({ request, submission, existing, submissionKey, source,
     },
   });
 
-  const complaintId = [request.complaint ?? []].flat()[0];
-  if (complaintId) {
+  const complaintIds = [...new Set([request.complaint ?? []].flat())];
+  if (complaintIds.length) {
+    const linked = await Promise.all(complaintIds.map(id => zite.complaints.findOne({ id, fields: ['archived'] })));
     const baited = locations.filter(place => place.treated === 'Baited').length;
     const noteText = [
       correction
@@ -393,10 +394,11 @@ async function saveVisit({ request, submission, existing, submissionKey, source,
       locations.some(mosquitoFound) ? 'Mosquito activity reported.' : '',
       `Technician: ${visit.pestecTechnician}.`,
     ].filter(Boolean).join(' ');
-    await zite.complaintNotes.bulkCreate({
-      records: [{ noteDate: sfToday(), note: noteText, complaint: [complaintId], noteType: 'Pestec', submissionKey: correction ? `pestec-edit-${visitId}` : `pestec-${submissionKey}` }],
-      matchOn: ['submissionKey'],
-    });
+    const noteKey = correction ? `pestec-edit-${visitId}` : `pestec-${submissionKey}`;
+    // The first complaint keeps the plain key, the only one there was when just one got a note.
+    const records = complaintIds.flatMap((id, index) => (!linked[index] || linked[index].archived ? []
+      : [{ noteDate: sfToday(), note: noteText, complaint: [id], noteType: 'Pestec' as const, submissionKey: index ? `${noteKey}-${id}` : noteKey }]));
+    if (records.length) await zite.complaintNotes.bulkCreate({ records, matchOn: ['submissionKey'] });
   }
 
   const found = locations.some(mosquitoFound);
