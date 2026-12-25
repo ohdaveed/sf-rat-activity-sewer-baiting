@@ -12,7 +12,7 @@ export type BasinSighting = Omit<TreatmentFailure, 'photos' | 'photoSkipped' | '
 /** Catch basins where Pestec's treatment failed on two or more days in the last 12 months. */
 export type RepeatBasin = {
   key: string;
-  /** False when a corner is missing or was only described, so a person has to check it's the same catch basin. */
+  /** False when a corner or pin is missing, or the corner was only described, so a person has to check it's the same catch basin. */
   confirmed: boolean;
   /** The corners, or what was typed. */
   place: string;
@@ -23,13 +23,21 @@ export type RepeatBasin = {
   sightings: BasinSighting[];
 };
 
-const parts = (spot: string) => spot.split(',').map(part => part.trim().toLowerCase());
-export const cornersOf = (spot: string): StreetSide[] => STREET_SIDES.filter(side => parts(spot).includes(side.toLowerCase()));
+/** Words after a corner that could mean another one: "NW corner or NE corner", "NW corner across from the bus stop". */
+const UNSURE = /\b(?:n|s|e|w|nw|ne|sw|se|(?:north|south|east|west)\w*|or|not|across|opposite|between|maybe)\b|\?/;
+/** The corners a spot names: "NW corner", or "NW corner by the bus stop". A part that could mean another corner names none, so a person checks. */
+export function cornersOf(spot: string): StreetSide[] {
+  const parts = spot.split(',').map(part => part.trim().toLowerCase());
+  return STREET_SIDES.filter(name => {
+    const side = name.toLowerCase();
+    return parts.some(part => part === side || (part.startsWith(`${side} `) && !UNSURE.test(part.slice(side.length))));
+  });
+}
 
 const hasPin = (item: BasinSighting) => item.latitude !== null && item.longitude !== null;
 const placeName = (item: BasinSighting) => `${item.location}|${item.zipCode}`.trim().toLowerCase();
 
-/** Feet between two pins. Without pins, only the same written address counts as the same place. */
+/** Feet between two pins. Without pins, the same written address could be the same place, and a person has to check. */
 function feetApart(a: BasinSighting, b: BasinSighting) {
   if (!hasPin(a) || !hasPin(b)) return a.location && placeName(a) === placeName(b) ? 0 : Infinity;
   const east = (b.longitude! - a.longitude!) * 111_320 * Math.cos((a.latitude! * Math.PI) / 180);
@@ -37,11 +45,18 @@ function feetApart(a: BasinSighting, b: BasinSighting) {
   return Math.hypot(east, north) * 3.28084;
 }
 
+/** Two different corners are never the same catch basin, however close. */
+const otherCorner = (a: BasinSighting, b: BasinSighting) => {
+  const [first, second] = [cornersOf(a.exactSpot), cornersOf(b.exactSpot)];
+  return first.length > 0 && second.length > 0 && !first.some(corner => second.includes(corner));
+};
+const couldBeSame = (a: BasinSighting, b: BasinSighting) => !otherCorner(a, b) && feetApart(a, b) <= SAME_BASIN_FEET;
+
 /** Each sighting joins the nearest group whose first pin is close enough. Measuring from the first pin stops groups creeping along a street. */
 function groupByPlace(sightings: BasinSighting[]) {
   const groups: BasinSighting[][] = [];
   for (const item of sightings) {
-    const [near] = groups.map(group => ({ group, feet: feetApart(group[0], item) })).filter(entry => entry.feet <= SAME_BASIN_FEET).sort((a, b) => a.feet - b.feet);
+    const [near] = groups.filter(group => couldBeSame(group[0], item)).map(group => ({ group, feet: feetApart(group[0], item) })).sort((a, b) => a.feet - b.feet);
     if (near) near.group.push(item);
     else groups.push([item]);
   }
@@ -64,7 +79,7 @@ export function findRepeatBasins(failures: readonly BasinSighting[], today: stri
   // Corners that failed on exactly the same reports are listed together, so one intersection isn't four entries.
   const byReports = new Map<string, { corners: StreetSide[]; sightings: BasinSighting[] }>();
   for (const corner of STREET_SIDES) {
-    for (const sightings of groupByPlace(recent.filter(item => cornersOf(item.exactSpot).includes(corner))).filter(isRepeat)) {
+    for (const sightings of groupByPlace(recent.filter(item => hasPin(item) && cornersOf(item.exactSpot).includes(corner))).filter(isRepeat)) {
       const key = sightings.map(item => item.activityId).join(',');
       const entry = byReports.get(key);
       if (entry) entry.corners.push(corner);
@@ -73,9 +88,9 @@ export function findRepeatBasins(failures: readonly BasinSighting[], today: stri
   }
   const confirmed = [...byReports.values()].map(entry => build(entry.sightings, true, entry.corners.join(', ')));
 
-  const unclear = recent.filter(item => !cornersOf(item.exactSpot).length);
+  const unclear = recent.filter(item => !hasPin(item) || !cornersOf(item.exactSpot).length);
   const possible = groupByPlace(unclear)
-    .map(group => recent.filter(item => group.includes(item) || feetApart(group[0], item) <= SAME_BASIN_FEET))
+    .map(group => recent.filter(item => group.includes(item) || couldBeSame(group[0], item)))
     .filter(isRepeat)
     .map(sightings => build(sightings, false, [...new Set(sightings.map(item => item.exactSpot || 'No corner given'))].join(' / ')));
 
