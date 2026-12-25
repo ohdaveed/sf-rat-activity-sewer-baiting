@@ -276,23 +276,34 @@ const placeKey = (place: { location: string; latitude: number | null; longitude:
 /**
  * Saves edited activity. When its address or pin no longer fits the location it is filed under, it moves by the same
  * rules as a pin that arrives without a choice: to the location at its new address, to a new one, or out to wait for a
- * supervisor. Returns where it went, with no address when it waits, or null when it stayed.
+ * supervisor. Review lists only activity Pestec could treat, so anything else stays, or nobody could find it again.
+ * Returns where it went, with no address when it waits, or null when nothing had to move.
  */
-export async function saveAreaAtItsPlace(area: ActivityAreasRecordType, record: AreaEdit & { location: string; latitude: number; longitude: number }, user: User): Promise<{ address: string } | null> {
+export async function saveAreaAtItsPlace(area: ActivityAreasRecordType, record: AreaEdit & { location: string; latitude: number; longitude: number }, user: User): Promise<{ address: string; stayed?: true } | null> {
   const inspectionId = firstId(area.inspection);
   const inspection = inspectionId ? await zite.inspections.findOne({ id: inspectionId }) : undefined;
   const current = inspection ? await resolveLocation(firstId(inspection.locationRecord)) : null;
   const before = { location: area.location ?? '', crossStreet: area.crossStreet, latitude: area.latitude ?? null, longitude: area.longitude ?? null };
-  if (!current || !movedAway(before, record, toLocationSummary(current))) {
+  // "No activity found" is about the visit it was logged on, so it stays with that.
+  if (!current || area.noActivityObserved || !movedAway(before, record, toLocationSummary(current))) {
     await zite.activityAreas.update({ id: area.id, record });
     return null;
   }
   const { locationRecordId, newLocation } = await placeWithoutChoice({
     submissionKey: `moved:${area.id}:${placeKey(record)}`, location: record.location, crossStreet: record.crossStreet ?? undefined, zipCode: record.zipCode ?? undefined,
-    locationType: record.locationType, treatmentPoint: record.treatmentPoint ?? area.treatmentPoint, noActivityObserved: Boolean(area.noActivityObserved),
+    locationType: record.locationType, treatmentPoint: record.treatmentPoint ?? area.treatmentPoint,
     latitude: record.latitude, longitude: record.longitude,
   });
   const location = locationRecordId ? await resolveLocation(locationRecordId) : newLocation ? await createLocation(newLocation, user) : null;
+  if (!location) {
+    const [spot] = await loadReviewSpots({ ids: [area.id] });
+    const pests = [record.pestsObserved ?? spot?.pests ?? []].flat();
+    const signs = [record.signsObserved ?? spot?.signs ?? []].flat();
+    if (!spot || !waitsForReview({ ...spot, pests, signs })) {
+      await zite.activityAreas.update({ id: area.id, record });
+      return { address: toLocationSummary(current).address, stayed: true };
+    }
+  }
   // One save, so activity is never left under its old location with a new pin.
   await zite.activityAreas.update({ id: area.id, record: { ...record, inspection: location ? [await visitFor(area, location)] : null } });
   await dropEmptyInspection(inspectionId).catch(error => console.error(`Inspection ${inspectionId} was left empty.`, error));

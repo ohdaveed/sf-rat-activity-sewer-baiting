@@ -205,6 +205,7 @@ export function ActivityAreaDialog({
         },
       });
       if (!movedTo) toast.success('Activity updated.');
+      else if (movedTo.stayed) toast.warning(`Activity updated, but it’s still under ${movedTo.address || 'its old location'}. You can move it on that location’s page.`);
       else if (movedTo.address) toast.success(`Activity updated and moved to ${movedTo.address}.`);
       else toast.warning('Activity updated. It no longer matches its old location, so a supervisor has to choose the new one.');
       await onSaved();

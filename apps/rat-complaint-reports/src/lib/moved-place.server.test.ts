@@ -19,7 +19,9 @@ const table = (name: string) => {
   };
 };
 const sql = async ({ query }: { query: string }) => ({
-  rows: query.includes('autonumber_id') ? [{ autonumber_id: 7 }]
+  rows: query.includes('FROM "ActivityAreas" a')
+    ? tables.activityAreas!.map(row => ({ pestsObserved: ['Rats'], signsObserved: ['Burrows'], sentRequests: 0, openRequestId: null, ...row, inspectionId: 'i1', locationRecordId: 'l1' }))
+    : query.includes('autonumber_id') ? [{ autonumber_id: 7 }]
     : query.includes('FROM "Locations" WHERE id >') ? tables.locations
       : query.includes('FROM "RequestSupport" s') ? (tables.supportRows ?? []) : [],
 });
@@ -33,6 +35,7 @@ const { setCovered } = await import('./request-support.server');
 const { canCover } = await import('./source-request');
 
 const user = { id: 'u1', email: 'tech@sfdph.org' };
+const A1 = '00000000-0000-4000-8000-000000000001';
 const old = { location: '100 Main St', crossStreet: null, zipCode: '94105', latitude: 37.79, longitude: -122.39, locationType: 'Residential' };
 const area = () => tables.activityAreas![0]!;
 const request = () => tables.sewerBaitingRequests![0]!;
@@ -46,7 +49,7 @@ beforeEach(() => {
       { id: 'l2', locationId: 'L-2', kind: 'Property', address: '900 Pine St', latitude: 37.76, longitude: -122.42 },
     ],
     inspections: [{ id: 'i1', locationRecord: ['l1'] }],
-    activityAreas: [{ id: 'a1', ...old, inspection: ['i1'], groupKey: 'g', dateObserved: '2026-12-20', treatmentPoint: 'Burrow' }],
+    activityAreas: [{ id: A1, ...old, inspection: ['i1'], groupKey: 'g', dateObserved: '2026-12-20', treatmentPoint: 'Burrow' }],
   };
 });
 
@@ -78,6 +81,26 @@ describe('activity whose address or pin is changed', () => {
     area().location = '100 Main St';
     tables.inspections = [{ id: 'i2', locationRecord: ['l1'] }];
     expect(await save({ latitude: 37.76, longitude: -122.42 })).toEqual({ address: '' });
+  });
+  it('stays findable at its old location when Review would not list it', async () => {
+    for (const extra of [{ treatmentPoint: 'None' }, { pestsObserved: ['Mosquitoes'], signsObserved: [] }]) {
+      Object.assign(area(), old, { treatmentPoint: 'Burrow', pestsObserved: ['Rats'], signsObserved: ['Burrows'], ...extra });
+      expect(await save({ location: '104 Main St' })).toEqual({ address: '100 Main St', stayed: true });
+      expect(filedAt()).toBe('l1');
+      expect(area().location).toBe('104 Main St');
+    }
+    // It still moves when the new place is clear.
+    expect(await save({ location: '900 Pine St', latitude: 37.76, longitude: -122.42 })).toEqual({ address: '900 Pine St' });
+  });
+  it('goes by the signs in this edit, not the ones saved before', async () => {
+    Object.assign(area(), { pestsObserved: ['Mosquitoes'], signsObserved: [] });
+    expect(await save({ location: '104 Main St', pestsObserved: ['Rats'], signsObserved: ['Burrows'] })).toEqual({ address: '' });
+  });
+  it('keeps "No activity found" with its visit', async () => {
+    Object.assign(area(), { noActivityObserved: true });
+    expect(await save({ location: '104 Main St' })).toBeNull();
+    expect(filedAt()).toBe('l1');
+    expect(area().location).toBe('104 Main St');
   });
   it('keeps a visit other activity still uses, or one staff numbered', async () => {
     tables.activityAreas!.push({ id: 'a2', inspection: ['i1'] });
