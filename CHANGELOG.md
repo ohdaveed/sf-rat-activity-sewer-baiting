@@ -5,6 +5,7 @@
   - Complaints in map view asked for the map's complaints twice each time it opened. It asks once.
   - With **Needs attention** on, the count of requests without a complaint is asked for again each time Complaints opens, so work done on another page shows on return. Since this morning's loading change it could be up to 30 seconds old.
   - PUR Log with **Hide demo and test records** on asked for the full list first and threw it away. It asks once, for the list it shows. The very first page of a visit still asks twice, because the server can't see the switch.
+- PUR Log: any staff member now sees activity with pesticide on an archived complaint, so it can still go into PUR (#129). Before, only supervisors and whoever logged it did. Technicians still can't find it by the archived Complaint ID.
 - Five more fixes on **Pestec results**.
   - For 6 and 12 months, **Bait eaten** has one bar for each month, by the day Pestec responded. 30 and 90 days still have one for each week.
   - On a phone, each list starts with 5 cards and **Show more**, so the key numbers are closer to the top.
