@@ -125,15 +125,22 @@ describe('old drafts on the phone', () => {
     draftStore(store, 'OLD', 1, now - day).saveReport(draft);
     draftStore(store, 'OLD', 1, now - day).saveEdit('v1', draft);
     draftStore(store, 'R1', 1, now + day).saveReport(draft);
-    store.items.set('pestec-technician', '"Sam Lee"');
+    technicianName(store).save('Sam Lee', now + day);
+    store.items.set('something-else', '7');
     clearOldDrafts(store, now);
-    assert.deepEqual([...store.items.keys()], ['pestec-draft:R1:1', 'pestec-technician']);
+    assert.deepEqual([...store.items.keys()], ['pestec-draft:R1:1', 'pestec-technician', 'something-else']);
+    assert.equal(technicianName(store).get(), 'Sam Lee');
+    clearOldDrafts(store, now + 2 * day);
+    assert.deepEqual([...store.items.keys()], ['something-else']);
+    draftStore(store, 'R1', 1, now + day).saveReport(draft);
     assert.equal(draftStore(store, 'R1', 1, now + day).report()?.submissionKey, 'k');
   });
   it('from before this rule get as long as a link lasts', () => {
     const store = phone();
     store.items.set('pestec-draft:R1:1', JSON.stringify(draft));
+    store.items.set('pestec-technician', '"Sam Lee"');
     clearOldDrafts(store, now);
+    assert.equal(technicianName(store).get(), 'Sam Lee');
     assert.equal(draftStore(store, 'R1', 1).report()?.submissionKey, 'k');
     clearOldDrafts(store, now + 121 * day);
     assert.equal(store.items.size, 0);

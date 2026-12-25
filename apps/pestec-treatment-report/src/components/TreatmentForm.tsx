@@ -250,7 +250,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
       else {
         drafts().clearReport();
         // Only from a new report: a correction may be to a visit someone else made.
-        technicianName(phoneStorage()).save(state.visit.pestecTechnician);
+        technicianName(phoneStorage()).save(state.visit.pestecTechnician, link.exp * 1000);
       }
       setDone({ ...result, summary: doneSummary(sent.submission.locations) });
       // "Already reported" should list what was just sent. Opening a visit loads it again anyway.

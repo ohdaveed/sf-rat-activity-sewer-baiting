@@ -14,7 +14,7 @@ export type Draft = {
   waitingPhotos?: number;
 };
 /** When the draft's link stops, after which nobody can send it. */
-type Until = { until?: number };
+type Until = { until?: number; name?: string };
 type Edits = { open: string | null; drafts: Record<string, Draft> };
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
@@ -39,8 +39,14 @@ const NAME_KEY = 'pestec-technician';
 /** The name on the last report sent from this phone, so the next one starts with it. It never leaves the phone. */
 export function technicianName(store: Store) {
   return {
-    get() { const saved = read<unknown>(store, NAME_KEY); return typeof saved === 'string' ? saved.trim().slice(0, 120) : ''; },
-    save(name: string) { if (name.trim()) write(store, NAME_KEY, name.trim()); },
+    get() {
+      const saved = read<unknown>(store, NAME_KEY);
+      // Saved as plain text before it had an end date.
+      const name = saved && typeof saved === 'object' && 'name' in saved ? saved.name : saved;
+      return typeof name === 'string' ? name.trim().slice(0, 120) : '';
+    },
+    /** `until` is when the link it was sent with stops, in milliseconds. */
+    save(name: string, until?: number) { if (name.trim()) write(store, NAME_KEY, { name: name.trim(), until }); },
   };
 }
 
@@ -48,12 +54,13 @@ const DRAFT_PREFIX = 'pestec-draft:';
 /** As long as a new link works. Drafts saved before they had an end date get this. */
 const LINK_MS = 120 * 86_400_000;
 
-/** Drops drafts whose link has stopped, so a contractor's answers don't stay on a shared phone for good. */
+/** Drops drafts, and the technician's name, once their link has stopped, so a contractor's answers don't stay on a shared phone for good. */
 export function clearOldDrafts(store: Store & Pick<Storage, 'key' | 'length'>, now = Date.now()) {
   try {
-    const keys = Array.from({ length: store.length }, (_, index) => store.key(index)).filter((key): key is string => Boolean(key?.startsWith(DRAFT_PREFIX)));
+    const keys = Array.from({ length: store.length }, (_, index) => store.key(index)).filter((key): key is string => Boolean(key?.startsWith(DRAFT_PREFIX) || key === NAME_KEY));
     for (const key of keys) {
-      const saved = read<Until>(store, key);
+      const stored = read<Until | string>(store, key);
+      const saved: Until | undefined = typeof stored === 'string' ? { name: stored } : stored;
       if (!saved || typeof saved !== 'object' || (saved.until && saved.until < now)) store.removeItem(key);
       else if (!saved.until) write(store, key, { ...saved, until: now + LINK_MS });
     }
