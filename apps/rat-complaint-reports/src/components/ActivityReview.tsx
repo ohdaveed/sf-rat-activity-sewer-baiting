@@ -109,7 +109,7 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
     if (found && !found.unsentRequest) setBatch([found]);
     else if (found) setSelected([]);
     else if (review.data.needsLocation.some(spot => spot.id === areaId)) toast.info('Choose a location for this activity first.');
-    else toast.info('That activity is already on a baiting request.');
+    else toast.info('That activity is already on a baiting request, or has nothing for Pestec to treat.');
   }, [areaId, openedArea, review.data]);
 
   if (access.isPending || (access.data?.isSupervisor && review.isPending)) {

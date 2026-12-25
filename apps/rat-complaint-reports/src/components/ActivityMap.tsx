@@ -1235,15 +1235,16 @@ function areaStateLabel(area: MapArea): string {
   if (area.state === 'sent') return 'Sent to Pestec';
   if (area.otherPestsOnly) return 'None: no rats reported';
   if (area.coveredBy) return `Covered by ${area.coveredBy.requestNumber || 'a request'}`;
-  return area.state === 'in_request' ? 'On a request, not sent' : 'Needs a request';
+  if (area.state === 'in_request') return 'On a request, not sent';
+  return area.treatmentPoint === 'None' ? 'Nothing for Pestec to treat' : 'Needs a request';
 }
 
 function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: number; lng: number; areas: ActivityMapPayload['areas'] }) {
   const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
   const canBeSource = record.kind === 'areas' && !record.noActivityObserved && !record.otherPestsOnly;
-  const needsRequest = record.kind === 'areas' && record.state === 'unsent' && !record.coveredBy && !record.noActivityObserved && !record.otherPestsOnly;
+  const needsRequest = record.kind === 'areas' && record.state === 'unsent' && record.treatmentPoint !== 'None' && !record.coveredBy && !record.noActivityObserved && !record.otherPestsOnly;
   const alsoHere = needsRequest
-    ? areas.filter(area => area.id !== record.id && area.state === 'unsent' && !area.coveredBy && !area.noActivityObserved && !area.otherPestsOnly && record.locationRecordId !== '' && area.locationRecordId === record.locationRecordId).length
+    ? areas.filter(area => area.id !== record.id && area.state === 'unsent' && area.treatmentPoint !== 'None' && !area.coveredBy && !area.noActivityObserved && !area.otherPestsOnly && record.locationRecordId !== '' && area.locationRecordId === record.locationRecordId).length
     : 0;
   const complaintLinkId = record.kind === 'complaints' ? record.id : record.complaintRecordId;
   const subLocation = [record.crossStreet ? `Cross: ${record.crossStreet}` : '', record.zipCode].filter(Boolean).join(' · ');

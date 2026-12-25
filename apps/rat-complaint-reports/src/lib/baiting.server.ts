@@ -13,6 +13,7 @@ import { ensureRequestNumber, loadRequestAreas, loadRequestLocation, toPestecSpo
 import { deleteRequestWithSupport, loadSupport } from './request-support.server';
 import { canCover, supportSummary } from './source-request';
 import { waitsForReview } from './activity-groups';
+import { isOtherPestsOnly } from './pest-details';
 import { staffPestDetails } from './baiting-logic';
 import { activityRow } from './activity-row';
 import { sfDayOf, addDays, pestecTiming } from './pestec-timing';
@@ -438,7 +439,14 @@ export async function loadBaitingRequestDetail(id: string, user: AuthUser): Prom
     exactSpot: record.exactSpot ?? '',
     supportSummary: supportSummary(support),
     supporting: support.map(spot => ({
-      ...activityRow(spot), pestDetails: spot.pestDetails, id: spot.id, technicianName: spot.technicianName, treat: spot.treatmentPoint, waiting: waitsForReview(spot), coveredBy: spot.state === 'unsent' ? spot.coveredBy : null,
+      ...activityRow(spot),
+      pestDetails: spot.pestDetails,
+      id: spot.id,
+      technicianName: spot.technicianName,
+      treat: spot.treatmentPoint,
+      waiting: waitsForReview(spot),
+      coverable: spot.state === 'unsent' && !spot.coveredBy && !isOtherPestsOnly(spot),
+      coveredBy: spot.state === 'unsent' ? spot.coveredBy : null,
     })),
     canCover: supervisor && canCover({
       sent: Boolean(record.sentToPestecAt || record.demoSentAt),

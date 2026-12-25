@@ -22,9 +22,10 @@ export function RequestLink({ request }: { request: SupportRef }) {
 export function RequestSupport({ detail }: { detail: BaitingRequestDetail }) {
   const queryClient = useQueryClient();
   const waiting = detail.supporting.filter(item => item.waiting);
-  const together = canCoverTogether(waiting.map(item => ({ id: item.id, treatmentPoint: item.treat })));
+  const coverable = detail.supporting.filter(item => item.coverable);
+  const together = canCoverTogether(coverable.map(item => ({ id: item.id, treatmentPoint: item.treat })));
   const treated = detail.pestecStatus === 'Treated';
-  const [picked, setPicked] = useState<string[]>(() => (treated ? together : []));
+  const [picked, setPicked] = useState<string[]>(() => (treated ? canCoverTogether(waiting.map(item => ({ id: item.id, treatmentPoint: item.treat }))) : []));
   const [saving, setSaving] = useState(false);
   const chosen = picked.filter(id => together.includes(id));
 
@@ -50,7 +51,7 @@ export function RequestSupport({ detail }: { detail: BaitingRequestDetail }) {
     </span>
   );
   const level = (item: Supporting) => item.severity && <Badge tone={levelTone(item.severity)} className="shrink-0">{item.severity}</Badge>;
-  const burrows = detail.canCover ? waiting.filter(item => !together.includes(item.id)) : [];
+  const burrows = detail.canCover ? coverable.filter(item => !together.includes(item.id)) : [];
   const rest = detail.supporting.filter(item => !burrows.includes(item));
 
   return (
