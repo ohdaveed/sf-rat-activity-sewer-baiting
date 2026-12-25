@@ -1,7 +1,9 @@
 import { zite } from 'zitejs/db';
 import { daysBetween, responsePeriod, responseWeeks, type SentRequest } from './pestec-response';
+import { loadStillMissed } from './missed-places.server';
 import { treatmentPointLabel } from './locations';
 import { addDays, pestecTiming, sfDayOf } from './pestec-timing';
+import { shownReviewNote } from './visit-review';
 import { HEAVY_TAKE, MOSQUITO_SEEN, UNRATED } from './pestec-dashboard.types';
 import type { AwaitingRow, DashboardRange, FindingRow, PeriodTotals, PestecDashboard, ProductRow, ReviewRow, UnfinishedRow } from './pestec-dashboard.types';
 
@@ -18,6 +20,12 @@ const sqlList = (values: readonly string[]) => values.map(value => `'${value.rep
 const MISSING_HARDWARE_SQL = `(NOT COALESCE(loc."hardwareReplaced", false) AND (COALESCE(loc."missingHardware" @> '["Wire"]'::jsonb, false) OR COALESCE(loc."missingHardware" @> '["PVC bait station"]'::jsonb, false)))`;
 const MOSQUITO_SQL = `loc."mosquitoesSeen" IN (${sqlList(MOSQUITO_SEEN)})`;
 const OBSTRUCTED_SQL = `COALESCE(loc.obstructed, false)`;
+/** The visit answers no request that really went to Pestec. A test send leaves Sent To Pestec At empty. */
+const UNSENT_VISIT_SQL = `NOT EXISTS (
+  SELECT 1 FROM "PestecTreatmentVisitsSewerBaitingRequests" sv
+  JOIN "SewerBaitingRequests" sr ON sr.id = sv."sewerBaitingRequestsId"
+  WHERE sv."pestecTreatmentVisitsId" = v.id AND sr."sentToPestecAt" IS NOT NULL
+)`;
 
 // Each location row with its visit, and the visit's baiting request and complaint (any one, if several).
 const LOCATION_JOINS = `
@@ -33,7 +41,7 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
   const prevFrom = addDays(prevTo, -(rangeDays - 1));
   const toExclusive = addDays(to, 1);
 
-  const [requests, totals, baitWeeks, products, findings, review, anyVisit] = await Promise.all([
+  const [requests, totals, baitWeeks, products, findings, review, anyVisit, stillMissed] = await Promise.all([
     // Every baiting request that went to Pestec, with its first report day.
     zite.sql({
       query: `
@@ -64,6 +72,7 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
       query: `
         SELECT CASE WHEN v."dateResponded" >= $2::date THEN 'current' ELSE 'previous' END AS period,
           COUNT(DISTINCT v.id) AS visits, COUNT(*) AS locations,
+          COUNT(DISTINCT v.id) FILTER (WHERE ${UNSENT_VISIT_SQL}) AS "unsentVisits",
           COUNT(*) FILTER (WHERE loc."baitEaten" IS NOT NULL AND loc."baitEaten" NOT IN (${sqlList(UNRATED)})) AS rated,
           COUNT(*) FILTER (WHERE loc."baitEaten" IN (${sqlList(HEAVY_TAKE)})) AS heavy,
           COUNT(*) FILTER (WHERE ${OBSTRUCTED_SQL}) AS obstructed,
@@ -125,7 +134,7 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
     zite.sql({
       query: `
         SELECT v.id::text AS "visitId", to_char(v."dateResponded", 'YYYY-MM-DD') AS "dateResponded", v."visitType" AS "visitType",
-          v."pestecTechnician" AS technician, COALESCE(v."reviewStatus", 'New') AS "reviewStatus", v."submittedAt" AS "submittedAt",
+          v."pestecTechnician" AS technician, COALESCE(v."reviewStatus", 'New') AS "reviewStatus", v."reviewNote" AS "reviewNote", v."submittedAt" AS "submittedAt",
           MAX(counts.locations) AS locations, MAX(counts.obstructed) AS obstructed,
           MAX(counts."missingHardware") AS "missingHardware", MAX(counts.mosquito) AS mosquito,
           (array_agg(r.id::text ORDER BY r."requestNumber", r.id))[1] AS "requestId", MIN(r."requestNumber") AS "requestNumber", MIN(c.id::text) AS "complaintRecordId", MIN(c."complaintId") AS "complaintId"
@@ -150,7 +159,9 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
       `,
     }),
     zite.sql({ query: `SELECT EXISTS (SELECT 1 FROM "PestecTreatmentVisits") AS "any"` }),
+    loadStillMissed(),
   ]);
+  const missedOn = new Map(stillMissed.map(({ requestId, missed }) => [requestId, missed]));
 
   // Response time and the awaiting list come from the requests.
   const awaiting: AwaitingRow[] = [];
@@ -165,12 +176,13 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
     sent.push({ sentDay, firstVisitDay });
     if (firstVisitDay) {
       const pestecStatus = text(raw.pestecStatus);
-      if (pestecStatus === 'Responded' || pestecStatus === 'Could not treat') {
+      const missed = missedOn.get(text(raw.requestId)) ?? 0;
+      if (pestecStatus === 'Responded' || pestecStatus === 'Could not treat' || missed) {
         unfinished.push({
           requestId: text(raw.requestId), requestNumber: text(raw.requestNumber),
           complaintRecordId: text(raw.complaintRecordId), complaintId: text(raw.complaintId),
           zipCode: text(raw.zipCode), locationOfSewer: text(raw.locationOfSewer),
-          sentDay, firstReportDay: firstVisitDay, pestecStatus, baited: Boolean(raw.baited),
+          sentDay, firstReportDay: firstVisitDay, pestecStatus, baited: Boolean(raw.baited), missed,
         });
       }
       continue;
@@ -189,12 +201,12 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
   awaiting.sort((a, b) => b.daysWaiting - a.daysWaiting);
   unfinished.sort((a, b) => a.sentDay.localeCompare(b.sentDay));
 
-  const emptyTotals = (): PeriodTotals => ({ visits: 0, locations: 0, rated: 0, heavy: 0, obstructed: 0, missingHardware: 0, sewerProblems: 0, mosquito: 0 });
+  const emptyTotals = (): PeriodTotals => ({ visits: 0, unsentVisits: 0, locations: 0, rated: 0, heavy: 0, obstructed: 0, missingHardware: 0, sewerProblems: 0, mosquito: 0 });
   const periods = { current: emptyTotals(), previous: emptyTotals() };
   for (const raw of totals.rows) {
     const target = text(raw.period) === 'current' ? periods.current : periods.previous;
     Object.assign(target, {
-      visits: num(raw.visits), locations: num(raw.locations), rated: num(raw.rated), heavy: num(raw.heavy),
+      visits: num(raw.visits), unsentVisits: num(raw.unsentVisits), locations: num(raw.locations), rated: num(raw.rated), heavy: num(raw.heavy),
       obstructed: num(raw.obstructed), missingHardware: num(raw.missingHardware), sewerProblems: num(raw.sewerProblems), mosquito: num(raw.mosquito),
     });
   }
@@ -221,7 +233,7 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
     visitId: text(raw.visitId), requestId: text(raw.requestId), requestNumber: text(raw.requestNumber),
     complaintRecordId: text(raw.complaintRecordId), complaintId: text(raw.complaintId),
     dateResponded: text(raw.dateResponded), visitType: text(raw.visitType), technician: text(raw.technician),
-    reviewStatus: text(raw.reviewStatus), submittedDay: raw.submittedAt ? sfDayOf(text(raw.submittedAt)) : '',
+    reviewStatus: text(raw.reviewStatus), reviewNote: shownReviewNote(text(raw.reviewStatus), text(raw.reviewNote)), submittedDay: raw.submittedAt ? sfDayOf(text(raw.submittedAt)) : '',
     locations: num(raw.locations), obstructed: num(raw.obstructed), missingHardware: num(raw.missingHardware), mosquito: num(raw.mosquito),
   }));
 

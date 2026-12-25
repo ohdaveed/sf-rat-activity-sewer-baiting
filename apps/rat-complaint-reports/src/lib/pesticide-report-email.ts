@@ -47,14 +47,15 @@ export function pesticideReportEmail(label: string, applications: readonly Repor
     subject: `San Francisco pesticide report - ${label}`,
     html: emailPage({
       preview: `${count} recorded in ${label}.`,
-      title: `Pesticide Applications in ${label}`,
+      title: `Pesticide applications in ${label}`,
       subtitle: applications.length ? `${count} recorded in San Francisco, oldest first.` : 'None were recorded in San Francisco.',
       body: applications.length
         // A real table, not a layout one, so a screen reader can name each column.
         ? `<table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin:0 0 14px;"><thead><tr>${COLUMNS.map(name => `<th scope="col" style="${cellStyle}font-weight:700;border-bottom:2px solid ${COLORS.navy};">${name}</th>`).join('')}</tr></thead><tbody>${applications.map(applicationRow).join('')}</tbody></table>`
-        : `<p style="margin:0 0 14px;font-size:15px;line-height:22px;color:${COLORS.text};">If this looks wrong, check the Mosquito reports page.</p>`,
+        : `<p style="margin:0 0 14px;font-size:15px;line-height:22px;color:${COLORS.text};">If this looks wrong, check the PUR Log page.</p>`,
       footer: [
         'Entries marked as mistakes are left out.',
+        'Records at a location named TEST or DEMO are left out.',
         'Anything logged or corrected after this email was sent is not in it.',
       ],
     }),

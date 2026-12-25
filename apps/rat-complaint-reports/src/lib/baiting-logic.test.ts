@@ -5,7 +5,6 @@ import {
   MOSQUITO_LARVAE_CATCH_BASIN_TAG,
   baitingRequestsToCsv,
   encodeCatchBasinNotes,
-  escapeCsvCell,
   filterAndSortBaitingRows,
   findDuplicateBaitingMatches,
   haversineFeet,
@@ -13,8 +12,12 @@ import {
   normalizeLocationKey,
   normalizePestsWithCatchBasin,
   parseCatchBasinNotes,
+  needsResend,
+  resendReason,
+  requestPestecLabel,
 } from './baiting-logic';
 import type { BaitingRequestListRow } from './baiting.types';
+import { PESTEC_NOT_SENT, isTestSendOnly, requestListPestecLabel } from './baiting-logic';
 
 describe('deleting a request', () => {
   it('allows requests Pestec never got, including test sends', () => {
@@ -137,14 +140,16 @@ describe('filterAndSortBaitingRows and CSV export', () => {
       treeWellsWithActivity: 2,
       catchBasinsWithActivity: 1,
       requestedById: 'u1',
+      loggedByIds: [],
       requestedByName: 'Alex Rivera',
       dateActivityObserved: '2026-12-20',
       status: 'Sent to Pestec',
-      pestecStatus: 'Awaiting Pestec', baited: false,
+      pestecStatus: 'Awaiting Pestec', baited: false, overdue: false, acknowledgementLate: false,
       sentToPestecAt: '2026-12-20T18:00:00Z',
       demoSentAt: '',
       lastEditedAt: '2026-12-21T10:00:00Z',
       needsResend: true,
+      pestecLinkExpiresAt: '2027-04-19',
       latitude: 37.7897,
       longitude: -122.4014,
       createdAt: '2026-12-20T17:55:00Z',
@@ -168,14 +173,16 @@ describe('filterAndSortBaitingRows and CSV export', () => {
       treeWellsWithActivity: null,
       catchBasinsWithActivity: null,
       requestedById: 'u2',
+      loggedByIds: [],
       requestedByName: 'Jordan Lee',
       dateActivityObserved: '2026-12-21',
       status: 'Not sent',
-      pestecStatus: '', baited: false,
+      pestecStatus: '', baited: false, overdue: false, acknowledgementLate: false,
       sentToPestecAt: '',
       demoSentAt: '',
       lastEditedAt: '',
       needsResend: false,
+      pestecLinkExpiresAt: '',
       latitude: 37.7652,
       longitude: -122.4219,
       createdAt: '2026-12-21T12:00:00Z',
@@ -208,12 +215,98 @@ describe('filterAndSortBaitingRows and CSV export', () => {
     assert.deepEqual(awaitingOnly.map(r => r.id), ['r1']);
   });
 
+  it('counts requests I sent or logged activity for as mine', () => {
+    const [sent] = sampleRows;
+    const rows = [{ ...sent!, id: 'sent' }, { ...sent!, id: 'logged', requestedById: 'u2', loggedByIds: ['u1'] }, { ...sent!, id: 'other', requestedById: 'u2', loggedByIds: ['u3'] }];
+    const found = (extra: { who: 'mine' | 'all'; tech: string }) => filterAndSortBaitingRows(rows, { q: '', status: 'All', pestecStatus: 'All', sign: '', level: '', range: 'all', sortBy: 'dateObserved', sortDir: 'desc', ...extra }, 'u1', '2026-12-24').map(row => row.id).sort();
+    assert.deepEqual(found({ who: 'mine', tech: '' }), ['logged', 'sent']);
+    // The technician filter still means who sent it.
+    assert.deepEqual(found({ who: 'all', tech: 'u1' }), ['sent']);
+  });
+
+  it('finds late requests by their late words, and still under Awaiting Pestec', () => {
+    const [sent] = sampleRows;
+    const rows = [
+      { ...sent!, id: 'waiting' },
+      { ...sent!, id: 'both', overdue: true, acknowledgementLate: true },
+      { ...sent!, id: 'overdue', overdue: true },
+      { ...sent!, id: 'unconfirmed', acknowledgementLate: true },
+      { ...sent!, id: 'done', pestecStatus: 'Treated', baited: true },
+    ];
+    const found = (pestecStatus: 'Awaiting Pestec' | 'Overdue' | 'Not confirmed') => filterAndSortBaitingRows(rows, { who: 'all', q: '', status: 'All', pestecStatus, sign: '', level: '', tech: '', range: 'all', sortBy: 'dateObserved', sortDir: 'desc' }, 'u1', '2026-12-22').map(row => row.id);
+    assert.deepEqual(found('Awaiting Pestec'), ['waiting', 'both', 'overdue', 'unconfirmed']);
+    assert.deepEqual(found('Overdue'), ['both', 'overdue']);
+    assert.deepEqual(found('Not confirmed'), ['both', 'unconfirmed']);
+    assert.deepEqual(rows.map(requestPestecLabel), ['Awaiting Pestec', 'Overdue', 'Overdue', 'Not confirmed', 'Treated']);
+  });
+
+  it('finds test sends under Test send and under Not sent, and never under Sent to Pestec', () => {
+    const [sent, plain] = sampleRows;
+    const rows: BaitingRequestListRow[] = [
+      sent!,
+      plain!,
+      { ...plain!, id: 'test', demoSentAt: '2026-12-22T18:00:00Z' },
+      // Sent for real after a test: the test no longer shows.
+      { ...sent!, id: 'both', needsResend: false, demoSentAt: '2026-12-19T18:00:00Z' },
+    ];
+    const found = (status: 'Sent to Pestec' | 'Not sent' | 'Test send') => filterAndSortBaitingRows(rows, { who: 'all', q: '', status, pestecStatus: 'All', sign: '', level: '', tech: '', range: 'all', sortBy: 'dateObserved', sortDir: 'asc' }, 'u1', '2026-12-22').map(row => row.id);
+    assert.deepEqual(found('Test send'), ['test']);
+    assert.deepEqual(found('Not sent').sort(), ['r2', 'test']);
+    assert.deepEqual(found('Sent to Pestec').sort(), ['both', 'r1']);
+    assert.deepEqual(rows.map(isTestSendOnly), [false, false, true, false]);
+  });
+
+  it('never leaves Pestec status blank, and every word it shows is a filter that finds the row', () => {
+    const [sent, plain] = sampleRows;
+    const rows: BaitingRequestListRow[] = [
+      plain!,
+      { ...plain!, id: 'test', demoSentAt: '2026-12-22T18:00:00Z' },
+      // A report came in through a test send's link.
+      { ...plain!, id: 'test-reported', demoSentAt: '2026-12-22T18:00:00Z', pestecStatus: 'Treated', baited: true },
+      // Sent before a status was saved.
+      { ...sent!, id: 'sent-no-status', pestecStatus: '' },
+      sent!,
+    ];
+    assert.deepEqual(rows.map(requestListPestecLabel), ['Not sent', 'Not sent', 'Treated', 'Awaiting Pestec', 'Awaiting Pestec']);
+    const found = (pestecStatus: 'Not sent' | 'Awaiting Pestec' | 'Treated') => filterAndSortBaitingRows(rows, { who: 'all', q: '', status: 'All', pestecStatus, sign: '', level: '', tech: '', range: 'all', sortBy: 'dateObserved', sortDir: 'asc' }, 'u1', '2026-12-22').map(row => row.id);
+    assert.deepEqual(found('Not sent').sort(), ['r2', 'test']);
+    assert.deepEqual(found('Treated'), ['test-reported']);
+    assert.deepEqual(found('Awaiting Pestec').sort(), ['r1', 'sent-no-status']);
+    // A test send is never "Awaiting Pestec", and the CSV says the same as the screen.
+    assert.equal(requestListPestecLabel(rows[1]!), PESTEC_NOT_SENT);
+    assert.ok(baitingRequestsToCsv([rows[1]!]).includes(',Not sent,Not sent,No,'));
+  });
+
   it('exports formula-safe CSV with catch-basin flags and zero complainant columns', () => {
-    assert.equal(escapeCsvCell('=SUM(A1:A2)'), "'=SUM(A1:A2)");
     const csv = baitingRequestsToCsv(sampleRows);
     assert.ok(csv.includes('Catch Basin Observations'));
     assert.ok(csv.includes('Cockroaches in catch basin; Mosquito larvae in catch basin'));
     assert.ok(csv.includes(`"'=HYPERLINK(""bad"") Valencia St"`));
     assert.equal(/complainant/i.test(csv), false);
+  });
+  it('keeps a longitude as a number', () => {
+    const csv = baitingRequestsToCsv([{ ...sampleRows[0]!, latitude: 37.75, longitude: -122.42 }]);
+    assert.ok(csv.trimEnd().endsWith(',37.75,-122.42'));
+  });
+});
+
+describe('why a sent request needs sending again', () => {
+  it('says edited while the link Pestec has still works', () => {
+    assert.equal(resendReason({ needsResend: true, pestecLinkExpiresAt: '2027-04-19' }), 'edited');
+  });
+  it('says no link once the link was revoked, edited or not', () => {
+    assert.equal(resendReason({ needsResend: true, pestecLinkExpiresAt: '' }), 'no_link');
+    assert.equal(resendReason({ needsResend: true, pestecLinkExpiresAt: null }), 'no_link');
+    assert.equal(resendReason({ needsResend: true }), 'no_link');
+  });
+
+  it('never asks to resend a closed request', () => {
+    assert.equal(needsResend({ needsResend: true, pestecStatus: 'Closed' }), false);
+    assert.equal(needsResend({ needsResend: true, pestecStatus: 'Awaiting Pestec' }), true);
+    assert.equal(needsResend({ needsResend: null, pestecStatus: '' }), false);
+  });
+  it('says nothing for a request that is up to date', () => {
+    assert.equal(resendReason({ needsResend: false, pestecLinkExpiresAt: '2027-04-19' }), null);
+    assert.equal(resendReason({ needsResend: false, pestecLinkExpiresAt: '' }), null);
   });
 });

@@ -1,11 +1,22 @@
 import { zite, type SewerBaitingRequestsRecordType } from 'zitejs/db';
 import { requireSupervisor } from './access.server';
 import { loadPestecStatus } from './pestec-status.server';
-import { sfDayOf } from './pestec-timing';
+import { emptyLocation, mosquitoFound, type Submission } from '../../../pestec-treatment-report/src/lib/pestec-form';
+import { panelPin, pestecMosquitoEmail, pestecMosquitoSubject } from '../../../pestec-treatment-report/src/lib/pestec-emails';
+import { MOSQUITO_ALERT_FALLBACK } from './baiting.server';
+import { emailMapImage } from './email-map-image.server';
+import { sendOutgoingEmail } from './outgoing-email.server';
+import { addDays, sfDayOf } from './pestec-timing';
 import { loadRequestedPoints } from './reports.server';
 import {
+  changedRowMessage,
+  compareWithSaved,
+  MOSQUITO_ALERT_DAYS,
   normalizeRequestNumber,
+  rowCode,
+  type NormalizedPestecLocationImport,
   type NormalizedPestecVisitImport,
+  type SavedPestecVisit,
 } from './pestec-csv';
 
 // Supervisor-only server importer for Pestec treatment CSV/XLSX rows.
@@ -13,7 +24,7 @@ import {
 
 export type PestecCsvImportContext = {
   knownRequestNumbers: string[];
-  existingSubmissionKeys: string[];
+  savedVisits: SavedPestecVisit[];
 };
 
 export type PestecImportBatchResult = {
@@ -21,10 +32,61 @@ export type PestecImportBatchResult = {
   locationsCreated: number;
   skippedDuplicates: number;
   notesCreated: number;
+  mosquitoAlertsSent: number;
   failed: Array<{ requestNumber: string; dateResponded: string; error: string }>;
 };
 
 const FORM_VERSION = 2;
+
+const SAVED_ROWS_PAGE = 1_500;
+
+/** Every location row an import saved, newest visit first, with what is needed to tell whether its visit is finished. */
+export const SAVED_IMPORT_ROWS = `
+  SELECT TRIM(v."submissionKey") AS "submissionKey", to_char(v."dateResponded", 'YYYY-MM-DD') AS "dateResponded",
+    v."mosquitoAlertSentAt" IS NOT NULL AS "alertSent",
+    (
+      NOT EXISTS (
+        SELECT 1 FROM "PestecTreatmentVisitsSewerBaitingRequests" vr
+        JOIN "ComplaintsSewerBaitingRequests" cl ON cl."sewerBaitingRequestsId" = vr."sewerBaitingRequestsId"
+        WHERE vr."pestecTreatmentVisitsId" = v.id
+      )
+      OR EXISTS (SELECT 1 FROM "ComplaintNotes" n WHERE n."submissionKey" = 'pestec-' || TRIM(v."submissionKey"))
+    ) AS "noteSaved",
+    loc.location AS location, loc."structureType" AS "structureType", loc."structureId" AS "structureId", loc.treated AS treated,
+    loc."baitProduct" AS "baitProduct", loc."baitPlaced" AS "baitPlaced", loc."baitConsumed" AS "baitConsumed", loc."baitUnit" AS "baitUnit",
+    loc."baitEaten" AS "baitEaten", loc."evidenceOfActivity" AS "evidenceOfActivity", loc.obstructed AS obstructed,
+    loc."obstructionTypes" AS "obstructionTypes", loc."obstructionNotes" AS "obstructionNotes", loc."missingHardware" AS "missingHardware",
+    loc."hardwareReplaced" AS "hardwareReplaced", loc."standingWater" AS "standingWater", loc."mosquitoesSeen" AS "mosquitoesSeen",
+    loc."mosquitoLevel" AS "mosquitoLevel", loc.notes AS notes, loc.latitude AS latitude, loc.longitude AS longitude
+  FROM "PestecTreatmentVisits" v
+  JOIN "PestecTreatmentLocationsPestecTreatmentVisits" lv ON lv."pestecTreatmentVisitsId" = v.id
+  JOIN "PestecTreatmentLocations" loc ON loc.id = lv."pestecTreatmentLocationsId"
+  WHERE v."submissionKey" LIKE 'csv-%'
+  ORDER BY v.created_at DESC, loc.id
+  LIMIT ${SAVED_ROWS_PAGE} OFFSET $1::int
+`;
+
+const isRecent = (day: string) => day >= addDays(sfDayOf(new Date()), -MOSQUITO_ALERT_DAYS);
+
+/**
+ * A visit whose import stopped part way, or whose mosquito alert didn't send, isn't finished, so the same file can be imported
+ * again. Rows this misses, past the last page, are still caught when the import runs.
+ */
+async function loadSavedVisits(): Promise<SavedPestecVisit[]> {
+  const visits = new Map<string, SavedPestecVisit>();
+  for (let offset = 0; offset < 15_000; offset += SAVED_ROWS_PAGE) {
+    const { rows } = await zite.sql({ query: SAVED_IMPORT_ROWS, params: [offset] });
+    for (const row of rows) {
+      const submissionKey = String(row.submissionKey ?? '');
+      const visit = visits.get(submissionKey) ?? { submissionKey, finished: Boolean(row.noteSaved), rows: [] };
+      visit.rows.push(rowCode(row));
+      if (mosquitoFound({ mosquitoesSeen: row.mosquitoesSeen ? String(row.mosquitoesSeen) : null }) && !row.alertSent && isRecent(String(row.dateResponded ?? ''))) visit.finished = false;
+      visits.set(submissionKey, visit);
+    }
+    if (rows.length < SAVED_ROWS_PAGE) break;
+  }
+  return [...visits.values()];
+}
 
 export async function loadPestecCsvImportContext(user: {
   id: string;
@@ -32,7 +94,7 @@ export async function loadPestecCsvImportContext(user: {
 }): Promise<PestecCsvImportContext> {
   await requireSupervisor(user, 'import Pestec treatment data');
 
-  const [requestsRes, visitsRes] = await Promise.all([
+  const [requestsRes, savedVisits] = await Promise.all([
     zite.sql({
       query: `
         SELECT TRIM("requestNumber") AS "requestNumber"
@@ -42,15 +104,7 @@ export async function loadPestecCsvImportContext(user: {
         LIMIT 2000
       `,
     }),
-    zite.sql({
-      query: `
-        SELECT TRIM("submissionKey") AS "submissionKey"
-        FROM "PestecTreatmentVisits"
-        WHERE TRIM(COALESCE("submissionKey", '')) <> ''
-        ORDER BY created_at DESC
-        LIMIT 2000
-      `,
-    }),
+    loadSavedVisits(),
   ]);
 
   const knownRequestNumbers = [
@@ -61,15 +115,7 @@ export async function loadPestecCsvImportContext(user: {
     ),
   ];
 
-  const existingSubmissionKeys = [
-    ...new Set(
-      visitsRes.rows
-        .map(row => String(row.submissionKey ?? '').trim())
-        .filter(Boolean),
-    ),
-  ];
-
-  return { knownRequestNumbers, existingSubmissionKeys };
+  return { knownRequestNumbers, savedVisits };
 }
 
 async function findRequestByNumber(
@@ -92,14 +138,34 @@ async function findRequestByNumber(
   return (await zite.sewerBaitingRequests.findOne({ id: matchId })) ?? null;
 }
 
-/** The last steps of an import are the visit's locations and, when the request has a complaint, its note. */
-async function importFinished(visitId: string, visit: NormalizedPestecVisitImport, complaintId: string | undefined) {
-  const [locations, note] = await Promise.all([
-    zite.pestecTreatmentLocations.findAll({ filters: { visit: visitId }, limit: 100 }),
-    complaintId ? zite.complaintNotes.findOne({ filters: { submissionKey: `pestec-${visit.submissionKey}` } }) : Promise.resolve(true),
-  ]);
-  return locations.records.length >= visit.locations.length && Boolean(note);
+type AlertPlace = Pick<NormalizedPestecLocationImport, 'location' | 'structureType' | 'structureId' | 'latitude' | 'longitude' | 'standingWater' | 'mosquitoesSeen' | 'mosquitoLevel'>;
+
+/** The email Pestec's own form sends. The time is stamped only once it went out, so importing the file again retries it. */
+async function sendMosquitoAlert(request: SewerBaitingRequestsRecordType, requestNumber: string, visitId: string, visit: NormalizedPestecVisitImport, places: AlertPlace[]) {
+  const { records } = await zite.emailRecipients.findAll({ filters: { recipientType: 'Mosquito alerts' }, limit: 100 });
+  const to = [...new Set(records.map(item => item.email?.trim().toLowerCase()).filter((email): email is string => Boolean(email)))];
+  const submission: Submission = {
+    visit: { visitType: visit.visitType, dateResponded: visit.dateResponded, pestecTechnician: visit.pestecTechnician, overallNotes: '', photos: [] },
+    locations: places.map(place => alertRow(place)),
+  };
+  const pin = panelPin(request, submission.locations);
+  const result = await sendOutgoingEmail({
+    to: to.length ? to : [MOSQUITO_ALERT_FALLBACK],
+    subject: pestecMosquitoSubject(request, requestNumber),
+    html: pestecMosquitoEmail(request, requestNumber, submission, await emailMapImage(pin.latitude, pin.longitude)),
+    // Rows added to the visit later need a key of their own, or the mail service drops the email as a repeat.
+    idempotencyKey: `pestec-mosquito-${visitId}-${places.map(place => rowCode(place).all).sort().join('')}`.slice(0, 200),
+  });
+  if (!result.success) throw new Error(`Mosquito alert not accepted: ${(result.warnings ?? []).join('; ')}`);
+  await zite.pestecTreatmentVisits.update({ id: visitId, record: { mosquitoAlertSentAt: new Date().toISOString() } });
 }
+
+/** The email prints only where the mosquitoes were and how many, so the bait answers stay blank. */
+const alertRow = (place: AlertPlace) => ({
+  ...emptyLocation({ location: place.location, structureType: place.structureType, structureId: place.structureId ?? '' }),
+  latitude: place.latitude ?? null, longitude: place.longitude ?? null,
+  standingWater: place.standingWater ?? null, mosquitoesSeen: place.mosquitoesSeen, mosquitoLevel: place.mosquitoLevel ?? null,
+}) as Submission['locations'][number];
 
 export async function importPestecVisitsBatchServer(
   user: { id: string; email: string },
@@ -114,6 +180,7 @@ export async function importPestecVisitsBatchServer(
   let locationsCreated = 0;
   let skippedDuplicates = 0;
   let notesCreated = 0;
+  let mosquitoAlertsSent = 0;
   const failed: PestecImportBatchResult['failed'] = [];
 
   for (const visit of visits) {
@@ -132,10 +199,23 @@ export async function importPestecVisitsBatchServer(
       const existing = await zite.pestecTreatmentVisits.findOne({
         filters: { submissionKey: visit.submissionKey },
       });
+      const [savedRows, note] = await Promise.all([
+        existing ? zite.pestecTreatmentLocations.findAll({ filters: { visit: existing.id }, limit: 200 }).then(res => res.records) : [],
+        complaintId ? zite.complaintNotes.findOne({ filters: { submissionKey: `pestec-${visit.submissionKey}` } }) : undefined,
+      ]);
+      // Rows are matched by what they say, not by their place in the file: a file with only the fixed rows adds just those.
+      const savedCodes = savedRows.map(rowCode);
+      const { fresh, changed } = compareWithSaved(visit.locations, savedCodes);
+      for (const row of changed) failed.push({ requestNumber: visit.requestNumber, dateResponded: visit.dateResponded, error: changedRowMessage(row) });
+
+      const newMosquitoes = fresh.filter(mosquitoFound);
+      const alertPlaces: AlertPlace[] = existing?.mosquitoAlertSentAt ? newMosquitoes : [...savedRows.filter(mosquitoFound) as AlertPlace[], ...newMosquitoes];
+      const alertDue = alertPlaces.length > 0 && isRecent(visit.dateResponded);
       // An earlier import can stop after saving the visit. Only a visit with all its steps done is a duplicate;
-      // otherwise the steps below run again on the same visit (each one is keyed, so nothing is saved twice).
-      if (existing && await importFinished(existing.id, visit, complaintId)) {
-        skippedDuplicates += 1;
+      // otherwise the steps left over run on the same visit (each one is keyed, so nothing is saved twice).
+      const allSaved = Boolean(existing) && !fresh.length && (!complaintId || Boolean(note));
+      if (allSaved && !alertDue) {
+        if (!changed.length) skippedDuplicates += 1;
         continue;
       }
 
@@ -170,40 +250,58 @@ export async function importPestecVisitsBatchServer(
         continue;
       }
 
-      const locationRecords = visit.locations.map((loc, index) => ({
-        location: loc.location,
-        visit: [savedVisit.id],
-        baitingRequest: [request.id],
-        structureType: loc.structureType,
-        structureId: loc.structureId || null,
-        latitude: loc.latitude,
-        longitude: loc.longitude,
-        treated: loc.treated,
-        baitProduct: loc.treated === 'Baited' ? loc.baitProduct || null : null,
-        baitPlaced: loc.treated === 'Baited' ? loc.baitPlaced : null,
-        baitConsumed: loc.treated === 'Baited' ? loc.baitConsumed : null,
-        baitUnit: loc.treated === 'Baited' ? loc.baitUnit : null,
-        baitEaten: loc.treated === 'Baited' ? loc.baitEaten : null,
-        evidenceOfActivity: [],
-        obstructed: loc.obstructed,
-        obstructionTypes: loc.obstructed ? loc.obstructionTypes : [],
-        obstructionNotes: null,
-        missingHardware: [],
-        hardwareReplaced: false,
-        standingWater: loc.standingWater,
-        mosquitoesSeen: loc.mosquitoesSeen,
-        mosquitoLevel: loc.mosquitoesSeen !== 'None' ? loc.mosquitoLevel : null,
-        notes: loc.notes || null,
-        sortOrder: index + 1,
-        rowKey: `${visit.submissionKey}:${index}`,
-      }));
-
-      await zite.pestecTreatmentLocations.bulkCreate({
-        records: locationRecords,
-        matchOn: ['rowKey'],
+      const seen = new Map<string, number>();
+      for (const code of savedCodes) seen.set(code.all, (seen.get(code.all) ?? 0) + 1);
+      const locationRecords = fresh.map((loc, index) => {
+        const code = rowCode(loc).all;
+        const copy = seen.get(code) ?? 0;
+        seen.set(code, copy + 1);
+        return {
+          location: loc.location,
+          visit: [savedVisit.id],
+          baitingRequest: [request.id],
+          structureType: loc.structureType,
+          structureId: loc.structureId || null,
+          latitude: loc.latitude,
+          longitude: loc.longitude,
+          treated: loc.treated,
+          baitProduct: loc.treated === 'Baited' ? loc.baitProduct || null : null,
+          baitPlaced: loc.treated === 'Baited' ? loc.baitPlaced : null,
+          baitConsumed: loc.treated === 'Baited' ? loc.baitConsumed : null,
+          baitUnit: loc.treated === 'Baited' ? loc.baitUnit : null,
+          baitEaten: loc.treated === 'Baited' ? loc.baitEaten : null,
+          evidenceOfActivity: loc.evidenceOfActivity,
+          obstructed: loc.obstructed,
+          obstructionTypes: loc.obstructed ? loc.obstructionTypes : [],
+          obstructionNotes: loc.obstructionNotes || null,
+          missingHardware: loc.missingHardware,
+          hardwareReplaced: loc.hardwareReplaced,
+          standingWater: loc.standingWater,
+          mosquitoesSeen: loc.mosquitoesSeen,
+          mosquitoLevel: loc.mosquitoesSeen !== 'None' ? loc.mosquitoLevel : null,
+          notes: loc.notes || null,
+          sortOrder: savedRows.length + index + 1,
+          rowKey: `${visit.submissionKey}:${code}:${copy}`,
+        };
       });
 
-      await zite.sewerBaitingRequests.update({
+      // Staff checked the visit without these rows, so it goes back on their list. "Needs follow-up" already is.
+      // Clearing the alert time first means a failed email is still owed the next time the file is imported.
+      if (savedRows.length && fresh.length) {
+        await zite.pestecTreatmentVisits.update({
+          id: savedVisit.id,
+          record: {
+            lastEditedAt: now,
+            ...(newMosquitoes.length ? { mosquitoAlertSentAt: null } : {}),
+            ...(savedVisit.reviewStatus === 'Reviewed' ? { reviewStatus: 'New' as const, reviewedBy: null, reviewedAt: null } : {}),
+          },
+        });
+      }
+
+      if (locationRecords.length) {
+        await zite.pestecTreatmentLocations.bulkCreate({ records: locationRecords, matchOn: ['rowKey'] });
+      }
+      if (!allSaved) await zite.sewerBaitingRequests.update({
         id: request.id,
         record: {
           pestecStatus: await loadPestecStatus(request, await loadRequestedPoints(request)),
@@ -214,14 +312,13 @@ export async function importPestecVisitsBatchServer(
         },
       });
 
-      if (complaintId) {
-        const baitedCount = visit.locations.filter(loc => loc.treated === 'Baited').length;
-        const hasMosquitoes = visit.locations.some(
-          loc => loc.mosquitoesSeen && loc.mosquitoesSeen !== 'None',
-        );
+      if (complaintId && !allSaved) {
+        const everyRow = [...savedRows, ...fresh];
+        const baitedCount = everyRow.filter(loc => loc.treated === 'Baited').length;
+        const hasMosquitoes = everyRow.some(mosquitoFound);
         const noteText = [
           `Pestec ${visit.visitType.toLowerCase()} visit imported (CSV) for ${requestNum} on ${visit.dateResponded}.`,
-          `${visit.locations.length} location${visit.locations.length === 1 ? '' : 's'} checked, ${baitedCount} baited.`,
+          `${everyRow.length} location${everyRow.length === 1 ? '' : 's'} checked, ${baitedCount} baited.`,
           hasMosquitoes ? 'Mosquito activity reported.' : '',
           `Technician: ${visit.pestecTechnician}.`,
         ]
@@ -243,8 +340,19 @@ export async function importPestecVisitsBatchServer(
         notesCreated += 1;
       }
 
-      visitsCreated += 1;
+      if (!allSaved) visitsCreated += 1;
       locationsCreated += locationRecords.length;
+
+      // Last, and never a reason to lose the visit: the data is in, and importing the file again sends only the email.
+      if (alertDue) {
+        try {
+          await sendMosquitoAlert(request, requestNum, savedVisit.id, visit, alertPlaces);
+          mosquitoAlertsSent += 1;
+        } catch (error) {
+          console.error('Mosquito alert email failed.', error);
+          failed.push({ requestNumber: visit.requestNumber, dateResponded: visit.dateResponded, error: 'The visit is saved, but its mosquito alert email did not send. Import this file again to retry the email.' });
+        }
+      }
     } catch (error) {
       failed.push({
         requestNumber: visit.requestNumber,
@@ -259,6 +367,7 @@ export async function importPestecVisitsBatchServer(
     locationsCreated,
     skippedDuplicates,
     notesCreated,
+    mosquitoAlertsSent,
     failed,
   };
 }

@@ -20,12 +20,16 @@ export type BaitingPest = (typeof BAITING_PESTS)[number];
 export const BAITING_LEVELS = ['Low', 'Moderate', 'High'] as const;
 export type BaitingLevel = (typeof BAITING_LEVELS)[number];
 
-export const BAITING_STATUS_FILTERS = ['All', 'Sent to Pestec', 'Not sent', 'Needs resend'] as const;
+// The options are the words the Delivery column shows. "Test send" and "Needs resend" narrow "Not sent" and "Sent to Pestec".
+export const BAITING_STATUS_FILTERS = ['All', 'Sent to Pestec', 'Not sent', 'Test send', 'Needs resend'] as const;
 export type BaitingStatusFilter = (typeof BAITING_STATUS_FILTERS)[number];
 
 export const BAITING_PESTEC_STATUS_FILTERS = [
   'All',
+  'Not sent',
   'Awaiting Pestec',
+  'Overdue',
+  'Not confirmed',
   'Responded',
   'Treated',
   'Could not treat',
@@ -59,16 +63,23 @@ export type BaitingRequestListRow = {
   treeWellsWithActivity: number | null;
   catchBasinsWithActivity: number | null;
   requestedById: string;
+  /** Who logged the activity on it, or the activity that supports it. */
+  loggedByIds: string[];
   requestedByName: string;
   dateActivityObserved: string;
   status: string;
   pestecStatus: string;
   /** Pestec has baited at least one point. */
   baited: boolean;
+  /** Late, by the same rules as Pestec results. Both can be true. */
+  overdue: boolean;
+  acknowledgementLate: boolean;
   sentToPestecAt: string;
   demoSentAt: string;
   lastEditedAt: string;
   needsResend: boolean;
+  /** Empty once the link is revoked, until the request is sent again. */
+  pestecLinkExpiresAt: string;
   latitude: number | null;
   longitude: number | null;
   createdAt: string;
@@ -135,9 +146,16 @@ export type BaitingRequestDetail = {
   exactSpot: string;
   supportSummary: string;
   /** Activity nearby that backs this request. */
-  supporting: Array<ActivityRow & { id: string; technicianName: string; treat: string; waiting: boolean; coveredBy: SupportRef | null }>;
+  supporting: Array<ActivityRow & { id: string; technicianName: string; treat: string; waiting: boolean; coverable: boolean; coveredBy: SupportRef | null }>;
   /** Supporting activity can be marked as covered while Pestec has this request or has treated it. */
   canCover: boolean;
+  /** Set for supervisors when Pestec can be asked again: the places to choose from, and a first draft of the message. */
+  askAgain: { message: string; places: Array<{ id: string; label: string; sure: boolean }> } | null;
+  /** A supervisor can say the places Pestec didn't bait need nothing more. */
+  canSettle: boolean;
+  previousRequest: SupportRef | null;
+  /** `sent` is false while the second request is saved, or went to the test address only. */
+  nextRequest: (SupportRef & { sent: boolean }) | null;
 };
 
 export type DuplicateBaitingMatch = {

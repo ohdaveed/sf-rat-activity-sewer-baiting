@@ -305,6 +305,7 @@ export type ActivityAreasRecordType = {
   /** Links to treatmentFailures ("Treatment Failures"). Single record only. "Treatment Failures" */
   treatmentFailures?: string | string[];
   mosquitoCorrections?: string;
+  activityEdits?: string;
 };
 
 /** What you may write when creating or updating a record in the "Activity Areas" table. */
@@ -360,6 +361,7 @@ export type ActivityAreasRecordInput = {
   pesticideApplications: string | string[] | null;
   treatmentFailures: string | string[] | null;
   mosquitoCorrections: string | null;
+  activityEdits: string | null;
 };
 
 /** A record in the "Sewer Baiting Requests" table, as it is read back. */
@@ -436,6 +438,8 @@ export type SewerBaitingRequestsRecordType = {
   /** "Area Feet". 0 decimal places, format: local (e.g. 1,000,000.50) */
   areaFeet?: number;
   exactSpot?: string;
+  previousRequestId?: string;
+  whatSDifferent?: string;
 };
 
 /** What you may write when creating or updating a record in the "Sewer Baiting Requests" table. */
@@ -485,6 +489,8 @@ export type SewerBaitingRequestsRecordInput = {
   sourceType: "Catch basin" | "Sewer manhole" | "Burrow" | "Area" | string | null;
   areaFeet: string | number | null;
   exactSpot: string | null;
+  previousRequestId: string | null;
+  whatSDifferent: string | null;
 };
 
 /** A record in the "Supervisors" table, as it is read back. */
@@ -507,14 +513,14 @@ export type EmailRecipientsRecordType = {
   /** Primary field. "Email" */
   email?: string;
   name?: string;
-  recipientType?: "Pestec" | "Always copied" | "Mosquito alerts" | "Pestec replies" | string;
+  recipientType?: "Pestec" | "Always copied" | "Mosquito alerts" | "Pestec replies" | "Daily summary" | "Technician emails" | string;
 };
 
 /** What you may write when creating or updating a record in the "Email Recipients" table. */
 export type EmailRecipientsRecordInput = {
   email: string | null;
   name: string | null;
-  recipientType: "Pestec" | "Always copied" | "Mosquito alerts" | "Pestec replies" | string | null;
+  recipientType: "Pestec" | "Always copied" | "Mosquito alerts" | "Pestec replies" | "Daily summary" | "Technician emails" | string | null;
 };
 
 /** A record in the "Technician Profiles" table, as it is read back. */
@@ -582,6 +588,7 @@ export type PestecTreatmentVisitsRecordType = {
   summaryEmailedAt?: string;
   /** Links to pestecTreatmentLocations ("Pestec Treatment Locations"). "Pestec Treatment Locations" */
   pestecTreatmentLocations?: string | string[];
+  reviewNote?: string;
 };
 
 /** What you may write when creating or updating a record in the "Pestec Treatment Visits" table. */
@@ -605,6 +612,7 @@ export type PestecTreatmentVisitsRecordInput = {
   mosquitoAlertSentAt: string | Date | null;
   summaryEmailedAt: string | Date | null;
   pestecTreatmentLocations: string | string[] | null;
+  reviewNote: string | null;
 };
 
 /** A record in the "Pestec Treatment Locations" table, as it is read back. */
@@ -703,6 +711,7 @@ export type LocationsRecordType = {
   sewerBaitingRequests?: string | string[];
   /** Links to locations ("Locations"). "Nearby Locations" */
   nearbyLocations?: string | string[];
+  legacyId?: string;
 };
 
 /** What you may write when creating or updating a record in the "Locations" table. */
@@ -724,6 +733,7 @@ export type LocationsRecordInput = {
   complaints: string | string[] | null;
   sewerBaitingRequests: string | string[] | null;
   nearbyLocations: string | string[] | null;
+  legacyId: string | null;
 };
 
 /** A record in the "Request Batches" table, as it is read back. */

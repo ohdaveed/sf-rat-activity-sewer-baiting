@@ -18,6 +18,7 @@ export const MAP_COLORS = {
   repeat: '#D92D20',
   stroke: '#FFFFFF',
   selectedStroke: '#043578',
+  me: '#1A73E8', // The dot for where the phone is, as on Google Maps
 } as const;
 
 // Distinct pin silhouettes (centered around 0,0 for Google Maps Symbol icons; 24x24 viewBox for legend SVGs).
@@ -58,19 +59,6 @@ export function activityLevelColor(level: string): string {
       return MAP_COLORS.high;
     default:
       return MAP_COLORS.unset;
-  }
-}
-
-export function activityLevelBadgeClass(level: string): string {
-  switch (level) {
-    case 'Low':
-      return 'border-transparent bg-success-soft text-success shadow-none';
-    case 'Moderate':
-      return 'border-transparent bg-muted text-foreground shadow-none';
-    case 'High':
-      return 'border-transparent bg-destructive-soft text-destructive shadow-none';
-    default:
-      return 'border-transparent bg-muted text-muted-foreground shadow-none';
   }
 }
 
@@ -149,7 +137,7 @@ export function layerLabel(kind: MapLayer): string {
     case 'requests':
       return 'Baiting request';
     case 'pestec':
-      return 'Pestec treatment';
+      return 'Treatment visit';
   }
 }
 

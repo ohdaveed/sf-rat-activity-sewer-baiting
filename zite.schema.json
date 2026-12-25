@@ -1534,6 +1534,15 @@
             "type": "long_text",
             "template": {}
           }
+        },
+        {
+          "id": "fn21sycdz2J",
+          "sdkName": "activityEdits",
+          "definition": {
+            "name": "Activity Edits",
+            "type": "long_text",
+            "template": {}
+          }
         }
       ]
     },
@@ -2212,6 +2221,24 @@
             "type": "single_line_text",
             "template": {}
           }
+        },
+        {
+          "id": "fe5C7Bjentt",
+          "sdkName": "previousRequestId",
+          "definition": {
+            "name": "Previous Request ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f3jdwmG8K7x",
+          "sdkName": "whatSDifferent",
+          "definition": {
+            "name": "What's Different",
+            "type": "long_text",
+            "template": {}
+          }
         }
       ]
     },
@@ -2292,6 +2319,16 @@
                   "value": "79df",
                   "label": "Pestec replies",
                   "color": "gray"
+                },
+                {
+                  "value": "ocUR",
+                  "label": "Daily summary",
+                  "color": "green"
+                },
+                {
+                  "value": "9MLQ",
+                  "label": "Technician emails",
+                  "color": "yellow"
                 }
               ],
               "disableColors": false
@@ -2672,6 +2709,15 @@
               "allowMultiple": true,
               "inverseFieldId": "f5FqX5ZwUxn"
             }
+          }
+        },
+        {
+          "id": "f12SSrQ5PZ7",
+          "sdkName": "reviewNote",
+          "definition": {
+            "name": "Review Note",
+            "type": "long_text",
+            "template": {}
           }
         }
       ]
@@ -3417,6 +3463,15 @@
               "tableId": "tgtqnkzvzmB",
               "allowMultiple": true
             }
+          }
+        },
+        {
+          "id": "fngEeA9SL5A",
+          "sdkName": "legacyId",
+          "definition": {
+            "name": "Legacy ID",
+            "type": "single_line_text",
+            "template": {}
           }
         }
       ]

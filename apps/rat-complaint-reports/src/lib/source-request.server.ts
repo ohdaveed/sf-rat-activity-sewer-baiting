@@ -52,6 +52,15 @@ async function locationOf({ logged, place }: Source): Promise<LocationsRecordTyp
   return location;
 }
 
+/** Stops a new request where one is saved but not sent, or where Pestec has an open one the supervisor hasn't confirmed. */
+export async function checkOtherRequests(location: LocationsRecordType, confirmOpen: boolean, exceptId = '') {
+  const { unsentRequest, openRequest } = reviewLocation(location, [], (await requestsAt([location.id])).filter(request => request.id !== exceptId));
+  if (unsentRequest) throw new ZiteError('BAD_REQUEST', 'A request for this location is saved but not sent. Send or delete that one first.');
+  if (openRequest && !confirmOpen) {
+    throw new ZiteError('CONFLICT', `Pestec already has ${openRequest.requestNumber || 'a request'} here. Tick the box to send another.`);
+  }
+}
+
 async function createRequest(input: SourceRequestInput, user: { id: string; email: string }): Promise<SewerBaitingRequestsRecordType> {
   const source = await readSource(input.source);
   const { logged, placed, place } = source;
@@ -63,13 +72,7 @@ async function createRequest(input: SourceRequestInput, user: { id: string; emai
   if (unsupported) throw new ZiteError('CONFLICT', unsupported);
 
   const existing = await locationOf(source);
-  if (existing) {
-    const { unsentRequest, openRequest } = reviewLocation(existing, [], await requestsAt([existing.id]));
-    if (unsentRequest) throw new ZiteError('BAD_REQUEST', 'A request for this location is saved but not sent. Send or delete that one first.');
-    if (openRequest && !input.confirmOpen) {
-      throw new ZiteError('CONFLICT', `Pestec already has ${openRequest.requestNumber || 'a request'} here. Tick the box to send another.`);
-    }
-  }
+  if (existing) await checkOtherRequests(existing, input.confirmOpen);
   // Nothing is saved before this point, so a refused request leaves no empty location behind.
   const location = existing ?? await createLocation({ key: `source:${input.submissionKey}`, kind: 'Street spot', ...place }, user);
 
@@ -106,9 +109,13 @@ async function createRequest(input: SourceRequestInput, user: { id: string; emai
  * Repeating a submissionKey sends nothing twice. Callers must check that the user is a supervisor.
  */
 export async function sendSourceRequest(input: SourceRequestInput, user: { id: string; email: string }) {
-  const request = await zite.sewerBaitingRequests.findOne({ filters: { submissionKey: input.submissionKey } }) ?? await createRequest(input, user);
+  return sendSaved(await zite.sewerBaitingRequests.findOne({ filters: { submissionKey: input.submissionKey } }) ?? await createRequest(input, user), user.id);
+}
+
+/** Numbers a saved request and emails it. */
+export async function sendSaved(request: SewerBaitingRequestsRecordType, userId: string) {
   const requestNumber = await ensureRequestNumber(request);
-  const delivery = await sendRequestToPestec(request.id, user.id);
+  const delivery = await sendRequestToPestec(request.id, userId);
   // A retry after the connection dropped finds it already sent. That is a success.
   return { id: request.id, requestNumber, sent: delivery.sent || delivery.reason === 'already_sent', deliveryReason: delivery.reason };
 }

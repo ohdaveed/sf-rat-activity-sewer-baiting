@@ -4,8 +4,9 @@ import { gpsText, type ActivityRow } from '../lib/activity-row';
 import { formatDay } from '../lib/dates';
 import { TREATMENT_POINTS, treatmentPointLabel, type TreatmentPoint } from '../lib/locations';
 import { directionsFromHere } from '../lib/directions-from-here';
-import { activityLevelBadgeClass, directionsUrl, googleMapsUrl } from '../lib/map-pins';
+import { directionsUrl, googleMapsUrl } from '../lib/map-pins';
 import { nativeSelectClass } from './field-controls';
+import { levelTone } from '../lib/status';
 
 export type ActivityTableRow = ActivityRow & {
   id: string;
@@ -36,12 +37,14 @@ export function TreatmentPointSelect({ label, value, onChange }: { label: string
 const PhoneLabel = ({ children }: { children: ReactNode }) => <span className="shrink-0 text-xs text-muted-foreground md:hidden">{children}</span>;
 
 /** Everything technicians logged for a request, one pin per row. On phones each pin is a block, so nothing is off screen. */
-export function ActivityTable({ label, rows, include, treat }: {
+export function ActivityTable({ label, rows, include, treat, edits }: {
   label: string;
   rows: ActivityTableRow[];
   include?: (row: ActivityTableRow) => ReactNode;
   /** Replaces the Treat text, for rows where it can be changed. */
   treat?: (row: ActivityTableRow) => ReactNode;
+  /** The Edit button and past edits. Shown to staff only. */
+  edits?: (row: ActivityTableRow) => ReactNode;
 }) {
   const cell = 'md:table-cell md:px-3 md:py-2.5';
   return (
@@ -64,15 +67,16 @@ export function ActivityTable({ label, rows, include, treat }: {
                 {row.staffNote && <span className="mt-1 block whitespace-pre-line text-xs text-muted-foreground">Staff note: {row.staffNote}</span>}
                 {row.gaps && <span className="mt-1 block w-fit rounded bg-warning px-1.5 text-xs font-medium text-warning-foreground">{row.gaps}</span>}
                 {row.technicianName && <span className="mt-1 block text-xs text-muted-foreground">Logged by {row.technicianName}</span>}
+                {edits?.(row)}
               </td>
-              <td className={`ml-auto ${cell}`}>{row.severity ? <Badge className={activityLevelBadgeClass(row.severity)}>{row.severity}</Badge> : <span className="text-muted-foreground">{row.pestDetails?.length ? '-' : 'Not recorded'}</span>}</td>
+              <td className={`ml-auto ${cell}`}>{row.severity ? <Badge tone={levelTone(row.severity)}>{row.severity}</Badge> : <span className="text-muted-foreground">{row.pestDetails?.length ? '-' : 'Not recorded'}</span>}</td>
               <td className="order-1 flex basis-full items-center gap-2 md:table-cell md:px-3 md:py-1.5"><PhoneLabel>Treat</PhoneLabel>{treat?.(row) ?? <span className="inline-block py-1 font-medium md:font-normal">{treatText(row.treat)}</span>}</td>
               <td className={`order-2 min-w-0 basis-full ${cell}`}>
                 {row.exactSpot && <span className="block font-medium">{row.exactSpot}</span>}
                 {row.address}
                 {row.latitude !== null && row.longitude !== null && <a href={googleMapsUrl(row.latitude, row.longitude)} target="_blank" rel="noopener noreferrer" className="flex min-h-11 w-fit items-center whitespace-nowrap font-mono text-xs text-link underline underline-offset-2 md:mt-1 md:min-h-0">{gpsText(row)}</a>}
                 {row.latitude !== null && row.longitude !== null && <a href={directionsUrl(row.latitude, row.longitude)} onClick={directionsFromHere} target="_blank" rel="noopener noreferrer" aria-label={`Get directions to ${gpsText(row)}`} className="flex min-h-11 w-fit items-center whitespace-nowrap text-xs text-link underline underline-offset-2 md:mt-1 md:min-h-0">Get directions</a>}
-                {row.tag && <span className="mt-1 block w-fit whitespace-nowrap rounded-full bg-muted px-2 py-0.5 text-xs">{row.tag}</span>}
+                {row.tag && <span className="mt-1 block text-xs text-muted-foreground">{row.tag}</span>}
               </td>
             </tr>
           ))}

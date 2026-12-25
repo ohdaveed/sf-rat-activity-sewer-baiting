@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { BackLink, MAP } from './BackLink';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Loader } from '@googlemaps/js-api-loader';
-import { ArrowLeft, ArrowRight, Loader2, Lock, MapPin, Search } from 'lucide-react';
+import { ArrowRight, Loader2, Lock, MapPin, Search } from 'lucide-react';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
@@ -11,10 +12,10 @@ import type { MapRecord } from '../lib/activity-map.types';
 import { AREA_RADII, buildAreaHistory, feetToMeters, type AreaFeet, type AreaPoint, type HistoryEntry } from '../lib/area-history';
 import { formatDay } from '../lib/dates';
 import { groupBySharedGps } from '../lib/map-clustering';
-import { MAP_COLORS, PIN_SVG_PATHS, activityLevelBadgeClass, layerLabel, pestPinUrl, pinFillColor, pinPest, recordLabel, recordTitle, repeatCountOf } from '../lib/map-pins';
+import { MAP_COLORS, PIN_SVG_PATHS, layerLabel, pestPinUrl, pinFillColor, pinPest, recordLabel, recordTitle, repeatCountOf } from '../lib/map-pins';
 import { getMyAccess } from '../lib/reports.functions';
-import { complaintStatusClass, complaintStatusLabel } from '../lib/status';
-import { KpiCard, PestGlyph, PinGlyph, RecordGlyph, pestecTreatedBadgeClass } from './ActivityMap';
+import { complaintStatusLabel, complaintStatusTone, levelTone, treatedTone } from '../lib/status';
+import { KpiCard, PestGlyph, PinGlyph, RecordGlyph } from './ActivityMap';
 
 const SF_CENTER = { lat: 37.7749, lng: -122.4194 };
 const stackKeyOf = (record: MapRecord, stacks: ReturnType<typeof groupBySharedGps>) =>
@@ -204,7 +205,7 @@ function AreaHistoryView({ center, feet, onChange }: Props) {
   return (
     <div className="space-y-4 sm:space-y-6">
       <header className="space-y-1">
-        <Link to="/map" className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-link"><ArrowLeft className="h-4 w-4" aria-hidden="true" />Activity map</Link>
+        <BackLink record="/map/history" fallback={MAP} />
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Area history</h1>
         <p className="text-sm text-muted-foreground" aria-live="polite">
           {center ? `Within ${radiusLabel} of ${place}` : 'Search for an address or tap the map to see everything recorded there.'}
@@ -321,10 +322,10 @@ function HistoryRow({ entry, active, sameSpot, onSelect }: { entry: HistoryEntry
         <span className="flex flex-wrap items-center gap-1.5">
           <RecordGlyph record={record} />
           <span className="text-xs font-semibold">{record.kind === 'areas' && record.noActivityObserved ? 'No activity found' : record.kind === 'areas' ? (record.otherPestsOnly ? record.pests.join(', ') : 'Rodent activity') : layerLabel(record.kind)}</span>
-          {(record.kind === 'areas' || record.kind === 'requests') && record.activityLevel && <Badge className={activityLevelBadgeClass(record.activityLevel)}>{record.activityLevel}</Badge>}
-          {record.kind === 'complaints' && <Badge className={complaintStatusClass(record.status)}>{complaintStatusLabel(record.status)}</Badge>}
-          {record.kind === 'pestec' && record.treated && <Badge className={pestecTreatedBadgeClass(record.treated)}>{record.treated}</Badge>}
-          {recent && <Badge variant="outline" className="shadow-none">Recent</Badge>}
+          {(record.kind === 'areas' || record.kind === 'requests') && record.activityLevel && <Badge tone={levelTone(record.activityLevel)}>{record.activityLevel}</Badge>}
+          {record.kind === 'complaints' && <Badge tone={complaintStatusTone(record.status)}>{complaintStatusLabel(record.status)}</Badge>}
+          {record.kind === 'pestec' && record.treated && <Badge tone={treatedTone(record.treated)}>{record.treated}</Badge>}
+          {recent && <Badge tone="plain">Recent</Badge>}
         </span>
         <span className="block text-sm">{recordTitle(record)}</span>
         <span className="block text-xs text-muted-foreground">{[formatDay(record.dateDay) || 'No date recorded', signs].filter(Boolean).join(' · ')}</span>

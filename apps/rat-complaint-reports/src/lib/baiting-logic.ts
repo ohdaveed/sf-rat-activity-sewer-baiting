@@ -1,4 +1,5 @@
-import { addDays } from './pestec-timing';
+import { serializeCsv } from './complaints-csv';
+import { addDays, pestecLateWord } from './pestec-timing';
 import { pestecStatusLabel } from './status';
 import type {
   BaitingListFilters,
@@ -26,8 +27,10 @@ const ACTIVITY_LEVEL_RANK: Record<string, number> = {
 };
 
 /** Once Pestec has a request, the record stays: a supervisor closes it with a reason. Test sends never reached Pestec. */
-export const isDeletableRequest = (request: { sentToPestecAt?: string | null; status?: string | null }) =>
-  !request.sentToPestecAt && request.status !== 'Sent to Pestec';
+export const isDeletableRequest = (request: DeletableFields) => !request.sentToPestecAt && request.status !== 'Sent to Pestec'
+  // Opened, confirmed or reported on with no test send: Pestec got the email, and saving that it was sent failed.
+  && (Boolean(request.demoSentAt) || !(request.emailFirstOpenedAt || request.acknowledgedAt || request.firstPestecResponseAt));
+type DeletableFields = Partial<Record<'sentToPestecAt' | 'status' | 'demoSentAt' | 'emailFirstOpenedAt' | 'acknowledgedAt' | 'firstPestecResponseAt', string | null>>;
 
 export type CatchBasinFlags = {
   cockroachesInCatchBasin: boolean;
@@ -272,6 +275,36 @@ export function compareBaitingRows(
   return b.createdAt.localeCompare(a.createdAt);
 }
 
+/** What the Requests page shows for Pestec's side of a request: how it is late, or else its status. */
+export const requestPestecLabel = (row: Pick<BaitingRequestListRow, 'overdue' | 'acknowledgementLate' | 'pestecStatus' | 'baited'>) =>
+  pestecLateWord(row) ?? pestecStatusLabel(row.pestecStatus, row.baited);
+
+/** A test send went to a test address only. It never counts as sent, so the request stays "Not sent". */
+export const isTestSendOnly = (row: { demoSentAt?: string | null; sentToPestecAt?: string | null }) =>
+  Boolean(row.demoSentAt && !row.sentToPestecAt);
+
+/** Pestec's side of a request that has nothing from Pestec, because it never went to them. Test sends included. */
+export const PESTEC_NOT_SENT = 'Not sent';
+
+/**
+ * Where a request stands with Pestec, for the Requests list. A saved status wins: a report can come in through
+ * a test send's link. With none saved, a request that was sent is awaiting Pestec, and any other was never sent.
+ */
+export const requestPestecState = (row: Pick<BaitingRequestListRow, 'pestecStatus' | 'sentToPestecAt'>) =>
+  row.pestecStatus || (row.sentToPestecAt ? 'Awaiting Pestec' : PESTEC_NOT_SENT);
+
+/** The "Pestec status" of a row in the Requests list and its CSV. Never blank, and always a word the filter offers. */
+export const requestListPestecLabel = (row: Pick<BaitingRequestListRow, 'overdue' | 'acknowledgementLate' | 'pestecStatus' | 'sentToPestecAt' | 'baited'>) =>
+  pestecLateWord(row) ?? pestecStatusLabel(requestPestecState(row), row.baited);
+
+// A late request is still awaiting Pestec, so it is found under both.
+function matchesPestecStatus(row: BaitingRequestListRow, wanted: BaitingListFilters['pestecStatus']) {
+  if (wanted === 'All') return true;
+  if (wanted === 'Overdue') return row.overdue;
+  if (wanted === 'Not confirmed') return row.acknowledgementLate;
+  return requestPestecState(row) === wanted;
+}
+
 /** Filters and sorts baiting request rows consistently for both table paging and filtered CSV export. */
 export function filterAndSortBaitingRows(
   rows: readonly BaitingRequestListRow[],
@@ -283,14 +316,16 @@ export function filterAndSortBaitingRows(
   const term = filters.q.trim().toLowerCase();
 
   const filtered = rows.filter(row => {
-    if (filters.who === 'mine' && row.requestedById !== userId) return false;
+    if (filters.who === 'mine' && row.requestedById !== userId && !row.loggedByIds.includes(userId)) return false;
     if (filters.tech && row.requestedById !== filters.tech) return false;
     if (filters.status === 'Needs resend') {
       if (!row.needsResend) return false;
+    } else if (filters.status === 'Test send') {
+      if (!isTestSendOnly(row)) return false;
     } else if (filters.status !== 'All' && row.status !== filters.status) {
       return false;
     }
-    if (filters.pestecStatus !== 'All' && row.pestecStatus !== filters.pestecStatus) return false;
+    if (!matchesPestecStatus(row, filters.pestecStatus)) return false;
     if (filters.sign && !row.observedRodentActivity.includes(filters.sign)) return false;
     if (filters.level && row.activityLevel !== filters.level) return false;
     if (cutoff && (!row.dateActivityObserved || row.dateActivityObserved < cutoff)) return false;
@@ -312,16 +347,6 @@ export function filterAndSortBaitingRows(
   });
 
   return filtered.sort((a, b) => compareBaitingRows(a, b, filters.sortBy, filters.sortDir));
-}
-
-/** Escapes a CSV cell and neutralizes spreadsheet formula injection prefixes. */
-export function escapeCsvCell(value: unknown): string {
-  const raw = value === null || value === undefined ? '' : String(value);
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
 }
 
 const CSV_HEADERS = [
@@ -348,7 +373,7 @@ const CSV_HEADERS = [
 
 /** Exports filtered baiting requests to CSV. Never includes complainant PII. */
 export function baitingRequestsToCsv(rows: readonly BaitingRequestListRow[]): string {
-  const lines = [CSV_HEADERS.map(escapeCsvCell).join(',')];
+  const cells: unknown[][] = [];
   for (const row of rows) {
     const catchBasinFlags: string[] = [];
     if (row.cockroachesInCatchBasin) catchBasinFlags.push('Cockroaches in catch basin');
@@ -368,13 +393,30 @@ export function baitingRequestsToCsv(rows: readonly BaitingRequestListRow[]): st
       row.catchBasinsWithActivity ?? '',
       row.requestedByName,
       row.status,
-      pestecStatusLabel(row.pestecStatus, row.baited),
+      requestListPestecLabel(row),
       row.needsResend ? 'Yes' : 'No',
       row.sentToPestecAt,
       row.latitude ?? '',
       row.longitude ?? '',
     ];
-    lines.push(values.map(escapeCsvCell).join(','));
+    cells.push(values);
   }
-  return lines.join('\r\n');
+  return serializeCsv([...CSV_HEADERS], cells);
 }
+
+/** Whether Pestec should be sent the request again. Never once it is closed: closed is final. */
+export const needsResend = (request: { needsResend?: boolean | null; pestecStatus?: string | null }) =>
+  Boolean(request.needsResend) && request.pestecStatus !== 'Closed';
+
+/** Why a request that was already sent has to be sent again. */
+export type ResendReason = 'edited' | 'no_link';
+
+/**
+ * Two things ask for a resend. An edit leaves Pestec's link working, with the earlier answers behind it.
+ * Revoke link ends the link and clears the day it runs out, so no day means no link, edited or not.
+ */
+export const resendReason = (request: { needsResend: boolean; pestecLinkExpiresAt?: string | null }): ResendReason | null =>
+  (!request.needsResend ? null : request.pestecLinkExpiresAt ? 'edited' : 'no_link');
+
+/** Pestec has the request, but saving that failed. It still shows Not sent, or Needs resend. */
+export const SENT_NOT_SAVED = 'Pestec got the email, but the app couldn’t save that it was sent. Send it again to update it. Pestec may get a second copy.';

@@ -10,6 +10,7 @@ import {
   ChevronDown,
   ExternalLink,
   History,
+  Locate,
   LocateFixed,
   Map as MapIcon,
   MapPin,
@@ -25,9 +26,9 @@ import { treatmentPointLabel } from '../lib/locations';
 import { formatDay } from '../lib/dates';
 import { RequestLink } from './RequestSupport';
 import { getMyAccess } from '../lib/reports.functions';
-import { complaintStatusClass, complaintStatusLabel, pestecStatusLabel, requestStatusClass } from '../lib/status';
+import { complaintStatusLabel, complaintStatusTone, DELIVERY_BADGES, levelTone, treatedTone } from '../lib/status';
 import { DEFAULT_MAP_FILTERS, awaitsRequest, filterMapData, isDefaultMapFilters } from '../lib/map-filters';
-import { clusterStacks, groupBySharedGps, opensAsList, type GpsStack, type MapBounds, type MapRenderNode } from '../lib/map-clustering';
+import { clusterStacks, groupBySharedGps, listOf, opensAsList, type GpsStack, type MapBounds, type MapRenderNode } from '../lib/map-clustering';
 import { directionsFromHere } from '../lib/directions-from-here';
 import {
   MAP_COLORS,
@@ -38,7 +39,6 @@ import {
   type PinPest,
   recordLabel,
   PIN_SVG_PATHS,
-  activityLevelBadgeClass,
   directionsUrl,
   googleMapsUrl,
   layerLabel,
@@ -62,10 +62,14 @@ import {
   rangeDays,
   recordsForMeasure,
   summarizeAreas,
+  type MapView,
 } from '../lib/map-areas';
 import { addDays } from '../lib/pestec-timing';
+import { requestPestecLabel } from '../lib/baiting-logic';
+import { NEAR_ME_ZOOM, findPhone, nearMeHint, opensNearPhone, type NearMePlace, type NearMeProblem } from '../lib/map-start';
 import { AreaControls, AreaLegend, AreaPanel, AreaTable, ViewPicker, useAreaPolygons, useAreaShapes, type AreaShape, type AreaViewState } from './ActivityAreas';
 import type { ActivityMapPayload, MapFilterState, MapLayer, MapRange, MapRecord } from '../lib/activity-map.types';
+import { LevelText } from './LevelText';
 
 const SF_CENTER = { lat: 37.7749, lng: -122.4194 };
 const SF_DEFAULT_ZOOM = 12;
@@ -82,13 +86,18 @@ const LAYER_META: Record<MapLayer, { plural: string; legendFill: string }> = {
   complaints: { plural: 'Complaints', legendFill: MAP_COLORS.complaint },
   areas: { plural: 'Activity', legendFill: MAP_COLORS.moderate },
   requests: { plural: 'Baiting requests', legendFill: MAP_COLORS.low },
-  pestec: { plural: 'Pestec treatments', legendFill: MAP_COLORS.unset },
+  pestec: { plural: 'Treatment visits', legendFill: MAP_COLORS.unset },
 };
 
 type SelectedState = {
   stack: GpsStack;
   focusedId: string | null;
 };
+
+const MAP_BUTTON = 'pointer-events-auto inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md border bg-card/95 px-3 text-sm font-medium text-foreground shadow-md transition hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1';
+
+/** Where the try to open the map around the phone stands. */
+type NearMe = { state: 'off' | 'finding' | 'found' } | { state: 'failed'; problem: NearMeProblem };
 
 type GoogleMapInstance = google.maps.Map;
 type GoogleMarkerInstance = google.maps.Marker;
@@ -165,6 +174,7 @@ export function ActivityMapView({
   onFiltersChange,
   areaView,
   onAreaViewChange,
+  linkView,
 }: {
   data: ActivityMapPayload;
   filters: MapFilterState;
@@ -172,8 +182,12 @@ export function ActivityMapView({
   areaView: AreaViewState;
   /** Pass filters too when both change at once, so one doesn't undo the other. */
   onAreaViewChange: (next: AreaViewState, filters?: MapFilterState) => void;
+  /** The view the link asked for, if it named one. */
+  linkView?: MapView;
 }) {
   const mapElement = useRef<HTMLDivElement>(null);
+  const mapBox = useRef<HTMLDivElement>(null);
+  const goToMap = useRef(false);
   const mapRef = useRef<GoogleMapInstance | null>(null);
   const markersRef = useRef<GoogleMarkerInstance[]>([]);
 
@@ -186,6 +200,13 @@ export function ActivityMapView({
   const [selected, setSelected] = useState<SelectedState | null>(null);
   const [selectedArea, setSelectedArea] = useState<string | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [nearMe, setNearMe] = useState<NearMe>({ state: 'off' });
+  const [me, setMe] = useState<NearMePlace | null>(null);
+  // A new object each time, so asking again moves the map again.
+  const [nearTarget, setNearTarget] = useState<NearMePlace | null>(null);
+  /** Set once the person has moved the map or picked something, so a late location doesn't take it away. */
+  const placed = useRef(false);
+  const alive = useRef(true);
   // Phones put the map first and the number tiles under it. Matches Tailwind's `sm`.
   const wide = useMinWidth(640);
   const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
@@ -239,7 +260,10 @@ export function ActivityMapView({
     before: `the ${RANGE_LABELS[filters.range].full} before`,
   };
   const measureLabels = AREA_MEASURE_LABELS[measure];
-  const pickArea = useCallback((key: string) => setSelectedArea(key), []);
+  const pickArea = useCallback((key: string) => {
+    placed.current = true;
+    setSelectedArea(key);
+  }, []);
   useAreaPolygons(mapRef.current, { ready: mapReady, view, compare, shapes, selectedKey: selectedArea, onSelect: pickArea });
   // Cells are about 12 pixels wide with the whole city in view, so a tap within 24 pixels of one picks it.
   const cellNearTap = useRef<(lat: number, lng: number, zoom: number) => string | null>(() => null);
@@ -254,12 +278,14 @@ export function ActivityMapView({
   };
   // From the table: the panel sits above it, so move there and say what was picked.
   const pickAreaFromTable = (key: string) => {
+    placed.current = true;
     setSelectedArea(key);
     const shape = shapes.find(item => item.key === key);
     if (shape) mapRef.current?.panTo(shape.center);
     requestAnimationFrame(() => document.getElementById('area-panel-heading')?.focus());
   };
   const showPinsIn = (area: AreaShape) => {
+    placed.current = true;
     const map = mapRef.current;
     if (map) {
       const bounds = new google.maps.LatLngBounds();
@@ -274,11 +300,77 @@ export function ActivityMapView({
       }
       if (!bounds.isEmpty()) map.fitBounds(bounds, 24);
     }
+    goToMap.current = true;
     changeAreaView(
       { ...areaView, view: 'pins' },
       filters.layers.includes(measure) ? undefined : { ...filters, layers: MAP_LAYERS.filter(item => item === measure || filters.layers.includes(item)) },
     );
   };
+
+  /** `asked` is a tap on Near me. A map moved while the phone was being found stays where it was put. */
+  const findMe = (asked: boolean) => {
+    // A tap on Near me asks to move the map. Only what happens after the tap counts as moving it since.
+    if (asked) placed.current = false;
+    setNearMe({ state: 'finding' });
+    void findPhone().then(result => {
+      if (!alive.current) return;
+      if (!result.ok) {
+        setNearMe({ state: 'failed', problem: result.problem });
+        return;
+      }
+      setMe(result.place);
+      if (placed.current) {
+        setNearMe({ state: 'off' });
+        return;
+      }
+      setNearMe({ state: 'found' });
+      setNearTarget({ ...result.place });
+    });
+  };
+
+  // On a phone, open on Pins around the phone. The citywide map shows while the phone is found, so nothing waits on it.
+  useEffect(() => {
+    alive.current = true;
+    if (opensNearPhone({ phone: !window.matchMedia('(min-width: 640px)').matches, linkView })) findMe(false);
+    return () => {
+      alive.current = false;
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!nearTarget || view === 'pins') return;
+    setSelectedArea(null);
+    onAreaViewChange({ ...areaView, view: 'pins' });
+  }, [nearTarget]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!mapReady || !map || !nearTarget) return;
+    map.setCenter(nearTarget);
+    map.setZoom(NEAR_ME_ZOOM);
+  }, [mapReady, nearTarget]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!mapReady || !map || !me) return;
+    const marker = new google.maps.Marker({
+      map,
+      position: me,
+      title: 'You are here',
+      clickable: false,
+      zIndex: 3000,
+      icon: { path: google.maps.SymbolPath.CIRCLE, scale: 8, fillColor: MAP_COLORS.me, fillOpacity: 1, strokeColor: MAP_COLORS.stroke, strokeWeight: 3 },
+    });
+    return () => marker.setMap(null);
+  }, [mapReady, me]);
+
+  // "Show pins here" sits under the map on phones and goes away with its panel, so move to the map it changed.
+  useEffect(() => {
+    if (view !== 'pins' || !goToMap.current) return;
+    goToMap.current = false;
+    mapBox.current?.scrollIntoView({ block: 'center' });
+    mapBox.current?.focus({ preventScroll: true });
+  }, [view]);
 
   // Keep selected stack in sync with active filters (close sheet if filtered out).
   useEffect(() => {
@@ -321,11 +413,19 @@ export function ActivityMapView({
           zoom: SF_DEFAULT_ZOOM,
           mapTypeControl: false,
           streetViewControl: false,
-          fullscreenControl: true,
+          // Google's full screen shows only the map itself. The details of a tapped pin and the Fit pins and Near me
+          // buttons sit beside it, so they would be hidden and a tap on a pin would seem to do nothing.
+          fullscreenControl: false,
           clickableIcons: false,
           gestureHandling: 'greedy',
         });
         mapRef.current = instance;
+        const moved = () => {
+          placed.current = true;
+        };
+        instance.addListener('dragstart', moved);
+        // The map sets its own zoom while it loads, so only count changes after that.
+        google.maps.event.addListenerOnce(instance, 'idle', () => instance.addListener('zoom_changed', moved));
         instance.addListener('idle', () => {
           if (!mounted) return;
           const zoom = instance.getZoom() ?? SF_DEFAULT_ZOOM;
@@ -333,6 +433,7 @@ export function ActivityMapView({
         });
         instance.addListener('click', (event: google.maps.MapMouseEvent) => {
           if (!mounted) return;
+          placed.current = true;
           setSelected(null);
           setSelectedArea(event.latLng ? cellNearTap.current(event.latLng.lat(), event.latLng.lng(), instance.getZoom() ?? SF_DEFAULT_ZOOM) : null);
         });
@@ -396,18 +497,10 @@ export function ActivityMapView({
       });
 
       marker.addListener('click', () => {
+        placed.current = true;
         if (node.type === 'cluster') {
           if (opensAsList(node, map.getZoom() ?? 0)) {
-            setSelected({
-              stack: {
-                id: node.id,
-                key: `${node.latitude.toFixed(5)},${node.longitude.toFixed(5)}`,
-                latitude: node.latitude,
-                longitude: node.longitude,
-                items: node.items,
-              },
-              focusedId: null,
-            });
+            setSelected({ stack: listOf(node), focusedId: null });
             return;
           }
           const bounds = new google.maps.LatLngBounds(
@@ -443,6 +536,7 @@ export function ActivityMapView({
   };
 
   const fitResults = () => {
+    placed.current = true;
     const map = mapRef.current;
     if (!map) return;
     if (areaMode || !stacks.length) {
@@ -485,7 +579,11 @@ export function ActivityMapView({
       Reset filters
     </Button>
   );
-  const viewPicker = <ViewPicker value={view} onChange={next => changeAreaView({ ...areaView, view: next })} />;
+  const pickView = (next: MapView) => {
+    placed.current = true;
+    changeAreaView({ ...areaView, view: next });
+  };
+  const viewPicker = <ViewPicker value={view} onChange={pickView} />;
   const areaControls = areaMode && <AreaControls state={areaView} onChange={changeAreaView} compareNote={compareNote} />;
   const busyCells = busyCellCount(cells, filters.range);
   const busyFrom = cellBreaks(filters.range)[3];
@@ -503,11 +601,7 @@ export function ActivityMapView({
       <KpiCard
         label="Open complaints"
         value={filtered.kpis.openComplaints.toLocaleString()}
-        note={
-          filtered.kpis.openComplaints > 0
-            ? `${filtered.kpis.strictlyOpenComplaints.toLocaleString()} with no activity logged`
-            : 'No open complaints in view'
-        }
+        note={filtered.kpis.openComplaints > 0 ? 'All dates. Still need a visit.' : 'All dates. None need a visit.'}
       />
       <KpiCard
         label="Baiting requests (30 days)"
@@ -532,6 +626,12 @@ export function ActivityMapView({
     <AreaLegend view={view} measure={measure} range={filters.range} compare={compare} rateLimits={rateLimits} period={period} />
   ) : (
     <>
+      {me && (
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-3 w-3 shrink-0 rounded-full border-2 border-white shadow" style={{ backgroundColor: MAP_COLORS.me }} aria-hidden="true" />
+          You are here
+        </span>
+      )}
       <span className="inline-flex items-center gap-1.5">
         <PinGlyph layer="complaints" fill={MAP_COLORS.complaint} />
         Complaint
@@ -562,7 +662,7 @@ export function ActivityMapView({
       </span>
       <span className="inline-flex items-center gap-1.5">
         <PinGlyph layer="pestec" fill={MAP_COLORS.unset} />
-        Pestec treatment
+        Treatment visit
       </span>
       <span className="hidden text-border sm:inline" aria-hidden="true">|</span>
       <span className="inline-flex items-center gap-2">
@@ -595,7 +695,7 @@ export function ActivityMapView({
           </p>
           <h1 className="text-2xl font-semibold tracking-tight sm:mt-1 sm:text-3xl">Activity map</h1>
           <p className="mt-1 hidden text-sm text-muted-foreground sm:block">
-            Complaints, activity, baiting requests, and Pestec treatments with saved pins.
+            Complaints, activity, baiting requests and treatment visits with saved pins.
           </p>
         </div>
         {wide ? (
@@ -696,8 +796,13 @@ export function ActivityMapView({
       </div>
 
       <div className="space-y-3">
+        <p role="status" className={nearMe.state === 'finding' || nearMe.state === 'failed' ? 'flex items-center gap-2 text-sm text-muted-foreground' : 'sr-only'}>
+          {nearMe.state === 'finding' && <><Locate className="h-4 w-4 shrink-0 animate-pulse text-primary" aria-hidden="true" />Finding your location…</>}
+          {nearMe.state === 'failed' && <><Locate className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />{nearMeHint(nearMe.problem)}</>}
+          {nearMe.state === 'found' && 'Showing pins near you.'}
+        </p>
         <div className={areaMode ? 'grid gap-3 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start' : undefined}>
-        <div className="relative h-[60dvh] min-h-[360px] overflow-hidden rounded-2xl border bg-muted sm:h-[min(66dvh,660px)] sm:min-h-[420px]">
+        <div ref={mapBox} role="region" aria-label="Map" tabIndex={-1} className="relative h-[60dvh] min-h-[360px] overflow-hidden rounded-2xl border bg-muted focus:outline-none sm:h-[min(66dvh,660px)] sm:min-h-[420px]">
           <div ref={mapElement} className="h-full w-full" />
 
           {!mapReady && !mapError && (
@@ -714,15 +819,21 @@ export function ActivityMapView({
           )}
 
           {mapReady && (
-            <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-2">
+            <div className="pointer-events-none absolute left-3 right-14 top-3 flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={fitResults}
-                className="pointer-events-auto inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md border bg-card/95 px-3 text-sm font-medium text-foreground shadow-md transition hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
+                className={MAP_BUTTON}
               >
                 <LocateFixed className="h-4 w-4 text-primary" aria-hidden="true" />
                 {!areaMode && stacks.length ? 'Fit pins' : 'Reset SF view'}
               </button>
+              {!wide && (
+                <button type="button" onClick={() => findMe(true)} disabled={nearMe.state === 'finding'} className={`${MAP_BUTTON} disabled:cursor-default disabled:opacity-70`}>
+                  <Locate className="h-4 w-4 text-primary" aria-hidden="true" />
+                  Near me
+                </button>
+              )}
             </div>
           )}
 
@@ -777,10 +888,10 @@ export function ActivityMapView({
 
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-3 py-2.5 text-xs text-muted-foreground sm:px-4">
           {wide || areaMode ? (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2"><span className="font-semibold text-foreground">Legend:</span>{legend}</div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2"><span className="font-semibold text-foreground">Map key:</span>{legend}</div>
           ) : (
             <details className="group w-full">
-              <summary className="flex min-h-11 list-none items-center justify-between text-sm font-semibold text-foreground [&::-webkit-details-marker]:hidden">Legend<ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
+              <summary className="flex min-h-11 list-none items-center justify-between text-sm font-semibold text-foreground [&::-webkit-details-marker]:hidden">Map key<ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pb-1">{legend}</div>
             </details>
           )}
@@ -1040,19 +1151,19 @@ function SelectionSheet({
                           <span className="font-mono text-xs text-muted-foreground">{item.requestNumber}</span>
                         )}
                         {(item.kind === 'areas' || item.kind === 'requests') && item.activityLevel && (
-                          <Badge className={activityLevelBadgeClass(item.activityLevel)}>{item.activityLevel}</Badge>
+                          <Badge tone={levelTone(item.activityLevel)}>{item.activityLevel}</Badge>
                         )}
                         {item.kind === 'complaints' && (
-                          <Badge className={complaintStatusClass(item.status)}>{complaintStatusLabel(item.status)}</Badge>
+                          <Badge tone={complaintStatusTone(item.status)}>{complaintStatusLabel(item.status)}</Badge>
                         )}
                         {item.kind === 'pestec' && item.treated && (
-                          <Badge className={pestecTreatedBadgeClass(item.treated)}>{item.treated}</Badge>
+                          <Badge tone={treatedTone(item.treated)}>{item.treated}</Badge>
                         )}
                         {item.kind === 'pestec' && item.obstructed && (
-                          <Badge className="border-transparent bg-accent text-accent-foreground shadow-none">Obstructed</Badge>
+                          <Badge tone="caution">Obstructed</Badge>
                         )}
                         {item.kind === 'pestec' && item.mosquitoesSeen && item.mosquitoesSeen !== 'None' && (
-                          <Badge className="border-transparent bg-destructive-soft text-destructive shadow-none">Mosquitoes</Badge>
+                          <Badge tone="caution">Mosquitoes</Badge>
                         )}
                       </div>
                       <p className="truncate text-sm text-foreground">{recordTitle(item)}</p>
@@ -1073,7 +1184,7 @@ function SelectionSheet({
         <div className="border-t bg-muted/40 px-4 py-2.5">
           {access.data?.isSupervisor && (
             <Button asChild variant="outline" className="mb-1 h-11 w-full bg-card">
-              <Link to="/map/request" search={{ lat: stack.latitude, lng: stack.longitude }}><Target className="h-4 w-4" aria-hidden="true" />Request sewer baiting here</Link>
+              <Link to="/map/request" search={{ lat: stack.latitude, lng: stack.longitude }}><Target className="h-4 w-4" aria-hidden="true" />Request baiting here</Link>
             </Button>
           )}
           <a
@@ -1115,15 +1226,16 @@ function areaStateLabel(area: MapArea): string {
   if (area.state === 'sent') return 'Sent to Pestec';
   if (area.otherPestsOnly) return 'None: no rats reported';
   if (area.coveredBy) return `Covered by ${area.coveredBy.requestNumber || 'a request'}`;
-  return area.state === 'in_request' ? 'On a request, not sent' : 'Needs a request';
+  if (area.state === 'in_request') return 'On a request, not sent';
+  return area.treatmentPoint === 'None' ? 'Nothing for Pestec to treat' : 'Needs a request';
 }
 
 function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: number; lng: number; areas: ActivityMapPayload['areas'] }) {
   const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
   const canBeSource = record.kind === 'areas' && !record.noActivityObserved && !record.otherPestsOnly;
-  const needsRequest = record.kind === 'areas' && record.state === 'unsent' && !record.coveredBy && !record.noActivityObserved && !record.otherPestsOnly;
+  const needsRequest = record.kind === 'areas' && record.state === 'unsent' && record.treatmentPoint !== 'None' && !record.coveredBy && !record.noActivityObserved && !record.otherPestsOnly;
   const alsoHere = needsRequest
-    ? areas.filter(area => area.id !== record.id && area.state === 'unsent' && !area.coveredBy && !area.noActivityObserved && !area.otherPestsOnly && record.locationRecordId !== '' && area.locationRecordId === record.locationRecordId).length
+    ? areas.filter(area => area.id !== record.id && area.state === 'unsent' && area.treatmentPoint !== 'None' && !area.coveredBy && !area.noActivityObserved && !area.otherPestsOnly && record.locationRecordId !== '' && area.locationRecordId === record.locationRecordId).length
     : 0;
   const complaintLinkId = record.kind === 'complaints' ? record.id : record.complaintRecordId;
   const subLocation = [record.crossStreet ? `Cross: ${record.crossStreet}` : '', record.zipCode].filter(Boolean).join(' · ');
@@ -1131,30 +1243,28 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
   return (
     <div className="space-y-3 text-sm">
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-foreground">
+        <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">
           <RecordGlyph record={record} />
           {layerLabel(record.kind)}
         </span>
         {record.kind === 'complaints' && (
-          <Badge className={complaintStatusClass(record.status)}>{complaintStatusLabel(record.status)}</Badge>
+          <Badge tone={complaintStatusTone(record.status)}>{complaintStatusLabel(record.status)}</Badge>
         )}
         {(record.kind === 'areas' || record.kind === 'requests') && record.activityLevel && (
-          <Badge className={activityLevelBadgeClass(record.activityLevel)}>{record.activityLevel} activity</Badge>
+          <LevelText level={record.activityLevel} />
         )}
         {record.kind === 'requests' && (
-          <Badge className={requestStatusClass(record.status, true)}>
-            {record.isTestSendOnly ? 'Test send' : record.status}
-          </Badge>
+          <RequestDeliveryBadge status={record.status} testOnly={record.isTestSendOnly} />
         )}
-        {repeatCountOf(record) > 0 && <Badge variant="destructive">Repeat catch basin: {repeatCountOf(record)} times in 12 months</Badge>}
+        {repeatCountOf(record) > 0 && <Badge tone="danger">Repeat catch basin: {repeatCountOf(record)} times in 12 months</Badge>}
         {record.kind === 'pestec' && record.treated && (
-          <Badge className={pestecTreatedBadgeClass(record.treated)}>{record.treated}</Badge>
+          <Badge tone={treatedTone(record.treated)}>{record.treated}</Badge>
         )}
         {record.kind === 'pestec' && record.obstructed && (
-          <Badge className="border-transparent bg-accent text-accent-foreground shadow-none">Obstructed</Badge>
+          <Badge tone="caution">Obstructed</Badge>
         )}
         {record.kind === 'pestec' && record.mosquitoesSeen && record.mosquitoesSeen !== 'None' && (
-          <Badge className="border-transparent bg-destructive-soft text-destructive shadow-none">
+          <Badge tone="caution">
             Mosquitoes: {record.mosquitoesSeen}
             {record.mosquitoLevel ? ` (${record.mosquitoLevel})` : ''}
           </Badge>
@@ -1170,12 +1280,12 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
       )}
       {canBeSource && access.data?.isSupervisor && (
         <Button asChild variant="outline" className="h-11 w-full">
-          <Link to="/map/request" search={{ area: record.id, lat, lng }}><Target className="h-4 w-4" aria-hidden="true" />Request sewer baiting here</Link>
+          <Link to="/map/request" search={{ area: record.id, lat, lng }}><Target className="h-4 w-4" aria-hidden="true" />Request baiting here</Link>
         </Button>
       )}
       {record.kind === 'areas' && record.failureStatus === 'Waiting' && access.data?.isSupervisor && (
         <Button asChild className="h-11 w-full">
-          <Link to="/review" hash="treatment-failures">Go to the mosquito notice<ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" /></Link>
+          <Link to="/review" hash="treatment-failures">Go to Treatment failures<ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" /></Link>
         </Button>
       )}
       {needsRequest && alsoHere > 0 && (
@@ -1214,7 +1324,7 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
             <MetaRow label="Added by" value={record.technicianName || '-'} />
             <MetaRow label="Complaint ID" value={record.complaintId || '-'} mono />
             <MetaRow label="Location type" value={record.locationType || '-'} />
-            {record.failureStatus && <MetaRow label="Mosquito notice" value={FAILURE_LABELS[record.failureStatus]} />}
+            {record.failureStatus && <MetaRow label="Treatment failure notice" value={FAILURE_LABELS[record.failureStatus]} />}
             {record.pests.length > 0 && <MetaRow label="Seen" value={record.pests.join(', ')} />}
           </>
         )}
@@ -1223,7 +1333,7 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
             <MetaRow label="Request #" value={record.requestNumber || '-'} mono />
             <MetaRow label="Observed" value={formatDay(record.dateDay) || '-'} />
             <MetaRow label="Requested by" value={record.technicianName || '-'} />
-            <MetaRow label="Pestec status" value={pestecStatusLabel(record.pestecStatus, record.baited) || '-'} />
+            <MetaRow label="Pestec status" value={requestPestecLabel(record) || '-'} />
           </>
         )}
         {record.kind === 'pestec' && (
@@ -1234,7 +1344,7 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
             <MetaRow label="Visit type" value={record.visitType || '-'} />
             <MetaRow label="Bait product" value={record.baitProduct || '-'} />
             <MetaRow label="Bait eaten" value={record.baitEaten || '-'} />
-            <MetaRow label="Pestec tech" value={record.pestecTechnician || '-'} />
+            <MetaRow label="Pestec technician" value={record.pestecTechnician || '-'} />
             <MetaRow label="Standing water" value={record.standingWater || '-'} />
           </>
         )}
@@ -1243,26 +1353,14 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
       {(record.kind === 'areas' || record.kind === 'requests') && record.signsObserved.length > 0 && (
         <div>
           <p className="mb-1.5 text-xs font-medium text-muted-foreground">Signs observed</p>
-          <div className="flex flex-wrap gap-1.5">
-            {record.signsObserved.map(sign => (
-              <span key={sign} className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground">
-                {sign}
-              </span>
-            ))}
-          </div>
+          <p className="text-sm text-foreground">{record.signsObserved.join(', ')}</p>
         </div>
       )}
 
       {record.kind === 'pestec' && record.obstructed && record.obstructionTypes.length > 0 && (
         <div>
           <p className="mb-1.5 text-xs font-medium text-muted-foreground">Obstructions reported</p>
-          <div className="flex flex-wrap gap-1.5">
-            {record.obstructionTypes.map(item => (
-              <span key={item} className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-medium text-accent-foreground">
-                {item}
-              </span>
-            ))}
-          </div>
+          <p className="text-sm text-foreground">{record.obstructionTypes.join(', ')}</p>
         </div>
       )}
 
@@ -1326,9 +1424,11 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
   );
 }
 
-export function pestecTreatedBadgeClass(treated: string): string {
-  if (treated === 'Baited') return 'border-transparent bg-success-soft text-success shadow-none';
-  return 'border-transparent bg-accent text-accent-foreground shadow-none';
+
+/** A request on the map carries its status and whether it only ever went to a test address. */
+function RequestDeliveryBadge({ status, testOnly }: { status: string; testOnly: boolean }) {
+  const delivery = DELIVERY_BADGES[testOnly ? 'test_send' : status === 'Sent to Pestec' ? 'sent' : 'not_sent'];
+  return <Badge tone={delivery.tone}>{delivery.label}</Badge>;
 }
 
 function MetaRow({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {

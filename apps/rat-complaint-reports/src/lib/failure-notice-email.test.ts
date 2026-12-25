@@ -5,7 +5,7 @@ import type { TreatmentFailure } from './treatment-failures';
 
 const failure: TreatmentFailure = {
   activityId: '11111111-2222-3333-4444-5555abcdef01', recordId: '', noticeNumber: 'TF-261222-CDEF01', status: 'Waiting', location: '100 Test St', crossStreet: 'Mission St', zipCode: '94103', exactSpot: 'NW corner',
-  latitude: 37.76, longitude: -122.42, dateObserved: '2026-12-22', lifeStages: ['Larvae', 'Pupae'], level: 'High', pesticide: 'FourStar Briquet, 1 briquet', photos: [{ url: 'https://example.com/a.jpg', filename: 'a.jpg' }], photoSkipped: false,
+  latitude: 37.76, longitude: -122.42, dateObserved: '2026-12-22', backdated: false, lifeStages: ['Larvae', 'Pupae'], level: 'High', pesticide: 'FourStar Briquet, 1 briquet', photos: [{ url: 'https://example.com/a.jpg', filename: 'a.jpg' }], photoSkipped: false,
   technicianName: 'Test Technician', sentDay: '', resolutionNote: 'Staff only note', stillFailure: true, correctedAfterSending: false,
 };
 const briquet = { text: 'FourStar Briquet, 1 briquet', registration: '83362-3-AA', appliedAt: '2026-12-22T18:15:00Z' };
@@ -16,12 +16,12 @@ const said = (change: Partial<TreatmentFailure> = {}, details: Partial<NoticeDet
 };
 
 describe('the treatment failure notice to Pestec', () => {
-  it('says the place, the finding and what SFDPH applied', () => {
+  it('says the place, the finding and what DPH applied', () => {
     const { subject, text } = said();
-    assert.equal(subject, 'Mosquito Activity Detected in Catch Basin at 100 Test St');
+    assert.equal(subject, 'Mosquito activity detected in catch basin at 100 Test St');
     for (const part of [
-      '100 Test St, Northwest corner, 94103', 'When (Date Observed) Dec 22, 2026', 'Mosquito larvae and pupae in catch basin water', 'High level', '1 attached',
-      'Pesticide Applied by SFDPH FourStar Briquet, 1 briquet / EPA Reg. No. 83362-3-AA / Applied Dec 22, 2026, 10:15 AM',
+      '100 Test St, Northwest corner, 94103', 'Date Observed Dec 22, 2026', 'Mosquito larvae and pupae in catch basin water', 'High level', '1 attached',
+      'Pesticide Applied by DPH FourStar Briquet, 1 briquet / EPA Reg. No. 83362-3-AA / Applied Dec 22, 2026, 10:15 AM',
     ]) assert.ok(text.includes(part), part);
   });
   it('asks for nothing, and never has a notice number, a name or a staff note', () => {
@@ -35,7 +35,7 @@ describe('the treatment failure notice to Pestec', () => {
     assert.equal(text.split('Applied Dec').length, 2);
   });
   it('says None when no pesticide was applied', () => {
-    assert.ok(said({}, { pesticides: [] }).text.includes('Pesticide Applied by SFDPH None'));
+    assert.ok(said({}, { pesticides: [] }).text.includes('Pesticide Applied by DPH None'));
   });
   it('marks a backdated entry and a repeat only when it is one', () => {
     assert.doesNotMatch(said().text, /Backdated|Repeat/);

@@ -2,26 +2,29 @@ import { useState } from 'react';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Check, ChevronLeft, ChevronRight, ExternalLink, Navigation, Search } from 'lucide-react';
-import { useDebounce } from 'use-debounce';
 import { z } from 'zod';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { CorrectionHistory } from '../../components/CorrectionHistory';
+import { HideDemoSwitch, useHideDemo } from '../../components/HideDemoSwitch';
 import { CorrectMosquitoReport } from '../../components/MosquitoCorrection';
 import { PesticideList } from '../../components/PesticideCorrection';
 import { MOSQUITO_RESULTS_ID, PurStatus } from '../../components/PurStatus';
 import { directionsFromHere } from '../../lib/directions-from-here';
-import { activityLevelBadgeClass, directionsUrl, googleMapsUrl } from '../../lib/map-pins';
+import { directionsUrl, googleMapsUrl } from '../../lib/map-pins';
+import { purStatus } from '../../lib/pesticide';
+import { levelTone, PUR_BADGES } from '../../lib/status';
+import { useSearchText } from '../../lib/use-search-text';
 import { listMosquitoReports } from '../../lib/mosquito-reports.functions';
 
-/** `report` is one report's id, from the button in its email. `pur` keeps the PUR filter on after a reload. */
-const searchSchema = z.object({ report: z.string().uuid().optional().catch(undefined), pur: z.literal('todo').optional().catch(undefined) });
+/** `report` is one report's id, from the button in its email. `pur` and `q` keep the PUR filter and the search after a reload. */
+const searchSchema = z.object({ report: z.string().uuid().optional().catch(undefined), pur: z.literal('todo').optional().catch(undefined), q: z.string().max(100).optional().catch(undefined) });
 
 export const Route = createFileRoute('/_app/mosquito-reports')({
   validateSearch: search => searchSchema.parse(search),
-  head: () => ({ meta: [{ title: 'Mosquito reports · SF Vector Activity and Treatment Tracker' }] }),
+  head: () => ({ meta: [{ title: 'PUR Log · SF Vector Activity and Treatment Tracker' }] }),
   component: MosquitoReportsPage,
 });
 
@@ -29,21 +32,24 @@ const dateTime = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeSty
 const showTime = (value: string) => (Number.isFinite(Date.parse(value)) ? dateTime.format(new Date(value)) : 'Time not recorded');
 
 function MosquitoReportsPage() {
-  const { report, pur } = Route.useSearch();
+  const { report, pur, q } = Route.useSearch();
   const navigate = Route.useNavigate();
   const purToDo = pur === 'todo' && !report;
-  const [search, setSearch] = useState('');
-  const [typed] = useDebounce(search.trim(), 300);
-  // Clearing the search takes effect right away.
-  const query = search.trim() && typed;
+  // The list follows the address, which follows the search box.
+  const query = q ?? '';
+  const [search, setSearch] = useSearchText(query, next => void navigate({ search: prev => ({ ...prev, q: next }), replace: true, resetScroll: false }));
   const [page, setPage] = useState(0);
+  const [hideDemo, setHideDemo] = useHideDemo();
   const reports = useQuery({
-    queryKey: ['mosquitoReports', page, query, report ?? '', purToDo],
-    queryFn: () => listMosquitoReports({ data: { page, query, report, purToDo } }),
-    // Keeps the old list up while a search or page loads. Not for the filter, or an empty list, whose message would be wrong.
-    placeholderData: (previous, previousQuery) => (previous?.records.length && previousQuery?.queryKey[4] === purToDo ? previous : undefined),
+    queryKey: ['mosquitoReports', page, query, report ?? '', purToDo, hideDemo],
+    queryFn: () => listMosquitoReports({ data: { page, query, report, purToDo, hideDemo } }),
+    // Keeps the old list up while a search or page loads. Not for the filters, or an empty list, whose message would be wrong.
+    placeholderData: (previous, previousQuery) => (previous?.records.length && previousQuery?.queryKey[4] === purToDo && previousQuery.queryKey[5] === hideDemo ? previous : undefined),
   });
   const data = reports.data;
+  // Kept from the last answer, so the switch doesn't blink off while a filter loads.
+  const [demoTotal, setDemoTotal] = useState(0);
+  if (data && (data.demoTotal ?? 0) !== demoTotal) setDemoTotal(data.demoTotal ?? 0);
   // Marking the last report on the last page empties it.
   if (page > 0 && data && !data.records.length) setPage(page - 1);
   const showAll = () => {
@@ -58,9 +64,9 @@ function MosquitoReportsPage() {
     : query ? 'No reports match that search.' : 'No mosquito reports yet. They appear here when someone picks Mosquitoes in Log activity.';
   return (
     <div className="mx-auto w-full max-w-4xl space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Mosquito reports</h1>
-        <Button asChild className="h-11"><Link to="/log">Log activity</Link></Button>
+      <header className="space-y-3">
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">PUR Log</h1>
+        <p className="text-sm text-muted-foreground">Mosquito reports, and the pesticide to enter in the state Pesticide Use Report (PUR).</p>
       </header>
       {report ? (
         <Button asChild variant="outline" className="h-11"><Link to="/mosquito-reports" search={{}}>Show all mosquito reports</Link></Button>
@@ -69,8 +75,9 @@ function MosquitoReportsPage() {
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <Input type="search" aria-label="Search mosquito reports" value={search} maxLength={100} onChange={event => { setSearch(event.target.value); setPage(0); }} placeholder="Location, complaint or product" className="h-11 pl-9 text-base sm:text-sm" />
         </div>
-        <Button type="button" variant={purToDo ? 'secondary' : 'outline'} aria-pressed={purToDo} className={`h-11 border hover:bg-secondary hover:text-secondary-foreground ${purToDo ? 'border-primary' : ''}`} onClick={() => { setPage(0); void navigate({ search: { pur: purToDo ? undefined : 'todo' }, replace: true }); }}>{purToDo && <Check className="mr-1 h-4 w-4" aria-hidden="true" />}Still to enter in PUR</Button>
+        <Button type="button" variant={purToDo ? 'secondary' : 'outline'} aria-pressed={purToDo} className={`h-11 border hover:bg-secondary hover:text-secondary-foreground ${purToDo ? 'border-primary' : ''}`} onClick={() => { setPage(0); void navigate({ search: { pur: purToDo ? undefined : 'todo', q: search.trim() || undefined }, replace: true }); }}>{purToDo && <Check className="mr-1 h-4 w-4" aria-hidden="true" />}Still to enter in PUR</Button>
       </div>}
+      {!report && <HideDemoSwitch hide={hideDemo} count={demoTotal} onChange={next => { setHideDemo(next); setPage(0); }} />}
       <p role="status" className="sr-only">{!data ? '' : data.total ? `${data.total} ${data.total === 1 ? 'report' : 'reports'}` : emptyText}</p>
       <div id={MOSQUITO_RESULTS_ID} tabIndex={-1} aria-label="Mosquito reports" role="region" className="space-y-5 outline-none">
         {reports.isPending ? (
@@ -105,15 +112,18 @@ function MosquitoReportsPage() {
 }
 
 function ReportCard({ report }: { report: Awaited<ReturnType<typeof listMosquitoReports>>['records'][number] }) {
+  const pur = purStatus(report.pesticides);
   return (
     <li className="rounded-md border bg-card p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="min-w-0 break-words text-base font-semibold">{report.location}</h2>
-        {report.level && <Badge className={activityLevelBadgeClass(report.level)}>{report.level}</Badge>}
-        <Badge variant="outline">{report.reportType}</Badge>
+        <h2 className="min-w-0 basis-full break-words text-base font-semibold">{report.location}</h2>
+        {report.level && <Badge tone={levelTone(report.level)}>{report.level}</Badge>}
+        <Badge tone="plain">{report.reportType}</Badge>
+        {pur && <Badge tone={PUR_BADGES[pur].tone}>{PUR_BADGES[pur].label}</Badge>}
       </div>
       <p className="mt-1 text-sm text-muted-foreground">{[report.answers.exactSpot, report.crossStreet && `Near ${report.crossStreet}`, report.zipCode, showTime(report.observedAt), report.technicianName].filter(Boolean).join(' · ')}</p>
-      <p className="mt-2 text-sm first-letter:uppercase">{report.summary}</p>
+      {/* The capital is set here, not with ::first-letter, which tools that read the page's text split from the word: "E gg raft". */}
+      <p className="mt-2 text-sm">{report.summary.charAt(0).toUpperCase() + report.summary.slice(1)}</p>
       <CorrectionHistory items={report.corrections} />
       <PesticideList items={report.pesticides} />
       <PurStatus items={report.pesticides} location={report.location} />

@@ -9,6 +9,8 @@ const PAGE = 1000;
  */
 const inSanFrancisco = (row: string) => `(left(${row}."zipCode", 3) = '941' OR (COALESCE(${row}."zipCode", '') = '' AND (
   ${row}.latitude IS NULL OR ${row}.longitude IS NULL OR (${row}.latitude BETWEEN 37.70 AND 37.84 AND ${row}.longitude BETWEEN -122.52 AND -122.35))))`;
+/** Practice records are named for it: "TEST 2", "TEST DEMO 14 - Mission St", "DEMO 27 - Ocean Ave". The email says they are left out. */
+const notPractice = (row: string) => `COALESCE(${row}.location, '') NOT ILIKE 'TEST%' AND COALESCE(${row}.location, '') NOT ILIKE 'DEMO%'`;
 const sfDay = (column: string) => `(${column} AT TIME ZONE 'America/Los_Angeles')::date`;
 
 /** Every application from `start` up to, but not including, `end`. Both are San Francisco days, YYYY-MM-DD. */
@@ -21,7 +23,7 @@ export async function loadApplications(start: string, end: string): Promise<Repo
         FROM "PesticideApplications" p
         WHERE ${sfDay('p."appliedAt"')} >= $1::date AND ${sfDay('p."appliedAt"')} < $2::date
           AND NOT COALESCE(p."enteredByMistake", false)
-          AND COALESCE(p.location, '') NOT ILIKE 'TEST%'
+          AND ${notPractice('p')}
           AND ${inSanFrancisco('p')}
         UNION ALL
         -- Activity logged with the older form has its one product on the activity itself.
@@ -29,7 +31,7 @@ export async function loadApplications(start: string, end: string): Promise<Repo
         FROM "ActivityAreas" a
         WHERE COALESCE(a."pesticideProduct", '') <> ''
           AND ${sfDay('a."loggedAt"')} >= $1::date AND ${sfDay('a."loggedAt"')} < $2::date
-          AND COALESCE(a.location, '') NOT ILIKE 'TEST%'
+          AND ${notPractice('a')}
           AND ${inSanFrancisco('a')}
           AND NOT EXISTS (SELECT 1 FROM "ActivityAreasPesticideApplications" link WHERE link."activityAreasId" = a.id)
         ORDER BY "appliedAt", id

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, ArchiveRestore, ArrowLeft, Pencil } from 'lucide-react';
+import { Archive, ArchiveRestore, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@project/components/ui/alert-dialog';
 import { Badge } from '@project/components/ui/badge';
@@ -10,17 +10,22 @@ import { Checkbox } from '@project/components/ui/checkbox';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
 import { canChangeTreatment, highestLevel } from '../lib/activity-groups';
-import { activityRow, sfTime } from '../lib/activity-row';
+import { activityRow, sfTime, sfTimeOn } from '../lib/activity-row';
 import { formatDay } from '../lib/dates';
-import { LOCATION_KINDS, treatmentPointLabel, type LocationSummary, type TreatmentPoint } from '../lib/locations';
+import { LOCATION_KINDS, locationPestecState, treatmentPointLabel, type LocationSummary, type TreatmentPoint } from '../lib/locations';
 import { archiveLocation, getLocation, mergeLocation, setInspectionNumber, setTreatmentPoint, updateLocation } from '../lib/locations.functions';
+import { locationIds } from '../lib/locations-list';
+import { isMissingRecord } from '../lib/missing-record';
 import { directionsFromHere } from '../lib/directions-from-here';
-import { activityLevelBadgeClass, directionsUrl, googleMapsUrl } from '../lib/map-pins';
-import { complaintStatusClass, complaintStatusLabel, pestecStatusLabel, requestStatusClass, someBaited } from '../lib/status';
+import { directionsUrl, googleMapsUrl } from '../lib/map-pins';
+import { complaintStatusLabel, complaintStatusTone, levelTone, pestecStatusLabel, pestecTone, requestStatusTone, someBaited } from '../lib/status';
+import { BackLink, LOCATIONS } from './BackLink';
+import { RecordProblem } from './RecordProblem';
 import { ActivityTable, TreatmentPointSelect } from './ActivityTable';
 import { AssignLocation, LocationRadios, nearbyOption } from './LocationChoice';
 import { LocationPicker } from './LocationPicker';
-import { pestecStatusClass } from './PestecResponses';
+import { LoggedActivityEdits } from './LoggedActivityDialog';
+import { PESTEC_STATE_TITLE } from './queue-pestec';
 import { ChoiceChips, Field, fieldInputClass, fieldTextareaClass } from './field-controls';
 
 type Details = Awaited<ReturnType<typeof getLocation>>;
@@ -29,26 +34,16 @@ const message = (error: unknown, fallback: string) => (error instanceof Error ? 
 /** Everything known about one property or street spot. */
 export function LocationDetail({ id }: { id: string }) {
   const queryClient = useQueryClient();
-  const details = useQuery({ queryKey: ['locations', 'detail', id], queryFn: () => getLocation({ data: { id } }) });
+  const details = useQuery({ queryKey: ['locations', 'detail', id], queryFn: () => getLocation({ data: { id } }), retry: (count, error) => !isMissingRecord(error) && count < 2 });
   const [editing, setEditing] = useState(false);
   const refresh = () => Promise.all(['locations', 'review', 'complaints', 'activityMap'].map(name => queryClient.invalidateQueries({ queryKey: [name] })));
 
-  const back = <Button asChild variant="ghost" className="-ml-3 mb-2 h-11"><Link to="/locations"><ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />All locations</Link></Button>;
+  const back = <BackLink record={`/locations/${id}`} fallback={LOCATIONS} className="mb-2" />;
   if (details.isPending) return <div className="mx-auto max-w-4xl">{back}<div className="h-64 animate-pulse rounded-lg bg-muted" aria-label="Loading location" /></div>;
-  if (details.isError) {
-    return (
-      <div className="mx-auto max-w-4xl">
-        {back}
-        <div className="rounded-lg border bg-card p-6 text-center">
-          <p className="font-semibold">Could not load this location.</p>
-          <p className="mt-1 text-sm text-muted-foreground">{message(details.error, '')}</p>
-          <Button variant="outline" className="mt-4 h-11" onClick={() => void details.refetch()}>Try again</Button>
-        </div>
-      </div>
-    );
-  }
+  if (details.isError) return <RecordProblem kind="location" error={details.error} onRetry={() => void details.refetch()} />;
   const { data } = details;
   const { location } = data;
+  const ids = locationIds(location);
   const setArchived = async (archived: boolean) => {
     try {
       await archiveLocation({ data: { id: location.id, archived } });
@@ -62,14 +57,19 @@ export function LocationDetail({ id }: { id: string }) {
       <div>
         {back}
         <header className="rounded-lg border bg-card p-4 sm:p-5">
-          <p className="font-mono text-sm font-semibold text-primary">{location.locationId}{data.archived ? ' · Archived' : ''}</p>
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-sm font-semibold text-primary">
+            {ids.appId && <span>{ids.appId}</span>}
+            {ids.legacyId && <span className="font-medium text-muted-foreground">{ids.appId ? '· ' : ''}Legacy ID {ids.legacyId}</span>}
+            {data.archived && <span>{ids.appId || ids.legacyId ? '· ' : ''}Archived</span>}
+          </p>
           <h1 className="mt-1 break-words text-2xl font-semibold tracking-tight sm:text-3xl">{location.address || 'No address'}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{[location.kind, location.crossStreet ? `near ${location.crossStreet}` : '', location.zipCode, location.blockLot ? `block/lot ${location.blockLot}` : ''].filter(Boolean).join(' · ')}</p>
           {location.latitude !== null && location.longitude !== null
             ? <p className="mt-1 grid justify-items-start text-sm"><a className="inline-flex min-h-11 items-center text-link underline underline-offset-2" href={googleMapsUrl(location.latitude, location.longitude)} target="_blank" rel="noopener noreferrer">Open in Google Maps</a><a className="inline-flex min-h-11 items-center text-link underline underline-offset-2" href={directionsUrl(location.latitude, location.longitude)} onClick={directionsFromHere} target="_blank" rel="noopener noreferrer">Get directions</a></p>
             : <p className="mt-1 text-sm font-medium">No pin yet. Add one before sending a baiting request.</p>}
+          {!data.canEdit && <p className="mt-2 text-sm text-muted-foreground">To correct this location, ask a supervisor.</p>}
           <div className="mt-4 flex flex-wrap gap-2">
-            <Button variant="outline" className="h-11" aria-expanded={editing} onClick={() => setEditing(!editing)}><Pencil className="mr-2 h-4 w-4" aria-hidden="true" />{editing ? 'Close editing' : 'Edit location'}</Button>
+            {data.canEdit && <Button variant="outline" className="h-11" aria-expanded={editing} onClick={() => setEditing(!editing)}><Pencil className="mr-2 h-4 w-4" aria-hidden="true" />{editing ? 'Close editing' : 'Edit location'}</Button>}
             {data.isSupervisor && !data.archived && (
               <AlertDialog>
                 <AlertDialogTrigger asChild><Button variant="ghost" className="h-11"><Archive className="mr-2 h-4 w-4" aria-hidden="true" />Archive</Button></AlertDialogTrigger>
@@ -84,7 +84,7 @@ export function LocationDetail({ id }: { id: string }) {
         </header>
       </div>
 
-      {editing && <EditLocation data={data} onSaved={async () => { await refresh(); setEditing(false); }} />}
+      {editing && data.canEdit && <EditLocation data={data} onSaved={async () => { await refresh(); setEditing(false); }} />}
 
       {location.kind === 'Street spot' && (
         <Section title="Nearby addresses">
@@ -113,23 +113,26 @@ export function LocationDetail({ id }: { id: string }) {
       <Section title={`Baiting requests (${data.requests.length})`}>
         {data.requests.length ? (
           <ul className="divide-y rounded-lg border bg-card">
-            {data.requests.map(request => (
-              <li key={request.id} className="px-4 py-3 text-sm">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Link to="/baiting-requests/$id" params={{ id: request.id }} className="inline-flex min-h-11 items-center font-semibold text-link underline underline-offset-2">{request.requestNumber || 'Baiting request'}</Link>
-                  <Badge className={request.status === 'Sent to Pestec' && request.pestecStatus ? pestecStatusClass(request.pestecStatus) : requestStatusClass(request.status, true)}>{request.status === 'Sent to Pestec' && request.pestecStatus ? pestecStatusLabel(request.pestecStatus, someBaited(request.visits)) : request.status}</Badge>
-                </div>
-                <p className="text-muted-foreground">{request.sentAt ? `Sent ${formatDay(request.sentAt.slice(0, 10))}` : 'Not sent'}</p>
-                {request.visits.map(visit => (
-                  <div key={visit.id} className="mt-2 rounded-md bg-muted/50 p-3">
-                    <p className="font-medium">Treatment visit {formatDay(visit.dateResponded)}</p>
-                    <ul className="mt-1 text-muted-foreground">
-                      {visit.locations.map(item => <li key={item.id}>{[[treatmentPointLabel(item.structureType), item.structureId].filter(Boolean).join(' '), item.treated, item.baitProduct].filter(Boolean).join(' · ')}</li>)}
-                    </ul>
+            {data.requests.map(request => {
+              const state = locationPestecState(request);
+              return (
+                <li key={request.id} className="px-4 py-3 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Link to="/baiting-requests/$id" params={{ id: request.id }} className="inline-flex min-h-11 items-center font-semibold text-link underline underline-offset-2">{request.requestNumber || 'Baiting request'}</Link>
+                    <Badge tone={state ? pestecTone(state) : requestStatusTone(request.status, true)} title={state ? PESTEC_STATE_TITLE[state] : undefined}>{state ? pestecStatusLabel(state, someBaited(request.visits)) : request.status}</Badge>
                   </div>
-                ))}
-              </li>
-            ))}
+                  <p className="text-muted-foreground">{request.sentAt ? `Sent ${formatDay(request.sentAt.slice(0, 10))}` : 'Not sent'}</p>
+                  {request.visits.map(visit => (
+                    <div key={visit.id} className="mt-2 rounded-md bg-muted/50 p-3">
+                      <p className="font-medium">Treatment visit {formatDay(visit.dateResponded)}</p>
+                      <ul className="mt-1 text-muted-foreground">
+                        {visit.locations.map(item => <li key={item.id}>{[[treatmentPointLabel(item.structureType), item.structureId].filter(Boolean).join(' '), item.treated, item.baitProduct].filter(Boolean).join(' · ')}</li>)}
+                      </ul>
+                    </div>
+                  ))}
+                </li>
+              );
+            })}
           </ul>
         ) : <Empty>No baiting requests for this location.</Empty>}
       </Section>
@@ -156,7 +159,7 @@ function Complaints({ items, empty }: { items: Details['complaints']; empty: str
         <li key={item.id}>
           <Link to="/complaints/$id" params={{ id: item.id }} className="flex min-h-14 items-center justify-between gap-3 px-4 py-2 text-sm hover:bg-muted/60">
             <span className="min-w-0"><span className="block font-medium text-link underline underline-offset-2">{item.complaintId}</span><span className="block break-words text-muted-foreground">{[item.address, item.unitNumber && `unit ${item.unitNumber}`, formatDay(item.dateReceived)].filter(Boolean).join(' · ')}</span></span>
-            <Badge className={complaintStatusClass(item.status, item.archived)}>{item.archived ? 'Archived' : complaintStatusLabel(item.status)}</Badge>
+            <Badge tone={complaintStatusTone(item.status, item.archived)}>{item.archived ? 'Archived' : complaintStatusLabel(item.status)}</Badge>
           </Link>
         </li>
       ))}
@@ -192,7 +195,7 @@ function Inspection({ inspection, user }: { inspection: Details['inspections'][n
           <h3 className="font-semibold">{[formatDay(inspection.date), sfTime(inspection.at)].filter(Boolean).join(', ')}</h3>
           <p className="text-sm text-muted-foreground">{inspection.technicianName}{found.length ? '' : ' · No activity found'}</p>
         </div>
-        {level && <Badge className={activityLevelBadgeClass(level)}>{level}</Badge>}
+        {level && <Badge tone={levelTone(level)}>{level}</Badge>}
       </div>
       {found.length > 0 && (
         <div className="mt-3">
@@ -204,19 +207,24 @@ function Inspection({ inspection, user }: { inspection: Details['inspections'][n
                 ? <TreatmentPointSelect label={`What to treat: ${row.activity}, ${row.address}`} value={spot.treatmentPoint} onChange={point => void savePoint(spot.id, point)} />
                 : undefined;
             }}
+            edits={row => {
+              const spot = found.find(item => item.id === row.id);
+              return spot && <LoggedActivityEdits spot={spot} user={user} />;
+            }}
             rows={found.map(spot => ({ ...activityRow(spot), id: spot.id, technicianName: spot.technicianName, pestDetails: spot.pestDetails, staffNote: spot.details, treat: spot.treatmentPoint, tag: spot.state === 'sent' ? 'Sent to Pestec' : spot.state === 'in_request' ? 'On a request' : spot.coveredBy ? `Covered by ${spot.coveredBy.requestNumber || 'a request'}` : undefined }))}
           />
         </div>
       )}
-      <div className="mt-3 flex flex-wrap items-end gap-2">
+      {!inspection.canNumber && inspection.externalNumber && <p className="mt-3 text-sm">Inspection number: <span className="font-medium">{inspection.externalNumber}</span></p>}
+      {inspection.canNumber && <div className="mt-3 flex flex-wrap items-end gap-2">
         <Field label="Inspection number (optional)" htmlFor={inputId} hint="From the inspections database."><Input id={inputId} className={fieldInputClass} maxLength={60} value={number} onChange={event => setNumber(event.target.value)} /></Field>
         {number.trim() !== inspection.externalNumber && <Button className="h-11" onClick={() => void saveNumber()}>Save number</Button>}
-      </div>
+      </div>}
       {movable.length > 0 && (
         <details className="mt-3 rounded-lg border">
           <summary className="flex min-h-11 cursor-pointer items-center px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Move activity to another location</summary>
           <div className="space-y-5 border-t p-3">
-            {movable.map(spot => <div key={spot.id}><p className="mb-2 text-sm text-muted-foreground">{[sfTime(spot.loggedAt), activityRow(spot).activity, spot.location].filter(Boolean).join(' · ')}</p><AssignLocation spot={spot} /></div>)}
+            {movable.map(spot => <div key={spot.id}><p className="mb-2 text-sm text-muted-foreground">{[sfTimeOn(spot.dateObserved, spot.loggedAt), activityRow(spot).activity, spot.location].filter(Boolean).join(' · ')}</p><AssignLocation spot={spot} /></div>)}
           </div>
         </details>
       )}
@@ -226,6 +234,8 @@ function Inspection({ inspection, user }: { inspection: Details['inspections'][n
 
 function EditLocation({ data, onSaved }: { data: Details; onSaved: () => Promise<void> }) {
   const [form, setForm] = useState(() => ({
+    // Kept from when the form opened. After a merge, `data` is the other location, and these answers aren't about it.
+    id: data.location.id,
     kind: data.location.kind, address: data.location.address, crossStreet: data.location.crossStreet, zipCode: data.location.zipCode, blockLot: data.location.blockLot,
     latitude: data.location.latitude, longitude: data.location.longitude, nearbyIds: data.location.kind === 'Street spot' ? data.linked.map(item => item.id) : [], otherNearbyAddresses: data.otherNearbyAddresses,
   }));
@@ -236,7 +246,7 @@ function EditLocation({ data, onSaved }: { data: Details; onSaved: () => Promise
     event.preventDefault();
     setSaving(true);
     try {
-      await updateLocation({ data: { id: data.location.id, ...form } });
+      await updateLocation({ data: form });
       await onSaved();
       toast.success('Location saved.');
     } catch (error) { toast.error(message(error, 'Could not save this location.')); } finally { setSaving(false); }

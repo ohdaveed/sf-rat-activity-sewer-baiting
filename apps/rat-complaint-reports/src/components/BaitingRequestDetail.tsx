@@ -4,7 +4,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Loader } from '@googlemaps/js-api-loader';
 import {
   AlertTriangle,
-  ArrowLeft,
   Bug,
   Droplets,
   ExternalLink,
@@ -35,32 +34,22 @@ import {
   DropdownMenuTrigger,
 } from '@project/components/ui/dropdown-menu';
 import { Skeleton } from '@project/components/ui/skeleton';
-import { isDeletableRequest } from '../lib/baiting-logic';
+import { isDeletableRequest, resendReason, SENT_NOT_SAVED } from '../lib/baiting-logic';
 import { deleteBaitingRequest } from '../lib/baiting.functions';
 import { treatmentPointLabel } from '../lib/locations';
 import { signLabels } from '../lib/sign-levels';
 import { sendInspectionToPestec } from '../lib/reports.functions';
 import { formatDay } from '../lib/dates';
-import { requestStatusClass } from '../lib/status';
+import { deliveryBadge } from '../lib/status';
 import type { BaitingRequestDetail } from '../lib/baiting.types';
 import type { RequestView } from '../lib/reports.types';
 import { ActivityTable } from './ActivityTable';
 import { BaitingRequestForm } from './BaitingRequestForm';
+import { BackLink, REQUESTS } from './BackLink';
 import { PestecResponses } from './PestecResponses';
+import { RequestAgain } from './RequestAgain';
 import { RequestSupport } from './RequestSupport';
-
-function levelBadgeClass(level: string): string {
-  switch (level) {
-    case 'High':
-      return 'border-transparent bg-destructive-soft text-destructive shadow-none';
-    case 'Moderate':
-      return 'border-transparent bg-muted text-foreground shadow-none';
-    case 'Low':
-      return 'border-transparent bg-success-soft text-success shadow-none';
-    default:
-      return 'border-transparent bg-muted text-muted-foreground shadow-none';
-  }
-}
+import { LevelText } from './LevelText';
 
 const isImageAttachment = (filename: string, mimeType?: string) =>
   Boolean(mimeType?.startsWith('image/')) || /\.(png|jpe?g|gif|webp|heic)$/i.test(filename);
@@ -102,7 +91,7 @@ function toPestecRequestView(detail: BaitingRequestDetail): RequestView {
   };
 }
 
-function DeleteRequestMenu({ requestNumber, pending, onDelete }: { requestNumber: string; pending: boolean; onDelete: () => void }) {
+function DeleteRequestMenu({ requestNumber, testReports, pending, onDelete }: { requestNumber: string; testReports: number; pending: boolean; onDelete: () => void }) {
   const [confirming, setConfirming] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   return (
@@ -126,7 +115,7 @@ function DeleteRequestMenu({ requestNumber, pending, onDelete }: { requestNumber
           <AlertDialogHeader>
             <AlertDialogTitle>Delete {requestNumber || 'this baiting request'}?</AlertDialogTitle>
             <AlertDialogDescription>
-              This permanently deletes the baiting request from the workspace. Linked complaints stay intact.
+              This permanently deletes the baiting request{testReports > 0 && `, with ${testReports === 1 ? 'the test report' : `the ${testReports} test reports`} sent on it`}. Linked complaints stay intact.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -168,7 +157,7 @@ export function BaitingRequestDetailView({
   const sendMutation = useMutation({
     mutationFn: () => sendInspectionToPestec({ data: { requestId: detail.id } }),
     onSuccess: async result => {
-      await refresh();
+      await Promise.all([refresh(), queryClient.invalidateQueries({ queryKey: ['review'] })]);
       if (result.sent) {
         toast.success(
           detail.needsResend
@@ -179,6 +168,8 @@ export function BaitingRequestDetailView({
         toast.info('Sent to the test address only. Nothing went to Pestec.');
       } else if (result.reason === 'no_recipient') {
         toast.warning('Add a Pestec recipient in Settings before sending.');
+      } else if (result.reason === 'sent_not_saved') {
+        toast.warning(SENT_NOT_SAVED);
       } else if (result.reason === 'already_sent') {
         toast.info('This request has already been sent to Pestec.');
       } else {
@@ -190,7 +181,7 @@ export function BaitingRequestDetailView({
   const deleteMutation = useMutation({
     mutationFn: () => deleteBaitingRequest({ data: { id: detail.id } }),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['baiting'] });
+      await Promise.all(['baiting', 'review'].map(name => queryClient.invalidateQueries({ queryKey: [name] })));
       toast.success('Baiting request deleted.');
       onDeleted();
     },
@@ -229,17 +220,12 @@ export function BaitingRequestDetailView({
     </div>
   );
   const showSendAction = detail.canSend && detail.status !== 'Sent to Pestec' && !detail.needsResend;
+  const noLink = resendReason(detail) === 'no_link';
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-5 pb-12">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link
-          to="/baiting-requests"
-          className="inline-flex h-11 items-center gap-2 text-sm font-medium text-link underline underline-offset-2"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Back to baiting requests
-        </Link>
+        <BackLink record={`/baiting-requests/${detail.id}`} fallback={REQUESTS} />
         {detail.canManage && (
           <div className="flex flex-wrap items-center gap-2">
             <Button type="button" variant="outline" className="h-11 cursor-pointer" onClick={() => setEditing(true)}>
@@ -248,7 +234,7 @@ export function BaitingRequestDetailView({
             </Button>
             {/* Sent requests are closed from the Pestec response card, not deleted. */}
             {isDeletableRequest(detail) && (
-              <DeleteRequestMenu requestNumber={detail.requestNumber} pending={deleteMutation.isPending} onDelete={() => deleteMutation.mutate()} />
+              <DeleteRequestMenu requestNumber={detail.requestNumber} testReports={detail.pestecVisits.length} pending={deleteMutation.isPending} onDelete={() => deleteMutation.mutate()} />
             )}
           </div>
         )}
@@ -259,21 +245,19 @@ export function BaitingRequestDetailView({
           {detail.requestNumber && (
             <span className="font-mono text-sm font-semibold text-primary">{detail.requestNumber}</span>
           )}
-          <Badge className={requestStatusClass(detail.status, true)}>
-            {detail.demoSentAt && !detail.sentToPestecAt ? 'Test send' : detail.status}
-          </Badge>
+          <Badge tone={deliveryBadge(detail).tone}>{deliveryBadge(detail).label}</Badge>
           {detail.activityLevel && (
-            <Badge className={levelBadgeClass(detail.activityLevel)}>{detail.activityLevel} activity</Badge>
+            <LevelText level={detail.activityLevel} />
           )}
           {detail.cockroachesInCatchBasin && (
-            <Badge className="border-transparent bg-muted text-foreground shadow-none">
-              <Bug className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+            <Badge tone="plain">
+              <Bug className="h-3.5 w-3.5" aria-hidden="true" />
               Cockroaches in catch basin
             </Badge>
           )}
           {detail.mosquitoLarvaeInCatchBasin && (
-            <Badge className="border-transparent bg-accent text-accent-foreground shadow-none">
-              <Droplets className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+            <Badge tone="caution">
+              <Droplets className="h-3.5 w-3.5" aria-hidden="true" />
               Mosquito larvae in catch basin
             </Badge>
           )}
@@ -301,9 +285,9 @@ export function BaitingRequestDetailView({
           <div className="flex items-start gap-2.5">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
             <div>
-              <p className="font-semibold">Edited since last sent</p>
+              <p className="font-semibold">{noLink ? 'Pestec has no working link' : 'Edited since last sent'}</p>
               <p className="mt-0.5 text-xs">
-                Pestec still has the earlier version. {detail.canSend ? 'Resend to email the new details, marked as updated.' : 'A supervisor can resend it.'}
+                {noLink ? 'The link was revoked.' : 'Pestec still has the earlier version.'} {!detail.canSend ? 'A supervisor can resend it.' : noLink ? 'Resend to email a new link.' : 'Resend to email the new details, marked as updated.'}
               </p>
             </div>
           </div>
@@ -315,7 +299,7 @@ export function BaitingRequestDetailView({
               onClick={() => sendMutation.mutate()}
             >
               <Send className="mr-2 h-4 w-4" aria-hidden="true" />
-              {sendMutation.isPending ? 'Sending...' : 'Resend updated request'}
+              {sendMutation.isPending ? 'Sending...' : noLink ? 'Resend request' : 'Resend updated request'}
             </Button>
           )}
         </div>
@@ -380,29 +364,17 @@ export function BaitingRequestDetailView({
             <div className="space-y-3 border-t pt-4">
               <div>
                 <p className="text-xs font-medium text-muted-foreground">Observed rodent activity</p>
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  {detail.observedRodentActivity.length ? (
-                    signLabels(detail.observedRodentActivity, detail.signLevels).map(sign => (
-                      <span key={sign} className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground">
-                        {sign}
-                      </span>
-                    ))
-                  ) : (
-                    <span className="text-sm text-muted-foreground">None recorded</span>
-                  )}
-                </div>
+                {detail.observedRodentActivity.length ? (
+                  <p className="mt-1 text-sm text-foreground">{signLabels(detail.observedRodentActivity, detail.signLevels).join(', ')}</p>
+                ) : (
+                  <p className="mt-1 text-sm text-muted-foreground">None recorded</p>
+                )}
               </div>
 
               {detail.pestsObserved.length > 0 && (
                 <div>
                   <p className="text-xs font-medium text-muted-foreground">Pests observed</p>
-                  <div className="mt-1.5 flex flex-wrap gap-1.5">
-                    {detail.pestsObserved.map(pest => (
-                      <span key={pest} className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium text-secondary-foreground">
-                        {pest}
-                      </span>
-                    ))}
-                  </div>
+                  <p className="mt-1 text-sm text-foreground">{detail.pestsObserved.join(', ')}</p>
                 </div>
               )}
 
@@ -481,9 +453,10 @@ export function BaitingRequestDetailView({
             <PestecResponses
               request={toPestecRequestView(detail)}
               complaintId={detail.complaintRecordId}
-              canClose={detail.canSend}
+              isSupervisor={detail.canSend}
               onChanged={refresh}
             />
+            <RequestAgain detail={detail} />
           </section>
 
           <section className="space-y-3 rounded-lg border bg-card p-5 panel-shadow">

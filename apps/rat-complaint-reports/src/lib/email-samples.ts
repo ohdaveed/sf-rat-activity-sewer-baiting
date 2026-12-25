@@ -1,19 +1,22 @@
-import { pestecMosquitoEmail, pestecMosquitoSubject, treatmentReportEmail, treatmentReportSubject } from '../../../pestec-treatment-report/src/lib/pestec-emails';
-import { activityCards, baitingRequestEmail, requestRows } from './baiting-request-email';
+import { pestecMosquitoEmail, pestecMosquitoSubject, receiptEmail, receiptSubject, treatmentReportEmail, treatmentReportSubject } from '../../../pestec-treatment-report/src/lib/pestec-emails';
+import { baitingRequestEmail, requestRows, type RequestSpot } from './baiting-request-email';
+import { requestSentEmail } from './request-sent-email';
 import { formatFullDay } from './dates';
 import { failureNoticeEmail, type NoticeDetails } from './failure-notice-email';
 import { mosquitoAlertEmail, type MosquitoAlert } from './mosquito-alert-email';
 import { addDays, sfDayOf } from './pestec-timing';
 import { monthBefore, pesticideReportEmail } from './pesticide-report-email';
+import { waitingEmail } from './waiting-email';
 
 // Every email the two apps send, filled with made-up details. Each one is built by the same code as the real email,
 // so a change to an email shows up here too. Nothing here is saved, looked up or sent.
 
-export const SAMPLE_IDS = ['baiting-request', 'baiting-update', 'failure-notice', 'failure-repeat', 'mosquito-applied', 'mosquito-action', 'mosquito-info', 'pestec-report', 'pestec-mosquito', 'pesticide-report'] as const;
+export const SAMPLE_IDS = ['baiting-request', 'baiting-intersection', 'baiting-update', 'baiting-repeat', 'staff-sent', 'staff-confirmed', 'failure-notice', 'failure-repeat', 'mosquito-applied', 'mosquito-action', 'mosquito-info', 'pestec-report', 'pestec-mosquito', 'pesticide-report', 'waiting-summary'] as const;
 export type SampleId = (typeof SAMPLE_IDS)[number];
 export type EmailSample = { id: SampleId; name: string; to: 'Pestec' | 'Staff'; when: string; subject: string; html: string };
 
 export const SAMPLE_PLACE = { location: '100 Sample St', crossStreet: 'Example Ave', zipCode: '94110', exactSpot: 'SW corner', latitude: 37.7528, longitude: -122.4091 };
+const INTERSECTION = 'Sample St & Example Ave';
 const SPOT_ADDRESS = '100 Sample St, near Example Ave, 94110';
 const RECORD_ID = '00000000-0000-4000-8000-000000000000';
 const NUMBER = 'SBR-SAMPLE';
@@ -24,22 +27,37 @@ const PLACE = SAMPLE_PLACE;
 export function emailSamples(now = new Date(), mapImage: string | null = null): EmailSample[] {
   const today = sfDayOf(now);
   const seen = addDays(today, -1);
+  const pin = { latitude: PLACE.latitude, longitude: PLACE.longitude };
 
-  const baiting = (isUpdate: boolean) => {
+  const atAddress: { place: string; treat: string; location: { locationId: string; nearbyAddresses: string[] }; spots: RequestSpot[] } = {
+    place: `${PLACE.location}, ${PLACE.zipCode}`, treat: '1 catch basin', location: { locationId: 'L-SAMPLE', nearbyAddresses: ['102 Sample St', '104 Sample St'] },
+    spots: [
+      { ...pin, date: seen, time: '10:20 AM', pests: ['Rats'], signs: ['Droppings', 'Burrows'], severity: 'High', treat: 'Catch basin', address: '', exactSpot: 'SW corner' },
+      { ...pin, date: seen, time: '10:35 AM', pests: ['Rats'], signs: ['Rub Marks'], severity: 'Low', treat: 'None', address: '', exactSpot: 'NE corner' },
+    ],
+  };
+  const corner = (time: string, exactSpot: string, signs: string[], severity: string, latitude: number, longitude: number): RequestSpot =>
+    ({ date: seen, time, pests: ['Rats'], signs, severity, treat: 'Catch basin', address: '', exactSpot, latitude, longitude });
+  const atIntersection: typeof atAddress = {
+    place: `${INTERSECTION}, ${PLACE.zipCode}`, treat: '3 catch basins', location: { locationId: 'L-SAMPLE', nearbyAddresses: ['98 Sample St', '100 Sample St'] },
+    spots: [
+      corner('10:20 AM', 'NW corner', ['Droppings'], 'High', 37.7529, -122.4092),
+      corner('10:24 AM', 'NE corner', ['Rub Marks'], 'Moderate', 37.7529, -122.409),
+      corner('10:31 AM', 'SW corner', ['Droppings', 'Rub Marks'], 'High', 37.7527, -122.4092),
+    ],
+  };
+
+  const baiting = (isUpdate: boolean, change: Parameters<typeof requestRows>[0] = {}, { place, treat, location, spots } = atAddress) => {
     const request = {
       ...PLACE, locationOfSewer: PLACE.location, pestsObserved: ['Rats'], observedRodentActivity: ['Droppings', 'Burrows'], activityLevel: 'High',
-      dateActivityObserved: seen, foodAndGarbageSources: 'Open trash bin by the curb',
+      dateActivityObserved: seen, foodAndGarbageSources: 'Open trash bin by the curb', ...change,
     } as Parameters<typeof requestRows>[0];
-    const treat = 'Catch basin';
     return baitingRequestEmail({
-      isUpdate, requestNumber: NUMBER, place: `${PLACE.location}, ${PLACE.zipCode}`, dateObserved: formatFullDay(seen), treat,
+      isUpdate, address: place, treat, instruction: '', different: request.whatSDifferent ?? '',
       link: { url: 'https://example.com/?sample=1', expiresAt: `${addDays(today, 60)}T20:00:00Z` },
-      ...requestRows(request, { requestNumber: NUMBER, treat, location: { locationId: 'L-SAMPLE', nearbyAddresses: ['102 Sample St', '104 Sample St'] }, supporting: '', mapImage }),
+      ...requestRows(request, { requestNumber: NUMBER, location, supporting: '', mapImage, spots }),
       hasActivity: true,
-      activity: activityCards([
-        { date: seen, time: '10:20 AM', activity: 'Rats: droppings, burrows', severity: 'High', treat: 'Catch basin', address: SPOT_ADDRESS, ...PLACE },
-        { date: seen, time: '10:35 AM', activity: 'Rats: rub marks', severity: 'Low', treat: 'None', address: SPOT_ADDRESS, ...PLACE, exactSpot: 'NE corner' },
-      ]),
+      spots,
       requester: { name: 'Sample Supervisor', email: 'supervisor@example.com', workPhone: '(415) 555-0100' },
     });
   };
@@ -50,7 +68,6 @@ export function emailSamples(now = new Date(), mapImage: string | null = null): 
     found: { mosquitoReportType: 'Field visit', mosquitoStandingWater: 'Yes', standingWaterSource: 'Catch basin', mosquitoLifeStage: ['Larvae', 'Pupae'], mosquitoLevel: 'High', pesticide: '', ...found },
   }, true);
 
-  const pin = { latitude: PLACE.latitude, longitude: PLACE.longitude };
   const request = { id: RECORD_ID, locationOfSewer: PLACE.location, crossStreet: PLACE.crossStreet, zipCode: PLACE.zipCode, ...pin };
   const visitPlace = {
     structureId: '', baitProductOther: '', obstructed: false, obstructionTypes: [], obstructionNotes: '', missingHardware: [], hardwareReplaced: false, photos: [], notes: '', ...pin,
@@ -70,7 +87,7 @@ export function emailSamples(now = new Date(), mapImage: string | null = null): 
   };
 
   const failure = (change: Partial<Parameters<typeof failureNoticeEmail>[0]>, details: NoticeDetails, repeats: string[]) => failureNoticeEmail({
-    ...PLACE, activityId: RECORD_ID, recordId: '', noticeNumber: '', status: 'Waiting', dateObserved: seen, lifeStages: ['Larvae', 'Pupae'], level: 'High', pesticide: '',
+    ...PLACE, activityId: RECORD_ID, recordId: '', noticeNumber: '', status: 'Waiting', dateObserved: seen, backdated: false, lifeStages: ['Larvae', 'Pupae'], level: 'High', pesticide: '',
     photos: [], photoSkipped: false, technicianName: '', sentDay: '', resolutionNote: '', stillFailure: true, correctedAfterSending: false, ...change,
   }, { ...details, mapImage }, repeats);
 
@@ -79,7 +96,26 @@ export function emailSamples(now = new Date(), mapImage: string | null = null): 
 
   return [
     { id: 'baiting-request', name: 'Sewer baiting request', to: 'Pestec', when: 'A supervisor sends a baiting request.', ...baiting(false) },
+    {
+      id: 'baiting-intersection', name: 'Baiting request at an intersection', to: 'Pestec', when: 'The same, for an intersection with several catch basins.',
+      ...baiting(false, { locationOfSewer: INTERSECTION, crossStreet: '', exactSpot: '', observedRodentActivity: ['Droppings', 'Rub Marks'], foodAndGarbageSources: '' }, atIntersection),
+    },
     { id: 'baiting-update', name: 'Updated baiting request', to: 'Pestec', when: 'A supervisor changes a request and sends it again.', ...baiting(true) },
+    {
+      id: 'baiting-repeat', name: 'Second baiting request', to: 'Pestec', when: 'A supervisor asks again about places Pestec did not bait.',
+      ...baiting(false, {
+        whatSDifferent: 'The problem was fixed',
+        additionalInformation: `This is a second request for SBR-SAMPLE-1. On ${formatFullDay(addDays(today, -14))}, Pestec reported: Catch basin, ${SPOT_ADDRESS}: Parked vehicle, a car blocked the grate.`,
+      }),
+    },
+    {
+      id: 'staff-sent', name: 'Baiting request sent', to: 'Staff', when: 'A supervisor sends a baiting request.',
+      ...requestSentEmail({ requestId: RECORD_ID, requestNumber: NUMBER, address: atAddress.place, where: { ...PLACE, mapImage }, treat: atAddress.treat, instruction: '', sentBy: 'Sample Supervisor', due: formatFullDay(addDays(today, 14)), isUpdate: false }),
+    },
+    {
+      id: 'staff-confirmed', name: 'Pestec confirmed receipt', to: 'Staff', when: 'Pestec taps Confirm receipt.',
+      subject: receiptSubject(request, NUMBER), html: receiptEmail(request, NUMBER, formatFullDay(addDays(today, 14))),
+    },
     {
       id: 'failure-notice', name: 'Mosquito treatment failure', to: 'Pestec', when: 'A supervisor sends a report from the Review page.',
       ...failure({}, { backdated: false, pesticides: [{ text: 'FourStar Briquet, 1 briquet', registration: '00000-0-SAMPLE', appliedAt: `${seen}T18:45:00Z` }] }, []),
@@ -100,6 +136,10 @@ export function emailSamples(now = new Date(), mapImage: string | null = null): 
         { ...applied, product: 'CocoBear Oil', registrationNumber: '00000-0-SAMPLE', amount: 2, unit: 'fl oz' },
       ]),
     },
+    {
+      id: 'waiting-summary', name: 'Weekday waiting summary', to: 'Staff', when: 'Each weekday at 7:30 AM, when work is waiting.',
+      ...waitingEmail({ toReview: 2, failures: 1, overdue: 2, notConfirmed: 1, late: 2, couldNotTreat: 1, missedPlaces: 1 }, today)!,
+    },
   ];
 }
 
@@ -108,5 +148,6 @@ export function emailSamples(now = new Date(), mapImage: string | null = null): 
  * can't open anything.
  */
 export const samplePage = (html: string) => '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Email sample</title>'
-  + '<style>body{margin:0;padding:20px;background:#fff;color:#202124;font:14px/1.5 Inter,Helvetica,Arial,sans-serif}.frame{max-width:640px}a.button{display:inline-block;padding:10px 24px;font-size:16px;line-height:24px;font-weight:600;text-decoration:none}</style></head>'
+  // The frame is as tall as the email, so it never needs its own scrollbar. One would also narrow the email while it is measured.
+  + '<style>html{overflow-y:hidden}body{margin:0;padding:20px;background:#fff;color:#202124;font:14px/1.5 Inter,Helvetica,Arial,sans-serif}.frame{max-width:640px}a.button{display:inline-block;padding:10px 24px;font-size:16px;line-height:24px;font-weight:600;text-decoration:none}</style></head>'
   + `<body><div class="frame">${html.replace(/(<a\b[^>]*?) href="[^"]*"/g, '$1')}</div></body></html>`;

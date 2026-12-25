@@ -47,6 +47,8 @@ import {
 import { toast } from 'sonner';
 import { bulkReassignComplaints, getMyAccess, listComplaints, listTechnicians } from '../../lib/reports.functions';
 import { exportFilteredComplaintsCsv } from '../../lib/complaints-csv.functions';
+import { getRequestsWithoutComplaint } from '../../lib/pestec-dashboard.functions';
+import { withoutComplaintText } from '../../lib/attention';
 import {
   ariaSortForColumn,
   complaintNeedsPin,
@@ -67,14 +69,15 @@ import {
   type QueueSortField,
   type ResolvedQueueSort,
 } from '../../lib/queue-triage';
-import { complaintStatusClass, complaintStatusLabel } from '../../lib/status';
+import { complaintStatusLabel, complaintStatusTone } from '../../lib/status';
+import { saveCsv } from '../../lib/csv-file';
 import { formatDay } from '../../lib/dates';
 import { QueueMap } from '../../components/QueueMap';
 import { QueuePestecBadges, useDemoMode } from '../../components/queue-pestec';
 import type { ComplaintSummary, TeamMember } from '../../lib/reports.types';
 
 type Who = 'mine' | 'all';
-const STATUS_OPTIONS = ['Active', 'Needs attention', 'Open', 'Inspected', 'No Activity', 'Request Sent', 'Closed', 'Archived'] as const;
+const STATUS_OPTIONS = ['Active', 'Needs attention', 'Open', 'Inspected', 'No Activity', 'Request Sent', 'Closed', 'Active and closed', 'Archived'] as const;
 type Status = (typeof STATUS_OPTIONS)[number];
 
 type ListInput = {
@@ -167,6 +170,16 @@ function ComplaintsPage() {
 
   // Keeps the current rows on screen while the next search or page loads.
   const list = useQuery({ ...reportsQuery(input), placeholderData: keepPreviousData });
+  // Sending, saving and deleting a request refresh `review`. Always stale, so anything else done on another page shows on return.
+  const withoutComplaint = useQuery({ queryKey: ['review', 'withoutComplaint'], queryFn: () => getRequestsWithoutComplaint(), enabled: input.status === 'Needs attention', staleTime: 0 });
+  // Trying again sets a count that never loaded back to pending, so the message stays up until there is an answer.
+  const countFailed = input.status === 'Needs attention' && (withoutComplaint.isError || (withoutComplaint.isPending && withoutComplaint.errorUpdateCount > 0));
+  const checkAgain = async () => {
+    if (withoutComplaint.isFetching) return;
+    const { isSuccess, data } = await withoutComplaint.refetch();
+    // Otherwise the message would just disappear.
+    if (isSuccess && data.count === 0) toast.success('No requests without a complaint need attention.');
+  };
   const access = useQuery(myAccessQuery);
   const techniciansQuery = useQuery({ queryKey: ['staff', 'technicians'], queryFn: () => listTechnicians() });
   const technicians = techniciansQuery.data ?? [];
@@ -267,16 +280,7 @@ function ComplaintsPage() {
         toast.info('No complaints match the current filters.');
         return;
       }
-      const blob = new Blob([res.csv], { type: 'text/csv;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date());
-      link.href = url;
-      link.download = `sf-rodent-complaints-${day}.csv`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      saveCsv('sf-rodent-complaints', res.csv);
       toast.success(
         res.truncated
           ? `Exported first ${res.count} filtered complaints (privacy-safe, zero complainant PII).`
@@ -322,6 +326,10 @@ function ComplaintsPage() {
         targetInspectorId={targetInspectorId}
         reassigning={bulkReassign.isPending}
         deliveryOff={deliveryOff}
+        withoutComplaint={input.status === 'Needs attention' && !countFailed ? withoutComplaint.data?.count ?? 0 : 0}
+        countFailed={countFailed}
+        checkingCount={withoutComplaint.isFetching}
+        onCheckAgain={() => void checkAgain()}
         demoMode={demoMode}
         exportingCsv={exportingCsv}
         onSettings={() => navigate({ to: '/settings' })}
@@ -428,6 +436,10 @@ function ReportsPage({
   targetInspectorId,
   reassigning,
   deliveryOff,
+  withoutComplaint,
+  countFailed,
+  checkingCount,
+  onCheckAgain,
   demoMode,
   exportingCsv,
   onSettings,
@@ -478,6 +490,10 @@ function ReportsPage({
   targetInspectorId: string;
   reassigning: boolean;
   deliveryOff: boolean;
+  withoutComplaint: number;
+  countFailed: boolean;
+  checkingCount: boolean;
+  onCheckAgain: () => void;
   demoMode: boolean;
   exportingCsv: boolean;
   onSettings: () => void;
@@ -546,7 +562,7 @@ function ReportsPage({
       )}
       <div className="flex flex-col gap-3 max-sm:!mt-0 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-4">
         <div className="min-w-0">
-          <h1 className="truncate text-2xl font-semibold tracking-tight sm:text-3xl">Complaint queue</h1>
+          <h1 className="truncate text-2xl font-semibold tracking-tight sm:text-3xl">Complaints</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Toggle label="Whose complaints" options={WHO_OPTIONS} value={inspectorId ? 'all' : who} onChange={setWho} />
@@ -673,6 +689,25 @@ function ReportsPage({
         </div>
       </section>
 
+      {countFailed && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4 text-sm">
+          <p role="alert">Couldn’t check for requests with no complaint. Some may need attention.</p>
+          {/* Not disabled while checking, so the keyboard keeps its place. */}
+          <Button type="button" variant="outline" className="h-11" aria-disabled={checkingCount} onClick={onCheckAgain}>{checkingCount ? 'Checking…' : 'Try again'}</Button>
+        </div>
+      )}
+
+      {/* Outside the list's card: the number ignores the filters. */}
+      {withoutComplaint > 0 && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/80 bg-accent/35 p-4 text-sm text-accent-foreground">
+          <div>
+            <p className="font-medium">{withoutComplaintText(withoutComplaint)}</p>
+            <p className="mt-0.5 text-xs">Counted across all requests, whatever the filters. Look under Awaiting Pestec, Not finished and To review.</p>
+          </div>
+          <Button asChild variant="outline" size="sm" className="h-11 bg-card"><Link to="/pestec">See Pestec results</Link></Button>
+        </div>
+      )}
+
       <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
         <div className="flex items-center justify-between gap-3 border-b px-4 py-2 sm:px-5 sm:py-4">
           <div className="min-w-0">
@@ -686,9 +721,9 @@ function ReportsPage({
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2">
-            {dateRange !== 'all' && <Badge variant="secondary">{QUEUE_DATE_RANGE_LABELS[dateRange]}</Badge>}
-            {needsPinOnly && <Badge className="bg-accent text-accent-foreground hover:bg-accent">Needs Pin</Badge>}
-            <Badge variant="secondary" className={status === 'Active' ? 'hidden sm:inline-flex' : ''}>{complaintStatusLabel(status)}</Badge>
+            {dateRange !== 'all' && <Badge tone="plain">{QUEUE_DATE_RANGE_LABELS[dateRange]}</Badge>}
+            {needsPinOnly && <Badge tone="plain">Needs Pin</Badge>}
+            <Badge tone="plain" className={status === 'Active' ? 'hidden sm:inline-flex' : ''}>{complaintStatusLabel(status)}</Badge>
             <div className="sm:hidden">{viewToggle}</div>
           </div>
         </div>
@@ -760,17 +795,17 @@ function ReportsPage({
           <QueueMap filters={mapFilters} />
         ) : reports.length === 0 ? (
           who === 'mine' && !hasFilters
-            ? <EmptyState title="Nothing assigned to you" body="Complaints assigned to you show up here." action={<Button className="mt-5 h-11" onClick={() => setWho('all')}>Show all complaints</Button>} />
+            ? <EmptyState title="No active complaints assigned to you" body="Complaints assigned to you show up here until they are closed." action={<Button className="mt-5 h-11" onClick={() => setWho('all')}>Show all complaints</Button>} />
             : hasFilters
-              ? <EmptyState title="No matching complaints" body="Try changing the search, inspector, date range, or status filters." action={<div className="mt-5 flex flex-wrap justify-center gap-2"><Button className="h-11" variant="outline" onClick={clearFilters}>Clear filters</Button>{who === 'mine' && <Button className="h-11" variant="outline" onClick={() => setWho('all')}>Show all complaints</Button>}</div>} />
+              ? <EmptyState title="No matching complaints" body="Try changing the search, inspector, date range, or status filters." action={<div className="mt-5 flex flex-wrap justify-center gap-2"><Button className="h-11" variant="outline" onClick={clearFilters}>Clear filters</Button>{status === 'Active' && search.trim() && <Button className="h-11" variant="outline" onClick={() => setStatus('Active and closed')}>Search closed complaints too</Button>}{who === 'mine' && <Button className="h-11" variant="outline" onClick={() => setWho('all')}>Show all complaints</Button>}</div>} />
               : who === 'mine'
-                ? <EmptyState title="No active complaints assigned to you" body="Your assigned complaints are archived." action={<Button className="mt-5 h-11" onClick={() => setWho('all')}>Show all complaints</Button>} />
-                : <EmptyState title="No active complaints yet" body="Enter an HHP complaint to start the queue. A technician can then add field observations and send activity to Pestec." action={<Button className="mt-5 h-11" onClick={onNew}><FilePlus2 className="mr-2 h-4 w-4" aria-hidden="true" />Create first complaint</Button>} />
+                ? <EmptyState title="No active complaints assigned to you" body="Yours are closed or archived." action={<Button className="mt-5 h-11" onClick={() => setWho('all')}>Show all complaints</Button>} />
+                : <EmptyState title="No active complaints" body="New complaints show up here until they are closed." action={<Button className="mt-5 h-11" onClick={onNew}><FilePlus2 className="mr-2 h-4 w-4" aria-hidden="true" />New complaint</Button>} />
         ) : (
           <div className={`overflow-x-auto transition-opacity ${refreshing ? 'opacity-60' : ''}`}>
             <table className="hidden w-full min-w-[940px] text-left text-sm lg:table">
               <caption className="sr-only">
-                Complaint queue showing {total} matching complaint{total === 1 ? '' : 's'}
+                Complaints list showing {total} matching complaint{total === 1 ? '' : 's'}
               </caption>
               <thead>
                 <tr className="bg-muted/40 text-xs text-muted-foreground">
@@ -966,7 +1001,7 @@ function EmptyState({ title, body, action }: { title: string; body: string; acti
 }
 
 function StatusBadge({ report }: { report: ComplaintSummary }) {
-  return <Badge className={`shrink-0 ${complaintStatusClass(report.status, report.archived)}`}>{report.archived ? 'Archived' : complaintStatusLabel(report.status)}</Badge>;
+  return <Badge tone={complaintStatusTone(report.status, report.archived)} className="shrink-0">{report.archived ? 'Archived' : complaintStatusLabel(report.status)}</Badge>;
 }
 
 function InspectorName({ report, names, userId }: { report: ComplaintSummary; names: Map<string, string>; userId: string }) {

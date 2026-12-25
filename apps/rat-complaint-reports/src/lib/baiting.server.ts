@@ -3,20 +3,27 @@ import { zite } from 'zitejs/db';
 import { isSupervisor } from './access.server';
 import { APP_ID } from './app-id';
 import { emailMapImage } from './email-map-image.server';
+import { technicianEmails, uniqueEmails } from './staff-recipients.server';
 import { mosquitoAlertEmail, type MosquitoAlert } from './mosquito-alert-email';
 import { parseSignLevels, type SignLevelMap } from './sign-levels';
 import { signLevelFields } from './sign-levels.server';
 import { isEmailTestMode, sendOutgoingEmail } from './outgoing-email.server';
 import { pesticideLines } from './pesticide.server';
-import { loadPestecResponses } from './pestec-staff.server';
+import { loadStaffPestecResponses } from './pestec-staff.server';
 import { ensureRequestNumber, loadRequestAreas, loadRequestLocation, toPestecSpot } from './reports.server';
-import { deleteRequestWithSupport, loadSupport } from './request-support.server';
+import { loadAgainDetail } from './request-again.server';
+import { deleteRequestWithSupport, deleteTestVisits, loadSupport } from './request-support.server';
 import { canCover, supportSummary } from './source-request';
+import { countsAsSent } from './test-sends.server';
+import { placeChanged } from './locations';
+import { locationForEditedRequest } from './locations.server';
 import { waitsForReview } from './activity-groups';
+import { isOtherPestsOnly } from './pest-details';
 import { staffPestDetails } from './baiting-logic';
 import { activityRow } from './activity-row';
-import { sfDayOf, addDays } from './pestec-timing';
+import { sfDayOf, addDays, pestecTiming } from './pestec-timing';
 import {
+  needsResend,
   BAITING_PAGE_SIZE,
   DUPLICATE_WINDOW_DAYS,
   baitingRequestsToCsv,
@@ -24,6 +31,7 @@ import {
   filterAndSortBaitingRows,
   findDuplicateBaitingMatches,
   isDeletableRequest,
+  isTestSendOnly,
   normalizePestsWithCatchBasin,
   parseCatchBasinNotes,
   type DuplicateCandidate,
@@ -39,7 +47,7 @@ import type {
 } from './baiting.types';
 
 const LIST_LIMIT = 2000;
-const MOSQUITO_ALERT_FALLBACK = 'david.arrizon@sfdph.org';
+export const MOSQUITO_ALERT_FALLBACK = 'david.arrizon@sfdph.org';
 
 type AuthUser = { id: string; email: string; name?: string | null };
 
@@ -79,7 +87,7 @@ async function loadStaffDirectory() {
   return { staff, byId: new Map(staff.map(member => [member.id, member.name])) };
 }
 
-async function loadAllBaitingRows() {
+async function loadAllBaitingRows(now: Date) {
   const [res, directory] = await Promise.all([
     zite.sql({
       query: `
@@ -98,6 +106,15 @@ async function loadAllBaitingRows() {
           r."treeWellsWithActivity" AS "treeWellsWithActivity",
           r."catchBasinsWithActivity" AS "catchBasinsWithActivity",
           r."requestedBy" AS "requestedBy",
+          (
+            SELECT json_agg(DISTINCT a."addedBy"->>0) FROM "ActivityAreas" a
+            WHERE a.id IN (SELECT ar."activityAreasId" FROM "ActivityAreasSewerBaitingRequests" ar WHERE ar."sewerBaitingRequestsId" = r.id)
+              OR a.id IN (
+                SELECT sa."activityAreasId" FROM "RequestSupportSewerBaitingRequests" sr
+                JOIN "ActivityAreasRequestSupport" sa ON sa."requestSupportId" = sr."requestSupportId"
+                WHERE sr."sewerBaitingRequestsId" = r.id
+              )
+          ) AS "loggedByIds",
           to_char(r."dateActivityObserved", 'YYYY-MM-DD') AS "dateActivityObserved",
           r.status AS status,
           r."pestecStatus" AS "pestecStatus",
@@ -108,9 +125,16 @@ async function loadAllBaitingRows() {
           WHERE bv."sewerBaitingRequestsId" = r.id AND b.treated = 'Baited'
         ) AS "baited",
           r."sentToPestecAt" AS "sentToPestecAt",
+          r."acknowledgedAt" AS "acknowledgedAt",
+          (
+            SELECT to_char(MIN(v."dateResponded"), 'YYYY-MM-DD') FROM "PestecTreatmentVisitsSewerBaitingRequests" vl
+            JOIN "PestecTreatmentVisits" v ON v.id = vl."pestecTreatmentVisitsId"
+            WHERE vl."sewerBaitingRequestsId" = r.id
+          ) AS "firstVisitDay",
           r."demoSentAt" AS "demoSentAt",
           r."lastEditedAt" AS "lastEditedAt",
           COALESCE(r."needsResend", false) AS "needsResend",
+          r."pestecLinkExpiresAt" AS "pestecLinkExpiresAt",
           r.latitude AS latitude,
           r.longitude AS longitude,
           r.created_at AS "createdAt"
@@ -130,6 +154,11 @@ async function loadAllBaitingRows() {
     const otherActivity = text(raw.otherActivity);
     const catchBasin = parseCatchBasinNotes(otherActivity);
     const createdAt = text(raw.createdAt);
+    const firstVisitDay = text(raw.firstVisitDay);
+    const { overdue, acknowledgementLate } = pestecTiming({
+      sentToPestecAt: text(raw.sentToPestecAt), emailFirstOpenedAt: '', acknowledgedAt: text(raw.acknowledgedAt),
+      pestecStatus: text(raw.pestecStatus), pestecVisits: firstVisitDay ? [{ dateResponded: firstVisitDay }] : [],
+    }, now);
     const dateObserved = text(raw.dateActivityObserved).slice(0, 10) || (createdAt ? sfDayOf(createdAt) : '');
     return {
       id: text(raw.id),
@@ -150,15 +179,19 @@ async function loadAllBaitingRows() {
       treeWellsWithActivity: maybeNum(raw.treeWellsWithActivity),
       catchBasinsWithActivity: maybeNum(raw.catchBasinsWithActivity),
       requestedById,
+      loggedByIds: stringList(raw.loggedByIds),
       requestedByName: directory.byId.get(requestedById) ?? 'Staff member',
       dateActivityObserved: dateObserved,
       status: text(raw.status) || 'Not sent',
       pestecStatus: text(raw.pestecStatus),
       baited: Boolean(raw.baited),
+      overdue,
+      acknowledgementLate,
       sentToPestecAt: text(raw.sentToPestecAt),
       demoSentAt: text(raw.demoSentAt),
       lastEditedAt: text(raw.lastEditedAt),
-      needsResend: Boolean(raw.needsResend),
+      needsResend: needsResend({ needsResend: Boolean(raw.needsResend), pestecStatus: text(raw.pestecStatus) }),
+      pestecLinkExpiresAt: text(raw.pestecLinkExpiresAt),
       latitude: maybeNum(raw.latitude),
       longitude: maybeNum(raw.longitude),
       createdAt,
@@ -169,7 +202,7 @@ async function loadAllBaitingRows() {
 }
 
 export async function listBaitingRequestsPage(filters: BaitingListFilters, userId: string, now = new Date()) {
-  const { rows, staff, truncated } = await loadAllBaitingRows();
+  const { rows, staff, truncated } = await loadAllBaitingRows(now);
   const today = sfDayOf(now);
   const filtered = filterAndSortBaitingRows(rows, filters, userId, today);
   const start = filters.page * BAITING_PAGE_SIZE;
@@ -180,11 +213,13 @@ export async function listBaitingRequestsPage(filters: BaitingListFilters, userI
     pageSize: BAITING_PAGE_SIZE,
     staff,
     truncated,
+    // Whatever the filters, so the "Test send" option shows only while there is something to find.
+    hasTestSends: rows.some(isTestSendOnly),
   };
 }
 
 export async function exportFilteredBaitingCsv(filters: Omit<BaitingListFilters, 'page'>, userId: string, now = new Date()) {
-  const { rows } = await loadAllBaitingRows();
+  const { rows } = await loadAllBaitingRows(now);
   const filtered = filterAndSortBaitingRows(rows, filters, userId, sfDayOf(now));
   return { csv: baitingRequestsToCsv(filtered), count: filtered.length };
 }
@@ -282,8 +317,13 @@ export async function linkOrphanedBaitingRequests(complaintId: string, complaint
 
 export async function sendTechnicianMosquitoAlert(args: MosquitoAlert) {
   try {
-    const { records } = await zite.emailRecipients.findAll({ filters: { recipientType: 'Mosquito alerts' }, limit: 100 });
-    const to = records.map(item => item.email?.trim()).filter((email): email is string => Boolean(email));
+    const [{ records }, supervisors, technicians] = await Promise.all([
+      zite.emailRecipients.findAll({ filters: { recipientType: 'Mosquito alerts' }, limit: 100 }),
+      // No supervisor has sent anything yet, so every supervisor is told.
+      zite.supervisors.findAll({ limit: 200 }).then(found => found.records).catch(error => { console.error('Could not look up supervisors.', error); return []; }),
+      technicianEmails(),
+    ]);
+    const to = uniqueEmails([...records, ...supervisors].map(item => item.email).concat(technicians));
     const recipients = to.length ? to : [MOSQUITO_ALERT_FALLBACK];
     const result = await sendOutgoingEmail({
       to: recipients,
@@ -321,6 +361,8 @@ export type UpdateBaitingInput = {
   harborageSitesObserved?: string;
   additionalInformation?: string;
   photosOrMaps?: Array<{ url: string; filename: string }>;
+  exactSpot?: string;
+  areaFeet?: number;
 };
 
 export async function loadBaitingRequestDetail(id: string, user: AuthUser): Promise<BaitingRequestDetail> {
@@ -328,7 +370,7 @@ export async function loadBaitingRequestDetail(id: string, user: AuthUser): Prom
     zite.sewerBaitingRequests.findOne({ id }),
     isSupervisor(user.email),
     loadStaffDirectory(),
-    loadPestecResponses([id]),
+    loadStaffPestecResponses([id]),
   ]);
   if (!record) throw new ZiteError('NOT_FOUND', 'No such baiting request.');
 
@@ -349,8 +391,9 @@ export async function loadBaitingRequestDetail(id: string, user: AuthUser): Prom
   }
 
   const batchId = firstId(record.requestBatch);
-  const [areas, location, batch, support] = await Promise.all([
+  const [areas, again, location, batch, support] = await Promise.all([
     loadRequestAreas(record),
+    loadAgainDetail(record, supervisor),
     loadRequestLocation(record),
     batchId ? zite.requestBatches.findOne({ id: batchId }) : undefined,
     loadSupport(id),
@@ -401,7 +444,7 @@ export async function loadBaitingRequestDetail(id: string, user: AuthUser): Prom
     sentToPestecAt: record.sentToPestecAt ? String(record.sentToPestecAt) : '',
     demoSentAt: record.demoSentAt ? String(record.demoSentAt) : '',
     lastEditedAt: record.lastEditedAt ? String(record.lastEditedAt) : '',
-    needsResend: Boolean(record.needsResend),
+    needsResend: needsResend(record),
     resendCount: Number(record.resendCount ?? 0),
     pestecLinkVersion: Number(record.pestecLinkVersion ?? 1),
     pestecLinkExpiresAt: record.pestecLinkExpiresAt ? String(record.pestecLinkExpiresAt) : '',
@@ -420,13 +463,21 @@ export async function loadBaitingRequestDetail(id: string, user: AuthUser): Prom
     exactSpot: record.exactSpot ?? '',
     supportSummary: supportSummary(support),
     supporting: support.map(spot => ({
-      ...activityRow(spot), pestDetails: spot.pestDetails, id: spot.id, technicianName: spot.technicianName, treat: spot.treatmentPoint, waiting: waitsForReview(spot), coveredBy: spot.state === 'unsent' ? spot.coveredBy : null,
+      ...activityRow(spot),
+      pestDetails: spot.pestDetails,
+      id: spot.id,
+      technicianName: spot.technicianName,
+      treat: spot.treatmentPoint,
+      waiting: waitsForReview(spot),
+      coverable: spot.state === 'unsent' && !spot.coveredBy && !isOtherPestsOnly(spot),
+      coveredBy: spot.state === 'unsent' ? spot.coveredBy : null,
     })),
     canCover: supervisor && canCover({
-      sent: Boolean(record.sentToPestecAt || record.demoSentAt),
+      sent: await countsAsSent(record),
       pestecStatus: record.pestecStatus ?? '',
       baited: pestecVisits.some(visit => visit.locations.some(place => place.treated === 'Baited')),
     }),
+    ...again,
   };
 }
 
@@ -457,6 +508,11 @@ export async function updateBaitingRequestRecord(input: UpdateBaitingInput, user
     cockroachesInCatchBasin: input.cockroachesInCatchBasin,
     mosquitoLarvaeInCatchBasin: false,
   });
+  const place = { location: input.locationOfSewer.trim(), crossStreet: input.crossStreet?.trim() ?? '', zipCode: input.zipCode?.trim() ?? '', latitude: input.latitude ?? null, longitude: input.longitude ?? null };
+  const moved = placeChanged({ location: existing.locationOfSewer ?? '', crossStreet: existing.crossStreet, latitude: existing.latitude ?? null, longitude: existing.longitude ?? null }, place);
+  // Pages opened before this field existed don't send it. The corner of the old place would be wrong at a new one.
+  const exactSpot = input.exactSpot ?? (moved ? '' : undefined);
+  const locationId = await locationForEditedRequest(existing, place, user);
   const alreadySent = existing.status === 'Sent to Pestec' || Boolean(existing.sentToPestecAt);
 
   await zite.sewerBaitingRequests.update({
@@ -467,6 +523,9 @@ export async function updateBaitingRequestRecord(input: UpdateBaitingInput, user
       zipCode: input.zipCode?.trim() || null,
       latitude: input.latitude ?? null,
       longitude: input.longitude ?? null,
+      ...(exactSpot === undefined ? {} : { exactSpot: exactSpot.trim() || null }),
+      ...(existing.sourceType === 'Area' && input.areaFeet ? { areaFeet: input.areaFeet } : {}),
+      ...(locationId === undefined ? {} : { locationRecord: locationId ? [locationId] : null }),
       dateActivityObserved: input.dateActivityObserved,
       ...(complaintIdChanged ? { complaint: matchedComplaint ? [matchedComplaint.id] : null } : {}),
       complaintIdEntered: input.complaintIdEntered?.trim() || null,
@@ -485,7 +544,7 @@ export async function updateBaitingRequestRecord(input: UpdateBaitingInput, user
     },
   });
 
-  return { id: input.id, needsResend: alreadySent };
+  return { id: input.id, needsResend: needsResend({ needsResend: alreadySent, pestecStatus: existing.pestecStatus }) };
 }
 
 export async function deleteBaitingRequestRecord(id: string, user: AuthUser) {
@@ -501,6 +560,8 @@ export async function deleteBaitingRequestRecord(id: string, user: AuthUser) {
   if (!isDeletableRequest(existing)) {
     throw new ZiteError('BAD_REQUEST', 'Pestec already has this request, so it can’t be deleted. A supervisor can close it instead.');
   }
+  // Only a test send can have reports by now. They were never real treatments.
+  if (existing.demoSentAt) await deleteTestVisits(id);
   await deleteRequestWithSupport(id);
   return { deleted: true };
 }

@@ -42,10 +42,83 @@ ever switched on.
 | `destructive` / `destructive-soft` | `#9B3921` / `#F5E9E5` | Errors, delete, archive |
 | `brand` / `brand-soft` | `#043578` / `#AFCCF7` | Header navy and the highlight used on it |
 | `chart-1`…`chart-5` | `#2A60AF` `#E0A81A` `#1B674D` `#C55236` `#7D61B3` | Map layers and charts. Always pair with a pin shape or label, never color alone |
+| `pill-*` | See "Status badges" below | The exception pill: white fill, gray outline, red or yellow dot. Used only through `<Badge tone>` |
 
-Rules: one action color (blue). Yellow only means staff need to act, never decoration,
-a normal wait (Awaiting Pestec is blue) or a level (Moderate is grey). Status is
-always text plus color, not color alone. No gradients.
+Rules: one action color (blue). `accent` yellow on buttons, banners and counts only means staff
+need to act, never decoration. Status is always text plus color, not color alone. No gradients.
+
+### Status badges
+
+A pill is for an exception only: something wrong, late, or off the normal path. Everything
+else is words. This keeps a list calm, so the few pills on it are the rows to look at.
+
+| What it is | How it shows | Tone | Examples |
+|---|---|---|---|
+| Wrong, late or failed | White pill, **red** dot | `danger` | Overdue, Not confirmed, Could not treat, Didn't sync |
+| Needs updating or a second look | White pill, **yellow** dot | `caution` | Needs resend, Not finished, Partly treated, Needs updating, Backdated, Not baited |
+| Not the real thing | White pill, dashed outline, hollow dot | `test` | Test send, Test mode, Demo |
+| Normal, still moving | Plain text in the usual text color | `plain` | Not sent, Sent to Pestec, Awaiting Pestec, Open, Pending entry |
+| A level or amount worth finding | Plain text, bold | `strong` | High, 51–75% eaten, All gone |
+| Finished, over, or nothing to report | Gray text | `quiet` | Treated, Added to PUR, Closed, None eaten, Couldn't rate |
+
+Rules:
+
+- **Ask "is this an exception?" before drawing a pill.** A normal or finished status, a level,
+  a count, a type and an ID are never pills. If most rows on a list would get the pill, it
+  isn't an exception: make it text.
+- **The pill** is white with a thin gray outline, a colored dot at the left and the label in
+  the normal dark text color, on one line (`whitespace-nowrap`). The color is in the dot only.
+- **The word carries the meaning, not the dot.** A pill always has words, and a screen reader
+  never hears the dot (`aria-hidden`). The yellow dot has a dark ring and the test dot is
+  hollow, so the three still differ without color.
+- **Red** means wrong or late. **Yellow** means something needs updating or a second look.
+  There is no green, blue or purple pill.
+- **Levels** (Low, Moderate, High) are text. Only the word **High** is bold, so a supervisor
+  can still scan a list for it. In a line of text write the noun: "**High** activity".
+  `LevelText` in the staff app does this.
+- **Counts** are text: "2 to review" in bold where staff have to act, plain otherwise.
+- **Lists of things seen** (signs, pests, obstructions) are a comma list, not a row of chips.
+- **Finished is gray text, not a gray pill.** The gray is `muted-foreground`.
+- Text statuses in a row are separated by a middle dot, which `<Badge>` adds by itself.
+
+Draw every one with `<Badge tone="...">` from `packages/components/ui/badge.tsx`. The tones
+are in `packages/components/lib/badge-tones.ts`. `src/lib/status.ts` in the staff app is the
+one place that says which status gets which words and tone. It never changes a stored value:
+`Responded` shows as "Not finished", `76-100%` as "76–100% eaten".
+
+Tokens (`--pill-*` in each app's `index.css`), with contrast measured in the browser:
+
+| Token | Light | Dark | Contrast |
+|---|---|---|---|
+| `pill` | `#FFFFFF` | `#16233A` (the card color) | |
+| `pill-foreground` | `#0B0C0C` | `#E6EBF2` | Words on the pill: 19.6:1 light, 13.1:1 dark |
+| `pill-border` | `#8491A5` | `#8A9AB5` | Outline on a white card 3.2:1, on a dark card 5.5:1 |
+| `pill-danger` | `#C55236` (SF red 3) | `#E88F75` | Red dot on the pill: 4.5:1 light, 6.5:1 dark |
+| `pill-caution` | `#E0A81A` (SF yellow 3) | `#F9E3A3` | Yellow fill of the dot. Too pale alone on white, so it has a ring |
+| `pill-caution-ring` | `#8A6500` | `#F9E3A3` | Ring round the yellow dot and the hollow test dot: 5.3:1 light, 12.4:1 dark |
+
+Gray text for a finished status (`muted-foreground`) is 7.9:1 on white and 7.4:1 on a dark
+card. WCAG asks for 4.5:1 for text and 3:1 for the dot and the outline.
+
+Emails and PDFs keep their own pill style (`docs/emails-and-reports/DESIGN.md`).
+
+Bait eaten chart: segments use `fillHex` with a 1px `strokeHex` outline from `ACTIVITY_BADGES`
+in `status.ts`, bottom to top in `BAIT_EATEN_CHART_SERIES` order. These are the only hex
+values outside `index.css`, because a chart needs literal colors. They are the map pin colors,
+with a lighter green, so each step up the stack is darker than the last. The chart keeps its
+colors: only the bait-eaten words beside it turned into text.
+
+| Level | Fill | Outline |
+|---|---|---|
+| None eaten | `#E2E8F0` | `#94A3B8` |
+| 1–25% | `#86C9A6` | `#1B674D` |
+| 26–50% | `#E0A81A` | `#8A6500` |
+| 51–75% | `#C55236` | `#8F3520` |
+| 76–100% and All gone | `#7A2414` | `#4A1508` |
+| Couldn't rate | white, dashed | `#64748B` |
+
+Neighbors in the stack were checked for people who can't tell red from green or blue from
+yellow. The closest pair, 1–25% beside 26–50%, still measures 13 (8 is the least we accept).
 
 ## Typography
 
@@ -76,9 +149,9 @@ Line length for reading text: 60–75 characters (`max-w-prose` or `max-w-2xl`).
 
 ## Shape and depth
 
-- `--radius` 4px: buttons, inputs, cards, badges (`rounded`, `rounded-md`, `rounded-lg`, `rounded-xl`).
+- `--radius` 4px: buttons, inputs, cards (`rounded`, `rounded-md`, `rounded-lg`, `rounded-xl`).
 - `--radius-lg` 8px: sheets, dialogs, the map frame (`rounded-2xl`, `rounded-3xl`).
-- `rounded-full` only for pills and avatars.
+- `rounded-full` only for badges, pills and avatars.
 - Flat surfaces, separated by a 1px `border`. Two shadows: hairline `shadow` for cards,
   `shadow-md` (0 4px 12px) for menus, popovers and sticky bars.
 
@@ -86,17 +159,18 @@ Line length for reading text: 60–75 characters (`max-w-prose` or `max-w-2xl`).
 
 - **Buttons**: primary (blue fill, white text), secondary (light-blue wash, navy text), quiet
   (text only, underlined on hover), destructive (red fill). 44px tall on phones, 16px text,
-  weight 500. Hover darkens to `#1B519E`; focus shows a 2px `ring` with 2px offset; disabled is
+  weight 500. Hover darkens to `#1B519E`; focus shows a 2px `ring` with 2px offset (white in the
+  navy header, where blue can't be seen); disabled is
   50% opacity and not clickable. A button stays disabled while its own request runs.
 - **Links**: `link` color, underlined. SF.gov "link row" for lists of destinations: full-width row,
   blue text, arrow at the right, 44px+ tall.
 - **Inputs**: white, 1px `input` border, 44px tall, 16px text, label above (`.field-label`), help
   below (`.field-help`), error text in `destructive` under the field with what to do next.
 - **Cards**: white, 1px `border`, 4px corners, hairline shadow or none. No cards inside cards.
-- **Status pills** (`src/lib/status.ts` is the one place that maps status to color): needs action =
-  `accent`; in progress = `primary/10` with `primary` text; handed off to Pestec = `secondary`;
-  closed or archived = `muted`. `success` is for confirmations (saved, treated, reviewed),
-  `destructive` for errors.
+- **Status badges**: a white pill with a colored dot for an exception, plain or gray text for
+  everything else. See "Status badges" under Color.
+  `src/lib/status.ts` is the one place that maps a status to its words and tone. Don't style a
+  badge with `bg-*` or `text-*` classes on the page.
 - **Banners**: soft background + matching text (`warning`, `success-soft`, `destructive-soft`,
   `secondary`), icon at the left, one sentence on what to do.
 - **Header**: SF.gov navy (`brand`) bar with the white City and County of San Francisco seal
@@ -104,22 +178,9 @@ Line length for reading text: 60–75 characters (`max-w-prose` or `max-w-2xl`).
   and section in white. Desktop nav: its own row under the title, active item `brand-soft`,
   Settings as an icon at the top right. Phones keep the bottom nav, with More for the pages that don't fit (white,
   active item in `primary`).
-- **Map**: layers use `chart-*` colors and distinct pin shapes, with a legend.
+- **Map**: layers use `chart-*` colors and distinct pin shapes, with a map key.
 
-- **Emails** (`src/lib/email-layout.ts`, the same file in both apps): a navy header with the department, the title
-  and one line on what to do. Then an optional strip, a grid of facts, a card for each place, and a footer.
-  Tables and inline styles only, because Outlook needs them. Each colored block sets its own background and text.
-  - Header `#1d3c5a` with white text. The strip is amber (`#5a3400` on `#fff7e6`, `#d97706` edge) for a warning or an
-    update, and blue (`#1e3a5f` on `#eff6ff`) for the main facts.
-  - Facts sit two to a row, a label over its value in bold. The columns stack on a phone.
-  - Sizes: title 22/29, values 15/22, cards 14/22, labels and small print 13/18, pills 12/18.
-  - Headings go in order: title h1, section h2, card h3.
-  - Pills show a level (red for high, amber for moderate, grey for the rest) or a status such as "Backdated Entry".
-    The words always say it, so color is never the only sign.
-  - The same fact has the same label in emails to the same reader, and is said once.
-  - Every email ends with "This email does not include complaint details."
-  - Links are `#005a9c` and underlined. A button says what it opens.
-  - Values wrap anywhere, so a long web address can't widen the email.
+- **Emails and reports** have their own guide: [docs/emails-and-reports/DESIGN.md](docs/emails-and-reports/DESIGN.md).
 
 ## Icons and imagery
 

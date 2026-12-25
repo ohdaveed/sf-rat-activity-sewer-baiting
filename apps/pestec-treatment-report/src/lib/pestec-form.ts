@@ -16,7 +16,7 @@ export const STRUCTURE_TYPES = ['Burrow', 'Catch basin', 'Sewer manhole', 'Other
 export const STRUCTURE_LABELS = { Burrow: 'Tree well burrow', 'Sewer manhole': 'PG&E vault' };
 export const structureLabel = (structureType: string) => (structureType === 'Burrow' || structureType === 'Sewer manhole' ? STRUCTURE_LABELS[structureType] : structureType);
 /** A burrow has no lid, hardware or standing water, so those questions are skipped. */
-export const isBurrow = (structureType: string) => structureType === 'Burrow';
+export const isBurrow = (structureType: string | null | undefined) => structureType === 'Burrow';
 export const TREATED = ['Baited', 'Not baited'] as const;
 export const BAIT_UNITS = ['Blocks', 'oz', 'lb'] as const;
 export const BAIT_EATEN = [
@@ -48,7 +48,7 @@ export const photoSchema = z.object({ url: z.string().url(), filename: z.string(
 const hasUserNote = (notes: string) => notes.replace(/^Spot from DPH: [^\n]*(?:\n|$)/, '').trim().length > 0;
 
 export const locationSchema = z.object({
-  structureType: z.enum(STRUCTURE_TYPES, { message: 'Pick a structure type.' }),
+  structureType: z.enum(STRUCTURE_TYPES, { message: 'Pick what you treated or checked.' }),
   location: text(300).min(1, { message: 'Enter where this structure is.' }),
   structureId: optionalText(100),
   latitude: z.number({ message: 'Enter the latitude as a number.' }).finite().nullable(),
@@ -61,7 +61,7 @@ export const locationSchema = z.object({
   baitUnit: z.enum(BAIT_UNITS).nullable(),
   baitEaten: z.enum(BAIT_EATEN).nullable(),
   evidence: z.array(z.enum(EVIDENCE)).max(EVIDENCE.length),
-  obstructed: z.boolean(),
+  obstructed: z.boolean({ message: 'Say whether it was obstructed.' }),
   obstructionTypes: z.array(z.enum(OBSTRUCTION_TYPES)).max(OBSTRUCTION_TYPES.length),
   obstructionNotes: optionalText(500),
   missingHardware: z.array(z.enum(MISSING_HARDWARE)).max(MISSING_HARDWARE.length),
@@ -162,7 +162,9 @@ export const emptyLocation = (seed?: Partial<LocationInput>): LocationInput => (
   ...seed,
 });
 
-type HideableAnswers = Pick<LocationInput, 'structureType' | 'structureId' | 'baitProduct' | 'baitProductOther' | 'baitPlaced' | 'baitConsumed' | 'baitUnit' | 'baitEaten' | 'obstructed' | 'obstructionTypes' | 'obstructionNotes' | 'missingHardware' | 'hardwareReplaced' | 'standingWater' | 'mosquitoesSeen' | 'mosquitoLevel'> & { treated: LocationInput['treated'] | null };
+type HideableAnswers = Pick<LocationInput, 'structureId' | 'baitProduct' | 'baitProductOther' | 'baitPlaced' | 'baitConsumed' | 'baitUnit' | 'baitEaten' | 'obstructionTypes' | 'obstructionNotes' | 'missingHardware' | 'hardwareReplaced' | 'standingWater' | 'mosquitoesSeen' | 'mosquitoLevel'>
+  // Null on the page until Pestec answers.
+  & { structureType: LocationInput['structureType'] | null; treated: LocationInput['treated'] | null; obstructed: boolean | null };
 
 /**
  * Clears answers to questions the card no longer shows, such as the bait amounts after "Not baited".

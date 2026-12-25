@@ -18,6 +18,8 @@ export const MOSQUITO_SEEN = ['Larvae', 'Adults', 'Larvae and adults'] as const;
 
 export type PeriodTotals = {
   visits: number;
+  /** Visits whose request never really went to Pestec (a test send, or not sent at all), so they have no response time. */
+  unsentVisits: number;
   locations: number;
   /** Locations with a bait eaten answer that says how much was taken. */
   rated: number;
@@ -30,10 +32,10 @@ export type PeriodTotals = {
   mosquito: number;
 };
 
-/** Pestec reported, but the request isn't finished. A supervisor decides what's next. */
+/** Pestec reported, but the request isn't finished, or `missed` places on a treated one weren't baited. A supervisor decides what's next. */
 export type UnfinishedRow = {
   requestId: string; requestNumber: string; complaintRecordId: string; complaintId: string;
-  zipCode: string; locationOfSewer: string; sentDay: string; firstReportDay: string; pestecStatus: string; baited: boolean;
+  zipCode: string; locationOfSewer: string; sentDay: string; firstReportDay: string; pestecStatus: string; baited: boolean; missed: number;
 };
 export type AwaitingRow = {
   requestId: string; requestNumber: string; complaintRecordId: string; complaintId: string;
@@ -44,7 +46,7 @@ export type AwaitingRow = {
 
 export type ReviewRow = {
   visitId: string; requestId: string; requestNumber: string; complaintRecordId: string; complaintId: string;
-  dateResponded: string; visitType: string; technician: string; reviewStatus: string; submittedDay: string;
+  dateResponded: string; visitType: string; technician: string; reviewStatus: string; reviewNote: string; submittedDay: string;
   locations: number; obstructed: number; missingHardware: number; mosquito: number;
 };
 

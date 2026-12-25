@@ -58,7 +58,7 @@ const schema = z.object({
   assignedInspectorId: z.string(),
 });
 const initialValues = (): IntakeValues => ({
-  complaintId: '', caseNumber: '', dateReceived: localDate(), locationType: '', complaintType: 'Rats', methodReceived: '',
+  complaintId: '', caseNumber: '', dateReceived: localDate(), locationType: '', complaintType: '', methodReceived: '',
   address: '', locationId: '', crossStreet: '', unitNumber: '', blockLot: '', zipCode: '', censusTract: '', facilityName: '', facilityWebsite: '', facilityOwnership: '',
   facilityContactName: '', facilityContactPhone: '', facilityContactEmail: '', complaintDetails: '', sourceDocuments: [], assignedInspectorId: '',
 });
@@ -229,7 +229,7 @@ export function ComplaintIntake({ onBack, onCreated, onComplaintsCreated }: { on
             </div>
             <div>
               <h2 className="text-base font-semibold text-foreground">Import from PDF / camera</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Upload complaint forms or take photos. Extracts fields and redacts identifying info.</p>
+              <p className="mt-1 text-sm text-muted-foreground">Upload complaint forms or take photos. You check that the complainant’s details are covered before anything uploads.</p>
             </div>
             <input
               type="file"
@@ -278,7 +278,7 @@ export function ComplaintIntake({ onBack, onCreated, onComplaintsCreated }: { on
         <AlertDialog open={confirmLeaveBatch} onOpenChange={setConfirmLeaveBatch}>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Leave the batch intake queue?</AlertDialogTitle>
+              <AlertDialogTitle>Leave this batch?</AlertDialogTitle>
               <AlertDialogDescription>Any files that haven’t been created as complaints will be discarded.</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -287,7 +287,7 @@ export function ComplaintIntake({ onBack, onCreated, onComplaintsCreated }: { on
                 setInitialBatchFiles(null);
                 if (leaveBatchToComplaints) onBack();
                 else setMode('picker');
-              }}>Leave queue</AlertDialogAction>
+              }}>Leave batch</AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
@@ -299,7 +299,7 @@ export function ComplaintIntake({ onBack, onCreated, onComplaintsCreated }: { on
     <div className="mx-auto w-full max-w-4xl pb-12">
       <Button variant="ghost" className="mb-5 -ml-3 h-11" onClick={() => setMode('picker')}><ArrowLeft className="mr-2 h-4 w-4" />Back to options</Button>
       <div className="mb-7 flex items-start gap-4">
-        <div><h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Manual complaint entry</h1><p className="mt-2 max-w-2xl text-sm text-muted-foreground">Enter the HHP complaint details for technician review. Complainant identity and contact information are intentionally not collected.</p></div>
+        <div><h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Manual complaint entry</h1><p className="mt-2 max-w-2xl text-sm text-muted-foreground">Enter the complaint details for technician review. Complainant identity and contact information are intentionally not collected.</p></div>
       </div>
       <form onSubmit={submit} className="space-y-7 rounded-2xl border bg-card p-5 shadow-sm sm:p-8">
         <p className="text-sm text-muted-foreground">Fields marked <span className="font-semibold text-destructive">*</span> are required.</p>

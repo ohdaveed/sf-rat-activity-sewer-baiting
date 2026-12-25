@@ -8,27 +8,29 @@ import { DatePicker } from '@project/components/ui/date-picker';
 import { directionsFromHere } from '../lib/directions-from-here';
 import { complaintDirectionsUrl } from '../lib/map-pins';
 import { addComplaintNote, archiveComplaint, listTechnicians, restoreComplaint, sendInspectionToPestec, updateComplaint } from '../lib/reports.functions';
-import { complaintStatusClass, complaintStatusLabel, requestStatusClass } from '../lib/status';
+import { complaintStatusLabel, complaintStatusTone, deliveryBadge, levelTone } from '../lib/status';
 import { complaintDetailQuery } from '../lib/queries';
 import { formatDay } from '../lib/dates';
-import { generateSubmissionKey, isOfflineOrNetworkError, OFFLINE_SAVED_TOAST } from '../lib/offline-queue';
+import { generateSubmissionKey, isOfflineOrNetworkError, OFFLINE_SAVED_TOAST, waitingLabel } from '../lib/offline-queue';
+import { BackLink, COMPLAINTS } from './BackLink';
+import { RecordProblem } from './RecordProblem';
 import { PestecResponses } from './PestecResponses';
-import { NeedsAttention, isDemoOnly, requestAnchor } from './complaint-attention';
+import { NeedsAttention, requestAnchor } from './complaint-attention';
 import { CollapsibleSection, useMinWidth } from './complaint-section';
 import { latestNoteLine } from '../lib/note-timeline';
 import { NoteComposer, NoteTimeline } from './NoteTimeline';
 import { useOfflineSync } from './PendingSyncDrawer';
 import type { ComplaintSummary, RequestView, TeamMember } from '../lib/reports.types';
 import { Link } from '@tanstack/react-router';
-import { ArrowLeft, Archive, ArchiveRestore, ClipboardList, Clock, ExternalLink, FileText, Loader2, Lock, MapPin, MessageSquare, MoreHorizontal, Navigation, Pencil, Plus, Printer, Send, UserRound } from 'lucide-react';
+import { Archive, ArchiveRestore, ClipboardList, Clock, ExternalLink, FileText, Loader2, Lock, MapPin, MessageSquare, MoreHorizontal, Navigation, Pencil, Plus, Printer, Send, UserRound } from 'lucide-react';
 import { toast } from 'sonner';
-import { activityLevelBadgeClass } from '../lib/map-pins';
 import { signLabels } from '../lib/sign-levels';
 import { complaintNeedsPin } from '../lib/case-file-logic';
 import { generateComplaintFormPdf } from '../lib/complaint-print-pdf';
 import { ComplaintMiniMap } from './ComplaintMiniMap';
 import { ComplaintLocationCard } from './ComplaintLocationCard';
 import { ActivityAreaDialog } from './ActivityAreaDialog';
+import { SENT_NOT_SAVED } from '../lib/baiting-logic';
 import type { ActivityView } from '../lib/reports.types';
 
 const toDate = (value: string) => value ? new Date(`${value}T12:00:00`) : undefined;
@@ -42,13 +44,11 @@ const hasActivity = (request: RequestView) => Boolean(request.hasLoggedActivity)
 
 export function ComplaintDetail({
   id,
-  onBack,
   onEdit,
   onInspect,
   onArchived,
 }: {
   id: string;
-  onBack: () => void;
   onEdit: () => void;
   onInspect: () => void;
   onArchived: () => void;
@@ -67,6 +67,8 @@ export function ComplaintDetail({
   const team = useQuery({ queryKey: ['staff', 'technicians'], queryFn: () => listTechnicians() });
   const complaint = details.data?.complaint;
   const invalidate = () => Promise.all([queryClient.invalidateQueries({ queryKey: ['complaints'] })]);
+  // Archiving hides a complaint's activity from Review, and restoring brings it back.
+  const invalidateWithReview = () => Promise.all([invalidate(), queryClient.invalidateQueries({ queryKey: ['review'] })]);
   const save = async (data: { status?: ReportStatus; assignedInspectorId?: string; dateAssigned?: string | null; dateClosed?: string | null }) => {
     if (!complaint) return;
     try {
@@ -121,18 +123,19 @@ export function ComplaintDetail({
       if (result.sent) toast.success('Baiting request emailed to Pestec.');
       else if (result.reason === 'test_inbox') toast.info('Sent to the test address only. Nothing went to Pestec, and the request is still Not sent.');
       else if (result.reason === 'no_recipient') toast.warning('Add a Pestec email in Settings before sending.');
+      else if (result.reason === 'sent_not_saved') toast.warning(SENT_NOT_SAVED);
       else toast.info('This request is already sent or could not be sent.');
-      await Promise.all([queryClient.invalidateQueries({ queryKey: ['complaints'] }), queryClient.invalidateQueries({ queryKey: ['complaints', 'detail', id] })]);
+      await Promise.all([queryClient.invalidateQueries({ queryKey: ['complaints'] }), queryClient.invalidateQueries({ queryKey: ['complaints', 'detail', id] }), queryClient.invalidateQueries({ queryKey: ['review'] })]);
     } catch (error) { toast.error(error instanceof Error ? error.message : 'Could not send the baiting request.'); }
   };
   const archive = async () => {
     if (!complaint) return;
-    try { await archiveComplaint({ data: { id: complaint.id } }); toast.success('Complaint archived.'); await invalidate(); onArchived(); }
+    try { await archiveComplaint({ data: { id: complaint.id } }); toast.success('Complaint archived.'); await invalidateWithReview(); onArchived(); }
     catch (error) { toast.error(error instanceof Error ? error.message : 'Could not archive the complaint.'); }
   };
   const restore = async () => {
     if (!complaint) return;
-    try { await restoreComplaint({ data: { id: complaint.id } }); toast.success('Complaint restored to the active queue.'); await invalidate(); }
+    try { await restoreComplaint({ data: { id: complaint.id } }); toast.success('Complaint restored.'); await invalidateWithReview(); }
     catch (error) { toast.error(error instanceof Error ? error.message : 'Could not restore the complaint.'); }
   };
   const printForm = async () => {
@@ -171,7 +174,7 @@ export function ComplaintDetail({
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]"><div className="h-48 rounded-2xl bg-muted" /><div className="h-32 rounded-2xl bg-muted" /></div>
     </div>
   );
-  if (details.isError || !complaint) return <div className="mx-auto max-w-3xl rounded-2xl border bg-card p-8 text-center"><p className="font-semibold">Could not load this complaint.</p><Button className={`mt-4 ${touch}`} variant="outline" onClick={onBack}>Back to reports</Button></div>;
+  if (details.isError || !complaint) return <RecordProblem kind="complaint" error={details.error} onRetry={() => void details.refetch()} />;
 
   const recordFields: [string, string, boolean][] = ([
     ['311 case number', complaint.caseNumber, false],
@@ -223,7 +226,7 @@ export function ComplaintDetail({
               <div key={item.submissionKey} className="rounded border bg-card px-3 py-2 text-sm">
                 <p className="font-medium text-foreground">{item.summary}</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  {item.status === 'failed' ? 'Needs retry' : item.status === 'syncing' ? 'Syncing now' : 'Waiting for signal'}
+                  {item.status === 'failed' ? 'Didn’t sync' : item.status === 'syncing' ? 'Syncing now' : waitingLabel(item)}
                   {item.files.length > 0 ? ` · ${item.files.length} ${item.files.length === 1 ? 'photo' : 'photos'} stored on device` : ''}
                 </p>
               </div>
@@ -266,11 +269,11 @@ export function ComplaintDetail({
                       {[area.locationType, area.crossStreet ? `Cross: ${area.crossStreet}` : '', area.zipCode].filter(Boolean).join(' · ') || 'San Francisco'}
                     </p>
                   </div>
-                  {area.state && area.state !== 'unsent' && <Badge variant="secondary" className="shadow-none">{area.state === 'sent' ? 'Sent to Pestec' : 'On a request'}</Badge>}
-                  {area.state !== 'sent' && area.coveredBy && <Badge variant="secondary" className="shadow-none">Covered by {area.coveredBy.requestNumber || 'a request'}</Badge>}
-                  {area.noActivityObserved && <Badge variant="secondary" className="shadow-none">No activity found</Badge>}
+                  {area.state && area.state !== 'unsent' && <Badge tone="plain">{area.state === 'sent' ? 'Sent to Pestec' : 'On a request'}</Badge>}
+                  {area.state !== 'sent' && area.coveredBy && <Badge tone="plain">Covered by {area.coveredBy.requestNumber || 'a request'}</Badge>}
+                  {area.noActivityObserved && <Badge tone="quiet">No activity found</Badge>}
                   {area.activityLevel && (
-                    <Badge className={activityLevelBadgeClass(area.activityLevel)}>{area.activityLevel}</Badge>
+                    <Badge tone={levelTone(area.activityLevel)}>{area.activityLevel}</Badge>
                   )}
                 </div>
                 {area.pests.length > 0 && <p className="mt-2 text-xs text-foreground"><span className="font-semibold text-muted-foreground">Seen: </span>{area.pests.join(', ')}</p>}
@@ -367,8 +370,8 @@ export function ComplaintDetail({
         {pendingNotes.map(item => (
           <article key={item.submissionKey} className="rounded border border-border bg-warning/35 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <Badge className={item.status === 'failed' ? 'border-transparent bg-destructive-soft text-destructive shadow-none' : 'border-transparent bg-accent text-accent-foreground shadow-none'}>
-                {item.status === 'failed' ? 'Needs retry' : item.status === 'syncing' ? 'Syncing' : 'Waiting for signal'}
+              <Badge tone={item.status === 'failed' ? 'danger' : item.status === 'syncing' ? 'plain' : 'caution'}>
+                {item.status === 'failed' ? 'Didn’t sync' : item.status === 'syncing' ? 'Syncing' : waitingLabel(item)}
               </Badge>
               <Button type="button" variant="ghost" className="min-h-11 px-2 text-xs text-link underline" onClick={() => setDrawerOpen(true)}>
                 Pending Sync
@@ -420,13 +423,13 @@ export function ComplaintDetail({
   return (
     <div className="mx-auto max-w-6xl space-y-4 pb-28 sm:space-y-6 sm:pb-12">
       <div className="flex items-center justify-between gap-3">
-        <Button variant="ghost" className={`-ml-3 ${touch}`} onClick={onBack}><ArrowLeft className="h-4 w-4" />All complaints</Button>
+        <BackLink record={`/complaints/${id}`} fallback={COMPLAINTS} />
         {/* Only supervisors archive or restore (spec section 2); the server checks too. */}
         {access.isSupervisor && !archived && (
           <AlertDialog>
             <AlertDialogTrigger asChild><Button variant="ghost" className={`-mr-3 text-muted-foreground ${touch}`}><Archive className="h-4 w-4" />Archive</Button></AlertDialogTrigger>
             <AlertDialogContent>
-              <AlertDialogHeader><AlertDialogTitle>Archive this complaint?</AlertDialogTitle><AlertDialogDescription>It leaves the queue for technicians, along with its notes and activity. Its baiting requests stay as they are. Supervisors can find it under the Archived filter and restore it.</AlertDialogDescription></AlertDialogHeader>
+              <AlertDialogHeader><AlertDialogTitle>Archive this complaint?</AlertDialogTitle><AlertDialogDescription>Technicians can no longer see it, or its notes and activity. Its baiting requests stay as they are. Supervisors can find it under the Archived filter and restore it.</AlertDialogDescription></AlertDialogHeader>
               <AlertDialogFooter><AlertDialogCancel className={touch}>Keep active</AlertDialogCancel><AlertDialogAction className={touch} onClick={archive}>Archive complaint</AlertDialogAction></AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
@@ -443,7 +446,7 @@ export function ComplaintDetail({
       <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-7">
         <div className="flex items-start justify-between gap-3">
           <p className="font-mono text-xs font-semibold tracking-wide text-primary">{complaint.complaintId}</p>
-          <Badge className={complaintStatusClass(complaint.status, archived)}>{archived ? 'Archived' : complaintStatusLabel(complaint.status)}</Badge>
+          <Badge tone={complaintStatusTone(complaint.status, archived)}>{archived ? 'Archived' : complaintStatusLabel(complaint.status)}</Badge>
         </div>
         <h1 className="mt-1 break-words text-2xl font-semibold tracking-tight sm:text-3xl">{complaint.address || 'Complaint report'}</h1>
         <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
@@ -522,6 +525,7 @@ export function ComplaintDetail({
         onSaved={async () => {
           await queryClient.invalidateQueries({ queryKey: ['complaints', 'detail', id] });
           await queryClient.invalidateQueries({ queryKey: ['complaints'] });
+          await queryClient.invalidateQueries({ queryKey: ['review'] });
         }}
       />}
     </div>
@@ -543,8 +547,8 @@ function ReportedDetails({ text }: { text: string }) {
 
 function RequestCard({ request, fallbackAddress, complaintId, isSupervisor, onSend }: { request: RequestView; fallbackAddress: string; complaintId: string; isSupervisor: boolean; onSend: () => void }) {
   const activity = hasActivity(request);
-  const demoOnly = isDemoOnly(request);
-  const badge = !activity ? 'No activity observed' : demoOnly ? 'Test send' : request.status;
+  // One pill for delivery. A request with no activity was never going to Pestec.
+  const delivery = deliveryBadge(request);
   const canSend = isSupervisor && activity && (request.status !== 'Sent to Pestec' || request.needsResend);
   return (
     <article id={requestAnchor(request.id)} className="scroll-mt-24 rounded-2xl border bg-card p-4 shadow-sm sm:p-5">
@@ -554,7 +558,7 @@ function RequestCard({ request, fallbackAddress, complaintId, isSupervisor, onSe
           <p className="break-words font-semibold">{request.locationOfSewer || fallbackAddress}</p>
           <p className="mt-1 text-sm text-muted-foreground">Observed {formatDay(request.dateActivityObserved)} · {[...request.pestsObserved, ...signLabels(request.observedRodentActivity, request.signLevels)].join(', ') || (activity ? 'Sign not recorded' : 'No activity recorded')}</p>
         </div>
-        <Badge className={requestStatusClass(request.status, activity)}>{badge}</Badge>
+        <Badge tone={activity ? delivery.tone : 'quiet'}>{activity ? delivery.label : 'No activity observed'}</Badge>
       </div>
       <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
         <Detail label="Overall activity level" value={request.activityLevel} />
@@ -564,7 +568,7 @@ function RequestCard({ request, fallbackAddress, complaintId, isSupervisor, onSe
       </div>
       {canSend && <Button variant="outline" className={`mt-4 w-full sm:w-auto ${touch}`} onClick={onSend}><Send className="h-4 w-4" />{request.status === 'Sent to Pestec' ? 'Send to Pestec again' : 'Send to Pestec'}</Button>}
       {request.photosOrMaps.length > 0 && <div className="mt-4 flex flex-wrap gap-2">{request.photosOrMaps.map((file, index) => <a key={`${file.url}-${index}`} href={file.url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg border px-3 py-2 text-sm text-primary hover:bg-muted sm:min-h-0"><FileText className="h-4 w-4 shrink-0" /><span className="truncate">{file.filename || `Photo ${index + 1}`}</span></a>)}</div>}
-      <PestecResponses request={request} complaintId={complaintId} canClose={isSupervisor} />
+      <PestecResponses request={request} complaintId={complaintId} isSupervisor={isSupervisor} />
     </article>
   );
 }

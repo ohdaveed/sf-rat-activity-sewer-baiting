@@ -1,5 +1,8 @@
 import { ZiteError } from 'zitejs/start';
 import { zite, type PestecTreatmentVisitsRecordType, type SewerBaitingRequestsRecordType } from 'zitejs/db';
+import { technicianEmails, uniqueEmails } from '../../../rat-complaint-reports/src/lib/staff-recipients.server';
+import { loadPestecResponses } from '../../../rat-complaint-reports/src/lib/pestec-staff.server';
+import { countsAsSent } from '../../../rat-complaint-reports/src/lib/test-sends.server';
 import { isRatActivity } from './rat-activity';
 import { sendOutgoingEmail } from './outgoing-email.server';
 import { verifyPestecSignature } from './pestec-link.server';
@@ -7,7 +10,7 @@ import { loadPestecStatus } from './pestec-status.server';
 import { signLabels } from './sign-levels';
 import { formatFullDay } from './dates';
 import { emailMapImage } from './email-map-image.server';
-import { INTERNAL_APP_ID, panelPin, pestecMosquitoEmail, treatmentReportEmail, pestecMosquitoSubject, treatmentReportSubject } from './pestec-emails';
+import { INTERNAL_APP_ID, panelPin, pestecMosquitoEmail, treatmentReportEmail, pestecMosquitoSubject, receiptEmail, receiptSubject, treatmentReportSubject } from './pestec-emails';
 
 import { addDays, areaInstruction, dropHiddenAnswers, earliestVisitDay, FORM_VERSION, type LinkParams, mosquitoFound, OTHER_PRODUCT, placedSource, RESPONSE_TARGET_DAYS, sfDate, sfToday, structureLabel, structuresToTreat, type Submission, submissionSchema } from './pestec-form';
 
@@ -39,6 +42,8 @@ export async function checkLink(link: LinkParams): Promise<LinkCheck> {
   const request = await zite.sewerBaitingRequests.findOne({ id: link.requestId });
   if (!request) return { ok: false, reason: 'invalid' };
   if (Number(request.pestecLinkVersion ?? 1) !== link.v) return { ok: false, reason: 'expired' };
+  // The link in a test email stops working once emails go to Pestec for real.
+  if (request.demoSentAt && !(await countsAsSent(request))) return { ok: false, reason: 'expired' };
   return { ok: true, request };
 }
 
@@ -76,34 +81,43 @@ export function toPublicRequest(request: SewerBaitingRequestsRecordType) {
     dueBy: sentOn ? addDays(sentOn, RESPONSE_TARGET_DAYS) : '',
     acknowledged: Boolean(request.acknowledgedAt),
     areaInstruction: areaInstruction(request),
+    /** Set on a second request, for places Pestec didn't bait the first time. */
+    whatsDifferent: request.whatSDifferent ?? '',
   };
 }
 
 const SF_TIME = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit' });
 
-/** What was logged at each pin on the request. Staff notes, photos, technician names and complaints stay out. */
-export async function listRequestSpots(request: SewerBaitingRequestsRecordType) {
-  const areas = (await Promise.all([request.activityArea ?? []].flat().map(id => zite.activityAreas.findOne({ id })))).filter(area => area && isRatActivity(area));
-  // Activity already sent on an earlier request is listed as history.
-  const others = [...new Set(areas.flatMap(area => [area?.sewerBaitingRequests ?? []].flat()))].filter(id => id !== request.id);
+/** The rat activity on the request, and whether each one already went to Pestec on an earlier request. */
+async function loadRequestPins(request: SewerBaitingRequestsRecordType) {
+  const areas = (await Promise.all([request.activityArea ?? []].flat().map(id => zite.activityAreas.findOne({ id })))).flatMap(area => (area && isRatActivity(area) ? [area] : []));
+  // A second request links only the pins to treat again, so on that one nothing is history.
+  if (request.previousRequestId) return areas.map(area => ({ area, sentBefore: false }));
+  const others = [...new Set(areas.flatMap(area => [area.sewerBaitingRequests ?? []].flat()))].filter(id => id !== request.id);
   const sent = others.length
     ? (await zite.sewerBaitingRequests.findAll({ filters: { id: { in: others } }, fields: ['sentToPestecAt'], limit: 500 })).records
     : [];
   const madeAt = Date.parse(String(request.createdAt ?? '')) || Date.now();
   const earlier = new Set(sent.filter(record => record.sentToPestecAt && Date.parse(String(record.sentToPestecAt)) < madeAt).map(record => record.id));
+  return areas.map(area => ({ area, sentBefore: [area.sewerBaitingRequests ?? []].flat().some(id => earlier.has(id)) }));
+}
+
+/** What was logged at each pin on the request. Staff notes, photos, technician names and complaints stay out. */
+export async function listRequestSpots(request: SewerBaitingRequestsRecordType) {
+  const pins = await loadRequestPins(request);
   const placed = placedSource(request);
-  return [...(placed ? [placed] : []), ...areas.flatMap(area => (area ? [{
+  return [...(placed ? [placed] : []), ...pins.map(({ area, sentBefore }) => ({
     date: area.dateObserved ? String(area.dateObserved).slice(0, 10) : '',
     time: area.loggedAt ? SF_TIME.format(new Date(area.loggedAt)) : '',
     activity: [...(area.pestsObserved ?? []).filter(pest => pest !== 'Mosquitoes'), ...signLabels(area.signsObserved ?? [], area.signLevels)].join(', ') || 'Rodent activity',
     severity: area.activityLevel ?? '',
     treat: area.treatmentPoint ?? '',
     exactSpot: area.exactSpot ?? '',
-    sentBefore: [area.sewerBaitingRequests ?? []].flat().some(id => earlier.has(id)),
+    sentBefore,
     latitude: area.latitude ?? null,
     longitude: area.longitude ?? null,
     address: [area.location, area.crossStreet ? `near ${area.crossStreet}` : '', area.zipCode].filter(Boolean).join(', '),
-  }] : []))].sort((a, b) => b.date.localeCompare(a.date));
+  }))].sort((a, b) => b.date.localeCompare(a.date));
 }
 
 /** The Location ID and the addresses linked to a street spot. Pestec gets no other location details. */
@@ -139,6 +153,12 @@ export async function listVisitsForRequest(requestId: string) {
   }));
 }
 
+/** The visits Pestec already sent, with what the form needs to show and correct them. DPH's review status and other staff fields stay out. */
+export async function loadSentVisits(requestId: string) {
+  return (await loadPestecResponses([requestId])).map(({ id, visitType, dateResponded, pestecTechnician, overallNotes, photos, submittedAt, lastEditedAt, submissionKey, locations }) =>
+    ({ id, visitType, dateResponded, pestecTechnician, overallNotes, photos, submittedAt, lastEditedAt, submissionKey, locations }));
+}
+
 const isOurUpload = (url: string) => UPLOAD_HOSTS.some(host => url.startsWith(host));
 
 async function recipientsOf(type: 'Pestec replies' | 'Mosquito alerts') {
@@ -146,17 +166,27 @@ async function recipientsOf(type: 'Pestec replies' | 'Mosquito alerts') {
   return [...new Set(records.map(record => record.email?.trim().toLowerCase()).filter((email): email is string => Boolean(email)))];
 }
 
-async function requesterEmail(request: SewerBaitingRequestsRecordType) {
-  const userId = [request.requestedBy ?? []].flat()[0];
-  if (!userId) return undefined;
-  try {
-    const { records } = await zite.auth.findAllUsers({ appIds: [INTERNAL_APP_ID], filters: { id: userId }, limit: 1 });
-    return records[0]?.email?.trim().toLowerCase() || undefined;
-  } catch (error) {
-    console.error('Could not look up the requesting technician for the Pestec summary Cc.', error);
-    return undefined;
-  }
+/** The supervisor who sent the request, the technicians whose activity is new on it, and the Technician emails list. A failed lookup never stops the report. */
+export async function reportCopies(request: SewerBaitingRequestsRecordType): Promise<string[]> {
+  const failed = (error: unknown) => { console.error('Could not look up who to copy on the Pestec report.', error); return []; };
+  const listed = technicianEmails();
+  const pins: Awaited<ReturnType<typeof loadRequestPins>> = await loadRequestPins(request).catch(failed);
+  const technicians = pins.filter(pin => !pin.sentBefore).flatMap(({ area }) => [area.addedBy ?? []].flat());
+  return uniqueEmails([...await staffEmails([...senderOf(request), ...technicians]), ...await listed]);
 }
+
+const senderOf = (request: SewerBaitingRequestsRecordType) => [request.requestedBy ?? []].flat().slice(0, 1);
+
+/** The addresses of these staff. Anyone who can't be looked up is left out. */
+async function staffEmails(ids: readonly string[]): Promise<string[]> {
+  const emails = await Promise.all([...new Set(ids)].map(id => zite.auth.findAllUsers({ appIds: [INTERNAL_APP_ID], filters: { id }, limit: 1 })
+    .then(({ records }) => records.map(user => user.email)).catch(error => { console.error('Could not look up a staff address.', error); return []; })));
+  return uniqueEmails(emails.flat());
+}
+
+/** The supervisor who sent the request, then the Technician emails list. */
+const senderAndTechnicians = async (request: SewerBaitingRequestsRecordType) =>
+  uniqueEmails((await Promise.all([staffEmails(senderOf(request)), technicianEmails()])).flat());
 
 /** Checks a submission against the form's rules and the request's dates. */
 function checkSubmission(request: SewerBaitingRequestsRecordType, input: unknown): Submission {
@@ -383,17 +413,17 @@ async function saveVisit({ request, submission, existing, submissionKey, source,
 const emailKey = (name: string, visitId: string, update: boolean) => `${name}-${visitId}${update ? `-${Date.now()}` : ''}`;
 
 async function sendSummaryEmail(request: SewerBaitingRequestsRecordType, visitId: string, submission: Submission, update: boolean) {
-  const [contacts, techEmail] = await Promise.all([recipientsOf('Pestec replies'), requesterEmail(request)]);
+  const [contacts, copies] = await Promise.all([recipientsOf('Pestec replies'), reportCopies(request)]);
   const to = contacts.length ? contacts : [FALLBACK_DPH_CONTACT];
-  const cc = techEmail && !to.includes(techEmail) ? [techEmail] : undefined;
+  const others = copies.filter(email => !to.includes(email));
   const number = requestLabel(request);
   const pin = panelPin(request, submission.locations);
   const mapImage = await emailMapImage(pin.latitude, pin.longitude);
   const result = await sendOutgoingEmail({
     to,
-    cc,
+    cc: others.length ? others : undefined,
     subject: treatmentReportSubject(request, number, submission, update),
-    html: treatmentReportEmail(request, number, submission, mapImage),
+    html: treatmentReportEmail(request, number, submission, mapImage, update),
     idempotencyKey: emailKey('pestec-summary', visitId, update),
   });
   if (!result.success) throw new Error(`Summary email not accepted: ${(result.warnings ?? []).join('; ')}`);
@@ -401,7 +431,8 @@ async function sendSummaryEmail(request: SewerBaitingRequestsRecordType, visitId
 }
 
 async function sendMosquitoAlert(request: SewerBaitingRequestsRecordType, visitId: string, submission: Submission, update: boolean) {
-  const recipients = await recipientsOf('Mosquito alerts');
+  const [listed, staff] = await Promise.all([recipientsOf('Mosquito alerts'), senderAndTechnicians(request)]);
+  const recipients = uniqueEmails([...listed, ...staff]);
   const to = recipients.length ? recipients : [FALLBACK_DPH_CONTACT];
   const number = requestLabel(request);
   const found = submission.locations.filter(mosquitoFound);
@@ -419,6 +450,22 @@ async function sendMosquitoAlert(request: SewerBaitingRequestsRecordType, visitI
   await zite.pestecTreatmentVisits.update({ id: visitId, record: { mosquitoAlertSentAt: new Date().toISOString() } });
 }
 
+/** Tells staff Pestec tapped Confirm receipt. A request sent only as a test tells only its sender. */
+async function sendReceiptEmail(request: SewerBaitingRequestsRecordType) {
+  const sentAt = request.sentToPestecAt;
+  const to = sentAt ? await senderAndTechnicians(request) : await staffEmails(senderOf(request));
+  if (!to.length) return;
+  const number = requestLabel(request);
+  const due = sentAt ? formatFullDay(addDays(sfDate(sentAt), RESPONSE_TARGET_DAYS)) : '';
+  const result = await sendOutgoingEmail({
+    to,
+    subject: `${sentAt ? '' : '[Test] '}${receiptSubject(request, number)}`,
+    html: receiptEmail(request, number, due),
+    idempotencyKey: `pestec-receipt-${request.id}`,
+  });
+  if (!result.success) throw new Error(`Receipt email not accepted: ${(result.warnings ?? []).join('; ')}`);
+}
+
 /**
  * Records that Pestec opened a link (first time only) and, from the Confirm receipt button,
  * that they acknowledged the request. Called from the page after it loads, never from a
@@ -430,5 +477,7 @@ export async function recordLinkOpened(request: SewerBaitingRequestsRecordType, 
   if (!request.emailFirstOpenedAt) record.emailFirstOpenedAt = now;
   if (acknowledge && !request.acknowledgedAt) record.acknowledgedAt = now;
   if (Object.keys(record).length) await zite.sewerBaitingRequests.update({ id: request.id, record });
+  // Pestec's receipt is saved by now, so a failed email is logged and never shown to them.
+  if (record.acknowledgedAt) await sendReceiptEmail(request).catch(error => console.error('Receipt email failed.', error));
   return { acknowledged: Boolean(request.acknowledgedAt || record.acknowledgedAt) };
 }

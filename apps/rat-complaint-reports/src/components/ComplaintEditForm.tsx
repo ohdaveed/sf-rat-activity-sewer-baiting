@@ -12,10 +12,15 @@ import {
   LOCATION_TYPES,
   METHODS_RECEIVED,
   complaintNeedsPin,
+  detailsForNewPin,
+  type PinDetails,
 } from '../lib/case-file-logic';
 import { lookupCrossStreet, lookupLocationDetails } from '../lib/location.functions';
 import type { ComplaintSummary } from '../lib/reports.types';
 import { LocationPicker } from './LocationPicker';
+
+/** A little longer than the city's own lookups wait. */
+const LOOKUP_WAIT_MS = 15_000;
 
 const toDate = (value: string) => (value ? new Date(`${value}T12:00:00`) : undefined);
 const dateValue = (value?: Date) => (value ? `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}` : '');
@@ -62,6 +67,10 @@ export function ComplaintEditForm({
   const [saving, setSaving] = useState(false);
 
   const lookupSeq = useRef(0);
+  const [lookingUp, setLookingUp] = useState(false);
+  const [lookupMessage, setLookupMessage] = useState('');
+  /** Pin details typed on this form. A new pin leaves them alone. */
+  const typed = useRef(new Set<keyof PinDetails>());
   const needsPin = complaintNeedsPin({ latitude, longitude, geocodeStatus: latitude !== null && longitude !== null ? 'Mapped' : 'Needs Pin' });
 
   const handlePinPick = async (point: {
@@ -76,24 +85,36 @@ export function ComplaintEditForm({
     setLongitude(point.longitude);
     if (point.address && !address.trim()) setAddress(point.address);
     if (point.zipCode) setZipCode(point.zipCode);
-    // These belonged to the old pin. Clear them so a lookup that finds nothing doesn't save them with the new one.
-    setCrossStreet('');
-    setBlockLot('');
-    setCensusTract('');
+    const kept = detailsForNewPin({ crossStreet, blockLot, censusTract }, complaint, !complaintNeedsPin(complaint), typed.current);
+    setCrossStreet(kept.crossStreet);
+    setBlockLot(kept.blockLot);
+    setCensusTract(kept.censusTract);
 
     const seq = ++lookupSeq.current;
+    setLookingUp(true);
+    setLookupMessage('Looking up cross street, block/lot and census tract…');
+    // A lookup that never answers mustn't hold up saving.
+    const answered = <T,>(lookup: Promise<T>) => Promise.race([lookup.catch(() => null), new Promise<null>(resolve => { setTimeout(() => resolve(null), LOOKUP_WAIT_MS); })]);
     const [cross, details] = await Promise.all([
-      lookupCrossStreet({ data: { latitude: point.latitude, longitude: point.longitude, street: point.street } }).catch(() => null),
-      lookupLocationDetails({ data: { latitude: point.latitude, longitude: point.longitude } }).catch(() => null),
+      answered(lookupCrossStreet({ data: { latitude: point.latitude, longitude: point.longitude, street: point.street } })),
+      answered(lookupLocationDetails({ data: { latitude: point.latitude, longitude: point.longitude } })),
     ]);
     if (seq !== lookupSeq.current) return;
-    if (cross?.found && cross.crossStreet) setCrossStreet(cross.crossStreet);
-    if (details?.blockLot) setBlockLot(details.blockLot);
-    if (details?.censusTract) setCensusTract(details.censusTract);
+    const found = { crossStreet: cross?.crossStreet ?? '', blockLot: details?.blockLot ?? '', censusTract: details?.censusTract ?? '' };
+    // Only blanks are filled, so what the complaint said, or what was typed meanwhile, stays.
+    const fill = (value: string) => (current: string) => (current.trim() ? current : value);
+    setCrossStreet(fill(found.crossStreet));
+    setBlockLot(fill(found.blockLot));
+    setCensusTract(fill(found.censusTract));
+    setLookingUp(false);
+    setLookupMessage(Object.values(found).every(Boolean)
+      ? 'Check the cross street, block/lot and census tract before saving.'
+      : 'Some location details weren’t found. Check the cross street, block/lot and census tract before saving.');
   };
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (lookingUp) return;
     setError('');
 
     if (!address.trim()) {
@@ -192,6 +213,9 @@ export function ComplaintEditForm({
                 size="sm"
                 className="h-9 text-xs"
                 onClick={() => {
+                  lookupSeq.current += 1;
+                  setLookingUp(false);
+                  setLookupMessage('');
                   setLatitude(null);
                   setLongitude(null);
                 }}
@@ -200,6 +224,7 @@ export function ComplaintEditForm({
               </Button>
             )}
           </div>
+          <p role="status" className={lookupMessage ? 'text-sm text-muted-foreground' : 'sr-only'}>{lookupMessage}</p>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5 sm:col-span-2">
@@ -208,7 +233,7 @@ export function ComplaintEditForm({
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="edit-cross-street">Cross street</Label>
-              <Input id="edit-cross-street" className="h-11" value={crossStreet} onChange={e => setCrossStreet(e.target.value)} />
+              <Input id="edit-cross-street" className="h-11" value={crossStreet} onChange={e => { typed.current.add('crossStreet'); setCrossStreet(e.target.value); }} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="edit-unit">Unit #</Label>
@@ -220,7 +245,7 @@ export function ComplaintEditForm({
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="edit-block-lot">Block / Lot</Label>
-              <Input id="edit-block-lot" className="h-11" value={blockLot} onChange={e => setBlockLot(e.target.value)} />
+              <Input id="edit-block-lot" className="h-11" value={blockLot} onChange={e => { typed.current.add('blockLot'); setBlockLot(e.target.value); }} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="edit-location-type">Location type</Label>
@@ -237,7 +262,7 @@ export function ComplaintEditForm({
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="edit-census">Census tract</Label>
-              <Input id="edit-census" className="h-11" value={censusTract} onChange={e => setCensusTract(e.target.value)} />
+              <Input id="edit-census" className="h-11" value={censusTract} onChange={e => { typed.current.add('censusTract'); setCensusTract(e.target.value); }} />
             </div>
           </div>
         </section>
@@ -336,9 +361,9 @@ export function ComplaintEditForm({
           <Button type="button" variant="outline" className="min-h-11" onClick={onCancel} disabled={saving}>
             Cancel
           </Button>
-          <Button type="submit" className="min-h-11 px-6" disabled={saving}>
-            {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Save className="mr-2 h-4 w-4" aria-hidden="true" />}
-            Save changes
+          <Button type="submit" className="min-h-11 px-6" disabled={saving || lookingUp}>
+            {saving || lookingUp ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Save className="mr-2 h-4 w-4" aria-hidden="true" />}
+            {lookingUp ? 'Looking up location…' : 'Save changes'}
           </Button>
         </div>
       </form>

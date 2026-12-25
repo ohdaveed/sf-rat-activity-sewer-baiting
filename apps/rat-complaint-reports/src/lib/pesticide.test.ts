@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { statusAfterInspection } from './complaint-status.server';
 import { LIFE_STAGES } from './pest-details';
-import { correctPesticide, isTreatmentFailure, newPesticide, pesticideAnswer, pesticideProblem, pesticideRecords, readPesticides } from './pesticide';
+import { CORRECTION_REASONS, correctionProblem, correctPesticide, isTreatmentFailure, newPesticide, pesticideAnswer, pesticideProblem, pesticideRecords, purStatus, readPesticides, removesApplication } from './pesticide';
 
 const fourStar = { product: 'FourStar Briquet' as const, amount: '2' };
 const cocoBear = { product: 'CocoBear Oil' as const, amount: '1.5' };
@@ -57,22 +57,62 @@ describe('reading saved pesticide answers', () => {
 
 describe('correcting a saved application', () => {
   const saved = { product: 'CocoBear Oil', registration: '8329-93-AA', amount: 20, unit: 'fl oz', mistake: false };
-  const by = { name: 'Test Technician', at: '2026-12-22T18:00:00.000Z', reason: ' Typed 20 for 2 ' };
+  const by = { name: 'Test Technician', at: '2026-12-22T18:00:00.000Z', code: 'Wrong amount' as const, note: ' Typed 20 for 2 ' };
   it('keeps the old value, the reason, who and when', () => {
     const once = correctPesticide(saved, { ...saved, amount: 2 }, [], by);
-    assert.deepEqual(once, [{ was: 'CocoBear Oil (8329-93-AA), 20 fl oz', now: 'CocoBear Oil (8329-93-AA), 2 fl oz', reason: 'Typed 20 for 2', by: 'Test Technician', at: by.at }]);
-    const twice = correctPesticide({ ...saved, amount: 2 }, { ...saved, amount: 2, mistake: true }, once ?? [], { ...by, reason: 'Never applied' });
+    assert.deepEqual(once, [{ was: 'CocoBear Oil (8329-93-AA), 20 fl oz', now: 'CocoBear Oil (8329-93-AA), 2 fl oz', code: 'Wrong amount', reason: 'Wrong amount: Typed 20 for 2', by: 'Test Technician', at: by.at }]);
+    const twice = correctPesticide({ ...saved, amount: 2 }, { ...saved, amount: 2, mistake: true }, once ?? [], { ...by, code: 'Nothing was applied', note: '' });
     assert.equal(twice?.length, 2);
     assert.equal(twice?.[1].now, 'Entered by mistake');
+    assert.equal(twice?.[1].reason, 'Nothing was applied');
+  });
+  it('shows only the note for Other', () => {
+    assert.equal(correctPesticide(saved, { ...saved, unit: 'oz' }, [], { ...by, code: 'Other', note: 'Weighed, not poured' })?.[0].reason, 'Weighed, not poured');
   });
   it('is nothing when nothing changed', () => {
     assert.equal(correctPesticide(saved, saved, [], by), null);
+  });
+  it('asks what was wrong, from a short list', () => {
+    assert.deepEqual(CORRECTION_REASONS, ['Wrong amount', 'Wrong product details', 'Duplicate entry', 'Nothing was applied', 'Other']);
+    assert.equal(correctionProblem('', '', false), 'Choose what was wrong.');
+    assert.equal(correctionProblem('Wrong amount', '', false), '');
+  });
+  it('asks for a note only for Other', () => {
+    assert.equal(correctionProblem('Other', ' ', false), 'Say what was wrong.');
+    assert.equal(correctionProblem('Other', 'Weighed, not poured', false), '');
+  });
+  it('takes an application out of the count only for a duplicate or when nothing was applied', () => {
+    assert.deepEqual(CORRECTION_REASONS.filter(removesApplication), ['Duplicate entry', 'Nothing was applied']);
+    assert.equal(correctionProblem('Duplicate entry', '', true), '');
+    assert.equal(correctionProblem('Duplicate entry', '', false), 'A duplicate or an application that never happened is taken out, not changed.');
+    assert.equal(correctionProblem('Wrong amount', '', true), 'Choose “Duplicate entry” or “Nothing was applied” to take this out.');
   });
   it('opens a saved record for editing', () => {
     assert.deepEqual(pesticideAnswer(saved), { product: 'CocoBear Oil', amount: '20' });
     assert.deepEqual(pesticideAnswer({ ...saved, product: 'BTI Dunk', registration: '', unit: 'Briquets' }), { product: 'Other', name: 'BTI Dunk', amount: '20', unit: 'Briquets' });
     // A listed product saved in another unit keeps that unit.
     assert.deepEqual(pesticideAnswer({ ...saved, unit: 'oz' }), { product: 'Other', name: 'CocoBear Oil', registration: '8329-93-AA', amount: '20', unit: 'oz' });
+  });
+});
+
+describe('purStatus, the badge on a PUR Log report', () => {
+  const briquet = { product: 'FourStar Briquet', registration: '83362-3-AA', amount: 1, unit: 'Briquets' };
+  const record = (more: object = {}) => ({ ...briquet, mistake: false, purHistory: [], ...more });
+  const marked = (inPur: typeof briquet | null, undone = false) => ({ inPur, by: 'A', at: '2026-12-24T01:00:00.000Z', ...(undone && { undone: { by: 'B', at: '2026-12-24T02:00:00.000Z' } }) });
+  it('has none for a report with no pesticide', () => assert.equal(purStatus([]), null));
+  it('is pending until someone marks it, and again after that mark is undone', () => {
+    assert.equal(purStatus([record()]), 'pending');
+    assert.equal(purStatus([record({ purHistory: [marked(briquet, true)] })]), 'pending');
+  });
+  it('is added once PUR holds what was applied', () => assert.equal(purStatus([record({ purHistory: [marked(briquet)] })]), 'added'));
+  it('needs updating after a correction, or when one product of two is still to add', () => {
+    assert.equal(purStatus([record({ amount: 2, purHistory: [marked(briquet)] })]), 'needs_updating');
+    assert.equal(purStatus([record({ mistake: true, purHistory: [marked(briquet)] })]), 'needs_updating');
+    assert.equal(purStatus([record({ purHistory: [marked(briquet)] }), record({ product: 'CocoBear Oil' })]), 'needs_updating');
+  });
+  it('has none for a mistake that never reached PUR, or was taken back out', () => {
+    assert.equal(purStatus([record({ mistake: true })]), null);
+    assert.equal(purStatus([record({ mistake: true, purHistory: [marked(briquet), { ...marked(null), at: '2026-12-24T03:00:00.000Z' }] })]), null);
   });
 });
 
@@ -95,14 +135,18 @@ describe('statusAfterInspection', () => {
     assert.equal(statusAfterInspection('No Activity', 'rats'), 'Inspected');
   });
   it('keeps what earlier rat activity settled', () => {
-    assert.equal(statusAfterInspection('Inspected', 'no rats', true), 'Inspected');
-    assert.equal(statusAfterInspection('Request Sent', 'no rats', true), 'Request Sent');
-    assert.equal(statusAfterInspection('Open', 'no rats', true), 'Inspected');
+    assert.equal(statusAfterInspection('Inspected', 'no rats', { ratsBefore: true }), 'Inspected');
+    assert.equal(statusAfterInspection('Request Sent', 'no rats', { ratsBefore: true }), 'Request Sent');
+    assert.equal(statusAfterInspection('Open', 'no rats', { ratsBefore: true }), 'Inspected');
   });
   it('keeps a status that was imported or set by hand', () => {
     for (const status of ['Inspected', 'Request Sent']) assert.equal(statusAfterInspection(status, 'no rats'), status);
   });
   it('leaves a closed complaint closed', () => {
     for (const found of ['rats', 'no rats', 'nothing'] as const) assert.equal(statusAfterInspection('Closed', found), 'Closed');
+  });
+  it('lets newer activity stand over a late "nothing found"', () => {
+    for (const status of ['Open', 'Inspected', 'Request Sent']) assert.equal(statusAfterInspection(status, 'nothing', { overtaken: true }), status);
+    assert.equal(statusAfterInspection('Inspected', 'nothing'), 'No Activity');
   });
 });

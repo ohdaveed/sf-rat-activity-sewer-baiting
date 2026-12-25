@@ -54,6 +54,15 @@ describe('a pin that arrives without a location', () => {
     expect(await file({ latitude: undefined, longitude: undefined })).toBeNull();
     expect(locations).toHaveLength(0);
   });
+  it('does not make one when a phone asks for a location named by its coordinates', async () => {
+    const bare = { ...pin, location: 'GPS 37.79000, -122.39000' };
+    const newLocation = { key: pin.submissionKey, kind: 'Street spot', address: bare.location, latitude: pin.latitude, longitude: pin.longitude };
+    locations = [];
+    expect(await file({ location: bare.location, newLocation })).toBeNull();
+    expect(locations).toHaveLength(0);
+    // The address was looked up after all, so the pin files itself by it.
+    expect(await file({ newLocation })).toMatchObject({ address: '100 Main St' });
+  });
   it('is matched when its complaint is somewhere else', async () => {
     locations.push({ id: 'far', kind: 'Property', address: '9 Pier Rd', latitude: 37.75, longitude: -122.39 });
     expect((await file({}, { id: 'c1', locationRecord: ['far'] }))?.id).toBe('loc1');

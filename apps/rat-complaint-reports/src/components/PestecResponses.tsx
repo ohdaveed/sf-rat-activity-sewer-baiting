@@ -6,24 +6,19 @@ import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Textarea } from '@project/components/ui/textarea';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@project/components/ui/collapsible';
-import { AlertTriangle, Bug, Check, ChevronDown, CircleSlash, FileText, FlaskConical, Link2Off, MapPin, Truck } from 'lucide-react';
-import { closeBaitingRequest, markPestecVisitReviewed, revokePestecLink } from '../lib/pestec-staff.functions';
+import { AlertTriangle, Bug, ChevronDown, CircleSlash, FileText, Flag, FlaskConical, Link2Off, MapPin, Truck } from 'lucide-react';
+import { closeBaitingRequest, revokePestecLink } from '../lib/pestec-staff.functions';
 import { formatDay } from '../lib/dates';
 import { isRequestOpen, treatmentPointLabel } from '../lib/locations';
-import { PESTEC_ACK_BUSINESS_DAYS, PESTEC_RESPONSE_TARGET_DAYS, pestecTiming, sfDayOf } from '../lib/pestec-timing';
-import { isDemoOnly, rowHasMosquitoes } from './complaint-attention';
-import { pestecStatusLabel, someBaited } from '../lib/status';
+import { PESTEC_ACK_BUSINESS_DAYS, PESTEC_RESPONSE_TARGET_DAYS, pestecLateWord, pestecTiming, sfDayOf } from '../lib/pestec-timing';
+import { isDemoOnly } from './complaint-attention';
+import { ReviewNote, VisitReviewActions } from './VisitReview';
+import { rowHasMosquitoes } from '../lib/visit-review';
+import { requestPestecLabel, resendReason } from '../lib/baiting-logic';
+import { pestecTone, someBaited } from '../lib/status';
 import type { PestecLocationView, PestecVisitView, RequestView } from '../lib/reports.types';
 
-const pill = 'shadow-none border-transparent';
-const PESTEC_STATUS_CLASS: Record<string, string> = {
-  'Awaiting Pestec': `${pill} bg-secondary text-secondary-foreground`,
-  Responded: `${pill} bg-accent text-accent-foreground`,
-  Treated: `${pill} bg-secondary text-secondary-foreground`,
-  'Could not treat': `${pill} bg-destructive/10 text-destructive`,
-  Closed: `${pill} bg-muted text-muted-foreground`,
-};
-export const pestecStatusClass = (status: string) => PESTEC_STATUS_CLASS[status] ?? `${pill} bg-muted text-muted-foreground`;
+// The colors live in lib/status.ts. Exported from here as well, for the screens that already import it from this file.
 
 const mosquito = rowHasMosquitoes;
 
@@ -31,13 +26,13 @@ const mosquito = rowHasMosquitoes;
 export function PestecResponses({
   request,
   complaintId,
-  canClose = false,
+  isSupervisor = false,
   onChanged,
 }: {
   request: RequestView;
   complaintId: string;
-  /** Supervisors close requests Pestec hasn't finished. The server checks again. */
-  canClose?: boolean;
+  /** Supervisors close requests Pestec hasn't finished and clear follow-up flags. The server checks again. */
+  isSupervisor?: boolean;
   onChanged?: () => Promise<unknown>;
 }) {
   const queryClient = useQueryClient();
@@ -49,11 +44,12 @@ export function PestecResponses({
     onError: error => toast.error(error.message),
   });
   const sent = request.status === 'Sent to Pestec' || Boolean(request.sentToPestecAt);
-  const closable = canClose && isRequestOpen(request);
+  const closable = isSupervisor && isRequestOpen(request);
   // A test-only send went to a Mailtrap test inbox, never to Pestec: no tiles, no due clock.
   const demoOnly = isDemoOnly(request);
   if (!sent && !demoOnly && !request.pestecVisits.length) return null;
   const timing = pestecTiming(request);
+  const late = pestecLateWord(timing);
   // Each visit folds to one line. Only the newest one nobody has reviewed starts open.
   const openVisitId = newestUnreviewed(request.pestecVisits)?.id;
 
@@ -62,7 +58,7 @@ export function PestecResponses({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-sm font-semibold"><Truck className="h-4 w-4 text-primary" />Pestec response</h3>
         <div className="flex flex-wrap items-center gap-2">
-          {request.pestecStatus && <Badge className={pestecStatusClass(request.pestecStatus)}>{pestecStatusLabel(request.pestecStatus, someBaited(request.pestecVisits))}</Badge>}
+          {(late || request.pestecStatus) && <Badge tone={pestecTone(late ?? request.pestecStatus)}>{requestPestecLabel({ ...timing, pestecStatus: request.pestecStatus, baited: someBaited(request.pestecVisits) })}</Badge>}
           {closable && <CloseRequestButton request={request} onClosed={refresh} />}
           {sent && (
             <AlertDialog>
@@ -79,26 +75,28 @@ export function PestecResponses({
         </div>
       </div>
       {request.pestecStatus === 'Closed' && request.closeReason && <p className="mt-3 whitespace-pre-wrap rounded-lg bg-muted/60 px-3 py-2.5 text-sm"><span className="font-medium">Closed by a supervisor: </span>{request.closeReason}</p>}
+      {request.pestecStatus === 'Treated' && request.closeReason && <p className="mt-3 whitespace-pre-wrap break-words rounded-lg bg-muted/60 px-3 py-2.5 text-sm"><span className="font-medium">No more treatment needed: </span>{request.closeReason}</p>}
       {demoOnly && <p className="mt-3 flex items-start gap-2 rounded-lg bg-accent px-3 py-2.5 text-sm font-medium text-accent-foreground"><FlaskConical className="mt-0.5 h-4 w-4 shrink-0" />Sent to the test address on {formatDay(sfDayOf(request.demoSentAt))}. Not sent to Pestec.</p>}
-      {sent && request.pestecLinkExpiresAt && !request.needsResend && <p className="mt-1 text-xs text-muted-foreground">Pestec’s link works until {formatDay(request.pestecLinkExpiresAt.slice(0, 10))}.</p>}
-      {request.needsResend && <p className="mt-1 text-xs text-accent-foreground">Pestec doesn’t have a working link. A supervisor needs to send this again.</p>}
+      {sent && request.pestecLinkExpiresAt && <p className="mt-1 text-xs text-muted-foreground">Pestec’s link works until {formatDay(request.pestecLinkExpiresAt.slice(0, 10))}.</p>}
+      {resendReason(request) === 'no_link' && <p className="mt-1 text-xs text-accent-foreground">Pestec doesn’t have a working link. A supervisor needs to send this again.</p>}
+      {resendReason(request) === 'edited' && <p className="mt-1 text-xs text-accent-foreground">Edited since last sent. Pestec still has the earlier version. A supervisor needs to send this again.</p>}
       {sent && timing.sentDay && (
         <div className="[container-type:inline-size]"><dl className="mt-3 grid grid-cols-2 gap-2 [@container_(min-width:26rem)]:grid-cols-4">
           <DateTile label="Sent" day={timing.sentDay} />
           <DateTile label="Opened" day={timing.openedDay} />
-          <DateTile label="Acknowledged" day={timing.acknowledgedDay} late={timing.acknowledgementLate} />
-          <DateTile label="Reported" day={timing.baitedDay} late={timing.overdue} pending={timing.dueBy ? `Due ${formatDay(timing.dueBy)}` : ''} />
+          <DateTile label="Confirmed" day={timing.acknowledgedDay} late={timing.acknowledgementLate && 'Not confirmed'} />
+          <DateTile label="Reported" day={timing.baitedDay} late={timing.overdue && 'Overdue'} pending={timing.dueBy ? `Due ${formatDay(timing.dueBy)}` : ''} />
         </dl></div>
       )}
       {sent && (timing.acknowledgementLate || timing.overdue) && (
         <ul className="mt-2 space-y-1">
-          {timing.acknowledgementLate && <li className="flex items-start gap-1.5 text-xs font-medium text-destructive"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />Not acknowledged after {PESTEC_ACK_BUSINESS_DAYS} business days.</li>}
-          {timing.overdue && <li className="flex items-start gap-1.5 text-xs font-medium text-destructive"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />No treatment report after {PESTEC_RESPONSE_TARGET_DAYS} days (due {formatDay(timing.dueBy)}).</li>}
+          {timing.acknowledgementLate && <li className="flex items-start gap-1.5 text-xs font-medium text-destructive"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />Not confirmed: Pestec didn’t confirm receipt within {PESTEC_ACK_BUSINESS_DAYS} business days.</li>}
+          {timing.overdue && <li className="flex items-start gap-1.5 text-xs font-medium text-destructive"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />Overdue: no treatment report after {PESTEC_RESPONSE_TARGET_DAYS} days (due {formatDay(timing.dueBy)}).</li>}
         </ul>
       )}
       {request.pestecVisits.length === 0
         ? !demoOnly && <p className="mt-3 rounded-lg bg-muted/50 px-3 py-3 text-sm text-muted-foreground">No treatment report from Pestec yet.</p>
-        : <div className="mt-3 space-y-3">{request.pestecVisits.map(visit => <VisitCard key={visit.id} visit={visit} onChanged={refresh} defaultOpen={visit.id === openVisitId} />)}</div>}
+        : <div className="mt-3 space-y-3">{request.pestecVisits.map(visit => <VisitCard key={visit.id} visit={visit} isSupervisor={isSupervisor} defaultOpen={visit.id === openVisitId} />)}</div>}
     </div>
   );
 }
@@ -133,11 +131,11 @@ function CloseRequestButton({ request, onClosed }: { request: RequestView; onClo
   );
 }
 
-function DateTile({ label, day, late = false, pending = '' }: { label: string; day: string; late?: boolean; pending?: string }) {
+function DateTile({ label, day, late = false, pending = '' }: { label: string; day: string; late?: string | false; pending?: string }) {
   return (
     <div className={`min-w-0 rounded-lg border px-3 py-2 ${late ? 'border-destructive/40 bg-destructive/5' : 'bg-background'}`}>
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className={`mt-0.5 truncate text-sm font-medium ${day ? '' : late ? 'text-destructive' : 'text-muted-foreground'}`}>{day ? formatDay(day) : late ? 'Overdue' : pending || 'Not yet'}</dd>
+      <dd className={`mt-0.5 truncate text-sm font-medium ${day ? '' : late ? 'text-destructive' : 'text-muted-foreground'}`}>{day ? formatDay(day) : late || pending || 'Not yet'}</dd>
     </div>
   );
 }
@@ -146,16 +144,12 @@ function newestUnreviewed(visits: PestecVisitView[]) {
   return visits.filter(visit => visit.reviewStatus !== 'Reviewed').sort((a, b) => b.dateResponded.localeCompare(a.dateResponded))[0];
 }
 
-function VisitCard({ visit, onChanged, defaultOpen = false }: { visit: PestecVisitView; onChanged: () => Promise<unknown>; defaultOpen?: boolean }) {
+function VisitCard({ visit, isSupervisor, defaultOpen = false }: { visit: PestecVisitView; isSupervisor: boolean; defaultOpen?: boolean }) {
   const [open, setOpen] = useState(defaultOpen);
-  const review = useMutation({
-    mutationFn: (status: 'Reviewed' | 'New') => markPestecVisitReviewed({ data: { visitId: visit.id, status } }),
-    onSuccess: async () => { await onChanged(); },
-    onError: error => toast.error(error.message),
-  });
   const baited = visit.locations.filter(row => row.treated === 'Baited').length;
   const hasMosquito = visit.locations.some(mosquito);
   const reviewed = visit.reviewStatus === 'Reviewed';
+  const flagged = visit.reviewStatus === 'Needs follow-up';
   return (
     <Collapsible open={open} onOpenChange={setOpen} asChild>
       <article className="rounded-xl border bg-background">
@@ -165,21 +159,20 @@ function VisitCard({ visit, onChanged, defaultOpen = false }: { visit: PestecVis
             <span className="mt-0.5 block text-xs text-muted-foreground">{visit.pestecTechnician || 'Pestec'} · {visit.locations.length} location{visit.locations.length === 1 ? '' : 's'}, {baited} baited</span>
           </span>
           <span className="flex flex-wrap items-center gap-1.5">
-            {hasMosquito && <Badge className={`${pill} bg-destructive/10 text-destructive`}><Bug className="mr-1 h-3 w-3" />Mosquitoes</Badge>}
-            <Badge className={reviewed ? `${pill} bg-muted text-muted-foreground` : `${pill} bg-accent text-accent-foreground`}>{reviewed ? 'Reviewed' : 'Unreviewed'}</Badge>
+            {hasMosquito && <Badge tone="caution"><Bug className="h-3 w-3" aria-hidden="true" />Mosquitoes</Badge>}
+            <Badge tone={reviewed ? 'quiet' : flagged ? 'caution' : 'plain'}>{flagged && <Flag className="h-3 w-3" aria-hidden="true" />}{reviewed ? 'Reviewed' : flagged ? 'Needs follow-up' : 'Unreviewed'}</Badge>
             <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
           </span>
         </CollapsibleTrigger>
+        {visit.reviewNote && <div className="px-3 pb-3 sm:px-4"><ReviewNote status={visit.reviewStatus} note={visit.reviewNote} /></div>}
         <CollapsibleContent className="px-3 pb-3 sm:px-4 sm:pb-4">
           <ul className="divide-y rounded-lg border">
             {visit.locations.map(row => <LocationRow key={row.id} row={row} />)}
           </ul>
           {visit.overallNotes && <p className="mt-3 whitespace-pre-wrap text-sm"><span className="text-xs font-medium text-muted-foreground">Notes: </span>{visit.overallNotes}</p>}
           {visit.photos.length > 0 && <Photos photos={visit.photos} />}
-          <div className="mt-3 flex justify-end">
-            <Button variant={reviewed ? 'ghost' : 'outline'} size="sm" className="h-11 w-full sm:w-auto" disabled={review.isPending} onClick={() => review.mutate(reviewed ? 'New' : 'Reviewed')}>
-              <Check className="mr-1.5 h-4 w-4" />{reviewed ? 'Mark unreviewed' : 'Mark reviewed'}
-            </Button>
+          <div className="mt-3 flex flex-wrap justify-end gap-2">
+            <VisitReviewActions visitId={visit.id} status={visit.reviewStatus} note={visit.reviewNote} isSupervisor={isSupervisor} subject={`${visit.visitType || 'Visit'}, ${formatDay(visit.dateResponded)}`} className="w-full sm:w-auto" />
           </div>
         </CollapsibleContent>
       </article>

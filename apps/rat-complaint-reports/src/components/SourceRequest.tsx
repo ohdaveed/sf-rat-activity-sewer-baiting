@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
+import { BackLink, MAP } from './BackLink';
 import { Link } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ArrowLeft, CheckCircle2, Loader2, Lock, Send } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Loader2, Lock, Send } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
@@ -162,8 +163,8 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
 
   const heading = (
     <>
-      <Button asChild variant="ghost" className="-ml-3 mb-2 h-11"><Link to="/map"><ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />Map</Link></Button>
-      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{result ? result.requestNumber : 'Request sewer baiting'}</h1>
+      <BackLink record="/map/request" fallback={MAP} className="mb-2" />
+      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{result ? result.requestNumber : 'Request baiting'}</h1>
     </>
   );
 

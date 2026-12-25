@@ -29,9 +29,14 @@ const tailwindConfig: Config = {
           DEFAULT: 'hsl(var(--secondary))',
           foreground: 'hsl(var(--secondary-foreground))',
         },
-        destructive: {
-          DEFAULT: 'hsl(var(--destructive))',
-          foreground: 'hsl(var(--destructive-foreground))',
+        // Status pills: packages/components/lib/badge-tones.ts draws them from these.
+        pill: {
+          DEFAULT: 'hsl(var(--pill))',
+          foreground: 'hsl(var(--pill-foreground))',
+          border: 'hsl(var(--pill-border))',
+          danger: 'hsl(var(--pill-danger))',
+          caution: 'hsl(var(--pill-caution))',
+          'caution-ring': 'hsl(var(--pill-caution-ring))',
         },
         muted: {
           DEFAULT: 'hsl(var(--muted))',

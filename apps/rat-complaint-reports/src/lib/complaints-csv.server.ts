@@ -105,9 +105,9 @@ async function complaintsWithId(complaintId: string): Promise<string[]> {
 async function linkOrphanedBaitingRequestsForImport(
   complaintNumber: string,
   complaintRecordId: string,
-): Promise<number> {
+): Promise<{ linked: number; missed: number }> {
   const trimmed = complaintNumber.trim();
-  if (!trimmed) return 0;
+  if (!trimmed) return { linked: 0, missed: 0 };
 
   const { rows } = await zite.sql({
     query: `SELECT r.id::text AS id
@@ -118,8 +118,6 @@ async function linkOrphanedBaitingRequestsForImport(
       LIMIT 100`,
     params: [trimmed],
   });
-  if (!rows.length) return 0;
-
   let linked = 0;
   for (const row of rows) {
     const reqId = String(row.id);
@@ -134,7 +132,31 @@ async function linkOrphanedBaitingRequestsForImport(
     }
   }
 
-  return linked;
+  return { linked, missed: rows.length - linked };
+}
+
+/** Takes back a complaint this import just made. Left behind without its notes, it would block importing the row again. */
+async function undoImportedComplaint(id: string) {
+  const { records } = await zite.complaintNotes.findAll({ filters: { complaint: id }, limit: 200 });
+  for (const note of records) await zite.complaintNotes.delete({ id: note.id });
+  await zite.complaints.delete({ id });
+}
+
+/** Saves the notes read from a complaint's PDF, all or none. If they can't be saved, the new complaint is taken back too. */
+export async function saveInitialNotes(complaintId: string, records: Array<{ noteDate: string; note: string; author: string[] }>) {
+  if (!records.length) return;
+  try {
+    await zite.complaintNotes.bulkCreate({ records: records.map(record => ({ ...record, complaint: [complaintId], noteType: 'Field Note' as const })) });
+  } catch (error) {
+    console.error('Could not save the notes of a new complaint.', complaintId, error);
+    const undone = await undoImportedComplaint(complaintId).then(() => true, undoError => {
+      console.error('Could not undo a complaint saved without its notes.', complaintId, undoError);
+      return false;
+    });
+    throw new ZiteError('INTERNAL_ERROR', undone
+      ? 'This complaint was not saved, because its notes could not be saved. Try again.'
+      : 'The complaint is saved, but some of its notes may be missing. Open it from Complaints and add them by hand.');
+  }
 }
 
 export async function importComplaintsBatchServer(
@@ -153,9 +175,11 @@ export async function importComplaintsBatchServer(
     notesCreated: 0,
     linkedBaitingRequests: 0,
     failed: [],
+    warnings: [],
   };
 
   for (const row of rows) {
+    let unfinishedId = '';
     try {
       const holders = await complaintsWithId(row.complaintId);
       if (holders.length > 0) {
@@ -202,6 +226,8 @@ export async function importComplaintsBatchServer(
         },
       });
 
+      unfinishedId = created.id;
+
       // Concurrent duplicate race protection: earliest row keeps the ID.
       const owners = await complaintsWithId(row.complaintId);
       if (owners.length > 1 && owners[0] !== created.id && owners.includes(created.id)) {
@@ -211,26 +237,29 @@ export async function importComplaintsBatchServer(
       }
 
       // Insert split dated Complaint Notes.
-      for (const note of row.notes) {
-        const body = note.note.trim();
-        if (!body) continue;
-        try {
-          await zite.complaintNotes.create({
-            record: {
-              complaint: [created.id],
-              noteDate: note.noteDate || row.dateReceived || null,
-              note: body,
-              noteType: 'Field Note',
-            },
-          });
-          result.notesCreated += 1;
-        } catch (noteErr) {
-          console.warn('Could not save imported complaint note.', created.id, noteErr);
-        }
+      const notes = row.notes.filter(note => note.note.trim());
+      if (notes.length) {
+        await zite.complaintNotes.bulkCreate({
+          records: notes.map(note => ({
+            complaint: [created.id],
+            noteDate: note.noteDate || row.dateReceived || null,
+            note: note.note.trim(),
+            noteType: 'Field Note' as const,
+          })),
+        });
       }
+      unfinishedId = '';
+      result.notesCreated += notes.length;
 
-      const linked = await linkOrphanedBaitingRequestsForImport(row.complaintId, created.id);
+      // The complaint and its notes are safe now, so a missed link is something to report, not a reason to undo them.
+      const { linked, missed } = await linkOrphanedBaitingRequestsForImport(row.complaintId, created.id).catch(error => {
+        console.warn('Could not look for baiting requests to link during CSV import.', created.id, error);
+        return { linked: 0, missed: 1 };
+      });
       result.linkedBaitingRequests += linked;
+      if (missed) {
+        result.warnings.push({ rowNumber: row.rowNumber, complaintId: row.complaintId, error: 'The complaint is saved, but a baiting request with this Complaint ID may not be linked. Open the request and save it with this ID.' });
+      }
 
       await autoLinkComplaint(created);
 
@@ -245,11 +274,17 @@ export async function importComplaintsBatchServer(
         needsGeocode: !hasCoords || !row.crossStreet.trim() || (!row.isIntersection && !row.blockLot.trim()),
       });
     } catch (error) {
-      result.failed.push({
-        rowNumber: row.rowNumber,
-        complaintId: row.complaintId,
-        error: error instanceof Error ? error.message : 'Could not save complaint row.',
-      });
+      let message = error instanceof Error ? error.message : 'Could not save complaint row.';
+      if (unfinishedId) {
+        message = await undoImportedComplaint(unfinishedId).then(
+          () => `Not saved (${message}). Import this row again.`,
+          undoError => {
+            console.error('Could not undo a half-imported complaint.', unfinishedId, undoError);
+            return `The complaint is saved, but some of its notes are missing (${message}). Add them by hand.`;
+          },
+        );
+      }
+      result.failed.push({ rowNumber: row.rowNumber, complaintId: row.complaintId, error: message });
     }
   }
 

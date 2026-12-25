@@ -70,6 +70,15 @@
     --shadow-lg: var(--shadow-x) var(--shadow-y) var(--shadow-blur) var(--shadow-spread) rgb(var(--shadow-rgb) / var(--shadow-opacity)), var(--shadow-x) var(--shadow-y) calc(var(--shadow-blur) * 3) calc(var(--shadow-spread) - 1px) rgb(var(--shadow-rgb) / var(--shadow-opacity));
     --shadow-xl: var(--shadow-x) var(--shadow-y) var(--shadow-blur) var(--shadow-spread) rgb(var(--shadow-rgb) / var(--shadow-opacity)), var(--shadow-x) calc(var(--shadow-y) * 2) calc(var(--shadow-blur) * 5) calc(var(--shadow-spread) - 1px) rgb(var(--shadow-rgb) / var(--shadow-opacity));
     --shadow-2xl: var(--shadow-x) var(--shadow-y) var(--shadow-blur) var(--shadow-spread) rgb(var(--shadow-rgb) / calc(var(--shadow-opacity) * 2.5));
+
+    /* Status pills: packages/components/lib/badge-tones.ts. A pill is only for an exception.
+       It is white with a gray outline, a colored dot and dark text. Other statuses are plain text. */
+    --pill: 0 0% 100%; /* #FFFFFF · the pill itself, white on every surface */
+    --pill-foreground: 180 4.3% 4.5%; /* #0B0C0C · the words, 19.59:1 */
+    --pill-border: 216.4 15.5% 58.2%; /* #8491A5 · gray outline, 3.19:1 on white so the shape shows outdoors */
+    --pill-danger: 11.7 57% 49.2%; /* #C55236 · red dot: wrong, late, failed · 4.53:1 (SF red 3) */
+    --pill-caution: 43 79.2% 49%; /* #E0A81A · yellow dot: needs updating or a second look (SF yellow 3) */
+    --pill-caution-ring: 43.9 100% 27.1%; /* #8A6500 · ring round the yellow dot, 5.33:1, because yellow alone is too pale on white */
   }
 
   .dark {
@@ -115,6 +124,13 @@
     --sidebar-accent-foreground: 213.3333 96.9231% 87.2549%;
     --sidebar-border: 0 0% 25.0980%;
     --sidebar-ring: 217.2193 91.2195% 59.8039%;
+    /* Status pills */
+    --pill: 218.3 45% 15.7%; /* #16233A · the card color */
+    --pill-foreground: 215 31.6% 92.5%; /* #E6EBF2 */
+    --pill-border: 217.7 22.5% 62.5%; /* #8A9AB5 · 5.52:1 on a card */
+    --pill-danger: 13.6 71.4% 68.4%; /* #E88F75 */
+    --pill-caution: 44.7 87.8% 80.8%; /* #F9E3A3 */
+    --pill-caution-ring: 44.7 87.8% 80.8%; /* #F9E3A3 */
   }
 }
 

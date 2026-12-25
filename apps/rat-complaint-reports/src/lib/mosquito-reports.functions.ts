@@ -8,11 +8,13 @@ import { readCorrections, readPurHistory } from './pesticide';
 import { activitiesWithPurToDo, PESTICIDE_LINE_SQL } from './pesticide.server';
 
 const PAGE_SIZE = 50;
+/** The same rule as `isDemoText` in review-board.ts: the location starts with DEMO or TEST. */
+const IS_DEMO_SQL = `(COALESCE(a.location, '') ~* '^\\s*(demo|test)\\y')`;
 const text = (value: unknown) => (value == null ? '' : value instanceof Date ? value.toISOString() : String(value));
 const number = (value: unknown) => (value == null ? null : Number(value));
 
 export const listMosquitoReports = signedInFn({ method: 'GET', description: 'Searches and pages mosquito reports logged by staff' })
-  .validator(z.object({ page: z.number().int().min(0).max(100_000).default(0), query: z.string().trim().max(100).default(''), report: z.string().uuid().optional(), purToDo: z.boolean().default(false) }))
+  .validator(z.object({ page: z.number().int().min(0).max(100_000).default(0), query: z.string().trim().max(100).default(''), report: z.string().uuid().optional(), purToDo: z.boolean().default(false), hideDemo: z.boolean().default(false) }))
   .handler(async ({ data, context }) => {
     const search = data.query.toLowerCase();
     const has = (column: string) => `position($1 in lower(COALESCE(${column}, ''))) > 0`;
@@ -24,9 +26,13 @@ export const listMosquitoReports = signedInFn({ method: 'GET', description: 'Sea
     // One report, opened from its email.
     const only = data.report ? `AND a.id = $${params.push(data.report)}::uuid` : '';
     const purToDo = data.purToDo ? `AND a.id = ANY(ARRAY(SELECT jsonb_array_elements_text($${params.push(JSON.stringify(await activitiesWithPurToDo()))}::jsonb)::uuid))` : '';
-    const where = `a."mosquitoReportType" IS NOT NULL ${only} ${purToDo}
+    // A report opened from its email is shown whatever it is named.
+    const hideDemo = data.hideDemo && !data.report ? `AND NOT ${IS_DEMO_SQL}` : '';
+    // Everything this person can see. The demo count comes from it, so the switch stays put while they search.
+    const visible = `a."mosquitoReportType" IS NOT NULL
       AND ((${seesAll} AND EXISTS (SELECT 1 FROM "ActivityAreasPesticideApplications" ap WHERE ap."activityAreasId" = a.id))
-        OR NOT EXISTS (SELECT 1 FROM "ActivityAreasComplaints" ac JOIN "Complaints" c ON c.id = ac."complaintsId" WHERE ac."activityAreasId" = a.id AND COALESCE(c."archived", false)))
+        OR NOT EXISTS (SELECT 1 FROM "ActivityAreasComplaints" ac JOIN "Complaints" c ON c.id = ac."complaintsId" WHERE ac."activityAreasId" = a.id AND COALESCE(c."archived", false)))`;
+    const filters = `true ${only} ${purToDo} ${hideDemo}
       AND ($1 = '' OR ${['a.location', 'a."standingWaterSource"', PESTICIDE_LINE_SQL, 'a.details'].map(has).join(' OR ')}
         OR EXISTS (SELECT 1 FROM "ActivityAreasComplaints" ac JOIN "Complaints" c ON c.id = ac."complaintsId" WHERE ac."activityAreasId" = a.id AND ${has('c."complaintId"')}))`;
     const [page, count] = await Promise.all([
@@ -42,12 +48,12 @@ export const listMosquitoReports = signedInFn({ method: 'GET', description: 'Sea
             u."name" AS "technicianName"
           FROM "ActivityAreas" a
           LEFT JOIN "ziteUsers" u ON u.id = a."addedBy"->>0
-          WHERE ${where}
+          WHERE ${visible} AND ${filters}
           ORDER BY a."mosquitoObservedAt" DESC NULLS LAST, a.id DESC
           LIMIT ${PAGE_SIZE} OFFSET ${data.page * PAGE_SIZE}`,
         params,
       }),
-      zite.sql({ query: `SELECT COUNT(*) AS total FROM "ActivityAreas" a WHERE ${where}`, params }),
+      zite.sql({ query: `SELECT COUNT(*) FILTER (WHERE ${filters}) AS total, COUNT(*) FILTER (WHERE ${IS_DEMO_SQL}) AS "demoTotal" FROM "ActivityAreas" a WHERE ${visible}`, params }),
     ]);
     const ids = page.rows.map(row => text(row.id));
     const applied = ids.length ? await zite.sql({
@@ -66,6 +72,8 @@ export const listMosquitoReports = signedInFn({ method: 'GET', description: 'Sea
     return {
       total: Number(count.rows[0]?.total ?? 0),
       pageSize: PAGE_SIZE,
+      /** Reports named DEMO or TEST, hidden or not. */
+      demoTotal: Number(count.rows[0]?.demoTotal ?? 0),
       records: page.rows.map(row => ({
         id: text(row.id),
         location: text(row.location),

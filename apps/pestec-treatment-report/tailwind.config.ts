@@ -51,6 +51,15 @@ const tailwindConfig: Config = {
           soft: 'hsl(var(--brand-soft))',
         },
         link: 'hsl(var(--link))',
+        // Status pills: packages/components/lib/badge-tones.ts draws them from these.
+        pill: {
+          DEFAULT: 'hsl(var(--pill))',
+          foreground: 'hsl(var(--pill-foreground))',
+          border: 'hsl(var(--pill-border))',
+          danger: 'hsl(var(--pill-danger))',
+          caution: 'hsl(var(--pill-caution))',
+          'caution-ring': 'hsl(var(--pill-caution-ring))',
+        },
         muted: {
           DEFAULT: 'hsl(var(--muted))',
           foreground: 'hsl(var(--muted-foreground))',

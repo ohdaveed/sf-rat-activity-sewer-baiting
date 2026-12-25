@@ -11,10 +11,10 @@ import { directionsFromHere } from '../lib/directions-from-here';
 import { complaintDirectionsUrl, MAP_COLORS, PIN_SVG_PATHS } from '../lib/map-pins';
 import { groupBySpot, milesBetween, milesLabel, nearestFirst, type Place, type QueueMapComplaint } from '../lib/queue-map';
 import { listQueueMap } from '../lib/queue-map.functions';
-import { complaintStatusClass, complaintStatusLabel } from '../lib/status';
+import { complaintStatusLabel, complaintStatusTone } from '../lib/status';
 
 const SF_CENTER = { lat: 37.7749, lng: -122.4194 };
-const ME_COLOR = '#1A73E8';
+const ME_COLOR = MAP_COLORS.me;
 /** Smaller moves are ignored, so the list doesn't reorder under someone's finger. */
 const MOVED_MILES = 0.02;
 /** Farther away than this, the map stays on the complaints. */
@@ -92,7 +92,7 @@ function ComplaintRow({ row }: { row: QueueMapComplaint & { miles: number | null
       <div className="min-w-0 flex-1 basis-52">
         <Link to="/complaints/$id" params={{ id: row.id }} className="inline-flex min-h-11 items-center break-words font-semibold text-link underline underline-offset-4">{row.address || row.complaintId}</Link>
         <div className="flex flex-wrap items-center gap-2 text-muted-foreground">
-          <Badge className={complaintStatusClass(row.status, row.archived)}>{complaintStatusLabel(row.status)}</Badge>
+          <Badge tone={complaintStatusTone(row.status, row.archived)}>{complaintStatusLabel(row.status)}</Badge>
           {[row.miles === null ? '' : milesLabel(row.miles), row.address && row.complaintId, row.crossStreet && `Near ${row.crossStreet}`, row.dateReceived && `Received ${formatDay(row.dateReceived)}`].filter(Boolean).join(' · ')}
         </div>
       </div>

@@ -1,9 +1,13 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { PDFDocument } from 'pdf-lib';
+import { readFile } from 'node:fs/promises';
+import { PDFDocument, PDFName } from 'pdf-lib';
 import {
+  ACTIVITY_LOCATION_TYPES,
+  activityLocationType,
   buildPrintableCaseFileSections,
   complaintNeedsPin,
+  detailsForNewPin,
   geocodeStatusForCoords,
 } from './case-file-logic';
 import { generateComplaintFormPdf } from './complaint-print-pdf';
@@ -64,6 +68,7 @@ const SAMPLE_AREA: ActivityView = {
   pests: ['Rats', 'Mosquitoes'],
   pestDetails: ['Mosquitoes: larvae · High · Water in: Bucket · No pesticide applied'],
   otherPestsOnly: false,
+  editCount: 0,
   signsObserved: ['Burrows', 'Droppings'],
   signLevels: { Burrows: 'Low', Droppings: 'High' },
   activityLevel: 'High',
@@ -151,5 +156,47 @@ describe('Printable EH Complaint Form PDF', () => {
     assert.ok(pdfBytes.byteLength > 1000);
     const parsed = await PDFDocument.load(pdfBytes);
     assert.ok(parsed.getPageCount() >= 1);
+    assert.equal(parsed.catalog.get(PDFName.of('Lang'))?.toString(), '(en-US)');
+  });
+  it('writes dates out and leaves out what nobody recorded', () => {
+    const { metadata, location, facility } = buildPrintableCaseFileSections({
+      complaint: { ...SAMPLE_COMPLAINT, address: '', unitNumber: '', facilityName: '', facilityOwnership: '', facilityContactName: '', facilityContactPhone: '', facilityContactEmail: '' },
+      inspectorName: '', notes: [], activityAreas: [], requests: [],
+    });
+    assert.deepEqual(metadata.find(([label]) => label === 'Date Received'), ['Date Received', 'Dec 10, 2026']);
+    assert.equal(metadata.some(([label]) => label === 'Date Closed'), false);
+    assert.deepEqual(location[0], ['Address', 'Not recorded']);
+    assert.equal(location.some(([label]) => label === 'Unit #'), false);
+    assert.deepEqual(facility, []);
+  });
+});
+
+describe('activityLocationType', () => {
+  it('offers exactly the choices the Activity Areas field has', async () => {
+    const schema = JSON.stringify(JSON.parse(await readFile(new URL('../../../../zite.schema.json', import.meta.url), 'utf8')));
+    // The Activity Areas table's own field, by its id.
+    const options = /"id":"fiTTJv7DVqz".*?"options":(\[.*?\])/.exec(schema)![1]!;
+    assert.deepEqual(JSON.parse(options).map((option: { label: string }) => option.label), [...ACTIVITY_LOCATION_TYPES]);
+  });
+  it('stores a complaint’s city property as Other, and leaves the rest alone', () => {
+    assert.equal(activityLocationType('City Owned Property'), 'Other');
+    assert.equal(activityLocationType('Park'), 'Park');
+    assert.equal(activityLocationType(''), null);
+    assert.equal(activityLocationType(undefined), null);
+  });
+});
+
+describe('detailsForNewPin', () => {
+  const saved = { crossStreet: '1st St', blockLot: '3708/001', censusTract: '0117.00' };
+  const blank = { crossStreet: '', blockLot: '', censusTract: '' };
+  it('keeps imported details when the complaint had no pin, however often the new one is moved', () => {
+    assert.deepEqual(detailsForNewPin(saved, saved, false, new Set()), saved);
+    assert.deepEqual(detailsForNewPin({ ...saved, crossStreet: 'Looked up St' }, saved, false, new Set()), saved);
+    // What an earlier try looked up belonged to that pin.
+    assert.deepEqual(detailsForNewPin(saved, blank, false, new Set()), blank);
+  });
+  it('clears what belonged to the old pin, but not what was typed', () => {
+    assert.deepEqual(detailsForNewPin(saved, saved, true, new Set()), blank);
+    assert.deepEqual(detailsForNewPin({ ...saved, blockLot: '9999/001' }, saved, true, new Set(['blockLot'])), { ...blank, blockLot: '9999/001' });
   });
 });

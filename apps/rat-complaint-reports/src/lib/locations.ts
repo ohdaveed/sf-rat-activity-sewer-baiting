@@ -1,4 +1,5 @@
 import { haversineFeet } from './baiting-logic';
+import { pestecLateWord, pestecTiming } from './pestec-timing';
 
 // One location is one property or one street spot. These rules decide which location something belongs to.
 
@@ -22,8 +23,10 @@ export const treatmentPointText = (point: string) => (point === 'Sewer manhole' 
 
 export type LocationSummary = {
   id: string;
-  /** The number staff see: the one printed on the complaint PDF, or an L- number this app made. */
+  /** The number staff see. The app makes it, as L- and a number, and nobody types it. */
   locationId: string;
+  /** The Location ID printed on a complaint from the older system, when the location came from one. Complaints find their location by it. */
+  legacyId: string;
   kind: LocationKind;
   address: string;
   crossStreet: string;
@@ -31,6 +34,18 @@ export type LocationSummary = {
   blockLot: string;
   latitude: number | null;
   longitude: number | null;
+};
+
+/** One row of the Locations list: the location and what has happened there. */
+export type LocationListItem = LocationSummary & {
+  complaints: number;
+  /** Complaints still marked Open, the same count as "Open complaints" on the Activity map. */
+  openComplaints: number;
+  inspections: number;
+  /** Baiting requests for this location, sent or not. */
+  requests: number;
+  unsent: number;
+  lastInspected: string;
 };
 
 type Point = { latitude: number | null; longitude: number | null };
@@ -42,6 +57,46 @@ export const cleanLocationId = (value: string | null | undefined) => (value ?? '
 /** The letter keeps these apart from the all-number IDs on older PDFs. */
 export const appLocationId = (sequence: number) => `L-${1000 + sequence}`;
 export const isAppLocationId = (value: string) => /^L-\d+$/.test(cleanLocationId(value));
+
+type LocationNumbers = Pick<LocationSummary, 'locationId'> & { legacyId?: string | null };
+/**
+ * A location's number from the older system, or ''. Locations made before Legacy ID existed hold that number
+ * as their Location ID, so a Location ID the app didn't make counts too.
+ */
+export const legacyIdOf = (location: LocationNumbers) =>
+  cleanLocationId(location.legacyId) || (isAppLocationId(location.locationId) ? '' : cleanLocationId(location.locationId));
+/** Whether a number, already cleaned, is this location's Location ID or its legacy ID. */
+const hasNumber = (location: LocationNumbers, number: string) => cleanLocationId(location.locationId) === number || legacyIdOf(location) === number;
+
+/** Street names that title case gets wrong. Only these, so nothing is guessed. */
+const STREET_SPELLINGS: Record<string, string> = { MACARTHUR: 'MacArthur' };
+/** Words that stay in capitals: compass points, the state, a few names, and the labels on demo and GPS-only records. */
+const KEEP_CAPITALS = new Set(['N', 'S', 'E', 'W', 'NE', 'NW', 'SE', 'SW', 'CA', 'SF', 'PO', 'PG', 'BART', 'UCSF', 'GPS', 'DEMO', 'TEST']);
+
+/** Joining words in a corner or a description: "16th St and Mission St". */
+const SMALL_WORDS = new Set(['AND', 'AT', 'NEAR', 'OF', 'BETWEEN']);
+
+function tidyWord(word: string): string {
+  if (KEEP_CAPITALS.has(word)) return word;
+  if (SMALL_WORDS.has(word)) return word.toLowerCase();
+  if (STREET_SPELLINGS[word]) return STREET_SPELLINGS[word];
+  // 47TH becomes 47th. A unit such as 3B or 12A keeps its letter.
+  if (/^\d+(ST|ND|RD|TH)$/.test(word)) return word.toLowerCase();
+  if (/\d/.test(word)) return word;
+  const title = word.charAt(0) + word.slice(1).toLowerCase();
+  // McAllister, McCoppin, O'Farrell.
+  return title.replace(/^(Mc|O')([a-z])/, (_match, start: string, letter: string) => start + letter.toUpperCase());
+}
+
+/**
+ * An address typed in capitals, the way complaint PDFs print it, in ordinary case: "884 47TH AVE" becomes
+ * "884 47th Ave". An address that already has a lower-case letter was typed that way on purpose and is left alone.
+ */
+export function tidyAddress(address: string): string {
+  const trimmed = address.trim().replace(/\s+/g, ' ');
+  if (!/[A-Z]/.test(trimmed) || /[a-z]/.test(trimmed)) return trimmed;
+  return trimmed.replace(/[A-Z0-9']+/g, tidyWord);
+}
 
 const SUFFIXES: Record<string, string> = {
   STREET: 'ST', AVENUE: 'AVE', AV: 'AVE', BOULEVARD: 'BLVD', DRIVE: 'DR', COURT: 'CT', PLACE: 'PL', ROAD: 'RD', LANE: 'LN',
@@ -68,6 +123,25 @@ export function feetBetween(a: Point, b: Point): number | null {
 
 export type NearbyLocation<T extends LocationSummary = LocationSummary> = T & { feet: number };
 
+type Named = Point & { location: string; crossStreet?: string | null };
+/** A place named by streets, such as Mission St at 16th St. Its cross street is part of its name. */
+const isCorner = (location: string) => !/^\s*\d+[A-Z]?\s+\S/i.test(location);
+const sameText = (a: string, b: string) => a.trim() === b.trim() || sameAddress(a, b);
+const sameName = (a: Named, b: Named) => sameText(a.location, b.location)
+  && !(isCorner(b.location) && a.crossStreet?.trim() && b.crossStreet?.trim() && !sameText(a.crossStreet, b.crossStreet));
+
+/** Pins this close can be the same spot, allowing for phone GPS. */
+const NUDGE_FEET = 50;
+/** Whether an edit names another place, or moves the pin farther than a nudge. */
+export const placeChanged = (before: Named, after: Named) => !sameName(before, after) || (feetBetween(before, after) ?? 0) > NUDGE_FEET;
+
+/** Whether an edit took something away from the location it is filed under: to another address, or a pin too far away. */
+export function movedAway(before: Named, after: Named, location: LocationSummary): boolean {
+  if (!sameName(before, after) && !sameName({ ...location, location: location.address }, after)) return true;
+  const pinMoved = before.latitude !== after.latitude || before.longitude !== after.longitude;
+  return pinMoved && (feetBetween(after, location) ?? 0) > NEARBY_FEET;
+}
+
 /** Locations within 500 feet of a point, nearest first. */
 export function nearbyLocations<T extends LocationSummary>(point: Point, locations: readonly T[]): NearbyLocation<T>[] {
   return locations
@@ -85,12 +159,12 @@ export type ComplaintMatch =
   | { type: 'none' };
 
 /**
- * Which location a complaint belongs to. Only the same Location ID at the same address links by itself.
- * Anything less certain is a suggestion for staff to confirm.
+ * Which location a complaint belongs to. Only a location with the complaint's Location ID, as its legacy ID or
+ * its own, at the same address links by itself. Anything less certain is a suggestion for staff to confirm.
  */
 export function matchComplaint(complaint: ComplaintPlace, locations: readonly LocationSummary[]): ComplaintMatch {
   const number = cleanLocationId(complaint.locationId);
-  const byNumber = number ? locations.find(location => cleanLocationId(location.locationId) === number) : undefined;
+  const byNumber = number ? locations.find(location => hasNumber(location, number)) : undefined;
   if (byNumber) {
     return sameAddress(byNumber.address, complaint.address)
       ? { type: 'link', id: byNumber.id }
@@ -124,6 +198,10 @@ export const isDrain = (treatmentPoint: string) => treatmentPoint === 'Catch bas
 /** What a pin is called when its address couldn't be looked up. */
 export const gpsTitle = (latitude: number, longitude: number) => `GPS ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
 
+/** Whether a place is named by an address, not only by its coordinates. A location named by coordinates isn't worth making without someone looking at it. */
+export const hasAddress = (place: Point & { location: string }) =>
+  Boolean(place.location.trim()) && !(place.latitude !== null && place.longitude !== null && place.location.trim() === gpsTitle(place.latitude, place.longitude));
+
 /**
  * Where a pin that arrived without a location belongs, by the same rules as the Log activity form: the id of the
  * nearby location with its address, 'new' when nothing is close by, or null when a supervisor has to say.
@@ -133,12 +211,21 @@ export function autoPlace(pin: Point & { location: string; treatmentPoint: strin
   const nearby = nearbyLocations(pin, locations);
   const likely = isDrain(pin.treatmentPoint) ? null : likelyLocation(pin, nearby);
   if (likely) return { id: likely };
-  // A location named only by its coordinates isn't worth making without someone looking at it.
-  return nearby.length || !pin.location.trim() || pin.location === gpsTitle(pin.latitude, pin.longitude) ? null : 'new';
+  return nearby.length || !hasAddress(pin) ? null : 'new';
 }
 
 /** One inspection is one group of pins sent together, at one location, on one day. */
 export const inspectionKey = (groupKey: string, locationRecordId: string, day: string) => `${groupKey}:${locationRecordId}:${day}`;
+
+/**
+ * Visits, newest day first. A visit entered on a later day has no time of its own: the saved time is when it
+ * was typed in, so it is left out. `dayOf` gives a time's San Francisco day.
+ */
+export function visitsByDay<T extends { date: string; at: string }>(visits: readonly T[], dayOf: (at: string) => string): T[] {
+  return visits
+    .map(visit => (visit.at && visit.date && dayOf(visit.at) !== visit.date ? { ...visit, at: '' } : visit))
+    .sort((a, b) => b.date.localeCompare(a.date) || b.at.localeCompare(a.at));
+}
 
 /** Rows by inspection date, newest date first. Rows keep their time order inside a date. */
 export function groupByDate<T extends { date: string; time?: string }>(rows: readonly T[]): Array<{ date: string; rows: T[] }> {
@@ -150,6 +237,18 @@ export function groupByDate<T extends { date: string; time?: string }>(rows: rea
 /** Pestec has the request and hasn't treated the location, said they couldn't, or had it closed. */
 export const isRequestOpen = (request: { sentToPestecAt: string; pestecStatus: string }) =>
   Boolean(request.sentToPestecAt) && !['Treated', 'Closed'].includes(request.pestecStatus);
+
+/** How a request on a location page stands with Pestec: how it is late, or else what they said. Null shows the request's own status. */
+export function locationPestecState(
+  request: { status: string; pestecStatus: string; sentAt: string; acknowledgedAt: string; visits: Array<{ dateResponded: string }> },
+  now = new Date(),
+) {
+  const late = pestecLateWord(pestecTiming({
+    sentToPestecAt: request.sentAt, emailFirstOpenedAt: '', acknowledgedAt: request.acknowledgedAt,
+    pestecStatus: request.pestecStatus, pestecVisits: request.visits,
+  }, now));
+  return late ?? (request.status === 'Sent to Pestec' && request.pestecStatus ? request.pestecStatus : null);
+}
 
 /** Each location is its own request and its own email. */
 export const MAX_BATCH_LOCATIONS = 10;
@@ -165,12 +264,13 @@ export function batchProblem(location: Point & { address: string }, newSpots: re
   return '';
 }
 
-/** Locations that share a Location ID with another. Zite can't enforce unique ids, so staff merge any that slip through. */
-export function duplicateLocationIds<T extends Pick<LocationSummary, 'locationId'>>(locations: readonly T[]) {
+/** Locations that share a Location ID or a legacy ID with another. Zite can't enforce unique ids, so staff merge any that slip through. */
+export function duplicateLocationIds<T extends LocationNumbers>(locations: readonly T[]) {
   const holders = new Map<string, T[]>();
   for (const location of locations) {
-    const id = cleanLocationId(location.locationId);
-    if (id) holders.set(id, [...(holders.get(id) ?? []), location]);
+    for (const id of new Set([cleanLocationId(location.locationId), legacyIdOf(location)])) {
+      if (id) holders.set(id, [...(holders.get(id) ?? []), location]);
+    }
   }
   return [...holders].filter(([, same]) => same.length > 1).map(([locationId, same]) => ({ locationId, locations: same }));
 }

@@ -21,12 +21,15 @@ import { toast } from 'sonner';
 import { checkDuplicateBaitingRequests, updateBaitingRequest } from '../lib/baiting.functions';
 import { lookupCrossStreet } from '../lib/location.functions';
 import { formatDay } from '../lib/dates';
+import { placeChanged, treatmentPointLabel } from '../lib/locations';
+import { AREA_FEET, DEFAULT_AREA_REQUEST_FEET } from '../lib/source-request';
 import { SIGN_LEVELS, highestSignLevel, signsMissingLevel } from '../lib/sign-levels';
 import { BAITING_PESTS, BAITING_SIGNS } from '../lib/baiting.types';
 import type { BaitingPest, BaitingRequestDetail, BaitingSign, DuplicateBaitingMatch } from '../lib/baiting.types';
 import { LocationPicker } from './LocationPicker';
 import { SignLevelList } from './SignLevelList';
-import { Field, MultiChips, ToggleRow, fieldInputClass, fieldTextareaClass } from './field-controls';
+import { Field, MultiChips, ToggleRow, fieldInputClass, fieldTextareaClass, nativeSelectClass } from './field-controls';
+import { scrollBehavior } from '../lib/motion';
 
 const localDate = (date = new Date()) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -68,6 +71,8 @@ const formSchema = z
     harborageSitesObserved: z.string().max(5000),
     additionalInformation: z.string().max(5000),
     photosOrMaps: z.array(z.object({ url: z.string().url(), filename: z.string().min(1) })).max(3),
+    exactSpot: z.string().max(320),
+    areaFeet: z.number(),
   })
   .superRefine((value, ctx) => {
     if (signsMissingLevel(value.observedRodentActivity, value.signLevels).length) {
@@ -101,6 +106,8 @@ function initialValues(existing: BaitingRequestDetail): FormValues {
     harborageSitesObserved: existing.harborageSitesObserved,
     additionalInformation: existing.additionalInformation,
     photosOrMaps: existing.photosOrMaps.map(file => ({ url: file.url, filename: file.filename })),
+    exactSpot: existing.exactSpot,
+    areaFeet: existing.areaFeet ?? DEFAULT_AREA_REQUEST_FEET,
   };
 }
 
@@ -121,6 +128,10 @@ export function BaitingRequestForm({
   const [saving, setSaving] = useState(false);
   const [locating, setLocating] = useState(false);
   const [duplicates, setDuplicates] = useState<DuplicateBaitingMatch[]>([]);
+
+  // What Pestec treats is one place someone put on the map, or an area to search. Requests from logged activity have neither.
+  const isArea = existing.sourceType === 'Area';
+  const needsSpot = Boolean(existing.sourceType) && !isArea;
 
   const formRef = useRef<HTMLFormElement>(null);
   const crossLookup = useRef(0);
@@ -225,7 +236,8 @@ export function BaitingRequestForm({
       const uploaded = await Promise.all(
         incoming.map(async file => ({ ...(await upload(file)), filename: file.name })),
       );
-      set('photosOrMaps', [...form.photosOrMaps, ...uploaded.map(item => ({ url: item.url, filename: item.filename }))]);
+      // From the list as it is now: a file removed while these were uploading stays removed.
+      setForm(current => ({ ...current, photosOrMaps: [...current.photosOrMaps, ...uploaded.map(item => ({ url: item.url, filename: item.filename }))].slice(0, 3) }));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not upload those files.');
     }
@@ -233,9 +245,10 @@ export function BaitingRequestForm({
 
   const submitForm = async () => {
     const parsed = formSchema.safeParse(form);
-    if (!parsed.success) {
-      const nextErrors: Record<string, string> = {};
-      parsed.error.issues.forEach(issue => {
+    const noSpot = needsSpot && !form.exactSpot.trim();
+    if (!parsed.success || noSpot) {
+      const nextErrors: Record<string, string> = noSpot ? { exactSpot: 'Say where exactly, such as "NW corner".' } : {};
+      parsed.error?.issues.forEach(issue => {
         const field = issue.path[0];
         if (field && !nextErrors[String(field)]) nextErrors[String(field)] = issue.message;
       });
@@ -245,7 +258,7 @@ export function BaitingRequestForm({
       requestAnimationFrame(() => {
         const firstAlert = formRef.current?.querySelector('[role="alert"]');
         const fieldBox = firstAlert?.closest('section, div');
-        fieldBox?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        fieldBox?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
         const focusable = fieldBox?.querySelector<HTMLElement>('input, textarea, select, button');
         focusable?.focus({ preventScroll: true });
       });
@@ -280,10 +293,12 @@ export function BaitingRequestForm({
         harborageSitesObserved: v.harborageSitesObserved || undefined,
         additionalInformation: v.additionalInformation || undefined,
         photosOrMaps: v.photosOrMaps,
+        exactSpot: v.exactSpot,
+        areaFeet: isArea ? v.areaFeet : undefined,
       };
 
       const result = await updateBaitingRequest({ data: { ...payload, id: existing.id } });
-      await queryClient.invalidateQueries({ queryKey: ['baiting'] });
+      await Promise.all(['baiting', 'review'].map(name => queryClient.invalidateQueries({ queryKey: [name] })));
       toast.success(
         result.needsResend
           ? 'Changes saved. Use "Resend updated request" to email Pestec the changes.'
@@ -298,6 +313,8 @@ export function BaitingRequestForm({
   };
 
   const busy = saving || isUploading;
+  const moved = placeChanged({ ...existing, location: existing.locationOfSewer }, { ...form, location: form.locationOfSewer });
+  const checkSpot = moved && Boolean(existing.exactSpot) && form.exactSpot === existing.exactSpot;
 
   return (
     <div className="mx-auto w-full max-w-3xl pb-12">
@@ -311,7 +328,7 @@ export function BaitingRequestForm({
           {`Edit ${existing.requestNumber || 'request'}`}
         </p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">
-          Edit Baiting Request
+          Edit baiting request
         </h1>
         <p className="mt-1.5 text-sm text-muted-foreground">
           Updating a request that was already sent to Pestec marks it to be resent as an updated request.
@@ -463,6 +480,34 @@ export function BaitingRequestForm({
               </p>
             )}
           </div>
+
+          {isArea && (
+            <Field label="How far should they look?" htmlFor="baiting-feet">
+              <select id="baiting-feet" className={nativeSelectClass} value={form.areaFeet} onChange={event => set('areaFeet', Number(event.target.value))}>
+                {[...new Set([...AREA_FEET, form.areaFeet])].sort((a, b) => a - b).map(feet => <option key={feet} value={feet}>{feet} feet</option>)}
+              </select>
+            </Field>
+          )}
+          {(needsSpot || existing.exactSpot) && (
+            <Field label={`Where exactly?${needsSpot ? ` (${treatmentPointLabel(existing.sourceType)})` : ''}`} htmlFor="baiting-exact-spot" hint="Pestec sees this. Example: NW corner, in front of the bus stop." error={errors.exactSpot}>
+              <Input
+                id="baiting-exact-spot"
+                className={fieldInputClass}
+                maxLength={320}
+                aria-invalid={Boolean(errors.exactSpot)}
+                value={form.exactSpot}
+                onChange={event => set('exactSpot', event.target.value)}
+              />
+            </Field>
+          )}
+          <div role="status">
+            {checkSpot && (
+              <p className="flex items-start gap-3 rounded-lg bg-warning p-4 text-sm text-warning-foreground">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                You changed the place. Check that “Where exactly?” is still right.
+              </p>
+            )}
+          </div>
         </Question>
 
         {/* Question 2 */}
@@ -509,7 +554,8 @@ export function BaitingRequestForm({
             />
           </Field>
 
-          {form.observedRodentActivity.includes('Other') && (
+          {/* A note saved earlier stays in view without Other ticked: it is still sent to Pestec, so it can be read and cleared. */}
+          {(form.observedRodentActivity.includes('Other') || form.otherActivityNote.trim() !== '' || existing.otherActivityNote.trim() !== '') && (
             <Field label="Describe other activity" htmlFor="baiting-other-activity">
               <Input
                 id="baiting-other-activity"
@@ -681,7 +727,7 @@ export function BaitingRequestForm({
           </Button>
         </div>
 
-        <div className="sticky bottom-0 z-10 -mx-5 -mb-5 rounded-b-xl border-t bg-card/95 px-5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:static sm:m-0 sm:flex sm:justify-end sm:gap-3 sm:rounded-none sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-4 sm:backdrop-blur-none">
+        <div className="sticky bottom-[var(--bottom-nav-h,0px)] z-10 -mx-5 -mb-5 rounded-b-xl border-t bg-card/95 px-5 pb-[calc(0.75rem+max(0px,env(safe-area-inset-bottom)-var(--bottom-nav-h,0px)))] pt-3 backdrop-blur sm:static sm:m-0 sm:flex sm:justify-end sm:gap-3 sm:rounded-none sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-4 sm:backdrop-blur-none">
           <Button type="button" variant="outline" className="hidden cursor-pointer sm:inline-flex" onClick={onCancel}>
             Cancel
           </Button>

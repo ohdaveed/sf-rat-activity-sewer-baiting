@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { activityState, canChangeTreatment, isRodentActivity, mergeSpots, reportGaps, requestFindings, waitsForReview, type ReviewSpot } from './activity-groups';
-import { MOSQUITO_LARVAE_CATCH_BASIN_TAG } from './baiting-logic';
+import { activityState, afterSignChange, canChangeTreatment, canEditActivity, isRodentActivity, mergeSpots, missingEditedSigns, reportGaps, requestFindings, waitsForReview, type ReviewSpot } from './activity-groups';
+import { COCKROACH_CATCH_BASIN_TAG, MOSQUITO_LARVAE_CATCH_BASIN_TAG } from './baiting-logic';
 
 const FOOT = 1 / 364_567; // degrees of latitude per foot, close enough at this scale
 const spot = (id: string, feetNorth: number, extra: Partial<ReviewSpot> = {}): ReviewSpot => ({
-  id, groupKey: 'g1', loggedAt: '2026-12-22T18:00:00.000Z', dateObserved: '2026-12-22', location: `${id} St`, crossStreet: '', zipCode: '94110',
+  id, groupKey: 'g1', loggedAt: '2026-12-22T18:00:00.000Z', dateObserved: '2026-12-22', backdated: false, location: `${id} St`, crossStreet: '', zipCode: '94110',
   latitude: 37.76 + feetNorth * FOOT, longitude: -122.42, signs: [], signLevels: {}, activityLevel: '', pests: [], pestDetails: [], otherActivity: '',
   foodAndGarbageSources: '', harborageSitesObserved: '', treeWellsWithActivity: null, catchBasinsWithActivity: null, details: '', photos: [],
-  technicianId: 'u1', technicianName: 'Tech', complaintIds: [], complaintNumbers: [], state: 'unsent', requestId: '', requestNumber: '', inspectionId: '', locationRecordId: '', treatmentPoint: '', exactSpot: '', photoSkipped: false, supports: [], coveredBy: null, noActivity: false, ...extra,
+  technicianId: 'u1', technicianName: 'Tech', complaintIds: [], complaintNumbers: [], state: 'unsent', requestId: '', requestNumber: '', inspectionId: '', locationRecordId: '', treatmentPoint: '', exactSpot: '', photoSkipped: false, supports: [], coveredBy: null, noActivity: false, edits: [], ...extra,
 });
 
 describe('canChangeTreatment', () => {
@@ -21,6 +21,20 @@ describe('canChangeTreatment', () => {
   it('lets a supervisor change anyone\'s until Pestec has it', () => {
     assert.equal(canChangeTreatment(spot('a', 0, { state: 'in_request', technicianId: 'u2' }), { id: 'u1', isSupervisor: true }), true);
     assert.equal(canChangeTreatment(spot('a', 0, { state: 'sent', technicianId: 'u1' }), { id: 'u1', isSupervisor: true }), false);
+  });
+});
+
+describe('canEditActivity', () => {
+  const mine = { state: 'unsent' as const, technicianId: 'u1', noActivity: false };
+  it('lets the technician who logged it, or a supervisor, edit until it is on a request', () => {
+    assert.equal(canEditActivity(mine, { id: 'u1', isSupervisor: false }), true);
+    assert.equal(canEditActivity(mine, { id: 'u2', isSupervisor: false }), false);
+    assert.equal(canEditActivity(mine, { id: 'u2', isSupervisor: true }), true);
+    assert.equal(canEditActivity({ ...mine, state: 'in_request' }, { id: 'u2', isSupervisor: true }), false);
+    assert.equal(canEditActivity({ ...mine, state: 'sent' }, { id: 'u2', isSupervisor: true }), false);
+  });
+  it('leaves out a visit where nothing was found', () => {
+    assert.equal(canEditActivity({ ...mine, noActivity: true }, { id: 'u1', isSupervisor: true }), false);
   });
 });
 
@@ -86,6 +100,36 @@ describe('isRodentActivity', () => {
   it('needs a sign or pest on records saved before groups existed', () => {
     assert.equal(isRodentActivity({ noActivityObserved: false, groupKey: '', signs: [], pests: [] }), false);
     assert.equal(isRodentActivity({ noActivityObserved: false, groupKey: '', signs: ['Burrows'], pests: [] }), true);
+  });
+});
+
+describe('missingEditedSigns', () => {
+  const check = (saved: { noActivityObserved?: boolean; groupKey?: string; pests: string[]; signs: string[]; otherActivity?: string; treatmentPoint?: string }, signs: readonly string[]) => {
+    const full = { noActivityObserved: false, groupKey: 'g1', otherActivity: '', treatmentPoint: '', ...saved };
+    const after = afterSignChange(full, signs);
+    return { missing: missingEditedSigns(full, { pests: after.pests, signs }), after };
+  };
+
+  it('refuses removing the last sign from rat-only or mice activity, modern or legacy', () => {
+    assert.equal(check({ pests: ['Rats'], signs: ['Droppings'] }, []).missing, true);
+    assert.equal(check({ pests: ['Mice'], signs: ['Droppings'] }, []).missing, true);
+    assert.equal(check({ pests: ['Mice', 'Mosquitoes'], signs: ['Droppings'] }, []).missing, true);
+    assert.equal(check({ groupKey: '', pests: [], signs: ['Droppings'] }, []).missing, true);
+    assert.equal(check({ pests: ['Rats'], signs: ['Droppings'] }, ['Burrows']).missing, false);
+  });
+
+  it('lets mosquito or cockroach activity drop an added rat sign back to other pests only', () => {
+    assert.deepEqual(check({ pests: ['Mosquitoes', 'Rats'], signs: ['Droppings'] }, []), { missing: false, after: { pests: ['Mosquitoes'], treatmentPoint: 'None' } });
+    assert.deepEqual(check({ pests: ['Cockroaches', 'Rats'], signs: ['Droppings'] }, []), { missing: false, after: { pests: ['Cockroaches'], treatmentPoint: 'None' } });
+    assert.deepEqual(check({ pests: [], signs: ['Droppings'], otherActivity: MOSQUITO_LARVAE_CATCH_BASIN_TAG }, []), { missing: false, after: { pests: [], treatmentPoint: 'None' } });
+    assert.deepEqual(check({ pests: ['Rats'], signs: ['Droppings'], otherActivity: MOSQUITO_LARVAE_CATCH_BASIN_TAG }, []), { missing: false, after: { pests: [], treatmentPoint: 'None' } });
+    assert.deepEqual(check({ pests: ['Rats'], signs: ['Droppings'], otherActivity: COCKROACH_CATCH_BASIN_TAG }, []), { missing: false, after: { pests: [], treatmentPoint: 'None' } });
+  });
+
+  it('allows signless edits on legacy pre-sign rat records and no-activity visits', () => {
+    assert.equal(check({ groupKey: 'g1', pests: ['Rats'], signs: [] }, []).missing, false);
+    assert.equal(check({ groupKey: '', pests: ['Rats'], signs: [] }, []).missing, false);
+    assert.equal(check({ noActivityObserved: true, pests: [], signs: [] }, []).missing, false);
   });
 });
 

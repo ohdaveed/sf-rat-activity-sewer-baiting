@@ -1,6 +1,7 @@
 import { ZiteError } from 'zitejs/start';
 import { zite, type ComplaintsRecordType } from 'zitejs/db';
 import { loadVisibleComplaint } from './access.server';
+import { activityLocationType } from './case-file-logic';
 import { encodeCatchBasinNotes } from './baiting-logic';
 import { sendTechnicianMosquitoAlert } from './baiting.server';
 import { repeatLines } from './repeat-basins';
@@ -72,6 +73,12 @@ function loggedTime(value: string | undefined) {
   return new Date(Number.isFinite(time) ? Math.min(time, Date.now()) : Date.now()).toISOString();
 }
 
+/** The day it was seen. Like a time, never a day in the future. */
+function observedDay(day: string | undefined) {
+  const today = sfToday();
+  return day && day <= today ? day : today;
+}
+
 /** Whether rats were logged on this complaint. If that can't be checked, assume they were, so the status isn't lowered by mistake. */
 async function hasRatActivity(complaintId: string) {
   try {
@@ -84,6 +91,30 @@ async function hasRatActivity(complaintId: string) {
     return rows.some(row => hasRats(stringList(row.pests), stringList(row.signs)));
   } catch (error) {
     console.error('Earlier activity on the complaint could not be checked.', error);
+    return true;
+  }
+}
+
+/**
+ * Whether anything reached the complaint after a "no activity found" visit: something seen later, or a request sent to
+ * Pestec. The record may have waited on a phone for days. If that can't be checked, assume so, and leave the status alone.
+ */
+async function hasNewerActivity(complaintId: string, activityId: string, day: string, loggedAt: string) {
+  try {
+    const { rows } = await zite.sql({
+      query: `SELECT EXISTS (
+          SELECT 1 FROM "ActivityAreas" a JOIN "ActivityAreasComplaints" ac ON ac."activityAreasId" = a.id
+          WHERE ac."complaintsId" = $1::uuid AND a.id <> $2::uuid AND NOT COALESCE(a."noActivityObserved", false)
+            AND (a."dateObserved"::date, COALESCE(a."loggedAt", a.created_at)) > ($3::date, $4::timestamptz)
+        ) OR EXISTS (
+          SELECT 1 FROM "SewerBaitingRequests" r JOIN "ComplaintsSewerBaitingRequests" cr ON cr."sewerBaitingRequestsId" = r.id
+          WHERE cr."complaintsId" = $1::uuid AND r."sentToPestecAt" > $4::timestamptz
+        ) AS newer`,
+      params: [complaintId, activityId, day, loggedAt],
+    });
+    return Boolean(rows[0]?.newer);
+  } catch (error) {
+    console.error('Newer activity on the complaint could not be checked.', error);
     return true;
   }
 }
@@ -106,7 +137,10 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
   const afterSaving = async (activityId: string, complaint: ComplaintsRecordType | undefined) => {
     if (complaint) {
       const found = input.noActivityObserved ? 'nothing' : hasRats(pests, input.signsObserved) ? 'rats' : 'no rats';
-      const next = statusAfterInspection(complaint.status, found, found === 'no rats' && await hasRatActivity(complaint.id));
+      const next = statusAfterInspection(complaint.status, found, {
+        ratsBefore: found === 'no rats' && await hasRatActivity(complaint.id),
+        overtaken: found === 'nothing' && await hasNewerActivity(complaint.id, activityId, observedDay(input.dateObserved), loggedTime(input.loggedAt)),
+      });
       if (next !== complaint.status) {
         await zite.complaints.update({ id: complaint.id, record: { status: next } })
           .catch(error => console.error('Activity was saved, but the complaint status was not updated.', error));
@@ -129,7 +163,7 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
         zipCode: input.zipCode?.trim() || '',
         latitude: input.latitude ?? null,
         longitude: input.longitude ?? null,
-        dateObserved: mosquitoSeenAt ? sfDayOf(mosquitoSeenAt) : input.dateObserved ?? sfToday(),
+        dateObserved: mosquitoSeenAt ? sfDayOf(mosquitoSeenAt) : observedDay(input.dateObserved),
         observedAt: mosquitoSeenAt ?? undefined,
         appliedAt: pesticides.length ? appliedAt : undefined,
         requesterName: user.name?.trim() || '',
@@ -170,7 +204,7 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
   const photos = input.photos ?? [];
   const groupKey = input.groupKey?.trim() || input.submissionKey;
   const loggedAt = loggedTime(input.loggedAt);
-  const dateObserved = input.dateObserved ?? sfToday();
+  const dateObserved = observedDay(input.dateObserved);
   const location = await locationForActivity(input, complaint, user);
   const inspection = location ? await inspectionForActivity(location, { groupKey, day: dateObserved, at: mosquitoSeenAt && sfDayOf(mosquitoSeenAt) === dateObserved ? mosquitoSeenAt : loggedAt }, user) : null;
   const { records } = await zite.activityAreas.bulkCreate({
@@ -178,7 +212,7 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
       location: input.location.trim(),
       crossStreet: input.crossStreet?.trim() || null,
       complaint: complaint ? [complaint.id] : null,
-      locationType: input.locationType || complaint?.locationType || null,
+      locationType: activityLocationType(input.locationType || complaint?.locationType),
       latitude: input.latitude ?? null,
       longitude: input.longitude ?? null,
       zipCode: input.zipCode?.trim() || complaint?.zipCode || null,
@@ -187,7 +221,7 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
       signsObserved: noActivity ? [] : input.signsObserved,
       ...levels,
       pestsObserved: pests,
-      // Every mosquito report has one: the Mosquito reports page lists records by it.
+      // Every mosquito report has one: the PUR Log page lists records by it.
       mosquitoReportType: mosquitoes ? pestAnswers.mosquitoReportType || 'Field visit' : null,
       mosquitoObservedAt: mosquitoSeenAt,
       mosquitoStandingWater: pestAnswers.mosquitoStandingWater || null,

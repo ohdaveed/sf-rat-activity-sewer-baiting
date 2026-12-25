@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_MAP_FILTERS, cutoffDayForRange, filterMapData, hasValidCoordinates } from './map-filters';
+import { DEFAULT_MAP_FILTERS, awaitsRequest, cutoffDayForRange, filterMapData, hasValidCoordinates } from './map-filters';
 import { MAP_COLORS, PIN_SVG_PATHS, complaintDirectionsUrl, layerLabel, pestPinUrl, pinFillColor, pinPest } from './map-pins';
 import type { ActivityMapPayload, MapPestecLocationItem, MapRecord } from './activity-map.types';
 
@@ -12,6 +12,7 @@ function makePayload(): ActivityMapPayload {
       { id: 'u2', name: 'Jordan Lee' },
     ],
     truncated: { complaints: false, areas: false, requests: false },
+    openComplaints: [{ technicianId: 'u1', count: 4 }, { technicianId: 'u2', count: 2 }, { technicianId: '', count: 1 }],
     complaints: [
       {
         id: 'c1',
@@ -148,6 +149,8 @@ function makePayload(): ActivityMapPayload {
         status: 'Sent to Pestec',
         pestecStatus: 'Awaiting Pestec', baited: false,
         sentToPestecAt: '2026-12-21T18:00:00Z',
+        overdue: false,
+        acknowledgementLate: false,
         isTestSendOnly: false,
         supportingIds: [],
       },
@@ -170,6 +173,8 @@ function makePayload(): ActivityMapPayload {
         status: 'Not sent',
         pestecStatus: 'Awaiting Pestec', baited: false,
         sentToPestecAt: '',
+        overdue: false,
+        acknowledgementLate: false,
         isTestSendOnly: true,
         supportingIds: [],
       },
@@ -192,6 +197,8 @@ function makePayload(): ActivityMapPayload {
         status: 'Not sent',
         pestecStatus: 'Awaiting Pestec', baited: false,
         sentToPestecAt: '',
+        overdue: false,
+        acknowledgementLate: false,
         isTestSendOnly: false,
         supportingIds: [],
       },
@@ -254,8 +261,7 @@ describe('filterMapData', () => {
     assert.equal(result.requests.length, 2); // r3 is from October
     assert.equal(result.visibleMapped.length, 5); // c2 has no pin
     assert.equal(result.visibleUnmappedCount, 1);
-    assert.equal(result.kpis.openComplaints, 2); // c1 Open + c2 Request Sent
-    assert.equal(result.kpis.strictlyOpenComplaints, 1);
+    assert.equal(result.kpis.openComplaints, 7); // every date, not only the 30 days shown
     assert.equal(result.kpis.baitingRequestsLast30Days, 2);
     assert.equal(result.kpis.requestsNotSent, 1);
     assert.deepEqual(result.kpis.topZip, { zip: '94103', count: 3 }); // tie 94103 (3) vs 94105 (3) -> alphabetical tiebreak
@@ -271,7 +277,7 @@ describe('filterMapData', () => {
     assert.deepEqual(result.complaints.map(c => c.id), ['c1']);
     assert.deepEqual(result.areas.map(a => a.id), ['a1']);
     assert.deepEqual(result.requests.map(r => r.id), ['r1']);
-    assert.equal(result.kpis.openComplaints, 1);
+    assert.equal(result.kpis.openComplaints, 7); // the rat sign and level filters don't change it
     assert.equal(result.kpis.baitingRequestsLast30Days, 1);
     assert.equal(result.kpis.requestsNotSent, 0);
     assert.deepEqual(result.kpis.topZip, { zip: '94105', count: 3 });
@@ -292,6 +298,30 @@ describe('filterMapData', () => {
     assert.deepEqual(areasShown(), []);
   });
 
+  it('does not keep unsent "Nothing" (treatmentPoint = None) rat activity past the date cutoff, while keeping in_request drafts', () => {
+    const payload = makePayload();
+    const base = payload.areas[0]!;
+    const oldDay = '2026-01-01';
+    const noneOld = { ...base, id: 'none-old', dateDay: oldDay, state: 'unsent' as const, treatmentPoint: 'None' };
+    const noneRecent = { ...base, id: 'none-recent', dateDay: '2026-12-20', state: 'unsent' as const, treatmentPoint: 'None' };
+    const draftOld = { ...base, id: 'draft-old', dateDay: oldDay, state: 'in_request' as const, treatmentPoint: 'None' };
+    const basinOld = { ...base, id: 'basin-old', dateDay: oldDay, state: 'unsent' as const, treatmentPoint: 'Catch basin' };
+    const unsetOld = { ...base, id: 'unset-old', dateDay: oldDay, state: 'unsent' as const, treatmentPoint: '' };
+    const coveredOld = { ...basinOld, id: 'covered-old', coveredBy: { id: 'r1', requestNumber: 'SBR-1' } };
+
+    assert.equal(awaitsRequest(noneOld), false);
+    assert.equal(awaitsRequest(draftOld), true);
+    assert.equal(awaitsRequest(basinOld), true);
+    assert.equal(awaitsRequest(unsetOld), true);
+    assert.equal(awaitsRequest(coveredOld), false);
+
+    const result = filterMapData(
+      { ...payload, today: '2026-12-24', areas: [noneOld, noneRecent, draftOld, basinOld, unsetOld, coveredOld] },
+      DEFAULT_MAP_FILTERS,
+    );
+    assert.deepEqual(result.areas.map(a => a.id), ['none-recent', 'draft-old', 'basin-old', 'unset-old']);
+  });
+
   it('respects technician filter and all-time range', () => {
     const result = filterMapData(makePayload(), {
       ...DEFAULT_MAP_FILTERS,
@@ -301,7 +331,7 @@ describe('filterMapData', () => {
     assert.deepEqual(result.complaints.map(c => c.id), ['c1', 'c3']);
     assert.deepEqual(result.areas.map(a => a.id), []);
     assert.deepEqual(result.requests.map(r => r.id), ['r1', 'r3']);
-    assert.equal(result.kpis.openComplaints, 1); // c3 is Closed
+    assert.equal(result.kpis.openComplaints, 4); // this technician's only
     assert.equal(result.kpis.baitingRequestsLast30Days, 1); // only r1 is in last 30 days
     assert.equal(result.kpis.requestsNotSent, 1); // r3 is Not sent
   });
@@ -445,7 +475,7 @@ describe('filterMapData', () => {
     assert.notEqual(PIN_SVG_PATHS.pestec.mapPath, PIN_SVG_PATHS.complaints.mapPath);
     assert.notEqual(PIN_SVG_PATHS.pestec.mapPath, PIN_SVG_PATHS.areas.mapPath);
     assert.notEqual(PIN_SVG_PATHS.pestec.mapPath, PIN_SVG_PATHS.requests.mapPath);
-    assert.equal(layerLabel('pestec'), 'Pestec treatment');
+    assert.equal(layerLabel('pestec'), 'Treatment visit');
     assert.equal(pinFillColor(pestecItems[0]), MAP_COLORS.low);
     assert.equal(pinFillColor(pestecItems[1]), MAP_COLORS.high);
     assert.equal(pinFillColor(pestecItems[2]), MAP_COLORS.moderate);

@@ -16,6 +16,8 @@ export type TreatmentFailure = {
   longitude: number | null;
   /** YYYY-MM-DD */
   dateObserved: string;
+  /** The technician entered it after the visit, with the time it was seen. */
+  backdated: boolean;
   lifeStages: string[];
   level: string;
   pesticide: string;
@@ -47,6 +49,9 @@ export const addDays = (day: string, days: number) => {
 export const noticeNumberFor = (activityId: string, dateObserved: string) =>
   `TF-${dateObserved.replace(/\D/g, '').slice(2) || '000000'}-${activityId.replace(/-/g, '').slice(-6).toUpperCase()}`;
 
+/** Still a failure that Pestec hasn't been told about. The number beside Review and on the Review page. */
+export const stillToSend = (item: Pick<TreatmentFailure, 'status' | 'stillFailure'>) => item.status === 'Waiting' && item.stillFailure;
+
 /** Waiting first, then sent with the oldest first, then the settled ones. */
 export function sortFailures(failures: readonly TreatmentFailure[]) {
   const pick = (status: FailureStatus) => failures.filter(item => item.status === status);
@@ -65,7 +70,7 @@ export function noticeMessage(failure: Pick<TreatmentFailure, 'lifeStages' | 'lo
   const day = formatFullDay(failure.dateObserved);
   const corner = spotInWords(failure.exactSpot);
   const several = place.startsWith('catch basins');
-  const name = `Mosquito Activity Detected in Catch Basin${several ? 's' : ''}`;
+  const name = `Mosquito activity detected in catch basin${several ? 's' : ''}`;
   const at = (where: string) => (where ? `${name} at ${where}` : name);
   return {
     subject: at(failure.location.trim()),

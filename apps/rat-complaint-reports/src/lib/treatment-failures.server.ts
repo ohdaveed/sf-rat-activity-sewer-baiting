@@ -12,11 +12,11 @@ import { emailMapImage } from './email-map-image.server';
 import { failureNoticeEmail, type NoticeDetails } from './failure-notice-email';
 import { amountText } from './pest-details';
 import { pestecAddresses } from './reports.server';
+import { PAGE_SIZE, readAllPages } from './sql-pages';
 import { addDays, calendarDay, FAILURE_STATUSES, noticeNumberFor, type TreatmentFailure } from './treatment-failures';
 
 type Supervisor = { id: string; email: string };
 
-const LIMIT = 500;
 /** A year of failures, for finding repeats. */
 const YEAR_LIMIT = 5000;
 const MAX_PHOTOS = 10;
@@ -35,12 +35,14 @@ const showsFailure = (row: Record<string, unknown>) => {
 /**
  * Failures come from the logged activity itself, so logging one saves nothing extra. A record is added only when a
  * supervisor acts on it. Archiving the complaint doesn't hide a failure, because Pestec still has to be told.
+ * The whole list is read a page at a time and comes back in no useful order: most catch basin reports aren't failures,
+ * so a limit could drop an old one still waiting.
  */
 export async function loadTreatmentFailures({ activityId, since }: { activityId?: string; since?: string } = {}): Promise<TreatmentFailure[]> {
-  const { rows } = await zite.sql({
+  const read = async (where: string, order: string, params: string[]) => (await zite.sql({
     query: `
       SELECT a.id::text AS id, a.location AS location, a."crossStreet" AS "crossStreet", a."zipCode" AS "zipCode", a."exactSpot" AS "exactSpot",
-        a.latitude AS latitude, a.longitude AS longitude, a."dateObserved"::text AS "dateObserved", a."mosquitoObservedAt" AS "mosquitoObservedAt",
+        a.latitude AS latitude, a.longitude AS longitude, a."dateObserved"::text AS "dateObserved", a."mosquitoObservedAt" AS "mosquitoObservedAt", a."mosquitoReportType" AS "reportType",
         a."standingWaterSource" AS "standingWaterSource", a."mosquitoLifeStage" AS "mosquitoLifeStage", a."mosquitoLevel" AS "mosquitoLevel",
         ${OLDER_FORM} AS "olderForm", a.photos AS photos, a."photoSkipped" AS "photoSkipped", a."mosquitoCorrections" AS "mosquitoCorrections",
         ${PESTICIDE_LINE_SQL} AS pesticide, u."name" AS "technicianName",
@@ -49,11 +51,14 @@ export async function loadTreatmentFailures({ activityId, since }: { activityId?
       LEFT JOIN "ziteUsers" u ON u.id = a."addedBy"->>0
       LEFT JOIN "ActivityAreasTreatmentFailures" af ON af."activityAreasId" = a.id
       LEFT JOIN "TreatmentFailures" f ON f.id = af."treatmentFailuresId"
-      WHERE ${activityId ? 'a.id = $1::uuid AND ' : since ? '(a."mosquitoObservedAt" >= $1::date OR a."dateObserved" >= $1::date) AND ' : ''}(${OLDER_FORM} OR a."standingWaterSource" LIKE '%Catch basin%' OR f.id IS NOT NULL)
-      ORDER BY (COALESCE(f.status, 'Waiting') IN ('Waiting', 'Sent')) DESC, a."loggedAt" DESC
-      LIMIT ${since ? YEAR_LIMIT : LIMIT}`,
-    params: activityId ? [activityId] : since ? [since] : [],
-  });
+      WHERE ${where} AND (${OLDER_FORM} OR a."standingWaterSource" LIKE '%Catch basin%' OR f.id IS NOT NULL)
+      ORDER BY ${order}`,
+    params,
+  })).rows;
+  const newest = `a."loggedAt" DESC LIMIT ${YEAR_LIMIT}`;
+  const rows = activityId ? await read('a.id = $1::uuid', newest, [activityId])
+    : since ? await read('(a."mosquitoObservedAt" >= $1::date OR a."dateObserved" >= $1::date)', newest, [since])
+      : await readAllPages(afterId => read('a.id > $1::uuid', `a.id LIMIT ${PAGE_SIZE}`, [afterId]));
   return rows
     // Once a supervisor has acted on one, it stays listed even if a correction shows it wasn't a failure.
     .filter(row => showsFailure(row) || Boolean(row.recordId))
@@ -73,6 +78,7 @@ export async function loadTreatmentFailures({ activityId, since }: { activityId?
         latitude: number(row.latitude),
         longitude: number(row.longitude),
         dateObserved,
+        backdated: row.reportType === 'Backdated report',
         lifeStages: stringList(row.mosquitoLifeStage),
         level: text(row.mosquitoLevel),
         pesticide: text(row.pesticide),
@@ -138,7 +144,7 @@ export async function sendFailureNotice(activityId: string, user: Supervisor): P
       to: emails,
       cc: copy(user.email),
       replyTo,
-      subject: `${isTestSend && !testMode ? '[Demo] ' : ''}${subject}`,
+      subject: `${isTestSend && !testMode ? '[Test] ' : ''}${subject}`,
       html,
       attachments: failure.photos,
       idempotencyKey: isTestSend ? `treatment-failure-test-${activityId}-${Date.now()}` : `treatment-failure-${activityId}`,

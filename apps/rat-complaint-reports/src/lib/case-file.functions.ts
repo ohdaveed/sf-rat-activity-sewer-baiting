@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import { signedInFn, ZiteError } from 'zitejs/start';
 import { zite } from 'zitejs/db';
+import { checkAreaEdit, withEditHistory } from './activity-area-save.server';
 import { complaintAccess, loadVisibleComplaint } from './access.server';
-import { autoLinkComplaint } from './locations.server';
+import { autoLinkComplaint, saveAreaAtItsPlace } from './locations.server';
 import { signLevelFields, signLevelsInput } from './sign-levels.server';
 import { pesticideLines } from './pesticide.server';
 import { toActivityView, toComplaintSummary } from './reports.server';
@@ -12,6 +13,7 @@ import {
   COMPLAINT_TYPES,
   LOCATION_TYPES,
   METHODS_RECEIVED,
+  activityLocationType,
   geocodeStatusForCoords,
 } from './case-file-logic';
 
@@ -112,6 +114,7 @@ export const editComplaintDetails = signedInFn({
 const saveActivityAreaSchema = z.object({
   complaintId: z.string().min(1),
   areaId: z.string().min(1),
+  seen: z.number().int().min(0).optional(),
   location: z.string().trim().min(1, 'Enter the activity location.').max(300),
   crossStreet: z.string().max(200).optional(),
   locationType: z.enum(LOCATION_TYPES),
@@ -144,7 +147,8 @@ export const saveActivityArea = signedInFn({
     const record = {
       location: data.location.trim(),
       crossStreet: data.crossStreet?.trim() || null,
-      locationType: data.locationType,
+      // Pages opened before the choices were narrowed can still send "City Owned Property".
+      locationType: activityLocationType(data.locationType),
       zipCode: data.zipCode?.trim() || complaint.zipCode || null,
       latitude: data.latitude,
       longitude: data.longitude,
@@ -166,8 +170,9 @@ export const saveActivityArea = signedInFn({
     if (requests.some(Boolean)) {
       throw new ZiteError('CONFLICT', 'This activity is already on a baiting request, so it can\'t be changed. Log new activity instead.');
     }
-    await zite.activityAreas.update({ id: data.areaId, record });
+    const by = { name: context.user.name?.trim() || context.user.email, at: new Date().toISOString() };
+    const movedTo = await saveAreaAtItsPlace(existingArea, withEditHistory(existingArea, checkAreaEdit(existingArea, record, data.seen), by), context.user);
     const refreshed = await zite.activityAreas.findOne({ id: data.areaId });
     if (!refreshed) throw new ZiteError('NOT_FOUND', 'Activity not found.');
-    return toActivityView(refreshed, (await pesticideLines([refreshed.id])).get(refreshed.id));
+    return { ...toActivityView(refreshed, (await pesticideLines([refreshed.id])).get(refreshed.id)), movedTo };
   });

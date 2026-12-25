@@ -30,8 +30,8 @@ export type MosquitoAlert = {
   photos: Array<{ url: string; filename: string }>;
 };
 
-/** The email staff get when a technician logs mosquitoes (design 3). The technician's notes stay in the app. `onAlertsList` is false when it goes to the fallback address. */
-export function mosquitoAlertEmail(args: MosquitoAlert, onAlertsList: boolean): { subject: string; html: string } {
+/** The email staff get when a technician logs mosquitoes (design 3). The technician's notes stay in the app. `toStaffLists` is false when it goes to the fallback address. */
+export function mosquitoAlertEmail(args: MosquitoAlert, toStaffLists: boolean): { subject: string; html: string } {
   const stages = args.found?.mosquitoLifeStage ?? [];
   const source = args.found?.standingWaterSource ?? '';
   // Phones with the older form send no life stage, only that a catch basin had larvae.
@@ -55,10 +55,10 @@ export function mosquitoAlertEmail(args: MosquitoAlert, onAlertsList: boolean): 
     ...repeats.map(line => `Repeat catch basin — ${spotInWords(line)}`),
   ].filter(Boolean);
   return {
-    subject: `${inBasin ? 'Catch basin mosquito report' : 'Mosquito activity report'}${level ? ` (${level})` : ''}: ${subjectLocation}${pesticide ? ' — pesticide applied' : ''}`,
+    subject: `${inBasin ? 'Catch basin mosquito report' : 'Mosquito activity report'}${level ? ` (${level})` : ''} - ${subjectLocation}${pesticide ? ' - pesticide applied' : ''}`,
     html: emailPage({
       preview: `${headline}${seen ? ` on ${seen}` : ''}.${waits ? ' Waiting in Review for a supervisor.' : ''}`,
-      title: `${repeats.length ? 'Repeat ' : ''}Mosquito Activity${inBasin ? ' in Catch Basin' : ''}${where ? ` at ${where}` : ''}`,
+      title: `${repeats.length ? 'Repeat mosquito' : 'Mosquito'} activity${inBasin ? ' in catch basin' : ''}${where ? ` at ${where}` : ''}`,
       subtitle: `${headline}. ${waits ? 'This report is waiting in Review for a supervisor.' : 'This report is for your information.'}`,
       banner: banner(html(warnings.map(line => `<strong>&#9888; ${escapeEmail(line)}</strong>`).join('<br>')), 'amber'),
       body: infoGrid([
@@ -72,9 +72,9 @@ export function mosquitoAlertEmail(args: MosquitoAlert, onAlertsList: boolean): 
         ['Photos', args.photos.length ? `${args.photos.length} attached` : 'None'],
         ['Request Number', args.requestNumber],
       ])
-        // The Mosquito reports page doesn't list records from the older form.
-        + emailButton(`${APP_URL}/mosquito-reports${reportType ? `?report=${encodeURIComponent(args.requestId)}` : ''}`, reportType ? 'View this report' : 'Open mosquito reports'),
-      footer: ['For staff only.', onAlertsList ? 'You get this email because your address is on the Mosquito alerts list in Settings.' : ''],
+        // The PUR Log page doesn't list records from the older form.
+        + emailButton(`${APP_URL}/mosquito-reports${reportType ? `?report=${encodeURIComponent(args.requestId)}` : ''}`, reportType ? 'View this report' : 'Open PUR Log'),
+      footer: ['For staff only.', toStaffLists ? 'You get this email because you are a supervisor, or on the Mosquito alerts or Technician emails list in Settings.' : ''],
     }),
   };
 }

@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { newPin, pinPayload, readActivityDraft, type DraftPin } from './activity-draft';
 import type { LocationSummary } from './locations';
-import { newPlace, placePayload, placePins } from './pin-place';
+import { newPlace, placeHint, placePayload, placePins } from './pin-place';
 
 const pin = (id: string, over: Partial<DraftPin> = {}): DraftPin => ({ ...newPin(id, { latitude: 37.79, longitude: -122.39 }, new Date('2026-12-22T18:00:00Z')), location: '100 Main St', ...over });
-const known: LocationSummary = { id: 'loc1', locationId: '123951', kind: 'Property', address: '100 Main Street', crossStreet: '', zipCode: '', blockLot: '', latitude: 37.7901, longitude: -122.39 };
+const known: LocationSummary = { id: 'loc1', locationId: 'L-1001', legacyId: '123951', kind: 'Property', address: '100 Main Street', crossStreet: '', zipCode: '', blockLot: '', latitude: 37.7901, longitude: -122.39 };
 const choices = (...args: Parameters<typeof placePins>) => [...placePins(...args).values()].map(place => place.choice);
 
 describe('placePins', () => {
@@ -29,6 +29,18 @@ describe('placePins', () => {
   });
   it('files it after sending when the list could not load', () => {
     assert.deepEqual(choices([pin('pin-one-1')], undefined), ['later']);
+  });
+  it('never makes a new location from coordinates alone', () => {
+    const bare = pin('pin-one-1', { location: '' });
+    assert.deepEqual(choices([bare], []), ['later']);
+    assert.deepEqual(choices([{ ...bare, place: 'new:pin-one-1' }], []), ['later']);
+    assert.equal(newPlace('pin-one-1', [bare]), null);
+    assert.deepEqual(placePayload('later', [bare]), {});
+    // With something close by the technician still chooses, and may leave it to a supervisor.
+    assert.deepEqual(choices([bare], [known]), ['']);
+    assert.deepEqual(choices([{ ...bare, place: 'later' }], [known]), ['later']);
+    // The address arrived, so it files itself again.
+    assert.deepEqual(choices([{ ...bare, place: 'later', location: '5 Elm St' }], []), ['new:pin-one-1']);
   });
   it('keeps the technician’s choice until the pin moves away from it', () => {
     const picked = pin('pin-one-1', { location: '5 Elm St', place: 'id:loc1' });
@@ -75,5 +87,31 @@ describe('saving the location with a pin', () => {
     const moved = { ...before, latitude: 37.8, location: '9 Pier Rd' };
     assert.equal(placePayload('new:pin-one-1', [moved], places).newLocation?.address, '9 Pier Rd');
     assert.equal(placePayload('new:pin-one-1', [], places).newLocation?.address, places['pin-one-1'].address);
+  });
+});
+
+describe('the line under a pin’s location', () => {
+  const hint = (one: DraftPin, locations: LocationSummary[] | undefined) => placeHint(one, placePins([one], locations).get(one.id)!, Boolean(locations));
+  it('says when nothing saved is close by, so a new location is expected', () => {
+    assert.equal(hint(pin('pin-one-1'), []), 'No saved location within 500 feet, so this pin makes a new one.');
+  });
+  it('says what happens to a pin with no address, which Review shows only when there are rats to treat', () => {
+    const says = (over: Partial<DraftPin>) => hint(pin('pin-one-1', { location: '', ...over }), []);
+    const start = 'This pin has no address yet. Add one to make a new location, or ';
+    assert.equal(says({ pests: ['Rats'], treatmentPoint: 'Burrow' }), `${start}a supervisor files the pin in Review.`);
+    assert.equal(says({ pests: ['Rats'], treatmentPoint: 'None' }), `${start}the pin is saved without a location.`);
+    assert.equal(says({ pests: ['Mosquitoes'] }), `${start}the pin is saved without a location.`);
+  });
+  it('says when the app matched the pin itself', () => {
+    assert.equal(hint(pin('pin-one-1'), [known]), 'Matched to a saved location close by. Choose another if that is wrong.');
+  });
+  it('asks for a choice when saved locations are close and none is a clear match', () => {
+    assert.equal(hint(pin('pin-one-1', { location: '5 Elm St' }), [known]), '1 saved location is within 500 feet. Choose it if this is the same place, so it isn’t saved twice.');
+    assert.equal(hint(pin('pin-one-1', { location: '5 Elm St' }), [known, { ...known, id: 'loc2' }]), '2 saved locations are within 500 feet. Choose one if this is the same place, so it isn’t saved twice.');
+  });
+  it('says nothing once the technician has chosen, or without the list', () => {
+    assert.equal(hint(pin('pin-one-1', { location: '5 Elm St', place: 'id:loc1' }), [known]), '');
+    assert.equal(hint(pin('pin-one-1', { location: '5 Elm St', place: 'new:pin-one-1' }), [known]), '');
+    assert.equal(hint(pin('pin-one-1'), undefined), '');
   });
 });

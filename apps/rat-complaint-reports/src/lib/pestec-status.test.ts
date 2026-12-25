@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { pestecStatusFor, type ReportedVisit } from './pestec-status';
+import { formLocation, pestecStatusFor, type ReportedVisit } from './pestec-status';
 
 const A = { structureType: 'Catch basin', location: '100 Main St' };
 const B = { structureType: 'Catch basin', location: '200 Main St' };
@@ -44,6 +44,23 @@ describe('pestecStatusFor', () => {
   it('finishes on any report when the request lists no points', () => {
     assert.equal(status([visit([[A, 'Baited']])], []), 'Treated');
   });
+  describe('two basins at one address, told apart by the exact spot', () => {
+    const NW = { ...A, formLocation: '100 Main St — NW corner' };
+    const SE = { ...A, formLocation: '100 Main St — SE corner' };
+    const row = (point: typeof NW) => ({ structureType: point.structureType, location: point.formLocation });
+    it('is Treated once each was reported, on one visit or two', () => {
+      assert.equal(status([visit([[row(NW), 'Baited']]), visit([[row(SE), 'Baited']])], [NW, SE]), 'Treated');
+      assert.equal(status([visit([[row(NW), 'Baited'], [row(SE), 'Not baited']])], [NW, SE]), 'Treated');
+    });
+    it('stays open when the same one was reported twice', () => {
+      assert.equal(status([visit([[row(NW), 'Baited']]), visit([[row(NW), 'Baited']])], [NW, SE]), 'Responded');
+    });
+    it('still takes rows with only the address', () => {
+      assert.equal(status([visit([[A, 'Baited'], [A, 'Baited']])], [NW, SE]), 'Treated');
+      assert.equal(status([visit([[A, 'Baited']])], [NW, SE]), 'Responded');
+      assert.equal(status([visit([[A, 'Baited']]), visit([[B, 'Baited']])], [NW, { ...B, formLocation: '200 Main St — alley' }]), 'Treated');
+    });
+  });
   it('leaves Closed alone, and changes nothing before the first report', () => {
     assert.equal(status([visit([[A, 'Baited']])], [A], 'Closed'), 'Closed');
     assert.equal(status([], [A], null), 'Awaiting Pestec');
@@ -54,5 +71,14 @@ describe('an area request, which names no points', () => {
   it('is finished once one place is reported', () => {
     assert.equal(status([visit([[A, 'Baited']])], []), 'Treated');
     assert.equal(status([visit([[A, 'Not baited']])], []), 'Could not treat');
+  });
+});
+
+describe('the address on a card of Pestec’s form', () => {
+  const request = { location: '5 Elm St', crossStreet: 'Oak St', zipCode: '94117' };
+  it('adds the exact spot, takes out GPS, and falls back to the request’s address', () => {
+    assert.equal(formLocation({ location: '1 Main St, 94110', exactSpot: 'NW corner' }, request), '1 Main St, 94110 — NW corner');
+    assert.equal(formLocation({ location: '1 Main St NW corner', exactSpot: 'NW corner' }, request), '1 Main St NW corner');
+    assert.equal(formLocation({ location: 'GPS: 37.76, -122.42', exactSpot: '' }, request), '5 Elm St, near Oak St, 94117');
   });
 });
