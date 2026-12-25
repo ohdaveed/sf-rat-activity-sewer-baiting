@@ -91,7 +91,7 @@ function MosquitoReportsPage() {
           </section>
         ) : data.records.length ? (
           <>
-            <ul className="space-y-3" aria-label="Mosquito reports">{data.records.map(report => <ReportCard key={report.id} report={report} />)}</ul>
+            <ul className="space-y-3" aria-label="Mosquito reports">{data.records.map(report => <ReportCard key={report.id} report={report} toDoOnly={purToDo} />)}</ul>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
               <p className="text-sm text-muted-foreground">{page * data.pageSize + 1}–{page * data.pageSize + data.records.length} of {data.total}</p>
               {data.total > data.pageSize && (
@@ -113,13 +113,16 @@ function MosquitoReportsPage() {
   );
 }
 
-function ReportCard({ report }: { report: Awaited<ReturnType<typeof listMosquitoReports>>['records'][number] }) {
+function ReportCard({ report, toDoOnly }: { report: Awaited<ReturnType<typeof listMosquitoReports>>['records'][number]; toDoOnly: boolean }) {
   const status = purStatus(report.pesticides);
   const pur = usePur(report.pesticides, report.location);
   const linkClass = 'inline-flex min-h-11 items-center gap-1.5 text-link underline underline-offset-2';
   const treated = report.pesticides.length > 0;
   // At most two pills on a card. Backdated is a pill only when the PUR status isn't one. Otherwise it follows the date as a word.
-  const shown = arrangeBadges([status && PUR_BADGES[status], report.reportType === 'Backdated report' && BACKDATED_BADGE]);
+  // With "Still to enter in PUR" on, nearly every card is Not in PUR yet, so there it is gray text and the cards
+  // that need updating are the only ones with a pill. In the full list it stays a pill, to stand out from Added to PUR.
+  const purBadge = status && (toDoOnly && status === 'pending' ? { ...PUR_BADGES.pending, tone: 'quiet' as const } : PUR_BADGES[status]);
+  const shown = arrangeBadges([purBadge, report.reportType === 'Backdated report' && BACKDATED_BADGE]);
   const backdatedWord = shown.text.some(spec => spec.label === BACKDATED_BADGE.label) && BACKDATED_BADGE.label;
   const badges = [...shown.pills, ...shown.text.filter(spec => spec.label !== BACKDATED_BADGE.label)];
   // What the state's Pesticide Use Report asks for stays in view: the place, the site, the pest, who and when, and each product.
@@ -135,8 +138,9 @@ function ReportCard({ report }: { report: Awaited<ReturnType<typeof listMosquito
   return (
     <li className="rounded-md border bg-card p-4">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3">
+        {/* On a phone the status is always on its own line under the location, so every card has the same shape. From 768px it sits beside it. */}
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          <h2 ref={pur.place} tabIndex={-1} className="min-w-0 break-words text-base font-semibold outline-none">{report.location}</h2>
+          <h2 ref={pur.place} tabIndex={-1} className="w-full min-w-0 break-words text-base font-semibold outline-none md:w-auto">{report.location}</h2>
           {badges.map(spec => <Badge key={spec.label} tone={spec.tone}>{spec.label}</Badge>)}
         </div>
         {report.canCorrect && <CorrectMosquitoReport report={report} />}

@@ -25,7 +25,7 @@ export function CorrectMosquitoReport({ report }: { report: Report }) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><EditPencil className="-my-2 -mr-2" tip="Correct this report" label={`Correct this report: ${report.location}`} /></DialogTrigger>
+      <DialogTrigger asChild><EditPencil className="-my-2 -mr-2" tip="Edit report" label={`Edit report: ${report.location}`} /></DialogTrigger>
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <CorrectForm report={report} onDone={() => setOpen(false)} />
       </DialogContent>

@@ -8,9 +8,10 @@
   - The activity level, what was seen, the "Seen" time, the technician's note, the report's corrections and the PUR marks are folded into one drawer at the bottom, **Field notes & PUR history**. A card with no pesticide keeps them in view. In the drawer, the link beside a mark reads **Undo PUR mark**, because it takes back the mark only and never an edit to the report.
   - The yellow list, now headed "What to change in PUR", sits right under the top lines.
   - **Mark as added to PUR** is last on every card: full width on a phone, at the bottom right on a wide screen.
-  - **Correct this report** at the bottom left of a card is now a pencil in the card's top right corner. **Correct** under each pesticide is a pencil in that tile's top right corner. Each pencil is 44 px to tap, turns gray under the pointer, and shows "Correct this report" or "Edit product" when the pointer or the keyboard focus is on it.
+  - **Correct this report** at the bottom left of a card is now a pencil in the card's top right corner. **Correct** under each pesticide is a pencil in that tile's top right corner. Each pencil is 44 px to tap, turns gray under the pointer, and shows "Edit report" or "Edit product" when the pointer or the keyboard focus is on it.
   - The two forms are now **Edit mosquito report** and **Edit pesticide record**, with **Save changes**. They still keep the old answers, and the history still reads "Corrected once".
   - The PUR status names PUR: **Not in PUR yet** (was Pending entry), **PUR needs updating** (was Needs updating) and **Added to PUR** (no change). **Field visit** no longer shows, because nearly every report is one.
+  - **Not in PUR yet** is a yellow pill in the full list. With **Still to enter in PUR** on it is gray text, because nearly every card there has it, so the cards that need updating are the ones that stand out.
   - A pesticide entered by mistake is struck through with "Entered by mistake" in bold. It was a red pill.
   - The line under the page name now says that the app sends nothing to the state: staff enter the pesticide in PUR themselves, then mark it here. The page is at most 840 px wide.
 - Pills are sorted into four kinds, and a card shows at most two.
