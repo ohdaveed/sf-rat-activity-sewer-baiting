@@ -18,6 +18,7 @@ import { RELATED_LIMIT } from './case-file-logic';
 import { findQueuePage, PAGE_SIZE, QUEUE_STATUS_OPTIONS } from './complaint-list.server';
 import { sfToday, statusChange } from './complaint-status.server';
 import {
+  BULK_CLOSE_MAX,
   BULK_REASSIGN_MAX,
   dedupeComplaintIds,
   planBulkReassign,
@@ -38,7 +39,7 @@ import { TREATMENT_POINTS } from './locations';
 import { newLocationSchema } from './locations.schema';
 import { autoLinkComplaint, resolveLocation, toLocationSummary } from './locations.server';
 import { resolveSfLocation } from './sf-location.server';
-import { saveInitialNotes } from './complaints-csv.server';
+import { bulkCloseComplaintsServer, saveInitialNotes } from './complaints-csv.server';
 import { MAX_NOTE_LENGTH } from './note-timeline';
 
 const complaintFields = ['complaintId', '_311CaseNumber', 'locationId', 'dateReceived', 'locationType', 'address', 'crossStreet', 'unitNumber', 'blockLot', 'zipCode', 'latitude', 'longitude', 'complaintType', 'methodReceived', 'facilityName', 'facilityWebsite', 'facilityOwnership', 'facilityContactName', 'facilityContactPhone', 'facilityContactEmail', 'assignedProgram', 'assignedInspector', 'dateAssigned', 'complaintDetails', 'status', 'dateClosed', 'geocodeStatus', 'sourceDocuments', 'archived', 'createdAt', 'censusTract', 'locationRecord'] as const;
@@ -322,6 +323,15 @@ export const bulkReassignComplaints = signedInFn({
       skippedArchivedCount: plan.skippedArchivedIds.length,
     };
   });
+
+export const bulkCloseComplaints = signedInFn({
+  method: 'POST',
+  description: 'Marks selected complaints Closed (supervisors: any active; technicians: own assigned active)',
+})
+  .validator(z.object({
+    complaintIds: z.array(z.string().trim().min(1)).min(1).max(BULK_CLOSE_MAX),
+  }))
+  .handler(async ({ data, context }) => bulkCloseComplaintsServer(context.user, data.complaintIds));
 
 export const archiveComplaint = signedInFn({ method: 'POST', description: 'Archives a complaint while preserving its inspection history (supervisors only)' })
   .validator(z.object({ id: z.string() }))
