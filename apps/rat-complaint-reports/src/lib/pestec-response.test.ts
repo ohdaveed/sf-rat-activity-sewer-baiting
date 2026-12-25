@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { median, responsePeriod, responseWeeks, withEveryWeek } from './pestec-response';
+import { median, responsePeriod, responseWeeks, withEveryMonth, withEveryWeek } from './pestec-response';
 
 const today = '2026-12-22';
 const period = (requests: Array<[string, string]>) =>
@@ -50,3 +50,10 @@ describe('withEveryWeek', () => {
 });
 
 it('median averages the middle two', () => { assert.equal(median([9, 1, 4, 6]), 5); });
+
+describe('withEveryMonth', () => {
+  it('adds the empty months up to the end of the period, across a new year', () => {
+    const months = withEveryMonth([{ week: '2026-10-01', n: 1 }, { week: '2027-01-01', n: 1 }], '2027-02-01', week => ({ week, n: 0 }));
+    assert.deepEqual(months.map(row => `${row.week}:${row.n}`), ['2026-10-01:1', '2026-11-01:0', '2026-12-01:0', '2027-01-01:1', '2027-02-01:0']);
+  });
+});

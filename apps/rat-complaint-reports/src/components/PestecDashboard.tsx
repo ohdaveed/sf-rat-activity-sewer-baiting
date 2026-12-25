@@ -6,14 +6,15 @@ import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@project/components/ui/tabs';
-import { BarChart3, Bug, ClipboardList, Download, Search, Truck } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, BarChart3, Bug, ClipboardList, Download, Search, Truck } from 'lucide-react';
 import { ReviewNote, VisitReviewActions } from './VisitReview';
 import { PestecCsvImportDialog } from './PestecCsvImport';
 import { useMinWidth } from './complaint-section';
 import { downloadCsv } from '../lib/download-csv';
-import { formatDay } from '../lib/dates';
+import { formatDay, formatMonth } from '../lib/dates';
 import { NEEDS_FOLLOW_UP_BADGE, PESTEC_BADGES, levelTone, pestecBadge, type BadgeTone } from '../lib/status';
 import { PESTEC_ACK_BUSINESS_DAYS, PESTEC_RESPONSE_TARGET_DAYS } from '../lib/pestec-timing';
+import { nextSort, sortRows, type TableSort } from '../lib/table-sort';
 import { BAIT_BANDS, baitChartRows, responseGap, type BaitBand, type BaitChartRow } from '../lib/pestec-bait-chart';
 import type { AwaitingRow, DashboardRange, FindingRow, PestecDashboard as Dashboard, ProductRow, ReviewRow, UnfinishedRow } from '../lib/pestec-dashboard.types';
 
@@ -22,6 +23,8 @@ export type DashboardTab = (typeof DASHBOARD_TABS)[number];
 
 const RANGE_LABELS: Record<DashboardRange, string> = { 30: '30 days', 90: '90 days', 180: '6 months', 365: '12 months' };
 const PAGE = 25;
+/** Phones start with fewer cards, so the numbers and charts under the list are in reach. */
+const PHONE_FIRST = 5;
 
 const percent = (part: number, whole: number) => (whole ? Math.round((part / whole) * 100) : null);
 /** Below this many, a percentage hides how little it stands on, so cards show the count instead. */
@@ -143,11 +146,11 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
                 : <ResponseEmpty waiting={data.response.weeks.reduce((sum, week) => sum + week.waiting, 0)} visits={data.current.visits} unsentVisits={unsentVisits} range={range} />}
             </ChartCard>
             <ChartCard
-              title="Bait eaten" table={baitTable(data.baitWeeks)}
-              subtitle={`Share of locations by how much bait was gone, by the week Pestec responded.${unsentVisits ? ` Includes ${plural(unsentVisits, 'report')} on test sends or unsent requests.` : ''}`}
+              title="Bait eaten" table={baitTable(data.baitWeeks, data.baitBy)}
+              subtitle={`Share of locations by how much bait was gone, by the ${data.baitBy} Pestec responded.${unsentVisits ? ` Includes ${plural(unsentVisits, 'report')} on test sends or unsent requests.` : ''}`}
               chartKey={data.baitWeeks.length ? <BaitKey /> : undefined}
             >
-              {data.baitWeeks.length ? <BaitChart weeks={data.baitWeeks} /> : <ChartEmpty title="No bait readings in this period" />}
+              {data.baitWeeks.length ? <BaitChart weeks={data.baitWeeks} by={data.baitBy} /> : <ChartEmpty title="No bait readings in this period" />}
             </ChartCard>
           </section>
         </>
@@ -157,12 +160,13 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
 }
 
 export function PestecDashboardLoading() {
+  // The same order as the page: phones get the list before the numbers.
   return (
-    <div className="space-y-5 sm:space-y-8">
+    <div className="flex flex-col gap-5 sm:gap-8">
       <Skeleton className="h-16 w-64 sm:h-20 sm:w-96" />
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">{Array.from({ length: 3 }, (_, index) => <Skeleton key={index} className={`h-32 rounded-lg ${index ? '' : 'col-span-2 sm:col-span-1'}`} />)}</div>
-      <div className="grid gap-4 lg:grid-cols-2 lg:gap-6"><Skeleton className="h-72 rounded-lg" /><Skeleton className="h-72 rounded-lg" /></div>
-      <Skeleton className="h-80 rounded-lg" />
+      <div className="order-1 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:order-none sm:gap-4">{Array.from({ length: 3 }, (_, index) => <Skeleton key={index} className={`h-32 rounded-lg ${index ? '' : 'col-span-2 sm:col-span-1'}`} />)}</div>
+      <div className="space-y-4"><Skeleton className="h-12 rounded-lg" /><Skeleton className="h-80 rounded-lg" /></div>
+      <div className="order-2 grid gap-4 sm:order-none lg:grid-cols-2 lg:gap-6"><Skeleton className="h-72 rounded-lg" /><Skeleton className="h-72 rounded-lg" /></div>
     </div>
   );
 }
@@ -246,9 +250,11 @@ const responseTable = (weeks: Dashboard['response']['weeks']): ChartTable => ({
   headers: ['Week sent', 'Median days', 'Answered', 'Waiting'],
   rows: weeks.map(week => [formatDay(week.week), week.medianDays === null ? '—' : String(week.medianDays), String(week.answered), String(week.waiting)]),
 });
-const baitTable = (weeks: Dashboard['baitWeeks']): ChartTable => ({
-  headers: ['Week', ...BAIT_BANDS.map(band => band.label), 'Heavy take'],
-  rows: baitChartRows(weeks).map(row => [formatDay(row.week), ...BAIT_BANDS.map(band => String(row[band.key])), share(row.heavy, row.rated)]),
+type BaitBy = Dashboard['baitBy'];
+const barLabel = (start: string, by: BaitBy) => (by === 'month' ? formatMonth(start) : formatDay(start));
+const baitTable = (weeks: Dashboard['baitWeeks'], by: BaitBy): ChartTable => ({
+  headers: [by === 'month' ? 'Month' : 'Week', ...BAIT_BANDS.map(band => band.label), 'Heavy take'],
+  rows: baitChartRows(weeks).map(row => [barLabel(row.week, by), ...BAIT_BANDS.map(band => String(row[band.key])), share(row.heavy, row.rated)]),
 });
 
 function ChartEmpty({ title, children }: { title: string; children?: ReactNode }) {
@@ -284,7 +290,7 @@ function ResponseChart({ weeks }: { weeks: Dashboard['response']['weeks'] }) {
         <CartesianGrid vertical={false} stroke="#D3DAE4" />
         <XAxis dataKey="week" tickFormatter={formatDay} {...axisProps} minTickGap={24} />
         <YAxis domain={[0, Math.ceil(max)]} allowDecimals={false} {...axisProps} />
-        <ReferenceLine y={PESTEC_RESPONSE_TARGET_DAYS} stroke="#9B3921" strokeDasharray="4 4" label={{ value: `${PESTEC_RESPONSE_TARGET_DAYS}-day target`, position: 'insideTopRight', fontSize: 12, fill: '#9B3921' }} />
+        <ReferenceLine y={PESTEC_RESPONSE_TARGET_DAYS} stroke="#9B3921" strokeDasharray="4 4" label={{ value: `${PESTEC_RESPONSE_TARGET_DAYS}-day target`, position: 'insideBottomRight', fontSize: 12, fill: '#9B3921' }} />
         <Tooltip
           labelFormatter={week => `Week of ${formatDay(String(week))}`}
           formatter={(value, _name, item) => [`${value} days (${plural(Number(item.payload.answered), 'request')} answered${item.payload.waiting ? `, ${item.payload.waiting} waiting` : ''})`, 'Median']}
@@ -333,13 +339,14 @@ function BaitKey() {
   );
 }
 
-function BaitTooltip({ active, payload }: { active?: boolean; payload?: Array<{ payload: BaitChartRow }> }) {
+function BaitTooltip({ active, payload, by }: { by: BaitBy; active?: boolean; payload?: Array<{ payload: BaitChartRow }> }) {
   const row = payload?.[0]?.payload;
   if (!active || !row) return null;
-  if (!row.total) return <div className="rounded-md border bg-popover p-3 text-sm text-popover-foreground shadow-md"><p className="font-semibold">Week of {formatDay(row.week)}</p><p className="mt-1 text-muted-foreground">No bait readings</p></div>;
+  const title = by === 'month' ? formatMonth(row.week) : `Week of ${formatDay(row.week)}`;
+  if (!row.total) return <div className="rounded-md border bg-popover p-3 text-sm text-popover-foreground shadow-md"><p className="font-semibold">{title}</p><p className="mt-1 text-muted-foreground">No bait readings</p></div>;
   return (
     <div className="rounded-md border bg-popover p-3 text-sm text-popover-foreground shadow-md">
-      <p className="font-semibold">Week of {formatDay(row.week)}</p>
+      <p className="font-semibold">{title}</p>
       <ul className="mt-1.5 space-y-1">
         {[...BAIT_BANDS].reverse().filter(band => row[band.key] > 0).map(band => (
           <li key={band.key} className="flex items-center gap-2"><Swatch band={band} />{band.label}<span className="ml-auto pl-4 tabular-nums">{row[band.key]} of {row.total}</span></li>
@@ -350,16 +357,16 @@ function BaitTooltip({ active, payload }: { active?: boolean; payload?: Array<{ 
   );
 }
 
-function BaitChart({ weeks }: { weeks: Dashboard['baitWeeks'] }) {
+function BaitChart({ weeks, by }: { weeks: Dashboard['baitWeeks']; by: BaitBy }) {
   const rows = baitChartRows(weeks);
   return (
     <ResponsiveContainer width="100%" height="100%">
       <BarChart data={rows} accessibilityLayer={false} stackOffset="expand" margin={{ top: 8, right: 4, bottom: 0, left: -16 }}>
         <defs><Hatch id={CHART_HATCH} /></defs>
         <CartesianGrid vertical={false} stroke="#D3DAE4" />
-        <XAxis dataKey="week" tickFormatter={formatDay} {...axisProps} minTickGap={16} interval={rows.length <= 5 ? 0 : 'preserveStartEnd'} />
+        <XAxis dataKey="week" tickFormatter={start => barLabel(start, by)} {...axisProps} minTickGap={16} interval={rows.length <= 5 ? 0 : 'preserveStartEnd'} />
         <YAxis tickFormatter={value => `${Math.round(Number(value) * 100)}%`} {...axisProps} />
-        <Tooltip content={<BaitTooltip />} cursor={{ fill: '#EEF1F5', fillOpacity: 0.6 }} />
+        <Tooltip content={<BaitTooltip by={by} />} cursor={{ fill: '#EEF1F5', fillOpacity: 0.6 }} />
         {BAIT_BANDS.map(band => <Bar key={band.key} dataKey={band.key} name={band.label} stackId="take" fill={bandFill(band, CHART_HATCH)} stroke={band.stroke} strokeWidth={1} isAnimationActive={false} />)}
       </BarChart>
     </ResponsiveContainer>
@@ -378,8 +385,8 @@ function WorkTab({ value, count, needAction = 0, children }: { value: DashboardT
 
 // ---------- Work lists: one shape for every tab (search, show more, CSV, table on desktop, cards on phones) ----------
 
-/** A list column. csvOnly columns go in the CSV download but not on screen. */
-type Column<T> = { header: string; cell?: (row: T) => ReactNode; csv: (row: T) => string | number; className?: string; csvOnly?: boolean };
+/** A list column. csvOnly columns go in the CSV download but not on screen. `sort` makes the header sort the list; give it to dates and numbers. */
+type Column<T> = { header: string; cell?: (row: T) => ReactNode; csv: (row: T) => string | number; className?: string; csvOnly?: boolean; sort?: (row: T) => string | number };
 
 function WorkList<T>({ rows, columns, rowKey, card, searchText, searchHint, empty, csvName, cardsOnTablet = false }: {
   rows: T[]; columns: Column<T>[]; rowKey: (row: T) => string; card: (row: T) => ReactNode;
@@ -390,11 +397,15 @@ function WorkList<T>({ rows, columns, rowKey, card, searchText, searchHint, empt
   cardsOnTablet?: boolean;
 }) {
   const [term, setTerm] = useState('');
-  const [shown, setShown] = useState(PAGE);
+  const [extra, setExtra] = useState(0);
+  const [sort, setSort] = useState<TableSort | null>(null);
+  const shown = (useMinWidth(640) ? PAGE : PHONE_FIRST) + extra;
   const filtered = useMemo(() => {
     const needle = term.trim().toLowerCase();
-    return needle ? rows.filter(row => searchText(row).toLowerCase().includes(needle)) : rows;
-  }, [rows, term, searchText]);
+    const found = needle ? rows.filter(row => searchText(row).toLowerCase().includes(needle)) : rows;
+    const sortBy = sort && columns.find(column => column.header === sort.header)?.sort;
+    return sortBy ? sortRows(found, sortBy, sort.direction) : found;
+  }, [rows, columns, term, searchText, sort]);
   const visible = filtered.slice(0, shown);
   const shownColumns = columns.filter(column => !column.csvOnly);
 
@@ -405,7 +416,7 @@ function WorkList<T>({ rows, columns, rowKey, card, searchText, searchHint, empt
         <label className="relative block sm:w-80">
           <span className="sr-only">Search this list</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={term} onChange={event => { setTerm(event.target.value); setShown(PAGE); }} placeholder={searchHint} className="h-11 pl-9" />
+          <Input value={term} onChange={event => { setTerm(event.target.value); setExtra(0); }} placeholder={searchHint} className="h-11 pl-9" />
         </label>
         <div className="flex items-center justify-between gap-3">
           <span role="status" className="text-xs text-muted-foreground">{filtered.length === rows.length ? plural(rows.length, 'row') : `${filtered.length} of ${rows.length} rows`}</span>
@@ -418,17 +429,32 @@ function WorkList<T>({ rows, columns, rowKey, card, searchText, searchHint, empt
         <>
           <div className={`hidden overflow-x-auto ${cardsOnTablet ? 'lg:block' : 'md:block'}`}>
             <table className="w-full text-sm">
-              <thead><tr className="border-b bg-muted/40 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">{shownColumns.map(column => <th key={column.header} scope="col" className={`px-4 py-3 ${column.className ?? ''}`}>{column.header}</th>)}</tr></thead>
+              <thead><tr className="border-b bg-muted/40 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">{shownColumns.map(column => (
+                <th key={column.header} scope="col" className={`px-4 py-3 ${column.className ?? ''}`} aria-sort={column.sort && (sort?.header === column.header ? sort.direction : 'none')}>
+                  {column.sort ? <SortButton header={column.header} sort={sort} onSort={() => setSort(current => nextSort(current, column.header))} /> : column.header}
+                </th>
+              ))}</tr></thead>
               <tbody>{visible.map(row => <tr key={rowKey(row)} className="border-b last:border-0 align-top">{shownColumns.map(column => <td key={column.header} className={`px-4 py-3 ${column.className ?? ''}`}>{column.cell?.(row)}</td>)}</tr>)}</tbody>
             </table>
           </div>
           <ul className={`divide-y ${cardsOnTablet ? 'lg:hidden' : 'md:hidden'}`}>{visible.map(row => <li key={rowKey(row)} className="px-4 py-3.5">{card(row)}</li>)}</ul>
           {filtered.length > shown && (
-            <div className="border-t p-3 text-center"><Button variant="ghost" className="h-11" onClick={() => setShown(count => count + PAGE)}>Show {Math.min(PAGE, filtered.length - shown)} more</Button></div>
+            <div className="border-t p-3 text-center"><Button variant="ghost" className="h-11" onClick={() => setExtra(count => count + PAGE)}>Show {Math.min(PAGE, filtered.length - shown)} more</Button></div>
           )}
         </>
       )}
     </div>
+  );
+}
+
+/** Looks and works like the column headers on Complaints. */
+function SortButton({ header, sort, onSort }: { header: string; sort: TableSort | null; onSort: () => void }) {
+  const active = sort?.header === header;
+  const Icon = !active ? ArrowUpDown : sort.direction === 'ascending' ? ArrowUp : ArrowDown;
+  return (
+    <button type="button" onClick={onSort} className={`-my-3 inline-flex min-h-11 items-center gap-1 whitespace-nowrap rounded-sm font-semibold uppercase tracking-wide transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${active ? 'text-foreground' : ''}`}>
+      {header}<Icon className={`h-3.5 w-3.5 shrink-0 ${active ? '' : 'opacity-60'}`} aria-hidden="true" />
+    </button>
   );
 }
 
@@ -475,8 +501,8 @@ function UnfinishedList({ rows }: { rows: UnfinishedRow[] }) {
         { header: 'Request', cell: row => <RequestLinks row={row} />, csv: row => row.requestNumber },
         { header: 'Complaint', csv: row => row.complaintId, csvOnly: true },
         { header: 'Location', cell: row => <><span className="block">{row.locationOfSewer || '—'}</span>{row.zipCode && <span className="text-xs text-muted-foreground">ZIP {row.zipCode}</span>}</>, csv: row => row.locationOfSewer },
-        { header: 'Sent', cell: row => formatDay(row.sentDay), csv: row => row.sentDay, className: 'whitespace-nowrap' },
-        { header: 'First report', cell: row => formatDay(row.firstReportDay), csv: row => row.firstReportDay, className: 'whitespace-nowrap' },
+        { header: 'Sent', cell: row => formatDay(row.sentDay), csv: row => row.sentDay, sort: row => row.sentDay, className: 'whitespace-nowrap' },
+        { header: 'First report', cell: row => formatDay(row.firstReportDay), csv: row => row.firstReportDay, sort: row => row.firstReportDay, className: 'whitespace-nowrap' },
         { header: 'Status', cell: status, csv: label },
       ]}
       card={row => (
@@ -508,9 +534,9 @@ function AwaitingList({ rows }: { rows: AwaitingRow[] }) {
         { header: 'Request', cell: row => <RequestLinks row={row} />, csv: row => row.requestNumber },
         { header: 'Complaint', csv: row => row.complaintId, csvOnly: true },
         { header: 'Location', cell: row => <><span className="block">{row.locationOfSewer || '—'}</span>{row.zipCode && <span className="text-xs text-muted-foreground">ZIP {row.zipCode}</span>}</>, csv: row => [row.locationOfSewer, row.zipCode].filter(Boolean).join(' ') },
-        { header: 'Sent', cell: row => formatDay(row.sentDay), csv: row => row.sentDay, className: 'whitespace-nowrap' },
-        { header: 'Due', cell: row => formatDay(row.dueBy), csv: row => row.dueBy, className: 'whitespace-nowrap' },
-        { header: 'Waiting', cell: row => <span className="tabular-nums">{plural(row.daysWaiting, 'day')}</span>, csv: row => row.daysWaiting, className: 'whitespace-nowrap text-right' },
+        { header: 'Sent', cell: row => formatDay(row.sentDay), csv: row => row.sentDay, sort: row => row.sentDay, className: 'whitespace-nowrap' },
+        { header: 'Due', cell: row => formatDay(row.dueBy), csv: row => row.dueBy, sort: row => row.dueBy, className: 'whitespace-nowrap' },
+        { header: 'Waiting', cell: row => <span className="tabular-nums">{plural(row.daysWaiting, 'day')}</span>, csv: row => row.daysWaiting, sort: row => row.daysWaiting, className: 'whitespace-nowrap text-right' },
         { header: 'Status', cell: row => <AwaitingFlags row={row} />, csv: row => [row.overdue ? 'Overdue' : '', row.acknowledgementLate ? 'Not confirmed' : '', row.acknowledged ? 'Receipt confirmed' : ''].filter(Boolean).join('; ') || 'Waiting' },
       ]}
       card={row => (
@@ -549,9 +575,9 @@ function ReviewList({ rows, isSupervisor }: { rows: ReviewRow[]; isSupervisor: b
       columns={[
         { header: 'Request', cell: row => <RequestLinks row={row} />, csv: row => row.requestNumber },
         { header: 'Complaint', csv: row => row.complaintId, csvOnly: true },
-        { header: 'Responded', cell: row => formatDay(row.dateResponded), csv: row => row.dateResponded, className: 'whitespace-nowrap' },
+        { header: 'Responded', cell: row => formatDay(row.dateResponded), csv: row => row.dateResponded, sort: row => row.dateResponded, className: 'whitespace-nowrap' },
         { header: 'Visit', cell: row => <><span className="block">{row.visitType || '—'}</span>{row.technician && <span className="text-xs text-muted-foreground">{row.technician}</span>}</>, csv: row => [row.visitType, row.technician].filter(Boolean).join(' · ') },
-        { header: 'Locations', cell: row => <span className="tabular-nums">{row.locations}</span>, csv: row => row.locations, className: 'text-right' },
+        { header: 'Locations', cell: row => <span className="tabular-nums">{row.locations}</span>, csv: row => row.locations, sort: row => row.locations, className: 'text-right' },
         { header: 'Findings', cell: row => <FindingCounts row={row} />, csv: row => `${row.obstructed} obstructed; ${row.missingHardware} missing hardware; ${row.mosquito} mosquito` },
         { header: 'Review', cell: row => <div className="space-y-2">{row.reviewStatus === 'Needs follow-up' && <Flag tone={NEEDS_FOLLOW_UP_BADGE.tone}>{NEEDS_FOLLOW_UP_BADGE.label}</Flag>}<ReviewNote status={row.reviewStatus} note={row.reviewNote} /><div className="flex flex-wrap gap-2">{actions(row)}</div></div>, csv: row => row.reviewStatus, className: 'min-w-[13rem] max-w-xs' },
       ]}
@@ -575,7 +601,7 @@ function ReviewList({ rows, isSupervisor }: { rows: ReviewRow[]; isSupervisor: b
 const findingColumns = (extra: Column<FindingRow>[]): Column<FindingRow>[] => [
   { header: 'Request', cell: row => <RequestLinks row={row} />, csv: row => row.requestNumber },
   { header: 'Complaint', csv: row => row.complaintId, csvOnly: true },
-  { header: 'Responded', cell: row => formatDay(row.dateResponded), csv: row => row.dateResponded, className: 'whitespace-nowrap' },
+  { header: 'Responded', cell: row => formatDay(row.dateResponded), csv: row => row.dateResponded, sort: row => row.dateResponded, className: 'whitespace-nowrap' },
   { header: 'Structure', cell: row => row.structure || '—', csv: row => row.structure },
   ...extra,
 ];
@@ -639,7 +665,8 @@ function ProductList({ rows, rangeLabel }: { rows: ProductRow[]; rangeLabel: str
       searchText={row => `${row.product} ${row.unit}`}
       columns={[
         { header: 'Bait product', cell: row => <span className="font-medium">{row.product}</span>, csv: row => row.product },
-        { header: 'Locations', cell: row => <span className="tabular-nums">{row.locations}</span>, csv: row => row.locations, className: 'text-right' },
+        { header: 'Locations', cell: row => <span className="tabular-nums">{row.locations}</span>, csv: row => row.locations, sort: row => row.locations, className: 'text-right' },
+        // No sorting by amount: blocks, oz and lb can't be ranked against each other.
         { header: 'Placed', cell: row => <span className="tabular-nums">{amount(row.placed, row.unit)}</span>, csv: row => row.placed ?? '', className: 'text-right' },
         { header: 'Eaten', cell: row => <span className="tabular-nums">{amount(row.consumed, row.unit)}</span>, csv: row => row.consumed ?? '', className: 'text-right' },
         { header: 'Unit', csv: row => row.unit, csvOnly: true },
