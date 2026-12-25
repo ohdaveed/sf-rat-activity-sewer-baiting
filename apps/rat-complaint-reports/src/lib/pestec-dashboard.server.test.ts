@@ -19,7 +19,7 @@ const { loadPestecDashboard } = await import('./pestec-dashboard.server');
 
 const now = new Date('2026-12-22T20:00:00Z');
 const load = () => loadPestecDashboard(90, now);
-const request = (extra: Row): Row => ({ requestId: 'r1', pestecStatus: 'Treated', sentToPestecAt: '2026-11-01T18:00:00Z', pestecLinkExpiresAt: '2027-03-01T18:00:00Z', firstVisitDay: null, ...extra });
+const request = (extra: Row): Row => ({ requestId: 'r1', pestecStatus: 'Treated', sentToPestecAt: '2026-11-01T18:00:00Z', pestecLinkExpiresAt: '2027-03-01T18:00:00Z', firstVisitDay: null, visitDays: extra.firstVisitDay ?? null, ...extra });
 
 beforeEach(() => { requests = []; findings = []; queries = []; });
 
@@ -34,6 +34,15 @@ describe('how fast Pestec answered', () => {
   it('goes by the last send for a report that came after it', async () => {
     requests = [request({ firstVisitDay: '2026-12-05', sentToPestecAt: '2026-12-01T18:00:00Z' })];
     expect((await load()).response.current).toMatchObject({ due: 1, withinTarget: 1, medianDays: 4 });
+  });
+  it('leaves out a report dated before the request was first sent', async () => {
+    requests = [request({ firstVisitDay: '2026-10-20' })];
+    const { response, awaiting } = await load();
+    expect(response.current).toMatchObject({ due: 0, withinTarget: 0, unanswered: 0, medianDays: null });
+    expect(awaiting).toHaveLength(0);
+    // The next report, dated after it was sent, is the one that is timed.
+    requests = [request({ firstVisitDay: '2026-10-20', visitDays: '2026-10-20,2026-11-21' })];
+    expect((await load()).response.current).toMatchObject({ due: 1, withinTarget: 0, medianDays: 20 });
   });
 });
 

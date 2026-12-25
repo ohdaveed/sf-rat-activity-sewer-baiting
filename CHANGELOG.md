@@ -1,8 +1,13 @@
 # Changelog
 
 ## 2026-12-25
+- **Missed mosquito alerts can be sent later, and early reports don't count toward 14 days** (#66, #154).
+  - PUR Log: a report whose alert email never went out says "Staff may not have been emailed about these mosquitoes." Whoever logged it, or a supervisor, can tap **Send mosquito alert**. An alert can't go out twice.
+  - A new Zite field on Activity Areas, **Mosquito Alert Sent At**, records when staff were emailed. Activity logged before today has none, and shows no message.
+  - Pestec results: a report dated before the request was first sent no longer counts as an answer within 14 days. The next report after it is timed. With none, the request isn't timed.
+  - Eight empty mosquito fields from an earlier draft and the unused Fillout connection are removed from Zite.
 - Fixed: opening a page after losing signal no longer waits for signal to come back. This matters most for **Log activity**, which now loads its location list on the way in. Not published yet.
-- Three wording changes in the staff app. Not in Zite and not published yet.
+- Three wording changes in the staff app.
   - PUR Log: the **Still to enter in PUR** button is now **To do in PUR**. When nothing is left, the list says "Nothing to do in PUR." The address `/mosquito-reports?pur=todo` is the same.
   - PUR Log: each product tile reads "EPA Reg. No." before the number. It read "Reg. No.". The emails already said "EPA Reg. No.", and the form's hint already names it.
   - Requests list on a phone: the line under the location shows the cross street without the word "Cross:", such as "SBR-2026-00021 · Steiner Street · 94115". This leaves room for the status on the same line. From 768 px the word still shows, and a screen reader still says it at every width.

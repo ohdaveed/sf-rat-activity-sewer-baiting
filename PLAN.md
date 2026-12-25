@@ -325,7 +325,7 @@ David approved this on 2026-12-22, including the database changes in step 1. The
 David approved this on 2026-12-22: one form, one set of fields, on this branch only. His Zite draft and the live database stay as they are until he says otherwise.
 
 - The form stays pest first. From his draft it takes: field visit or backdated report, the standing water question, the BTI products, the Mosquito reports page and the name "SF Vector Activity and Treatment Tracker".
-- Fields kept from his draft: Mosquito Report Type, Mosquito Observed At, Mosquito Standing Water. Not used: Mosquitoes Seen, Mosquito Activity Level, Mosquito Source Type, Mosquito Treatment Applied, Mosquito Product, Mosquito Amount Used, Other Mosquito Product, Mosquito Notes. Deleting those needs a new yes, after his draft is replaced.
+- Fields kept from his draft: Mosquito Report Type, Mosquito Observed At, Mosquito Standing Water. Not used: Mosquitoes Seen, Mosquito Activity Level, Mosquito Source Type, Mosquito Treatment Applied, Mosquito Product, Mosquito Amount Used, Other Mosquito Product, Mosquito Notes. David approved deleting those eight on 2026-12-25; all were empty.
 - The app suggests field visit or backdated from GPS (100 feet), and the technician can change it.
 - On phones the reports page opens from the map, so the bottom bar keeps five items.
 
