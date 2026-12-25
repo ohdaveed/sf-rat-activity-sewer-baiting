@@ -35,7 +35,7 @@ class ZiteError extends Error { constructor(public code: string, message: string
 mock.module('zitejs/db', () => ({ zite }));
 mock.module('zitejs/start', () => ({ ZiteError }));
 mock.module('zitejs/email', () => ({ Email: { send: async (email: (typeof sent)[number]) => { if (mailDown) throw new Error('mail is down'); sent.push(email); return { success: true }; } } }));
-const { listRequestSpots, loadSentVisits, recordPestecVisit, toPublicRequest, updatePestecTreatmentVisit } = await import('./pestec.server');
+const { listRequestSpots, loadSentVisits, recordLinkOpened, recordPestecVisit, toPublicRequest, updatePestecTreatmentVisit } = await import('./pestec.server');
 const { emptyLocation } = await import('./pestec-form');
 
 type Request = Parameters<typeof recordPestecVisit>[0]['request'];
@@ -269,5 +269,45 @@ describe('who gets a copy of the report', () => {
     await send(report());
     expect(summary().to).toEqual(['replies@sfdph.org']);
     expect(summary().cc).toBeUndefined();
+  });
+});
+
+describe('the staff who are told', () => {
+  beforeEach(() => {
+    tables.users = [{ id: 'boss', email: 'Boss@sfdph.org' }];
+    tables.emailRecipients = [
+      { recipientType: 'Pestec replies', email: 'replies@sfdph.org' }, { recipientType: 'Mosquito alerts', email: 'bugs@sfdph.org' },
+      { recipientType: 'Technician emails', email: 'Tech@sfdph.org' }, { recipientType: 'Technician emails', email: 'boss@sfdph.org' },
+    ];
+    Object.assign(tables.sewerBaitingRequests![0]!, { requestedBy: ['boss'] });
+  });
+  it('tells the supervisor and the technician list once, when Pestec confirms receipt', async () => {
+    await recordLinkOpened(request(), false);
+    expect(sent).toHaveLength(0);
+    expect(await recordLinkOpened(request(), true)).toEqual({ acknowledged: true });
+    await recordLinkOpened(request(), true);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.to).toEqual(['boss@sfdph.org', 'tech@sfdph.org']);
+    expect(sent[0]!.subject).toBe('Pestec confirmed receipt - 50 Request St, 94110');
+    for (const part of ['SBR-1', 'https://4zm1c9duzo.zite.so/baiting-requests/r1', 'Jan 5, 2027']) expect(sent[0]!.html).toContain(part);
+    expect(sent[0]!.html).not.toContain('confirm=1');
+  });
+  it('confirms receipt even when the email fails', async () => {
+    mailDown = true;
+    expect(await recordLinkOpened(request(), true)).toEqual({ acknowledged: true });
+    expect(tables.sewerBaitingRequests![0]!.acknowledgedAt).toBeTruthy();
+  });
+  it('keeps a confirmed test request away from the technician list', async () => {
+    tables.sewerBaitingRequests![0]!.sentToPestecAt = null;
+    await recordLinkOpened(request(), true);
+    expect(sent[0]!.to).toEqual(['boss@sfdph.org']);
+    expect(sent[0]!.subject).toStartWith('[Test] ');
+  });
+  it('copies the technician list on Pestec’s report, and tells everyone about mosquitoes', async () => {
+    await send(report({}, place(larvae)));
+    const mosquito = sent.find(email => email.subject.startsWith('Mosquito'))!;
+    const summary = sent.find(email => email.subject.startsWith('Pestec'))!;
+    expect(summary.cc?.sort()).toEqual(['boss@sfdph.org', 'tech@sfdph.org']);
+    expect([...mosquito.to].sort()).toEqual(['boss@sfdph.org', 'bugs@sfdph.org', 'tech@sfdph.org']);
   });
 });

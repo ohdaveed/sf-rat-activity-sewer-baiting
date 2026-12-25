@@ -1,5 +1,6 @@
 import { ZiteError } from 'zitejs/start';
 import { zite, type PestecTreatmentVisitsRecordType, type SewerBaitingRequestsRecordType } from 'zitejs/db';
+import { technicianEmails, uniqueEmails } from '../../../rat-complaint-reports/src/lib/staff-recipients.server';
 import { loadPestecResponses } from '../../../rat-complaint-reports/src/lib/pestec-staff.server';
 import { isRatActivity } from './rat-activity';
 import { sendOutgoingEmail } from './outgoing-email.server';
@@ -8,7 +9,7 @@ import { loadPestecStatus } from './pestec-status.server';
 import { signLabels } from './sign-levels';
 import { formatFullDay } from './dates';
 import { emailMapImage } from './email-map-image.server';
-import { INTERNAL_APP_ID, panelPin, pestecMosquitoEmail, treatmentReportEmail, pestecMosquitoSubject, treatmentReportSubject } from './pestec-emails';
+import { INTERNAL_APP_ID, panelPin, pestecMosquitoEmail, treatmentReportEmail, pestecMosquitoSubject, receiptEmail, receiptSubject, treatmentReportSubject } from './pestec-emails';
 
 import { addDays, areaInstruction, dropHiddenAnswers, earliestVisitDay, FORM_VERSION, type LinkParams, mosquitoFound, OTHER_PRODUCT, placedSource, RESPONSE_TARGET_DAYS, sfDate, sfToday, structureLabel, structuresToTreat, type Submission, submissionSchema } from './pestec-form';
 
@@ -162,16 +163,27 @@ async function recipientsOf(type: 'Pestec replies' | 'Mosquito alerts') {
   return [...new Set(records.map(record => record.email?.trim().toLowerCase()).filter((email): email is string => Boolean(email)))];
 }
 
-/** The supervisor who sent the request and the technicians whose activity is new on it. A failed lookup never stops the report. */
+/** The supervisor who sent the request, the technicians whose activity is new on it, and the Technician emails list. A failed lookup never stops the report. */
 export async function reportCopies(request: SewerBaitingRequestsRecordType): Promise<string[]> {
   const failed = (error: unknown) => { console.error('Could not look up who to copy on the Pestec report.', error); return []; };
+  const listed = technicianEmails();
   const pins: Awaited<ReturnType<typeof loadRequestPins>> = await loadRequestPins(request).catch(failed);
   const technicians = pins.filter(pin => !pin.sentBefore).flatMap(({ area }) => [area.addedBy ?? []].flat());
-  const ids = [...new Set([...[request.requestedBy ?? []].flat().slice(0, 1), ...technicians])];
-  const emails = await Promise.all(ids.map(id => zite.auth.findAllUsers({ appIds: [INTERNAL_APP_ID], filters: { id }, limit: 1 })
-    .then(({ records }) => records.map(user => user.email?.trim().toLowerCase() ?? '')).catch(failed)));
-  return [...new Set(emails.flat().filter(Boolean))];
+  return uniqueEmails([...await staffEmails([...senderOf(request), ...technicians]), ...await listed]);
 }
+
+const senderOf = (request: SewerBaitingRequestsRecordType) => [request.requestedBy ?? []].flat().slice(0, 1);
+
+/** The addresses of these staff. Anyone who can't be looked up is left out. */
+async function staffEmails(ids: readonly string[]): Promise<string[]> {
+  const emails = await Promise.all([...new Set(ids)].map(id => zite.auth.findAllUsers({ appIds: [INTERNAL_APP_ID], filters: { id }, limit: 1 })
+    .then(({ records }) => records.map(user => user.email)).catch(error => { console.error('Could not look up a staff address.', error); return []; })));
+  return uniqueEmails(emails.flat());
+}
+
+/** The supervisor who sent the request, then the Technician emails list. */
+const senderAndTechnicians = async (request: SewerBaitingRequestsRecordType) =>
+  uniqueEmails((await Promise.all([staffEmails(senderOf(request)), technicianEmails()])).flat());
 
 /** Checks a submission against the form's rules and the request's dates. */
 function checkSubmission(request: SewerBaitingRequestsRecordType, input: unknown): Submission {
@@ -416,7 +428,8 @@ async function sendSummaryEmail(request: SewerBaitingRequestsRecordType, visitId
 }
 
 async function sendMosquitoAlert(request: SewerBaitingRequestsRecordType, visitId: string, submission: Submission, update: boolean) {
-  const recipients = await recipientsOf('Mosquito alerts');
+  const [listed, staff] = await Promise.all([recipientsOf('Mosquito alerts'), senderAndTechnicians(request)]);
+  const recipients = uniqueEmails([...listed, ...staff]);
   const to = recipients.length ? recipients : [FALLBACK_DPH_CONTACT];
   const number = requestLabel(request);
   const found = submission.locations.filter(mosquitoFound);
@@ -434,6 +447,22 @@ async function sendMosquitoAlert(request: SewerBaitingRequestsRecordType, visitI
   await zite.pestecTreatmentVisits.update({ id: visitId, record: { mosquitoAlertSentAt: new Date().toISOString() } });
 }
 
+/** Tells staff Pestec tapped Confirm receipt. A request sent only as a test tells only its sender. */
+async function sendReceiptEmail(request: SewerBaitingRequestsRecordType) {
+  const sentAt = request.sentToPestecAt;
+  const to = sentAt ? await senderAndTechnicians(request) : await staffEmails(senderOf(request));
+  if (!to.length) return;
+  const number = requestLabel(request);
+  const due = sentAt ? formatFullDay(addDays(sfDate(sentAt), RESPONSE_TARGET_DAYS)) : '';
+  const result = await sendOutgoingEmail({
+    to,
+    subject: `${sentAt ? '' : '[Test] '}${receiptSubject(request, number)}`,
+    html: receiptEmail(request, number, due),
+    idempotencyKey: `pestec-receipt-${request.id}`,
+  });
+  if (!result.success) throw new Error(`Receipt email not accepted: ${(result.warnings ?? []).join('; ')}`);
+}
+
 /**
  * Records that Pestec opened a link (first time only) and, from the Confirm receipt button,
  * that they acknowledged the request. Called from the page after it loads, never from a
@@ -445,5 +474,7 @@ export async function recordLinkOpened(request: SewerBaitingRequestsRecordType, 
   if (!request.emailFirstOpenedAt) record.emailFirstOpenedAt = now;
   if (acknowledge && !request.acknowledgedAt) record.acknowledgedAt = now;
   if (Object.keys(record).length) await zite.sewerBaitingRequests.update({ id: request.id, record });
+  // Pestec's receipt is saved by now, so a failed email is logged and never shown to them.
+  if (record.acknowledgedAt) await sendReceiptEmail(request).catch(error => console.error('Receipt email failed.', error));
   return { acknowledged: Boolean(request.acknowledgedAt || record.acknowledgedAt) };
 }

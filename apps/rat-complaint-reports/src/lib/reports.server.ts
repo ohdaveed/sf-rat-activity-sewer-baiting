@@ -10,7 +10,9 @@ import { isTestRecipient } from './pestec-recipients';
 import { sfToday } from './complaint-status.server';
 import { parseCatchBasinNotes } from './baiting-logic';
 import { formatFullDay } from './dates';
-import { baitingRequestEmail, requestRows, type RequestSpot } from './baiting-request-email';
+import { requestSentEmail } from './request-sent-email';
+import { technicianEmails, uniqueEmails } from './staff-recipients.server';
+import { baitingRequestEmail, requestRows, treatBy, type RequestSpot } from './baiting-request-email';
 import { emailMapImage } from './email-map-image.server';
 import { cleanAttachments } from './attachments';
 import { groupByDate, needsTreatment, treatmentPointLabel, treatmentPointText } from './locations';
@@ -360,7 +362,8 @@ export async function sendRequestToPestec(requestId: string, senderId: string): 
   ]);
   const { emails, replyTo, testMode, isTestSend } = addresses;
   if (!emails.length) return nothingSent('no_recipient');
-  const cc = addresses.copy(requester.email);
+  // The supervisor gets the staff notice instead of a copy, which would hold Pestec's own buttons.
+  const cc = addresses.copy();
 
   const subjectPrefix = `${isTestSend && !testMode ? '[Test] ' : ''}`;
   const { subject, html } = baitingRequestEmail({ ...item, requester });
@@ -388,7 +391,22 @@ export async function sendRequestToPestec(requestId: string, senderId: string): 
   }
   // The email is out by now, so a record that fails to update is logged, never reported as a failed send.
   await recordSend(item, isTestSend).catch(error => console.error(`Request ${item.requestNumber} was emailed, but its status was not updated.`, error));
+  await tellStaff(item, requester, isTestSend).catch(error => console.error(`Request ${item.requestNumber} was sent, but staff were not told.`, error));
   return isTestSend ? nothingSent('test_inbox') : { sent: true, reason: 'sent' };
+}
+
+/** Tells the supervisor who sent the request and the Technician emails list. A test goes only to the sender. */
+async function tellStaff(item: PreparedRequest, sender: { name: string; email?: string }, isTestSend: boolean) {
+  const to = uniqueEmails([sender.email, ...(isTestSend ? [] : await technicianEmails())]);
+  if (!to.length) return;
+  const { subject, html } = requestSentEmail({ ...item, requestId: item.request.id, sentBy: sender.name, due: item.link ? treatBy() : '' });
+  const result = await sendOutgoingEmail({
+    to,
+    subject: `${isTestSend ? '[Test] ' : ''}${subject}`,
+    html,
+    idempotencyKey: isTestSend ? `staff-sent-test-${item.request.id}-${Date.now()}` : `staff-sent-${item.request.id}-${item.request.resendCount ?? 0}`,
+  });
+  if (!result.success) throw new Error((result.warnings ?? []).join('; ') || 'The email was not accepted.');
 }
 
 /** Pestec has the second request now, so the one they couldn't treat is done. A partly treated one stays Treated. */

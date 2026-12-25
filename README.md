@@ -19,7 +19,7 @@ Both apps share one database. `apps/sf-rat-activity-survey` is older source code
 2. **Log activity.** A technician drops a map pin (the app fills the nearest cross street), adds the signs and their levels, and picks the location the pin belongs to. Each location has one Location ID that ties together its complaints, inspections, activity and requests. A draft stays on the phone until it is sent. New complaints also get the parcel (block/lot) and census tract from the pin.
 3. **Refer to Pestec.** A supervisor picks one or more locations and sends them at once, with one email for each location. Each location gets its own Sewer Baiting Request with a number like `SBR-2026-00012`. From the map, a supervisor can instead ask for one catch basin, PG&E vault or tree well burrow, or a small area, backed by activity nearby. For each location, the email has a 14-day treat-by date, a Google Maps link, and two buttons: **Confirm receipt** and **Report treatment results**.
 4. **Pestec reports back.** The button opens the Pestec Treatment Report form for that one request. Pestec fills in one card per burrow, catch basin or PG&E vault: bait placed and eaten, rodent signs, blockages, missing hardware, mosquito check and photos.
-5. **Staff follow up.** The report shows on the complaint page, adds a note to the complaint, and emails the "Pestec replies" address. Mosquito findings email the "Mosquito alerts" list. The complaint flags a request that has no receipt after 2 business days or no report after 14 days.
+5. **Staff follow up.** The report shows on the complaint page, adds a note to the complaint, and emails the "Pestec replies" address. Mosquito findings email the "Mosquito alerts" list. The supervisor and the "Technician emails" list are told about both, and when a request is sent or confirmed. The complaint flags a request that has no receipt after 2 business days or no report after 14 days.
 
 ## Features
 
@@ -37,7 +37,7 @@ Both apps share one database. `apps/sf-rat-activity-survey` is older source code
 - **PUR Log** (`/mosquito-reports`): a searchable list of the mosquitoes staff logged, with each pesticide record and its corrections.
 - **Pestec results** (`/pestec`): response times, bait eaten, sewer problems, mosquito reports and a list of reports to review.
 - **Email samples** (`/email-samples`): every email the two apps send, with made-up details. Nothing is sent from it.
-- **Settings**: Pestec email recipients, Pestec replies address, Mosquito alerts list, Daily summary list, bait products, supervisors and the Pestec map link.
+- **Settings**: Pestec email recipients, Pestec replies address, Mosquito alerts list, Daily summary list, Technician emails list, bait products, supervisors and the Pestec map link.
 - **Supervisor role**: only supervisors archive or restore complaints, send baiting requests and change Settings. Technicians change status and assignment only on complaints assigned to them.
 
 **Pestec Treatment Report (contractor)**

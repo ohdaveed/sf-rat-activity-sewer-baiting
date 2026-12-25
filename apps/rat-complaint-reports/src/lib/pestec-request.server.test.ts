@@ -5,7 +5,11 @@ import type { ReviewSpot } from './activity-groups';
 // Runs the real save and send code against a pretend database and mailbox. Nothing leaves this file.
 type Row = Record<string, unknown>;
 let tables: Record<string, Row[]> = {};
-let sent: Array<{ subject: string; html: string }> = [];
+type Sent = { to: string[]; cc?: string[]; subject: string; html: string };
+let sent: Sent[] = [];
+/** The staff notices, kept apart from what Pestec gets. */
+let staff: Sent[] = [];
+let users: Row[] = [];
 let failFor = '';
 
 const table = (name: string) => {
@@ -23,13 +27,13 @@ const table = (name: string) => {
   };
 };
 const zite = new Proxy({} as Row, {
-  get: (_, name: string) => (name === 'sql' ? async () => ({ rows: [] }) : name === 'auth' ? { findAllUsers: async () => ({ records: [] }) } : table(name)),
+  get: (_, name: string) => (name === 'sql' ? async () => ({ rows: [] }) : name === 'auth' ? { findAllUsers: async () => ({ records: users }) } : table(name)),
 });
 class ZiteError extends Error { constructor(public code: string, message: string) { super(message); } }
 
 mock.module('zitejs/db', () => ({ zite }));
 mock.module('zitejs/start', () => ({ ZiteError }));
-mock.module('zitejs/email', () => ({ Email: { send: async (email: { subject: string; html: string }) => { if (failFor && email.subject.includes(failFor)) return { success: false }; sent.push(email); return { success: true }; } } }));
+mock.module('zitejs/email', () => ({ Email: { send: async (email: Sent) => { if (failFor && email.subject.includes(failFor)) return { success: false }; (email.subject.includes('request sent to Pestec') ? staff : sent).push(email); return { success: true }; } } }));
 const { saveRequest, sendEach } = await import('./activity-review.server');
 const { loadRequestedPoints, sendRequestToPestec } = await import('./reports.server');
 
@@ -44,6 +48,8 @@ const save = (newSpots: ReviewSpot[], supporting: ReviewSpot[], placed: { type: 
 
 beforeEach(() => {
   sent = [];
+  staff = [];
+  users = [];
   failFor = '';
   tables = { emailRecipients: [{ recipientType: 'Pestec', email: 'crew@pestecipm.com' }] };
 });
@@ -138,5 +144,37 @@ describe('a second request for the same place', () => {
       expect(sent[0]!.html).toContain(part);
       expect(sent[1]!.html).not.toContain(part);
     }
+  });
+});
+
+describe('the staff notice when a request goes to Pestec', () => {
+  beforeEach(() => {
+    users = [{ id: 'u1', name: 'Sam Boss', email: 'Boss@sfdph.org' }];
+    tables.emailRecipients!.push({ recipientType: 'Technician emails', email: 'tech@sfdph.org' }, { recipientType: 'Always copied', email: 'copy@sfdph.org' });
+    tables.activityAreas = [{ id: 'a1', pestsObserved: ['Rats'], signsObserved: [], treatmentPoint: 'Catch basin', groupKey: 'g', location: '1 Test St' }];
+    tables.sewerBaitingRequests = [{ id: 'r1', requestNumber: 'SBR-1', status: 'Not sent', locationOfSewer: '1 Test St', zipCode: '94110', pestsObserved: ['Rats'], activityArea: ['a1'] }];
+  });
+  it('goes to the supervisor and the technician list, without Pestec’s buttons', async () => {
+    await sendRequestToPestec('r1', 'u1');
+    expect(sent[0]!.cc).toEqual(['copy@sfdph.org']);
+    expect(staff).toHaveLength(1);
+    expect(staff[0]!.to).toEqual(['boss@sfdph.org', 'tech@sfdph.org']);
+    expect(staff[0]!.subject).toBe('Baiting request sent to Pestec - 1 Test St, 94110');
+    for (const part of ['1 catch basin', 'SBR-1', 'Sam Boss', '/baiting-requests/r1', 'For staff only.']) expect(staff[0]!.html).toContain(part);
+    expect(staff[0]!.html).not.toMatch(/Confirm receipt|Report treatment results|confirm=1/);
+  });
+  it('says when it was an update', async () => {
+    Object.assign(tables.sewerBaitingRequests![0]!, { status: 'Sent to Pestec', needsResend: true, sentToPestecAt: '2026-12-20T18:00:00Z' });
+    await sendRequestToPestec('r1', 'u1');
+    expect(staff[0]!.subject).toBe('Updated baiting request sent to Pestec - 1 Test St, 94110');
+  });
+  it('is sent only to the supervisor for a test, and not at all when Pestec’s email fails', async () => {
+    tables.emailRecipients![0]!.email = 'demo@sfdph.org';
+    await sendRequestToPestec('r1', 'u1');
+    expect(staff.map(email => [email.to, email.subject.startsWith('[Test] ')])).toEqual([[['boss@sfdph.org'], true]]);
+    staff = [];
+    failFor = '1 Test St';
+    await sendRequestToPestec('r1', 'u1');
+    expect(staff).toHaveLength(0);
   });
 });

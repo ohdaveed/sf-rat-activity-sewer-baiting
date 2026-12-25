@@ -30,8 +30,8 @@ export type MosquitoAlert = {
   photos: Array<{ url: string; filename: string }>;
 };
 
-/** The email staff get when a technician logs mosquitoes (design 3). The technician's notes stay in the app. `onAlertsList` is false when it goes to the fallback address. */
-export function mosquitoAlertEmail(args: MosquitoAlert, onAlertsList: boolean): { subject: string; html: string } {
+/** The email staff get when a technician logs mosquitoes (design 3). The technician's notes stay in the app. `toStaffLists` is false when it goes to the fallback address. */
+export function mosquitoAlertEmail(args: MosquitoAlert, toStaffLists: boolean): { subject: string; html: string } {
   const stages = args.found?.mosquitoLifeStage ?? [];
   const source = args.found?.standingWaterSource ?? '';
   // Phones with the older form send no life stage, only that a catch basin had larvae.
@@ -74,7 +74,7 @@ export function mosquitoAlertEmail(args: MosquitoAlert, onAlertsList: boolean): 
       ])
         // The PUR Log page doesn't list records from the older form.
         + emailButton(`${APP_URL}/mosquito-reports${reportType ? `?report=${encodeURIComponent(args.requestId)}` : ''}`, reportType ? 'View this report' : 'Open PUR Log'),
-      footer: ['For staff only.', onAlertsList ? 'You get this email because your address is on the Mosquito alerts list in Settings.' : ''],
+      footer: ['For staff only.', toStaffLists ? 'You get this email because you are a supervisor, or on the Mosquito alerts or Technician emails list in Settings.' : ''],
     }),
   };
 }

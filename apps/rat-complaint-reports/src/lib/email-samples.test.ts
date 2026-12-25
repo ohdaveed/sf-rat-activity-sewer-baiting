@@ -5,6 +5,11 @@ const samples = emailSamples(new Date('2026-12-20T20:00:00Z'));
 const sample = (id: string) => samples.find(item => item.id === id)!;
 
 describe('the email samples', () => {
+  it('shows the two staff notices without Pestec’s buttons', () => {
+    expect(sample('staff-sent').subject).toContain('Baiting request sent to Pestec');
+    expect(sample('staff-confirmed').subject).toContain('Pestec confirmed receipt');
+    for (const id of ['staff-sent', 'staff-confirmed']) expect(sample(id).html).not.toContain('Report treatment results');
+  });
   it('has one filled sample for each id, with no gaps in the text', () => {
     expect(samples.map(item => item.id)).toEqual([...SAMPLE_IDS]);
     for (const { id, subject, html } of samples) {

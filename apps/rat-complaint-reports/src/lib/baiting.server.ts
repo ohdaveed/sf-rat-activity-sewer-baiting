@@ -3,6 +3,7 @@ import { zite } from 'zitejs/db';
 import { isSupervisor } from './access.server';
 import { APP_ID } from './app-id';
 import { emailMapImage } from './email-map-image.server';
+import { technicianEmails, uniqueEmails } from './staff-recipients.server';
 import { mosquitoAlertEmail, type MosquitoAlert } from './mosquito-alert-email';
 import { parseSignLevels, type SignLevelMap } from './sign-levels';
 import { signLevelFields } from './sign-levels.server';
@@ -311,8 +312,13 @@ export async function linkOrphanedBaitingRequests(complaintId: string, complaint
 
 export async function sendTechnicianMosquitoAlert(args: MosquitoAlert) {
   try {
-    const { records } = await zite.emailRecipients.findAll({ filters: { recipientType: 'Mosquito alerts' }, limit: 100 });
-    const to = records.map(item => item.email?.trim()).filter((email): email is string => Boolean(email));
+    const [{ records }, supervisors, technicians] = await Promise.all([
+      zite.emailRecipients.findAll({ filters: { recipientType: 'Mosquito alerts' }, limit: 100 }),
+      // No supervisor has sent anything yet, so every supervisor is told.
+      zite.supervisors.findAll({ limit: 200 }).then(found => found.records).catch(error => { console.error('Could not look up supervisors.', error); return []; }),
+      technicianEmails(),
+    ]);
+    const to = uniqueEmails([...records, ...supervisors].map(item => item.email).concat(technicians));
     const recipients = to.length ? to : [MOSQUITO_ALERT_FALLBACK];
     const result = await sendOutgoingEmail({
       to: recipients,

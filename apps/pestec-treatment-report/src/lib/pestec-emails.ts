@@ -4,7 +4,7 @@ import { banner, emailButton, emailPage, escapeEmail, html, infoGrid, levelPill,
 import { mapLines, spotInWords } from './email-map';
 import { mosquitoFound, OTHER_PRODUCT, structureLabel, type Submission } from './pestec-form';
 
-// The two emails staff get when Pestec sends a report. Only the place and the findings: never complaint details.
+// The emails staff get when Pestec confirms receipt or sends a report. Only the place and the findings: never complaint details.
 
 type EmailRequest = Pick<SewerBaitingRequestsRecordType, 'id' | 'locationOfSewer' | 'crossStreet' | 'zipCode' | 'latitude' | 'longitude'>;
 type Loc = Submission['locations'][number];
@@ -73,6 +73,23 @@ const subjectPlace = (request: EmailRequest, number: string) => (request.locatio
 export const treatmentReportSubject = (request: EmailRequest, number: string, { visit }: Submission, update: boolean) =>
   `${update ? 'Updated ' : ''}Pestec ${visit.visitType.toLowerCase()} report - ${subjectPlace(request, number)}`;
 export const pestecMosquitoSubject = (request: EmailRequest, number: string) => `Mosquito activity reported by Pestec - ${subjectPlace(request, number)}`;
+
+export const receiptSubject = (request: EmailRequest, number: string) => `Pestec confirmed receipt - ${subjectPlace(request, number)}`;
+
+/** `due` is the day Pestec should report by, or '' when the request was never sent for real. */
+export function receiptEmail(request: EmailRequest, number: string, due: string): string {
+  return emailPage({
+    preview: `Pestec has ${number}${due ? ` and should report by ${due}` : ''}.`,
+    title: 'Pestec confirmed receipt',
+    subtitle: 'You get another email when Pestec reports the treatment.',
+    banner: banner(html(`<strong>Pestec has this request.</strong>${due ? ` They should treat and report by ${strong(due)}.` : ''}`)),
+    body: infoGrid([
+      ...placeCells({ location: request.locationOfSewer, crossStreet: request.crossStreet, zipCode: request.zipCode, latitude: request.latitude, longitude: request.longitude }),
+      ['Request Number', number],
+    ]) + staffButton(request.id),
+    footer: ['For staff only.', 'You get this email because you sent the request or are on the Technician emails list in Settings.'],
+  });
+}
 
 /** `mapImage` is the signed map picture for panelPin(request, locations), from emailMapImage. */
 export function treatmentReportEmail(request: EmailRequest, number: string, { visit, locations }: Submission, mapImage: string | null = null, update = false): string {

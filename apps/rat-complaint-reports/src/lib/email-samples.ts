@@ -1,5 +1,6 @@
-import { pestecMosquitoEmail, pestecMosquitoSubject, treatmentReportEmail, treatmentReportSubject } from '../../../pestec-treatment-report/src/lib/pestec-emails';
+import { pestecMosquitoEmail, pestecMosquitoSubject, receiptEmail, receiptSubject, treatmentReportEmail, treatmentReportSubject } from '../../../pestec-treatment-report/src/lib/pestec-emails';
 import { baitingRequestEmail, requestRows, type RequestSpot } from './baiting-request-email';
+import { requestSentEmail } from './request-sent-email';
 import { formatFullDay } from './dates';
 import { failureNoticeEmail, type NoticeDetails } from './failure-notice-email';
 import { mosquitoAlertEmail, type MosquitoAlert } from './mosquito-alert-email';
@@ -10,7 +11,7 @@ import { waitingEmail } from './waiting-email';
 // Every email the two apps send, filled with made-up details. Each one is built by the same code as the real email,
 // so a change to an email shows up here too. Nothing here is saved, looked up or sent.
 
-export const SAMPLE_IDS = ['baiting-request', 'baiting-intersection', 'baiting-update', 'baiting-repeat', 'failure-notice', 'failure-repeat', 'mosquito-applied', 'mosquito-action', 'mosquito-info', 'pestec-report', 'pestec-mosquito', 'pesticide-report', 'waiting-summary'] as const;
+export const SAMPLE_IDS = ['baiting-request', 'baiting-intersection', 'baiting-update', 'baiting-repeat', 'staff-sent', 'staff-confirmed', 'failure-notice', 'failure-repeat', 'mosquito-applied', 'mosquito-action', 'mosquito-info', 'pestec-report', 'pestec-mosquito', 'pesticide-report', 'waiting-summary'] as const;
 export type SampleId = (typeof SAMPLE_IDS)[number];
 export type EmailSample = { id: SampleId; name: string; to: 'Pestec' | 'Staff'; when: string; subject: string; html: string };
 
@@ -106,6 +107,14 @@ export function emailSamples(now = new Date(), mapImage: string | null = null): 
         whatSDifferent: 'The problem was fixed',
         additionalInformation: `This is a second request for SBR-SAMPLE-1. On ${formatFullDay(addDays(today, -14))}, Pestec reported: Catch basin, ${SPOT_ADDRESS}: Parked vehicle, a car blocked the grate.`,
       }),
+    },
+    {
+      id: 'staff-sent', name: 'Baiting request sent', to: 'Staff', when: 'A supervisor sends a baiting request.',
+      ...requestSentEmail({ requestId: RECORD_ID, requestNumber: NUMBER, address: atAddress.place, where: { ...PLACE, mapImage }, treat: atAddress.treat, instruction: '', sentBy: 'Sample Supervisor', due: formatFullDay(addDays(today, 14)), isUpdate: false }),
+    },
+    {
+      id: 'staff-confirmed', name: 'Pestec confirmed receipt', to: 'Staff', when: 'Pestec taps Confirm receipt.',
+      subject: receiptSubject(request, NUMBER), html: receiptEmail(request, NUMBER, formatFullDay(addDays(today, 14))),
     },
     {
       id: 'failure-notice', name: 'Mosquito treatment failure', to: 'Pestec', when: 'A supervisor sends a report from the Review page.',
