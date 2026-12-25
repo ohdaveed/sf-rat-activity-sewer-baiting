@@ -1,9 +1,9 @@
 import { zite } from 'zitejs/db';
 import { stringList } from '../../../rat-complaint-reports/src/lib/activity-map.server';
-import { repeatCounts } from '../../../rat-complaint-reports/src/lib/repeat-basins';
+import { findRepeatBasins, REPEAT_DAYS, repeatCounts } from '../../../rat-complaint-reports/src/lib/repeat-basins';
 import { pestecAddresses } from '../../../rat-complaint-reports/src/lib/reports.server';
 import { stagesFound } from '../../../rat-complaint-reports/src/lib/treatment-failures';
-import { loadRepeatBasins, loadTreatmentFailures } from '../../../rat-complaint-reports/src/lib/treatment-failures.server';
+import { loadTreatmentFailures } from '../../../rat-complaint-reports/src/lib/treatment-failures.server';
 import { MAP_DAYS, type BaitingSite, type BaitingStatus, type MapSites, type MosquitoSite } from './activity-map';
 import { addDays, areaInstruction, placedSource, RESPONSE_TARGET_DAYS, sfDate, sfToday, structureLabel, structuresToTreat } from './pestec-form';
 import { MAP_LINK_LABEL, verifyMapSignature } from './pestec-link.server';
@@ -32,12 +32,19 @@ const number = (value: unknown) => (value === null || value === undefined || val
 const addressOf = (row: { location: unknown; crossStreet: unknown; zipCode: unknown }) =>
   [text(row.location), text(row.crossStreet) && `near ${text(row.crossStreet)}`, text(row.zipCode)].filter(Boolean).join(', ');
 
-async function loadMosquitoSites(today: string): Promise<MosquitoSite[]> {
-  const [failures, repeats] = await Promise.all([loadTreatmentFailures({ since: addDays(today, -MAP_DAYS) }), loadRepeatBasins()]);
-  const times = repeatCounts(repeats);
-  // Once staff can correct a finding, one that turned out not to be larvae can still be listed for them. It isn't Pestec's.
-  const stands = (item: (typeof failures)[number] & { stillFailure?: boolean }) => item.status !== 'Not a failure' && item.stillFailure !== false;
-  return failures.filter(stands).map(item => ({
+const PRACTICE_RE = /^\s*(demo|test)\b/i;
+const isPractice = (item: { location: string; noticeNumber: string }) =>
+  PRACTICE_RE.test(item.location) || PRACTICE_RE.test(item.noticeNumber);
+
+async function loadMosquitoSites(today: string, isTestSend: boolean): Promise<MosquitoSite[]> {
+  const failures = await loadTreatmentFailures({ since: addDays(today, -REPEAT_DAYS - 1) });
+  // Pestec sees only notices a supervisor sent that still show larvae or pupae, and practice records stay off once emails are live.
+  const eligible = failures
+    .filter(item => (item.status === 'Sent' || item.status === 'Resolved') && item.stillFailure !== false && (isTestSend || !isPractice(item)))
+    .map(({ photos: _photos, photoSkipped: _skipped, technicianName: _name, resolutionNote: _note, ...sighting }) => sighting);
+  const times = repeatCounts(findRepeatBasins(eligible, today));
+  const since = addDays(today, -MAP_DAYS);
+  return eligible.filter(item => item.dateObserved >= since).map(item => ({
     id: item.activityId,
     kind: 'mosquito',
     address: addressOf(item),
@@ -53,8 +60,8 @@ async function loadMosquitoSites(today: string): Promise<MosquitoSite[]> {
 
 const STATUSES: Record<string, BaitingStatus> = { Treated: 'Treated', 'Could not treat': 'Could not treat' };
 
-async function loadBaitingSites(today: string): Promise<{ sites: BaitingSite[]; capped: boolean }> {
-  const [requests, places, { isTestSend }] = await Promise.all([
+async function loadBaitingSites(today: string, isTestSend: boolean): Promise<{ sites: BaitingSite[]; capped: boolean }> {
+  const [requests, places] = await Promise.all([
     zite.sql({
       query: `
         SELECT r.id::text AS id, r."requestNumber" AS "requestNumber", r."locationOfSewer" AS "locationOfSewer", r."crossStreet" AS "crossStreet", r."zipCode" AS "zipCode",
@@ -84,7 +91,6 @@ async function loadBaitingSites(today: string): Promise<{ sites: BaitingSite[]; 
         LIMIT ${LIMIT * 5}`,
       params: [],
     }),
-    pestecAddresses(),
   ]);
   const placesFor = new Map<string, typeof places.rows>();
   for (const row of places.rows) placesFor.set(text(row.requestId), [...(placesFor.get(text(row.requestId)) ?? []), row]);
@@ -129,6 +135,7 @@ async function loadBaitingSites(today: string): Promise<{ sites: BaitingSite[]; 
 
 export async function loadMapSites(): Promise<MapSites> {
   const today = sfToday();
-  const [mosquito, baiting] = await Promise.all([loadMosquitoSites(today), loadBaitingSites(today)]);
+  const { isTestSend } = await pestecAddresses();
+  const [mosquito, baiting] = await Promise.all([loadMosquitoSites(today, isTestSend), loadBaitingSites(today, isTestSend)]);
   return { today, mosquito, baiting: baiting.sites, capped: baiting.capped };
 }
