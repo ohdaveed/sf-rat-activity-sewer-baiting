@@ -10,12 +10,13 @@ export const sfToday = () => sfDayOf(new Date());
 
 /**
  * After a technician records an inspection. Complaints are about rats, so finding only other pests is "No Activity",
- * unless rat activity was already logged on the complaint (`ratsBefore`).
+ * unless rat activity was already logged on the complaint (`ratsBefore`). "Nothing found" is No Activity too, unless
+ * it was saved without signal and something newer reached the complaint first (`overtaken`): then the status stands.
  */
-export function statusAfterInspection(current: string | null | undefined, found: 'rats' | 'no rats' | 'nothing', ratsBefore = false): ComplaintStatus {
+export function statusAfterInspection(current: string | null | undefined, found: 'rats' | 'no rats' | 'nothing', { ratsBefore = false, overtaken = false } = {}): ComplaintStatus {
   if (current === 'Closed') return 'Closed';
   if (found === 'rats') return 'Inspected';
-  if (found === 'nothing') return 'No Activity';
+  if (found === 'nothing') return overtaken && current ? (current as ComplaintStatus) : 'No Activity';
   // Imports and the status menu can set these without any activity in the app, so they stand.
   if (current === 'Inspected' || current === 'Request Sent') return current;
   return ratsBefore ? 'Inspected' : 'No Activity';

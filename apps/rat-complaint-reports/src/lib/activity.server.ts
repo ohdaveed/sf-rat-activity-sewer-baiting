@@ -96,6 +96,30 @@ async function hasRatActivity(complaintId: string) {
 }
 
 /**
+ * Whether anything reached the complaint after a "no activity found" visit: something seen later, or a request sent to
+ * Pestec. The record may have waited on a phone for days. If that can't be checked, assume so, and leave the status alone.
+ */
+async function hasNewerActivity(complaintId: string, activityId: string, day: string, loggedAt: string) {
+  try {
+    const { rows } = await zite.sql({
+      query: `SELECT EXISTS (
+          SELECT 1 FROM "ActivityAreas" a JOIN "ActivityAreasComplaints" ac ON ac."activityAreasId" = a.id
+          WHERE ac."complaintsId" = $1::uuid AND a.id <> $2::uuid AND NOT COALESCE(a."noActivityObserved", false)
+            AND (a."dateObserved"::date, COALESCE(a."loggedAt", a.created_at)) > ($3::date, $4::timestamptz)
+        ) OR EXISTS (
+          SELECT 1 FROM "SewerBaitingRequests" r JOIN "ComplaintsSewerBaitingRequests" cr ON cr."sewerBaitingRequestsId" = r.id
+          WHERE cr."complaintsId" = $1::uuid AND r."sentToPestecAt" > $4::timestamptz
+        ) AS newer`,
+      params: [complaintId, activityId, day, loggedAt],
+    });
+    return Boolean(rows[0]?.newer);
+  } catch (error) {
+    console.error('Newer activity on the complaint could not be checked.', error);
+    return true;
+  }
+}
+
+/**
  * Saves one logged pin. Never emails Pestec: a supervisor sends baiting requests from the review screen.
  * Repeating a submissionKey returns the saved record, so a retry after a dropped signal changes nothing.
  */
@@ -113,7 +137,10 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
   const afterSaving = async (activityId: string, complaint: ComplaintsRecordType | undefined) => {
     if (complaint) {
       const found = input.noActivityObserved ? 'nothing' : hasRats(pests, input.signsObserved) ? 'rats' : 'no rats';
-      const next = statusAfterInspection(complaint.status, found, found === 'no rats' && await hasRatActivity(complaint.id));
+      const next = statusAfterInspection(complaint.status, found, {
+        ratsBefore: found === 'no rats' && await hasRatActivity(complaint.id),
+        overtaken: found === 'nothing' && await hasNewerActivity(complaint.id, activityId, observedDay(input.dateObserved), loggedTime(input.loggedAt)),
+      });
       if (next !== complaint.status) {
         await zite.complaints.update({ id: complaint.id, record: { status: next } })
           .catch(error => console.error('Activity was saved, but the complaint status was not updated.', error));
