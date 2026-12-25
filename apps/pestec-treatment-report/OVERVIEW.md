@@ -10,6 +10,7 @@ The baiting request email from SF Vector Activity and Treatment Tracker carries 
 - With `confirm=1`, the same page first shows "Thanks, DPH knows you have <Request Number>". After the page loads in a browser it calls `markPestecLinkOpened`, which records Email First Opened At (first time) and, with `confirm=1`, Acknowledged At. It is never called from the loader, so mail-scanner previews and prefetches do not count.
 - The visit has one date, "Date baited" (stored as Date Responded). It can't be before the day DPH made the request. The header shows the 14-day due date until the first report.
 - `/map`: the shared activity map (`v` and `sig` in the address). Round pins are treatment failures from the last 12 months, square pins are baiting requests sent to Pestec, one for each place to treat. Two switches, a date range, and a list that still works when Google Maps doesn't load. It is read-only: results are reported from each request's email.
+- `/api/email-map.png`: the small map picture in notice emails, which mail apps load without signing in. It draws a red dot on OpenStreetMap tiles, so no map key is used. The address is signed with `ZITE_PESTEC_LINK_SECRET` (`src/lib/email-map-route.server.ts`), and only pins inside San Francisco are drawn; a changed pin or signature gets a 404.
 - Expired or invalid link screen; `/` tells visitors to use the email button.
 
 ## What a submission does

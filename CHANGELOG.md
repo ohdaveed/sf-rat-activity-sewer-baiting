@@ -211,6 +211,29 @@
   - It changes the signs and levels, where exactly, the staff note and photos.
   - Old answers are kept with who changed them and when. Editing activity from a complaint now keeps them too. Pestec never sees this history.
   - Adding a rat sign to a mosquito or cockroach report also marks it as rats, so it can go to Review.
+- Complaint PDFs and photos now stop at **Check before upload**. Nothing leaves the phone or computer until staff have looked at every page and tapped **Details are covered, upload**.
+  - On a PDF with readable text, the app finds the complainant section on any page and puts black boxes over the name, phone, email and address, there and wherever they appear in the notes. It also covers other phone numbers and emails in the notes. The facility's contact details and the complaint's own address stay readable.
+  - Staff can move, resize, add and remove boxes, and rotate a photo. The app can't read photos, so staff place those boxes. It says so when it can't find the complainant section or can't read a page.
+  - The uploaded file is flat images with the boxes painted in, under a random file name, so covered text can't be recovered.
+  - **Create all ready** takes only files that were checked. Files uploaded before this change were not checked again.
+- Every notice email shows a small map of the pin under the coordinates, with a red dot. Tapping it opens Google Maps. The coordinates stay as text, because many mail apps hide pictures until the reader allows them.
+  - The Pestec app draws the picture from OpenStreetMap, with no map key. It only draws pins named in our emails, inside San Francisco.
+- More fixes from the Dec 24 bug report:
+  - The complaints download saves longitude as a number instead of text.
+  - Looking up addresses for a batch of complaints keeps the ZIP the lookup found.
+  - **Import Pestec CSV** refuses a number written like "1,000" or "1e3". Before, it was read as 1.
+  - Importing complaints matches an inspector written as the first part of their email, such as "first.last". Before, it never matched.
+  - Pestec's map lists finished baiting and mosquito sites together, newest first.
+  - An archived complaint no longer offers **Place pin**.
+  - Water sources keep "Drain" when "Other" is listed first.
+  - In the complaint case file PDF, a long baiting request line wraps instead of running off the page.
+- New [user stories and gaps](docs/user-stories.md): what each kind of user needs, what works and what is missing.
+- For builders:
+  - GitHub now builds every app and runs every test file on each pull request (`.github/workflows/test.yml`).
+  - `vite.local.config.ts` runs an app on your own computer. The README says how.
+  - `vite`, `wrangler`, `jsforce`, `tiptap` and `zod` were updated. No app code changed.
+  - The repo now holds the **Monthly SF Pesticide Report** automation (`automations/monthly-sf-pesticide-report`), and `zite.config.json` lists the Anthropic and Fillout connections. No app code uses those two.
+  - The `grill-me` and `grill-with-docs` agent skills are in `.claude/skills/`.
 
 ## 2026-12-23
 - Mosquito reports can be corrected after sending. The technician who logged one, or a supervisor, taps **Correct this report** on the Mosquito reports page and gives a reason. The old answers, name and time are kept, and no email is sent.

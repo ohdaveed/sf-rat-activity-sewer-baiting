@@ -1,6 +1,6 @@
 # User stories and gaps
 
-Written 2026-12-24 from the code at `be1093a`, the app specification and the go-live plan.
+Written 2026-12-24 from the code at `be1093a`, the app specification and the go-live plan. Updated the same day for what was built afterwards: G1 and G4 (PR #134) and G5 (PR #149).
 
 **How sure this is.** What the app does today was checked in the code. Nothing was tested in the live apps. What people need is inferred: no technician, supervisor or Pestec crew member was interviewed. Use the go-live rehearsal to check it (see [Check with real people](#check-with-real-people)).
 
@@ -30,7 +30,7 @@ One person can have several of these jobs.
 | T5 | log activity with no signal | I don't lose work | ✅ |
 | T6 | open my complaints with no signal | I know the address and what was reported | ❌ G6 |
 | T7 | tie activity to its complaint, even afterwards | the case file is complete | 🟡 G6 |
-| T8 | fix a mistake in what I logged | the record is right | 🟡 G5 |
+| T8 | fix a mistake in what I logged | the record is right | ✅ **Edit** on the location page and in Review, until the activity is on a request (G5, built) |
 | T9 | know when a complaint is assigned to me | I don't have to keep checking | ❌ G7 |
 | T10 | know what happened to activity I logged | I can answer questions and decide on a return visit | 🟡 G3 |
 | T11 | see past activity at an address before I go | I know what to look for | 🟡 The location page has it. Area history is for supervisors only |
@@ -41,13 +41,13 @@ One person can have several of these jobs.
 | --- | --- | --- | --- |
 | S1 | review new activity by location and send up to 10 at once | Pestec gets clear requests | ✅ |
 | S2 | ask for one source or a small area, backed by nearby activity | we treat the cause | ✅ |
-| S3 | be told when something is waiting for me | nothing sits unseen | 🟡 G1. Only Pestec reports and mosquitoes send an email |
-| S4 | see which requests are late or not confirmed | I can call Pestec | ✅ On Pestec results. 🟡 The complaint queue leaves some out (G4) |
+| S3 | be told when something is waiting for me | nothing sits unseen | ✅ A count beside **Review** and a weekday morning email (G1, built) |
+| S4 | see which requests are late or not confirmed | I can call Pestec | ✅ On Pestec results. **Needs attention** on Complaints also counts late requests with no complaint (G4, built) |
 | S5 | try again when Pestec could not treat a place | the problem still gets fixed | 🟡 G2. Only by a workaround |
 | S6 | tell Pestec about larvae in a catch basin, and see repeat basins | they know where treatment failed | ✅ |
 | S7 | reassign many complaints at once | work continues when someone is out | ✅ |
 | S8 | see how much work each technician has, and how old it is | I can balance it | ❌ G11 |
-| S9 | flag a Pestec report that needs more work | it isn't lost after I read it | ❌ G4 |
+| S9 | flag a Pestec report that needs more work | it isn't lost after I read it | ✅ **Needs follow-up** with a note (G4, built) |
 | S10 | track a blocked or damaged sewer until it's fixed | Pestec can bait it next time | ❌ G9 |
 | S11 | know if baiting worked | I can stop, repeat or change it | ❌ G8 |
 
@@ -88,6 +88,7 @@ Size is a rough guess: S is one small change, M is a few connected changes, L ne
 ### Before go-live
 
 **G1. Nobody is told when work is waiting (S3) · M**
+**Built 2026-12-24 (PR #134).**
 Staff get an email when Pestec sends a report or when mosquitoes are found. New rat activity and late or unconfirmed requests wait silently until someone opens the right page. The Review tab shows no count. The go-live plan depends on one person checking every working day, with a backup.
 - *Build:* a count on the Review tab, and one weekday morning email to supervisors.
 - *Done when:*
@@ -109,11 +110,13 @@ When Pestec can't treat a place, or a supervisor closes the request with nothing
 - *Done when:* a technician opens **Mine** and sees each request that includes their activity, with its result.
 
 **G4. Three warnings don't work as people expect (S4, S9) · S each**
+**Built 2026-12-24 (PR #134).**
 - **Needs attention** on the complaint queue starts from complaints. A late request made from the map with no complaint never shows there. *Done when* the filter says how many others are late and links to Pestec results.
 - **Needs follow-up** exists on the server and shows on the list, but no button sets it. *Done when* staff can choose it with a short note, or it is removed.
 - **Mosquitoes reported** on a complaint never clears, even after the report is reviewed (`complaint-attention.tsx`). *Done when* it goes away after review.
 
 **G5. Activity without a complaint can't be corrected (T8) · S**
+**Built 2026-12-24 (PR #149).**
 Editing needs a complaint (`saveActivityArea`). For a rat pin logged from the Log tab, only what to treat and the location can be changed. Wrong signs, spot or photos stay. Mosquito answers can already be corrected.
 - *Done when:* the technician who logged it, or a supervisor, can edit it until it is on a request.
 
