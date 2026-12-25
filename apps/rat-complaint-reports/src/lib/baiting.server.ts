@@ -187,6 +187,7 @@ async function loadAllBaitingRows(now: Date) {
       baited: Boolean(raw.baited),
       overdue,
       acknowledgementLate,
+      acknowledged: Boolean(text(raw.acknowledgedAt)),
       sentToPestecAt: text(raw.sentToPestecAt),
       demoSentAt: text(raw.demoSentAt),
       lastEditedAt: text(raw.lastEditedAt),

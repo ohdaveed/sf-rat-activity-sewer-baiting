@@ -71,6 +71,14 @@ _Avoid_: Past 14 days, late
 A baiting request Pestec has not confirmed receiving within 2 business days. It can be overdue too; a list with room for one word shows Overdue.
 _Avoid_: Not acknowledged
 
+**Queued with Pestec**:
+A baiting request Pestec has confirmed receiving and not yet reported on, while it is still on time. The Requests list shows it in place of Awaiting Pestec. It is a word on the screen only: the saved Pestec Status stays Awaiting Pestec.
+_Avoid_: Scheduled (no visit date is saved), acknowledged
+
+**Update Pending**:
+What the Requests list shows in place of Awaiting Pestec while a sent request has to be sent again, because it was edited or its link was revoked. The request is waiting on DPH, not on Pestec.
+_Avoid_: Awaiting Pestec beside a resend pill
+
 **Source**:
 The catch basin, PG&E vault, tree well burrow or area a baiting request asks Pestec to treat. A PG&E vault is saved as "Sewer manhole".
 _Avoid_: Target, sewer entrance
@@ -116,9 +124,13 @@ A rodent burrow in a street tree well. It is the only kind of burrow Pestec trea
 _Avoid_: Burrow, when it means something Pestec can treat
 
 **Demo**:
-The period before go-live, when no email reaches Pestec and records are not kept.
+The period before **go-live**, when no email reaches Pestec. None of its records are kept, even real ones: real work in this period is still handled outside the app.
 _Avoid_: Test site, pilot
 
 **Go-live**:
-The single day the demo ends and every technician starts using the app for real.
+The single day the **demo** ends, email starts reaching Pestec and every technician starts using the app for real. It starts with no complaints, activity, baiting requests, treatment visits or pesticide applications.
 _Avoid_: Launch, publish
+
+**Test Send**:
+An email sent during the **demo** that goes to a test address instead of its real recipients. It never counts as sent to Pestec, whether email test mode held it back or a test address saved as the Pestec recipient did.
+_Avoid_: Demo send, test email

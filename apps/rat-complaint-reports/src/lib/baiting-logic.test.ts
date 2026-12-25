@@ -17,7 +17,7 @@ import {
   requestPestecLabel,
 } from './baiting-logic';
 import type { BaitingRequestListRow } from './baiting.types';
-import { PESTEC_NOT_SENT, isTestSendOnly, requestListPestecLabel } from './baiting-logic';
+import { PESTEC_NOT_SENT, isTestSendOnly, requestListPestecLabel, requestStatusLine } from './baiting-logic';
 
 describe('deleting a request', () => {
   it('allows requests Pestec never got, including test sends', () => {
@@ -144,7 +144,7 @@ describe('filterAndSortBaitingRows and CSV export', () => {
       requestedByName: 'Alex Rivera',
       dateActivityObserved: '2026-12-20',
       status: 'Sent to Pestec',
-      pestecStatus: 'Awaiting Pestec', baited: false, overdue: false, acknowledgementLate: false,
+      pestecStatus: 'Awaiting Pestec', baited: false, overdue: false, acknowledgementLate: false, acknowledged: false,
       sentToPestecAt: '2026-12-20T18:00:00Z',
       demoSentAt: '',
       lastEditedAt: '2026-12-21T10:00:00Z',
@@ -177,7 +177,7 @@ describe('filterAndSortBaitingRows and CSV export', () => {
       requestedByName: 'Jordan Lee',
       dateActivityObserved: '2026-12-21',
       status: 'Not sent',
-      pestecStatus: '', baited: false, overdue: false, acknowledgementLate: false,
+      pestecStatus: '', baited: false, overdue: false, acknowledgementLate: false, acknowledged: false,
       sentToPestecAt: '',
       demoSentAt: '',
       lastEditedAt: '',
@@ -275,6 +275,118 @@ describe('filterAndSortBaitingRows and CSV export', () => {
     // A test send is never "Awaiting Pestec", and the CSV says the same as the screen.
     assert.equal(requestListPestecLabel(rows[1]!), PESTEC_NOT_SENT);
     assert.ok(baitingRequestsToCsv([rows[1]!]).includes(',Not sent,Not sent,No,'));
+  });
+
+  describe('the one status line a request gets in the Requests list', () => {
+    // The sample's first row has mosquito larvae. These rows don't, so each test adds the pill it is about.
+    const edited: BaitingRequestListRow = { ...sampleRows[0]!, mosquitoLarvaeInCatchBasin: false };
+    const plain = sampleRows[1];
+    const sent: BaitingRequestListRow = { ...edited, needsResend: false };
+    const line = (row: BaitingRequestListRow) => { const { text, pills } = requestStatusLine(row); return [...text, ...pills]; };
+    const words = (row: BaitingRequestListRow) => line(row).map(badge => badge.label);
+    const tones = (row: BaitingRequestListRow) => line(row).map(badge => badge.tone);
+
+    it('never says "Sent to Pestec" beside a Pestec status: the page is the list of requests', () => {
+      assert.deepEqual(words(sent), ['Awaiting Pestec']);
+      assert.deepEqual(tones(sent), ['plain']);
+      assert.deepEqual(words({ ...sent, pestecStatus: '' }), ['Awaiting Pestec']);
+    });
+    it('says "Queued with Pestec" once Pestec confirmed receipt, with no pill', () => {
+      assert.deepEqual(words({ ...sent, acknowledged: true }), ['Queued with Pestec']);
+      assert.deepEqual(tones({ ...sent, acknowledged: true }), ['plain']);
+    });
+    it('keeps "Awaiting Pestec" beside a late pill, and shows one late word', () => {
+      assert.deepEqual(words({ ...sent, overdue: true }), ['Awaiting Pestec', 'Overdue']);
+      assert.deepEqual(tones({ ...sent, overdue: true }), ['plain', 'danger']);
+      assert.deepEqual(words({ ...sent, acknowledgementLate: true }), ['Awaiting Pestec', 'Not confirmed']);
+      assert.deepEqual(words({ ...sent, overdue: true, acknowledgementLate: true }), ['Awaiting Pestec', 'Overdue']);
+      // Confirmed, but past the 14 days: late wins over queued.
+      assert.deepEqual(words({ ...sent, acknowledged: true, overdue: true }), ['Awaiting Pestec', 'Overdue']);
+    });
+    it('never says a request is with Pestec while it has to be sent again', () => {
+      assert.deepEqual(words(edited!), ['Update pending', 'Edited: resend']);
+      assert.deepEqual(tones(edited!), ['plain', 'danger']);
+      assert.deepEqual(words({ ...edited!, pestecLinkExpiresAt: '' }), ['Update pending', 'No link: resend']);
+      assert.deepEqual(words({ ...edited!, acknowledged: true }), ['Update pending', 'Edited: resend']);
+      assert.deepEqual(words({ ...edited!, overdue: true }), ['Update pending', 'Edited: resend', 'Overdue']);
+    });
+    it('keeps what Pestec reported when a reported request has to be sent again', () => {
+      assert.deepEqual(words({ ...edited!, pestecStatus: 'Treated', baited: true }), ['Treated', 'Edited: resend']);
+      assert.deepEqual(words({ ...edited!, pestecStatus: 'Responded' }), ['Edited: resend', 'Not finished']);
+    });
+    it('shows what Pestec reported as text when it is done and as a pill when it needs a look', () => {
+      assert.deepEqual([words({ ...sent, pestecStatus: 'Treated', baited: true }), tones({ ...sent, pestecStatus: 'Treated', baited: true })], [['Treated'], ['quiet']]);
+      assert.deepEqual([words({ ...sent, pestecStatus: 'Closed' }), tones({ ...sent, pestecStatus: 'Closed' })], [['Closed'], ['quiet']]);
+      assert.deepEqual([words({ ...sent, pestecStatus: 'Responded' }), tones({ ...sent, pestecStatus: 'Responded' })], [['Not finished'], ['caution']]);
+      assert.deepEqual(words({ ...sent, pestecStatus: 'Responded', baited: true }), ['Partly treated']);
+      assert.deepEqual([words({ ...sent, pestecStatus: 'Could not treat' }), tones({ ...sent, pestecStatus: 'Could not treat' })], [['Could not treat'], ['danger']]);
+    });
+    it('says "Not sent" for a request that never went to Pestec, and marks a test send', () => {
+      const test = { ...plain!, demoSentAt: '2026-12-22T18:00:00Z' };
+      assert.deepEqual(words(plain!), ['Not sent']);
+      assert.deepEqual([words(test), tones(test)], [['Not sent', 'Test send'], ['plain', 'test']]);
+      // A report came in through a test send's link.
+      assert.deepEqual(words({ ...test, pestecStatus: 'Treated', baited: true }), ['Not sent', 'Treated', 'Test send']);
+      assert.deepEqual(words({ ...test, pestecStatus: 'Responded' }), ['Not sent', 'Test send', 'Not finished']);
+    });
+    it('gives text and pills apart, and every pill is an exception', () => {
+      const rows = [sent, edited!, plain!, { ...sent, overdue: true }, { ...edited!, pestecStatus: 'Treated' }, { ...plain!, demoSentAt: '2026-12-22T18:00:00Z', pestecStatus: 'Treated' }];
+      for (const row of rows) {
+        const { text, pills } = requestStatusLine(row);
+        assert.ok(text.every(badge => ['plain', 'quiet', 'strong'].includes(badge.tone)));
+        assert.ok(pills.every(badge => ['danger', 'caution', 'info', 'test'].includes(badge.tone)));
+      }
+    });
+    it('never says "Not sent" when the email may have gone out', () => {
+      const { text, pills } = requestStatusLine({ ...plain!, needsResend: true });
+      assert.deepEqual([...text, ...pills].map(badge => badge.label), ['Update pending', 'May be sent: resend']);
+    });
+    it('puts a test pill first, then the most pressing action', () => {
+      const test = { ...plain!, demoSentAt: '2026-12-22T18:00:00Z' };
+      assert.deepEqual(requestStatusLine({ ...test, pestecStatus: 'Could not treat' }).pills.map(badge => badge.label), ['Test send', 'Could not treat']);
+      // Resend is ahead of late, and red is ahead of yellow.
+      assert.deepEqual(requestStatusLine({ ...edited!, overdue: true }).pills.map(badge => badge.label), ['Edited: resend', 'Overdue']);
+      assert.deepEqual(requestStatusLine({ ...edited!, acknowledgementLate: true }).pills.map(badge => badge.label), ['Edited: resend', 'Not confirmed']);
+      assert.deepEqual(requestStatusLine({ ...sent, pestecStatus: 'Responded', mosquitoLarvaeInCatchBasin: true }).pills.map(badge => badge.label), ['Not finished', 'Mosquito larvae']);
+    });
+    it('shows two pills at most, and the rest as plain text after the status', () => {
+      const three = requestStatusLine({ ...edited!, overdue: true, mosquitoLarvaeInCatchBasin: true });
+      assert.deepEqual(three.pills.map(badge => badge.label), ['Edited: resend', 'Overdue']);
+      assert.deepEqual(three.text.map(badge => [badge.label, badge.tone]), [['Update pending', 'plain'], ['Mosquito larvae', 'plain']]);
+      // With a test pill there is room for one action.
+      const test = requestStatusLine({ ...plain!, demoSentAt: '2026-12-22T18:00:00Z', pestecStatus: 'Responded', mosquitoLarvaeInCatchBasin: true });
+      assert.deepEqual(test.pills.map(badge => badge.label), ['Test send', 'Not finished']);
+      assert.deepEqual(test.text.map(badge => badge.label), ['Not sent', 'Mosquito larvae']);
+      // The words that explain a status on hover stay with it when it becomes text.
+      assert.equal(three.text[1]!.state, 'Mosquito larvae');
+    });
+    it('finds queued requests under "Queued with Pestec" and still under "Awaiting Pestec"', () => {
+      const rows = [
+        { ...sent, id: 'waiting' },
+        { ...sent, id: 'queued', acknowledged: true },
+        { ...sent, id: 'queued-late', acknowledged: true, overdue: true },
+        { ...edited!, id: 'queued-edited', acknowledged: true },
+        { ...sent, id: 'done', acknowledged: true, pestecStatus: 'Treated', baited: true },
+      ];
+      const found = (pestecStatus: 'Awaiting Pestec' | 'Queued with Pestec') => filterAndSortBaitingRows(rows, { who: 'all', q: '', status: 'All', pestecStatus, sign: '', level: '', tech: '', range: 'all', sortBy: 'dateObserved', sortDir: 'desc' }, 'u1', '2026-12-22').map(row => row.id);
+      assert.deepEqual(found('Queued with Pestec'), ['queued']);
+      assert.deepEqual(found('Awaiting Pestec'), ['waiting', 'queued', 'queued-late', 'queued-edited']);
+    });
+    it('sorts by status in the order a request moves: not sent, to resend, awaiting, queued, reported, closed', () => {
+      const rows = [
+        { ...sent, id: 'closed', pestecStatus: 'Closed' },
+        { ...sent, id: 'treated', pestecStatus: 'Treated', baited: true },
+        { ...sent, id: 'queued', acknowledged: true },
+        { ...sent, id: 'not-finished', pestecStatus: 'Responded' },
+        { ...edited!, id: 'resend' },
+        { ...sent, id: 'awaiting' },
+        { ...plain!, id: 'not-sent' },
+        { ...sent, id: 'could-not', pestecStatus: 'Could not treat' },
+      ];
+      const sorted = (sortDir: 'asc' | 'desc') => filterAndSortBaitingRows(rows, { who: 'all', q: '', status: 'All', pestecStatus: 'All', sign: '', level: '', tech: '', range: 'all', sortBy: 'status', sortDir }, 'u1', '2026-12-22').map(row => row.id);
+      assert.deepEqual(sorted('asc'), ['not-sent', 'resend', 'awaiting', 'queued', 'not-finished', 'could-not', 'treated', 'closed']);
+      assert.deepEqual(sorted('desc'), ['closed', 'treated', 'could-not', 'not-finished', 'queued', 'awaiting', 'resend', 'not-sent']);
+    });
   });
 
   it('exports formula-safe CSV with catch-basin flags and zero complainant columns', () => {

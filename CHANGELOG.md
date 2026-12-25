@@ -51,6 +51,18 @@
 - **Pins are locked while they send** (staff app). Before, a pin could still be changed after you tapped Send. The app sent the older answers, then removed the pin, so the changes and any new photos were lost. A pin that fails to send opens again for changes, and you can still add new pins while others send.
 - **A late "No activity found" no longer replaces newer work** (staff app). A record saved without signal can reach the app days later. If something was seen on the complaint after it, or a baiting request was sent after it, the complaint keeps its status. A record sent right away still sets No Activity.
 - **A closed baiting request can't go to Pestec again** (staff app). Before, one that was edited, or whose link was revoked, could still be resent. The app now refuses, and closed requests no longer show "Needs resend" or the Resend button.
+- **One status per baiting request** (staff app, Requests list). Not in Zite and not published yet.
+  - The list no longer says "Sent to Pestec" beside the Pestec status. Each request has one plain status: **Not sent**, **Awaiting Pestec**, **Queued with Pestec** (Pestec confirmed receipt), then what Pestec reported.
+  - A pill shows only when someone has to act. A late request reads **Awaiting Pestec** with an **Overdue** or **Not confirmed** pill.
+  - A request to send again reads **Update pending** with its **Edited: resend** or **No link: resend** pill. Before, it read "Sent to Pestec · Awaiting Pestec" beside the resend pill, which said two things at once.
+  - A row shows two pills at most. A **Test send** pill is always first. Then the most pressing ones show, in the same order as the PUR Log: send again, could not treat, overdue, then the yellow ones. **Mosquito larvae** now follows this rule and comes last. A status that doesn't fit shows as plain words beside the status, such as "Update pending · Mosquito larvae".
+  - The list is rows at every width; the table on computers is gone. From 768 px a row is compact: location at the left, pills at the right, and the status at the end of the line under the location.
+  - On a phone, a row with a pill gives the status its own line, with the pills on the line below. A row with no pill keeps the status on the request number line, so it is shorter.
+  - The location is a blue, underlined link again, so the row reads as one that opens.
+  - **Sort by**, above the rows, replaces the column headers. It has ten orders, on phones too. Status sorts in the order a request moves.
+  - The complaint number in a row is a link to the complaint, on phones too. The rest of the row opens the request.
+  - **Queued with Pestec** is a new choice under the Pestec status filter. Those requests are still found under Awaiting Pestec.
+  - Only the words on the screen changed. The saved Status and Pestec Status, both filters and the CSV columns are the same.
 - **Fewer people can change a location or an inspection number** (staff app, not published yet). Before, any technician could. Now a location can be corrected by whoever added it, anyone who made a visit there, or a supervisor. An inspection number can be changed by the technician who made that visit, or a supervisor.
 - **A request finished over several visits becomes Treated** (both apps, not published yet). Before, when two basins shared an address and each was reported on a different visit, the request could stay on "Responded". A request already in that state is corrected the next time Pestec reports on it.
 

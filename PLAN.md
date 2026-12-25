@@ -20,7 +20,7 @@ Branch `feat/source-baiting-requests`, from `main` at `1b0d49b`. The go-live pla
 - Only supervisors can create these requests. The server reads activity from the database and never trusts signs or levels from the browser.
 - Pestec never sees complaints, technician names, notes, or addresses and photos of supporting activity.
 - Defaults: 300 feet and 90 days for supporting activity, 150 feet for an area. Nothing ticked in advance.
-- Go-live is mid-January 2027, on a Monday or Tuesday. David confirmed this on 2026-12-23; the exact day isn't set. It replaces the earlier date of 2026-12-29.
+- Go-live is Tuesday 2027-01-12. The only fallback is Tuesday 2027-01-19. David confirmed this on 2026-12-24. It replaces "mid-January" and the earlier date of 2026-12-29.
 - Paths below are under `apps/rat-complaint-reports/src/` unless they start with `apps/` or are at the repo root.
 - Unit tests: `cd apps/rat-complaint-reports/src/lib && bun test ./*.test.ts` (179 pass at the start). Pestec app: the same in `apps/pestec-treatment-report/src/lib`. Types: `npm run typecheck` at the repo root.
 
@@ -285,7 +285,7 @@ export async function setCovered(input: { requestId: string; activityIds: string
 
 ## Decided
 
-- Go-live is mid-January 2027, on a Monday or Tuesday (exact day not set). Everything here goes in before it. The earlier dates, publish by 2026-12-26 and go-live on 2026-12-29, no longer apply.
+- Go-live is Tuesday 2027-01-12, with Tuesday 2027-01-19 as the only fallback. Everything here goes in before it. The earlier dates, publish by 2026-12-26 and go-live on 2026-12-29, no longer apply.
 - Only logged activity counts as evidence. Complaints are shown for context.
 - Only supervisors make these requests.
 - Supporting activity can be up to a quarter mile away. Activity already sent can still be used.
