@@ -386,7 +386,12 @@ export function BaitingRequestsListView({
                       </Link>
                     </p>
                     <p className="mt-0.5 text-xs text-muted-foreground">
-                      {[row.requestNumber, row.crossStreet ? `Cross: ${row.crossStreet}` : '', row.zipCode].filter(Boolean).join(' · ')}
+                      {/* A phone drops the word "Cross:" so the line has room for the status. A screen reader still says it. */}
+                      {[
+                        row.requestNumber,
+                        row.crossStreet && <span key="cross"><span className="sr-only md:not-sr-only">Cross: </span>{row.crossStreet}</span>,
+                        row.zipCode,
+                      ].filter(Boolean).flatMap((part, index) => (index ? [' · ', part] : [part]))}
                       {/* The dot stays with the ZIP code, so a status that wraps never starts its line with a dot. */}
                       {status.length > 0 && <span aria-hidden="true" className={ownLine ? 'hidden md:inline' : undefined}>{'\u00A0· '}</span>}
                       {status.length > 0 && (

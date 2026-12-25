@@ -41,7 +41,7 @@ export function PesticideList({ items, location, showTime = true, className }: {
           {item.canCorrect && <CorrectDialog item={item} location={location} />}
           {/* The number is typed into the state's site by hand, so it has a copy button. */}
           <p className="col-span-2 flex flex-wrap items-center gap-x-3 text-muted-foreground">
-            <span className="inline-flex items-center">{item.registration ? <>Reg. No. {item.registration}<CopyNumber value={item.registration} name="registration number" /></> : 'No registration number'}</span>
+            <span className="inline-flex items-center">{item.registration ? <>EPA Reg. No. {item.registration}<CopyNumber value={item.registration} name="registration number" /></> : 'No registration number'}</span>
             {/* The card's top line gives the time once when every product shares it. */}
             {showTime && <span>{appliedTime(item.appliedAt)}</span>}
           </p>

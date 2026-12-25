@@ -1,6 +1,10 @@
 # Changelog
 
 ## 2026-12-25
+- Three wording changes in the staff app. Not in Zite and not published yet.
+  - PUR Log: the **Still to enter in PUR** button is now **To do in PUR**. When nothing is left, the list says "Nothing to do in PUR." The address `/mosquito-reports?pur=todo` is the same.
+  - PUR Log: each product tile reads "EPA Reg. No." before the number. It read "Reg. No.". The emails already said "EPA Reg. No.", and the form's hint already names it.
+  - Requests list on a phone: the line under the location shows the cross street without the word "Cross:", such as "SBR-2026-00021 · Steiner Street · 94115". This leaves room for the status on the same line. From 768 px the word still shows, and a screen reader still says it at every width.
 - **Many smaller fixes from the open issue lists** (#60, #129, #154).
   - **Logging activity and working offline**
     - Request baiting here suggests tree well burrows nearby.
@@ -47,7 +51,7 @@
   - If that happened to a request that had a test send first, the buttons in Pestec's email said the link had expired. They work now.
 - PUR Log cards show only what staff type into PUR, and are shorter.
   - Each card with pesticide has three short lines: the location with its PUR status; the exact spot, cross street, ZIP, site and "Target: Mosquitoes" (the corner comes before the street, the way a catch basin is found on a map); then "Applied" with the time, who logged it, **Open in Google Maps** and **Get directions**.
-  - Each product is a tile with its amount and "Reg. No.". The tiles sit side by side on a wide screen and stack on a phone. The time is shown once for the card. If products were applied at different times, each tile keeps its own.
+  - Each product is a tile with its amount and "EPA Reg. No.". The tiles sit side by side on a wide screen and stack on a phone. The time is shown once for the card. If products were applied at different times, each tile keeps its own.
   - A **Copy** button beside each registration number copies it, for pasting into the state's site.
   - The activity level, what was seen, the "Seen" time, the technician's note, the report's corrections and the PUR marks are folded into one drawer at the bottom, **Field notes & PUR history**. A card with no pesticide keeps them in view. In the drawer, the link beside a mark reads **Undo PUR mark**, because it takes back the mark only and never an edit to the report.
   - The yellow list, now headed "What to change in PUR", sits right under the top lines.
@@ -55,7 +59,7 @@
   - **Correct this report** at the bottom left of a card is now a pencil in the card's top right corner. **Correct** under each pesticide is a pencil in that tile's top right corner. Each pencil is 44 px to tap, turns gray under the pointer, and shows "Edit report" or "Edit product" when the pointer or the keyboard focus is on it.
   - The two forms are now **Edit mosquito report** and **Edit pesticide record**, with **Save changes**. They still keep the old answers, and the history still reads "Corrected once".
   - The PUR status names PUR: **Not in PUR yet** (was Pending entry), **PUR needs updating** (was Needs updating) and **Added to PUR** (no change). **Field visit** no longer shows, because nearly every report is one.
-  - **Not in PUR yet** is a yellow pill in the full list. With **Still to enter in PUR** on it is gray text, because nearly every card there has it, so the cards that need updating are the ones that stand out.
+  - **Not in PUR yet** is a yellow pill in the full list. With **To do in PUR** on it is gray text, because nearly every card there has it, so the cards that need updating are the ones that stand out.
   - A pesticide entered by mistake is struck through with "Entered by mistake" in bold. It was a red pill.
   - The line under the page name now says that the app sends nothing to the state: staff enter the pesticide in PUR themselves, then mark it here. The page is at most 840 px wide.
 - Pills are sorted into four kinds, and a card shows at most two.

@@ -421,7 +421,7 @@ David asked for this on 2026-12-23: staff use the Mosquito reports page to enter
 David approved building this on 2026-12-23. Merging, copying to Zite and publishing each need a new yes. No database change.
 
 **Decisions**
-- The filter includes reports corrected after they were added to PUR, because PUR needs changing. That's why it says "Still to enter in PUR" and not "Not added".
+- The filter includes reports corrected after they were added to PUR, because PUR needs changing. That's why it says "To do in PUR" and not "Not added" (David renamed it from "Still to enter in PUR" on 2026-12-25).
 - The filter uses the button's own rule (`purTask`), not a second copy in SQL.
 - An undone mark stays in PUR History with who undid it and when. Marks saved before this still work.
 - Any signed-in staff member can still mark and undo, because whoever files in PUR may not be a supervisor.
