@@ -10,11 +10,12 @@ import { waitingEmail } from './waiting-email';
 // Every email the two apps send, filled with made-up details. Each one is built by the same code as the real email,
 // so a change to an email shows up here too. Nothing here is saved, looked up or sent.
 
-export const SAMPLE_IDS = ['baiting-request', 'baiting-update', 'baiting-repeat', 'failure-notice', 'failure-repeat', 'mosquito-applied', 'mosquito-action', 'mosquito-info', 'pestec-report', 'pestec-mosquito', 'pesticide-report', 'waiting-summary'] as const;
+export const SAMPLE_IDS = ['baiting-request', 'baiting-intersection', 'baiting-update', 'baiting-repeat', 'failure-notice', 'failure-repeat', 'mosquito-applied', 'mosquito-action', 'mosquito-info', 'pestec-report', 'pestec-mosquito', 'pesticide-report', 'waiting-summary'] as const;
 export type SampleId = (typeof SAMPLE_IDS)[number];
 export type EmailSample = { id: SampleId; name: string; to: 'Pestec' | 'Staff'; when: string; subject: string; html: string };
 
 export const SAMPLE_PLACE = { location: '100 Sample St', crossStreet: 'Example Ave', zipCode: '94110', exactSpot: 'SW corner', latitude: 37.7528, longitude: -122.4091 };
+const INTERSECTION = 'Sample St & Example Ave';
 const SPOT_ADDRESS = '100 Sample St, near Example Ave, 94110';
 const RECORD_ID = '00000000-0000-4000-8000-000000000000';
 const NUMBER = 'SBR-SAMPLE';
@@ -26,21 +27,35 @@ export function emailSamples(now = new Date(), mapImage: string | null = null): 
   const today = sfDayOf(now);
   const seen = addDays(today, -1);
 
-  const baiting = (isUpdate: boolean, change: Parameters<typeof requestRows>[0] = {}) => {
+  const atAddress = {
+    place: `${PLACE.location}, ${PLACE.zipCode}`, treat: '1 catch basin', location: { locationId: 'L-SAMPLE', nearbyAddresses: ['102 Sample St', '104 Sample St'] },
+    spots: [
+      { date: seen, time: '10:20 AM', activity: 'Rats: droppings, burrows', severity: 'High', treat: 'Catch basin', address: SPOT_ADDRESS, ...PLACE },
+      { date: seen, time: '10:35 AM', activity: 'Rats: rub marks', severity: 'Low', treat: 'None', address: SPOT_ADDRESS, ...PLACE, exactSpot: 'NE corner' },
+    ],
+  };
+  const corner = (time: string, exactSpot: string, activity: string, severity: string, latitude: number, longitude: number) =>
+    ({ date: seen, time, activity, severity, treat: 'Catch basin', address: `${INTERSECTION}, ${PLACE.zipCode}`, exactSpot, latitude, longitude });
+  const atIntersection: typeof atAddress = {
+    place: `${INTERSECTION}, ${PLACE.zipCode}`, treat: '3 catch basins', location: { locationId: 'L-SAMPLE', nearbyAddresses: ['98 Sample St', '100 Sample St'] },
+    spots: [
+      { ...PLACE, ...corner('10:20 AM', 'NW corner', 'Rats: droppings', 'High', 37.7529, -122.4092) },
+      { ...PLACE, ...corner('10:24 AM', 'NE corner', 'Rats: rub marks', 'Moderate', 37.7529, -122.409) },
+      { ...PLACE, ...corner('10:31 AM', 'SW corner', 'Rats: droppings, rub marks', 'High', 37.7527, -122.4092) },
+    ],
+  };
+
+  const baiting = (isUpdate: boolean, change: Parameters<typeof requestRows>[0] = {}, { place, treat, location, spots } = atAddress) => {
     const request = {
       ...PLACE, locationOfSewer: PLACE.location, pestsObserved: ['Rats'], observedRodentActivity: ['Droppings', 'Burrows'], activityLevel: 'High',
       dateActivityObserved: seen, foodAndGarbageSources: 'Open trash bin by the curb', ...change,
     } as Parameters<typeof requestRows>[0];
-    const treat = 'Catch basin';
     return baitingRequestEmail({
-      isUpdate, requestNumber: NUMBER, place: `${PLACE.location}, ${PLACE.zipCode}`, dateObserved: formatFullDay(seen), treat,
+      isUpdate, requestNumber: NUMBER, place, dateObserved: formatFullDay(seen), treat,
       link: { url: 'https://example.com/?sample=1', expiresAt: `${addDays(today, 60)}T20:00:00Z` },
-      ...requestRows(request, { requestNumber: NUMBER, treat, location: { locationId: 'L-SAMPLE', nearbyAddresses: ['102 Sample St', '104 Sample St'] }, supporting: '', mapImage }),
+      ...requestRows(request, { requestNumber: NUMBER, treat, location, supporting: '', mapImage }),
       hasActivity: true,
-      activity: activityCards([
-        { date: seen, time: '10:20 AM', activity: 'Rats: droppings, burrows', severity: 'High', treat: 'Catch basin', address: SPOT_ADDRESS, ...PLACE },
-        { date: seen, time: '10:35 AM', activity: 'Rats: rub marks', severity: 'Low', treat: 'None', address: SPOT_ADDRESS, ...PLACE, exactSpot: 'NE corner' },
-      ]),
+      activity: activityCards(spots),
       requester: { name: 'Sample Supervisor', email: 'supervisor@example.com', workPhone: '(415) 555-0100' },
     });
   };
@@ -80,6 +95,10 @@ export function emailSamples(now = new Date(), mapImage: string | null = null): 
 
   return [
     { id: 'baiting-request', name: 'Sewer baiting request', to: 'Pestec', when: 'A supervisor sends a baiting request.', ...baiting(false) },
+    {
+      id: 'baiting-intersection', name: 'Baiting request at an intersection', to: 'Pestec', when: 'The same, for an intersection with several catch basins.',
+      ...baiting(false, { locationOfSewer: INTERSECTION, crossStreet: '', exactSpot: '', observedRodentActivity: ['Droppings', 'Rub Marks'], foodAndGarbageSources: '' }, atIntersection),
+    },
     { id: 'baiting-update', name: 'Updated baiting request', to: 'Pestec', when: 'A supervisor changes a request and sends it again.', ...baiting(true) },
     {
       id: 'baiting-repeat', name: 'Second baiting request', to: 'Pestec', when: 'A supervisor asks again about places Pestec did not bait.',

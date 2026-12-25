@@ -95,9 +95,9 @@ export function baitingRequestEmail(item: BaitingRequestEmail): { subject: strin
   const requestedBy = html([name && strong(name), [email, workPhone].filter(Boolean).map(value => small(value!)).join(' · ')].filter(Boolean).join('<br>'));
   // A source placed on the map has no activity cards, so there is no Treat line to point to.
   const askToTreat = item.treat && !item.hasActivity
-    ? 'We found rodent activity nearby. Please treat the place described below.'
+    ? 'We found rodent activity nearby. Please treat the location described below.'
     : item.treat
-    ? 'We found rodent activity at the places below. Please apply pesticide at each burrow, catch basin or PG&E vault listed next to “Treat” below.'
+    ? 'We found rodent activity at the locations below. Please apply pesticide at each burrow, catch basin or PG&E vault listed next to “Treat” below.'
     : 'We found rodent activity during a field investigation.';
   const due = item.link ? treatBy() : '';
   const ask = [

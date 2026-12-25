@@ -12,13 +12,20 @@ describe('the email samples', () => {
       // The weekday summary is counts only, with no place in it.
       if (id === 'waiting-summary') continue;
       // The monthly report covers many places, so its subject names the month.
-      expect(subject).toContain(id === 'pesticide-report' ? 'November 2026' : '100 Sample St');
-      expect(html).toContain('100 Sample St');
+      const where = id === 'baiting-intersection' ? 'Sample St & Example Ave' : '100 Sample St';
+      expect(subject).toContain(id === 'pesticide-report' ? 'November 2026' : where);
+      expect(html).toContain(where.replace('&', '&amp;'));
     }
   });
   it('shows what changed in the repeat request', () => {
     for (const part of ['What’s Different This Time', 'The problem was fixed', 'This is a second request for']) expect(sample('baiting-repeat').html).toContain(part);
     expect(sample('baiting-request').html).not.toContain('What’s Different This Time');
+  });
+  it('gives each catch basin at an intersection its own card', () => {
+    const { html } = sample('baiting-intersection');
+    expect(html).toContain('We found rodent activity at the locations below.');
+    expect(html).toContain('3 catch basins');
+    for (const part of ['Place 1 of 3', 'Place 3 of 3', 'Northwest corner', 'Northeast corner', 'Southwest corner']) expect(html).toContain(part);
   });
   it('shows each version of the mosquito email', () => {
     expect(sample('mosquito-applied').html).toContain('Applied Dec 19, 2026, 10:45 AM');
