@@ -69,6 +69,14 @@ describe('the map link', () => {
     expect(reads).toBe(0);
   });
 
+  it('goes by the newest link when more than one row is saved', async () => {
+    options.push({ label: MAP_LINK_LABEL, active: true, sortOrder: 1 });
+    expect(await checkMapLink({ v: 1, sig: await signMapLink(SECRET, 1) })).toBe('off');
+    expect(await checkMapLink({ v: 2, sig: await signMapLink(SECRET, 2) })).toBe('ok');
+    options[0]!.active = false;
+    expect(await checkMapLink({ v: 1, sig: await signMapLink(SECRET, 1) })).toBe('off');
+  });
+
   it('stops when the link is turned off', async () => {
     options[0]!.active = false;
     expect(await checkMapLink({ v: 2, sig: await signMapLink(SECRET, 2) })).toBe('off');

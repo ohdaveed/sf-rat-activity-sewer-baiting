@@ -25,7 +25,10 @@ export async function checkMapLink(link: { v: number; sig: string }): Promise<'o
   }
   if (!(await verifyMapSignature(secret, link))) return 'invalid';
   const { records } = await zite.pestecOptions.findAll({ filters: { label: MAP_LINK_LABEL }, limit: 50 });
-  return records.some(row => row.list !== 'Bait product' && row.active && Number(row.sortOrder) === link.v) ? 'ok' : 'off';
+  // The highest version is the one Settings shows and turns off, so an older row left on never opens the map.
+  const rows = records.filter(row => row.list !== 'Bait product');
+  const latest = Math.max(0, ...rows.map(row => Number(row.sortOrder ?? 0)));
+  return link.v === latest && rows.some(row => row.active && Number(row.sortOrder) === latest) ? 'ok' : 'off';
 }
 
 const text = (value: unknown) => (value === null || value === undefined ? '' : String(value).trim());
