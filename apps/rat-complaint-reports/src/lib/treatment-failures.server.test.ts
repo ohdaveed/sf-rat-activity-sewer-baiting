@@ -77,7 +77,7 @@ describe('the notice Pestec is sent', () => {
     details = [{ reportType: 'Backdated report', product: 'FourStar Briquet', amount: 1, unit: 'Briquets', registration: '83362-3-AA', appliedAt: '2026-12-01T18:15:00.000Z' }];
     const { to, subject, html } = await send();
     expect(to).toEqual(['crew@pestecipm.com']);
-    expect(subject).toBe('Mosquito activity detected in catch basin at 1 Test St');
+    expect(subject).toMatch(/^Mosquito activity notice: 1 Test St/);
     for (const part of ['FourStar Briquet, 1 briquet', 'EPA Reg. No. 83362-3-AA', 'Applied Dec 1, 2026, 10:15 AM', 'Backdated Entry']) expect(html).toContain(part);
     for (const secret of ['Technician', 'Staff only', 'supervisor@']) expect(html).not.toContain(secret);
   });

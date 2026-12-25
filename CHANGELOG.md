@@ -4,6 +4,18 @@
 - **Two accessibility fixes made in Zite** (its WCAG 2.1 AA pass, Zite commit 13d6d23).
   - Complaints on a computer: clicking anywhere on a row no longer opens the complaint. The **Complaint ID** link opens it, with a mouse or the keyboard. The list no longer fades while it refreshes.
   - **Check before upload**: tabbing to a black box no longer selects it. Enter or Space selects it or lets it go, and the box the keyboard is on has a ring around it. Arrow keys and Delete work as before.
+- **New wording in four emails.** No fact label, section heading or button changed.
+  - **Sewer baiting request** (to Pestec), in the wording David chose: the heading starts "Action required:". The request reads "Rodent activity has been identified at the locations below. Please **Confirm receipt** first to acknowledge this request, then complete treatment at each site listed under “Where to treat”." It no longer says "within 14 days", because the heading gives the date. The note above places with nothing to treat is "For reference only — no treatment required". The inbox line gives the count and due date.
+  - **Treatment failure notice** (to Pestec), in the wording David chose: the subject and title are "Mosquito activity notice: 100 Sample St, Southwest corner". The first lines and the repeat strip are reworded, and the strip says "in the past 12 months". The level shows once, with the red pill only for High.
+  - Both emails to Pestec end with "For questions, reply to this email or call 415-252-3800." and the program name before the office address.
+  - **Pestec treatment report** (to staff): "consumed" is now "eaten", to match "Bait eaten".
+  - **Weekday waiting summary** (to staff): two labels now read "Treatment failure notices to send" and "Overdue: no Pestec report after 14 days".
+- **Emails hold up better across mail apps.** The words and the layout are the same.
+  - Every part of an email names the device's own font. Before, Outlook could fall back to Times New Roman inside a table.
+  - The body and footer set their own white or grey background. Before, a mail app in dark mode could put the dark text on its own dark page.
+  - Emails carry dark colors for mail apps that ask for them. Apple's Mail is the one that should use them; that is not yet checked on a real iPhone or Mac. Gmail and Outlook on Windows still show the light email. The navy header and blue buttons stay the same.
+  - On a device set to dark mode, the **Email samples** tab now shows each sample in its dark colors.
+  - `docs/emails-and-reports/DESIGN.md` now says what Zite keeps and throws away when it sends an email.
 - **Three pages ask the server less often, and the "Needs attention" count is fresh again.**
   - Complaints in map view asked for the map's complaints twice each time it opened. It asks once.
   - With **Needs attention** on, the count of requests without a complaint is asked for again each time Complaints opens, so work done on another page shows on return. Since this morning's loading change it could be up to 30 seconds old.
