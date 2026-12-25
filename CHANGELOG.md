@@ -9,6 +9,7 @@
   - The list has a date column, and a date is printed once for the rows that share it. A Pestec visit is one row that says how many points it had; tap it to see each point. **Sort by** has Newest first, Oldest first and Place. Place groups the rows under each location, so its name isn't repeated. A baiting request row shows where it stands with Pestec. The word "Recent" is gone from the rows.
   - **Copy link** copies the address of the area as shown, with its size, filter and order.
 - On a phone, **More** shows a small dot when something is waiting on Review. The number is beside **Review** inside the menu. On a computer the number is still beside **Review**.
+- PUR Log: any staff member now sees activity with pesticide on an archived complaint, so it can still go into PUR (#129). Before, only supervisors and whoever logged it did. Technicians still can't find it by the archived Complaint ID.
 - Five more fixes on **Pestec results**.
   - For 6 and 12 months, **Bait eaten** has one bar for each month, by the day Pestec responded. 30 and 90 days still have one for each week.
   - On a phone, each list starts with 5 cards and **Show more**, so the key numbers are closer to the top.
