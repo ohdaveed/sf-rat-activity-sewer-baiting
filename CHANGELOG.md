@@ -1,7 +1,7 @@
 # Changelog
 
 ## 2026-12-25
-- Seven fixes on **Pestec results**. Not published yet.
+- Seven fixes on **Pestec results**.
   - Both charts show every week from the first one with data to the end of the period. A week with nothing is a gap. Before, it was left out, so weeks far apart looked side by side.
   - Each list's search box names what that list can search. **To review**, **Sewer problems**, **Mosquitoes** and **Bait used** no longer offer ZIP.
   - Below 1024 px, the period buttons sit under the page's description and no longer cover it.
