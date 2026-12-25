@@ -158,7 +158,7 @@ Parts always come in this order. Build each with its helper instead of new HTML.
 |---|---|---|
 | Subject | What it is, then the address. The monthly report names the month, and the weekday summary gives the count and the app | `Sewer baiting request - 100 Sample St, 94110` |
 | Title | What it is, in the subject's words where they fit. Add the corner if there is one | `Sewer baiting request` |
-| Subtitle | 1 to 4 short sentences: what happened, then what to do or that no reply is needed | `This notice is for your records. You do not need to reply.` |
+| Subtitle | 1 to 3 sentences: what happened, then what to do or that no reply is needed | `This notice is provided for your records; no response is required.` |
 | Dates | Month, day and year. Add the time only when it matters | `Dec 22, 2026, 10:45 AM` |
 | Corners | Spelled out | `Southwest corner`, not `SW corner` |
 | Amounts | Number, then the unit in lowercase, singular for one | `1 briquet`, `8 oz` |
@@ -167,10 +167,12 @@ Parts always come in this order. Build each with its helper instead of new HTML.
 
 **Rules**
 - Subjects and titles use sentence case, with " - " between parts.
-- One word for one thing. Pestec is asked to "treat", not to "apply pesticide". Activity is "found", not "detected". Bait is "eaten", not "consumed".
-- One step to a sentence. When there are two steps, start them "First," and "Then".
+- The baiting request and the treatment failure notice go to a contractor. Their headline, first lines, repeat strip and footer use the formal wording David chose on Dec 25, 2026, such as "Rodent activity has been identified" and "no response is required". Don't simplify those sentences without asking him. Staff emails stay in plain words.
+- The failure notice's subject is "Mosquito activity notice: " and the place. It is the one subject with a colon.
+- Fact labels and section headings stay as they are in every email, because Pestec copies data from them.
 - Give a due date once, as a date. Don't add "within 14 days" beside it.
 - Say a fact once. A level is the bold value. Add the pill only when the level is High.
+- In staff emails, bait is "eaten", not "consumed".
 - Never put notice codes in an email. A baiting request number goes in the body, not the subject.
 - Send one baiting request email per location, listing every catch basin there.
 - A treatment failure notice only informs. It never asks for treatment or a reply and has no due date.

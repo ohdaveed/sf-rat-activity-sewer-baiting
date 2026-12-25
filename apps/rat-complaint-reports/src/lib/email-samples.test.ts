@@ -12,7 +12,7 @@ describe('the email samples', () => {
   });
   it('gives Pestec the office phone, address and website, and leaves them off staff emails', () => {
     for (const { id, to, html } of samples) {
-      const has = ['or call', 'href="tel:+14152523800"', '415-252-3800', 'Office: 49 South Van Ness Ave, Suite 600, San Francisco, CA 94103', 'href="https://www.sf.gov/department-healthy-housing-and-vector-control"', '>sf.gov/hhvc</a>'].filter(part => html.includes(part)).length;
+      const has = ['or call', 'href="tel:+14152523800"', '415-252-3800', 'Healthy Housing and Vector Control | 49 South Van Ness Ave, Suite 600, San Francisco, CA 94103', 'href="https://www.sf.gov/department-healthy-housing-and-vector-control"', '>sf.gov/hhvc</a>'].filter(part => html.includes(part)).length;
       expect([id, has]).toEqual([id, to === 'Pestec' ? 6 : 0]);
     }
   });
@@ -34,7 +34,7 @@ describe('the email samples', () => {
   });
   it('gives each catch basin at an intersection its own row', () => {
     const { html } = sample('baiting-intersection');
-    expect(html).toContain('We found rodent activity at the places below.');
+    expect(html).toContain('Rodent activity has been identified at the locations below.');
     expect(html).toContain('3 catch basins');
     for (const part of ['Where to treat (3)', '3. Catch basin', 'Northwest corner', 'Northeast corner', 'Southwest corner']) expect(html).toContain(part);
   });
@@ -47,7 +47,7 @@ describe('the email samples', () => {
   });
   it('shows the EPA number, time and repeat strip in the notices to Pestec', () => {
     for (const part of ['EPA Reg. No. 00000-0-SAMPLE', 'Applied Dec 19, 2026, 10:45 AM']) expect(sample('failure-notice').html).toContain(part);
-    for (const part of ['Repeat catch basin, Southwest corner: mosquitoes found 2 times', 'Backdated Entry', '>None<']) expect(sample('failure-repeat').html).toContain(part);
+    for (const part of ['Repeat detection — Southwest corner catch basin: Live mosquitoes observed 2 times in the past 12 months', 'Backdated Entry', '>None<']) expect(sample('failure-repeat').html).toContain(part);
   });
   it('turns off every link in the preview and keeps the words', () => {
     for (const { id, html } of samples) {

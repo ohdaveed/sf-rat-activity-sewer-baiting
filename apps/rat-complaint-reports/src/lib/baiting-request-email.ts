@@ -80,7 +80,7 @@ function placeLists(spots: readonly RequestSpot[]): string {
     };
   }));
   const others: Array<[string, string, RequestSpot[]]> = [
-    ['Nothing to treat', `We ${treat.length ? 'also ' : ''}found the activity below. You do not need to treat it.`, pick(point => point === 'None')],
+    ['Nothing to treat', 'For reference only — no treatment required', pick(point => point === 'None')],
     ['Sent before', 'This activity was on an earlier request. It is not part of this one.', pick(point => point === 'Sent before')],
     ['Activity', 'We found activity here.', pick(point => point !== 'None' && point !== 'Sent before' && !needsTreatment(point))],
   ];
@@ -117,14 +117,15 @@ export function baitingRequestEmail(item: BaitingRequestEmail): { subject: strin
   const due = item.link ? treatBy() : '';
   const toTreat = item.spots.filter(spot => needsTreatment(spot.treat)).length;
   const found = !item.treat && !item.instruction
-    ? 'We found rodent activity during a field investigation.'
-    : item.hasActivity ? `We found rodent activity at the ${item.spots.length === 1 ? 'place' : 'places'} below.` : 'We found rodent activity nearby.';
-  const job = toTreat ? 'treat each place listed under “Where to treat”' : item.instruction ? '' : 'treat this location';
-  // One step to a sentence. The headline above already gives the day, so it isn't said again here.
+    ? 'Rodent activity has been identified during a field investigation.'
+    : item.hasActivity ? `Rodent activity has been identified at the ${item.spots.length === 1 ? 'location' : 'locations'} below.` : 'Rodent activity has been identified nearby.';
+  const job = toTreat ? 'complete treatment at each site listed under “Where to treat”' : item.instruction ? '' : 'complete treatment at this location';
+  // The wording David chose on Dec 25, 2026. The headline above gives the day, so it isn't said again here.
   const ask = due
-    ? `First, press <strong>Confirm receipt</strong> so we know you have this request.${job ? ` Then ${job}.` : ''}`
+    ? `Please <strong>Confirm receipt</strong> first to acknowledge this request${job ? `, then ${job}` : ''}.`
     : job ? `Please ${job}.` : '';
-  const headline = [item.treat ? `Treat ${item.treat}` : item.instruction ? 'Check this area' : due ? 'Treat' : '', due && `by ${due}`].filter(Boolean).join(' ');
+  const task = [item.treat ? `Treat ${item.treat}` : item.instruction ? 'Check this area' : due ? 'Treat' : '', due && `by ${due}`].filter(Boolean).join(' ');
+  const headline = task && `Action required: ${task}`;
   const facts = (heading: string, cells: EmailCells) => {
     const grid = infoGrid(cells);
     return grid && largeHeading(heading) + grid;
@@ -149,7 +150,7 @@ export function baitingRequestEmail(item: BaitingRequestEmail): { subject: strin
         + facts('What we found', item.found)
         + facts('Request details', item.details.map(([label, value]): [string, Text] => [label, label === 'Requested by' ? requestedBy : value])),
       footer: [
-        item.link ? html(`After each visit, press <strong>Report treatment results</strong>. Tell us what bait you used, anything that blocked you, and any mosquitoes you saw. Do this for every visit, including pulse baiting. Both buttons work until ${escapeEmail(sfDay(item.link.expiresAt))}. They work only for this request. You do not need to sign in.`) : '',
+        item.link ? html(`Following each site visit (including pulse baiting), select <strong>Report treatment results</strong> to log bait applied, any access obstructions, and observed mosquito activity. Both action links remain active for this request only through ${escapeEmail(sfDay(item.link.expiresAt))}; no sign-in is required.`) : '',
         ...officeContact(),
       ],
     }),
