@@ -96,6 +96,14 @@ describe('a baiting request to Pestec', () => {
     expect(sent).toHaveLength(1);
   });
 
+  it('refuses a closed request, even one edited since it was sent', async () => {
+    const request = { id: 'r1', requestNumber: 'SBR-1', status: 'Sent to Pestec', needsResend: true, pestecStatus: 'Closed', sentToPestecAt: '2026-12-20T18:00:00Z', locationOfSewer: '1 Test St', pestsObserved: ['Rats'] };
+    tables.sewerBaitingRequests = [request];
+    await expect(sendRequestToPestec('r1', 'u1')).rejects.toThrow('SBR-1 is closed');
+    expect([...sent, ...staff]).toHaveLength(0);
+    expect(request.sentToPestecAt).toBe('2026-12-20T18:00:00Z');
+  });
+
   it('says plainly when a request was updated', async () => {
     tables.sewerBaitingRequests = [{ id: 'r1', requestNumber: 'SBR-1', status: 'Sent to Pestec', needsResend: true, sentToPestecAt: '2026-12-20T18:00:00Z', locationOfSewer: '1 Test St', pestsObserved: ['Rats'] }];
     await sendRequestToPestec('r1', 'u1');

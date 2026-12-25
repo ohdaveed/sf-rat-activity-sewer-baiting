@@ -81,6 +81,8 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
   const [restored, setRestored] = useState(false);
   const [locating, setLocating] = useState(false);
   const [sending, setSending] = useState(false);
+  /** The pins in the send under way. They can't be changed until it ends, because their answers are already on the way. */
+  const [inSend, setInSend] = useState<string[]>([]);
   const [showProblems, setShowProblems] = useState(false);
   /** Whether the phone kept the unsent pins. Null when there are none to keep. */
   const [kept, setKept] = useState<boolean | null>(null);
@@ -231,9 +233,10 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
     const valid = picked.filter(file => file.size <= MAX_FILE_BYTES).slice(0, Math.max(0, room));
     if (valid.length < picked.length) toast.error(`Some photos were skipped. The limit is ${MAX_PHOTOS} per pin, 10 MB each.`);
     // Photos stay on the phone until Send, so a weak signal or a reload can't lose one.
-    for (const file of valid) {
-      const waiting = createQueuedPhotoFile(file);
-      setFiles(current => ({ ...current, [pin.id]: [...(current[pin.id] ?? []), waiting] }));
+    // All go on the pin at once, so tapping Send while they are being stored leaves none behind.
+    const added = valid.map(file => createQueuedPhotoFile(file));
+    setFiles(current => ({ ...current, [pin.id]: [...(current[pin.id] ?? []), ...added] }));
+    for (const waiting of added) {
       try { await saveDraftPhoto(key, pin.id, waiting); }
       catch { toast.warning('This phone could not store the photo. Keep this page open until you send.', { id: 'draft-photo' }); }
     }
@@ -265,6 +268,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
 
   const send = async () => {
     let where = placed;
+    setInSend(pins.map(pin => pin.id));
     if (isOnline && !choices.data && !pins.some(pin => problemWith(pin))) {
       // The list may still be loading. Wait for it, so the technician chooses instead of a supervisor.
       setSending(true);
@@ -278,6 +282,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
     const problem = unready[0];
     if (problem) {
       setSending(false);
+      setInSend([]);
       setShowProblems(true);
       setOpenPin(problem.id);
       toast.error(sendProblemMessage(pins.indexOf(problem) + 1, problemWith(problem, where), unready.length - 1));
@@ -322,6 +327,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
       toast.error(`${saved + queued ? `${plural(saved + queued, 'pin')} ${onlyInTab ? 'sent or waiting in this tab' : 'saved'}, ${left} left. ` : ''}${error instanceof Error ? error.message : 'Could not save this activity.'}`);
     } finally {
       setSending(false);
+      setInSend([]);
       void refresh();
     }
   };
@@ -377,7 +383,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
           <LocationPicker
             center={complaint}
             lookupRef={lookupRef}
-            pins={pins.map((pin, index) => ({ id: pin.id, label: String(index + 1), latitude: pin.latitude, longitude: pin.longitude }))}
+            pins={pins.map((pin, index) => ({ id: pin.id, label: String(index + 1), latitude: pin.latitude, longitude: pin.longitude, locked: inSend.includes(pin.id) }))}
             onPinAdd={(latitude, longitude) => addPin({ latitude, longitude })}
             onPinMove={(id, latitude, longitude) => {
               const pin = pins.find(item => item.id === id);
@@ -403,6 +409,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
                   pin={pin}
                   number={index + 1}
                   open={openPin === pin.id}
+                  locked={inSend.includes(pin.id)}
                   problem={showProblems ? problemWith(pin) : ''}
                   place={placed.get(pin.id)}
                   listLoaded={Boolean(choices.data)}
@@ -496,10 +503,12 @@ function SpotField({ pin, onChange }: { pin: DraftPin; onChange: (next: Partial<
   );
 }
 
-function PinCard({ pin, number, open, problem, place, listLoaded, pins, places, waitingPhotos, onToggle, onChange, onRemove, onPhotos, onRemoveWaitingPhoto }: {
+function PinCard({ pin, number, open, locked, problem, place, listLoaded, pins, places, waitingPhotos, onToggle, onChange, onRemove, onPhotos, onRemoveWaitingPhoto }: {
   pin: DraftPin;
   number: number;
   open: boolean;
+  /** Being sent, so its answers can be read but not changed. */
+  locked: boolean;
   problem: string;
   place: PinPlace | undefined;
   listLoaded: boolean;
@@ -528,7 +537,7 @@ function PinCard({ pin, number, open, problem, place, listLoaded, pins, places, 
           <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-muted text-sm font-semibold">{number}</span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-semibold">{pinTitle(pin)}</span>
-            <span className="block truncate text-xs text-muted-foreground">{summary}</span>
+            <span className="block truncate text-xs text-muted-foreground">{locked ? 'Sending… You can’t change this pin now.' : summary}</span>
           </span>
           {level && <Badge tone={levelTone(level)}>{level}</Badge>}
           <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
@@ -539,7 +548,7 @@ function PinCard({ pin, number, open, problem, place, listLoaded, pins, places, 
       </div>
       {problem && <p role="alert" className="px-4 pb-3 text-xs font-medium text-destructive">{problem}</p>}
       {open && (
-        <div id={id('pin')} className="space-y-4 border-t p-4">
+        <fieldset id={id('pin')} disabled={locked} className="min-w-0 space-y-4 border-t p-4 disabled:opacity-60">
           <Field label="What did you see?" hint="Choose all that apply.">
             <MultiChips name="What did you see?" options={DRAFT_PESTS} labels={PEST_LABELS} value={pin.pests} onChange={pests => onChange({ pests: DRAFT_PESTS.filter(pest => pests.includes(pest)) })} />
           </Field>
@@ -639,7 +648,7 @@ function PinCard({ pin, number, open, problem, place, listLoaded, pins, places, 
               </div>
             </div>
           </details>
-        </div>
+        </fieldset>
       )}
     </>
   );

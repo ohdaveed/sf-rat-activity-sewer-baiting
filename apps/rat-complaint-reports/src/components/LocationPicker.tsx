@@ -16,7 +16,7 @@ export type PickedPoint = {
   facilityWebsite: string;
   locationType: LocationType;
 };
-export type MapPinItem = { id: string; label: string; latitude: number; longitude: number };
+export type MapPinItem = { id: string; label: string; latitude: number; longitude: number; /** Can't be dragged. */ locked?: boolean };
 type Props = {
   value?: { latitude?: number | null; longitude?: number | null };
   /** The single pin was placed or moved. Not used with `pins`. */
@@ -199,7 +199,7 @@ export function LocationPicker({ value, onChange, pins, onPinAdd, onPinMove, onP
     };
   }, [apiKey]);
 
-  const pinKey = pins?.map(pin => `${pin.id}:${pin.label}:${pin.latitude}:${pin.longitude}`).join('|');
+  const pinKey = pins?.map(pin => `${pin.id}:${pin.label}:${pin.latitude}:${pin.longitude}:${pin.locked ?? false}`).join('|');
   useEffect(() => {
     if (!pins || loading || !map.current) return;
     const mapsApi = (window as unknown as { google: { maps: { Marker: new (options: Record<string, unknown>) => MarkerLike } } }).google.maps;
@@ -207,7 +207,7 @@ export function LocationPicker({ value, onChange, pins, onPinAdd, onPinMove, onP
       const item = new mapsApi.Marker({
         map: map.current,
         position: { lat: pin.latitude, lng: pin.longitude },
-        draggable: true,
+        draggable: !pin.locked,
         title: `Pin ${pin.label}`,
         label: { text: pin.label, color: 'white', fontWeight: '600' },
       });

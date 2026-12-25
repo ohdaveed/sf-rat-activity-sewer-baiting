@@ -7,7 +7,7 @@
   - **Correct this report** at the bottom left of a card is now a pencil in the card's top right corner. **Correct** under each pesticide is a pencil in that line's top right corner. Each pencil is 44 px to tap and is named for screen readers, such as "Edit report: 1455 Golden Gate Avenue".
   - The two forms are now **Edit mosquito report** and **Edit pesticide record**, with **Save changes**. They still keep the old answers, and the history still reads "Corrected once".
   - In every list of text statuses, the middle dot now stays at the end of a line that wraps. A second line no longer starts with a dot.
-- Pills are now only for exceptions, so the few on a list are the rows to look at. Not in Zite and not published yet.
+- Pills are now only for exceptions, so the few on a list are the rows to look at.
   - A pill is white with a thin gray outline, a colored dot and dark words. A **red** dot means wrong or late: Overdue, Not confirmed, Could not treat, Didn’t sync. A **yellow** dot means something needs updating or a second look: Needs resend, Not finished, Partly treated, Needs updating, Backdated, Not baited. A test (Test send, Test mode, Demo) has a dashed outline and a hollow dot.
   - A normal status is plain text: Not sent, Sent to Pestec, Awaiting Pestec, Open, Activity logged, Request Sent, Pending entry.
   - A finished status is gray text: Treated, Added to PUR, Closed, Archived.
@@ -17,7 +17,10 @@
   - **Needs resend** and **Mosquitoes** changed from red to yellow: both ask for a follow-up, and neither is late or failed.
   - On Pestec results, the tab counts are plain numbers, and the red count on **Awaiting Pestec** now reads "2 late".
   - The colors are still the SF.gov red and yellow. DESIGN.md has the rule, under "Status badges". Emails and PDFs are unchanged.
-- **Settings says when a list didn't load** (staff app, not published yet). The address lists and bait products now show "Could not load this list" with **Try again**. Before, a failed address list said "No address set", and bait products showed nothing.
+- **Settings says when a list didn't load** (staff app). The address lists and bait products now show "Could not load this list" with **Try again**. Before, a failed address list said "No address set", and bait products showed nothing.
+- **Pins are locked while they send** (staff app, not published yet). Before, a pin could still be changed after you tapped Send. The app sent the older answers, then removed the pin, so the changes and any new photos were lost. A pin that fails to send opens again for changes, and you can still add new pins while others send.
+- **A late "No activity found" no longer replaces newer work** (staff app, not published yet). A record saved without signal can reach the app days later. If something was seen on the complaint after it, or a baiting request was sent after it, the complaint keeps its status. A record sent right away still sets No Activity.
+- **A closed baiting request can't go to Pestec again** (staff app, not published yet). Before, one that was edited, or whose link was revoked, could still be resent. The app now refuses, and closed requests no longer show "Needs resend" or the Resend button.
 
 ## 2026-12-24
 - Importing files is safer.
