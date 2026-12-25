@@ -1,6 +1,12 @@
 # Changelog
 
 ## 2026-12-25
+- Five more fixes on **Pestec results**.
+  - For 6 and 12 months, **Bait eaten** has one bar for each month, by the day Pestec responded. 30 and 90 days still have one for each week.
+  - On a phone, each list starts with 5 cards and **Show more**, so the key numbers are closer to the top.
+  - Date and number columns sort when you press the header: highest or newest first, then the reverse, then the list's own order. The CSV download keeps the order. In **Bait used**, only **Locations** sorts, because blocks, oz and lb can't be ranked together.
+  - The "14-day target" label sits above its line.
+  - While the page loads, the gray boxes are in the same order as the page.
 - Seven fixes on **Pestec results**.
   - Both charts show every week from the first one with data to the end of the period. A week with nothing is a gap. Before, it was left out, so weeks far apart looked side by side.
   - Each list's search box names what that list can search. **To review**, **Sewer problems**, **Mosquitoes** and **Bait used** no longer offer ZIP.

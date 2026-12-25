@@ -51,11 +51,16 @@ export function responsePeriod(requests: readonly SentRequest[], from: string, t
  * Every week from the first one with data to the end of the period, so a chart shows a quiet week as a gap
  * instead of drawing the weeks around it side by side. `weeks` is oldest first, each one a Monday.
  */
-export function withEveryWeek<T extends { week: string }>(weeks: readonly T[], to: string, empty: (week: string) => T): T[] {
+export const withEveryWeek = <T extends { week: string }>(weeks: readonly T[], to: string, empty: (week: string) => T) => fillGaps(weeks, to, empty, week => addDays(week, 7));
+
+/** The same for months. Each `week` is the first day of a month. */
+export const withEveryMonth = <T extends { week: string }>(months: readonly T[], to: string, empty: (month: string) => T) => fillGaps(months, to, empty, month => `${addDays(month, 31).slice(0, 7)}-01`);
+
+function fillGaps<T extends { week: string }>(weeks: readonly T[], to: string, empty: (week: string) => T, next: (week: string) => string): T[] {
   if (!weeks.length) return [];
   const found = new Map(weeks.map(entry => [entry.week, entry]));
   const all: T[] = [];
-  for (let week = weeks[0].week; week <= to; week = addDays(week, 7)) all.push(found.get(week) ?? empty(week));
+  for (let week = weeks[0].week; week <= to; week = next(week)) all.push(found.get(week) ?? empty(week));
   return all;
 }
 
