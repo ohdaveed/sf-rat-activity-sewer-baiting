@@ -6,7 +6,7 @@ import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@project/components/ui/tabs';
-import { AlertTriangle, BarChart3, Bug, ClipboardList, Download, Search, Truck } from 'lucide-react';
+import { BarChart3, Bug, ClipboardList, Download, Search, Truck } from 'lucide-react';
 import { ReviewNote, VisitReviewActions } from './VisitReview';
 import { PestecCsvImportDialog } from './PestecCsvImport';
 import { useMinWidth } from './complaint-section';
@@ -359,12 +359,8 @@ function WorkTab({ value, count, needAction = 0, children }: { value: DashboardT
   return (
     <TabsTrigger value={value} className="min-h-11 gap-2 px-3">
       {children}
-      {count !== undefined && <span className="rounded-full bg-muted px-1.5 text-xs font-semibold tabular-nums text-muted-foreground">{count}</span>}
-      {needAction > 0 && (
-        <span className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-1.5 text-xs font-semibold tabular-nums text-destructive">
-          <AlertTriangle className="h-3 w-3" aria-hidden="true" />{needAction}<span className="sr-only"> overdue or not confirmed</span>
-        </span>
-      )}
+      {count !== undefined && <span className="text-xs font-semibold tabular-nums text-muted-foreground">{count}</span>}
+      {needAction > 0 && <Badge tone="danger" className="tabular-nums">{needAction} late<span className="sr-only"> (overdue or not confirmed)</span></Badge>}
     </TabsTrigger>
   );
 }
@@ -446,7 +442,7 @@ function AwaitingFlags({ row }: { row: AwaitingRow }) {
     <div className="flex flex-wrap gap-1.5">
       {row.overdue && <Flag tone="danger">Overdue</Flag>}
       {row.acknowledgementLate && <Flag tone="danger">Not confirmed</Flag>}
-      {!row.overdue && !row.acknowledgementLate && (row.acknowledged ? <Flag tone="done">Receipt confirmed</Flag> : <Flag tone="outline">Waiting</Flag>)}
+      {!row.overdue && !row.acknowledgementLate && <Flag tone="plain">{row.acknowledged ? 'Receipt confirmed' : 'Waiting'}</Flag>}
     </div>
   );
 }
@@ -581,14 +577,14 @@ function SewerList({ rows, rangeLabel, obstructed, missingHardware }: { rows: Fi
       searchText={row => [row.requestNumber, row.complaintId, row.structure, obstruction(row), hardware(row)].join(' ')}
       columns={findingColumns([
         { header: 'Obstruction', cell: row => obstruction(row) || '—', csv: obstruction },
-        { header: 'Hardware', cell: row => (hardware(row) ? <Flag tone={row.hardwareReplaced ? 'done' : 'caution'}>{hardware(row)}</Flag> : '—'), csv: hardware },
+        { header: 'Hardware', cell: row => (hardware(row) ? <Flag tone={row.hardwareReplaced ? 'quiet' : 'caution'}>{hardware(row)}</Flag> : '—'), csv: hardware },
       ])}
       card={row => (
         <div className="space-y-1.5">
           <div className="flex items-start justify-between gap-3"><RequestLinks row={row} /><span className="shrink-0 text-xs text-muted-foreground">{formatDay(row.dateResponded)}</span></div>
           <p className="text-sm font-medium">{row.structure || 'Location'}</p>
           {obstruction(row) && <p className="text-sm text-muted-foreground">Obstructed: {obstruction(row)}</p>}
-          {hardware(row) && <Flag tone={row.hardwareReplaced ? 'done' : 'caution'}>{hardware(row)}</Flag>}
+          {hardware(row) && <Flag tone={row.hardwareReplaced ? 'quiet' : 'caution'}>{hardware(row)}</Flag>}
         </div>
       )}
     />

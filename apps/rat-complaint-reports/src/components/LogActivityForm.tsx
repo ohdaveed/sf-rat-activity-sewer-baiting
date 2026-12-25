@@ -23,13 +23,12 @@ import { COUNT_LABELS, COUNTED_SIGNS, DRAFT_PESTS, DRAFT_SIGNS, DRAFT_TREATMENT_
 import { captureDeviceGps } from '../lib/device-gps';
 import { deleteDraftPhotos, loadDraftPhotos, saveDraftPhoto } from '../lib/draft-photos';
 import { lookupCrossStreet } from '../lib/location.functions';
-import { activityLevelBadgeClass } from '../lib/map-pins';
 import { scrollBehavior } from '../lib/motion';
 import { TREATMENT_LABELS } from '../lib/locations';
 import { LIFE_STAGES, ROACH_PLACES, STANDING_WATER, STREET_SIDES, WATER_SOURCES } from '../lib/pest-details';
 import { newPesticide, PESTICIDE_CHOICES } from '../lib/pesticide';
 import { BackdatedPill } from './BackdatedPill';
-import { newPlace, placeHint, placePayload, placePins, type PinPlace } from '../lib/pin-place';
+import { newPlace, placeHint, placePayload, placePins, reachesReview, type PinPlace } from '../lib/pin-place';
 import { createQueuedPhotoFile, generateSubmissionKey, isOfflineOrNetworkError, type OfflineActivityAreaPayload, type QueuedPhotoFile } from '../lib/offline-queue';
 import { addActivityArea } from '../lib/reports.functions';
 import type { ComplaintSummary } from '../lib/reports.types';
@@ -40,6 +39,7 @@ import { useOfflineSync } from './PendingSyncDrawer';
 import { SignLevelList } from './SignLevelList';
 import { ChoiceChips, Field, MultiChips, ToggleRow, fieldInputClass, fieldTextareaClass } from './field-controls';
 import { PesticideFields } from './PesticideFields';
+import { levelTone } from '../lib/status';
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const MAX_PHOTOS = 10;
@@ -530,7 +530,7 @@ function PinCard({ pin, number, open, problem, place, listLoaded, pins, places, 
             <span className="block truncate text-sm font-semibold">{pinTitle(pin)}</span>
             <span className="block truncate text-xs text-muted-foreground">{summary}</span>
           </span>
-          {level && <Badge className={activityLevelBadgeClass(level)}>{level}</Badge>}
+          {level && <Badge tone={levelTone(level)}>{level}</Badge>}
           <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
         </button>
         <Button type="button" variant="ghost" size="icon" className="h-11 w-11 shrink-0 text-muted-foreground" onClick={onRemove} disabled={!onRemove} aria-label={`Remove pin ${number}`}>
@@ -690,8 +690,8 @@ function locationOptions(pin: DraftPin, { nearby, shared, choice }: PinPlace, li
     ...near.map(nearbyOption),
     ...shared.map(place => ({ value: `new:${place.key}`, title: place.address, detail: `New ${place.kind.toLowerCase()}, same as another pin` })),
     ...(own ? [{ value: `new:${pin.id}`, title: `New location: ${own.address}`, detail: own.kind }] : []),
-    // Only when there is no list to choose from, such as with no signal.
-    ...(listLoaded ? [] : [{ value: 'later', title: 'Match it later', detail: 'The list of locations isn’t available. The app matches the pin when it sends, or a supervisor picks.' }]),
+    // Only when there is no list to choose from, such as with no signal, or no address to name a new location.
+    ...(listLoaded ? (own ? [] : [{ value: 'later', ...(reachesReview(pin) ? { title: 'Let a supervisor pick', detail: 'This pin has no address, so it waits in Review.' } : { title: 'No location', detail: 'This pin has no address. It still shows on the Activity map.' }) }]) : [{ value: 'later', title: 'Match it later', detail: 'The list of locations isn’t available. The app matches the pin when it sends, or a supervisor picks.' }]),
   ];
 }
 

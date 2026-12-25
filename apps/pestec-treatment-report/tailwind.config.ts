@@ -51,46 +51,14 @@ const tailwindConfig: Config = {
           soft: 'hsl(var(--brand-soft))',
         },
         link: 'hsl(var(--link))',
-        // Badge tones: packages/components/lib/badge-tones.ts turns these into the badge styles.
-        tone: {
-          neutral: {
-            DEFAULT: 'hsl(var(--tone-neutral))',
-            border: 'hsl(var(--tone-neutral-border))',
-            'border-strong': 'hsl(var(--tone-neutral-border-strong))',
-            foreground: 'hsl(var(--tone-neutral-foreground))',
-            'foreground-soft': 'hsl(var(--tone-neutral-foreground-soft))',
-          },
-          info: {
-            DEFAULT: 'hsl(var(--tone-info))',
-            border: 'hsl(var(--tone-info-border))',
-            foreground: 'hsl(var(--tone-info-foreground))',
-          },
-          caution: {
-            DEFAULT: 'hsl(var(--tone-caution))',
-            strong: 'hsl(var(--tone-caution-strong))',
-            border: 'hsl(var(--tone-caution-border))',
-            'border-strong': 'hsl(var(--tone-caution-border-strong))',
-            foreground: 'hsl(var(--tone-caution-foreground))',
-            'foreground-strong': 'hsl(var(--tone-caution-foreground-strong))',
-          },
-          danger: {
-            DEFAULT: 'hsl(var(--tone-danger))',
-            strong: 'hsl(var(--tone-danger-strong))',
-            border: 'hsl(var(--tone-danger-border))',
-            'border-strong': 'hsl(var(--tone-danger-border-strong))',
-            foreground: 'hsl(var(--tone-danger-foreground))',
-            'foreground-strong': 'hsl(var(--tone-danger-foreground-strong))',
-          },
-          review: {
-            DEFAULT: 'hsl(var(--tone-review))',
-            border: 'hsl(var(--tone-review-border))',
-            foreground: 'hsl(var(--tone-review-foreground))',
-          },
-          done: {
-            DEFAULT: 'hsl(var(--tone-done))',
-            border: 'hsl(var(--tone-done-border))',
-            foreground: 'hsl(var(--tone-done-foreground))',
-          },
+        // Status pills: packages/components/lib/badge-tones.ts draws them from these.
+        pill: {
+          DEFAULT: 'hsl(var(--pill))',
+          foreground: 'hsl(var(--pill-foreground))',
+          border: 'hsl(var(--pill-border))',
+          danger: 'hsl(var(--pill-danger))',
+          caution: 'hsl(var(--pill-caution))',
+          'caution-ring': 'hsl(var(--pill-caution-ring))',
         },
         muted: {
           DEFAULT: 'hsl(var(--muted))',

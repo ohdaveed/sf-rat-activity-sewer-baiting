@@ -1,43 +1,44 @@
-// The look of every badge in both apps: one bordered pill, in the tones below.
-// Colors are the `tone-*` tokens in each app's index.css, built from the app's SF.gov colors.
-// DESIGN.md says what each tone means. A color means the same thing on a status and on a scale:
-// green is fine, yellow is worth a look, red is bad. So `low` looks like `done` and `elevated` like `danger`.
+// How a status is shown, in both apps. DESIGN.md ("Status badges") has the full rule.
+//
+// A pill is only for an exception: something wrong, late or off the normal path. It is white with a gray
+// outline, a colored dot and dark text, so the words carry the meaning and the dot only draws the eye.
+// Everything else is text: a normal status in the usual text color, a finished one in gray.
+//
 // Which status gets which tone is decided in apps/rat-complaint-reports/src/lib/status.ts, not here.
 
-/** Shape, spacing and type shared by every badge. Never wraps, so it stays one line in a table cell. */
-export const BADGE_BASE =
-  'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold leading-tight';
+/** The three tones that draw a pill. Every other tone is plain text. */
+export const PILL_TONES = ['danger', 'caution', 'test'] as const;
+export type PillTone = (typeof PILL_TONES)[number];
+export type BadgeTone = PillTone | 'plain' | 'strong' | 'quiet';
 
-export const BADGE_TONES = {
-  /** Not started, nothing to report, or a plain tag. */
-  neutral: 'border-tone-neutral-border bg-tone-neutral text-tone-neutral-foreground',
-  /** Waiting on someone else, with nothing for staff to do yet. */
-  outline: 'border-tone-neutral-border bg-card text-tone-neutral-foreground',
-  /** An answer that can't be rated or isn't known. Dashed. */
-  unknown: 'border-dashed border-tone-neutral-border-strong bg-card text-tone-neutral-foreground-soft',
-  /** Sent or handed off. */
-  info: 'border-tone-info-border bg-tone-info text-tone-info-foreground',
-  /** Low on a scale. Looks like `done`. */
-  low: 'border-tone-done-border bg-tone-done text-tone-done-foreground',
-  /** Unfinished, or a moderate level. */
-  caution: 'border-tone-caution-border bg-tone-caution text-tone-caution-foreground',
-  /** Something staff have to act on. The full SF yellow, as on counts in the menu. */
-  urgent: 'border-tone-caution-border-strong bg-tone-caution-strong text-tone-caution-foreground-strong',
-  /** Test or demo only, never the real thing. Dashed. */
-  test: 'border-dashed border-tone-caution-border-strong bg-tone-caution text-tone-caution-foreground',
-  /** High on a scale. Looks like `danger`. */
-  elevated: 'border-tone-danger-border bg-tone-danger text-tone-danger-foreground',
-  /** Failed, late or blocked. */
-  danger: 'border-tone-danger-border bg-tone-danger text-tone-danger-foreground',
-  /** The top of a scale: all the bait is gone. */
-  critical: 'border-tone-danger-border-strong bg-tone-danger-strong text-tone-danger-foreground-strong',
-  /** Waiting for a supervisor to look at it. */
-  review: 'border-tone-review-border bg-tone-review text-tone-review-foreground',
-  /** Finished and checked. */
-  done: 'border-tone-done-border bg-tone-done text-tone-done-foreground',
-} as const;
+export const isPillTone = (tone: BadgeTone): tone is PillTone => (PILL_TONES as readonly string[]).includes(tone);
 
-export type BadgeTone = keyof typeof BADGE_TONES;
+/** Shape, spacing and type shared by every pill. Never wraps, so it stays one line in a table cell. */
+export const PILL_BASE =
+  'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border bg-pill px-2.5 py-0.5 text-xs font-semibold leading-tight text-pill-foreground';
 
-/** The full class list for a badge that isn't drawn with `<Badge>`, such as a plain `<span>`. */
-export const badgeClass = (tone: BadgeTone) => `${BADGE_BASE} ${BADGE_TONES[tone]}`;
+// Text statuses sit in a line with other details. When one follows another badge, a middle dot goes between them.
+const TEXT_BASE =
+  "inline-flex items-center gap-1.5 text-sm leading-tight [[data-badge]+&]:before:text-muted-foreground [[data-badge]+&]:before:content-['·']";
+
+export const BADGE_TONES: Record<BadgeTone, string> = {
+  /** Wrong, late, failed or blocked. Red dot. */
+  danger: `${PILL_BASE} border-pill-border`,
+  /** Needs updating or a second look. Yellow dot with a dark ring. */
+  caution: `${PILL_BASE} border-pill-border`,
+  /** Test or demo only, never the real thing. Dashed outline and a hollow dot. */
+  test: `${PILL_BASE} border-dashed border-pill-border`,
+  /** A normal status: on its way, nothing to fix. */
+  plain: `${TEXT_BASE} text-foreground`,
+  /** A normal value people scan for, such as High activity. */
+  strong: `${TEXT_BASE} font-semibold text-foreground`,
+  /** Finished, closed or nothing to report. */
+  quiet: `${TEXT_BASE} text-muted-foreground`,
+};
+
+/** The dot inside a pill. The shape differs as well as the color, so it does not rely on color alone. */
+export const PILL_DOTS: Record<PillTone, string> = {
+  danger: 'h-2.5 w-2.5 shrink-0 rounded-full bg-pill-danger',
+  caution: 'h-2.5 w-2.5 shrink-0 rounded-full border-2 border-pill-caution-ring bg-pill-caution',
+  test: 'h-2.5 w-2.5 shrink-0 rounded-full border-2 border-pill-caution-ring bg-transparent',
+};

@@ -2,13 +2,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { AlertTriangle, CalendarClock, CalendarDays, Check, CheckCircle2, Loader2, MapPin, PencilLine, Plus, Send } from 'lucide-react';
+import { Badge } from '@project/components/ui/badge';
 import { useToastClearance } from '@project/components/hooks/use-toast-clearance';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
 import { MAX_LOCATIONS, MAX_PHOTOS_PER_VISIT, RESPONSE_TARGET_DAYS, VISIT_TYPES, sfToday, structureKey, structureLabel, structuresAddedSince, structuresToTreat, submissionSchema, type LinkParams, type StructureToTreat } from '../lib/pestec-form';
 import { formatDay } from '../lib/dates';
-import { badgeClass, levelTone } from '../../../rat-complaint-reports/src/lib/status';
+import { LevelText } from '../../../rat-complaint-reports/src/components/LevelText';
 import { draftStore, phoneStorage, technicianName } from '../lib/drafts';
 import { focusFirstProblem } from '../lib/focus';
 import { cardsDone, doneSummary, errorMap, fixMessage, newFormLocation, newKey, progressLine, putBack, stateFromVisit, toSubmission, type FormLocation, type FormState, type SavedVisit } from '../lib/form-state';
@@ -452,7 +453,7 @@ function RequestHeader({ request, visits, allVisits, editingId, opening, busy, o
             const pinUrl = spot.latitude !== null && spot.longitude !== null ? `https://www.google.com/maps/search/?api=1&query=${spot.latitude},${spot.longitude}` : '';
             return <li key={`${spot.date}-${spot.time}-${index}`} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border bg-muted/30 px-3 py-2">
               <span className="text-sm font-semibold">{[formatDay(spot.date), spot.time].filter(Boolean).join(', ') || 'Activity pin'}</span>
-              <span className={badgeClass(levelTone(spot.severity))}>{spot.severity || 'Severity not recorded'}</span>
+              {spot.severity ? <LevelText level={spot.severity} /> : <Badge tone="quiet">Severity not recorded</Badge>}
               <p className="basis-full text-sm">
                 {spot.activity && <span className="block">{spot.activity}</span>}
                 <span className="block"><span className="text-muted-foreground">Treat: </span><strong className="font-semibold">{spot.sentBefore ? 'Sent before' : spot.treat === 'None' ? 'Nothing to treat' : structureLabel(spot.treat) || 'Not recorded'}</strong></span>

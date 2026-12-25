@@ -15,6 +15,7 @@ import { loadAgainDetail } from './request-again.server';
 import { deleteRequestWithSupport, loadSupport } from './request-support.server';
 import { canCover, supportSummary } from './source-request';
 import { waitsForReview } from './activity-groups';
+import { isOtherPestsOnly } from './pest-details';
 import { staffPestDetails } from './baiting-logic';
 import { activityRow } from './activity-row';
 import { sfDayOf, addDays, pestecTiming } from './pestec-timing';
@@ -42,7 +43,7 @@ import type {
 } from './baiting.types';
 
 const LIST_LIMIT = 2000;
-const MOSQUITO_ALERT_FALLBACK = 'david.arrizon@sfdph.org';
+export const MOSQUITO_ALERT_FALLBACK = 'david.arrizon@sfdph.org';
 
 type AuthUser = { id: string; email: string; name?: string | null };
 
@@ -456,7 +457,14 @@ export async function loadBaitingRequestDetail(id: string, user: AuthUser): Prom
     exactSpot: record.exactSpot ?? '',
     supportSummary: supportSummary(support),
     supporting: support.map(spot => ({
-      ...activityRow(spot), pestDetails: spot.pestDetails, id: spot.id, technicianName: spot.technicianName, treat: spot.treatmentPoint, waiting: waitsForReview(spot), coveredBy: spot.state === 'unsent' ? spot.coveredBy : null,
+      ...activityRow(spot),
+      pestDetails: spot.pestDetails,
+      id: spot.id,
+      technicianName: spot.technicianName,
+      treat: spot.treatmentPoint,
+      waiting: waitsForReview(spot),
+      coverable: spot.state === 'unsent' && !spot.coveredBy && !isOtherPestsOnly(spot),
+      coveredBy: spot.state === 'unsent' ? spot.coveredBy : null,
     })),
     canCover: supervisor && canCover({
       sent: Boolean(record.sentToPestecAt || record.demoSentAt),

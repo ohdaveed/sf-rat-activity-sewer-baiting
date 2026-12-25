@@ -8,7 +8,7 @@ import { DatePicker } from '@project/components/ui/date-picker';
 import { directionsFromHere } from '../lib/directions-from-here';
 import { complaintDirectionsUrl } from '../lib/map-pins';
 import { addComplaintNote, archiveComplaint, listTechnicians, restoreComplaint, sendInspectionToPestec, updateComplaint } from '../lib/reports.functions';
-import { complaintStatusClass, complaintStatusLabel, deliveryBadge } from '../lib/status';
+import { complaintStatusLabel, complaintStatusTone, deliveryBadge, levelTone } from '../lib/status';
 import { complaintDetailQuery } from '../lib/queries';
 import { formatDay } from '../lib/dates';
 import { generateSubmissionKey, isOfflineOrNetworkError, OFFLINE_SAVED_TOAST } from '../lib/offline-queue';
@@ -24,7 +24,6 @@ import type { ComplaintSummary, RequestView, TeamMember } from '../lib/reports.t
 import { Link } from '@tanstack/react-router';
 import { Archive, ArchiveRestore, ClipboardList, Clock, ExternalLink, FileText, Loader2, Lock, MapPin, MessageSquare, MoreHorizontal, Navigation, Pencil, Plus, Printer, Send, UserRound } from 'lucide-react';
 import { toast } from 'sonner';
-import { activityLevelBadgeClass } from '../lib/map-pins';
 import { signLabels } from '../lib/sign-levels';
 import { complaintNeedsPin } from '../lib/case-file-logic';
 import { generateComplaintFormPdf } from '../lib/complaint-print-pdf';
@@ -268,11 +267,11 @@ export function ComplaintDetail({
                       {[area.locationType, area.crossStreet ? `Cross: ${area.crossStreet}` : '', area.zipCode].filter(Boolean).join(' · ') || 'San Francisco'}
                     </p>
                   </div>
-                  {area.state && area.state !== 'unsent' && <Badge tone={area.state === 'sent' ? 'info' : 'neutral'}>{area.state === 'sent' ? 'Sent to Pestec' : 'On a request'}</Badge>}
-                  {area.state !== 'sent' && area.coveredBy && <Badge tone="neutral">Covered by {area.coveredBy.requestNumber || 'a request'}</Badge>}
-                  {area.noActivityObserved && <Badge tone="neutral">No activity found</Badge>}
+                  {area.state && area.state !== 'unsent' && <Badge tone="plain">{area.state === 'sent' ? 'Sent to Pestec' : 'On a request'}</Badge>}
+                  {area.state !== 'sent' && area.coveredBy && <Badge tone="plain">Covered by {area.coveredBy.requestNumber || 'a request'}</Badge>}
+                  {area.noActivityObserved && <Badge tone="quiet">No activity found</Badge>}
                   {area.activityLevel && (
-                    <Badge className={activityLevelBadgeClass(area.activityLevel)}>{area.activityLevel}</Badge>
+                    <Badge tone={levelTone(area.activityLevel)}>{area.activityLevel}</Badge>
                   )}
                 </div>
                 {area.pests.length > 0 && <p className="mt-2 text-xs text-foreground"><span className="font-semibold text-muted-foreground">Seen: </span>{area.pests.join(', ')}</p>}
@@ -369,7 +368,7 @@ export function ComplaintDetail({
         {pendingNotes.map(item => (
           <article key={item.submissionKey} className="rounded border border-border bg-warning/35 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <Badge tone={item.status === 'failed' ? 'danger' : item.status === 'syncing' ? 'info' : 'caution'}>
+              <Badge tone={item.status === 'failed' ? 'danger' : item.status === 'syncing' ? 'plain' : 'caution'}>
                 {item.status === 'failed' ? 'Didn’t sync' : item.status === 'syncing' ? 'Syncing' : 'Waiting for signal'}
               </Badge>
               <Button type="button" variant="ghost" className="min-h-11 px-2 text-xs text-link underline" onClick={() => setDrawerOpen(true)}>
@@ -445,7 +444,7 @@ export function ComplaintDetail({
       <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-7">
         <div className="flex items-start justify-between gap-3">
           <p className="font-mono text-xs font-semibold tracking-wide text-primary">{complaint.complaintId}</p>
-          <Badge className={complaintStatusClass(complaint.status, archived)}>{archived ? 'Archived' : complaintStatusLabel(complaint.status)}</Badge>
+          <Badge tone={complaintStatusTone(complaint.status, archived)}>{archived ? 'Archived' : complaintStatusLabel(complaint.status)}</Badge>
         </div>
         <h1 className="mt-1 break-words text-2xl font-semibold tracking-tight sm:text-3xl">{complaint.address || 'Complaint report'}</h1>
         <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
@@ -557,7 +556,7 @@ function RequestCard({ request, fallbackAddress, complaintId, isSupervisor, onSe
           <p className="break-words font-semibold">{request.locationOfSewer || fallbackAddress}</p>
           <p className="mt-1 text-sm text-muted-foreground">Observed {formatDay(request.dateActivityObserved)} · {[...request.pestsObserved, ...signLabels(request.observedRodentActivity, request.signLevels)].join(', ') || (activity ? 'Sign not recorded' : 'No activity recorded')}</p>
         </div>
-        <Badge tone={activity ? delivery.tone : 'neutral'}>{activity ? delivery.label : 'No activity observed'}</Badge>
+        <Badge tone={activity ? delivery.tone : 'quiet'}>{activity ? delivery.label : 'No activity observed'}</Badge>
       </div>
       <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
         <Detail label="Overall activity level" value={request.activityLevel} />

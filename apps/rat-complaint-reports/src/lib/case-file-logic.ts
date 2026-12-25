@@ -11,6 +11,14 @@ export const LOCATION_TYPES = [
   'Other',
 ] as const;
 
+/** Logged activity has no "City Owned Property" choice. Only complaints do. */
+export const ACTIVITY_LOCATION_TYPES = ['Residential', 'Business', 'Park', 'Street / Sidewalk', 'Other'] as const;
+export type ActivityLocationType = (typeof ACTIVITY_LOCATION_TYPES)[number];
+
+/** A complaint's location type as logged activity can store it: one activity doesn't have becomes "Other". */
+export const activityLocationType = (type: string | null | undefined): ActivityLocationType | null =>
+  !type ? null : ACTIVITY_LOCATION_TYPES.find(option => option === type) ?? 'Other';
+
 export const COMPLAINT_TYPES = [
   'Animals and Pests / Rats',
   'Animals and Pests / Mice',
@@ -49,6 +57,19 @@ export function complaintNeedsPin(complaint: Pick<ComplaintSummary, 'latitude' |
     && !(complaint.latitude === 0 && complaint.longitude === 0);
   if (!hasCoords) return true;
   return complaint.geocodeStatus === 'Needs Pin';
+}
+
+export const PIN_DETAILS = ['crossStreet', 'blockLot', 'censusTract'] as const;
+export type PinDetails = Record<(typeof PIN_DETAILS)[number], string>;
+
+/**
+ * What the cross street, block/lot and census tract become when a complaint's pin is placed or moved, before the
+ * city lookup answers. With no earlier pin they came from the complaint itself, so they stay. Otherwise they described
+ * the old pin and are cleared. Anything typed on the form stays either way.
+ */
+export function detailsForNewPin(current: PinDetails, saved: PinDetails, hadPin: boolean, typed: ReadonlySet<string>): PinDetails {
+  const keep = (key: keyof PinDetails) => (typed.has(key) ? current[key] : hadPin ? '' : saved[key]);
+  return { crossStreet: keep('crossStreet'), blockLot: keep('blockLot'), censusTract: keep('censusTract') };
 }
 
 /** Computes the persisted geocodeStatus for edited coordinates. */

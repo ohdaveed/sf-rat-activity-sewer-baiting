@@ -28,7 +28,7 @@ import {
   parseCsvText,
   validateImportRows,
 } from '../lib/complaints-csv';
-import { readXlsxRows } from '../lib/xlsx-reader';
+import { checkFileSize, readXlsxRows } from '../lib/xlsx-reader';
 import {
   IMPORT_FIELD_KEYS,
   type ColumnMappingTarget,
@@ -73,6 +73,7 @@ type ImportProgressState = {
   notesCreated: number;
   linkedBaitingRequests: number;
   failed: Array<{ rowNumber: number; complaintId: string; error: string }>;
+  warnings: Array<{ rowNumber: number; complaintId: string; error: string }>;
 };
 
 type GeocodeProgressState = {
@@ -148,6 +149,7 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
 
     setParsingFile(true);
     try {
+      checkFileSize(file.size);
       let parsedRows: string[][];
       if (lower.endsWith('.xlsx')) {
         const buffer = await file.arrayBuffer();
@@ -331,6 +333,7 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
       notesCreated: 0,
       linkedBaitingRequests: 0,
       failed: [],
+      warnings: [],
     });
 
     const toGeocode: GeocodeBatchItem[] = [];
@@ -339,6 +342,7 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
     let notesCreated = 0;
     let linkedBaitingRequests = 0;
     const failed: Array<{ rowNumber: number; complaintId: string; error: string }> = [];
+    const warnings: typeof failed = [];
 
     for (let i = 0; i < rowsToImport.length; i += IMPORT_BATCH_SIZE) {
       const batch = rowsToImport.slice(i, i + IMPORT_BATCH_SIZE);
@@ -349,6 +353,7 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
         notesCreated += res.notesCreated;
         linkedBaitingRequests += res.linkedBaitingRequests;
         failed.push(...res.failed);
+        warnings.push(...res.warnings);
         for (const item of res.created) {
           if (item.needsGeocode) {
             toGeocode.push({
@@ -377,6 +382,7 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
         notesCreated,
         linkedBaitingRequests,
         failed: [...failed],
+        warnings: [...warnings],
       });
     }
 
@@ -557,7 +563,7 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
                         <td className="px-3 py-2 font-medium text-foreground">{col.header}</td>
                         <td className="px-3 py-2">
                           {blocked ? (
-                            <Badge tone="neutral" className="font-normal">
+                            <Badge tone="quiet">
                               Ignored (complainant PII)
                             </Badge>
                           ) : (
@@ -718,6 +724,15 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
                   {importProgress.skippedCount > 0 ? ` · ${importProgress.skippedCount} duplicate skipped` : ''}
                   {importProgress.failed.length > 0 ? ` · ${importProgress.failed.length} failed` : ''}
                 </p>
+                {importProgress.warnings.length > 0 && (
+                  <ul className="space-y-1 text-xs text-foreground">
+                    {importProgress.warnings.slice(0, 8).map(item => (
+                      <li key={`${item.rowNumber}-${item.complaintId}`}>
+                        Row {item.rowNumber} ({item.complaintId}): {item.error}
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 {importProgress.failed.length > 0 && (
                   <ul className="space-y-1 text-xs text-destructive">
                     {importProgress.failed.slice(0, 8).map(f => (

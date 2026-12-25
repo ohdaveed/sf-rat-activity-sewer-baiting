@@ -26,7 +26,7 @@ import { treatmentPointLabel } from '../lib/locations';
 import { formatDay } from '../lib/dates';
 import { RequestLink } from './RequestSupport';
 import { getMyAccess } from '../lib/reports.functions';
-import { BADGE_TONES, DELIVERY_BADGES, badgeClass, complaintStatusClass, complaintStatusLabel, treatedTone } from '../lib/status';
+import { complaintStatusLabel, complaintStatusTone, DELIVERY_BADGES, levelTone, treatedTone } from '../lib/status';
 import { DEFAULT_MAP_FILTERS, awaitsRequest, filterMapData, isDefaultMapFilters } from '../lib/map-filters';
 import { clusterStacks, groupBySharedGps, opensAsList, type GpsStack, type MapBounds, type MapRenderNode } from '../lib/map-clustering';
 import { directionsFromHere } from '../lib/directions-from-here';
@@ -39,7 +39,6 @@ import {
   type PinPest,
   recordLabel,
   PIN_SVG_PATHS,
-  activityLevelBadgeClass,
   directionsUrl,
   googleMapsUrl,
   layerLabel,
@@ -70,6 +69,7 @@ import { requestPestecLabel } from '../lib/baiting-logic';
 import { NEAR_ME_ZOOM, findPhone, nearMeHint, opensNearPhone, type NearMePlace, type NearMeProblem } from '../lib/map-start';
 import { AreaControls, AreaLegend, AreaPanel, AreaTable, ViewPicker, useAreaPolygons, useAreaShapes, type AreaShape, type AreaViewState } from './ActivityAreas';
 import type { ActivityMapPayload, MapFilterState, MapLayer, MapRange, MapRecord } from '../lib/activity-map.types';
+import { LevelText } from './LevelText';
 
 const SF_CENTER = { lat: 37.7749, lng: -122.4194 };
 const SF_DEFAULT_ZOOM = 12;
@@ -1160,19 +1160,19 @@ function SelectionSheet({
                           <span className="font-mono text-xs text-muted-foreground">{item.requestNumber}</span>
                         )}
                         {(item.kind === 'areas' || item.kind === 'requests') && item.activityLevel && (
-                          <Badge className={activityLevelBadgeClass(item.activityLevel)}>{item.activityLevel}</Badge>
+                          <Badge tone={levelTone(item.activityLevel)}>{item.activityLevel}</Badge>
                         )}
                         {item.kind === 'complaints' && (
-                          <Badge className={complaintStatusClass(item.status)}>{complaintStatusLabel(item.status)}</Badge>
+                          <Badge tone={complaintStatusTone(item.status)}>{complaintStatusLabel(item.status)}</Badge>
                         )}
                         {item.kind === 'pestec' && item.treated && (
-                          <Badge className={pestecTreatedBadgeClass(item.treated)}>{item.treated}</Badge>
+                          <Badge tone={treatedTone(item.treated)}>{item.treated}</Badge>
                         )}
                         {item.kind === 'pestec' && item.obstructed && (
                           <Badge tone="caution">Obstructed</Badge>
                         )}
                         {item.kind === 'pestec' && item.mosquitoesSeen && item.mosquitoesSeen !== 'None' && (
-                          <Badge tone="danger">Mosquitoes</Badge>
+                          <Badge tone="caution">Mosquitoes</Badge>
                         )}
                       </div>
                       <p className="truncate text-sm text-foreground">{recordTitle(item)}</p>
@@ -1235,15 +1235,16 @@ function areaStateLabel(area: MapArea): string {
   if (area.state === 'sent') return 'Sent to Pestec';
   if (area.otherPestsOnly) return 'None: no rats reported';
   if (area.coveredBy) return `Covered by ${area.coveredBy.requestNumber || 'a request'}`;
-  return area.state === 'in_request' ? 'On a request, not sent' : 'Needs a request';
+  if (area.state === 'in_request') return 'On a request, not sent';
+  return area.treatmentPoint === 'None' ? 'Nothing for Pestec to treat' : 'Needs a request';
 }
 
 function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: number; lng: number; areas: ActivityMapPayload['areas'] }) {
   const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
   const canBeSource = record.kind === 'areas' && !record.noActivityObserved && !record.otherPestsOnly;
-  const needsRequest = record.kind === 'areas' && record.state === 'unsent' && !record.coveredBy && !record.noActivityObserved && !record.otherPestsOnly;
+  const needsRequest = record.kind === 'areas' && record.state === 'unsent' && record.treatmentPoint !== 'None' && !record.coveredBy && !record.noActivityObserved && !record.otherPestsOnly;
   const alsoHere = needsRequest
-    ? areas.filter(area => area.id !== record.id && area.state === 'unsent' && !area.coveredBy && !area.noActivityObserved && !area.otherPestsOnly && record.locationRecordId !== '' && area.locationRecordId === record.locationRecordId).length
+    ? areas.filter(area => area.id !== record.id && area.state === 'unsent' && area.treatmentPoint !== 'None' && !area.coveredBy && !area.noActivityObserved && !area.otherPestsOnly && record.locationRecordId !== '' && area.locationRecordId === record.locationRecordId).length
     : 0;
   const complaintLinkId = record.kind === 'complaints' ? record.id : record.complaintRecordId;
   const subLocation = [record.crossStreet ? `Cross: ${record.crossStreet}` : '', record.zipCode].filter(Boolean).join(' · ');
@@ -1251,28 +1252,28 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
   return (
     <div className="space-y-3 text-sm">
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className={badgeClass('neutral')}>
+        <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">
           <RecordGlyph record={record} />
           {layerLabel(record.kind)}
         </span>
         {record.kind === 'complaints' && (
-          <Badge className={complaintStatusClass(record.status)}>{complaintStatusLabel(record.status)}</Badge>
+          <Badge tone={complaintStatusTone(record.status)}>{complaintStatusLabel(record.status)}</Badge>
         )}
         {(record.kind === 'areas' || record.kind === 'requests') && record.activityLevel && (
-          <Badge className={activityLevelBadgeClass(record.activityLevel)}>{record.activityLevel} activity</Badge>
+          <LevelText level={record.activityLevel} />
         )}
         {record.kind === 'requests' && (
           <RequestDeliveryBadge status={record.status} testOnly={record.isTestSendOnly} />
         )}
         {repeatCountOf(record) > 0 && <Badge tone="danger">Repeat catch basin: {repeatCountOf(record)} times in 12 months</Badge>}
         {record.kind === 'pestec' && record.treated && (
-          <Badge className={pestecTreatedBadgeClass(record.treated)}>{record.treated}</Badge>
+          <Badge tone={treatedTone(record.treated)}>{record.treated}</Badge>
         )}
         {record.kind === 'pestec' && record.obstructed && (
           <Badge tone="caution">Obstructed</Badge>
         )}
         {record.kind === 'pestec' && record.mosquitoesSeen && record.mosquitoesSeen !== 'None' && (
-          <Badge tone="danger">
+          <Badge tone="caution">
             Mosquitoes: {record.mosquitoesSeen}
             {record.mosquitoLevel ? ` (${record.mosquitoLevel})` : ''}
           </Badge>
@@ -1361,26 +1362,14 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
       {(record.kind === 'areas' || record.kind === 'requests') && record.signsObserved.length > 0 && (
         <div>
           <p className="mb-1.5 text-xs font-medium text-muted-foreground">Signs observed</p>
-          <div className="flex flex-wrap gap-1.5">
-            {record.signsObserved.map(sign => (
-              <span key={sign} className={`${badgeClass('neutral')} font-medium`}>
-                {sign}
-              </span>
-            ))}
-          </div>
+          <p className="text-sm text-foreground">{record.signsObserved.join(', ')}</p>
         </div>
       )}
 
       {record.kind === 'pestec' && record.obstructed && record.obstructionTypes.length > 0 && (
         <div>
           <p className="mb-1.5 text-xs font-medium text-muted-foreground">Obstructions reported</p>
-          <div className="flex flex-wrap gap-1.5">
-            {record.obstructionTypes.map(item => (
-              <span key={item} className={`${badgeClass('caution')} font-medium`}>
-                {item}
-              </span>
-            ))}
-          </div>
+          <p className="text-sm text-foreground">{record.obstructionTypes.join(', ')}</p>
         </div>
       )}
 
@@ -1444,7 +1433,6 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
   );
 }
 
-export const pestecTreatedBadgeClass = (treated: string) => BADGE_TONES[treatedTone(treated)];
 
 /** A request on the map carries its status and whether it only ever went to a test address. */
 function RequestDeliveryBadge({ status, testOnly }: { status: string; testOnly: boolean }) {

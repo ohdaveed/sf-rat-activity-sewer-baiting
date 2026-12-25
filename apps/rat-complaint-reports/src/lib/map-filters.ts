@@ -38,7 +38,8 @@ export function cutoffDayForRange(today: string, range: MapRange): string | null
 const matchesDate = (day: string, cutoff: string | null) => !cutoff || (Boolean(day) && day >= cutoff);
 
 /** Activity waiting for a baiting request stays on the map however old it is. */
-export const awaitsRequest = (area: Pick<MapActivityAreaItem, 'state' | 'noActivityObserved' | 'coveredBy' | 'otherPestsOnly'>) => area.state !== 'sent' && !area.coveredBy && !area.noActivityObserved && !area.otherPestsOnly;
+export const awaitsRequest = (area: Pick<MapActivityAreaItem, 'state' | 'treatmentPoint' | 'noActivityObserved' | 'coveredBy' | 'otherPestsOnly'>) =>
+  (area.state === 'in_request' || (area.state === 'unsent' && area.treatmentPoint !== 'None')) && !area.coveredBy && !area.noActivityObserved && !area.otherPestsOnly;
 
 const matchesSignAndLevel = (signsObserved: string[], activityLevel: string, sign: string, level: string) =>
   (!sign || signsObserved.includes(sign)) && (!level || activityLevel === level);

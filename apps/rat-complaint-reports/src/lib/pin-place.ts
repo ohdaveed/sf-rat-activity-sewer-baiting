@@ -1,12 +1,12 @@
 import type { DraftPin } from './activity-draft';
-import { feetBetween, gpsTitle, isDrain, kindForPin, likelyLocation, nearbyLocations, NEARBY_FEET, sameAddress, type LocationKind, type LocationSummary, type NearbyLocation } from './locations';
+import { feetBetween, gpsTitle, hasAddress, isDrain, kindForPin, likelyLocation, nearbyLocations, NEARBY_FEET, sameAddress, type LocationKind, type LocationSummary, type NearbyLocation } from './locations';
 
 // Which location each pin in a logging session goes under.
 
 /** A location to be made when the pins are sent. Pins that share a key share the location. */
 export type NewPlace = { key: string; kind: LocationKind; address: string; crossStreet?: string; zipCode?: string; latitude: number; longitude: number };
 
-/** 'id:…' an existing location, 'new:…' one to make, 'later' it is filed after sending (only when the list of locations couldn't load), '' the technician still has to choose. */
+/** 'id:…' an existing location, 'new:…' one to make, 'later' it is filed after sending (only when the list of locations couldn't load, or the pin has no address), '' the technician still has to choose. */
 export type PlaceChoice = string;
 
 export const pinTitle = (pin: Pick<DraftPin, 'location' | 'latitude' | 'longitude'>) =>
@@ -20,10 +20,10 @@ const placeFromPin = (pin: DraftPin): NewPlace => ({
   latitude: pin.latitude, longitude: pin.longitude,
 });
 
-/** The new location behind a key: from the pin it started with, which may have moved, or as saved once that pin was sent. */
+/** The new location behind a key: from the pin it started with, which may have moved, or as saved once that pin was sent. Null while that pin has no address. */
 export function newPlace(key: string, pins: readonly DraftPin[], places: Readonly<Record<string, NewPlace>> = {}): NewPlace | null {
   const pin = pins.find(item => item.id === key);
-  if (pin) return placeFromPin(pin);
+  if (pin) return hasAddress(pin) ? placeFromPin(pin) : null;
   return Object.hasOwn(places, key) ? places[key]! : null;
 }
 
@@ -53,7 +53,8 @@ export function placePins(
 
 /** What the technician picked, if it still makes sense after the pin moved or another pin was removed. */
 function chosen(pin: DraftPin, nearby: readonly NearbyLocation[], shared: readonly NewPlace[], known: boolean): PlaceChoice | null {
-  if ((pin.place === 'later' && !known) || pin.place === `new:${pin.id}`) return pin.place;
+  if (pin.place === 'later' && (!known || !hasAddress(pin))) return pin.place;
+  if (pin.place === `new:${pin.id}` && hasAddress(pin)) return pin.place;
   if (nearby.some(location => pin.place === `id:${location.id}`)) return pin.place;
   return shared.some(place => pin.place === `new:${place.key}`) ? pin.place : null;
 }
@@ -68,8 +69,13 @@ function suggested(pin: DraftPin, nearby: readonly NearbyLocation[], shared: rea
     if (same) return `new:${same.key}`;
   }
   // When it isn't clear which nearby location it belongs to, the technician at the spot says.
-  return nearby.length || shared.length ? '' : `new:${pin.id}`;
+  if (nearby.length || shared.length) return '';
+  // Its address may still be loading, or couldn't be found. A supervisor files it in Review.
+  return hasAddress(pin) ? `new:${pin.id}` : 'later';
 }
+
+/** Whether a supervisor sees this pin in Review, so they can file it. Review leaves out pins without rats, and ones with nothing to treat. */
+export const reachesReview = (pin: Pick<DraftPin, 'pests' | 'treatmentPoint'>) => pin.pests.includes('Rats') && pin.treatmentPoint !== 'None';
 
 /** The location part of what gets saved for a pin. */
 export function placePayload(choice: PlaceChoice, pins: readonly DraftPin[], places: Readonly<Record<string, NewPlace>> = {}): { locationRecordId?: string; newLocation?: NewPlace } {
@@ -82,9 +88,10 @@ export function placePayload(choice: PlaceChoice, pins: readonly DraftPin[], pla
  * One line under a pin's location choices, so the technician can see the app looked for a saved location first.
  * It never stops a send by itself: the choice does that, as before.
  */
-export function placeHint(pin: Pick<DraftPin, 'place'>, { choice, nearby, shared }: PinPlace, listLoaded: boolean): string {
+export function placeHint(pin: Pick<DraftPin, 'place' | 'pests' | 'treatmentPoint'>, { choice, nearby, shared }: PinPlace, listLoaded: boolean): string {
   if (!listLoaded || pin.place) return '';
   if (choice.startsWith('id:')) return 'Matched to a saved location close by. Choose another if that is wrong.';
+  if (choice === 'later') return `This pin has no address yet. Add one to make a new location, or ${reachesReview(pin) ? 'a supervisor files the pin in Review' : 'the pin is saved without a location'}.`;
   if (!nearby.length) return shared.length ? '' : `No saved location within ${NEARBY_FEET} feet, so this pin makes a new one.`;
   if (choice) return '';
   return nearby.length === 1

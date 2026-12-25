@@ -109,14 +109,28 @@ type SignedActivity = Pick<ReviewSpot, 'pests' | 'signs' | 'otherActivity' | 'tr
  */
 export function afterSignChange(saved: SignedActivity, signs: readonly string[]): { pests: string[]; treatmentPoint: string } {
   const others = saved.pests.filter(pest => pest !== 'Rats');
-  const otherOnly = others.length > 0 && !others.includes('Mice');
+  const tagged = parseCatchBasinNotes(saved.otherActivity);
+  const otherOnly = (others.length > 0 || tagged.mosquitoLarvaeInCatchBasin || tagged.cockroachesInCatchBasin) && !others.includes('Mice');
   const pests = !otherOnly ? saved.pests
     : signs.length ? (saved.pests.includes('Rats') ? saved.pests : [...saved.pests, 'Rats'])
-      : saved.signs.length ? others : saved.pests;
+      : saved.signs.length && saved.pests.includes('Rats') ? others : saved.pests;
   const was = isOtherPestsOnly(saved);
   const now = isOtherPestsOnly({ pests, signs, otherActivity: saved.otherActivity });
   if (was && !now && saved.treatmentPoint === 'None') return { pests, treatmentPoint: '' };
   return { pests, treatmentPoint: !was && now ? 'None' : saved.treatmentPoint };
+}
+
+/**
+ * Whether an edit leaves rat activity without a sign. Mosquito or cockroach activity can drop an added rat sign,
+ * and older activity saved before signs were asked for can keep having none.
+ */
+export function missingEditedSigns(
+  saved: { noActivityObserved: boolean; groupKey: string; pests: readonly string[]; signs: readonly string[]; otherActivity: string },
+  next: { pests: readonly string[]; signs: readonly string[] },
+): boolean {
+  if (saved.noActivityObserved || next.signs.length > 0) return false;
+  if (isOtherPestsOnly({ pests: next.pests, signs: next.signs, otherActivity: saved.otherActivity })) return false;
+  return saved.signs.length > 0 || (isRodentActivity(saved) && !isRodentActivity({ noActivityObserved: saved.noActivityObserved, groupKey: saved.groupKey, signs: next.signs, pests: next.pests }));
 }
 
 export function highestLevel(levels: readonly string[]): SignLevel | null {

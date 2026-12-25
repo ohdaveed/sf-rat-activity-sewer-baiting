@@ -27,12 +27,12 @@ Both apps share one database. `apps/sf-rat-activity-survey` is older source code
 - Complaints list with **Mine** and **All**, search, status filter and a **Needs attention** filter, 25 per page.
 - New complaint with a required Complaint ID (typed by staff, or "Generate ID"). Duplicate IDs are refused. The assigned inspector defaults to the person entering it.
 - Complaint page with notes, Directions, the Pestec response card and a **Needs attention** strip.
-- **Log activity** (`/log`): drop a pin or use your location. A place for Pestec to treat needs a sign or pest, a photo, and where exactly it is. Formal inspections are kept in a separate system.
+- **Log activity** (`/log`): drop a pin or use your location. A place for Pestec to treat needs a sign or pest, a photo, and where exactly it is. Until activity is on a request, **Edit** corrects it and keeps the old answers. Formal inspections are kept in a separate system.
 - **Review** (`/review`, supervisors): pick locations with new activity and send them to Pestec, one email for each location.
-- **Map** (`/map`) of complaints, activity and baiting requests, with an area history for supervisors.
+- **Map** (`/map`) of complaints, activity and baiting requests, shown as a grid, by neighborhood or as pins, with an area history for supervisors. On a phone it opens on the pins around you.
 - **Request baiting here** (`/map/request`, supervisors): ask Pestec to treat one source or search a small area, and tick the nearby activity that backs it. That activity stays in Review until a supervisor marks it as covered.
 - **Locations** (`/locations`) and **Baiting requests** (`/baiting-requests`): lists with a page for each location and request.
-- **Import and export**: import complaints from a CSV file, export the filtered list to CSV, or read several complaint PDFs at once.
+- **Import and export**: import complaints from a CSV or Excel file, export the filtered list to CSV, or read several complaint PDFs at once. Supervisors can also import Pestec's visits from a CSV on Pestec results.
 - **Offline**: activity and complaint notes saved with no signal wait on the phone and sync later.
 - **PUR Log** (`/mosquito-reports`): a searchable list of the mosquitoes staff logged, with each pesticide record and its corrections.
 - **Pestec results** (`/pestec`): response times, bait eaten, sewer problems, mosquito reports and a list of reports to review.
@@ -64,6 +64,7 @@ apps/
   rat-complaint-reports/     Staff app (React, TanStack Router, Tailwind)
   pestec-treatment-report/   Pestec's no-sign-in form
   sf-rat-activity-survey/    Older code, no live app
+automations/                 Scheduled emails: monthly pesticide report, weekday waiting summary
 packages/components/         Shared UI components (shadcn/ui)
 context/                     What Zite's agent reads: overview, working rules, glossary, specification
 zite.schema.json             Database tables and fields
@@ -79,7 +80,7 @@ Each app folder has an `OVERVIEW.md` with its screens and how it works.
 - **GitHub and Zite don't sync on their own.** Copy changes made in Zite into this repo as a pull request, and copy merged changes into Zite.
 - **Publishing is a separate step.** Apps go live only when someone presses Publish in Zite.
 - **Tests:** GitHub runs the unit tests, the type check and a `vite build` of each app on every pull request and every merge to `main` (`.github/workflows/test.yml`). The build only checks that each app bundles. Nothing is uploaded or published.
-- **Integrations:** Google Maps (address search and maps), Zite email (no-reply sender), and Gemini (reads redacted complaint PDFs).
+- **Integrations:** Google Maps (address search and maps), Zite email (no-reply sender), and Gemini (reads redacted complaint PDFs). Anthropic, Notion and Fillout are also connected in Zite, but no app code uses them.
 - **Secrets** are set in Zite under workspace Secrets, never in code or in this repo:
   - `ZITE_PESTEC_LINK_SECRET` signs the Pestec form links (needed for the email buttons to work).
   - `ZITE_MAILTRAP_API_KEY` and `ZITE_MAILTRAP_SANDBOX_ID` turn on email test mode.

@@ -1,6 +1,28 @@
 # Changelog
 
+## 2026-12-25
+- Pills are now only for exceptions, so the few on a list are the rows to look at. Not in Zite and not published yet.
+  - A pill is white with a thin gray outline, a colored dot and dark words. A **red** dot means wrong or late: Overdue, Not confirmed, Could not treat, Didn’t sync. A **yellow** dot means something needs updating or a second look: Needs resend, Not finished, Partly treated, Needs updating, Backdated, Not baited. A test (Test send, Test mode, Demo) has a dashed outline and a hollow dot.
+  - A normal status is plain text: Not sent, Sent to Pestec, Awaiting Pestec, Open, Activity logged, Request Sent, Pending entry.
+  - A finished status is gray text: Treated, Added to PUR, Closed, Archived.
+  - Activity levels are text, with only **High** in bold. Bait eaten is text too, bold from 51% up. The Bait eaten chart keeps its colors.
+  - Counts such as "2 to review" are text, and lists of signs, pests and sewer problems are a comma list in place of a row of chips.
+  - The Requests list on a phone shows the level in the line under the status, such as "**High** activity · Droppings, Burrows".
+  - **Needs resend** and **Mosquitoes** changed from red to yellow: both ask for a follow-up, and neither is late or failed.
+  - On Pestec results, the tab counts are plain numbers, and the red count on **Awaiting Pestec** now reads "2 late".
+  - The colors are still the SF.gov red and yellow. DESIGN.md has the rule, under "Status badges". Emails and PDFs are unchanged.
+
 ## 2026-12-24
+- Importing files is safer.
+  - **Import Pestec CSV** now reads **Evidence of Activity**, **Obstruction Notes**, **Missing Hardware** and **Hardware Replaced**. Before, they were dropped, so **Sewer problems** missed wire and PVC from imported visits. A value it doesn't know is listed as a problem row.
+  - An import now emails the **Mosquito alerts** list about mosquitoes seen in the last 30 days, one email per visit, like Pestec's form does. Older sightings are saved without an email. If an email fails, the results say so, and importing the file again retries it.
+  - A visit with one bad row can be finished: fix the row and import the whole file or only that row. Before, the visit was skipped as already imported. A place already saved for the visit with other answers is listed as a problem and never overwritten.
+  - Importing complaints no longer leaves one behind without its notes. If the notes can't be saved, the complaint isn't either, and the row can be imported again. A baiting request that couldn't be linked is listed in the results.
+  - A spreadsheet that would freeze the page is refused with a message: files over 10 MB, ones that unpack to more than 60 MB, over 20,000 filled rows, or data past column 500. Empty formatted columns are ignored.
+- Three fixes in the staff app from the whole-app audit:
+  - Log activity no longer makes a location named only by coordinates, such as "GPS 37.79000, -122.39000". A pin sent before its address is found waits in Review under **Needs a location**, unless its complaint already has a location nearby. The form says so and offers **Let a supervisor pick**. Review doesn't list pins without rats, or with nothing to treat, so those are saved without a location, and the form says that instead. Pins waiting to sync from an older version follow the same rule.
+  - Placing the first map pin on a complaint keeps the cross street, block/lot and census tract it came with, and the city lookup fills only the blank ones. Moving a pin the complaint already had still clears the old values. **Save changes** waits for the lookup, up to 15 seconds, and a line under the map says when something wasn't found. Anything typed by hand stays.
+  - Editing logged activity no longer offers "City Owned Property", which that field in the database doesn't have. Activity that takes its location type from a city-owned complaint is saved as "Other". The complaint keeps "City Owned Property".
 - Zite's agent now has four files to read in `context/`, listed in `context/index.json`: a workspace overview, the working rules, the glossary and the specification. No app code changed.
   - `context/app-specification.md` now says what is built: both apps, the two scheduled emails, every screen, who can do what, each email and all 16 database tables. Something an earlier version asked for that isn't built is marked "Planned, not built".
   - `context/glossary.md` is a copy of `CONTEXT.md`. The GitHub check fails while the two differ.
@@ -189,6 +211,29 @@
   - It changes the signs and levels, where exactly, the staff note and photos.
   - Old answers are kept with who changed them and when. Editing activity from a complaint now keeps them too. Pestec never sees this history.
   - Adding a rat sign to a mosquito or cockroach report also marks it as rats, so it can go to Review.
+- Complaint PDFs and photos now stop at **Check before upload**. Nothing leaves the phone or computer until staff have looked at every page and tapped **Details are covered, upload**.
+  - On a PDF with readable text, the app finds the complainant section on any page and puts black boxes over the name, phone, email and address, there and wherever they appear in the notes. It also covers other phone numbers and emails in the notes. The facility's contact details and the complaint's own address stay readable.
+  - Staff can move, resize, add and remove boxes, and rotate a photo. The app can't read photos, so staff place those boxes. It says so when it can't find the complainant section or can't read a page.
+  - The uploaded file is flat images with the boxes painted in, under a random file name, so covered text can't be recovered.
+  - **Create all ready** takes only files that were checked. Files uploaded before this change were not checked again.
+- Every notice email shows a small map of the pin under the coordinates, with a red dot. Tapping it opens Google Maps. The coordinates stay as text, because many mail apps hide pictures until the reader allows them.
+  - The Pestec app draws the picture from OpenStreetMap, with no map key. It only draws pins named in our emails, inside San Francisco.
+- More fixes from the Dec 24 bug report:
+  - The complaints download saves longitude as a number instead of text.
+  - Looking up addresses for a batch of complaints keeps the ZIP the lookup found.
+  - **Import Pestec CSV** refuses a number written like "1,000" or "1e3". Before, it was read as 1.
+  - Importing complaints matches an inspector written as the first part of their email, such as "first.last". Before, it never matched.
+  - Pestec's map lists finished baiting and mosquito sites together, newest first.
+  - An archived complaint no longer offers **Place pin**.
+  - Water sources keep "Drain" when "Other" is listed first.
+  - In the complaint case file PDF, a long baiting request line wraps instead of running off the page.
+- New [user stories and gaps](docs/user-stories.md): what each kind of user needs, what works and what is missing.
+- For builders:
+  - GitHub now builds every app and runs every test file on each pull request (`.github/workflows/test.yml`).
+  - `vite.local.config.ts` runs an app on your own computer. The README says how.
+  - `vite`, `wrangler`, `jsforce`, `tiptap` and `zod` were updated. No app code changed.
+  - The repo now holds the **Monthly SF Pesticide Report** automation (`automations/monthly-sf-pesticide-report`), and `zite.config.json` lists the Anthropic and Fillout connections. No app code uses those two.
+  - The `grill-me` and `grill-with-docs` agent skills are in `.claude/skills/`.
 - **Request again** asks Pestec to go back to places they reported on but didn't bait. Supervisors find it on the request's page once Pestec has reported on every place, or after the request was closed.
   - It makes a new request with its own number, for only the places the supervisor ticks. Places the app is sure about start ticked. Each request can be asked again once.
   - Places the app can't match to Pestec's report start unticked, with a note to check them. If the supervisor leaves a place out, the form names it and says the app won't remind them about it.

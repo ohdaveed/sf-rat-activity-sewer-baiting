@@ -30,6 +30,18 @@ describe('placePins', () => {
   it('files it after sending when the list could not load', () => {
     assert.deepEqual(choices([pin('pin-one-1')], undefined), ['later']);
   });
+  it('never makes a new location from coordinates alone', () => {
+    const bare = pin('pin-one-1', { location: '' });
+    assert.deepEqual(choices([bare], []), ['later']);
+    assert.deepEqual(choices([{ ...bare, place: 'new:pin-one-1' }], []), ['later']);
+    assert.equal(newPlace('pin-one-1', [bare]), null);
+    assert.deepEqual(placePayload('later', [bare]), {});
+    // With something close by the technician still chooses, and may leave it to a supervisor.
+    assert.deepEqual(choices([bare], [known]), ['']);
+    assert.deepEqual(choices([{ ...bare, place: 'later' }], [known]), ['later']);
+    // The address arrived, so it files itself again.
+    assert.deepEqual(choices([{ ...bare, place: 'later', location: '5 Elm St' }], []), ['new:pin-one-1']);
+  });
   it('keeps the technician’s choice until the pin moves away from it', () => {
     const picked = pin('pin-one-1', { location: '5 Elm St', place: 'id:loc1' });
     assert.deepEqual(choices([picked], [known]), ['id:loc1']);
@@ -82,6 +94,13 @@ describe('the line under a pin’s location', () => {
   const hint = (one: DraftPin, locations: LocationSummary[] | undefined) => placeHint(one, placePins([one], locations).get(one.id)!, Boolean(locations));
   it('says when nothing saved is close by, so a new location is expected', () => {
     assert.equal(hint(pin('pin-one-1'), []), 'No saved location within 500 feet, so this pin makes a new one.');
+  });
+  it('says what happens to a pin with no address, which Review shows only when there are rats to treat', () => {
+    const says = (over: Partial<DraftPin>) => hint(pin('pin-one-1', { location: '', ...over }), []);
+    const start = 'This pin has no address yet. Add one to make a new location, or ';
+    assert.equal(says({ pests: ['Rats'], treatmentPoint: 'Burrow' }), `${start}a supervisor files the pin in Review.`);
+    assert.equal(says({ pests: ['Rats'], treatmentPoint: 'None' }), `${start}the pin is saved without a location.`);
+    assert.equal(says({ pests: ['Mosquitoes'] }), `${start}the pin is saved without a location.`);
   });
   it('says when the app matched the pin itself', () => {
     assert.equal(hint(pin('pin-one-1'), [known]), 'Matched to a saved location close by. Choose another if that is wrong.');

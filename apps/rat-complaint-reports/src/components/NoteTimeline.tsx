@@ -80,7 +80,7 @@ function NoteBody({ note }: { note: NoteView }) {
   const long = isLongNote(note.note);
   return (
     <div className="min-w-0 max-w-prose">
-      {note.noteType && note.noteType !== 'Field Note' && <Badge tone="neutral" className="mb-1">{note.noteType}</Badge>}
+      {note.noteType && note.noteType !== 'Field Note' && <Badge tone="quiet" className="mb-1 text-xs font-medium">{note.noteType}</Badge>}
       <div id={bodyId} className="break-words text-sm leading-6">
         {long && !expanded
           ? <p className="line-clamp-3">{note.note}</p>

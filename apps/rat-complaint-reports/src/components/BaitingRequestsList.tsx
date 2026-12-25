@@ -23,7 +23,7 @@ import { exportBaitingRequestsCsv } from '../lib/baiting.functions';
 import { saveCsv } from '../lib/csv-file';
 import { formatDay } from '../lib/dates';
 import { getMyAccess } from '../lib/reports.functions';
-import { DELIVERY_BADGES, levelTone, pestecBadge, requestStatusClass } from '../lib/status';
+import { DELIVERY_BADGES, levelTone, pestecBadge, requestStatusTone } from '../lib/status';
 import {
   BAITING_LEVELS,
   BAITING_PESTEC_STATUS_FILTERS,
@@ -42,6 +42,7 @@ import type {
 import { PESTEC_NOT_SENT, isTestSendOnly, requestPestecState, resendReason } from '../lib/baiting-logic';
 import { pestecLateWord } from '../lib/pestec-timing';
 import { PESTEC_STATE_TITLE } from './queue-pestec';
+import { LevelText } from './LevelText';
 
 const RANGE_LABELS: Record<BaitingRange, string> = {
   all: 'All dates',
@@ -389,7 +390,7 @@ export function BaitingRequestsListView({
                         {(row.cockroachesInCatchBasin || row.mosquitoLarvaeInCatchBasin) && (
                           <div className="mt-1 flex flex-wrap gap-1">
                             {row.cockroachesInCatchBasin && (
-                              <Badge tone="neutral">
+                              <Badge tone="plain">
                                 <Bug className="h-3 w-3" aria-hidden="true" />
                                 Catch-basin roaches
                               </Badge>
@@ -412,10 +413,10 @@ export function BaitingRequestsListView({
                       </td>
                       <td className="px-3 py-3 xl:px-4">
                         <div className="flex flex-wrap gap-1">
-                          <Badge className={requestStatusClass(row.status, true)}>{row.status}</Badge>
+                          <Badge tone={requestStatusTone(row.status, true)}>{row.status}</Badge>
                           {isTestSendOnly(row) && <TestSendPill />}
                           {row.needsResend && (
-                            <Badge tone="urgent">
+                            <Badge tone="caution">
                               {resendReason(row) === 'no_link' ? 'No link: resend' : 'Edited: resend'}
                             </Badge>
                           )}
@@ -449,20 +450,19 @@ export function BaitingRequestsListView({
                             .join(' · ')}
                         </p>
                       </div>
-                      {row.activityLevel && <Badge tone={levelTone(row.activityLevel)} className="shrink-0">{row.activityLevel}</Badge>}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <Badge className={requestStatusClass(row.status, true)}>{row.status}</Badge>
+                      <Badge tone={requestStatusTone(row.status, true)}>{row.status}</Badge>
                       {isTestSendOnly(row) && <TestSendPill />}
                       <PestecStatus row={row} />
                       {row.needsResend && (
-                        <Badge tone="urgent">
+                        <Badge tone="caution">
                           {resendReason(row) === 'no_link' ? 'No link: resend' : 'Edited: resend'}
                         </Badge>
                       )}
                       {row.cockroachesInCatchBasin && (
-                        <Badge tone="neutral">
+                        <Badge tone="plain">
                           Catch-basin roaches
                         </Badge>
                       )}
@@ -474,8 +474,8 @@ export function BaitingRequestsListView({
                     </div>
 
                     <p className="text-xs text-muted-foreground">
-                      {[row.observedRodentActivity.join(', '), row.complaintId || row.complaintIdEntered, formatDay(row.dateActivityObserved), row.requestedByName]
-                        .map((part, index) => (index === 1 && part ? <span key="complaint" className="whitespace-nowrap">Complaint {part}</span> : part))
+                      {[row.activityLevel, row.observedRodentActivity.join(', '), row.complaintId || row.complaintIdEntered, formatDay(row.dateActivityObserved), row.requestedByName]
+                        .map((part, index) => (index === 0 && part ? <LevelText key="level" level={part} className="text-xs" /> : index === 2 && part ? <span key="complaint" className="whitespace-nowrap">Complaint {part}</span> : part))
                         .filter(Boolean)
                         .flatMap((part, index) => (index ? [' · ', part] : [part]))}
                     </p>

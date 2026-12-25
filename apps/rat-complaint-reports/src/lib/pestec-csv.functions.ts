@@ -3,6 +3,8 @@ import { signedInFn } from 'zitejs/start';
 import {
   PESTEC_BAIT_EATEN_VALUES,
   PESTEC_BAIT_UNITS,
+  PESTEC_EVIDENCE_VALUES,
+  PESTEC_MISSING_HARDWARE_VALUES,
   PESTEC_MOSQUITO_LEVELS,
   PESTEC_MOSQUITOES_SEEN_VALUES,
   PESTEC_OBSTRUCTION_TYPES,
@@ -29,6 +31,10 @@ const pestecLocationImportSchema = z.object({
   baitEaten: z.enum(PESTEC_BAIT_EATEN_VALUES).nullable(),
   obstructed: z.boolean(),
   obstructionTypes: z.array(z.enum(PESTEC_OBSTRUCTION_TYPES)).max(PESTEC_OBSTRUCTION_TYPES.length).default([]),
+  obstructionNotes: z.string().max(500).default(''),
+  evidenceOfActivity: z.array(z.enum(PESTEC_EVIDENCE_VALUES)).max(PESTEC_EVIDENCE_VALUES.length).default([]),
+  missingHardware: z.array(z.enum(PESTEC_MISSING_HARDWARE_VALUES)).max(PESTEC_MISSING_HARDWARE_VALUES.length).default([]),
+  hardwareReplaced: z.boolean().default(false),
   standingWater: z.enum(PESTEC_STANDING_WATER_VALUES),
   mosquitoesSeen: z.enum(PESTEC_MOSQUITOES_SEEN_VALUES),
   mosquitoLevel: z.enum(PESTEC_MOSQUITO_LEVELS).nullable(),
@@ -50,7 +56,7 @@ const pestecVisitImportSchema = z.object({
 
 export const getPestecCsvImportContext = signedInFn({
   method: 'GET',
-  description: 'Loads known Request Numbers and existing Pestec visit submission keys for Supervisor CSV import',
+  description: 'Loads known Request Numbers and the location rows already saved for each imported visit for Supervisor CSV import',
 }).handler(async ({ context }) => loadPestecCsvImportContext(context.user));
 
 export const importPestecVisitsBatch = signedInFn({

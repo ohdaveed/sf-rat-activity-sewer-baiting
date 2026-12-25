@@ -22,6 +22,7 @@ import {
   DialogTrigger,
 } from '@project/components/ui/dialog';
 import {
+  MOSQUITO_ALERT_DAYS,
   PESTEC_IMPORT_FIELD_KEYS,
   PESTEC_IMPORT_FIELD_LABELS,
   autoMapPestecHeaders,
@@ -36,7 +37,7 @@ import {
   getPestecCsvImportContext,
   importPestecVisitsBatch,
 } from '../lib/pestec-csv.functions';
-import { readXlsxRows } from '../lib/xlsx-reader';
+import { checkFileSize, readXlsxRows } from '../lib/xlsx-reader';
 
 const IMPORT_BATCH_SIZE = 20;
 
@@ -65,6 +66,7 @@ type ImportProgress = {
   locationsCreated: number;
   skippedDuplicates: number;
   notesCreated: number;
+  mosquitoAlertsSent: number;
   failed: Array<{ requestNumber: string; dateResponded: string; error: string }>;
 };
 
@@ -99,7 +101,7 @@ export function PestecCsvImportDialog() {
       rows: dataRows,
       mapping,
       knownRequestNumbers: contextQuery.data.knownRequestNumbers,
-      existingSubmissionKeys: contextQuery.data.existingSubmissionKeys,
+      savedVisits: contextQuery.data.savedVisits,
       todayIso: todaySfIso(),
     });
   }, [headers, dataRows, mapping, contextQuery.data]);
@@ -139,6 +141,7 @@ export function PestecCsvImportDialog() {
 
     setParsingFile(true);
     try {
+      checkFileSize(file.size);
       let parsedRows: string[][];
       if (lower.endsWith('.xlsx')) {
         const buffer = await file.arrayBuffer();
@@ -199,6 +202,7 @@ export function PestecCsvImportDialog() {
       locationsCreated: 0,
       skippedDuplicates: 0,
       notesCreated: 0,
+      mosquitoAlertsSent: 0,
       failed: [],
     });
 
@@ -206,6 +210,7 @@ export function PestecCsvImportDialog() {
     let locationsCreated = 0;
     let skippedDuplicates = 0;
     let notesCreated = 0;
+    let mosquitoAlertsSent = 0;
     const failed: ImportProgress['failed'] = [];
 
     for (let i = 0; i < visits.length; i += IMPORT_BATCH_SIZE) {
@@ -216,6 +221,7 @@ export function PestecCsvImportDialog() {
         locationsCreated += res.locationsCreated;
         skippedDuplicates += res.skippedDuplicates;
         notesCreated += res.notesCreated;
+        mosquitoAlertsSent += res.mosquitoAlertsSent;
         failed.push(...res.failed);
       } catch (error) {
         const message = error instanceof Error ? error.message : 'Batch import failed.';
@@ -237,6 +243,7 @@ export function PestecCsvImportDialog() {
         locationsCreated,
         skippedDuplicates,
         notesCreated,
+        mosquitoAlertsSent,
         failed: [...failed],
       });
     }
@@ -298,7 +305,7 @@ export function PestecCsvImportDialog() {
               </div>
               <p className="text-sm font-semibold text-foreground">Choose a Pestec CSV or Excel (.xlsx) file</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Expected columns: Request Number, Date Responded, Location, Visit Type, Pestec Technician, Structure Type, Treated, Bait Product, Bait Placed, Bait Consumed, Bait Eaten, Obstructed, Standing Water, Mosquitoes Seen, Mosquito Level, Notes, Latitude, Longitude.
+                Expected columns: Request Number, Date Responded, Location, Visit Type, Pestec Technician, Structure Type, Treated, Bait Product, Bait Placed, Bait Consumed, Bait Eaten, Evidence of Activity, Obstructed, Obstruction Types, Obstruction Notes, Missing Hardware, Hardware Replaced, Standing Water, Mosquitoes Seen, Mosquito Level, Notes, Latitude, Longitude.
               </p>
               <input
                 ref={fileInputRef}
@@ -399,7 +406,7 @@ export function PestecCsvImportDialog() {
                           <td className="px-3 py-2 font-medium text-foreground">{header || `Column ${idx + 1}`}</td>
                           <td className="px-3 py-2">
                             {blocked ? (
-                              <Badge tone="neutral" className="font-normal">
+                              <Badge tone="quiet">
                                 Ignored (complainant PII)
                               </Badge>
                             ) : (
@@ -442,9 +449,11 @@ export function PestecCsvImportDialog() {
                 <div className="rounded-lg border bg-muted/40 p-3">
                   <p className="text-xs font-medium text-muted-foreground">Already imported</p>
                   <p className="mt-1 text-xl font-semibold tabular-nums text-foreground">
-                    {validation.skippedDuplicateVisits.length}
+                    {validation.skippedDuplicateVisits.length} visit{validation.skippedDuplicateVisits.length === 1 ? '' : 's'}
                   </p>
-                  <p className="text-xs text-muted-foreground">Skipped by dedupe key</p>
+                  <p className="text-xs text-muted-foreground">
+                    {validation.skippedLocationCount} location row{validation.skippedLocationCount === 1 ? '' : 's'} already saved
+                  </p>
                 </div>
                 <div className="rounded-lg border bg-accent/40 p-3">
                   <p className="text-xs font-medium text-muted-foreground">Problem rows</p>
@@ -489,7 +498,7 @@ export function PestecCsvImportDialog() {
               {!progress && (
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                   <p className="text-xs text-muted-foreground">
-                    Updates linked request status and adds a Pestec note to linked complaints.
+                    Updates linked request status, adds a Pestec note to linked complaints, and emails the Mosquito alerts list about mosquitoes seen in the last {MOSQUITO_ALERT_DAYS} days.
                   </p>
                   <Button
                     type="button"
@@ -529,13 +538,14 @@ export function PestecCsvImportDialog() {
                   </div>
                   <p className="text-xs text-muted-foreground">
                     {progress.visitsCreated} visits · {progress.locationsCreated} locations · {progress.notesCreated} complaint notes
+                    {progress.mosquitoAlertsSent > 0 ? ` · ${progress.mosquitoAlertsSent} mosquito alert${progress.mosquitoAlertsSent === 1 ? '' : 's'} sent` : ''}
                     {progress.skippedDuplicates > 0 ? ` · ${progress.skippedDuplicates} duplicate skipped` : ''}
-                    {progress.failed.length > 0 ? ` · ${progress.failed.length} failed` : ''}
+                    {progress.failed.length > 0 ? ` · ${progress.failed.length} to check` : ''}
                   </p>
                   {progress.failed.length > 0 && (
                     <ul className="space-y-1 text-xs text-destructive">
-                      {progress.failed.slice(0, 6).map(item => (
-                        <li key={`${item.requestNumber}-${item.dateResponded}`}>
+                      {progress.failed.slice(0, 6).map((item, index) => (
+                        <li key={`${index}-${item.requestNumber}`}>
                           {item.requestNumber} ({item.dateResponded}): {item.error}
                         </li>
                       ))}

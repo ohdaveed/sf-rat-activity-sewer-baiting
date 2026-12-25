@@ -1,5 +1,6 @@
 /// <reference types="bun-types/test" />
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
+import { MOSQUITO_LARVAE_CATCH_BASIN_TAG } from './baiting-logic';
 import type { ActivityEdit } from './logged-activity.server';
 
 // Runs the real save against a pretend database. Nothing leaves this file.
@@ -60,12 +61,14 @@ describe('correcting logged activity', () => {
     await save({ details: 'Fresh' }, 'u2');
     expect(row.details).toBe('Fresh');
   });
-  it('never makes older activity disappear', async () => {
-    Object.assign(row, { groupKey: '', pestsObserved: [] });
+  it('refuses clearing all signs on modern or legacy rat-only activity', async () => {
+    Object.assign(row, { groupKey: 'g1', pestsObserved: ['Rats'], signsObserved: ['Droppings'], signLevels: '{"Droppings":"Low"}' });
+    await expect(save({ signs: [], signLevels: {} })).rejects.toThrow('Choose at least one sign.');
+    Object.assign(row, { groupKey: '', pestsObserved: [], signsObserved: ['Droppings'], signLevels: '{"Droppings":"Low"}' });
     await expect(save({ signs: [], signLevels: {} })).rejects.toThrow('Choose at least one sign.');
   });
   it('keeps the level of older activity saved without signs', async () => {
-    Object.assign(row, { signsObserved: [], signLevels: null, activityLevel: 'High' });
+    Object.assign(row, { groupKey: 'g1', pestsObserved: ['Rats'], signsObserved: [], signLevels: null, activityLevel: 'High' });
     await save({ signs: [], signLevels: {}, details: 'Fresh' });
     expect(row.activityLevel).toBe('High');
   });
@@ -85,6 +88,12 @@ describe('correcting logged activity', () => {
     expect(row).toMatchObject({ pestsObserved: ['Mosquitoes'], treatmentPoint: 'None' });
     expect(await waits()).toBe(false);
     expect(JSON.parse(String(row.activityEdits))[0]).toMatchObject({ was: 'Pests: Mosquitoes · Signs: none', now: 'Pests: Mosquitoes, Rats · Signs: Droppings (High)' });
+  });
+  it('reverts a catch-basin larvae tag report back to other pests only when its rat sign is cleared', async () => {
+    Object.assign(row, { pestsObserved: ['Rats'], signsObserved: ['Droppings'], signLevels: '{"Droppings":"High"}', otherActivity: MOSQUITO_LARVAE_CATCH_BASIN_TAG, treatmentPoint: null });
+    await save({ signs: [], signLevels: {} });
+    expect(row).toMatchObject({ pestsObserved: [], signsObserved: [], treatmentPoint: 'None' });
+    expect(waitsForReview((await loadReviewSpots({ ids: [ID] }))[0])).toBe(false);
   });
   it('leaves “nothing to treat” alone on rat activity', async () => {
     row.treatmentPoint = 'None';
