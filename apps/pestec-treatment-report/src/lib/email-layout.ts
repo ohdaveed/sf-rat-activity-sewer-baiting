@@ -233,6 +233,9 @@ export function placeCells(place: EmailPlace, label = 'Where (Location / Cross S
 /** A US phone number that phones can tap to call. */
 export const emailPhone = (number: string) => `<a href="tel:+1${number.replace(/\D/g, '')}" style="${LINK}white-space:nowrap;">${escapeEmail(number)}</a>`;
 
+/** A web link with its own short words. */
+export const emailLink = (href: string, label: string) => `<a href="${escapeEmail(href)}" style="${LINK}white-space:nowrap;">${escapeEmail(label)}</a>`;
+
 export const PRIVACY_NOTE = 'This email does not include complaint details.';
 
 /**

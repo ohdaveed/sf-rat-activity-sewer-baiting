@@ -206,7 +206,7 @@
 - New staff emails. The supervisor who sent a baiting request, and everyone on the new **Technician emails** list in Settings, are told when the request goes to Pestec and when Pestec confirms receipt. The supervisor gets this instead of a copy of Pestec's email, which holds Pestec's own buttons.
 - The Technician emails list is also copied on Pestec's treatment reports.
 - Mosquito alerts now go to supervisors and the Technician emails list too, whether a technician or Pestec finds the mosquitoes.
-- Emails to Pestec end with the office phone number, which can be tapped to call, and the office address.
+- Emails to Pestec end with the office phone number, which can be tapped to call, the office address and a link to the program's web page, shown as sf.gov/hhvc.
 
 ## 2026-12-23
 - Mosquito reports can be corrected after sending. The technician who logged one, or a supervisor, taps **Correct this report** on the Mosquito reports page and gives a reason. The old answers, name and time are kept, and no email is sent.

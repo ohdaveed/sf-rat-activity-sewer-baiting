@@ -194,7 +194,7 @@ The stand-alone 8-question survey form is gone. /baiting-requests/new now opens 
   - Subject: "Sewer baiting request - [place]", or "Updated sewer baiting request - [place]" when it is sent again after an edit.
   - Body, in this order: the place; "Treat [what] by [date]", 14 days out; two buttons, "Report treatment results" and "Confirm receipt", on one signed link to the Pestec form (see 4.11); on a second request, what's different this time; "Where to treat", with a numbered row for each place (corner, pests and signs, severity, time seen, map link); separate lists for activity with nothing to treat and activity sent before (on a repeat request, every place is to be treated again); the location with its map picture, GPS and "Open in Google Maps"; what we found; and the request details (Request Number such as SBR-2026-00123, with the year in San Francisco time, the sending supervisor's name, email and work phone, Location ID, nearby addresses and photo count).
   - Up to 3 photos are attached.
-  - Every email to Pestec, treatment failure notices included, ends with the office phone and address (`office-contact.ts`). Staff emails don't.
+  - Every email to Pestec, treatment failure notices included, ends with the office phone, address and website (`office-contact.ts`). Staff emails don't.
   - A source placed on the map is a row in "Where to treat". An area request has its instruction instead of a list. A row shows an address only when it isn't the request's own.
   - An updated request adds an amber strip that says it replaces the earlier email.
   - Both buttons are left out until the ZITE_PESTEC_LINK_SECRET workspace secret is set.
