@@ -402,6 +402,10 @@ export function baitingRequestsToCsv(rows: readonly BaitingRequestListRow[]): st
   return serializeCsv([...CSV_HEADERS], cells);
 }
 
+/** Whether Pestec should be sent the request again. Never once it is closed: closed is final. */
+export const needsResend = (request: { needsResend?: boolean | null; pestecStatus?: string | null }) =>
+  Boolean(request.needsResend) && request.pestecStatus !== 'Closed';
+
 /** Why a request that was already sent has to be sent again. */
 export type ResendReason = 'edited' | 'no_link';
 

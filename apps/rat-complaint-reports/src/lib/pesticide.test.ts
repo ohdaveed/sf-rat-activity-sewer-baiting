@@ -135,14 +135,18 @@ describe('statusAfterInspection', () => {
     assert.equal(statusAfterInspection('No Activity', 'rats'), 'Inspected');
   });
   it('keeps what earlier rat activity settled', () => {
-    assert.equal(statusAfterInspection('Inspected', 'no rats', true), 'Inspected');
-    assert.equal(statusAfterInspection('Request Sent', 'no rats', true), 'Request Sent');
-    assert.equal(statusAfterInspection('Open', 'no rats', true), 'Inspected');
+    assert.equal(statusAfterInspection('Inspected', 'no rats', { ratsBefore: true }), 'Inspected');
+    assert.equal(statusAfterInspection('Request Sent', 'no rats', { ratsBefore: true }), 'Request Sent');
+    assert.equal(statusAfterInspection('Open', 'no rats', { ratsBefore: true }), 'Inspected');
   });
   it('keeps a status that was imported or set by hand', () => {
     for (const status of ['Inspected', 'Request Sent']) assert.equal(statusAfterInspection(status, 'no rats'), status);
   });
   it('leaves a closed complaint closed', () => {
     for (const found of ['rats', 'no rats', 'nothing'] as const) assert.equal(statusAfterInspection('Closed', found), 'Closed');
+  });
+  it('lets newer activity stand over a late "nothing found"', () => {
+    for (const status of ['Open', 'Inspected', 'Request Sent']) assert.equal(statusAfterInspection(status, 'nothing', { overtaken: true }), status);
+    assert.equal(statusAfterInspection('Inspected', 'nothing'), 'No Activity');
   });
 });

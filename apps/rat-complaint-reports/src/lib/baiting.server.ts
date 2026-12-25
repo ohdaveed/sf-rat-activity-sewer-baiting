@@ -20,6 +20,7 @@ import { staffPestDetails } from './baiting-logic';
 import { activityRow } from './activity-row';
 import { sfDayOf, addDays, pestecTiming } from './pestec-timing';
 import {
+  needsResend,
   BAITING_PAGE_SIZE,
   DUPLICATE_WINDOW_DAYS,
   baitingRequestsToCsv,
@@ -186,7 +187,7 @@ async function loadAllBaitingRows(now: Date) {
       sentToPestecAt: text(raw.sentToPestecAt),
       demoSentAt: text(raw.demoSentAt),
       lastEditedAt: text(raw.lastEditedAt),
-      needsResend: Boolean(raw.needsResend),
+      needsResend: needsResend({ needsResend: Boolean(raw.needsResend), pestecStatus: text(raw.pestecStatus) }),
       pestecLinkExpiresAt: text(raw.pestecLinkExpiresAt),
       latitude: maybeNum(raw.latitude),
       longitude: maybeNum(raw.longitude),
@@ -438,7 +439,7 @@ export async function loadBaitingRequestDetail(id: string, user: AuthUser): Prom
     sentToPestecAt: record.sentToPestecAt ? String(record.sentToPestecAt) : '',
     demoSentAt: record.demoSentAt ? String(record.demoSentAt) : '',
     lastEditedAt: record.lastEditedAt ? String(record.lastEditedAt) : '',
-    needsResend: Boolean(record.needsResend),
+    needsResend: needsResend(record),
     resendCount: Number(record.resendCount ?? 0),
     pestecLinkVersion: Number(record.pestecLinkVersion ?? 1),
     pestecLinkExpiresAt: record.pestecLinkExpiresAt ? String(record.pestecLinkExpiresAt) : '',
@@ -530,7 +531,7 @@ export async function updateBaitingRequestRecord(input: UpdateBaitingInput, user
     },
   });
 
-  return { id: input.id, needsResend: alreadySent };
+  return { id: input.id, needsResend: needsResend({ needsResend: alreadySent, pestecStatus: existing.pestecStatus }) };
 }
 
 export async function deleteBaitingRequestRecord(id: string, user: AuthUser) {

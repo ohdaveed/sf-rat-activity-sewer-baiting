@@ -8,7 +8,7 @@ import { buildPestecLinkUrl, signPestecLink } from './pestec-link.server';
 import { PESTEC_RESPONSE_TARGET_DAYS, sfDayOf } from './pestec-timing';
 import { isTestRecipient } from './pestec-recipients';
 import { sfToday } from './complaint-status.server';
-import { parseCatchBasinNotes } from './baiting-logic';
+import { needsResend, parseCatchBasinNotes } from './baiting-logic';
 import { formatFullDay } from './dates';
 import { requestSentEmail } from './request-sent-email';
 import { technicianEmails, uniqueEmails } from './staff-recipients.server';
@@ -140,7 +140,7 @@ export function toRequestView(request: SewerBaitingRequestsRecordType) {
     status: request.status ?? 'Not sent',
     sentToPestecAt: request.sentToPestecAt ? String(request.sentToPestecAt) : '',
     demoSentAt: request.demoSentAt ? String(request.demoSentAt) : '',
-    needsResend: Boolean(request.needsResend),
+    needsResend: needsResend(request),
     createdAt: request.createdAt ?? '',
     requestNumber: request.requestNumber ?? '',
     pestecStatus: request.pestecStatus ?? '',
@@ -351,6 +351,8 @@ type PreparedRequest = NonNullable<Awaited<ReturnType<typeof prepareRequest>>>;
 export async function sendRequestToPestec(requestId: string, senderId: string): Promise<RequestOutcome> {
   const request = await zite.sewerBaitingRequests.findOne({ id: requestId });
   if (!request) return nothingSent('missing_report');
+  // An edit or a revoked link asks for a resend, but closing the request ends that.
+  if (request.pestecStatus === 'Closed') throw new ZiteError('CONFLICT', `${request.requestNumber || 'This request'} is closed, so it can’t be sent to Pestec.`);
   if (request.status === 'Sent to Pestec' && !request.needsResend) return nothingSent('already_sent');
   const item = await prepareRequest(request);
   if (!item) return nothingSent('no_activity');
