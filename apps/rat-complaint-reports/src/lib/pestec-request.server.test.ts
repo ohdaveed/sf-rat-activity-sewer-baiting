@@ -416,4 +416,17 @@ describe('opening the report form without the email', () => {
       await expect(openTestReportForm('r1')).rejects.toThrow();
     }
   });
+  it.each(['emailFirstOpenedAt', 'acknowledgedAt', 'firstPestecResponseAt'])('is refused when only %s shows Pestec got the email', async field => {
+    const saved = request({ [field]: '2026-12-20T18:00:00Z' });
+    await expect(openTestReportForm('r1')).rejects.toThrow('may already have');
+    expect(saved().demoSentAt).toBeUndefined();
+  });
+  it('is refused when the request says Sent to Pestec with no date', async () => {
+    request({ status: 'Sent to Pestec' });
+    await expect(openTestReportForm('r1')).rejects.toThrow('may already have');
+  });
+  it('still opens after a test report was sent on it', async () => {
+    request({ demoSentAt: '2026-12-20T18:00:00Z', acknowledgedAt: '2026-12-21T18:00:00Z', firstPestecResponseAt: '2026-12-21T18:00:00Z' });
+    expect((await openTestReportForm('r1')).url).toContain('/respond/r1');
+  });
 });

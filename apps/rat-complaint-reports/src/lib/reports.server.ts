@@ -9,7 +9,7 @@ import { PESTEC_LINK_DAYS, PESTEC_RESPONSE_TARGET_DAYS, sfDayOf, wasSentBefore }
 import { isTestRecipient } from './pestec-recipients';
 import { isTestSending } from './test-sends.server';
 import { sfToday } from './complaint-status.server';
-import { isTestSendOnly, needsResend, parseCatchBasinNotes } from './baiting-logic';
+import { isTestSendOnly, needsResend, parseCatchBasinNotes, pestecMayHave } from './baiting-logic';
 import { formatFullDay } from './dates';
 import { requestSentEmail } from './request-sent-email';
 import { technicianEmails, uniqueEmails } from './staff-recipients.server';
@@ -241,8 +241,7 @@ export async function openTestReportForm(requestId: string): Promise<{ url: stri
   const request = await zite.sewerBaitingRequests.findOne({ id: requestId });
   if (!request) throw new ZiteError('NOT_FOUND', 'No such baiting request');
   if (request.pestecStatus === 'Closed') throw new ZiteError('CONFLICT', 'This request is closed.');
-  // A send that was never saved may have reached Pestec, so it counts as theirs too.
-  if (request.sentToPestecAt || (request.needsResend && !request.demoSentAt)) throw new ZiteError('CONFLICT', 'Pestec may already have this request, so its report has to come from them.');
+  if (pestecMayHave(request)) throw new ZiteError('CONFLICT', 'Pestec may already have this request, so its report has to come from them.');
   await ensureRequestNumber(request);
   const link = await pestecLinkFor(request, true);
   if (!link) throw new ZiteError('BAD_REQUEST', 'Pestec links are not set up yet. Add ZITE_PESTEC_LINK_SECRET in Zite under Secrets.');

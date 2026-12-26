@@ -34,7 +34,7 @@ import {
   DropdownMenuTrigger,
 } from '@project/components/ui/dropdown-menu';
 import { Skeleton } from '@project/components/ui/skeleton';
-import { isDeletableRequest, resendReason, SENT_NOT_SAVED } from '../lib/baiting-logic';
+import { isDeletableRequest, pestecMayHave, resendReason, SENT_NOT_SAVED } from '../lib/baiting-logic';
 import { deleteBaitingRequest } from '../lib/baiting.functions';
 import { treatmentPointLabel } from '../lib/locations';
 import { signLabels } from '../lib/sign-levels';
@@ -244,7 +244,7 @@ export function BaitingRequestDetailView({
       </div>
     </div>
   );
-  const canOpenForm = demoMode && detail.canSend && !detail.sentToPestecAt && detail.pestecStatus !== 'Closed' && (!detail.needsResend || Boolean(detail.demoSentAt));
+  const canOpenForm = demoMode && detail.canSend && !pestecMayHave(detail) && detail.pestecStatus !== 'Closed';
   const showSendAction = detail.canSend && detail.status !== 'Sent to Pestec' && !detail.needsResend;
   const resend = resendReason(detail);
   const noLink = resend === 'no_link';
