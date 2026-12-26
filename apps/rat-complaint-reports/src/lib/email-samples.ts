@@ -23,6 +23,10 @@ const NUMBER = 'SBR-SAMPLE';
 
 const PLACE = SAMPLE_PLACE;
 
+/** A grey box in place of a real photo. The Email samples tab draws it; a real email shows the uploaded photo. */
+const SAMPLE_PHOTO = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="540" height="405"><rect width="540" height="405" fill="#d3dae4"/><text x="270" y="212" text-anchor="middle" font-family="Arial,sans-serif" font-size="28" fill="#4a5261">Sample photo</text></svg>')}`;
+const samplePhotos = (count: number) => Array.from({ length: count }, () => ({ url: SAMPLE_PHOTO }));
+
 /** `mapImage` is the signed map picture for SAMPLE_PLACE, or null to show the emails without one. */
 export function emailSamples(now = new Date(), mapImage: string | null = null): EmailSample[] {
   const today = sfDayOf(now);
@@ -56,6 +60,7 @@ export function emailSamples(now = new Date(), mapImage: string | null = null): 
       isUpdate, address: place, treat, instruction: '', different: request.whatSDifferent ?? '',
       link: { url: 'https://example.com/?sample=1', expiresAt: `${addDays(today, 60)}T20:00:00Z` },
       ...requestRows(request, { requestNumber: NUMBER, location, supporting: '', mapImage, spots }),
+      photos: samplePhotos(3), fileCount: 3,
       hasActivity: true,
       spots,
       requester: { name: 'Sample Supervisor', email: 'supervisor@example.com', workPhone: '(415) 555-0100' },
@@ -118,7 +123,7 @@ export function emailSamples(now = new Date(), mapImage: string | null = null): 
     },
     {
       id: 'failure-notice', name: 'Mosquito treatment failure', to: 'Pestec', when: 'A supervisor sends a report from the Review page.',
-      ...failure({}, { backdated: false, pesticides: [{ text: 'FourStar Briquet, 1 briquet', registration: '00000-0-SAMPLE', appliedAt: `${seen}T18:45:00Z` }] }, []),
+      ...failure({ photos: [{ url: '', filename: 'photo-1.jpg' }, { url: '', filename: 'photo-2.jpg' }] }, { backdated: false, pesticides: [{ text: 'FourStar Briquet, 1 briquet', registration: '00000-0-SAMPLE', appliedAt: `${seen}T18:45:00Z` }], samplePhotos: samplePhotos(2) }, []),
     },
     {
       id: 'failure-repeat', name: 'Repeat treatment failure', to: 'Pestec', when: 'The same, for a repeat catch basin. This one was logged after the visit, with no pesticide.',
