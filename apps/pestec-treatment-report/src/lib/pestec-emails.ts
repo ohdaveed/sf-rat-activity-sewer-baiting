@@ -2,7 +2,7 @@ import type { SewerBaitingRequestsRecordType } from 'zitejs/db';
 import { formatFullDay } from './dates';
 import { banner, emailButton, emailPage, escapeEmail, html, infoGrid, levelPill, pill, placeCard, placeCells, sectionHeading, strong, withLinkColor } from './email-layout';
 import { mapLines, spotInWords } from './email-map';
-import { mosquitoFound, OTHER_PRODUCT, structureLabel, type Submission } from './pestec-form';
+import { isBurrow, mosquitoFound, OTHER_PRODUCT, structureLabel, type Submission } from './pestec-form';
 
 // The emails staff get when Pestec confirms receipt or sends a report. Only the place and the findings: never complaint details.
 
@@ -61,7 +61,8 @@ const locationCard = (loc: Loc, index: number, map: { html: string }) => placeCa
     ['Activity', loc.evidence.join(', ')],
     ['Obstructed', loc.obstructed ? `${loc.obstructionTypes.join(', ')}${loc.obstructionNotes ? ` (${loc.obstructionNotes})` : ''}` : ''],
     ['Missing', loc.missingHardware.length && !loc.missingHardware.includes('None') ? `${loc.missingHardware.join(', ')}${loc.hardwareReplaced ? ' (replaced)' : ''}` : ''],
-    ['Standing water', loc.standingWater ?? 'Not answered'],
+    // Pestec isn't asked about water at a burrow, so the line is left out there.
+    ['Standing water', isBurrow(loc.structureType) ? '' : loc.standingWater ?? 'Not answered'],
     ['Mosquitoes', mosquitoFound(loc) ? mosquitoLine(loc) : ''],
     ['Notes', loc.notes ?? ''],
     ['Map', map],

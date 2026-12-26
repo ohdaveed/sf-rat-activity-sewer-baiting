@@ -1,4 +1,4 @@
-import { EMAIL_MAP, inSanFrancisco, verifyEmailMap } from './email-map-image.server';
+import { EMAIL_MAP, EMAIL_MAP_WIDE, inSanFrancisco, verifyEmailMap } from './email-map-image.server';
 import { renderStaticMap } from './static-map';
 
 // Serves the map picture in notice emails. Mail apps load it without signing in, so the signature is the only key.
@@ -48,12 +48,14 @@ export async function serveEmailMap(request: Request) {
   }
   if (!(await verifyEmailMap(secret, lat, lng, sig))) return empty(404);
 
+  // The signature names the pin, not the size, and there are only these two sizes, so a link can't ask for a huge picture.
+  const wide = url.searchParams.get('size') === 'wide';
   // The same pin always has the same address, so one cached picture serves every email that shows it.
-  const cacheKey = `${url.origin}${url.pathname}?lat=${lat}&lng=${lng}&sig=${sig}`;
+  const cacheKey = `${url.origin}${url.pathname}?lat=${lat}&lng=${lng}&sig=${sig}${wide ? '&size=wide' : ''}`;
   const kept = await cacheGet(cacheKey);
   if (kept) return kept;
   try {
-    const png = await renderStaticMap(Number(lat), Number(lng), EMAIL_MAP, fetchTile);
+    const png = await renderStaticMap(Number(lat), Number(lng), wide ? EMAIL_MAP_WIDE : EMAIL_MAP, fetchTile);
     const response = new Response(png, { headers: { 'Content-Type': 'image/png', 'Cache-Control': `public, max-age=${MONTH}` } });
     await cachePut(cacheKey, response.clone());
     return response;

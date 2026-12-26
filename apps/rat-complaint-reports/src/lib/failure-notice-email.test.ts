@@ -30,14 +30,32 @@ describe('the treatment failure notice to Pestec', () => {
   });
   it('lists every product, and leaves out an EPA number or time nobody recorded', () => {
     const { text } = said({}, { pesticides: [briquet, { text: 'BTI Dunk, 2 briquets', registration: '', appliedAt: '' }] });
-    assert.ok(text.includes('10:15 AM / BTI Dunk, 2 briquets'));
+    assert.ok(text.includes('10:15 AM PT / BTI Dunk, 2 briquets'));
     assert.equal(text.split('EPA Reg. No.').length, 2);
     assert.equal(text.split('Applied Dec').length, 2);
   });
-  it('says the level once, with the red pill only for High', () => {
+  it('says the level once: High as the red pill, any other in bold', () => {
     assert.ok(said({ level: 'Moderate' }).text.includes('Mosquito Level Moderate'));
     assert.doesNotMatch(said({ level: 'Moderate' }).text, /Moderate level/);
-    assert.ok(said().text.includes('High / High level'));
+    assert.match(said().text, /Mosquito Level\s+High level/);
+    assert.equal(said().text.split('High').length, 2);
+  });
+  it('has the seal, a wide map over the facts, and one fact to a row', () => {
+    const { html } = said({}, { mapImage: 'https://8egyt2wsfk.zite.so/api/email-map.png?lat=37.76000&lng=-122.42000&sig=ab' });
+    assert.match(html, /<img src="https:\/\/8egyt2wsfk\.zite\.so\/email-seal\.png" width="76" height="76" alt="" /);
+    assert.match(html, /<img src="[^"]*sig=ab&amp;size=wide" width="592" alt="Map with a red dot on the pin at 100 Test St, Northwest corner, 94103"/);
+    assert.equal(html.split('email-map.png').length, 2);
+    assert.ok(html.indexOf('size=wide') < html.indexOf('Where (Location / Cross Streets)'));
+    assert.doesNotMatch(html, /width="50%"/);
+  });
+  it('shows small pictures only of photos kept by the app, and says they are attached', () => {
+    const ours = [{ url: 'https://uploads.zite.com/a/one.jpg', filename: 'one.jpg' }, { url: 'https://uploads.zite.com/a/two.HEIC', filename: 'two.HEIC' }, { url: 'https://evil.example/x.jpg', filename: 'x.jpg' }];
+    const { html, text } = said({ photos: ours });
+    assert.equal(html.split('<img src="https://uploads.zite.com/a/one.jpg"').length, 2);
+    assert.doesNotMatch(html, /two\.HEIC|evil\.example/);
+    assert.ok(text.includes('Photos (3)'));
+    assert.ok(text.includes('3 photos taken by Department staff during the site visit, also attached to this email.'));
+    assert.match(html, /alt="Photo 1 of 1"/);
   });
   it('ends with how to reach the office, and says only once that it is for records', () => {
     const { text } = said();

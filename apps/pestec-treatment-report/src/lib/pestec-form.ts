@@ -11,6 +11,8 @@ export const MAX_PHOTOS_PER_VISIT = 10;
 export const MAX_TEXT = 2000;
 
 export const VISIT_TYPES = ['Initial baiting', 'Pulse baiting', 'Inspection only', 'Other'] as const;
+/** On a first visit no earlier bait is there, so nobody is asked how much of it was eaten. */
+export const isFirstVisit = (visitType: string | null | undefined) => visitType === 'Initial baiting';
 export const STRUCTURE_TYPES = ['Burrow', 'Catch basin', 'Sewer manhole', 'Other'] as const;
 /** Pestec only treats burrows in tree wells. The stored value stays "Burrow", so use this only when showing it. */
 export const STRUCTURE_LABELS = { Burrow: 'Tree well burrow', 'Sewer manhole': 'PG&E vault' };
@@ -23,10 +25,16 @@ export const BAIT_EATEN = [
   'None eaten', '1-25%', '26-50%', '51-75%', '76-100%', 'All gone - station empty',
   'Not eaten - bait spoiled', 'Bait missing - station damaged or removed', 'Could not check',
 ] as const;
+/** A burrow has no bait station, so these two are left off its card. */
+const STATION_ANSWERS = new Set<string>(['All gone - station empty', 'Bait missing - station damaged or removed']);
+export const baitEatenChoices = (structureType: string | null | undefined): ReadonlyArray<(typeof BAIT_EATEN)[number]> => (isBurrow(structureType) ? BAIT_EATEN.filter(answer => !STATION_ANSWERS.has(answer)) : BAIT_EATEN);
 /** Bait Eaten answers that allow the amounts to be left blank. */
 export const AMOUNTS_OPTIONAL = new Set<string>(['Could not check', 'Bait missing - station damaged or removed', 'Not eaten - bait spoiled']);
 export const EVIDENCE = ['Bait eaten', 'Gnawing', 'Droppings', 'Rub marks', 'Live rodent', 'Dead rodent', 'Burrows', 'None seen', 'Other'] as const;
 export const OBSTRUCTION_TYPES = ['Parked vehicle', 'Paved or sealed over', 'Debris or trash', 'Lid stuck or rusted', 'Flooded or high water', 'Unsafe traffic', 'Other'] as const;
+/** A burrow has no lid either. */
+const LID_STUCK = 'Lid stuck or rusted';
+export const obstructionChoices = (structureType: string | null | undefined): ReadonlyArray<(typeof OBSTRUCTION_TYPES)[number]> => (isBurrow(structureType) ? OBSTRUCTION_TYPES.filter(type => type !== LID_STUCK) : OBSTRUCTION_TYPES);
 export const MISSING_HARDWARE = ['Wire', 'PVC bait station', 'None'] as const;
 export const STANDING_WATER = ['Yes', 'No', 'Not checked'] as const;
 export const MOSQUITOES_SEEN = ['None', 'Larvae', 'Adults', 'Larvae and adults'] as const;
@@ -45,9 +53,20 @@ const optionalText = (max = MAX_TEXT) => text(max).optional().default('');
 const amount = z.number({ message: 'Enter a number.' }).finite().min(0, { message: 'Use 0 or more.' }).max(100000).nullable();
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { message: 'Pick a date.' });
 export const photoSchema = z.object({ url: z.string().url(), filename: z.string().trim().min(1).max(200) });
-const hasUserNote = (notes: string) => notes.replace(/^Spot from DPH: [^\n]*(?:\n|$)/, '').trim().length > 0;
+const userNote = (notes: string) => notes.replace(/^Spot from DPH: [^\n]*(?:\n|$)/, '').trim();
 
-export const locationSchema = z.object({
+export const BLOCKED = "Couldn't get to it";
+const ANOTHER_REASON = 'Another reason';
+/** Why a place was not baited. Saved as the first words of its notes, so staff read it in every report and email. */
+export const WHY_NOT = ['No activity found', BLOCKED, 'Already treated', ANOTHER_REASON] as const;
+/** Pestec baits a tree well burrow only when it connects to the sewer (David, Dec 25, 2026). These two are on a burrow's card only. */
+export const BURROW_REASONS = ["Doesn't connect to the sewer", 'Burrow not found'] as const;
+export type WhyNot = (typeof WHY_NOT)[number] | (typeof BURROW_REASONS)[number];
+export const whyNotChoices = (structureType: string | null | undefined): readonly WhyNot[] => (isBurrow(structureType) ? [...BURROW_REASONS, ...WHY_NOT] : WHY_NOT);
+export const isBurrowReason = (reason: string | undefined) => BURROW_REASONS.some(item => item === reason);
+export const reasonOf = (notes: string) => [...BURROW_REASONS, ...WHY_NOT].find(reason => notes === reason || notes.startsWith(`${reason}.`));
+
+const locationAnswers = z.object({
   structureType: z.enum(STRUCTURE_TYPES, { message: 'Pick what you treated or checked.' }),
   location: text(300).min(1, { message: 'Enter where this structure is.' }),
   structureId: optionalText(100),
@@ -71,37 +90,63 @@ export const locationSchema = z.object({
   mosquitoLevel: z.enum(MOSQUITO_LEVELS).nullable(),
   photos: z.array(photoSchema).max(MAX_PHOTOS_PER_VISIT),
   notes: optionalText(),
-}).superRefine((row, ctx) => {
-  const issue = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message });
-  if ((row.latitude === null) !== (row.longitude === null)) issue('latitude', 'Enter both latitude and longitude, or neither.');
-  if (row.latitude !== null && row.longitude !== null) {
+});
+
+type Issue = [field: string, message: string];
+/** A card with questions still unanswered: what the page holds before Send. */
+export type LocationAnswers = { [Field in keyof z.infer<typeof locationAnswers>]?: z.infer<typeof locationAnswers>[Field] | null };
+
+const amountsNeeded = (row: LocationAnswers) => row.treated === 'Baited' && !isBurrow(row.structureType) && !(row.baitEaten && AMOUNTS_OPTIONAL.has(row.baitEaten));
+
+/** The rules that need more than one answer on a card, whatever the visit type. */
+function cardIssues(row: LocationAnswers): Issue[] {
+  const issues: Issue[] = [];
+  const issue = (field: string, message: string) => issues.push([field, message]);
+  const [latitude, longitude, placed, consumed] = [row.latitude ?? null, row.longitude ?? null, row.baitPlaced ?? null, row.baitConsumed ?? null];
+  if ((latitude === null) !== (longitude === null)) issue('latitude', 'Enter both latitude and longitude, or neither.');
+  if (latitude !== null && longitude !== null) {
     const { minLat, maxLat, minLng, maxLng } = SF_BOUNDS;
-    if (row.latitude < minLat || row.latitude > maxLat || row.longitude < minLng || row.longitude > maxLng) {
-      issue('latitude', 'This pin is outside San Francisco.');
-    }
+    if (latitude < minLat || latitude > maxLat || longitude < minLng || longitude > maxLng) issue('latitude', 'This pin is outside San Francisco.');
   }
   if (row.treated === 'Baited') {
     if (!row.baitProduct) issue('baitProduct', 'Pick the bait product.');
     if (row.baitProduct === OTHER_PRODUCT && !row.baitProductOther) issue('baitProductOther', 'Type the product name.');
-    if (!row.baitEaten && !isBurrow(row.structureType)) issue('baitEaten', 'Pick how much bait was eaten.');
-    const amountsOptional = isBurrow(row.structureType) || row.baitEaten !== null && AMOUNTS_OPTIONAL.has(row.baitEaten);
-    if (!amountsOptional) {
-      if (row.baitPlaced === null) issue('baitPlaced', 'Enter the bait placed.');
-      if (row.baitConsumed === null) issue('baitConsumed', 'Enter the bait consumed.');
-      if (!row.baitUnit) issue('baitUnit', 'Pick a unit.');
-    }
-    if ((row.baitPlaced !== null || row.baitConsumed !== null) && !row.baitUnit) issue('baitUnit', 'Pick a unit.');
-    if (row.baitPlaced !== null && row.baitConsumed !== null && row.baitConsumed > row.baitPlaced) {
-      issue('baitConsumed', 'Consumed cannot be more than placed.');
-    }
+    if (amountsNeeded(row) && placed === null) issue('baitPlaced', 'Enter the bait placed.');
+    if ((amountsNeeded(row) || placed !== null || consumed !== null) && !row.baitUnit) issue('baitUnit', 'Pick a unit.');
+    if (placed !== null && consumed !== null && consumed > placed) issue('baitConsumed', 'Consumed cannot be more than placed.');
   }
   if (!row.standingWater && !isBurrow(row.structureType)) issue('standingWater', 'Answer the standing water question.');
-  if (row.treated === 'Not baited' && !hasUserNote(row.notes)) issue('notes', 'Briefly explain why it was not baited.');
-  if (row.obstructed && row.obstructionTypes.length === 0) issue('obstructionTypes', 'Pick at least one obstruction.');
-  if (row.obstructed && row.obstructionTypes.includes('Other') && !row.obstructionNotes) issue('obstructionNotes', 'Describe the obstruction.');
-  if (row.missingHardware.includes('None') && row.missingHardware.length > 1) issue('missingHardware', '“None” cannot go with Wire or PVC.');
-  if (row.evidence.includes('None seen') && row.evidence.length > 1) issue('evidence', '“None seen” cannot go with other signs.');
+  if (row.treated === 'Not baited') {
+    const note = userNote(row.notes ?? '');
+    if (!note) issue('notes', 'Say why it was not baited.');
+    else if (note.replace(/\.$/, '') === ANOTHER_REASON) issue('notes', 'Say what the reason was.');
+  }
+  const blockedBy = row.obstructionTypes ?? [];
+  if (row.obstructed && blockedBy.length === 0) issue('obstructionTypes', 'Pick at least one obstruction.');
+  if (row.obstructed && blockedBy.includes('Other') && !row.obstructionNotes) issue('obstructionNotes', 'Describe the obstruction.');
+  if (row.missingHardware?.includes('None') && row.missingHardware.length > 1) issue('missingHardware', '“None” cannot go with Wire or PVC.');
+  if (row.evidence?.includes('None seen') && row.evidence.length > 1) issue('evidence', '“None seen” cannot go with other signs.');
   if (row.mosquitoesSeen && row.mosquitoesSeen !== 'None' && !row.mosquitoLevel) issue('mosquitoLevel', 'Pick how many mosquitoes.');
+  return issues;
+}
+
+/** What only a visit after the first is asked: how much of the bait left last time was eaten. */
+function eatenIssues(row: LocationAnswers, visitType: string | null | undefined): Issue[] {
+  if (row.treated !== 'Baited' || isBurrow(row.structureType) || isFirstVisit(visitType)) return [];
+  return [
+    ...(row.baitEaten ? [] : [['baitEaten', 'Pick how much bait was eaten.'] satisfies Issue]),
+    ...(amountsNeeded(row) && (row.baitConsumed ?? null) === null ? [['baitConsumed', 'Enter the bait consumed.'] satisfies Issue] : []),
+  ];
+}
+
+/**
+ * Every rule a card has to pass besides its plain answers. The page runs this on a card with a question still blank:
+ * zod skips these checks then, and Send would show the card's problems in two rounds.
+ */
+export const locationIssues = (row: LocationAnswers, visitType: string | null | undefined): Issue[] => [...cardIssues(row), ...eatenIssues(row, visitType)];
+
+export const locationSchema = locationAnswers.superRefine((row, ctx) => {
+  for (const [field, message] of cardIssues(row)) ctx.addIssue({ code: 'custom', path: [field], message });
 });
 
 export const visitSchema = z.object({
@@ -117,6 +162,9 @@ export const submissionSchema = z.object({
   visit: visitSchema,
   locations: z.array(locationSchema).min(1, 'Add at least one tree well burrow, catch basin or PG&E vault.').max(MAX_LOCATIONS),
 }).superRefine((value, ctx) => {
+  value.locations.forEach((row, index) => {
+    for (const [field, message] of eatenIssues(row, value.visit.visitType)) ctx.addIssue({ code: 'custom', path: ['locations', index, field], message });
+  });
   const photoCount = value.visit.photos.length + value.locations.reduce((sum, row) => sum + row.photos.length, 0);
   if (photoCount > MAX_PHOTOS_PER_VISIT) {
     ctx.addIssue({ code: 'custom', path: ['visit', 'photos'], message: `Up to ${MAX_PHOTOS_PER_VISIT} photos per visit.` });
@@ -170,9 +218,12 @@ type HideableAnswers = Pick<LocationInput, 'structureId' | 'baitProduct' | 'bait
  * Clears answers to questions the card no longer shows, such as the bait amounts after "Not baited".
  * Left in, they could block Send with nothing marked red, or report something Pestec took back.
  */
-export function dropHiddenAnswers<T extends HideableAnswers>(row: T): T {
+export function dropHiddenAnswers<T extends HideableAnswers>(row: T, visitType?: string | null): T {
   const next = { ...row };
   if (next.treated !== 'Baited') Object.assign(next, { baitProduct: '', baitPlaced: null, baitConsumed: null, baitUnit: null, baitEaten: null });
+  if (isFirstVisit(visitType)) Object.assign(next, { baitConsumed: null, baitEaten: null });
+  if (isBurrow(next.structureType) && next.baitEaten && STATION_ANSWERS.has(next.baitEaten)) next.baitEaten = null;
+  if (isBurrow(next.structureType)) next.obstructionTypes = next.obstructionTypes.filter(type => type !== LID_STUCK);
   if (next.baitProduct !== OTHER_PRODUCT) next.baitProductOther = '';
   if (!next.obstructed) Object.assign(next, { obstructionTypes: [], obstructionNotes: '' });
   if (isBurrow(next.structureType)) Object.assign(next, { structureId: '', missingHardware: [], standingWater: null, mosquitoesSeen: null });

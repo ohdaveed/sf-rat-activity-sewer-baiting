@@ -6,6 +6,8 @@
 export const EMAIL_MAP_URL = 'https://8egyt2wsfk.zite.so/api/email-map.png';
 /** The picture's size in pixels, and the map zoom it is drawn at. */
 export const EMAIL_MAP = { width: 256, height: 192, zoom: 17 } as const;
+/** The wide picture across the top of the emails Pestec gets. The same signed address draws it when `size=wide` is added. */
+export const EMAIL_MAP_WIDE = { width: 592, height: 296, zoom: 17 } as const;
 
 /** Five decimals is about a metre: as exact as a pin needs, and the same pin always gets the same address. */
 export const pinText = (value: number) => value.toFixed(5);
