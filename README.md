@@ -24,7 +24,7 @@ Both apps share one database. `apps/sf-rat-activity-survey` is older source code
 ## Features
 
 **SF Vector Activity and Treatment Tracker (staff)**
-- Complaints list with **Mine** and **All**, search, status filter and a **Needs attention** filter, 25 per page.
+- Complaints list with **Mine** and **All**, search, filters for status, inspector, date and **Needs attention**, 25 per page. Tick rows to export them or close several at once.
 - New complaint with a required Complaint ID (typed by staff, or "Generate ID"). Duplicate IDs are refused. The assigned inspector defaults to the person entering it.
 - Complaint page with notes, Directions, the Pestec response card and a **Needs attention** strip.
 - **Log activity** (`/log`): drop a pin or use your location. A place for Pestec to treat needs a sign or pest, a photo, and where exactly it is. Until activity is on a request, **Edit** corrects it and keeps the old answers. Formal inspections are kept in a separate system.
@@ -43,7 +43,7 @@ Both apps share one database. `apps/sf-rat-activity-survey` is older source code
 **Pestec Treatment Report (contractor)**
 - No account needed. Each link works for one request, expires 120 days after the first send, and stops working if staff press **Revoke link**.
 - Drafts stay on the phone until sent.
-- **Shared map** (`/map`): one link for all of Pestec, no sign-in. It shows catch basins with larvae or pupae in the last 12 months and the baiting requests sent to Pestec. Supervisors create, replace or turn off the link in Settings.
+- **Shared map** (`/map`): one link for all of Pestec, no sign-in. It shows catch basins with larvae or pupae in the last 12 months, once a supervisor has sent the notice, and the baiting requests sent to Pestec. Supervisors create, replace or turn off the link in Settings.
 - Pestec only ever sees the request number, sewer location, ZIP, GPS and the activity seen. Complaint and complainant details are never shown.
 
 ## Privacy
@@ -80,7 +80,7 @@ Each app folder has an `OVERVIEW.md` with its screens and how it works.
 - **GitHub and Zite don't sync on their own.** Copy changes made in Zite into this repo as a pull request, and copy merged changes into Zite.
 - **Publishing is a separate step.** Apps go live only when someone presses Publish in Zite.
 - **Tests:** GitHub runs the unit tests, the type check and a `vite build` of each app on every pull request and every merge to `main` (`.github/workflows/test.yml`). The build only checks that each app bundles. Nothing is uploaded or published.
-- **Integrations:** Google Maps (address search and maps), Zite email (no-reply sender), and Gemini (reads redacted complaint PDFs). Anthropic and Notion are also connected in Zite, but no app code uses them.
+- **Integrations:** Google Maps (address search and maps), Zite email (no-reply sender), and Gemini (reads redacted complaint PDFs). Anthropic, Notion and GitHub are also connected in Zite, but no app code on `main` uses them.
 - **Secrets** are set in Zite under workspace Secrets, never in code or in this repo:
   - `ZITE_PESTEC_LINK_SECRET` signs the Pestec form links (needed for the email buttons to work).
   - `ZITE_MAILTRAP_API_KEY` and `ZITE_MAILTRAP_SANDBOX_ID` turn on email test mode.
