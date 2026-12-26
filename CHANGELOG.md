@@ -221,6 +221,16 @@
   - Only the words on the screen changed. The saved Status and Pestec Status, both filters and the CSV columns are the same.
 - **Fewer people can change a location or an inspection number** (staff app). Before, any technician could. Now a location can be corrected by whoever added it, anyone who made a visit there, or a supervisor. An inspection number can be changed by the technician who made that visit, or a supervisor.
 - **A request finished over several visits becomes Treated** (both apps). Before, when two basins shared an address and each was reported on a different visit, the request could stay on "Responded". A request already in that state is corrected the next time Pestec reports on it.
+- **Complaints on a computer: one row of filters, and several complaints at once** (#167). This was merged on Dec 25 without a changelog entry.
+  - The top of the page is one row: the count, **Mine** or **All**, **List** or **Map**, a **CSV** menu with **Import CSV** and **Export CSV**, and **New complaint**.
+  - The filters are one row too: search, **Status**, **Inspector**, **Date** (last 30 days to 12 months), **Sort**, and **Needs Pin** for complaints with no map pin. **Reset** shows when any of them is changed. They are kept in the address.
+  - Rows are shorter, dates show the year, and the column headers sort.
+  - Any staff member can tick rows, on phones too. A bar then offers **Assign** (supervisors only), **Export** (a CSV of the ticked rows) and **Mark closed**.
+  - **Mark closed** closes up to 100 at once. A supervisor can close any ticked complaint. A technician can close only the ones assigned to them. The others are skipped, and the message says how many. The server checks this, not only the button.
+- **Three fixes from the Dec 24 code review** (#154). These were merged late on Dec 24 without a changelog entry.
+  - Pestec's shared map shows a catch basin with larvae or pupae only after a supervisor has sent its notice. Before, it showed findings no supervisor had checked. Records named DEMO or TEST stay off the map once emails are live.
+  - Rat activity with nothing for Pestec to treat is handled the same way everywhere. Locations no longer counts it as "to review", its map pin offers **Request baiting here** and no longer **Check and send**, and it no longer stops a location from being archived. On a request's page, **Mark as covered** now shows for it.
+  - Editing logged activity can't remove the last rat sign from a rat record. The form says "Choose at least one sign."
 
 ## 2026-12-24
 - Importing files is safer.
