@@ -53,7 +53,7 @@ export function SiteMap({ sites }: { sites: MapSites }) {
     <div className="space-y-4">
       <div>
         <h1 className="text-2xl font-semibold">Mosquito larvae and baiting sites</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Public catch basins where DPH found mosquito larvae or pupae, and places DPH asked you to bait.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Public catch basins where DPH found mosquito larvae or pupae, and sites DPH asked you to bait.</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

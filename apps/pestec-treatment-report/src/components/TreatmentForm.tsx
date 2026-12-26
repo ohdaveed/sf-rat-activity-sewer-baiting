@@ -142,7 +142,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
     setErrors({});
     setConflict(null);
     if (draft?.waitingPhotos) photosAgain(draft.waitingPhotos);
-    if (draft) toast.info(added.length ? 'Restored your unsent answers and added the new places DPH asked for.' : 'Restored your unsent answers on this phone.');
+    if (draft) toast.info(added.length ? 'Restored your unsent answers and added the new locations DPH asked for.' : 'Restored your unsent answers on this phone.');
   };
 
   /** Shows a sent visit to correct, with any unsent changes to it. */
@@ -222,7 +222,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
         label: 'Undo',
         onClick: () => {
           if (from !== shown.current) return;
-          if (latest.current.locations.length >= MAX_LOCATIONS) { toast.error(`Could not put it back. A report holds up to ${MAX_LOCATIONS} places.`); return; }
+          if (latest.current.locations.length >= MAX_LOCATIONS) { toast.error(`Could not put it back. A report holds up to ${MAX_LOCATIONS} locations.`); return; }
           setState(current => {
             const locations = putBack(current.locations, card, index, MAX_LOCATIONS);
             return locations === current.locations ? current : { ...current, locations };
@@ -375,7 +375,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
 
       <div className="space-y-1">
         <h2 className="px-1 text-base font-bold">Tree well burrows, catch basins and PG&amp;E vaults</h2>
-        <p className="px-1 text-sm text-muted-foreground">One card for each place you treated or checked{request.locationId ? ` at location ${request.locationId}` : ''}. Remove any you didn’t visit.</p>
+        <p className="px-1 text-sm text-muted-foreground">One card for each location you treated or checked{request.locationId ? ` under Location ID ${request.locationId}` : ''}. Remove any you didn’t visit.</p>
         {request.whatsDifferent && <p className="break-words rounded-lg bg-muted/60 px-3 py-2.5 text-sm"><strong className="font-semibold">Second request.</strong> What’s different this time: {request.whatsDifferent}</p>}
         {request.areaInstruction && <p className="rounded-lg bg-muted/60 px-3 py-2.5 text-sm font-medium">{request.areaInstruction}</p>}
       </div>

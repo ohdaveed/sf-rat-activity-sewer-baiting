@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-26
+- **"Places" is now "locations" or "sites"** (David's rule). Wording only: nothing works differently.
+  - Pestec's form: the thank-you line reads "3 locations, 2 baited", the line by **Send** reads "2 of 3 locations done", and the line over the cards reads "One card for each location you treated or checked under Location ID 123951".
+  - Pestec's map: "sites DPH asked you to bait".
+  - Staff app: "1 location not baited", **Locations to treat again**, "Choose at least one location.", and "Treated, 1 location not baited" on Pestec results. The weekday email line is "Partly treated: locations not baited". Area history sorts by **Location**. The baiting request box is labelled **Street address or location name**.
+  - The Sewer baiting request email's map links read "Open map for location 2" to a screen reader.
+  - The glossary's "Missed Place" is now "Missed Location", and it says to avoid "place".
+
 ## 2026-12-25
 - **Pages are now drawn on the server first** (made in Zite, commit 9c76312). Not live yet.
   - Before, the server sent each page's data and the browser drew the page. Now the server draws it too, so the first screen can show sooner.

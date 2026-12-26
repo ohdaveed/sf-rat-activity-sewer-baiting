@@ -12,7 +12,7 @@ const LINES = [
   { key: 'overdue', label: 'Overdue: no Pestec report after 14 days', path: '/baiting-requests?pestecStatus=Overdue', link: 'Open overdue requests' },
   { key: 'notConfirmed', label: 'Not confirmed by Pestec', path: '/baiting-requests?pestecStatus=Not%20confirmed', link: 'Open unconfirmed requests' },
   { key: 'couldNotTreat', label: 'Pestec could not treat', path: '/baiting-requests?pestecStatus=Could%20not%20treat', link: 'Open untreated requests' },
-  { key: 'missedPlaces', label: 'Partly treated: places not baited', path: '/pestec?tab=unfinished', link: 'Open unfinished requests' },
+  { key: 'missedPlaces', label: 'Partly treated: locations not baited', path: '/pestec?tab=unfinished', link: 'Open unfinished requests' },
 ] as const;
 
 /** Null when nothing is waiting, so no email goes. `day` is today in San Francisco, YYYY-MM-DD. */

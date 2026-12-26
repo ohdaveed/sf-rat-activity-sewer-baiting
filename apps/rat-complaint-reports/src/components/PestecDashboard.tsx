@@ -489,7 +489,7 @@ function AwaitingFlags({ row }: { row: AwaitingRow }) {
 }
 
 function UnfinishedList({ rows }: { rows: UnfinishedRow[] }) {
-  const badge = (row: UnfinishedRow) => (row.missed ? { tone: 'caution' as const, label: `Treated, ${plural(row.missed, 'place')} not baited` } : pestecBadge(row.pestecStatus, row.baited));
+  const badge = (row: UnfinishedRow) => (row.missed ? { tone: 'caution' as const, label: `Treated, ${plural(row.missed, 'location')} not baited` } : pestecBadge(row.pestecStatus, row.baited));
   const label = (row: UnfinishedRow) => badge(row).label;
   const status = (row: UnfinishedRow) => <Flag tone={badge(row).tone}>{label(row)}</Flag>;
   return (

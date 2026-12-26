@@ -302,7 +302,7 @@ function MergeLocation({ data, onMerged }: { data: Details; onMerged: () => Prom
   if (!options.length) return null;
   return (
     <details className="rounded-lg border bg-card">
-      <summary className="flex min-h-12 cursor-pointer items-center px-4 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Same place as another location? Merge them</summary>
+      <summary className="flex min-h-12 cursor-pointer items-center px-4 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Same as another location? Merge them</summary>
       <div className="space-y-3 border-t p-4">
         <LocationRadios name="merge" legend="Move everything here to" options={options} value={into} onChange={setInto} />
         <AlertDialog>

@@ -106,13 +106,13 @@ describe('asking Pestec again', () => {
     expect(find('r3').pestecStatus).toBe('Treated');
   });
   it('refuses a place that was baited, and needs at least one', async () => {
-    await expect(again({ requestId: 'r3', placeIds: [a3] })).rejects.toThrow('Pestec already baited one of these places.');
-    await expect(again({ placeIds: [] })).rejects.toThrow('Choose at least one place.');
+    await expect(again({ requestId: 'r3', placeIds: [a3] })).rejects.toThrow('Pestec already baited one of these locations.');
+    await expect(again({ placeIds: [] })).rejects.toThrow('Choose at least one location.');
     expect(tables.sewerBaitingRequests).toHaveLength(2);
   });
   it('refuses while Pestec still has places to report', async () => {
     Object.assign(find('r1'), { pestecStatus: 'Responded' });
-    await expect(again()).rejects.toThrow('Pestec can only be asked again about places that weren’t baited.');
+    await expect(again()).rejects.toThrow('Pestec can only be asked again about locations that weren’t baited.');
   });
   it('sends once when tapped twice', async () => {
     const [first, second] = [await again(), await again()];

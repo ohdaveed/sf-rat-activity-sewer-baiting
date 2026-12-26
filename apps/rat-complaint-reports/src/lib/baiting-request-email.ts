@@ -76,7 +76,7 @@ function placeLists(spots: readonly RequestSpot[]): string {
       found: seenText(spot.pests, spot.signs) || 'Rodent activity nearby',
       severity: spot.severity,
       observed: spot.date ? [formatFullDay(spot.date), spot.time ?? ''] : ['Date not recorded'],
-      map: html(mapLink(spot, 'Open map', `Open map for place ${number}${corner ? `, ${corner}` : ''}`) || 'No pin recorded'),
+      map: html(mapLink(spot, 'Open map', `Open map for location ${number}${corner ? `, ${corner}` : ''}`) || 'No pin recorded'),
     };
   }));
   const others: Array<[string, string, RequestSpot[]]> = [

@@ -405,7 +405,7 @@ export function BaitingRequestForm({
           </div>
 
           <Field
-            label={locationMode === 'intersection' ? 'Primary street' : 'Street address or place'}
+            label={locationMode === 'intersection' ? 'Primary street' : 'Street address or location name'}
             htmlFor="baiting-location"
             error={errors.locationOfSewer}
           >
@@ -505,7 +505,7 @@ export function BaitingRequestForm({
             {checkSpot && (
               <p className="flex items-start gap-3 rounded-lg bg-warning p-4 text-sm text-warning-foreground">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                You changed the place. Check that “Where exactly?” is still right.
+                You changed the location. Check that “Where exactly?” is still right.
               </p>
             )}
           </div>
