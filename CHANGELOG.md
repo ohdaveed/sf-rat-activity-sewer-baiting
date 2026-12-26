@@ -6,14 +6,39 @@
   - **Log activity** no longer says "No rats logged. This complaint will be marked No Activity."
   - Still the same: **No activity found** changes the complaint to **No Activity**, and a closed complaint stays **Closed**.
   - Complaints already saved are not changed.
+- Locations: "Street spot" is now **Public street**, and a location's page shows a map.
+  - The filter buttons read **All**, **Property** and **Public street**. A public street location is on a street or sidewalk: a catch basin, a manhole, a tree well. A park or a city-owned building has an address, so it is a Property.
+  - The same words show on each row, at the top of a location's page, in **Edit location** under Type, on Review, and where Log activity offers a location. A property's page lists **Public street locations nearby**.
+  - Nothing saved changed. The database still stores the kind as "Street spot".
+  - Open a location and a **map of the area** shows right below the address, with a pin on the location. **Open in Google Maps** and **Get directions** sit under it. A location with no pin shows a note in the map's place.
+- **The two emails Pestec gets have a new layout**, matched to the designs David sent. Not live until both apps are published: the seal and the wide map come from the Pestec app.
+  - **Both:** the city seal is in the navy header, beside the text and smaller above it on a phone. Facts are one to a row. The map is a wide picture above the address. The footer is grey.
+  - **Baiting request:** the two buttons are in the middle, one under the other. **Confirm receipt** is first and filled, and **Report treatment results** is outlined under it. Each location is an outlined card that names its own parts (Treat, What we found, Observed, Map), so it reads the same on a phone. Times end in "PT". The note about reporting after each visit is in a grey box above the footer.
+  - **Photos:** up to six small pictures show in the email, each linked to the full photo, with a line that says they are attached too. Before, the email only said "3 attached".
+  - **Mosquito activity notice:** the mosquito level is said once: a red "High level" pill, or the level in bold.
+  - Left out of the designs on purpose: "View in browser", "Manage preferences" and "Unsubscribe" (there are no such pages), the "Contract" and "Location ID" rows in the notice and photo captions and times (the app has no such data), the notice number (it starts "TF" for treatment failure, a word this email does not use), and the line about the contract (not confirmed). The tracker's colors stay.
+  - **The request is now called "Baiting request"**, in the subject and the title, because a request can be for a tree well burrow alone (David's choice). An edited one is "Updated baiting request".
+  - A request for a tree well burrow reads "Action required: Treat 1 tree well burrow by …" and its card is titled "1. Tree well burrow".
+  - **The note about reporting matches the form.** With a catch basin or vault listed it says to log whether each site was baited, bait applied, any access obstructions, standing water and observed mosquito activity, and, on pulse baiting visits, how much bait was eaten. With only tree well burrows listed it leaves out water, mosquitoes and bait eaten, which the form does not ask about a burrow.
 - **"Places" is now "locations" or "sites"** (David's rule). Wording only: nothing works differently.
   - Pestec's form: the thank-you line reads "3 locations, 2 baited", the line by **Send** reads "2 of 3 locations done", and the line over the cards reads "One card for each location you treated or checked under Location ID 123951".
   - Pestec's map: "sites DPH asked you to bait".
   - Staff app: "1 location not baited", **Locations to treat again**, "Choose at least one location.", and "Treated, 1 location not baited" on Pestec results. The weekday email line is "Partly treated: locations not baited". Area history sorts by **Location**. The baiting request box is labelled **Street address or location name**.
-  - The Sewer baiting request email's map links read "Open map for location 2" to a screen reader.
+  - The baiting request email's map links read "Open map for location 2" to a screen reader.
   - The glossary's "Missed Place" is now "Missed Location", and it says to avoid "place".
 
 ## 2026-12-25
+- **The Pestec report form fits tree well burrows and first visits better.** David asked for these on Dec 25 after a review of the form. Built on the form changes just below. Not in Zite and not published yet.
+  - **Initial baiting** no longer asks **How much bait was eaten?** or **Bait consumed**, because no bait was there before. Later visits still ask both, now with the hint "Of the bait left on the last visit."
+  - **Send** lists every answer that needs a fix the first time. Before, it showed the unanswered yes or no questions first and the rest only after those were fixed.
+  - A **tree well burrow** card no longer offers the answers about a bait station ("All gone - station empty", "Bait missing - station damaged or removed") or "Lid stuck or rusted".
+  - **Not baited** on a tree well burrow has two more answers to tap: **Doesn't connect to the sewer** and **Burrow not found**. Pestec baits a tree well burrow only when it connects to the sewer. A request where nothing was baited still shows **Could not treat**.
+  - **Pestec treatment report** (to staff) no longer shows "Standing water: Not answered" for a tree well burrow, which is never asked that.
+- **The Pestec report form is easier to use on a phone.** Not in Zite and not published yet.
+  - The bar at the bottom is one row, about half as tall. The reminder that reports are public records is now beside the notes and photos.
+  - The date DPH asks for treatment by is right under the address.
+  - **Not baited** asks **Why not?** with four answers to tap. **Couldn't get to it** also marks the location as obstructed. **Another reason** needs a few words. The answer is saved in the location's notes, as before.
+  - **Copy summary**, after sending, copies the products and amounts for Pestec's own records.
 - **Pages are now drawn on the server first** (made in Zite, commit 9c76312). Not live yet.
   - Before, the server sent each page's data and the browser drew the page. Now the server draws it too, so the first screen can show sooner.
   - Things only the device knows are filled in a moment after the page shows: whether the screen is wide, the saved **Hide demo and test records** choice, where **Back** goes, and whether there is signal.

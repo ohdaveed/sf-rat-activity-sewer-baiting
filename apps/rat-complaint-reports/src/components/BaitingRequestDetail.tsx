@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Loader } from '@googlemaps/js-api-loader';
 import {
   AlertTriangle,
   Bug,
@@ -35,6 +34,7 @@ import {
 } from '@project/components/ui/dropdown-menu';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { isDeletableRequest, resendReason, SENT_NOT_SAVED } from '../lib/baiting-logic';
+import { PinMap } from './PinMap';
 import { deleteBaitingRequest } from '../lib/baiting.functions';
 import { treatmentPointLabel } from '../lib/locations';
 import { signLabels } from '../lib/sign-levels';
@@ -492,7 +492,7 @@ export function BaitingRequestDetailView({
             </div>
             {hasPin ? (
               <>
-                <StaticPinMap latitude={detail.latitude as number} longitude={detail.longitude as number} />
+                <PinMap latitude={detail.latitude as number} longitude={detail.longitude as number} />
                 <p className="font-mono text-xs text-muted-foreground">
                   {(detail.latitude as number).toFixed(6)}, {(detail.longitude as number).toFixed(6)}
                 </p>
@@ -519,48 +519,6 @@ export function BaitingRequestDetailLoading() {
         <Skeleton className="h-96 rounded-lg lg:col-span-2" />
         <Skeleton className="h-72 rounded-lg" />
       </div>
-    </div>
-  );
-}
-
-function StaticPinMap({ latitude, longitude }: { latitude: number; longitude: number }) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [error, setError] = useState('');
-  const apiKey = import.meta.env.VITE_GOOGLEMAPS_API_KEY;
-
-  useEffect(() => {
-    if (!apiKey || !containerRef.current) {
-      setError('Map preview unavailable.');
-      return;
-    }
-    let mounted = true;
-    const loader = new Loader({ apiKey, version: 'weekly' });
-    loader
-      .importLibrary('maps')
-      .then(({ Map }) => {
-        if (!mounted || !containerRef.current) return;
-        const pos = { lat: latitude, lng: longitude };
-        const instance = new Map(containerRef.current, {
-          center: pos,
-          zoom: 16,
-          mapTypeControl: false,
-          streetViewControl: false,
-          fullscreenControl: false,
-        });
-        new google.maps.Marker({ map: instance, position: pos });
-      })
-      .catch(() => {
-        if (mounted) setError('Could not load map preview.');
-      });
-    return () => {
-      mounted = false;
-    };
-  }, [apiKey, latitude, longitude]);
-
-  return (
-    <div className="relative h-48 overflow-hidden rounded-lg border bg-muted">
-      <div ref={containerRef} className="h-full w-full" />
-      {error && <p className="absolute inset-0 grid place-items-center p-3 text-center text-xs text-muted-foreground">{error}</p>}
     </div>
   );
 }

@@ -18,7 +18,7 @@ import { BackdatedPill } from './BackdatedPill';
 import { listActivityToReview, sendRequestBatch } from '../lib/activity-review.functions';
 import type { ReviewLocation } from '../lib/activity-review.server';
 import { formatDay } from '../lib/dates';
-import { batchProblem, groupByDate, MAX_BATCH_LOCATIONS, MAX_REQUEST_PHOTOS, treatmentPointText, type TreatmentPoint } from '../lib/locations';
+import { batchProblem, groupByDate, kindLabel, MAX_BATCH_LOCATIONS, MAX_REQUEST_PHOTOS, treatmentPointText, type TreatmentPoint } from '../lib/locations';
 import { setTreatmentPoint } from '../lib/locations.functions';
 import { getMyAccess, listPestecRecipients } from '../lib/reports.functions';
 import { isDemoText, openingTab, type ReviewTab } from '../lib/review-board';
@@ -203,7 +203,7 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
                     <p className="break-words font-medium">{location.address || 'No address'}</p>
                     <p className="text-muted-foreground">
                       <Link to="/locations/$id" params={{ id: location.id }} className="relative text-link underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3 after:content-[''] sm:after:hidden">{location.locationId}</Link>
-                      {` · ${location.kind} · ${plural(newSpots.length, 'new pin')}`}
+                      {` · ${kindLabel(location.kind)} · ${plural(newSpots.length, 'new pin')}`}
                     </p>
                     <p className="mt-1">On <Link to="/baiting-requests/$id" params={{ id: unsentRequest!.id }} className="inline-flex min-h-11 items-center text-link underline underline-offset-2 sm:inline sm:min-h-0">{unsentRequest!.requestNumber || 'a request'}</Link>. Send or delete that one first.</p>
                   </li>
@@ -262,7 +262,7 @@ function LocationCard({ item, checked, onToggle }: { item: ReviewLocation; check
           <label htmlFor={id} className="block cursor-pointer break-words text-sm font-semibold">{location.address || 'No address'}</label>
           <p className="mt-0.5 text-sm text-muted-foreground">
             <Link to="/locations/$id" params={{ id: location.id }} className="relative text-link underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3 after:content-[''] sm:after:hidden">{location.locationId}</Link>
-            {` · ${location.kind} · ${plural(newSpots.length, 'new pin')}`}
+            {` · ${kindLabel(location.kind)} · ${plural(newSpots.length, 'new pin')}`}
           </p>
           {supports.length > 0 && <p className="mt-1 text-sm">Supports {supports.map((request, index) => <span key={request.id}>{index > 0 && ', '}<RequestLink request={request} /></span>)}</p>}
           {openRequest && <p className="mt-1 text-sm">Pestec already has {openRequest.requestNumber || 'a request'} here, sent {formatDay(openRequest.sentAt.slice(0, 10))}.</p>}

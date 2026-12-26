@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { areaInstruction, emptyLocation, locationSchema, placedSource, structureKey, structuresAddedSince, structuresToTreat } from './pestec-form';
+import { areaInstruction, baitEatenChoices, dropHiddenAnswers, emptyLocation, locationIssues, locationSchema, obstructionChoices, placedSource, reasonOf, structureKey, structuresAddedSince, structuresToTreat, submissionSchema, whyNotChoices } from './pestec-form';
 
 const problems = (row: Parameters<typeof emptyLocation>[0]) => {
   const result = locationSchema.safeParse(emptyLocation({ location: '100 Main St', baitProduct: 'Contrac', ...row }));
@@ -24,7 +24,46 @@ describe('a treated burrow', () => {
     assert.deepEqual(problems({ structureType: 'Burrow', baitPlaced: 2 }), ['baitUnit']);
   });
   it('leaves the sewer questions required for a catch basin', () => {
-    assert.deepEqual(problems({ structureType: 'Catch basin' }), ['baitEaten', 'baitPlaced', 'baitConsumed', 'baitUnit', 'standingWater']);
+    assert.deepEqual(problems({ structureType: 'Catch basin' }), ['baitPlaced', 'baitUnit', 'standingWater']);
+  });
+  it('leaves the bait station and lid answers off its card', () => {
+    assert.deepEqual(baitEatenChoices('Burrow'), ['None eaten', '1-25%', '26-50%', '51-75%', '76-100%', 'Not eaten - bait spoiled', 'Could not check']);
+    assert.equal(baitEatenChoices('Catch basin').includes('All gone - station empty'), true);
+    assert.equal(obstructionChoices('Burrow').includes('Lid stuck or rusted'), false);
+    assert.equal(obstructionChoices('Sewer manhole').includes('Lid stuck or rusted'), true);
+    const sent = dropHiddenAnswers(emptyLocation({ structureType: 'Burrow', baitProduct: 'Contrac', baitEaten: 'All gone - station empty', obstructed: true, obstructionTypes: ['Lid stuck or rusted', 'Debris or trash'] }));
+    assert.deepEqual([sent.baitEaten, sent.obstructionTypes], [null, ['Debris or trash']]);
+  });
+  it('can say the burrow does not connect to the sewer, or was not found', () => {
+    assert.deepEqual(whyNotChoices('Burrow').slice(0, 2), ["Doesn't connect to the sewer", 'Burrow not found']);
+    assert.equal(whyNotChoices('Catch basin').some(reason => /sewer|Burrow/.test(reason)), false);
+    assert.equal(reasonOf("Doesn't connect to the sewer. Dry soil, no draft"), "Doesn't connect to the sewer");
+    assert.deepEqual(problems({ structureType: 'Burrow', treated: 'Not baited', notes: "Doesn't connect to the sewer." }), []);
+  });
+});
+
+describe('bait eaten since the last visit', () => {
+  const basin = (row: Parameters<typeof emptyLocation>[0] = {}) => emptyLocation({ structureType: 'Catch basin', location: '100 Main St', baitProduct: 'Contrac', baitPlaced: 8, baitUnit: 'oz', standingWater: 'No', ...row });
+  const fields = (visitType: string | null, row = basin()) => locationIssues(row, visitType).map(([field]) => field);
+  const sends = (visitType: string, row = basin()) => submissionSchema.safeParse({ visit: { visitType, dateResponded: '2026-12-20', pestecTechnician: 'Test Tech', photos: [] }, locations: [row] });
+  it('is not asked on a first visit', () => {
+    assert.deepEqual(fields('Initial baiting'), []);
+    assert.equal(sends('Initial baiting').success, true);
+  });
+  it('is asked on every later visit, and before the visit type is picked', () => {
+    for (const visitType of ['Pulse baiting', 'Inspection only', 'Other', null]) assert.deepEqual(fields(visitType), ['baitEaten', 'baitConsumed']);
+    const checked = sends('Pulse baiting');
+    assert.deepEqual(checked.success ? [] : checked.error.issues.map(issue => issue.path.join('.')), ['locations.0.baitEaten', 'locations.0.baitConsumed']);
+    assert.equal(sends('Pulse baiting', basin({ baitEaten: '1-25%', baitConsumed: 2 })).success, true);
+    assert.deepEqual(fields('Pulse baiting', basin({ baitEaten: 'Could not check', baitPlaced: null, baitUnit: null })), []);
+  });
+  it('is never needed for a burrow', () => {
+    assert.deepEqual(fields('Pulse baiting', basin({ structureType: 'Burrow', baitPlaced: null, baitUnit: null, standingWater: null })), []);
+  });
+  it('is not saved from a first visit, even if it was typed before the visit type changed', () => {
+    const sent = dropHiddenAnswers(basin({ baitEaten: '1-25%', baitConsumed: 2 }), 'Initial baiting');
+    assert.deepEqual([sent.baitEaten, sent.baitConsumed, sent.baitPlaced], [null, null, 8]);
+    assert.equal(dropHiddenAnswers(basin({ baitEaten: '1-25%', baitConsumed: 2 }), 'Pulse baiting').baitEaten, '1-25%');
   });
 });
 

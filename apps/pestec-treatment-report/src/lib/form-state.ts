@@ -1,4 +1,4 @@
-import { dropHiddenAnswers, emptyLocation, notesWithSpot, OTHER_PRODUCT, splitSpot, submissionSchema, type LocationInput, type VisitInput } from './pestec-form';
+import { dropHiddenAnswers, emptyLocation, locationIssues, notesWithSpot, OTHER_PRODUCT, splitSpot, structureLabel, submissionSchema, type LocationInput, type VisitInput } from './pestec-form';
 import type { loadSentVisits } from './pestec.server';
 
 /** A visit already sent to DPH, as the page loads it. */
@@ -53,7 +53,7 @@ export function toSubmission(state: FormState) {
       baitConsumed: toNumber(baitConsumed),
       latitude: toNumber(latitude),
       longitude: toNumber(longitude),
-    })),
+    }, state.visit.visitType)),
   };
 }
 
@@ -92,6 +92,20 @@ export function errorMap(issues: Array<{ path: PropertyKey[]; message: string }>
   return map;
 }
 
+/**
+ * Everything Send would refuse, in one go. While a card still has a plain question blank, zod leaves out the rules
+ * that compare its answers, so they are added here. Without this, fixing the marked answers brought up a second set.
+ */
+export function submissionErrors(submission: ReturnType<typeof toSubmission>): Record<string, string> {
+  const checked = submissionSchema.safeParse(submission);
+  if (checked.success) return {};
+  const map = errorMap(checked.error.issues);
+  submission.locations.forEach((row, index) => {
+    for (const [field, message] of locationIssues(row, submission.visit.visitType)) map[`locations.${index}.${field}`] ??= message;
+  });
+  return map;
+}
+
 /** Puts a removed card back where it was, for Undo. The same list comes back when it is already there or the report is full. */
 export function putBack<T extends { key: string }>(cards: T[], card: T, index: number, max: number): T[] {
   if (cards.length >= max || cards.some(item => item.key === card.key)) return cards;
@@ -104,9 +118,8 @@ export function putBack<T extends { key: string }>(cards: T[], card: T, index: n
  * answering one question can open more, so a count would go up as the card is filled in.
  */
 export function cardsDone(state: FormState): boolean[] {
-  const checked = submissionSchema.safeParse(toSubmission(state));
-  const open = new Set(checked.success ? [] : checked.error.issues.flatMap(issue => (issue.path[0] === 'locations' && typeof issue.path[1] === 'number' ? [issue.path[1]] : [])));
-  return state.locations.map((_, index) => !open.has(index));
+  const problems = Object.keys(submissionErrors(toSubmission(state)));
+  return state.locations.map((_, index) => !problems.some(key => key.startsWith(`locations.${index}.`)));
 }
 
 export const fixMessage = (count: number) => (count === 1 ? '1 answer needs a fix. It is marked in red.' : `${count} answers need a fix. They are marked in red.`);
@@ -118,3 +131,15 @@ export function doneSummary(locations: ReadonlyArray<{ treated?: string | null }
 
 /** For the line by the Send button, so Pestec can see what is left before sending. */
 export const progressLine = (done: readonly boolean[]) => `${done.filter(Boolean).length} of ${done.length} ${done.length === 1 ? 'location' : 'locations'} done`;
+
+/** The report as plain text, for Pestec's own records. */
+export function reportSummary({ visit, locations }: FormState, request: { requestNumber: string; location: string }) {
+  const amount = (word: string, value: string, unit: string | null) => (value.trim() ? `${word} ${value.trim()} ${unit ?? ''}`.trim() : '');
+  const places = locations.map((row, index) => {
+    const details = row.treated === 'Baited'
+      ? [row.baitProduct === OTHER_PRODUCT ? row.baitProductOther : row.baitProduct, amount('placed', row.baitPlaced, row.baitUnit), amount('consumed', row.baitConsumed, row.baitUnit)].filter(Boolean).join(', ')
+      : (row.notes ?? '').trim();
+    return `${index + 1}. ${row.structureType ? structureLabel(row.structureType) : 'Structure'}, ${row.location}: ${row.treated}${details ? `. ${details}` : ''}`;
+  });
+  return [[request.requestNumber, request.location].filter(Boolean).join(' · '), [visit.visitType, visit.dateResponded, visit.pestecTechnician].filter(Boolean).join(' · '), ...places].join('\n');
+}
