@@ -28,6 +28,9 @@
   - The glossary's "Missed Place" is now "Missed Location", and it says to avoid "place".
 
 ## 2026-12-25
+- **Supervisors can open Pestec's report form without the email while testing.** Not in Zite and not published yet.
+  - A baiting request has an **Open Pestec's report form** button under **Pestec delivery**. It shows only while Pestec emails are tests, and only on a request Pestec doesn't have.
+  - It marks the request as a **Test send**, but sends no email. The link stops working once emails go to Pestec for real.
 - **The Pestec report form fits tree well burrows and first visits better.** David asked for these on Dec 25 after a review of the form. Built on the form changes just below. Not in Zite and not published yet.
   - **Initial baiting** no longer asks **How much bait was eaten?** or **Bait consumed**, because no bait was there before. Later visits still ask both, now with the hint "Of the bait left on the last visit."
   - **Send** lists every answer that needs a fix the first time. Before, it showed the unanswered yes or no questions first and the rest only after those were fixed.
