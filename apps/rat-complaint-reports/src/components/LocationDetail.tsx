@@ -12,7 +12,7 @@ import { Textarea } from '@project/components/ui/textarea';
 import { canChangeTreatment, highestLevel } from '../lib/activity-groups';
 import { activityRow, sfTime, sfTimeOn } from '../lib/activity-row';
 import { formatDay } from '../lib/dates';
-import { LOCATION_KINDS, locationPestecState, treatmentPointLabel, type LocationSummary, type TreatmentPoint } from '../lib/locations';
+import { kindLabel, LOCATION_KIND_LABELS, LOCATION_KINDS, locationPestecState, treatmentPointLabel, type LocationSummary, type TreatmentPoint } from '../lib/locations';
 import { archiveLocation, getLocation, mergeLocation, setInspectionNumber, setTreatmentPoint, updateLocation } from '../lib/locations.functions';
 import { locationIds } from '../lib/locations-list';
 import { isMissingRecord } from '../lib/missing-record';
@@ -24,6 +24,7 @@ import { RecordProblem } from './RecordProblem';
 import { ActivityTable, TreatmentPointSelect } from './ActivityTable';
 import { AssignLocation, LocationRadios, nearbyOption } from './LocationChoice';
 import { LocationPicker } from './LocationPicker';
+import { hasMapPin, PinMap } from './PinMap';
 import { LoggedActivityEdits } from './LoggedActivityDialog';
 import { PESTEC_STATE_TITLE } from './queue-pestec';
 import { ChoiceChips, Field, fieldInputClass, fieldTextareaClass } from './field-controls';
@@ -31,7 +32,7 @@ import { ChoiceChips, Field, fieldInputClass, fieldTextareaClass } from './field
 type Details = Awaited<ReturnType<typeof getLocation>>;
 const message = (error: unknown, fallback: string) => (error instanceof Error ? error.message : fallback);
 
-/** Everything known about one property or street spot. */
+/** Everything known about one property or public street location. */
 export function LocationDetail({ id }: { id: string }) {
   const queryClient = useQueryClient();
   const details = useQuery({ queryKey: ['locations', 'detail', id], queryFn: () => getLocation({ data: { id } }), staleTime: 30_000, retry: (count, error) => !isMissingRecord(error) && count < 2 });
@@ -44,6 +45,7 @@ export function LocationDetail({ id }: { id: string }) {
   const { data } = details;
   const { location } = data;
   const ids = locationIds(location);
+  const pinned = hasMapPin(location.latitude, location.longitude);
   const setArchived = async (archived: boolean) => {
     try {
       await archiveLocation({ data: { id: location.id, archived } });
@@ -63,10 +65,12 @@ export function LocationDetail({ id }: { id: string }) {
             {data.archived && <span>{ids.appId || ids.legacyId ? '· ' : ''}Archived</span>}
           </p>
           <h1 className="mt-1 break-words text-2xl font-semibold tracking-tight sm:text-3xl">{location.address || 'No address'}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{[location.kind, location.crossStreet ? `near ${location.crossStreet}` : '', location.zipCode, location.blockLot ? `block/lot ${location.blockLot}` : ''].filter(Boolean).join(' · ')}</p>
-          {location.latitude !== null && location.longitude !== null
-            ? <p className="mt-1 grid justify-items-start text-sm"><a className="inline-flex min-h-11 items-center text-link underline underline-offset-2" href={googleMapsUrl(location.latitude, location.longitude)} target="_blank" rel="noopener noreferrer">Open in Google Maps</a><a className="inline-flex min-h-11 items-center text-link underline underline-offset-2" href={directionsUrl(location.latitude, location.longitude)} onClick={directionsFromHere} target="_blank" rel="noopener noreferrer">Get directions</a></p>
-            : <p className="mt-1 text-sm font-medium">No pin yet. Add one before sending a baiting request.</p>}
+          <p className="mt-1 text-sm text-muted-foreground">{[kindLabel(location.kind), location.crossStreet ? `near ${location.crossStreet}` : '', location.zipCode, location.blockLot ? `block/lot ${location.blockLot}` : ''].filter(Boolean).join(' · ')}</p>
+          {/* The map sits right under the address. The two links below it are the same information in words. */}
+          {pinned && <PinMap className="mt-3 sm:h-64" latitude={location.latitude!} longitude={location.longitude!} label={`Map of the area around ${location.address || 'this location'}`} />}
+          {pinned
+            ? <p className="mt-1 grid justify-items-start text-sm"><a className="inline-flex min-h-11 items-center text-link underline underline-offset-2" href={googleMapsUrl(location.latitude!, location.longitude!)} target="_blank" rel="noopener noreferrer">Open in Google Maps</a><a className="inline-flex min-h-11 items-center text-link underline underline-offset-2" href={directionsUrl(location.latitude!, location.longitude!)} onClick={directionsFromHere} target="_blank" rel="noopener noreferrer">Get directions</a></p>
+            : <p className="mt-3 rounded-lg border border-dashed bg-muted/30 p-4 text-sm font-medium">No pin yet, so there is no map to show. Add one before sending a baiting request.</p>}
           {!data.canEdit && <p className="mt-2 text-sm text-muted-foreground">{!data.archived ? 'To correct this location, ask a supervisor.' : data.isSupervisor ? 'To correct this location, restore it first.' : 'This location is archived. Ask a supervisor to restore it before correcting it.'}</p>}
           <div className="mt-4 flex flex-wrap gap-2">
             {data.canEdit && <Button variant="outline" className="h-11" aria-expanded={editing} onClick={() => setEditing(!editing)}><Pencil className="mr-2 h-4 w-4" aria-hidden="true" />{editing ? 'Close editing' : 'Edit location'}</Button>}
@@ -97,7 +101,7 @@ export function LocationDetail({ id }: { id: string }) {
         </Section>
       )}
       {location.kind === 'Property' && data.linked.length > 0 && (
-        <Section title="Street spots nearby">
+        <Section title="Public street locations nearby">
           <ul className="divide-y rounded-lg border bg-card">{data.linked.map(item => <li key={item.id}><LocationLink location={item} /></li>)}</ul>
         </Section>
       )}
@@ -253,7 +257,7 @@ function EditLocation({ data, onSaved }: { data: Details; onSaved: () => Promise
   };
   return (
     <form onSubmit={event => void save(event)} className="space-y-4 rounded-lg border bg-card p-4 sm:p-5" aria-label="Edit location">
-      <Field label="Type"><ChoiceChips name="Type" options={LOCATION_KINDS} value={form.kind} onChange={kind => change({ kind })} /></Field>
+      <Field label="Type"><ChoiceChips name="Type" options={LOCATION_KINDS} labels={LOCATION_KIND_LABELS} value={form.kind} onChange={kind => change({ kind })} /></Field>
       <LocationPicker value={form} hint="Tap the map or drag the pin to correct it." onChange={point => change({ latitude: point.latitude, longitude: point.longitude, address: point.address || form.address, crossStreet: point.crossStreet || form.crossStreet, zipCode: point.zipCode || form.zipCode })} />
       <Field label="Address" htmlFor="edit-address"><Input id="edit-address" required className={fieldInputClass} maxLength={300} value={form.address} onChange={event => change({ address: event.target.value })} /></Field>
       <div className="grid gap-4 sm:grid-cols-3">

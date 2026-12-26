@@ -25,7 +25,7 @@ import { deleteDraftPhotos, loadDraftPhotos, saveDraftPhoto } from '../lib/draft
 import { lookupCrossStreet } from '../lib/location.functions';
 import { isInSf, OUTSIDE_SF } from '../lib/sf-bounds';
 import { scrollBehavior } from '../lib/motion';
-import { TREATMENT_LABELS } from '../lib/locations';
+import { kindLabel, kindNoun, TREATMENT_LABELS } from '../lib/locations';
 import { LIFE_STAGES, ROACH_PLACES, STANDING_WATER, STREET_SIDES, WATER_SOURCES } from '../lib/pest-details';
 import { newPesticide, PESTICIDE_CHOICES } from '../lib/pesticide';
 import { BackdatedPill } from './BackdatedPill';
@@ -704,8 +704,8 @@ function locationOptions(pin: DraftPin, { nearby, shared, choice }: PinPlace, li
   if (picked && !near.includes(picked)) near.push(picked);
   return [
     ...near.map(nearbyOption),
-    ...shared.map(place => ({ value: `new:${place.key}`, title: place.address, detail: `New ${place.kind.toLowerCase()}, same as another pin` })),
-    ...(own ? [{ value: `new:${pin.id}`, title: `New location: ${own.address}`, detail: own.kind }] : []),
+    ...shared.map(place => ({ value: `new:${place.key}`, title: place.address, detail: `New ${kindNoun(place.kind)}, same as another pin` })),
+    ...(own ? [{ value: `new:${pin.id}`, title: `New location: ${own.address}`, detail: kindLabel(own.kind) }] : []),
     // Only when there is no list to choose from, such as with no signal, or no address to name a new location.
     ...(listLoaded ? (own ? [] : [{ value: 'later', ...(reachesReview(pin) ? { title: 'Let a supervisor pick', detail: 'This pin has no address, so it waits in Review.' } : { title: 'No location', detail: 'This pin has no address. It still shows on the Activity map.' }) }]) : [{ value: 'later', title: 'Match it later', detail: 'The list of locations isn’t available. The app matches the pin when it sends, or a supervisor picks.' }]),
   ];
