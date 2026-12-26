@@ -1,6 +1,16 @@
 # Changelog
 
 ## 2026-12-26
+- **Fix: locations keep working when the Kind choices are renamed in the database.** On 2026-12-26 "Street spot" became "Street/Sidewalk", "Property" became "Private Property", and "City Owned Property" and "Treewell" were added.
+  - Before this fix the app read every street location as a Property: the **Public street** filter counted 0, a street location's page lost its nearby addresses, and **Edit location** would have saved it as a Property and cleared its nearby addresses.
+  - New locations were sent with the old names, which the database no longer has. That stopped Log activity at a new pin and a baiting request from a sewer source.
+  - Now the app goes by meaning: a choice with street, sidewalk or tree well in its name is a public street location, and anything else is a Property. It saves the name the table's records use, so another rename does not break it.
+  - **Edit location** leaves a location's own choice alone, so a "Treewell" or "City Owned Property" stays what it is. The app still offers only **Property** and **Public street**. No record was changed.
+- **Four changes David made in the Zite editor**, copied here so GitHub matches Zite.
+  - **Activity map filter:** the **Rat sign** list is now **Pest**, with Mosquitoes, Rats and Cockroaches. With Rats, the level filter uses the rat level. With Mosquitoes it uses the mosquito level, and treatment visits where mosquitoes were seen stay on the map. Cockroaches have no level. An older link that filtered by one rat sign opens with Rats picked.
+  - **Map key:** treatment visits show a four-color icon and the words "color shows result". The color line reads "Level / treatment result" and has an **Unknown** swatch. Area history uses the same colors beside each kind of record.
+  - **Review page:** when it opens on a draft baiting request, the map data starts loading right away, so nearby activity shows sooner. The draft can still be sent if that load fails.
+  - **Location picker:** "Try again" after a failed load is a standard button.
 - **A complaint shows "Activity logged" after any activity is logged on it** (David's rule).
   - Before, only rats did that. Mosquitoes, cockroaches or another pest alone changed the complaint to **No Activity**.
   - **Log activity** no longer says "No rats logged. This complaint will be marked No Activity."
@@ -28,6 +38,9 @@
   - The glossary's "Missed Place" is now "Missed Location", and it says to avoid "place".
 
 ## 2026-12-25
+- **Supervisors can open Pestec's report form without the email while testing.** Not in Zite and not published yet.
+  - A baiting request has an **Open Pestec's report form** button under **Pestec delivery**. It shows only while Pestec emails are tests, and only on a request Pestec doesn't have.
+  - It marks the request as a **Test send**, but sends no email. The link stops working once emails go to Pestec for real.
 - **The Pestec report form fits tree well burrows and first visits better.** David asked for these on Dec 25 after a review of the form. Built on the form changes just below. Not in Zite and not published yet.
   - **Initial baiting** no longer asks **How much bait was eaten?** or **Bait consumed**, because no bait was there before. Later visits still ask both, now with the hint "Of the bait left on the last visit."
   - **Send** lists every answer that needs a fix the first time. Before, it showed the unanswered yes or no questions first and the rest only after those were fixed.
