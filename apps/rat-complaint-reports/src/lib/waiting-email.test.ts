@@ -23,7 +23,7 @@ describe('the weekday summary of waiting work', () => {
   it('adds missed places to the email', () => {
     const email = waitingEmail({ ...none, missedPlaces: 1 }, '2026-12-24')!;
     expect(email.subject).toStartWith('1 item waiting');
-    expect(email.html).toContain('Partly treated: places not baited');
+    expect(email.html).toContain('Partly treated: locations not baited');
     expect(email.html).toContain(`${APP_URL}/pestec?tab=unfinished`);
   });
 
@@ -36,7 +36,7 @@ describe('the weekday summary of waiting work', () => {
       ['Overdue: no Pestec report after 14 days', 3, '/baiting-requests?pestecStatus=Overdue'],
       ['Not confirmed by Pestec', 2, '/baiting-requests?pestecStatus=Not%20confirmed'],
       ['Pestec could not treat', 4, '/baiting-requests?pestecStatus=Could%20not%20treat'],
-      ['Partly treated: places not baited', 6, '/pestec?tab=unfinished'],
+      ['Partly treated: locations not baited', 6, '/pestec?tab=unfinished'],
     ] as const) {
       // The count and link sit under their own label, before the next one.
       const line = html.slice(html.indexOf(`>${label}</div>`)).split('</td>')[0]!;

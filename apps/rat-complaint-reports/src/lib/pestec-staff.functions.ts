@@ -43,10 +43,10 @@ export const closeBaitingRequest = signedInFn({ method: 'POST', description: 'Cl
     await zite.sewerBaitingRequests.update({ id: request.id, record: { pestecStatus: 'Closed', closeReason: data.reason } });
   });
 
-export const noMoreTreatment = signedInFn({ method: 'POST', description: 'Says the places Pestec did not bait on a treated request need nothing more, with a reason (supervisors only)' })
+export const noMoreTreatment = signedInFn({ method: 'POST', description: 'Says the locations Pestec did not bait on a treated request need nothing more, with a reason (supervisors only)' })
   .validator(z.object({ requestId: z.string().min(1), reason: z.string().trim().min(1, { error: 'Say why no more treatment is needed.' }).max(1000) }))
   .handler(async ({ data, context }) => {
-    await requireSupervisor(context.user, 'settle places Pestec didn’t bait');
+    await requireSupervisor(context.user, 'settle locations Pestec didn’t bait');
     await settleMissedPlaces(data);
   });
 

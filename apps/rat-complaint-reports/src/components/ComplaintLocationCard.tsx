@@ -44,7 +44,7 @@ export function ComplaintLocationCard({ complaint, location, canEdit }: { compla
           <span className="block break-words text-muted-foreground">{location.address}</span>
         </p>
       ) : <p className="mt-1 text-sm text-muted-foreground">Needs a location. Link it so its history stays together.</p>}
-      {location && canEdit && !choosing && offersNewLocation(complaint.address, location) && <p className="mt-2 text-sm">This complaint’s address is {complaint.address}. If that is a different place, change the location.</p>}
+      {location && canEdit && !choosing && offersNewLocation(complaint.address, location) && <p className="mt-2 text-sm">This complaint’s address is {complaint.address}. If that is a different address, change the location.</p>}
       {location && canEdit && !choosing && <Button variant="outline" className="mt-3 h-11" onClick={() => setChoosing(true)}>Change location</Button>}
       {open && (
         <div className="mt-3 space-y-3">

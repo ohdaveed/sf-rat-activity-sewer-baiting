@@ -4,5 +4,5 @@ import { SAMPLE_PLACE } from './email-samples';
 
 export const getSampleMapImage = signedInFn({
   method: 'GET',
-  description: 'The signed map picture address for the made-up place in the Email samples tab',
+  description: 'The signed map picture address for the made-up location in the Email samples tab',
 }).handler(async () => ({ url: await emailMapImage(SAMPLE_PLACE.latitude, SAMPLE_PLACE.longitude) }));

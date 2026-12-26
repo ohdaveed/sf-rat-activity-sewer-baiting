@@ -70,10 +70,10 @@ async function createRepeat(submissionKey: string, input: RequestAgainInput, use
   const old = await zite.sewerBaitingRequests.findOne({ id: input.requestId });
   if (!old) throw new ZiteError('NOT_FOUND', 'No such baiting request.');
   const { places, missed, canAsk } = await readMissed(old);
-  if (!canAsk) throw new ZiteError('CONFLICT', 'Pestec can only be asked again about places that weren’t baited.');
+  if (!canAsk) throw new ZiteError('CONFLICT', 'Pestec can only be asked again about locations that weren’t baited.');
   const chosen = places.length ? [...new Set(input.placeIds)] : [];
-  if (places.length && !chosen.length) throw new ZiteError('BAD_REQUEST', 'Choose at least one place.');
-  if (chosen.some(id => !missed.sure.includes(id) && !missed.unsure.includes(id))) throw new ZiteError('CONFLICT', 'Pestec already baited one of these places. Refresh the page and choose again.');
+  if (places.length && !chosen.length) throw new ZiteError('BAD_REQUEST', 'Choose at least one location.');
+  if (chosen.some(id => !missed.sure.includes(id) && !missed.unsure.includes(id))) throw new ZiteError('CONFLICT', 'Pestec already baited one of these locations. Refresh the page and choose again.');
 
   const location = await resolveLocation(idsOf(old.locationRecord)[0]!);
   if (!location) throw new ZiteError('NOT_FOUND', 'This location no longer exists. Log the activity again to send a new request.');

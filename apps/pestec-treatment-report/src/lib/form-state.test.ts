@@ -206,9 +206,9 @@ describe('the message when Send finds answers to fix', () => {
 });
 
 describe('the summary after a report is sent', () => {
-  it('counts the places and the ones baited', () => {
-    assert.equal(doneSummary([{ treated: 'Baited' }, { treated: 'Not baited' }, { treated: 'Baited' }]), '3 places, 2 baited');
-    assert.equal(doneSummary([{ treated: 'Not baited' }]), '1 place, 0 baited');
+  it('counts the locations and the ones baited', () => {
+    assert.equal(doneSummary([{ treated: 'Baited' }, { treated: 'Not baited' }, { treated: 'Baited' }]), '3 locations, 2 baited');
+    assert.equal(doneSummary([{ treated: 'Not baited' }]), '1 location, 0 baited');
   });
 });
 
@@ -248,9 +248,9 @@ describe('knowing a draft was saved', () => {
 });
 
 describe('the progress line by the Send button', () => {
-  it('says how many places are done', () => {
-    assert.equal(progressLine([true, false, true]), '2 of 3 places done');
-    assert.equal(progressLine([false]), '0 of 1 place done');
+  it('says how many locations are done', () => {
+    assert.equal(progressLine([true, false, true]), '2 of 3 locations done');
+    assert.equal(progressLine([false]), '0 of 1 location done');
   });
 });
 

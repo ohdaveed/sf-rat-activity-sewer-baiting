@@ -198,7 +198,7 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
     <div className="mx-auto w-full max-w-3xl pb-36">
       <header className="mb-5">
         {heading}
-        <p className="mt-1 text-sm text-muted-foreground">Pestec gets one email about this place. Supporting activity stays in Review.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Pestec gets one email about this location. Supporting activity stays in Review.</p>
       </header>
 
       {recipients.isSuccess && recipients.data.length === 0 && (

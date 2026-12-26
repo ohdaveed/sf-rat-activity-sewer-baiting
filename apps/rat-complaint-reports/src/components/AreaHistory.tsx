@@ -28,7 +28,7 @@ const plural = (count: number, one: string, many = `${one}s`) => `${count.toLoca
 type AreaView = { center: AreaPoint | null; feet: AreaFeet; show: AreaKind[]; sort: AreaSort };
 type Props = AreaView & { onChange: (next: AreaView) => void };
 
-const SORT_LABELS: Record<AreaSort, string> = { newest: 'Newest first', oldest: 'Oldest first', place: 'Place' };
+const SORT_LABELS: Record<AreaSort, string> = { newest: 'Newest first', oldest: 'Oldest first', place: 'Location' };
 /** For "Showing only …" and the empty list. */
 const KIND_PLURALS: Record<AreaKind, string> = {
   complaints: 'complaints', activity: 'activity', requests: 'baiting requests', pestec: 'treatment visits', mosquitoes: 'mosquito activity', cockroaches: 'cockroach activity',

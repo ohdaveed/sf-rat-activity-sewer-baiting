@@ -106,8 +106,8 @@ describe('the line under a pin’s location', () => {
     assert.equal(hint(pin('pin-one-1'), [known]), 'Matched to a saved location close by. Choose another if that is wrong.');
   });
   it('asks for a choice when saved locations are close and none is a clear match', () => {
-    assert.equal(hint(pin('pin-one-1', { location: '5 Elm St' }), [known]), '1 saved location is within 500 feet. Choose it if this is the same place, so it isn’t saved twice.');
-    assert.equal(hint(pin('pin-one-1', { location: '5 Elm St' }), [known, { ...known, id: 'loc2' }]), '2 saved locations are within 500 feet. Choose one if this is the same place, so it isn’t saved twice.');
+    assert.equal(hint(pin('pin-one-1', { location: '5 Elm St' }), [known]), '1 saved location is within 500 feet. Choose it if this is the same location, so it isn’t saved twice.');
+    assert.equal(hint(pin('pin-one-1', { location: '5 Elm St' }), [known, { ...known, id: 'loc2' }]), '2 saved locations are within 500 feet. Choose one if this is the same location, so it isn’t saved twice.');
   });
   it('says nothing once the technician has chosen, or without the list', () => {
     assert.equal(hint(pin('pin-one-1', { location: '5 Elm St', place: 'id:loc1' }), [known]), '');

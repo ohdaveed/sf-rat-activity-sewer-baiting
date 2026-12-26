@@ -27,7 +27,7 @@ export function RequestAgain({ detail }: { detail: BaitingRequestDetail }) {
       {nextRequest && <p>{nextRequest.sent ? 'Asked again on' : 'Second request, not sent to Pestec yet:'} <RequestLink {...nextRequest} /></p>}
       {(askAgain || canSettle) && (
         <>
-          <h3 className="font-semibold">{count ? `${count} place${count === 1 ? '' : 's'} not baited` : 'Not everything was baited'}</h3>
+          <h3 className="font-semibold">{count ? `${count} location${count === 1 ? '' : 's'} not baited` : 'Not everything was baited'}</h3>
           <div className="flex flex-wrap gap-2">
             {askAgain && <AskAgainButton detail={detail} askAgain={askAgain} />}
             {canSettle && <SettleButton detail={detail} />}
@@ -93,7 +93,7 @@ function AskAgainForm({ detail, askAgain, onSending, onDone }: { detail: Baiting
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     if (send.isPending) return;
-    if (places.length && !placeIds.length) { setError('Choose at least one place.'); return; }
+    if (places.length && !placeIds.length) { setError('Choose at least one location.'); return; }
     const input = requestAgainSchema.safeParse({ requestId: detail.id, placeIds, different, differentNote: different === 'Other' ? differentNote : undefined, confirmOpen, additionalInformation: message });
     setError(input.success ? '' : input.error.issues[0]?.message ?? 'Check your answers and try again.');
     if (input.success) send.mutate(input.data);
@@ -103,18 +103,18 @@ function AskAgainForm({ detail, askAgain, onSending, onDone }: { detail: Baiting
     <form className="min-w-0 space-y-4" onSubmit={submit} noValidate>
       <DialogHeader>
         <DialogTitle>Ask Pestec again?</DialogTitle>
-        <DialogDescription>This makes a new request for the places you choose.{detail.pestecStatus === 'Could not treat' && ` ${number} closes when the new one is sent.`}</DialogDescription>
+        <DialogDescription>This makes a new request for the locations you choose.{detail.pestecStatus === 'Could not treat' && ` ${number} closes when the new one is sent.`}</DialogDescription>
       </DialogHeader>
       {places.length > 0 && (
         <fieldset className="min-w-0">
-          <legend className="mb-1.5 text-sm font-semibold">Places to treat again</legend>
+          <legend className="mb-1.5 text-sm font-semibold">Locations to treat again</legend>
           <div className="divide-y rounded-lg border bg-background">
             {places.map(place => (
               <label key={place.id} className={optionClass}>
                 <input type="checkbox" className="h-5 w-5 shrink-0 accent-primary" checked={placeIds.includes(place.id)} onChange={event => setPlaceIds(current => (event.target.checked ? [...current, place.id] : current.filter(item => item !== place.id)))} />
                 <span className="min-w-0">
                   <span className="block break-words font-medium">{place.label}</span>
-                  {!place.sure && <span className="block text-xs text-muted-foreground">Pestec’s report doesn’t clearly match this place. Check before you send it again.</span>}
+                  {!place.sure && <span className="block text-xs text-muted-foreground">Pestec’s report doesn’t clearly match this location. Check before you send it again.</span>}
                 </span>
               </label>
             ))}
@@ -175,7 +175,7 @@ function SettleButton({ detail }: { detail: BaitingRequestDetail }) {
         <form className="min-w-0 space-y-4" onSubmit={submit} noValidate>
           <DialogHeader>
             <DialogTitle>No more treatment needed?</DialogTitle>
-            <DialogDescription>The places Pestec didn’t bait come off the list of unfinished work. {detail.requestNumber || 'The request'} stays Treated.</DialogDescription>
+            <DialogDescription>The locations Pestec didn’t bait come off the list of unfinished work. {detail.requestNumber || 'The request'} stays Treated.</DialogDescription>
           </DialogHeader>
           <Field label="Why is no more treatment needed?" htmlFor={reasonId} hint="Required. Pestec doesn’t see this."><Textarea id={reasonId} rows={3} required maxLength={1000} className={fieldTextareaClass} value={reason} onChange={event => setReason(event.target.value)} /></Field>
           {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}

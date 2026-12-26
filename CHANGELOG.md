@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-26
+- **"Places" is now "locations" or "sites"** (David's rule). Wording only: nothing works differently.
+  - Pestec's form: the thank-you line reads "3 locations, 2 baited", the line by **Send** reads "2 of 3 locations done", and the line over the cards reads "One card for each location you treated or checked under Location ID 123951".
+  - Pestec's map: "sites DPH asked you to bait".
+  - Staff app: "1 location not baited", **Locations to treat again**, "Choose at least one location.", and "Treated, 1 location not baited" on Pestec results. The weekday email line is "Partly treated: locations not baited". Area history sorts by **Location**. The baiting request box is labelled **Street address or location name**.
+  - The Sewer baiting request email's map links read "Open map for location 2" to a screen reader.
+  - The glossary's "Missed Place" is now "Missed Location", and it says to avoid "place".
+
 ## 2026-12-25
 - **The Pestec report form fits tree well burrows and first visits better.** David asked for these on Dec 25 after a review of the form. Built on the form changes just below. Not in Zite and not published yet.
   - **Initial baiting** no longer asks **How much bait was eaten?** or **Bait consumed**, because no bait was there before. Later visits still ask both, now with the hint "Of the bait left on the last visit."
@@ -10,7 +18,7 @@
 - **The Pestec report form is easier to use on a phone.** Not in Zite and not published yet.
   - The bar at the bottom is one row, about half as tall. The reminder that reports are public records is now beside the notes and photos.
   - The date DPH asks for treatment by is right under the address.
-  - **Not baited** asks **Why not?** with four answers to tap. **Couldn't get to it** also marks the place as obstructed. **Another reason** needs a few words. The answer is saved in the place's notes, as before.
+  - **Not baited** asks **Why not?** with four answers to tap. **Couldn't get to it** also marks the location as obstructed. **Another reason** needs a few words. The answer is saved in the location's notes, as before.
   - **Copy summary**, after sending, copies the products and amounts for Pestec's own records.
 - **Pages are now drawn on the server first** (made in Zite, commit 9c76312). Not live yet.
   - Before, the server sent each page's data and the browser drew the page. Now the server draws it too, so the first screen can show sooner.
