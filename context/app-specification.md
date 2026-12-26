@@ -170,7 +170,7 @@ The stand-alone 8-question survey form is gone. /baiting-requests/new now opens 
   - Picking an area shows its count, the period before or its rate, Low / Moderate / High bars, 12 weekly bars, Show pins here, and for a grid cell Area history and (supervisors) Request baiting here.
   - A table under the map lists the same areas, top 10 first, for keyboards and screen readers. A bar in the map's color sits beside the count (Grid) or the rate (Neighborhoods).
   - The map key says that counts are records staff logged, so they also show where staff looked.
-- Filters: Layers (complaints, activity, baiting requests, treatment visits; Pins view), Rat sign, Activity level (Low / Moderate / High, mosquito levels included), Requested by / Technician, Date range.
+- Filters: Layers (complaints, activity, baiting requests, treatment visits; Pins view), Pest (Mosquitoes, Rats or Cockroaches; an older link that filtered by one rat sign opens with Rats picked), Activity level (Low / Moderate / High; with Rats it is the rat level, with Mosquitoes the mosquito level, and cockroaches have no level), Requested by / Technician, Date range.
 - Pins:
   - Each layer has its own pin shape, with a map key. Pest icons sit beside their reports. Mosquito pins show their notice status.
   - Pins are grouped when zoomed out, so many records stay fast and readable.

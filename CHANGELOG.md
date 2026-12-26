@@ -1,6 +1,11 @@
 # Changelog
 
 ## 2026-12-26
+- **Four changes David made in the Zite editor**, copied here so GitHub matches Zite.
+  - **Activity map filter:** the **Rat sign** list is now **Pest**, with Mosquitoes, Rats and Cockroaches. With Rats, the level filter uses the rat level. With Mosquitoes it uses the mosquito level, and treatment visits where mosquitoes were seen stay on the map. Cockroaches have no level. An older link that filtered by one rat sign opens with Rats picked.
+  - **Map key:** treatment visits show a four-color icon and the words "color shows result". The color line reads "Level / treatment result" and has an **Unknown** swatch. Area history uses the same colors beside each kind of record.
+  - **Review page:** when it opens on a draft baiting request, the map data starts loading right away, so nearby activity shows sooner. The draft can still be sent if that load fails.
+  - **Location picker:** "Try again" after a failed load is a standard button.
 - **A complaint shows "Activity logged" after any activity is logged on it** (David's rule).
   - Before, only rats did that. Mosquitoes, cockroaches or another pest alone changed the complaint to **No Activity**.
   - **Log activity** no longer says "No rats logged. This complaint will be marked No Activity."
