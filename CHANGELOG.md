@@ -1,6 +1,11 @@
 # Changelog
 
 ## 2026-12-26
+- **Two more changes from the Zite editor**, copied here so GitHub matches Zite. Nothing on screen looks different.
+  - **Pestec's map loads faster.** The page used to ask for the email settings first and wait, then ask for the baiting requests and the mosquito notices. Now it asks for all three at once. The map shows the same sites.
+  - **Pestec's report form asks the database one less question when it opens.** The short list of earlier visits is now made from the full list the form already loads. It was a second lookup of the same visits.
+  - **Database files refreshed** (`.zite/db.ts`, `zite.schema.json`) to match the live database: a **User** field on Supervisors and on Email Recipients, the four Kind choices on Locations, and the table name "Treatment Failures Mosquitoes". No screen or code uses the User field yet. The specification's table list says the same.
+  - Left out on purpose: the Zite edit that makes the Pestec app organization-only. David has been asked whether that was meant.
 - **Fix: locations keep working when the Kind choices are renamed in the database.** On 2026-12-26 "Street spot" became "Street/Sidewalk", "Property" became "Private Property", and "City Owned Property" and "Treewell" were added.
   - Before this fix the app read every street location as a Property: the **Public street** filter counted 0, a street location's page lost its nearby addresses, and **Edit location** would have saved it as a Property and cleared its nearby addresses.
   - New locations were sent with the old names, which the database no longer has. That stopped Log activity at a new pin and a baiting request from a sewer source.

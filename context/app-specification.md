@@ -422,13 +422,15 @@ Table 4: Sewer Baiting Requests (48 fields)
 - Area Feet (Number) [how far to search, for an Area request]
 - Exact Spot (Text)
 
-Table 5: Supervisors (2 fields)
+Table 5: Supervisors (3 fields)
 - Email (Email)
 - Name (Text)
+- User (User) [added in the database on 2026-12-26; no screen or code uses it yet]
 
-Table 6: Email Recipients (3 fields)
+Table 6: Email Recipients (4 fields)
 - Email (Email)
 - Name (Text)
+- User (User) [added in the database on 2026-12-26; no screen or code uses it yet]
 - Recipient Type (Single select: Pestec, Always copied, Mosquito alerts, Pestec replies, Daily summary, Technician emails) [Settings has no screen for "Always copied"]
 
 Table 7: Technician Profiles (2 fields)
@@ -552,7 +554,7 @@ Table 15: Pesticide Applications (16 fields) [one row per product applied; staff
 - Corrections (Long text) [JSON: was, now, code (the Correction Reason), reason, by, at]
 - PUR History (Long text) [JSON: when it was marked as added to the state report]
 
-Table 16: Treatment Failures (9 fields) [added when a supervisor acts on larvae or pupae in a catch basin]
+Table 16: Treatment Failures Mosquitoes (9 fields) [renamed from "Treatment Failures" in the database on 2026-12-26; the code still calls it treatmentFailures; added when a supervisor acts on larvae or pupae in a catch basin]
 - Notice Number (Text) [TF-date-code]
 - Activity (Link to Activity Areas)
 - Status (Single select: Waiting, Sent, Resolved, Not a failure)

@@ -2143,6 +2143,19 @@
             "type": "single_line_text",
             "template": {}
           }
+        },
+        {
+          "id": "ft2TyaKhCCR",
+          "sdkName": "user",
+          "definition": {
+            "name": "User",
+            "type": "user",
+            "template": {
+              "internalOnly": false,
+              "allowMultiple": false,
+              "deleteRowWhenUserDeleted": false
+            }
+          }
         }
       ]
     },
@@ -2210,6 +2223,19 @@
                 }
               ],
               "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f7zUR4vHN4M",
+          "sdkName": "user",
+          "definition": {
+            "name": "User",
+            "type": "user",
+            "template": {
+              "internalOnly": false,
+              "allowMultiple": false,
+              "deleteRowWhenUserDeleted": false
             }
           }
         }
@@ -3167,12 +3193,22 @@
               "options": [
                 {
                   "value": "np58",
-                  "label": "Property",
+                  "label": "Private Property",
                   "color": "blue"
                 },
                 {
                   "value": "vFgc",
-                  "label": "Street spot",
+                  "label": "Street/Sidewalk",
+                  "color": "orange"
+                },
+                {
+                  "value": "eHDS",
+                  "label": "City Owned Propert",
+                  "color": "purple"
+                },
+                {
+                  "value": "7SJ9",
+                  "label": "Treewell ",
                   "color": "orange"
                 }
               ],
@@ -3793,7 +3829,7 @@
     {
       "id": "tuDShCUvkY7",
       "sdkName": "treatmentFailures",
-      "name": "Treatment Failures",
+      "name": "Treatment Failures Mosquitoes",
       "primaryFieldId": "fhqTNd49oJX",
       "fields": [
         {

@@ -80,7 +80,7 @@
 //   "RequestSupportSewerBaitingRequests" — columns: "requestSupportId", "sewerBaitingRequestsId" (joins "Request Support" and "Sewer Baiting Requests")
 //   "ActivityAreasRequestSupport" — columns: "activityAreasId", "requestSupportId" (joins "Activity Areas" and "Request Support")
 //   "ActivityAreasPesticideApplications" — columns: "activityAreasId", "pesticideApplicationsId" (joins "Activity Areas" and "Pesticide Applications")
-//   "ActivityAreasTreatmentFailures" — columns: "activityAreasId", "treatmentFailuresId" (joins "Activity Areas" and "Treatment Failures")
+//   "ActivityAreasTreatmentFailures" — columns: "activityAreasId", "treatmentFailuresId" (joins "Activity Areas" and "Treatment Failures Mosquitoes")
 import { createTableClient, createSqlClient, createAuthClient } from 'zitejs/runtime';
 
 /** An attachment as returned when reading a record. */
@@ -294,7 +294,7 @@ export type ActivityAreasRecordType = {
   mosquitoStandingWater?: "Yes" | "No" | "Not checked" | string;
   /** Links to pesticideApplications ("Pesticide Applications"). "Pesticide Applications" */
   pesticideApplications?: string | string[];
-  /** Links to treatmentFailures ("Treatment Failures"). Single record only. "Treatment Failures" */
+  /** Links to treatmentFailures ("Treatment Failures Mosquitoes"). Single record only. "Treatment Failures" */
   treatmentFailures?: string | string[];
   mosquitoCorrections?: string;
   activityEdits?: string;
@@ -486,12 +486,14 @@ export type SupervisorsRecordType = {
   /** Primary field. "Email" */
   email?: string;
   name?: string;
+  user?: string | string[];
 };
 
 /** What you may write when creating or updating a record in the "Supervisors" table. */
 export type SupervisorsRecordInput = {
   email: string | null;
   name: string | null;
+  user: string | string[] | null;
 };
 
 /** A record in the "Email Recipients" table, as it is read back. */
@@ -501,6 +503,7 @@ export type EmailRecipientsRecordType = {
   email?: string;
   name?: string;
   recipientType?: "Pestec" | "Always copied" | "Mosquito alerts" | "Pestec replies" | "Daily summary" | "Technician emails" | string;
+  user?: string | string[];
 };
 
 /** What you may write when creating or updating a record in the "Email Recipients" table. */
@@ -508,6 +511,7 @@ export type EmailRecipientsRecordInput = {
   email: string | null;
   name: string | null;
   recipientType: "Pestec" | "Always copied" | "Mosquito alerts" | "Pestec replies" | "Daily summary" | "Technician emails" | string | null;
+  user: string | string[] | null;
 };
 
 /** A record in the "Technician Profiles" table, as it is read back. */
@@ -676,7 +680,7 @@ export type LocationsRecordType = {
   id: string;
   /** Primary field. "Location ID" */
   locationId?: string;
-  kind?: "Property" | "Street spot" | string;
+  kind?: "Private Property" | "Street/Sidewalk" | "City Owned Propert" | "Treewell " | string;
   address?: string;
   crossStreet?: string;
   zipCode?: string;
@@ -704,7 +708,7 @@ export type LocationsRecordType = {
 /** What you may write when creating or updating a record in the "Locations" table. */
 export type LocationsRecordInput = {
   locationId: string | null;
-  kind: "Property" | "Street spot" | string | null;
+  kind: "Private Property" | "Street/Sidewalk" | "City Owned Propert" | "Treewell " | string | null;
   address: string | null;
   crossStreet: string | null;
   zipCode: string | null;
@@ -842,7 +846,7 @@ export type PesticideApplicationsRecordInput = {
   purHistory: string | null;
 };
 
-/** A record in the "Treatment Failures" table, as it is read back. */
+/** A record in the "Treatment Failures Mosquitoes" table, as it is read back. */
 export type TreatmentFailuresRecordType = {
   id: string;
   /** Primary field. "Notice Number" */
@@ -861,7 +865,7 @@ export type TreatmentFailuresRecordType = {
   resolutionNote?: string;
 };
 
-/** What you may write when creating or updating a record in the "Treatment Failures" table. */
+/** What you may write when creating or updating a record in the "Treatment Failures Mosquitoes" table. */
 export type TreatmentFailuresRecordInput = {
   noticeNumber: string | null;
   activity: string | string[] | null;
@@ -899,7 +903,7 @@ export const zite = {
   inspections: createTableClient<InspectionsRecordType, InspectionsRecordInput>('Inspections'), // "Inspections"
   requestSupport: createTableClient<RequestSupportRecordType, RequestSupportRecordInput>('RequestSupport'), // "Request Support"
   pesticideApplications: createTableClient<PesticideApplicationsRecordType, PesticideApplicationsRecordInput>('PesticideApplications'), // "Pesticide Applications"
-  treatmentFailures: createTableClient<TreatmentFailuresRecordType, TreatmentFailuresRecordInput>('TreatmentFailures'), // "Treatment Failures"
+  treatmentFailures: createTableClient<TreatmentFailuresRecordType, TreatmentFailuresRecordInput>('TreatmentFailures'), // "Treatment Failures Mosquitoes"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };
