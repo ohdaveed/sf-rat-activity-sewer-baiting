@@ -343,7 +343,7 @@ David approved this design on 2026-12-22, for go-live (now mid-January 2027). Ch
 - Products are a list in the code: FourStar Briquets (83362-3-AA, briquets) and CocoBear (8329-93-AA, fl oz). "Other" needs a name, the registration number from the label, and a unit. Supervisors' instruction is one briquet per catch basin, so the amount starts at 1 there and can be changed. The FourStar version is the 45 day briquet (David, 2026-12-23). Its label shows EPA Reg. No. 83362-3, the same as the 90 day label, so the saved number is right.
 - The technician who logged a record, or a supervisor, can correct it at any age. Old value, reason, who and when are kept. Records are never deleted, only marked as entered by mistake.
 - Egg raft is a life stage. Alone, or with adults only, it is a mosquito report, not a failure.
-- On a rat complaint, no rats picked means "No Activity", after a warning. A complaint that already has rat activity stays Inspected.
+- Any activity logged on a complaint, rats or another pest, makes it Inspected, shown as "Activity logged" (David, 2026-12-26). Before, no rats picked meant "No Activity", after a warning.
 - Larvae or pupae in a public catch basin wait in Review. A supervisor sends Pestec a Treatment Failure Notice, due in 7 days, and marks it resolved. It is not a baiting request. Pestec sees place, corner, map pin, date, life stage, level, photos and pesticide applied; never names, staff notes or complaint details.
 - State report (3 CCR 6627, form DPR-PML-060, use code 50): monthly, due by the 10th. Nader files it. Its units are lb, oz, pt, qt and gal, so briquets are converted at 0.48 oz each (David, 2026-12-22).
 

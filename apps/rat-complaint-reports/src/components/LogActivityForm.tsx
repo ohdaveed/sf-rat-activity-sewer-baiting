@@ -462,9 +462,6 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
       {pins.length > 0 && (
         <div ref={sendBar} className="fixed inset-x-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-card px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <div className="mx-auto max-w-3xl">
-            {complaint?.status === 'Open' && pins.every(pin => pin.pests.length && !pin.pests.includes('Rats')) && (
-              <p role="status" className="mb-2 text-sm font-medium">No rats logged. This complaint will be marked No Activity.</p>
-            )}
             {kept !== null && (
               <p className="mb-2 flex items-center justify-center gap-1 text-xs font-semibold">
                 {kept

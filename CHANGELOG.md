@@ -1,6 +1,11 @@
 # Changelog
 
 ## 2026-12-26
+- **A complaint shows "Activity logged" after any activity is logged on it** (David's rule).
+  - Before, only rats did that. Mosquitoes, cockroaches or another pest alone changed the complaint to **No Activity**.
+  - **Log activity** no longer says "No rats logged. This complaint will be marked No Activity."
+  - Still the same: **No activity found** changes the complaint to **No Activity**, and a closed complaint stays **Closed**.
+  - Complaints already saved are not changed.
 - **"Places" is now "locations" or "sites"** (David's rule). Wording only: nothing works differently.
   - Pestec's form: the thank-you line reads "3 locations, 2 baited", the line by **Send** reads "2 of 3 locations done", and the line over the cards reads "One card for each location you treated or checked under Location ID 123951".
   - Pestec's map: "sites DPH asked you to bait".
