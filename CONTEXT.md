@@ -120,7 +120,7 @@ Pestec's trip to carry out a baiting request.
 _Avoid_: Visit on its own
 
 **Tree Well Burrow**:
-A rodent burrow in a street tree well. It is the only kind of burrow Pestec treats.
+A rodent burrow in a street tree well. It is the only kind of burrow Pestec treats, and Pestec baits one only when it connects to the sewer.
 _Avoid_: Burrow, when it means something Pestec can treat
 
 **Demo**:

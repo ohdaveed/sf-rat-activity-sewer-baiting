@@ -1,6 +1,12 @@
 # Changelog
 
 ## 2026-12-25
+- **The Pestec report form fits tree well burrows and first visits better.** David asked for these on Dec 25 after a review of the form. Built on the form changes just below. Not in Zite and not published yet.
+  - **Initial baiting** no longer asks **How much bait was eaten?** or **Bait consumed**, because no bait was there before. Later visits still ask both, now with the hint "Of the bait left on the last visit."
+  - **Send** lists every answer that needs a fix the first time. Before, it showed the unanswered yes or no questions first and the rest only after those were fixed.
+  - A **tree well burrow** card no longer offers the answers about a bait station ("All gone - station empty", "Bait missing - station damaged or removed") or "Lid stuck or rusted".
+  - **Not baited** on a tree well burrow has two more answers to tap: **Doesn't connect to the sewer** and **Burrow not found**. Pestec baits a tree well burrow only when it connects to the sewer. A request where nothing was baited still shows **Could not treat**.
+  - **Pestec treatment report** (to staff) no longer shows "Standing water: Not answered" for a tree well burrow, which is never asked that.
 - **The Pestec report form is easier to use on a phone.** Not in Zite and not published yet.
   - The bar at the bottom is one row, about half as tall. The reminder that reports are public records is now beside the notes and photos.
   - The date DPH asks for treatment by is right under the address.

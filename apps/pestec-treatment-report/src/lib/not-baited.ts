@@ -1,5 +1,5 @@
 import type { FormLocation } from './form-state';
-import { BLOCKED, reasonOf, type WhyNot } from './pestec-form';
+import { baitEatenChoices, BLOCKED, isBurrow, isBurrowReason, obstructionChoices, reasonOf, type WhyNot } from './pestec-form';
 
 type Answers = Pick<FormLocation, 'notes' | 'obstructed' | 'obstructionTypes'>;
 
@@ -20,4 +20,17 @@ export function withReason(row: Answers, reason: WhyNot): Partial<Answers> {
 export function withTreated(row: Answers, treated: NonNullable<FormLocation['treated']>): Partial<Answers> & Pick<FormLocation, 'treated'> {
   if (treated !== 'Baited' || !reasonOf(row.notes ?? '')) return { treated };
   return { ...takeBackObstructed(row), treated, notes: typedAfterReason(row.notes ?? '') };
+}
+
+/**
+ * Answers that only fit the kind of place the card was for. Changing a card away from a tree well burrow drops a
+ * burrow-only reason, and changing it to one drops the answers about a lid or a bait station.
+ */
+export function withStructure(row: Answers & Pick<FormLocation, 'baitEaten'>, structureType: NonNullable<FormLocation['structureType']>): Partial<FormLocation> {
+  if (!isBurrow(structureType)) return { structureType, ...(isBurrowReason(reasonOf(row.notes ?? '')) ? { notes: typedAfterReason(row.notes ?? '') } : {}) };
+  return {
+    structureType, structureId: '', missingHardware: [], hardwareReplaced: false, standingWater: null, mosquitoesSeen: null, mosquitoLevel: null, showMosquito: false,
+    obstructionTypes: (row.obstructionTypes ?? []).filter(type => obstructionChoices(structureType).includes(type)),
+    baitEaten: row.baitEaten && baitEatenChoices(structureType).includes(row.baitEaten) ? row.baitEaten : null,
+  };
 }

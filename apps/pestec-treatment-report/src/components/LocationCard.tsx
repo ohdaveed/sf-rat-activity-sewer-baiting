@@ -6,11 +6,11 @@ import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
 import {
-  AMOUNTS_OPTIONAL, BAIT_EATEN, isBurrow, BAIT_UNITS, EVIDENCE, MISSING_HARDWARE, MOSQUITOES_SEEN, MOSQUITO_LEVELS,
-  MOSQUITO_LEVEL_HELP, OBSTRUCTION_TYPES, OTHER_PRODUCT, STANDING_WATER, STRUCTURE_LABELS, STRUCTURE_TYPES, structureLabel, TREATED, WHY_NOT, reasonOf,
+  AMOUNTS_OPTIONAL, baitEatenChoices, isBurrow, BAIT_UNITS, EVIDENCE, MISSING_HARDWARE, MOSQUITOES_SEEN, MOSQUITO_LEVELS,
+  MOSQUITO_LEVEL_HELP, obstructionChoices, OTHER_PRODUCT, STANDING_WATER, STRUCTURE_LABELS, STRUCTURE_TYPES, structureLabel, TREATED, whyNotChoices, reasonOf,
 } from '../lib/pestec-form';
 import { mosquitoShown, type FormLocation } from '../lib/form-state';
-import { withReason, withTreated } from '../lib/not-baited';
+import { withReason, withStructure, withTreated } from '../lib/not-baited';
 import { ChoiceChips, Field, MultiChips, YesNo, nativeSelectClass, pressedClass } from './controls';
 import { PhotoPicker, type Photo, type PhotoStatus } from './PhotoPicker';
 
@@ -19,6 +19,8 @@ type Props = {
   value: FormLocation;
   onChange: (patch: Partial<FormLocation>) => void;
   onRemove?: () => void;
+  /** True on an Initial baiting visit: no earlier bait is there, so the two questions about bait eaten are left out. */
+  firstVisit: boolean;
   /** True once Send would accept this card as it is. */
   done: boolean;
   baitProducts: string[];
@@ -30,13 +32,13 @@ type Props = {
   onLocating: (locating: boolean) => void;
 };
 
-export function LocationCard({ index, value, onChange, onRemove, done, baitProducts, errors, photosRemaining, onAddPhoto, onPhotoStatus, onLocating }: Props) {
+export function LocationCard({ index, value, onChange, onRemove, firstVisit, done, baitProducts, errors, photosRemaining, onAddPhoto, onPhotoStatus, onLocating }: Props) {
   const err = (field: string) => errors[`locations.${index}.${field}`];
   const id = (field: string) => `loc-${value.key}-${field}`;
   const [locating, setLocating] = useState(false);
   const baited = value.treated === 'Baited';
   const burrow = isBurrow(value.structureType);
-  const amountsOptional = burrow || value.baitEaten !== null && AMOUNTS_OPTIONAL.has(value.baitEaten);
+  const amountsOptional = burrow || !firstVisit && value.baitEaten !== null && AMOUNTS_OPTIONAL.has(value.baitEaten);
   const mosquitoVisible = mosquitoShown(value);
   const mosquitoesFound = Boolean(value.mosquitoesSeen && value.mosquitoesSeen !== 'None');
 
@@ -81,9 +83,7 @@ export function LocationCard({ index, value, onChange, onRemove, done, baitProdu
 
       <div className="space-y-5">
         <Field label="What did you treat or check?" error={err('structureType')}>
-          <ChoiceChips name="Structure" columns={2} options={STRUCTURE_TYPES} labels={STRUCTURE_LABELS} value={value.structureType} onChange={structureType => onChange(isBurrow(structureType)
-            ? { structureType, structureId: '', missingHardware: [], hardwareReplaced: false, standingWater: null, mosquitoesSeen: null, mosquitoLevel: null, showMosquito: false }
-            : { structureType })} />
+          <ChoiceChips name="Structure" columns={2} options={STRUCTURE_TYPES} labels={STRUCTURE_LABELS} value={value.structureType} onChange={structureType => onChange(withStructure(value, structureType))} />
         </Field>
         <Field label="Where is it?" htmlFor={id('location')} hint="Street address or intersection, for example 24th St & Folsom." error={err('location')}>
           <Input id={id('location')} className="h-11 text-base sm:text-sm" value={value.location} maxLength={300} onChange={event => onChange({ location: event.target.value })} />
@@ -110,7 +110,7 @@ export function LocationCard({ index, value, onChange, onRemove, done, baitProdu
           {value.treated === 'Not baited' && (
             <div className="mt-4 space-y-4 rounded-xl bg-muted/40 p-3 sm:p-4">
               <Field label="Why not?" error={reason ? undefined : err('notes')}>
-                <ChoiceChips name="Why not" options={WHY_NOT} value={reason ?? null} onChange={picked => onChange(withReason(value, picked))} />
+                <ChoiceChips name="Why not" options={whyNotChoices(value.structureType)} value={reason ?? null} onChange={picked => onChange(withReason(value, picked))} />
               </Field>
               <Field label="Details" htmlFor={id('notes')} hint="This is a public record. Do not include residents' names or contact details." error={reason ? err('notes') : undefined}>
                 <Textarea id={id('notes')} rows={2} className="text-base sm:text-sm" value={value.notes ?? ''} maxLength={1700} onChange={event => onChange({ notes: event.target.value })} />
@@ -134,16 +134,16 @@ export function LocationCard({ index, value, onChange, onRemove, done, baitProdu
                 <Input id={id('baitProductOther')} className="h-11 text-base sm:text-sm" value={value.baitProductOther ?? ''} maxLength={120} onChange={event => onChange({ baitProductOther: event.target.value })} />
               </Field>
             )}
-            <Field label={burrow ? 'How much bait was eaten? (optional)' : 'How much bait was eaten?'} error={err('baitEaten')}>
-              <ChoiceChips name="Bait eaten" options={BAIT_EATEN} value={value.baitEaten} onChange={baitEaten => onChange({ baitEaten })} />
-            </Field>
+            {!firstVisit && <Field label={burrow ? 'How much bait was eaten? (optional)' : 'How much bait was eaten?'} hint="Of the bait left on the last visit." error={err('baitEaten')}>
+              <ChoiceChips name="Bait eaten" options={baitEatenChoices(value.structureType)} value={value.baitEaten} onChange={baitEaten => onChange({ baitEaten })} />
+            </Field>}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              <Field label={`Bait placed${amountsOptional ? ' (optional)' : ''}`} htmlFor={id('baitPlaced')} error={err('baitPlaced')}>
+              <Field label={`Bait placed${amountsOptional ? ' (optional)' : ''}`} className={firstVisit ? 'col-span-2 sm:col-span-1' : undefined} htmlFor={id('baitPlaced')} error={err('baitPlaced')}>
                 <Input id={id('baitPlaced')} inputMode="decimal" className="h-11 text-base sm:text-sm" value={value.baitPlaced} onChange={event => onChange({ baitPlaced: event.target.value })} />
               </Field>
-              <Field label={`Bait consumed${amountsOptional ? ' (optional)' : ''}`} htmlFor={id('baitConsumed')} error={err('baitConsumed')}>
+              {!firstVisit && <Field label={`Bait consumed${amountsOptional ? ' (optional)' : ''}`} htmlFor={id('baitConsumed')} error={err('baitConsumed')}>
                 <Input id={id('baitConsumed')} inputMode="decimal" className="h-11 text-base sm:text-sm" value={value.baitConsumed} onChange={event => onChange({ baitConsumed: event.target.value })} />
-              </Field>
+              </Field>}
               <Field label="Unit" className="col-span-2 sm:col-span-1" error={err('baitUnit')}>
                 <ChoiceChips name="Unit" columns={3} options={BAIT_UNITS} value={value.baitUnit} onChange={baitUnit => onChange({ baitUnit })} />
               </Field>
@@ -162,7 +162,7 @@ export function LocationCard({ index, value, onChange, onRemove, done, baitProdu
           {value.obstructed && (
             <>
               <Field label="What blocked it?" error={err('obstructionTypes')}>
-                <MultiChips name="Obstruction types" options={OBSTRUCTION_TYPES} value={value.obstructionTypes ?? []} onChange={obstructionTypes => onChange({ obstructionTypes })} />
+                <MultiChips name="Obstruction types" options={obstructionChoices(value.structureType)} value={value.obstructionTypes ?? []} onChange={obstructionTypes => onChange({ obstructionTypes })} />
               </Field>
               <Field label={`Obstruction notes${value.obstructionTypes?.includes('Other') ? '' : ' (optional)'}`} htmlFor={id('obstructionNotes')} error={err('obstructionNotes')}>
                 <Input id={id('obstructionNotes')} className="h-11 text-base sm:text-sm" value={value.obstructionNotes ?? ''} maxLength={500} onChange={event => onChange({ obstructionNotes: event.target.value })} />

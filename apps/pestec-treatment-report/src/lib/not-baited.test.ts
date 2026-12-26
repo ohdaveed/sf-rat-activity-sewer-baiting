@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { withReason, withTreated } from './not-baited';
+import { withReason, withStructure, withTreated } from './not-baited';
 import { emptyLocation, locationSchema, reasonOf } from './pestec-form';
 
 const row = (patch = {}) => ({ notes: '', obstructed: null, obstructionTypes: [], ...patch });
@@ -44,5 +44,18 @@ describe('sending a place that was not baited', () => {
     assert.deepEqual(problems('Another reason.'), ['Say what the reason was.']);
     assert.deepEqual(problems('Spot from DPH: NE corner\nAnother reason. '), ['Say what the reason was.']);
     assert.deepEqual(problems('Another reason. Resident asked us to wait'), []);
+  });
+});
+
+describe('changing what a card is for', () => {
+  const card = (patch = {}) => ({ ...row(), baitEaten: null, ...patch });
+  it('drops a burrow-only reason when it is no longer a burrow, and keeps what was typed', () => {
+    assert.deepEqual(withStructure(card({ notes: "Doesn't connect to the sewer. Dry soil" }), 'Catch basin'), { structureType: 'Catch basin', notes: 'Dry soil' });
+    assert.deepEqual(withStructure(card({ notes: 'Already treated. In May' }), 'Catch basin'), { structureType: 'Catch basin' });
+  });
+  it('drops the lid and bait station answers when it becomes a burrow', () => {
+    const next = withStructure(card({ obstructed: true, obstructionTypes: ['Lid stuck or rusted', 'Parked vehicle'], baitEaten: 'All gone - station empty' }), 'Burrow');
+    assert.deepEqual([next.obstructionTypes, next.baitEaten, next.standingWater, next.missingHardware], [['Parked vehicle'], null, null, []]);
+    assert.equal(withStructure(card({ baitEaten: '1-25%' }), 'Burrow').baitEaten, '1-25%');
   });
 });

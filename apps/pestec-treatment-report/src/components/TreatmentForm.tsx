@@ -7,12 +7,12 @@ import { useToastClearance } from '@project/components/hooks/use-toast-clearance
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
-import { MAX_LOCATIONS, MAX_PHOTOS_PER_VISIT, RESPONSE_TARGET_DAYS, VISIT_TYPES, sfToday, structureKey, structureLabel, structuresAddedSince, structuresToTreat, submissionSchema, type LinkParams, type StructureToTreat } from '../lib/pestec-form';
+import { MAX_LOCATIONS, MAX_PHOTOS_PER_VISIT, RESPONSE_TARGET_DAYS, VISIT_TYPES, isFirstVisit, sfToday, structureKey, structureLabel, structuresAddedSince, structuresToTreat, submissionSchema, type LinkParams, type StructureToTreat } from '../lib/pestec-form';
 import { formatDay } from '../lib/dates';
 import { LevelText } from '../../../rat-complaint-reports/src/components/LevelText';
 import { clearOldDrafts, draftStore, phoneStorage, technicianName } from '../lib/drafts';
 import { focusFirstProblem } from '../lib/focus';
-import { cardsDone, doneSummary, errorMap, fixMessage, newFormLocation, newKey, progressLine, putBack, reportSummary, stateFromVisit, toSubmission, type FormLocation, type FormState, type SavedVisit } from '../lib/form-state';
+import { cardsDone, doneSummary, fixMessage, newFormLocation, newKey, progressLine, putBack, reportSummary, stateFromVisit, submissionErrors, toSubmission, type FormLocation, type FormState, type SavedVisit } from '../lib/form-state';
 import { scrollBehavior } from '../lib/motion';
 import { submitPestecVisit } from '../lib/pestec.functions';
 import { formLocation } from '../lib/pestec-status';
@@ -272,8 +272,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
       return;
     }
     const submission = toSubmission(state);
-    const checked = submissionSchema.safeParse(submission);
-    const map = checked.success ? {} : errorMap(checked.error.issues);
+    const map = submissionErrors(submission);
     if (!state.visit.visitType) map['visit.visitType'] = 'Pick the visit type.';
     if (state.visit.dateResponded > sfToday()) map['visit.dateResponded'] = 'This date is in the future.';
     if (request.visitsFrom && state.visit.dateResponded && state.visit.dateResponded < request.visitsFrom) map['visit.dateResponded'] = `DPH made this request on ${formatDay(request.visitsFrom)}. Pick that day or later.`;
@@ -389,7 +388,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
       </div>
       {errors.locations && <p role="alert" className="px-1 text-sm font-medium text-destructive">{errors.locations}</p>}
       {state.locations.map((row, index) => (
-        <LocationCard key={row.key} index={index} value={row} done={cardDone[index] ?? false} baitProducts={baitProducts} errors={errors} photosRemaining={photosRemaining} onAddPhoto={photo => addPhoto(row.key, photo)} onPhotoStatus={status => notePhotos(row.key, status)}
+        <LocationCard key={row.key} index={index} value={row} firstVisit={isFirstVisit(state.visit.visitType)} done={cardDone[index] ?? false} baitProducts={baitProducts} errors={errors} photosRemaining={photosRemaining} onAddPhoto={photo => addPhoto(row.key, photo)} onPhotoStatus={status => notePhotos(row.key, status)}
           onLocating={on => setLocatingCards(current => [...current.filter(key => key !== row.key), ...(on ? [row.key] : [])])} onChange={patch => setLocation(row.key, patch)} onRemove={state.locations.length > 1 ? () => removeLocation(row, index) : undefined} />
       ))}
       {state.locations.length < MAX_LOCATIONS && (
