@@ -95,6 +95,6 @@ export function placeHint(pin: Pick<DraftPin, 'place' | 'pests' | 'treatmentPoin
   if (!nearby.length) return shared.length ? '' : `No saved location within ${NEARBY_FEET} feet, so this pin makes a new one.`;
   if (choice) return '';
   return nearby.length === 1
-    ? `1 saved location is within ${NEARBY_FEET} feet. Choose it if this is the same place, so it isn’t saved twice.`
-    : `${nearby.length} saved locations are within ${NEARBY_FEET} feet. Choose one if this is the same place, so it isn’t saved twice.`;
+    ? `1 saved location is within ${NEARBY_FEET} feet. Choose it if this is the same location, so it isn’t saved twice.`
+    : `${nearby.length} saved locations are within ${NEARBY_FEET} feet. Choose one if this is the same location, so it isn’t saved twice.`;
 }

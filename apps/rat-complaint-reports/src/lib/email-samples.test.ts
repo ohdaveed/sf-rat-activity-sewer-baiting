@@ -58,7 +58,7 @@ describe('the email samples', () => {
   });
   it('shows the weekday summary with every line and the overlap note', () => {
     expect(sample('waiting-summary').subject).toBe('7 items waiting - SF Vector Activity and Treatment Tracker');
-    for (const part of ['Activity to review', 'Treatment failure notices to send', 'Overdue: no Pestec report', 'Not confirmed by Pestec', 'Pestec could not treat', 'Partly treated: places not baited', 'counts once']) expect(sample('waiting-summary').html).toContain(part);
+    for (const part of ['Activity to review', 'Treatment failure notices to send', 'Overdue: no Pestec report', 'Not confirmed by Pestec', 'Pestec could not treat', 'Partly treated: locations not baited', 'counts once']) expect(sample('waiting-summary').html).toContain(part);
   });
   it('names the font on every table cell, which Outlook does not hand down from the page', () => {
     for (const { id, html } of samples) {

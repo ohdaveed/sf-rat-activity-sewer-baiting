@@ -108,12 +108,12 @@ What was wrong with a saved pesticide application, picked from a short list when
 _Avoid_: Reason code
 
 **Repeat Request**:
-A new baiting request for places Pestec did not bait, linked to the one before it.
+A new baiting request for locations Pestec did not bait, linked to the one before it.
 _Avoid_: Resend, which emails the same request again
 
-**Missed Place**:
-A place on a baiting request that Pestec reported on but did not bait. It stays on the list until a supervisor asks again or says no more treatment is needed.
-_Avoid_: Failed treatment, which can mean a treatment failure
+**Missed Location**:
+One row of a baiting request's list to treat that Pestec reported on but did not bait. It is a spot to treat, not a saved Location with a Location ID. It stays on the list until a supervisor asks again or says no more treatment is needed.
+_Avoid_: Missed place, and "place" for anything a person treats or visits: say location or site. Failed treatment, which can mean a treatment failure
 
 **Treatment Visit**:
 Pestec's trip to carry out a baiting request.

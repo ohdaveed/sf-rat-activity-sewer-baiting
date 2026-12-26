@@ -113,8 +113,8 @@ export const fixMessage = (count: number) => (count === 1 ? '1 answer needs a fi
 
 /** One line for the thank-you screen, so Pestec can see the report matches the visit. */
 export function doneSummary(locations: ReadonlyArray<{ treated?: string | null }>) {
-  return `${locations.length} ${locations.length === 1 ? 'place' : 'places'}, ${locations.filter(row => row.treated === 'Baited').length} baited`;
+  return `${locations.length} ${locations.length === 1 ? 'location' : 'locations'}, ${locations.filter(row => row.treated === 'Baited').length} baited`;
 }
 
 /** For the line by the Send button, so Pestec can see what is left before sending. */
-export const progressLine = (done: readonly boolean[]) => `${done.filter(Boolean).length} of ${done.length} ${done.length === 1 ? 'place' : 'places'} done`;
+export const progressLine = (done: readonly boolean[]) => `${done.filter(Boolean).length} of ${done.length} ${done.length === 1 ? 'location' : 'locations'} done`;

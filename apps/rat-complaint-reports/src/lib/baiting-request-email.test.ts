@@ -29,7 +29,7 @@ describe('the baiting request email', () => {
     for (const part of ['1. Catch basin', '2. Catch basin', 'Northwest corner', 'Northeast corner', 'Rats: droppings, rub marks', 'High severity', 'Moderate severity', 'Dec 23, 2026 10:24 AM']) expect(words(html)).toContain(part);
     expect(html).toContain('<th scope="col"');
     expect(html.match(/<th scope="row"/g)).toHaveLength(2);
-    expect(html).toContain('aria-label="Open map for place 2, Northeast corner"');
+    expect(html).toContain('aria-label="Open map for location 2, Northeast corner"');
   });
   it('keeps places with nothing to treat, or sent before, out of the list to treat', () => {
     const text = words(email({ spots: [spot({ treat: 'None', exactSpot: 'NE corner' }), spot({ treat: 'Sent before', exactSpot: 'SE corner' }), spot()] }));

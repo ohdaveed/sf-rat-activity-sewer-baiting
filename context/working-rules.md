@@ -13,7 +13,7 @@ Rules from David, the workspace owner, for anyone or any agent changing these ap
 ## Privacy
 
 - Never collect or store a complainant's name, phone, email or address. Complaint PDFs are redacted on the device before upload.
-- Pestec never sees complaints, complainants, Complaint IDs, staff notes or technician names. It gets the place, what to treat and the activity on the request. Supporting activity is sent only as a count and the highest level.
+- Pestec never sees complaints, complainants, Complaint IDs, staff notes or technician names. It gets the location, what to treat and the activity on the request. Supporting activity is sent only as a count and the highest level.
 - CSV exports and map popups never have complainant details.
 - Never put secrets, passwords or keys in code, in these context files or in a pull request.
 

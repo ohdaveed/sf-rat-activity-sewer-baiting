@@ -102,7 +102,7 @@ export function emailSamples(now = new Date(), mapImage: string | null = null): 
     },
     { id: 'baiting-update', name: 'Updated baiting request', to: 'Pestec', when: 'A supervisor changes a request and sends it again.', ...baiting(true) },
     {
-      id: 'baiting-repeat', name: 'Second baiting request', to: 'Pestec', when: 'A supervisor asks again about places Pestec did not bait.',
+      id: 'baiting-repeat', name: 'Second baiting request', to: 'Pestec', when: 'A supervisor asks again about locations Pestec did not bait.',
       ...baiting(false, {
         whatSDifferent: 'The problem was fixed',
         additionalInformation: `This is a second request for SBR-SAMPLE-1. On ${formatFullDay(addDays(today, -14))}, Pestec reported: Catch basin, ${SPOT_ADDRESS}: Parked vehicle, a car blocked the grate.`,

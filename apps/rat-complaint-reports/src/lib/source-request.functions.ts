@@ -72,7 +72,7 @@ export const sendSourceBaitingRequest = signedInFn({ method: 'POST', description
     return sendSourceRequest(data, context.user);
   });
 
-export const sendRequestAgain = signedInFn({ method: 'POST', description: 'Makes a second baiting request for places Pestec did not bait and emails it to Pestec (supervisors only)' })
+export const sendRequestAgain = signedInFn({ method: 'POST', description: 'Makes a second baiting request for locations Pestec did not bait and emails it to Pestec (supervisors only)' })
   .validator(requestAgainSchema)
   .handler(async ({ data, context }) => {
     await requireSupervisor(context.user, 'ask Pestec again');
