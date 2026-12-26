@@ -1,6 +1,10 @@
 # Changelog
 
 ## 2026-12-26
+- **Fix: street locations work again after the database's kind was renamed.** On 2026-12-26 the Locations table's Kind option "Street spot" was renamed "Street/Sidewalk" in the database.
+  - Before this fix the app read every street location as a Property: the **Public street** filter counted 0, a street location's page lost its nearby addresses, and **Edit location** would have saved it as a Property and cleared its nearby addresses.
+  - New street locations could not be saved, because the app still sent the old name. That stopped Log activity at a new catch basin, manhole or sidewalk pin, and a baiting request from a sewer source.
+  - Now the app reads both names and saves the new one. The screens still say **Public street**. No record was changed.
 - **Four changes David made in the Zite editor**, copied here so GitHub matches Zite.
   - **Activity map filter:** the **Rat sign** list is now **Pest**, with Mosquitoes, Rats and Cockroaches. With Rats, the level filter uses the rat level. With Mosquitoes it uses the mosquito level, and treatment visits where mosquitoes were seen stay on the map. Cockroaches have no level. An older link that filtered by one rat sign opens with Rats picked.
   - **Map key:** treatment visits show a four-color icon and the words "color shows result". The color line reads "Level / treatment result" and has an **Unknown** swatch. Area history uses the same colors beside each kind of record.

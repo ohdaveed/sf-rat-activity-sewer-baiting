@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   addressKey, appLocationId, batchProblem, duplicateLocationIds, groupByDate, inspectionKey, isAppLocationId, isRequestOpen, kindForPin, likelyLocation,
-  kindLabel, kindNoun, legacyIdOf, LOCATION_KINDS, locationPestecState, matchComplaint, nearbyLocations, offersNewLocation, sameAddress, tidyAddress, TREATMENT_POINTS, treatmentPointLabel, treatmentPointText, visitsByDay, type LocationSummary,
+  kindFromStored, kindLabel, kindNoun, legacyIdOf, LOCATION_KINDS, locationPestecState, matchComplaint, nearbyLocations, offersNewLocation, sameAddress, storedKind, tidyAddress, TREATMENT_POINTS, treatmentPointLabel, treatmentPointText, visitsByDay, type LocationSummary,
 } from './locations';
 
 const place = (id: string, over: Partial<LocationSummary> = {}): LocationSummary => ({
@@ -183,6 +183,25 @@ describe('the words for a kind of location', () => {
   it('shows a street spot as Public street and leaves Property alone', () => {
     assert.deepEqual(LOCATION_KINDS.map(kindLabel), ['Property', 'Public street']);
     assert.deepEqual(LOCATION_KINDS.map(kindNoun), ['property', 'public street location']);
+  });
+
+  it('reads both names the database has used for a street location', () => {
+    assert.equal(kindFromStored('Street/Sidewalk'), 'Street spot');
+    assert.equal(kindFromStored('Street spot'), 'Street spot');
+    assert.equal(kindFromStored('Property'), 'Property');
+  });
+
+  it('reads an empty or unknown kind as a Property, as before', () => {
+    assert.equal(kindFromStored(null), 'Property');
+    assert.equal(kindFromStored(undefined), 'Property');
+    assert.equal(kindFromStored(''), 'Property');
+    assert.equal(kindFromStored('Park'), 'Property');
+  });
+
+  it('saves a street location under the database\'s current name, and reads it back as the same kind', () => {
+    assert.equal(storedKind('Street spot'), 'Street/Sidewalk');
+    assert.equal(storedKind('Property'), 'Property');
+    assert.deepEqual(LOCATION_KINDS.map(kind => kindFromStored(storedKind(kind))), [...LOCATION_KINDS]);
   });
 });
 

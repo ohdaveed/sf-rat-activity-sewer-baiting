@@ -9,7 +9,18 @@ export const NEARBY_FEET = 500;
 export const LOCATION_KINDS = ['Property', 'Street spot'] as const;
 export type LocationKind = (typeof LOCATION_KINDS)[number];
 /**
- * The words staff see for each kind. "Street spot" stays the saved value, so no record changes.
+ * What the database's Kind option calls a street location. It was "Street spot" until the option was renamed
+ * in the database on 2026-12-26. The app keeps 'Street spot' as its own name for the kind, so drafts saved on
+ * a phone before the rename still send, and changes to and from the database's word in these two functions.
+ */
+export const STORED_STREET_KIND = 'Street/Sidewalk';
+const STORED_STREET_KINDS: readonly unknown[] = [STORED_STREET_KIND, 'Street spot'];
+/** Reads the database's Kind. Either name for a street location counts; anything else is a Property, as before. */
+export const kindFromStored = (value: unknown): LocationKind => (STORED_STREET_KINDS.includes(value) ? 'Street spot' : 'Property');
+/** The word to save in the database's Kind. */
+export const storedKind = (kind: LocationKind) => (kind === 'Street spot' ? STORED_STREET_KIND : 'Property');
+/**
+ * The words staff see for each kind. 'Street spot' is the app's own name for the kind and never shows.
  * A public street location is on a street or sidewalk: a catch basin, a manhole, a tree well. Parks and
  * city-owned buildings have an address and are saved as a Property.
  */

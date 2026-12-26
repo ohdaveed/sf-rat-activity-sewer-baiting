@@ -5,7 +5,7 @@ import { APP_ID } from './app-id';
 import { loadReviewSpots } from './activity-spots.server';
 import { sfToday } from './complaint-status.server';
 import {
-  addressKey, appLocationId, autoPlace, cleanLocationId, feetBetween, hasAddress, inspectionKey, isAppLocationId, isDrain, kindForPin, likelyLocation, matchComplaint, movedAway, nearbyLocations, NEARBY_FEET, offersNewLocation, sameAddress, tidyAddress, visitsByDay,
+  addressKey, appLocationId, autoPlace, cleanLocationId, feetBetween, hasAddress, inspectionKey, isAppLocationId, isDrain, kindForPin, kindFromStored, likelyLocation, matchComplaint, movedAway, nearbyLocations, NEARBY_FEET, offersNewLocation, sameAddress, storedKind, tidyAddress, visitsByDay,
   type LocationKind, type LocationListItem, type LocationSummary,
 } from './locations';
 import { loadPestecResponses } from './pestec-staff.server';
@@ -21,13 +21,12 @@ type User = { id: string; email: string };
 const text = (value: unknown) => (value === null || value === undefined ? '' : value instanceof Date ? value.toISOString() : String(value));
 const num = (value: unknown) => (value === null || value === undefined || value === '' || !Number.isFinite(Number(value)) ? null : Number(value));
 const firstId = (value: string | string[] | null | undefined) => [value ?? []].flat()[0] ?? '';
-const kindOf = (value: unknown): LocationKind => (value === 'Street spot' ? 'Street spot' : 'Property');
 
 export const toLocationSummary = (record: LocationsRecordType): LocationSummary => ({
   id: record.id,
   locationId: record.locationId ?? '',
   legacyId: record.legacyId ?? '',
-  kind: kindOf(record.kind),
+  kind: kindFromStored(record.kind),
   // Older records hold the address in capitals, as the complaint PDF printed it.
   address: tidyAddress(record.address ?? ''),
   crossStreet: record.crossStreet ?? '',
@@ -45,7 +44,7 @@ export async function loadLocations(): Promise<LocationSummary[]> {
     params: [afterId],
   })).rows as Array<Record<string, unknown>>);
   return rows.map(row => ({
-    id: text(row.id), locationId: text(row.locationId), legacyId: text(row.legacyId), kind: kindOf(row.kind), address: tidyAddress(text(row.address)), crossStreet: text(row.crossStreet),
+    id: text(row.id), locationId: text(row.locationId), legacyId: text(row.legacyId), kind: kindFromStored(row.kind), address: tidyAddress(text(row.address)), crossStreet: text(row.crossStreet),
     zipCode: text(row.zipCode), blockLot: text(row.blockLot), latitude: num(row.latitude), longitude: num(row.longitude),
   })).sort((a, b) => a.address.localeCompare(b.address) || a.id.localeCompare(b.id));
 }
@@ -135,7 +134,7 @@ export async function createLocation(input: NewLocation, user: User, pdfId = '')
     records: [{
       locationId: null,
       legacyId: number || null,
-      kind: input.kind,
+      kind: storedKind(input.kind),
       address: tidyAddress(input.address),
       crossStreet: input.crossStreet?.trim() || null,
       zipCode: input.zipCode?.trim() || null,
@@ -452,7 +451,7 @@ export async function loadLocationPage(id: string, user: { id: string; isSupervi
   const names = new Map(users.records.map(user => [user.id, user.name?.trim() || user.email]));
   const linked = locations.filter(item => linkedIds.includes(item.id));
   // A street spot has no complaints of its own. The ones at its linked addresses are shown as related.
-  const relatedFrom = record.kind === 'Street spot' ? linked.filter(item => item.kind === 'Property').map(item => item.id) : [];
+  const relatedFrom = kindFromStored(record.kind) === 'Street spot' ? linked.filter(item => item.kind === 'Property').map(item => item.id) : [];
   const complaintsAt = async (locationIds: string[]) => {
     if (!locationIds.length) return [];
     const { records } = await zite.complaints.findAll({
@@ -521,7 +520,7 @@ export async function updateLocationRecord(input: LocationEdit, user: { id: stri
   await zite.locations.update({
     id: record.id,
     record: {
-      kind: input.kind,
+      kind: storedKind(input.kind),
       address: input.address.trim(),
       crossStreet: input.crossStreet?.trim() || null,
       zipCode: input.zipCode?.trim() || null,
@@ -563,7 +562,7 @@ export async function mergeLocations(fromId: string, intoId: string) {
     const next = [...new Set([spot.nearbyLocations ?? []].flat().map(id => (id === from.id ? into.id : id)))].filter(id => id !== spot.id);
     await zite.locations.update({ id: spot.id, record: { nearbyLocations: next } });
   }
-  if (into.kind === 'Street spot') {
+  if (kindFromStored(into.kind) === 'Street spot') {
     const nearby = [into.nearbyLocations ?? [], from.nearbyLocations ?? []].flat(2).filter(id => id !== from.id && id !== into.id);
     const lines = [into.otherNearbyAddresses, from.otherNearbyAddresses].flatMap(value => (value ?? '').split('\n')).map(line => line.trim()).filter(Boolean);
     await zite.locations.update({ id: into.id, record: { nearbyLocations: [...new Set(nearby)], otherNearbyAddresses: [...new Set(lines)].join('\n') || null } });

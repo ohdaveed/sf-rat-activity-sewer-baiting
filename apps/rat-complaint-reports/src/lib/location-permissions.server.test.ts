@@ -53,3 +53,11 @@ describe('who can change a location or a visit’s number', () => {
     for (const user of [ana, boss]) { await number(user); expect(row('inspections', 'v1').externalInspectionNumber).toBe('777'); }
   });
 });
+
+describe('editing a street location', () => {
+  it('saves it under the database’s current name for the kind, and keeps its nearby addresses', async () => {
+    tables.locations!.push({ id: 'basin', locationId: 'L-1002', kind: 'Street/Sidewalk', address: 'Main St', ...HERE, nearbyLocations: ['main'], addedBy: ['cal'] });
+    await updateLocationRecord({ id: 'basin', kind: 'Street spot', address: 'Main St at 1st St', ...HERE, nearbyIds: ['main'], otherNearbyAddresses: '102 Main St' }, { id: 'boss', isSupervisor: true });
+    expect(row('locations', 'basin')).toMatchObject({ kind: 'Street/Sidewalk', address: 'Main St at 1st St', nearbyLocations: ['main'], otherNearbyAddresses: '102 Main St' });
+  });
+});
