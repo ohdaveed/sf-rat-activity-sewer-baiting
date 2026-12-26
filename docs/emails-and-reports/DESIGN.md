@@ -247,6 +247,7 @@ Escape everything a person typed. Samples, tests and screenshots use made-up det
 1. Copy a change to `email-layout.ts`, `email-map.ts` or `outgoing-email.server.ts` into the other app too.
 2. Add or update the sample in `email-samples.ts` for each new email or version.
 3. Look at it in the **Email samples** tab at phone and computer width. The page must not scroll sideways.
+   **Download all (WebP)** there saves every sample as a picture, at the width you picked.
 4. Turn pictures off. Every fact and action must still be there.
 5. Read it in black and white. Every warning and level must still be clear.
 6. Try the longest address, no pin, no photos, and 1 and 10 places.
