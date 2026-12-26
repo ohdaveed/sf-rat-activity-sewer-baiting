@@ -202,7 +202,7 @@ function checkSubmission(request: SewerBaitingRequestsRecordType, input: unknown
   if (earliest && visit.dateResponded < earliest) throw new ZiteError('BAD_REQUEST', `The date baited cannot be before ${earliest}, when DPH made the request.`);
   const allPhotos = [...visit.photos, ...locations.flatMap(place => place.photos)];
   if (allPhotos.some(photo => !isOurUpload(photo.url))) throw new ZiteError('BAD_REQUEST', 'Photos must be uploaded through this form.');
-  return { visit, locations: locations.map(dropHiddenAnswers) };
+  return { visit, locations: locations.map(place => dropHiddenAnswers(place, visit.visitType)) };
 }
 
 const visitFields = (visit: Submission['visit']) => ({

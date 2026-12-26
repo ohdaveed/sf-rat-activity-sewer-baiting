@@ -1,18 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { AlertTriangle, CalendarClock, CalendarDays, Check, CheckCircle2, Loader2, MapPin, PencilLine, Plus, Send } from 'lucide-react';
+import { AlertTriangle, CalendarClock, CalendarDays, Check, CheckCircle2, Copy, Loader2, MapPin, PencilLine, Plus, Send } from 'lucide-react';
 import { Badge } from '@project/components/ui/badge';
 import { useToastClearance } from '@project/components/hooks/use-toast-clearance';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
-import { MAX_LOCATIONS, MAX_PHOTOS_PER_VISIT, RESPONSE_TARGET_DAYS, VISIT_TYPES, sfToday, structureKey, structureLabel, structuresAddedSince, structuresToTreat, submissionSchema, type LinkParams, type StructureToTreat } from '../lib/pestec-form';
+import { MAX_LOCATIONS, MAX_PHOTOS_PER_VISIT, RESPONSE_TARGET_DAYS, VISIT_TYPES, isFirstVisit, sfToday, structureKey, structureLabel, structuresAddedSince, structuresToTreat, submissionSchema, type LinkParams, type StructureToTreat } from '../lib/pestec-form';
 import { formatDay } from '../lib/dates';
 import { LevelText } from '../../../rat-complaint-reports/src/components/LevelText';
 import { clearOldDrafts, draftStore, phoneStorage, technicianName } from '../lib/drafts';
 import { focusFirstProblem } from '../lib/focus';
-import { cardsDone, doneSummary, errorMap, fixMessage, newFormLocation, newKey, progressLine, putBack, stateFromVisit, toSubmission, type FormLocation, type FormState, type SavedVisit } from '../lib/form-state';
+import { cardsDone, doneSummary, fixMessage, newFormLocation, newKey, progressLine, putBack, reportSummary, stateFromVisit, submissionErrors, toSubmission, type FormLocation, type FormState, type SavedVisit } from '../lib/form-state';
 import { scrollBehavior } from '../lib/motion';
 import { submitPestecVisit } from '../lib/pestec.functions';
 import { formLocation } from '../lib/pestec-status';
@@ -272,8 +272,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
       return;
     }
     const submission = toSubmission(state);
-    const checked = submissionSchema.safeParse(submission);
-    const map = checked.success ? {} : errorMap(checked.error.issues);
+    const map = submissionErrors(submission);
     if (!state.visit.visitType) map['visit.visitType'] = 'Pick the visit type.';
     if (state.visit.dateResponded > sfToday()) map['visit.dateResponded'] = 'This date is in the future.';
     if (request.visitsFrom && state.visit.dateResponded && state.visit.dateResponded < request.visitsFrom) map['visit.dateResponded'] = `DPH made this request on ${formatDay(request.visitsFrom)}. Pick that day or later.`;
@@ -300,6 +299,11 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
     if (!editing || !window.confirm('Discard your changes to this visit?')) return;
     drafts().clearEdit(editing.id);
     void editVisit(editing.id);
+  };
+
+  const copySummary = async () => {
+    try { await navigator.clipboard.writeText(reportSummary(state, request)); toast.success('Summary copied.'); }
+    catch { toast.error('Could not copy the summary.'); }
   };
 
   const startAnother = () => { showReport(); setDone(null); };
@@ -339,7 +343,10 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
           <p className="mt-2 text-sm font-semibold">{done.summary}</p>
           <p className="mt-1 text-sm text-muted-foreground">Saved for {done.requestNumber}. Use this same link for the next visit on this request.</p>
           {done.mosquitoAlert && <p className="mt-3 rounded-lg bg-accent px-3 py-2 text-sm text-accent-foreground">Your mosquito report was sent to DPH.</p>}
-          <Button className="mt-5 h-11" variant="outline" onClick={startAnother}>Report another visit</Button>
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            <Button className="h-11" variant="outline" onClick={() => void copySummary()}><Copy className="mr-2 h-4 w-4" />Copy summary</Button>
+            <Button className="h-11" variant="outline" onClick={startAnother}>Report another visit</Button>
+          </div>
         </section>
       </div>
     );
@@ -381,7 +388,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
       </div>
       {errors.locations && <p role="alert" className="px-1 text-sm font-medium text-destructive">{errors.locations}</p>}
       {state.locations.map((row, index) => (
-        <LocationCard key={row.key} index={index} value={row} done={cardDone[index] ?? false} baitProducts={baitProducts} errors={errors} photosRemaining={photosRemaining} onAddPhoto={photo => addPhoto(row.key, photo)} onPhotoStatus={status => notePhotos(row.key, status)}
+        <LocationCard key={row.key} index={index} value={row} firstVisit={isFirstVisit(state.visit.visitType)} done={cardDone[index] ?? false} baitProducts={baitProducts} errors={errors} photosRemaining={photosRemaining} onAddPhoto={photo => addPhoto(row.key, photo)} onPhotoStatus={status => notePhotos(row.key, status)}
           onLocating={on => setLocatingCards(current => [...current.filter(key => key !== row.key), ...(on ? [row.key] : [])])} onChange={patch => setLocation(row.key, patch)} onRemove={state.locations.length > 1 ? () => removeLocation(row, index) : undefined} />
       ))}
       {state.locations.length < MAX_LOCATIONS && (
@@ -390,10 +397,10 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
 
       <section className="rounded-2xl border bg-card p-4 shadow-sm sm:p-6">
         <div className="space-y-5">
-          <Field label="Notes about this visit (optional)" htmlFor="overallNotes" hint="Do not include residents' names or contact details." error={errors['visit.overallNotes']}>
+          <Field label="Notes about this visit (optional)" htmlFor="overallNotes" hint="This is a public record. Do not include residents' names or contact details." error={errors['visit.overallNotes']}>
             <Textarea id="overallNotes" rows={3} className="text-base sm:text-sm" value={state.visit.overallNotes ?? ''} maxLength={2000} onChange={event => setVisit({ overallNotes: event.target.value })} />
           </Field>
-          <Field label="Visit photos (optional)" hint={`Up to ${MAX_PHOTOS_PER_VISIT} photos per visit, 10 MB each.`} error={errors['visit.photos']}>
+          <Field label="Visit photos (optional)" hint={`Up to ${MAX_PHOTOS_PER_VISIT} photos per visit, 10 MB each. Photos are public records: keep people, faces and license plates out of frame.`} error={errors['visit.photos']}>
             <PhotoPicker key={editing?.id ?? 'report'} photos={state.visit.photos} remaining={photosRemaining} onAdd={photo => addPhoto(null, photo)} onRemove={at => setVisit({ photos: state.visit.photos.filter((_, i) => i !== at) })} onStatus={status => notePhotos('visit', status)} />
           </Field>
         </div>
@@ -415,17 +422,16 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
       </div>
       </fieldset>
 
-      <div ref={sendBar} className="sticky bottom-0 -mx-4 border-t bg-background/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
-        <p className="mb-1 flex flex-wrap items-center justify-center gap-x-2 text-xs font-semibold">
-          <span>{progressLine(cardDone)}</span>
+      <div ref={sendBar} className="sticky bottom-0 -mx-4 flex items-center justify-between gap-3 border-t bg-background px-4 py-2.5 pb-[calc(0.625rem_+_env(safe-area-inset-bottom,0px))] sm:static sm:block sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
+        <p className="flex min-w-0 flex-col text-xs font-semibold sm:mb-2 sm:flex-row sm:justify-center sm:gap-x-2">
+          <span className="text-sm sm:text-xs">{progressLine(cardDone)}</span>
           {kept !== null && (kept
-            ? <span className="inline-flex items-center gap-1 text-success"><Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />Saved on this phone</span>
-            : <span className="text-destructive">Not saved on this phone. Keep this page open.</span>)}
+            ? <span className="inline-flex items-center gap-1 text-success"><Check className="h-3.5 w-3.5 shrink-0" strokeWidth={3} aria-hidden="true" />Saved on this phone</span>
+            : <span className="text-destructive">Not saved. Keep this page open.</span>)}
         </p>
-        <p className="mb-2 text-center text-xs font-semibold text-muted-foreground">Reports are public records — do not include resident names or faces.</p>
-        <Button type="submit" className="h-12 w-full text-base" disabled={locked || uploading > 0}>
+        <Button type="submit" className="h-11 shrink-0 text-base sm:h-12 sm:w-full" disabled={locked || uploading > 0}>
           {submit.isPending || uploading > 0 ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Send className="mr-2 h-5 w-5" />}
-          {submit.isPending ? 'Sending…' : uploading > 0 ? 'Uploading photos…' : editing ? 'Send changes to DPH' : 'Send report to DPH'}
+          {submit.isPending ? 'Sending…' : uploading > 0 ? 'Uploading…' : editing ? 'Send changes' : 'Send report'}
         </Button>
       </div>
     </form>
@@ -440,6 +446,9 @@ function RequestHeader({ request, visits, allVisits, editingId, opening, busy, o
       <h1 className="mt-1 break-words text-xl font-bold tracking-tight">{request.location || 'Baiting request'}</h1>
       <p className="mt-1 text-sm text-muted-foreground">{[request.crossStreet, request.zipCode].filter(Boolean).join(' · ')}</p>
       {request.nearbyAddresses.length > 0 && <p className="mt-1 text-sm"><span className="text-muted-foreground">Nearby addresses: </span>{request.nearbyAddresses.join('; ')}</p>}
+      {request.dueBy && !request.closed && visits.length === 0 && (
+        <p className="mt-3 flex items-start gap-2 rounded-lg bg-muted/60 px-3 py-2.5 text-sm"><CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span>DPH asks for treatment within {RESPONSE_TARGET_DAYS} days: <strong className="font-semibold">by {formatDay(request.dueBy)}</strong>.</span></p>
+      )}
       {request.closed && (
         <p className="mt-4 flex items-start gap-2 rounded-lg border border-accent bg-accent px-3 py-2.5 text-sm text-accent-foreground"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /><span><strong className="font-semibold">DPH closed this request. No treatment is needed.</strong> If you already did the work, you can still report it below.</span></p>
       )}
@@ -464,9 +473,6 @@ function RequestHeader({ request, visits, allVisits, editingId, opening, busy, o
             </li>;
           })}
         </ul>
-      )}
-      {request.dueBy && !request.closed && visits.length === 0 && (
-        <p className="mt-4 flex items-start gap-2 rounded-lg bg-muted/60 px-3 py-2.5 text-sm"><CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span>DPH asks for treatment within {RESPONSE_TARGET_DAYS} days: <strong className="font-semibold">by {formatDay(request.dueBy)}</strong>.</span></p>
       )}
       {mapUrl && !request.spots.some(spot => spot.latitude !== null && spot.longitude !== null) && <a href={mapUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary underline underline-offset-4"><MapPin className="h-4 w-4" />Open overview map</a>}
       {allVisits.length > 0 && (
