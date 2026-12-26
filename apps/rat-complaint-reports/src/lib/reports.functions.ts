@@ -7,7 +7,7 @@ import { signedInFn, ZiteError } from 'zitejs/start';
 import { zite, type ActivityAreasRecordType, type ComplaintsRecordType, type SewerBaitingRequestsRecordType } from 'zitejs/db';
 import { LIFE_STAGES, PESTICIDE_UNITS, REPORT_TYPES, STANDING_WATER } from './pest-details';
 import { pesticideLines } from './pesticide.server';
-import { sendRequestToPestec, toActivityView, toComplaintSummary, toNoteView, toRequestView } from './reports.server';
+import { openTestReportForm, sendRequestToPestec, toActivityView, toComplaintSummary, toNoteView, toRequestView } from './reports.server';
 import { signLevelFields, signLevelsInput } from './sign-levels.server';
 import { loadStaffPestecResponses } from './pestec-staff.server';
 import { loadQueuePestecSummaries } from './queue-pestec.server';
@@ -489,6 +489,13 @@ export const sendInspectionToPestec = signedInFn({ method: 'POST', description: 
   .handler(async ({ data, context }) => {
     await requireSupervisor(context.user, 'send baiting requests to Pestec');
     return sendRequestToPestec(data.requestId, context.user.id);
+  });
+
+export const openPestecReportForm = signedInFn({ method: 'POST', description: 'Gives the Pestec report form link for one baiting request while Pestec emails are tests (supervisors only)' })
+  .validator(z.object({ requestId: z.string().min(1) }))
+  .handler(async ({ data, context }) => {
+    await requireSupervisor(context.user, 'open the Pestec report form');
+    return openTestReportForm(data.requestId);
   });
 
 export const listPestecRecipients = signedInFn({ method: 'GET', description: 'Lists configured Pestec email recipients' })
