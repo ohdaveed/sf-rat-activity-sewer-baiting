@@ -1,6 +1,16 @@
 # Changelog
 
 ## 2026-12-26
+- **Fix: locations keep working when the Kind choices are renamed in the database.** On 2026-12-26 "Street spot" became "Street/Sidewalk", "Property" became "Private Property", and "City Owned Property" and "Treewell" were added.
+  - Before this fix the app read every street location as a Property: the **Public street** filter counted 0, a street location's page lost its nearby addresses, and **Edit location** would have saved it as a Property and cleared its nearby addresses.
+  - New locations were sent with the old names, which the database no longer has. That stopped Log activity at a new pin and a baiting request from a sewer source.
+  - Now the app goes by meaning: a choice with street, sidewalk or tree well in its name is a public street location, and anything else is a Property. It saves the name the table's records use, so another rename does not break it.
+  - **Edit location** leaves a location's own choice alone, so a "Treewell" or "City Owned Property" stays what it is. The app still offers only **Property** and **Public street**. No record was changed.
+- **Four changes David made in the Zite editor**, copied here so GitHub matches Zite.
+  - **Activity map filter:** the **Rat sign** list is now **Pest**, with Mosquitoes, Rats and Cockroaches. With Rats, the level filter uses the rat level. With Mosquitoes it uses the mosquito level, and treatment visits where mosquitoes were seen stay on the map. Cockroaches have no level. An older link that filtered by one rat sign opens with Rats picked.
+  - **Map key:** treatment visits show a four-color icon and the words "color shows result". The color line reads "Level / treatment result" and has an **Unknown** swatch. Area history uses the same colors beside each kind of record.
+  - **Review page:** when it opens on a draft baiting request, the map data starts loading right away, so nearby activity shows sooner. The draft can still be sent if that load fails.
+  - **Location picker:** "Try again" after a failed load is a standard button.
 - **A complaint shows "Activity logged" after any activity is logged on it** (David's rule).
   - Before, only rats did that. Mosquitoes, cockroaches or another pest alone changed the complaint to **No Activity**.
   - **Log activity** no longer says "No rats logged. This complaint will be marked No Activity."

@@ -19,7 +19,7 @@ import { groupBySharedGps } from '../lib/map-clustering';
 import { MAP_COLORS, PIN_SVG_PATHS, layerLabel, pestPinUrl, pinFillColor, pinPest, recordLabel, recordTitle, repeatCountOf } from '../lib/map-pins';
 import { getMyAccess } from '../lib/reports.functions';
 import { DELIVERY_BADGES, complaintStatusLabel, complaintStatusTone, levelTone, pestecBadge, treatedTone, type BadgeSpec } from '../lib/status';
-import { PestGlyph, PinGlyph, RecordGlyph } from './ActivityMap';
+import { PestGlyph, PinGlyph, RecordGlyph, TreatmentVisitGlyph } from './ActivityMap';
 
 const SF_CENTER = { lat: 37.7749, lng: -122.4194 };
 const keyOf = (record: MapRecord) => `${record.kind}:${record.id}`;
@@ -460,7 +460,10 @@ function Stat({ label, value, unit, notes }: { label: string; value: string; uni
 function KindGlyph({ kind }: { kind: AreaKind }) {
   if (kind === 'mosquitoes') return <PestGlyph pest="Mosquitoes" />;
   if (kind === 'cockroaches') return <PestGlyph pest="Cockroaches" />;
-  return <PinGlyph layer={kind === 'activity' ? 'areas' : kind} fill={MAP_COLORS.unset} />;
+  if (kind === 'complaints') return <PinGlyph layer={kind} fill={MAP_COLORS.complaint} />;
+  if (kind === 'activity') return <PinGlyph layer="areas" fill={MAP_COLORS.moderate} />;
+  if (kind === 'requests') return <PinGlyph layer={kind} fill={MAP_COLORS.low} />;
+  return <TreatmentVisitGlyph />;
 }
 
 function Message({ icon, children }: { icon: ReactNode; children: ReactNode }) {

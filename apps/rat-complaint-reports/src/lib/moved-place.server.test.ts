@@ -163,7 +163,7 @@ describe('a request whose place is changed', () => {
     start();
     await edit({ locationOfSewer: '900 Pine St', latitude: 37.76, longitude: -122.42, exactSpot: 'SE corner' });
     expect(tables.locations).toHaveLength(3);
-    expect(tables.locations![2]).toMatchObject({ kind: 'Street spot', address: '900 Pine St' });
+    expect(tables.locations![2]).toMatchObject({ kind: 'Street/Sidewalk', address: '900 Pine St' });
     expect(request()).toMatchObject({ locationRecord: [tables.locations![2]!.id], exactSpot: 'SE corner' });
   });
   it('moves with its cross street when it is named by a corner', async () => {

@@ -71,7 +71,7 @@ export function AssignLocation({ spot, onDone }: { spot: ReviewSpot; onDone?: ()
       setSaving(false);
     }
   };
-  if (choices.isError) return <p className="text-sm">Could not load the locations. <button type="button" className="min-h-11 text-link underline" onClick={() => void choices.refetch()}>Try again</button></p>;
+  if (choices.isError) return <p className="text-sm">Could not load the locations. <Button type="button" variant="link" className="h-11 px-1 text-link underline" onClick={() => void choices.refetch()}>Try again</Button></p>;
   if (choices.isPending) return <div className="h-24 animate-pulse rounded-lg bg-muted" aria-label="Loading locations" />;
   return (
     <div className="space-y-3">

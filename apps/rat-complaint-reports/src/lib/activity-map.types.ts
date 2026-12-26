@@ -7,16 +7,11 @@ export type MapLayer = (typeof MAP_LAYERS)[number];
 
 export const DEFAULT_MAP_LAYERS = ['complaints', 'areas', 'requests'] as const;
 
-export const MAP_SIGNS = [
-  'Droppings',
-  'Rub Marks',
-  'Gnawing',
-  'Damaged Toters',
-  'Live Rodent',
-  'Burrows',
-  'Other',
-] as const;
-export type MapSign = (typeof MAP_SIGNS)[number];
+export const MAP_PESTS = ['Mosquitoes', 'Rats', 'Cockroaches'] as const;
+export type MapPest = (typeof MAP_PESTS)[number];
+
+// Kept only to read older bookmarked map URLs that filtered by a specific rat sign.
+export const MAP_SIGNS = ['Droppings', 'Rub Marks', 'Gnawing', 'Damaged Toters', 'Live Rodent', 'Burrows', 'Other'] as const;
 
 export const MAP_LEVELS = ['Low', 'Moderate', 'High'] as const;
 export type MapLevel = (typeof MAP_LEVELS)[number];
@@ -171,7 +166,7 @@ export type ActivityMapPayload = {
 
 export type MapFilterState = {
   layers: MapLayer[];
-  sign: string;
+  pest: string;
   level: string;
   tech: string;
   /** Only repeat catch basins, from the last 12 months whatever the range. */
