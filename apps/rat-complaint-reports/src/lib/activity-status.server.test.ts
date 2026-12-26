@@ -56,6 +56,23 @@ describe('the complaint status after "No activity found"', () => {
 type Input = Parameters<typeof saveActivity>[0];
 const user = { id: 'u1' } as Parameters<typeof saveActivity>[1];
 
+describe('the complaint status after activity is logged', () => {
+  const logged = async (status: string, answers: Partial<Input>) => {
+    complaint = { id: 'c1', status };
+    await saveActivity({ submissionKey: `found-${status}`, complaintId: 'c1', location: '1 Test St', signsObserved: [], loggedAt: LOGGED, ...answers } as unknown as Input, user);
+    return complaint.status;
+  };
+  it('becomes Inspected when only mosquitoes were found', async () => {
+    for (const status of ['Open', 'No Activity']) expect(await logged(status, { pestsObserved: ['Mosquitoes'] })).toBe('Inspected');
+  });
+  it('becomes Inspected when rats were found', async () => {
+    expect(await logged('Open', { pestsObserved: ['Rats'], signsObserved: ['Droppings'] })).toBe('Inspected');
+  });
+  it('stays Closed', async () => {
+    expect(await logged('Closed', { pestsObserved: ['Cockroaches'] })).toBe('Closed');
+  });
+});
+
 describe('a complaint closed while the activity was saving', () => {
   it('stays closed', async () => {
     complaint = { id: 'c1', status: 'Open' };

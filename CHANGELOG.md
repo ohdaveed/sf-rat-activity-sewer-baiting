@@ -1,6 +1,11 @@
 # Changelog
 
 ## 2026-12-26
+- **A complaint shows "Activity logged" after any activity is logged on it** (David's rule).
+  - Before, only rats did that. Mosquitoes, cockroaches or another pest alone changed the complaint to **No Activity**.
+  - **Log activity** no longer says "No rats logged. This complaint will be marked No Activity."
+  - Still the same: **No activity found** changes the complaint to **No Activity**, and a closed complaint stays **Closed**.
+  - Complaints already saved are not changed.
 - Locations: "Street spot" is now **Public street**, and a location's page shows a map.
   - The filter buttons read **All**, **Property** and **Public street**. A public street location is on a street or sidewalk: a catch basin, a manhole, a tree well. A park or a city-owned building has an address, so it is a Property.
   - The same words show on each row, at the top of a location's page, in **Edit location** under Type, on Review, and where Log activity offers a location. A property's page lists **Public street locations nearby**.
