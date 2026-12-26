@@ -1,6 +1,11 @@
 # Changelog
 
 ## 2026-12-26
+- Locations: "Street spot" is now **Public street**, and a location's page shows a map.
+  - The filter buttons read **All**, **Property** and **Public street**. A public street location is on a street or sidewalk: a catch basin, a manhole, a tree well. A park or a city-owned building has an address, so it is a Property.
+  - The same words show on each row, at the top of a location's page, in **Edit location** under Type, on Review, and where Log activity offers a location. A property's page lists **Public street locations nearby**.
+  - Nothing saved changed. The database still stores the kind as "Street spot".
+  - Open a location and a **map of the area** shows right below the address, with a pin on the location. **Open in Google Maps** and **Get directions** sit under it. A location with no pin shows a note in the map's place.
 - **"Places" is now "locations" or "sites"** (David's rule). Wording only: nothing works differently.
   - Pestec's form: the thank-you line reads "3 locations, 2 baited", the line by **Send** reads "2 of 3 locations done", and the line over the cards reads "One card for each location you treated or checked under Location ID 123951".
   - Pestec's map: "sites DPH asked you to bait".

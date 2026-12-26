@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Button } from '@project/components/ui/button';
 import type { ReviewSpot } from '../lib/activity-groups';
-import { kindForPin, nearbyLocations, type LocationSummary } from '../lib/locations';
+import { kindForPin, kindLabel, nearbyLocations, type LocationSummary } from '../lib/locations';
 import { assignActivityLocation, listLocationChoices } from '../lib/locations.functions';
 import { retryOnlyWithSignal } from '../lib/offline-loads';
 import { generateSubmissionKey } from '../lib/offline-queue';
@@ -14,7 +14,7 @@ const feet = (value: number) => (value < 20 ? 'right here' : `${Math.round(value
 export const nearbyOption = (location: LocationSummary & { feet: number }): LocationOption => ({
   value: `id:${location.id}`,
   title: location.address || 'No address',
-  detail: [location.locationId, location.kind, feet(location.feet)].filter(Boolean).join(' · '),
+  detail: [location.locationId, kindLabel(location.kind), feet(location.feet)].filter(Boolean).join(' · '),
 });
 
 export const locationChoicesQuery = { queryKey: ['locations', 'choices'], queryFn: () => listLocationChoices(), staleTime: 60_000, retry: retryOnlyWithSignal };
