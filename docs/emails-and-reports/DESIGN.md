@@ -163,8 +163,8 @@ Parts always come in this order. Build each with its helper instead of new HTML.
 
 | Part | Rule | Example |
 |---|---|---|
-| Subject | What it is, then the address. The monthly report names the month, and the weekday summary gives the count and the app | `Sewer baiting request - 100 Sample St, 94110` |
-| Title | What it is, in the subject's words where they fit. Add the corner if there is one | `Sewer baiting request` |
+| Subject | What it is, then the address. The monthly report names the month, and the weekday summary gives the count and the app | `Baiting request - 100 Sample St, 94110` |
+| Title | What it is, in the subject's words where they fit. Add the corner if there is one | `Baiting request` |
 | Subtitle | 1 to 3 sentences: what happened, then what to do or that no reply is needed | `This notice is provided for your records; no response is required.` |
 | Dates | Month, day and year. Add the time only when it matters | `Dec 22, 2026, 10:45 AM` |
 | Corners | Spelled out | `Southwest corner`, not `SW corner` |

@@ -118,11 +118,18 @@ export type BaitingRequestEmail = {
 
 /** The email that asks Pestec to treat one location. */
 export function baitingRequestEmail(item: BaitingRequestEmail): { subject: string; html: string } {
-  const title = item.isUpdate ? 'Updated sewer baiting request' : 'Sewer baiting request';
+  // "Baiting request", not "Sewer baiting request": a request can be for a tree well burrow alone (David, Dec 25, 2026).
+  const title = item.isUpdate ? 'Updated baiting request' : 'Baiting request';
   const { name, email, workPhone } = item.requester;
   const requestedBy = html([name && strong(name), ...[email, workPhone].filter(Boolean).map(value => small(value!))].filter(Boolean).join('<br>'));
   const due = item.link ? treatBy() : '';
-  const toTreat = item.spots.filter(spot => needsTreatment(spot.treat)).length;
+  const treated = item.spots.filter(spot => needsTreatment(spot.treat));
+  const toTreat = treated.length;
+  // What the form asks for. Standing water and mosquitoes are asked about catch basins and vaults only, never a tree well burrow.
+  const burrowsOnly = toTreat > 0 && treated.every(spot => spot.treat === 'Burrow');
+  const toLog = burrowsOnly
+    ? 'to log whether each burrow was baited, bait applied, and any access obstructions.'
+    : 'to log whether each site was baited, bait applied, any access obstructions, standing water, and observed mosquito activity. On pulse baiting visits, also report how much bait was eaten.';
   const found = !item.treat && !item.instruction
     ? 'Rodent activity has been identified during a field investigation.'
     : item.hasActivity ? `Rodent activity has been identified at the ${item.spots.length === 1 ? 'location' : 'locations'} below.` : 'Rodent activity has been identified nearby.';
@@ -161,7 +168,7 @@ export function baitingRequestEmail(item: BaitingRequestEmail): { subject: strin
         + (where && ruledHeading('Location') + where)
         + facts('What we found', item.found)
         + facts('Request details', item.details.map(([label, value]): [string, Text] => [label, label === 'Requested by' ? requestedBy : value]), photos)
-        + (item.link ? noteBox(html(`Following each site visit (including pulse baiting), select <strong>Report treatment results</strong> to log bait applied, any access obstructions, and observed mosquito activity. Both action links remain active for this request only through ${escapeEmail(sfDay(item.link.expiresAt))}; no sign-in is required.`)) : ''),
+        + (item.link ? noteBox(html(`Following each site visit (including pulse baiting), select <strong>Report treatment results</strong> ${toLog} Both action links remain active for this request only through ${escapeEmail(sfDay(item.link.expiresAt))}; no sign-in is required.`)) : ''),
       footer: officeContact(),
       seal: true,
     }),

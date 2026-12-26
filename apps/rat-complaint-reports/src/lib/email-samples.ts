@@ -100,7 +100,7 @@ export function emailSamples(now = new Date(), mapImage: string | null = null): 
   const applied = { appliedAt: `${month.start}T18:45:00Z`, location: PLACE.location, crossStreet: PLACE.crossStreet, zipCode: PLACE.zipCode };
 
   return [
-    { id: 'baiting-request', name: 'Sewer baiting request', to: 'Pestec', when: 'A supervisor sends a baiting request.', ...baiting(false) },
+    { id: 'baiting-request', name: 'Baiting request', to: 'Pestec', when: 'A supervisor sends a baiting request.', ...baiting(false) },
     {
       id: 'baiting-intersection', name: 'Baiting request at an intersection', to: 'Pestec', when: 'The same, for an intersection with several catch basins.',
       ...baiting(false, { locationOfSewer: INTERSECTION, crossStreet: '', exactSpot: '', observedRodentActivity: ['Droppings', 'Rub Marks'], foodAndGarbageSources: '' }, atIntersection),

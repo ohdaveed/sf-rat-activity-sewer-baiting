@@ -78,7 +78,7 @@ describe('a baiting request to Pestec', () => {
     expect(sent[0]!.html).not.toContain('Not specified');
     // The placed source is the place to treat, so it is on the list.
     for (const part of ['Where to treat (1)', '1. Catch basin', 'Northwest corner']) expect(sent[0]!.html).toContain(part);
-    for (const part of ['Sewer baiting request</h1>', 'For questions, reply to this email or call ', 'This email does not include complaint details.']) expect(sent[0]!.html).toContain(part);
+    for (const part of ['Baiting request</h1>', 'For questions, reply to this email or call ', 'This email does not include complaint details.']) expect(sent[0]!.html).toContain(part);
   });
 
   it('asks for rats only when the same basin has larvae', async () => {
@@ -121,9 +121,9 @@ describe('a baiting request to Pestec', () => {
   it('says plainly when a request was updated', async () => {
     tables.sewerBaitingRequests = [{ id: 'r1', requestNumber: 'SBR-1', status: 'Sent to Pestec', needsResend: true, sentToPestecAt: '2026-12-20T18:00:00Z', locationOfSewer: '1 Test St', pestsObserved: ['Rats'] }];
     await sendRequestToPestec('r1', 'u1');
-    expect(sent[0]!.subject).toContain('Updated sewer baiting request - 1 Test St');
+    expect(sent[0]!.subject).toContain('Updated baiting request - 1 Test St');
     expect(sent[0]!.subject).not.toContain('UPDATED');
-    for (const part of ['Updated sewer baiting request</h1>', 'We updated this request.', 'Please use this email, not the earlier one.', 'For questions, reply to this email or call ']) expect(sent[0]!.html).toContain(part);
+    for (const part of ['Updated baiting request</h1>', 'We updated this request.', 'Please use this email, not the earlier one.', 'For questions, reply to this email or call ']) expect(sent[0]!.html).toContain(part);
   });
 
   it('sends one email per location, and a retry sends only the one that failed', async () => {
@@ -132,12 +132,12 @@ describe('a baiting request to Pestec', () => {
     failFor = '2 Test St';
     const first = await sendEach(requests as unknown as Parameters<typeof sendEach>[0], 'u1');
     expect(first.map(result => [result.requestNumber, result.sent, result.deliveryReason])).toEqual([['SBR-1', true, 'sent'], ['SBR-2', false, 'send_failed'], ['SBR-3', true, 'sent']]);
-    expect(sent.map(email => email.subject)).toEqual(['Sewer baiting request - 1 Test St', 'Sewer baiting request - 3 Test St']);
+    expect(sent.map(email => email.subject)).toEqual(['Baiting request - 1 Test St', 'Baiting request - 3 Test St']);
     expect(sent[0]!.html).not.toMatch(/3 Test St|SBR-3|batch/i);
     failFor = '';
     const second = await sendEach(requests as unknown as Parameters<typeof sendEach>[0], 'u1');
     expect(second.every(result => result.sent)).toBe(true);
-    expect(sent.map(email => email.subject).slice(2)).toEqual(['Sewer baiting request - 2 Test St']);
+    expect(sent.map(email => email.subject).slice(2)).toEqual(['Baiting request - 2 Test St']);
   });
 });
 
