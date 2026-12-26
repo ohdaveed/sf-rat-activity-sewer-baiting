@@ -39,8 +39,9 @@ SOFTWARE.
 
 ## google-labs-code/stitch-skills
 
-- Skills: `design-md`, `enhance-prompt`, `react-vite-dashboard`, `remotion`, `shadcn-ui`, `site-md`, `stitch-code-to-design`, `stitch-extract-design-md`, `stitch-extract-static-html`, `stitch-generate-design`, `stitch-loop`, `stitch-manage-design-system`, `stitch-react-components`, `stitch-react-native`, `stitch-upload-to-stitch`, `taste-design`
+- Skills: `design-md`, `enhance-prompt`, `react-vite-dashboard`, `remotion`, `shadcn-ui`, `site-md`, `stitch-code-to-design`, `stitch-generate-design`, `stitch-loop`, `stitch-manage-design-system`, `stitch-react-components`, `stitch-react-native`, `stitch-upload-to-stitch`, `taste-design`
 - Source: https://github.com/google-labs-code/stitch-skills
 - Commit: `5f0a59a4b58fd4e1eac60b95447bfb8005412902` (2026-12-22)
 - The files are in `.agents/skills/`. The entries in `.claude/skills/` are links to them.
+- Left out: `stitch-extract-design-md` and `stitch-extract-static-html`, because a security review flagged their scripts. `stitch-code-to-design` hands work to both, so it won't work fully without them.
 - License: Apache-2.0, https://github.com/google-labs-code/stitch-skills/blob/5f0a59a4b58fd4e1eac60b95447bfb8005412902/LICENSE

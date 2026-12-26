@@ -99,20 +99,6 @@
       "source": "google-labs-code/stitch-skills",
       "sourceType": "github"
     },
-    "stitch::extract-design-md": {
-      "commit": "5f0a59a4b58fd4e1eac60b95447bfb8005412902",
-      "computedHash": "5b43a637f993ecf4bbe0193f07b5bca2caa2432e7d2aab67f68e8128e7d5dc42",
-      "skillPath": "plugins/stitch-design/skills/extract-design-md/SKILL.md",
-      "source": "google-labs-code/stitch-skills",
-      "sourceType": "github"
-    },
-    "stitch::extract-static-html": {
-      "commit": "5f0a59a4b58fd4e1eac60b95447bfb8005412902",
-      "computedHash": "aa8021804e9b6134c8367e005d7a8e55d5d6292c41ca86e955a8490a49104554",
-      "skillPath": "plugins/stitch-design/skills/extract-static-html/SKILL.md",
-      "source": "google-labs-code/stitch-skills",
-      "sourceType": "github"
-    },
     "stitch::generate-design": {
       "commit": "5f0a59a4b58fd4e1eac60b95447bfb8005412902",
       "computedHash": "e48dcf66c7ed002efcb4dcad21cbdabadf903b38e8b180764b358ab442fa1cb2",
