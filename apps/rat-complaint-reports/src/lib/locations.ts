@@ -8,6 +8,15 @@ export const NEARBY_FEET = 500;
 
 export const LOCATION_KINDS = ['Property', 'Street spot'] as const;
 export type LocationKind = (typeof LOCATION_KINDS)[number];
+/**
+ * The words staff see for each kind. "Street spot" stays the saved value, so no record changes.
+ * A public street location is on a street or sidewalk: a catch basin, a manhole, a tree well. Parks and
+ * city-owned buildings have an address and are saved as a Property.
+ */
+export const LOCATION_KIND_LABELS: Record<LocationKind, string> = { Property: 'Property', 'Street spot': 'Public street' };
+export const kindLabel = (kind: LocationKind) => LOCATION_KIND_LABELS[kind];
+/** The kind as a noun in a sentence: "property" or "public street location". */
+export const kindNoun = (kind: LocationKind) => (kind === 'Street spot' ? 'public street location' : 'property');
 
 /** Where Pestec should treat. "None" means the pin has nothing to treat; '' means nobody has said yet. */
 export const TREATMENT_POINTS = ['Burrow', 'Catch basin', 'Sewer manhole', 'None'] as const;

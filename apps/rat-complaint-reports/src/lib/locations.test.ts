@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   addressKey, appLocationId, batchProblem, duplicateLocationIds, groupByDate, inspectionKey, isAppLocationId, isRequestOpen, kindForPin, likelyLocation,
-  legacyIdOf, locationPestecState, matchComplaint, nearbyLocations, offersNewLocation, sameAddress, tidyAddress, TREATMENT_POINTS, treatmentPointLabel, treatmentPointText, visitsByDay, type LocationSummary,
+  kindLabel, kindNoun, legacyIdOf, LOCATION_KINDS, locationPestecState, matchComplaint, nearbyLocations, offersNewLocation, sameAddress, tidyAddress, TREATMENT_POINTS, treatmentPointLabel, treatmentPointText, visitsByDay, type LocationSummary,
 } from './locations';
 
 const place = (id: string, over: Partial<LocationSummary> = {}): LocationSummary => ({
@@ -176,6 +176,13 @@ describe('duplicate Location IDs', () => {
       place('a', { locationId: 'L-1001', legacyId: '123951' }), place('b', { locationId: '123951' }), place('c', { locationId: 'L-1003', legacyId: '777' }),
     ]);
     assert.deepEqual(found.map(group => [group.locationId, group.locations.map(location => location.id)]), [['123951', ['a', 'b']]]);
+  });
+});
+
+describe('the words for a kind of location', () => {
+  it('shows a street spot as Public street and leaves Property alone', () => {
+    assert.deepEqual(LOCATION_KINDS.map(kindLabel), ['Property', 'Public street']);
+    assert.deepEqual(LOCATION_KINDS.map(kindNoun), ['property', 'public street location']);
   });
 });
 

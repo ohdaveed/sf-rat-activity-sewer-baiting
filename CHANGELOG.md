@@ -1,6 +1,16 @@
 # Changelog
 
 ## 2026-12-26
+- **A complaint shows "Activity logged" after any activity is logged on it** (David's rule).
+  - Before, only rats did that. Mosquitoes, cockroaches or another pest alone changed the complaint to **No Activity**.
+  - **Log activity** no longer says "No rats logged. This complaint will be marked No Activity."
+  - Still the same: **No activity found** changes the complaint to **No Activity**, and a closed complaint stays **Closed**.
+  - Complaints already saved are not changed.
+- Locations: "Street spot" is now **Public street**, and a location's page shows a map.
+  - The filter buttons read **All**, **Property** and **Public street**. A public street location is on a street or sidewalk: a catch basin, a manhole, a tree well. A park or a city-owned building has an address, so it is a Property.
+  - The same words show on each row, at the top of a location's page, in **Edit location** under Type, on Review, and where Log activity offers a location. A property's page lists **Public street locations nearby**.
+  - Nothing saved changed. The database still stores the kind as "Street spot".
+  - Open a location and a **map of the area** shows right below the address, with a pin on the location. **Open in Google Maps** and **Get directions** sit under it. A location with no pin shows a note in the map's place.
 - **The two emails Pestec gets have a new layout**, matched to the designs David sent. Not live until both apps are published: the seal and the wide map come from the Pestec app.
   - **Both:** the city seal is in the navy header, beside the text and smaller above it on a phone. Facts are one to a row. The map is a wide picture above the address. The footer is grey.
   - **Baiting request:** the two buttons are in the middle, one under the other. **Confirm receipt** is first and filled, and **Report treatment results** is outlined under it. Each location is an outlined card that names its own parts (Treat, What we found, Observed, Map), so it reads the same on a phone. Times end in "PT". The note about reporting after each visit is in a grey box above the footer.
