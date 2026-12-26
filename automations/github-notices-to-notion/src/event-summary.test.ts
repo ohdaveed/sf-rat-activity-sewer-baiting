@@ -29,7 +29,7 @@ describe('summarizeGithubEvent', () => {
         user: { login: 'technician' },
         body: 'Do not copy this comment',
         created_at: '2026-12-25T15:00:00Z',
-        html_url: 'https://github.com/ohdaveed/sf-rat-activity-sewer-baiting-issues/42#issuecomment-1',
+        html_url: 'https://github.com/ohdaveed/sf-rat-activity-sewer-baiting/issues/42#issuecomment-1',
       },
     });
     expect(notice).toMatchObject({ kind: 'Issue', action: 'comment created', actor: 'technician' });
