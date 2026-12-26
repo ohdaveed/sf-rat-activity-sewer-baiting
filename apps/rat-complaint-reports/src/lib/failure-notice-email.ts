@@ -32,8 +32,7 @@ export function failureNoticeEmail(failure: TreatmentFailure, { backdated, pesti
   const day = formatFullDay(failure.dateObserved);
   const place = { ...failure, mapImage };
   const count = failure.photos.length;
-  const photos = photoGallery(samplePhotos ?? emailPhotos(failure.photos), `Photos (${count})`, `${count} ${count === 1 ? 'photo' : 'photos'} taken by Department staff during the site visit, also attached to this email.`)
-    || factList([['Photos', count ? `${count} attached` : 'None']]);
+  const photos = photoGallery(samplePhotos ?? emailPhotos(failure.photos), `Photos (${count})`, `${count} ${count === 1 ? 'photo' : 'photos'} taken by Department staff during the site visit, also attached to this email.`);
   return {
     subject: message.subject,
     html: emailPage({
@@ -43,12 +42,13 @@ export function failureNoticeEmail(failure: TreatmentFailure, { backdated, pesti
       banner: banner(html(repeatBanner(repeats).map(line => `<strong>&#9888; ${escapeEmail(line)}</strong>`).join('<br>')), 'amber'),
       body: wideMap(place) + factList([
         ...placeCells(place, undefined, false),
-        ['Date Observed', html([day && strong(day), backdated && pill('Backdated Entry')].filter(Boolean).join('<br>'))],
+        ['Date Observed', html([day && strong(day), backdated && pill('Logged after the visit')].filter(Boolean).join('<br>'))],
         ['Pesticide Applied by DPH', pesticides.length ? html(pesticides.map(pesticideLines).join('<br>')) : 'None'],
         ['Life Stages Observed', `Mosquito ${stagesFound(failure)} in catch basin water`],
         ['Standing Water', 'Yes, in the catch basin'],
         // Said once: High as the red pill, any other level in bold.
         ['Mosquito Level', failure.level && html(/^high/i.test(failure.level.trim()) ? levelPill(failure.level) : strong(failure.level))],
+        ['Photos', photos ? '' : count ? `${count} attached` : 'None'],
       ]) + photos,
       footer: officeContact(),
       seal: true,

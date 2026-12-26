@@ -1,6 +1,14 @@
 # Changelog
 
 ## 2026-12-26
+- **Plainer words and a shorter layout in the emails** (David approved the list). Not live until both apps and both scheduled emails are published.
+  - **Baiting request:** opens with "We found rodent activity at the locations below. First, select Confirm receipt so we know you have this request." The note about reporting is a short list. A second request for the same location is now a **Repeat baiting request** in the subject and title, and in the staff notice.
+  - **Mosquito activity notice:** "This is for your records. You don't need to reply." "Backdated Entry" now reads "Logged after the visit".
+  - **Layout of both:** two short facts share a row again, and a long one gets the whole row. On a phone they stack. "Open map" stays on one line.
+  - **Mosquito alert to staff:** the subject ends in "action needed" when no pesticide was applied and a supervisor has to act. When the report waits in Review, the main button is **Open Review**, and **View this report** is beside it for technicians, who can't open Review.
+  - **Mosquitoes seen by Pestec:** says it is for your information, and says the level once.
+  - **Pestec's treatment report:** "3 photos in the app", not "attached in the app".
+  - **Weekday summary** and **monthly pesticide report:** the notes at the end are shorter.
 - **Fix: locations keep working when the Kind choices are renamed in the database.** On 2026-12-26 "Street spot" became "Street/Sidewalk", "Property" became "Private Property", and "City Owned Property" and "Treewell" were added.
   - Before this fix the app read every street location as a Property: the **Public street** filter counted 0, a street location's page lost its nearby addresses, and **Edit location** would have saved it as a Property and cleared its nearby addresses.
   - New locations were sent with the old names, which the database no longer has. That stopped Log activity at a new pin and a baiting request from a sewer source.
