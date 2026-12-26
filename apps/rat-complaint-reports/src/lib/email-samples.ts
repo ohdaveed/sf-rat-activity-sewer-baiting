@@ -115,7 +115,7 @@ export function emailSamples(now = new Date(), mapImage: string | null = null): 
     },
     {
       id: 'staff-sent', name: 'Baiting request sent', to: 'Staff', when: 'A supervisor sends a baiting request.',
-      ...requestSentEmail({ requestId: RECORD_ID, requestNumber: NUMBER, address: atAddress.place, where: { ...PLACE, mapImage }, treat: atAddress.treat, instruction: '', sentBy: 'Sample Supervisor', due: formatFullDay(addDays(today, 14)), isUpdate: false }),
+      ...requestSentEmail({ requestId: RECORD_ID, requestNumber: NUMBER, address: atAddress.place, where: { ...PLACE, mapImage }, treat: atAddress.treat, instruction: '', sentBy: 'Sample Supervisor', due: formatFullDay(addDays(today, 14)), isUpdate: false, different: '' }),
     },
     {
       id: 'staff-confirmed', name: 'Pestec confirmed receipt', to: 'Staff', when: 'Pestec taps Confirm receipt.',

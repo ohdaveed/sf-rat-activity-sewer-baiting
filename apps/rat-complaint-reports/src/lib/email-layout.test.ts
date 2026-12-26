@@ -78,9 +78,17 @@ describe('the shared email layout', () => {
   it('always ends with the privacy line', () => {
     expect(emailPage({ preview: '', title: 'x', subtitle: '', body: '', footer: ['Request 1'] })).toContain(PRIVACY_NOTE);
   });
-  it('puts one fact on each row for the emails Pestec gets, and leaves out empty ones', () => {
+  it('pairs short facts in the emails Pestec gets, and gives a long one the whole row', () => {
+    const long = 'A sentence long enough that half the email would squeeze it onto several lines.';
+    const html = factList([['A', 'one'], ['B', 'two'], ['C', 'three'], ['Long', long], ['D', { html: '<strong>Pat</strong><br>pat@example.com<br>(415) 555-0100' }], ['E', 'four']]);
+    // A and B, C alone, Long alone, D and E.
+    expect(html.match(/<tr>/g)).toHaveLength(4);
+    expect(html.match(/colspan="2"/g)).toHaveLength(2);
+    expect(html.match(/class="hhvc-col hhvc-text" width="50%"/g)).toHaveLength(4);
+  });
+  it('leaves out empty facts in the emails Pestec gets', () => {
     const html = factList([['A', 'one'], ['Empty', ''], ['B', { html: '<em>two</em>' }]]);
-    expect(html.match(/<tr>/g)).toHaveLength(2);
+    expect(html.match(/<tr>/g)).toHaveLength(1);
     expect(html).toContain('<strong>one</strong>');
     expect(html).toContain('<em>two</em>');
     expect(html).not.toContain('Empty');

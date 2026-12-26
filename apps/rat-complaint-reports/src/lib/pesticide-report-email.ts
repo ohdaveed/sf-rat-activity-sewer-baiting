@@ -54,9 +54,7 @@ export function pesticideReportEmail(label: string, applications: readonly Repor
         ? `<table width="100%" cellpadding="0" cellspacing="0" border="0" style="${FONT}border-collapse:collapse;margin:0 0 14px;"><thead><tr>${COLUMNS.map(name => `<th scope="col" class="hhvc-text hhvc-line hhvc-rule" style="${cellStyle}font-weight:700;border-bottom:2px solid ${COLORS.navy};">${name}</th>`).join('')}</tr></thead><tbody>${applications.map(applicationRow).join('')}</tbody></table>`
         : `<p class="hhvc-text" style="margin:0 0 14px;font-size:15px;line-height:22px;color:${COLORS.text};">If this looks wrong, check the PUR Log page.</p>`,
       footer: [
-        'Entries marked as mistakes are left out.',
-        'Records whose ZIP code and map pin are both outside San Francisco are left out.',
-        'Records at a location named TEST or DEMO are left out.',
+        'This report leaves out entries marked as mistakes, test and demo locations, and records whose ZIP code and map pin are both outside San Francisco.',
         'Anything logged or corrected after this email was sent is not in it.',
       ],
     }),

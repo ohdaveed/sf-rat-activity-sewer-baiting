@@ -73,7 +73,7 @@ describe('a baiting request to Pestec', () => {
     const { request } = await save([], [spot({ pests: ['Rats'], signs: ['Droppings'] })], { type: 'Catch basin', exactSpot: 'NW corner', areaFeet: null });
     expect(request.pestsObserved).toEqual(['Rats']);
     expect(await sendRequestToPestec(request.id, 'u1')).toEqual({ sent: true, reason: 'sent' });
-    expect(sent[0]!.html).toContain('Rodent activity has been identified nearby.');
+    expect(sent[0]!.html).toContain('We found rodent activity nearby.');
     expect(sent[0]!.html).toContain('Rats: droppings');
     expect(sent[0]!.html).not.toContain('Not specified');
     // The placed source is the place to treat, so it is on the list.
@@ -311,6 +311,7 @@ describe('a second request for the same place', () => {
       expect(sent[0]!.html).toContain(part);
       expect(sent[1]!.html).not.toContain(part);
     }
+    expect(sent.map(email => email.subject.split(' - ')[0])).toEqual(['Repeat baiting request', 'Baiting request']);
   });
 });
 

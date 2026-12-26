@@ -24,10 +24,10 @@ describe('treatment failures', () => {
     assert.equal(subject, 'Mosquito activity notice: 100 Test St, Northwest corner');
     assert.equal(heading, 'Mosquito activity notice: 100 Test St, Northwest corner');
     const said = [subject, heading, summary, note].join('|');
-    assert.ok(said.includes('This notice is provided for your records; no response is required.'));
-    assert.ok(said.includes('On Dec 22, 2026, Department staff observed live mosquito larvae and pupae in the catch basin listed below, which is part of your scheduled monthly treatment route.'));
-    assert.ok(noticeMessage({ ...failure, exactSpot: '', dateObserved: '', lifeStages: ['Pupae'] }).summary.startsWith('Department staff observed live mosquito pupae in the catch basin listed below, which is'));
-    assert.ok(noticeMessage({ ...failure, exactSpot: 'NW corner, NE corner' }).summary.includes('in the catch basins listed below, which are part of'));
+    assert.ok(said.includes('This is for your records. You don’t need to reply.'));
+    assert.ok(said.includes('On Dec 22, 2026, our staff found live mosquito larvae and pupae in the catch basin below. It is on your monthly treatment route.'));
+    assert.ok(noticeMessage({ ...failure, exactSpot: '', dateObserved: '', lifeStages: ['Pupae'] }).summary.startsWith('Our staff found live mosquito pupae in the catch basin below. It is on'));
+    assert.ok(noticeMessage({ ...failure, exactSpot: 'NW corner, NE corner' }).summary.includes('in the catch basins below. They are on'));
     const several = noticeMessage({ ...failure, exactSpot: 'NW corner, NE corner' });
     assert.equal(several.subject, 'Mosquito activity notice: 100 Test St, Northwest corner, northeast corner');
     assert.equal(noticeMessage({ ...failure, location: '', exactSpot: '' }).heading, 'Mosquito activity notice');
@@ -35,7 +35,7 @@ describe('treatment failures', () => {
   });
   it('tells Pestec when a catch basin is a repeat', () => {
     assert.deepEqual(repeatBanner([]), []);
-    assert.deepEqual(repeatBanner(['NW corner: found 2 times']), ['Repeat detection — Northwest corner catch basin: Live mosquitoes observed 2 times.']);
+    assert.deepEqual(repeatBanner(['NW corner: found 2 times']), ['Repeat detection — Northwest corner catch basin: Live mosquitoes found 2 times.']);
   });
   it('puts the oldest waiting and the oldest sent first', () => {
     const make = (activityId: string, extra: Partial<TreatmentFailure>) => ({ ...failure, activityId, ...extra });
