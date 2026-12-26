@@ -676,7 +676,7 @@ export type LocationsRecordType = {
   id: string;
   /** Primary field. "Location ID" */
   locationId?: string;
-  kind?: "Property" | "Street/Sidewalk" | string;
+  kind?: "Property" | "Street spot" | string;
   address?: string;
   crossStreet?: string;
   zipCode?: string;
@@ -704,7 +704,7 @@ export type LocationsRecordType = {
 /** What you may write when creating or updating a record in the "Locations" table. */
 export type LocationsRecordInput = {
   locationId: string | null;
-  kind: "Property" | "Street/Sidewalk" | string | null;
+  kind: "Property" | "Street spot" | string | null;
   address: string | null;
   crossStreet: string | null;
   zipCode: string | null;

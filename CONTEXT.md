@@ -52,7 +52,7 @@ A location with a street address: a home, an apartment building (one location fo
 _Avoid_: Private property, because parks and city-owned buildings are properties too
 
 **Public Street**:
-A location on a street or sidewalk with no building of its own: a catch basin, a sewer manhole, a tree well, a stretch of sidewalk. It can be linked to the addresses near it. The database saves this kind as "Street/Sidewalk" (it was "Street spot" until 2026-12-26).
+A location on a street or sidewalk with no building of its own: a catch basin, a sewer manhole, a tree well, a stretch of sidewalk. It can be linked to the addresses near it. The database's name for this kind has changed ("Street spot", then "Street/Sidewalk", with "Treewell" beside it), so the app goes by meaning, not by the exact name.
 _Avoid_: Street spot or Street/Sidewalk on screen. Public property, which would also mean a park or a city-owned building
 
 **Location ID**:

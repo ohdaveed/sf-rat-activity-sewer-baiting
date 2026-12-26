@@ -9,16 +9,28 @@ export const NEARBY_FEET = 500;
 export const LOCATION_KINDS = ['Property', 'Street spot'] as const;
 export type LocationKind = (typeof LOCATION_KINDS)[number];
 /**
- * What the database's Kind option calls a street location. It was "Street spot" until the option was renamed
- * in the database on 2026-12-26. The app keeps 'Street spot' as its own name for the kind, so drafts saved on
- * a phone before the rename still send, and changes to and from the database's word in these two functions.
+ * The database's Kind option and the app's kind are not the same thing. The app has two kinds and keeps
+ * 'Street spot' as its own name for one of them, so drafts saved on a phone still send. The database's option
+ * names are edited by hand: on 2026-12-26 "Street spot" became "Street/Sidewalk", "Property" became
+ * "Private Property", and "City Owned Property" and "Treewell" were added. The app can only see an option's
+ * name, never its id, so it sorts names by meaning: anything on the street, the sidewalk or a tree well is a
+ * street location, and everything else, an empty kind included, is a Property.
  */
-export const STORED_STREET_KIND = 'Street/Sidewalk';
-const STORED_STREET_KINDS: readonly unknown[] = [STORED_STREET_KIND, 'Street spot'];
-/** Reads the database's Kind. Either name for a street location counts; anything else is a Property, as before. */
-export const kindFromStored = (value: unknown): LocationKind => (STORED_STREET_KINDS.includes(value) ? 'Street spot' : 'Property');
-/** The word to save in the database's Kind. */
-export const storedKind = (kind: LocationKind) => (kind === 'Street spot' ? STORED_STREET_KIND : 'Property');
+export const kindFromStored = (value: unknown): LocationKind =>
+  (/street|sidewalk|treewell/.test(typeof value === 'string' ? value.toLowerCase().replace(/[^a-z]/g, '') : '') ? 'Street spot' : 'Property');
+/** The option names the app saves when the table gives it nothing to go on. */
+export const STORED_KIND_DEFAULTS: Record<LocationKind, string> = { Property: 'Private Property', 'Street spot': 'Street/Sidewalk' };
+/**
+ * The option name to save for a kind, picked from the names the table's own records use, so a renamed
+ * option keeps working: the usual name when records use it, else the most used name of that kind.
+ */
+export function storedKind(kind: LocationKind, inUse: { kind?: unknown; count?: unknown }[] = []): string {
+  const names = inUse
+    .filter(row => typeof row.kind === 'string' && row.kind.trim() && kindFromStored(row.kind) === kind)
+    .map(row => ({ name: row.kind as string, count: Number(row.count) || 1 }));
+  if (names.some(row => row.name === STORED_KIND_DEFAULTS[kind])) return STORED_KIND_DEFAULTS[kind];
+  return names.sort((a, b) => b.count - a.count)[0]?.name ?? STORED_KIND_DEFAULTS[kind];
+}
 /**
  * The words staff see for each kind. 'Street spot' is the app's own name for the kind and never shows.
  * A public street location is on a street or sidewalk: a catch basin, a manhole, a tree well. Parks and

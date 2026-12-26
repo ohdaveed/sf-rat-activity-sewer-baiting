@@ -54,10 +54,29 @@ describe('who can change a location or a visit’s number', () => {
   });
 });
 
-describe('editing a street location', () => {
-  it('saves it under the database’s current name for the kind, and keeps its nearby addresses', async () => {
-    tables.locations!.push({ id: 'basin', locationId: 'L-1002', kind: 'Street/Sidewalk', address: 'Main St', ...HERE, nearbyLocations: ['main'], addedBy: ['cal'] });
-    await updateLocationRecord({ id: 'basin', kind: 'Street spot', address: 'Main St at 1st St', ...HERE, nearbyIds: ['main'], otherNearbyAddresses: '102 Main St' }, { id: 'boss', isSupervisor: true });
+describe('editing a location after the database\'s kind names changed', () => {
+  const supervisor = { id: 'boss', isSupervisor: true };
+  const basin = { id: 'basin', locationId: 'L-1002', kind: 'Street/Sidewalk', address: 'Main St', ...HERE, nearbyLocations: ['main'], addedBy: ['cal'] };
+
+  it('keeps a street location a street location, with its nearby addresses', async () => {
+    tables.locations!.push({ ...basin });
+    await updateLocationRecord({ id: 'basin', kind: 'Street spot', address: 'Main St at 1st St', ...HERE, nearbyIds: ['main'], otherNearbyAddresses: '102 Main St' }, supervisor);
     expect(row('locations', 'basin')).toMatchObject({ kind: 'Street/Sidewalk', address: 'Main St at 1st St', nearbyLocations: ['main'], otherNearbyAddresses: '102 Main St' });
+  });
+
+  it('leaves an option the app does not offer as it is, when the kind did not change', async () => {
+    tables.locations!.push({ ...basin, kind: 'Treewell ' });
+    row('locations', 'main').kind = 'City Owned Property';
+    await updateLocationRecord({ id: 'basin', kind: 'Street spot', address: 'Main St', ...HERE, nearbyIds: [] }, supervisor);
+    await updateLocationRecord({ id: 'main', kind: 'Property', address: '101 Main St', ...HERE, nearbyIds: [] }, supervisor);
+    expect(row('locations', 'basin').kind).toBe('Treewell ');
+    expect(row('locations', 'main').kind).toBe('City Owned Property');
+  });
+
+  it('saves the name the table uses when a property is changed to a street location', async () => {
+    tables.locations!.push({ ...basin });
+    row('locations', 'main').kind = 'Private Property';
+    await updateLocationRecord({ id: 'main', kind: 'Street spot', address: 'Main St', ...HERE, nearbyIds: [] }, supervisor);
+    expect(row('locations', 'main').kind).toBe('Street/Sidewalk');
   });
 });

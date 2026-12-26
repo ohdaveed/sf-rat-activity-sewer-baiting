@@ -185,22 +185,29 @@ describe('the words for a kind of location', () => {
     assert.deepEqual(LOCATION_KINDS.map(kindNoun), ['property', 'public street location']);
   });
 
-  it('reads both names the database has used for a street location', () => {
-    assert.equal(kindFromStored('Street/Sidewalk'), 'Street spot');
-    assert.equal(kindFromStored('Street spot'), 'Street spot');
-    assert.equal(kindFromStored('Property'), 'Property');
+  it('reads every name the database has used for a street location as the same kind', () => {
+    for (const name of ['Street/Sidewalk', 'Street spot', 'Treewell ', 'Tree well', 'street / sidewalk']) assert.equal(kindFromStored(name), 'Street spot', name);
   });
 
-  it('reads an empty or unknown kind as a Property, as before', () => {
-    assert.equal(kindFromStored(null), 'Property');
-    assert.equal(kindFromStored(undefined), 'Property');
-    assert.equal(kindFromStored(''), 'Property');
-    assert.equal(kindFromStored('Park'), 'Property');
+  it('reads the property names, an empty kind and an unknown one as a Property', () => {
+    for (const name of ['Property', 'Private Property', 'City Owned Propert', 'City Owned Property', 'Park', '', null, undefined]) assert.equal(kindFromStored(name), 'Property', String(name));
   });
 
-  it('saves a street location under the database\'s current name, and reads it back as the same kind', () => {
+  it('saves the usual option name when the table uses it or has nothing to go on', () => {
     assert.equal(storedKind('Street spot'), 'Street/Sidewalk');
-    assert.equal(storedKind('Property'), 'Property');
+    assert.equal(storedKind('Property'), 'Private Property');
+    const inUse = [{ kind: 'Private Property', count: 10 }, { kind: 'Street/Sidewalk', count: 2 }, { kind: 'Treewell ', count: 9 }];
+    assert.equal(storedKind('Street spot', inUse), 'Street/Sidewalk');
+    assert.equal(storedKind('Property', inUse), 'Private Property');
+  });
+
+  it('follows a renamed option by saving the name the table\'s records use most', () => {
+    const inUse = [{ kind: 'Private Lot', count: '10' }, { kind: 'City Owned Property', count: '3' }, { kind: 'Sidewalk or street', count: '20' }, { kind: null, count: '4' }];
+    assert.equal(storedKind('Property', inUse), 'Private Lot');
+    assert.equal(storedKind('Street spot', inUse), 'Sidewalk or street');
+  });
+
+  it('reads back what it saves as the same kind', () => {
     assert.deepEqual(LOCATION_KINDS.map(kind => kindFromStored(storedKind(kind))), [...LOCATION_KINDS]);
   });
 });

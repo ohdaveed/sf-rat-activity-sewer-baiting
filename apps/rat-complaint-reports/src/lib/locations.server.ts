@@ -22,6 +22,12 @@ const text = (value: unknown) => (value === null || value === undefined ? '' : v
 const num = (value: unknown) => (value === null || value === undefined || value === '' || !Number.isFinite(Number(value)) ? null : Number(value));
 const firstId = (value: string | string[] | null | undefined) => [value ?? []].flat()[0] ?? '';
 
+/** The option name to save for a kind, read from what the table's records use now (see storedKind). */
+const kindToSave = async (kind: LocationKind) => {
+  const { rows } = await zite.sql({ query: 'SELECT kind, COUNT(*) AS count FROM "Locations" GROUP BY kind' });
+  return storedKind(kind, rows);
+};
+
 export const toLocationSummary = (record: LocationsRecordType): LocationSummary => ({
   id: record.id,
   locationId: record.locationId ?? '',
@@ -134,7 +140,7 @@ export async function createLocation(input: NewLocation, user: User, pdfId = '')
     records: [{
       locationId: null,
       legacyId: number || null,
-      kind: storedKind(input.kind),
+      kind: await kindToSave(input.kind),
       address: tidyAddress(input.address),
       crossStreet: input.crossStreet?.trim() || null,
       zipCode: input.zipCode?.trim() || null,
@@ -517,10 +523,12 @@ export async function updateLocationRecord(input: LocationEdit, user: { id: stri
   if (record.id !== input.id) throw new ZiteError('CONFLICT', `Nothing was saved. This location was merged into ${record.locationId || record.address} while you were editing. Close editing and check that one.`);
   if (record.archived) throw new ZiteError('CONFLICT', 'This location is archived, so it can’t be changed. A supervisor can restore it first.');
   if (!(await canEditLocation(record, user))) throw new ZiteError('FORBIDDEN', 'Only someone who added or visited this location, or a supervisor, can change it.');
+  // The option's own name stays unless the kind really changed, so "Treewell" is not rewritten as "Street/Sidewalk".
+  const kind = kindFromStored(record.kind) === input.kind && record.kind ? record.kind : await kindToSave(input.kind);
   await zite.locations.update({
     id: record.id,
     record: {
-      kind: storedKind(input.kind),
+      kind,
       address: input.address.trim(),
       crossStreet: input.crossStreet?.trim() || null,
       zipCode: input.zipCode?.trim() || null,
