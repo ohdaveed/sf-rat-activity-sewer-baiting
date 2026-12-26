@@ -334,7 +334,7 @@ async function prepareRequest(request: SewerBaitingRequestsRecordType, isTestSen
       exactSpot: request.exactSpot ?? '', latitude: request.latitude ?? null, longitude: request.longitude ?? null,
     });
   }
-  const { where, found, details } = requestRows(request, { requestNumber, location, supporting: supportSummary(support), mapImage, spots });
+  const { where, found, details, photos, fileCount } = requestRows(request, { requestNumber, location, supporting: supportSummary(support), mapImage, spots });
   return {
     request,
     requestNumber,
@@ -348,6 +348,8 @@ async function prepareRequest(request: SewerBaitingRequestsRecordType, isTestSen
     where,
     found,
     details,
+    photos,
+    fileCount,
     spots: spots.map(spot => ({ ...spot, address: spot.address === address ? '' : spot.address })),
     hasActivity: activity.length > 0,
     attachments: (request.photosOrMaps ?? []).map(file => ({ filename: file.filename || file.originalName || 'activity-photo', url: file.url, contentType: file.mimeType })),

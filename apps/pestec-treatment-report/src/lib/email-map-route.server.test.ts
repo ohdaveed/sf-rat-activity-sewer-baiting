@@ -36,6 +36,14 @@ describe('serveEmailMap', () => {
     expect(tileRequests[0]!.headers.get('User-Agent')).toContain('SFDPH-VectorTracker');
   });
 
+  test('draws the wide picture for the same signed pin, and keeps the two sizes apart', async () => {
+    const url = await emailMapImage(37.7793, -122.4193, SECRET);
+    const wide = await decodePng(new Uint8Array(await (await serveEmailMap(new Request(`${url}&size=wide`))).arrayBuffer()));
+    expect([wide.width, wide.height]).toEqual([592, 296]);
+    const other = await decodePng(new Uint8Array(await (await serveEmailMap(new Request(`${url}&size=huge`))).arrayBuffer()));
+    expect([other.width, other.height]).toEqual([256, 192]);
+  });
+
   test('refuses a changed pin, a bad signature or a pin outside San Francisco, without fetching tiles', async () => {
     const url = new URL((await emailMapImage(37.7793, -122.4193, SECRET))!);
     url.searchParams.set('lat', '37.77931');

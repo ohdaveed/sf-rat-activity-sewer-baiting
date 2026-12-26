@@ -1,11 +1,20 @@
 # Changelog
 
 ## 2026-12-26
+- **The two emails Pestec gets have a new layout**, matched to the designs David sent. Not live until both apps are published: the seal and the wide map come from the Pestec app.
+  - **Both:** the city seal is in the navy header, beside the text and smaller above it on a phone. Facts are one to a row. The map is a wide picture above the address. The footer is grey.
+  - **Baiting request:** the two buttons are in the middle, one under the other. **Confirm receipt** is first and filled, and **Report treatment results** is outlined under it. Each location is an outlined card that names its own parts (Treat, What we found, Observed, Map), so it reads the same on a phone. Times end in "PT". The note about reporting after each visit is in a grey box above the footer.
+  - **Photos:** up to six small pictures show in the email, each linked to the full photo, with a line that says they are attached too. Before, the email only said "3 attached".
+  - **Mosquito activity notice:** the mosquito level is said once: a red "High level" pill, or the level in bold.
+  - Left out of the designs on purpose: "View in browser", "Manage preferences" and "Unsubscribe" (there are no such pages), the "Contract" and "Location ID" rows in the notice and photo captions and times (the app has no such data), the notice number (it starts "TF" for treatment failure, a word this email does not use), and the line about the contract (not confirmed). The tracker's colors stay.
+  - **The request is now called "Baiting request"**, in the subject and the title, because a request can be for a tree well burrow alone (David's choice). An edited one is "Updated baiting request".
+  - A request for a tree well burrow reads "Action required: Treat 1 tree well burrow by …" and its card is titled "1. Tree well burrow".
+  - **The note about reporting matches the form.** With a catch basin or vault listed it says to log whether each site was baited, bait applied, any access obstructions, standing water and observed mosquito activity, and, on pulse baiting visits, how much bait was eaten. With only tree well burrows listed it leaves out water, mosquitoes and bait eaten, which the form does not ask about a burrow.
 - **"Places" is now "locations" or "sites"** (David's rule). Wording only: nothing works differently.
   - Pestec's form: the thank-you line reads "3 locations, 2 baited", the line by **Send** reads "2 of 3 locations done", and the line over the cards reads "One card for each location you treated or checked under Location ID 123951".
   - Pestec's map: "sites DPH asked you to bait".
   - Staff app: "1 location not baited", **Locations to treat again**, "Choose at least one location.", and "Treated, 1 location not baited" on Pestec results. The weekday email line is "Partly treated: locations not baited". Area history sorts by **Location**. The baiting request box is labelled **Street address or location name**.
-  - The Sewer baiting request email's map links read "Open map for location 2" to a screen reader.
+  - The baiting request email's map links read "Open map for location 2" to a screen reader.
   - The glossary's "Missed Place" is now "Missed Location", and it says to avoid "place".
 
 ## 2026-12-25

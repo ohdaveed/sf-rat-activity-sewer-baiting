@@ -111,31 +111,35 @@ Parts always come in this order. Build each with its helper instead of new HTML.
 | # | Part | Helper | When |
 |---|---|---|---|
 | 1 | Inbox preview line | `emailPage({ preview })` | Always. Adds the date or count the subject leaves out |
-| 2 | Navy header: department, title, subtitle | `emailPage({ title, subtitle })` | Always |
+| 2 | Navy header: department, title, subtitle | `emailPage({ title, subtitle })` | Always. `seal: true` adds the city seal, in the two emails Pestec gets |
 | 3 | Strip | `banner()` | Only for a warning, a change, a due date or a headline count |
-| 4 | Action block: what to do and by when, then the buttons | `actionBlock()` | Baiting requests only |
-| 4a | Places to treat, a numbered row for each | `largeHeading()`, `placeTable()` | Baiting requests only |
-| 5 | Facts, two to a row | `infoGrid()`, starting with `placeCells()`. A baiting request uses `placeBlock()` for the place | Every email about one place |
+| 4 | Action block: what to do and by when, then the buttons in the middle | `actionBlock({ centered: true })` | Baiting requests only |
+| 4a | Locations to treat, a numbered card for each | `ruledHeading()`, `placeCards()` | Baiting requests only |
+| 5 | Facts, two to a row | `infoGrid()`, starting with `placeCells()` | Staff emails about one location |
+| 5a | Wide map, then facts one to a row, under ruled headings | `wideMap()` or `placeBlock(place, true)`, `factList()`, `ruledHeading()` | The two emails Pestec gets |
+| 5b | Small pictures of the photos | `photoGallery()`, fed by `emailPhotos()` | The two emails Pestec gets, when a photo can be shown |
+| 5c | Grey note box | `noteBox()` | Baiting requests: what to do after each visit |
 | 6 | Section heading and place cards | `sectionHeading()`, `placeCard()` | When there are several places or findings |
 | 7 | Link into the staff app | `emailButton()` | Staff emails about one record, and each line of the weekday summary. Never in an email to Pestec |
 | 8 | Footer, ending with the privacy line | `emailPage({ footer })` | Always |
 
 **Spacing:** 24px side padding, 16px on a phone. 12px under each fact. 14px by 16px inside a card, and 12px between cards.
 
-**Phones:** at 600px or less the two columns stack, left then right. Zite's frame is 640px wide at most.
+**Phones:** at 600px or less the two columns stack, left then right, the four parts of a location card stack, the photos go one under the other, and the seal moves above the header text at 48px. Zite's frame is 640px wide at most, so the widest picture is 592px.
 
 **What Zite does to an email** (read from a test email on Dec 25, 2026)
 - Zite adds the page around the email: the doctype, `<head>`, `<body>` and a 640px column. The app sends only what goes inside. A `<meta>` tag, a `<title>` or an Outlook comment (`<!--[if mso]>`) in the email is thrown away.
 - Zite keeps classes, inline styles, `bgcolor`, and every `@media` rule in the `<style>` block. Rules outside `@media` are written onto the tags.
 - Zite writes the light text color onto `<strong>` and onto a cell with no color of its own. The dark rule resets `<strong>`.
-- Zite rebuilds each `<a class="button">` as a full-width row with a version Outlook can draw.
+- Zite rebuilds each `<a class="button">` as a full-width row on the left with a version Outlook can draw, and drops the button's border. So the baiting request builds its two buttons by hand (`centeredButtons()`): a table in the middle for each, the first filled, the second outlined.
 
 **Mail app limits**
 - Tables and inline styles only. No flexbox, grid, background images or scripts. No CSS variables.
 - The `<style>` block holds only the phone rule and the dark colors. An email must still read well without it: the Gmail phone app drops it for a mailbox that is not Google's, and Outlook on Windows ignores `@media`. There, the two columns and the place table stay side by side on a phone.
 - Don't use `overflow-x: auto` to scroll a wide table. Outlook on Windows ignores it and the Gmail Android app can't scroll to the hidden part. Stack the cells instead.
 - Layout tables have `role="presentation"`. A table of data doesn't: it has `<th scope="col">` headers.
-- Buttons are `<a class="button">`, which Zite turns into a version Outlook can show.
+- Buttons in staff emails are `<a class="button">`, which Zite turns into a version Outlook can show. The hand-built buttons put `mso-padding-alt` on the cell, because Outlook on Windows ignores padding on a link.
+- Pictures (the seal, the map, the photos) are often hidden until the reader asks. Nothing the reader needs is only in a picture: the map has alt text and the coordinates, the photos are attached as files too, and the seal has empty alt text because it only decorates the department's name.
 - Outlook on Windows ignores the phone rule, so two columns must also read well side by side.
 - Long web addresses must wrap.
 
@@ -147,17 +151,20 @@ Parts always come in this order. Build each with its helper instead of new HTML.
 - **Fact:** a label over a bold value. Leave out a fact with no value. Write "None" only when none is itself the news,
   such as "Pesticide Applied: None" or "Photos: None".
 - **Place card:** a title that names the thing and the corner, then up to about 8 short facts. Don't put a card in a card.
-- **Place table:** four columns: the place, what we found, observed and map. On a phone the column names go and each row's cells stack, so each cell must make sense without its column name. Keep places to treat apart from the rest.
+- **Location cards:** one outlined card for each location, with four parts side by side: the location, what we found, observed and map. Each part has its small label inside the card, so the card reads the same when the parts stack on a phone. The title is the number, what to treat and the corner, such as "1. Catch basin, Southwest corner" or "1. Tree well burrow". The time ends in "PT". Keep locations to treat apart from the rest.
+- **Seal:** the City and County seal, light grey on clear, 76px beside the header text and 48px above it on a phone. The Pestec app serves it at `/email-seal.png` from its `public` folder (152px, for sharp screens).
+- **Wide map:** the same signed map address with `&size=wide`, drawn 592 by 296. It sits above the address and links to Google Maps.
+- **Photos:** up to six small pictures, three across (two across for two photos), each linked to the full photo, named "Photo 1", "Photo 2" because nobody writes captions. Only files kept on Zite's upload hosts, in a format mail apps draw (JPEG, PNG, GIF, WebP). A line under them says how many files there are and that they are attached. With none to show, the fact reads "Photos: 2 attached" or "Photos: None".
 - **Pill:** 1 to 3 words, next to the fact it describes: a level (red for high, grey for the rest) or a status such as "Backdated Entry". The words must make sense without the color.
-- **Button:** one main button, plus one quiet button at most. The label says what it does, such as "Report treatment results", never "Click here". The weekday waiting summary is the exception: it has one quiet button per line, because each line opens a different list.
+- **Button:** one main button, plus one quiet button at most. In a baiting request the main button is **Confirm receipt**, because the request asks for that first, and **Report treatment results** is outlined under it. The label says what it does, such as "Report treatment results", never "Click here". The weekday waiting summary is the exception: it has one quiet button per line, because each line opens a different list.
 - **Symbol:** `⚠` may start a warning, followed by words. No other symbols or emoji.
 
 ## Email wording
 
 | Part | Rule | Example |
 |---|---|---|
-| Subject | What it is, then the address. The monthly report names the month, and the weekday summary gives the count and the app | `Sewer baiting request - 100 Sample St, 94110` |
-| Title | What it is, in the subject's words where they fit. Add the corner if there is one | `Sewer baiting request` |
+| Subject | What it is, then the address. The monthly report names the month, and the weekday summary gives the count and the app | `Baiting request - 100 Sample St, 94110` |
+| Title | What it is, in the subject's words where they fit. Add the corner if there is one | `Baiting request` |
 | Subtitle | 1 to 3 sentences: what happened, then what to do or that no reply is needed | `This notice is provided for your records; no response is required.` |
 | Dates | Month, day and year. Add the time only when it matters | `Dec 22, 2026, 10:45 AM` |
 | Corners | Spelled out | `Southwest corner`, not `SW corner` |
