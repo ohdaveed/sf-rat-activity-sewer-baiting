@@ -2,8 +2,8 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
 import { z } from 'zod';
 import { getActivityMapData } from '../../lib/activity-map.functions';
-import { MAP_LAYERS, MAP_LEVELS, MAP_RANGES, MAP_SIGNS } from '../../lib/activity-map.types';
-import type { MapFilterState, MapLayer, MapRange } from '../../lib/activity-map.types';
+import { MAP_LAYERS, MAP_LEVELS, MAP_PESTS, MAP_RANGES, MAP_SIGNS } from '../../lib/activity-map.types';
+import type { MapFilterState, MapLayer, MapPest, MapRange } from '../../lib/activity-map.types';
 import { DEFAULT_MAP_FILTERS } from '../../lib/map-filters';
 import { AREA_MEASURES, DEFAULT_AREA_MEASURE, DEFAULT_MAP_VIEW, MAP_VIEWS } from '../../lib/map-areas';
 import type { AreaViewState } from '../../components/ActivityAreas';
@@ -41,6 +41,8 @@ function serializeLayers(layers: MapLayer[]): string | undefined {
 
 const searchSchema = z.object({
   layers: z.string().optional().catch(undefined),
+  pest: z.enum(MAP_PESTS).optional().catch(undefined),
+  // Existing links with a rat-sign filter now open with the Rats filter selected.
   sign: z.enum(MAP_SIGNS).optional().catch(undefined),
   level: z.enum(MAP_LEVELS).optional().catch(undefined),
   tech: z.string().optional().catch(undefined),
@@ -66,7 +68,7 @@ function ActivityMapPage() {
 
   const filters: MapFilterState = {
     layers: parseLayers(search.layers),
-    sign: search.sign ?? '',
+    pest: search.pest ?? (search.sign ? 'Rats' : ''),
     level: search.level ?? '',
     tech: search.tech ?? '',
     repeats: search.repeats ?? false,
@@ -86,7 +88,8 @@ function ActivityMapPage() {
         count: nextView.measure === DEFAULT_AREA_MEASURE ? undefined : nextView.measure,
         compare: nextView.compare || undefined,
         layers: serializeLayers(next.layers),
-        sign: (next.sign || undefined) as (typeof MAP_SIGNS)[number] | undefined,
+        pest: (next.pest || undefined) as MapPest | undefined,
+        sign: undefined,
         level: (next.level || undefined) as (typeof MAP_LEVELS)[number] | undefined,
         tech: next.tech || undefined,
         repeats: next.repeats || undefined,

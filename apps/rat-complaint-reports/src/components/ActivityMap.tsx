@@ -45,7 +45,7 @@ import {
   recordTitle,
 } from '../lib/map-pins';
 import type { FailureStatus } from '../lib/treatment-failures';
-import { MAP_LAYERS, MAP_LEVELS, MAP_RANGES, MAP_SIGNS } from '../lib/activity-map.types';
+import { MAP_LAYERS, MAP_LEVELS, MAP_PESTS, MAP_RANGES } from '../lib/activity-map.types';
 import {
   AREA_MEASURE_LABELS,
   DEFAULT_AREA_MEASURE,
@@ -579,7 +579,7 @@ export function ActivityMapView({
     || data.truncated.requests
     || Boolean(data.truncated.pestec);
   const hasFiltersActive = areaMode
-    ? Boolean(filters.sign || filters.level || filters.tech || filters.range !== DEFAULT_MAP_FILTERS.range || measure !== DEFAULT_AREA_MEASURE || areaView.compare)
+    ? Boolean(filters.pest || filters.level || filters.tech || filters.range !== DEFAULT_MAP_FILTERS.range || measure !== DEFAULT_AREA_MEASURE || areaView.compare)
     : !isDefaultMapFilters(filters);
   const resetFilters = () => changeAreaView({ view, measure: DEFAULT_AREA_MEASURE, compare: false }, DEFAULT_MAP_FILTERS);
   // Turning it on also shows the activity layer, or nothing would appear.
@@ -587,7 +587,7 @@ export function ActivityMapView({
   // On phones the whole panel folds, so the button counts every filter that isn't at its default.
   const sameLayers = [...filters.layers].sort().join() === [...DEFAULT_MAP_FILTERS.layers].sort().join();
   const foldedFilterCount = [
-    filters.sign, filters.level, filters.tech, filters.range !== DEFAULT_MAP_FILTERS.range,
+    filters.pest, filters.level, filters.tech, filters.range !== DEFAULT_MAP_FILTERS.range,
     ...(areaMode ? [measure !== DEFAULT_AREA_MEASURE, areaView.compare] : [filters.repeats, !sameLayers]),
   ].filter(Boolean).length;
   const resetButton = hasFiltersActive && (
@@ -672,15 +672,16 @@ export function ActivityMapView({
         Baiting request
       </span>
       <span className="inline-flex items-center gap-1.5">
-        <PinGlyph layer="pestec" fill={MAP_COLORS.unset} />
-        Treatment visit
+        <TreatmentVisitGlyph />
+        Treatment visit (color shows result)
       </span>
       <span className="hidden text-border sm:inline" aria-hidden="true">|</span>
-      <span className="inline-flex items-center gap-2">
-        <span>Level / Pestec:</span>
+      <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span>Level / treatment result:</span>
         <Swatch color={MAP_COLORS.low} label="Low / Baited" />
         <Swatch color={MAP_COLORS.moderate} label="Moderate / Obstructed" />
         <Swatch color={MAP_COLORS.high} label="High / Mosquitoes" />
+        <Swatch color={MAP_COLORS.unset} label="Unknown" />
       </span>
       <span className="hidden text-border sm:inline" aria-hidden="true">|</span>
       <span className="inline-flex items-center gap-1.5">
@@ -768,12 +769,12 @@ export function ActivityMapView({
         <div className="flex items-end gap-2.5">
         <div className="grid flex-1 grid-cols-1 gap-2.5 sm:grid-cols-3 md:gap-4">
           <FilterSelect
-            id="map-filter-sign"
-            label="Rat sign"
-            value={filters.sign}
-            onChange={sign => onFiltersChange({ ...filters, sign })}
-            emptyLabel="All signs"
-            options={MAP_SIGNS.map(sign => ({ value: sign, label: sign }))}
+            id="map-filter-pest"
+            label="Pest"
+            value={filters.pest}
+            onChange={pest => onFiltersChange({ ...filters, pest })}
+            emptyLabel="All pests"
+            options={MAP_PESTS.map(pest => ({ value: pest, label: pest }))}
           />
           <FilterSelect
             id="map-filter-level"
@@ -795,7 +796,7 @@ export function ActivityMapView({
         {wide && resetButton}
         </div>
 
-        {(filters.sign || filters.level) && (areaMode ? measure === 'complaints' : filters.layers.includes('complaints')) && (
+        {(filters.pest || filters.level) && (areaMode ? measure === 'complaints' : filters.layers.includes('complaints')) && (
           <p className="text-xs text-muted-foreground">
             Complaints shown are linked to matching activity or baiting request in this period.
           </p>
@@ -1081,6 +1082,17 @@ export function PinGlyph({ layer, fill, muted = false }: { layer: MapLayer; fill
         stroke={muted ? 'currentColor' : '#FFFFFF'}
         strokeWidth="1.5"
       />
+    </svg>
+  );
+}
+
+/** Shows the colors a treatment-visit pin can use, rather than implying every visit is purple. */
+export function TreatmentVisitGlyph() {
+  const colors = [MAP_COLORS.low, MAP_COLORS.moderate, MAP_COLORS.high, MAP_COLORS.unset];
+  const paths = ['M5 1 9 3.3v4.4L5 10 1 7.7V3.3Z', 'M15 1l4 2.3v4.4L15 10l-4-2.3V3.3Z', 'm5 11 4 2.3v4.4L5 20l-4-2.3v-4.4Z', 'm15 11 4 2.3v4.4L15 20l-4-2.3v-4.4Z'];
+  return (
+    <svg width="20" height="20" viewBox="0 0 20 20" className="shrink-0" aria-hidden="true">
+      {paths.map((path, index) => <path key={path} d={path} fill={colors[index]} stroke="#FFFFFF" strokeWidth="0.8" />)}
     </svg>
   );
 }
