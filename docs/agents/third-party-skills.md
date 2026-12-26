@@ -1,6 +1,6 @@
 # Third-party skills
 
-Skills in `.claude/skills/` that were copied from other projects. `skills-lock.json` records the exact commit of each one.
+Skills that were copied from other projects, in `.claude/skills/` or in `.agents/skills/` with links from `.claude/skills/`. `skills-lock.json` records the exact commit of each one.
 
 ## mattpocock/skills
 
@@ -36,3 +36,11 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## google-labs-code/stitch-skills
+
+- Skills: `design-md`, `enhance-prompt`, `react-vite-dashboard`, `remotion`, `shadcn-ui`, `site-md`, `stitch-code-to-design`, `stitch-extract-design-md`, `stitch-extract-static-html`, `stitch-generate-design`, `stitch-loop`, `stitch-manage-design-system`, `stitch-react-components`, `stitch-react-native`, `stitch-upload-to-stitch`, `taste-design`
+- Source: https://github.com/google-labs-code/stitch-skills
+- Commit: `5f0a59a4b58fd4e1eac60b95447bfb8005412902` (2026-12-22)
+- The files are in `.agents/skills/`. The entries in `.claude/skills/` are links to them.
+- License: Apache-2.0, https://github.com/google-labs-code/stitch-skills/blob/5f0a59a4b58fd4e1eac60b95447bfb8005412902/LICENSE
