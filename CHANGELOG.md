@@ -1,6 +1,10 @@
 # Changelog
 
 ## 2026-12-26
+- **Email samples: Download all (WebP).** One button saves all 15 sample emails as WebP pictures in one ZIP. Not live until the staff app is published.
+  - The pictures use the preview's width: 680px for **Computer**, 375px for **Phone**, saved at twice that size so the text is sharp. They always show the light version.
+  - The pictures are made in the browser from the made-up samples. Nothing is sent or saved.
+  - Safari can't save WebP, so on an iPhone, an iPad or in Safari the button says to use Chrome, Edge or Firefox on a computer.
 - **Plainer words and a shorter layout in the emails** (David approved the list). Not live until both apps and both scheduled emails are published.
   - **Baiting request:** opens with "We found rodent activity at the locations below. First, select Confirm receipt so we know you have this request." The note about reporting is a short list. A second request for the same location is now a **Repeat baiting request** in the subject and title, and in the staff notice.
   - **Mosquito activity notice:** "This is for your records. You don't need to reply." "Backdated Entry" now reads "Logged after the visit".

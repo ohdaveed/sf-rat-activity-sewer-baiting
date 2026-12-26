@@ -1,11 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
+import { Download } from 'lucide-react';
+import { toast } from 'sonner';
 import { z } from 'zod';
 import { Button } from '@project/components/ui/button';
 import { Label } from '@project/components/ui/label';
-import { emailSamples, SAMPLE_IDS, samplePage, type SampleId } from '../../lib/email-samples';
-import { getSampleMapImage } from '../../lib/email-samples.functions';
+import { emailSamples, SAMPLE_IDS, samplePage, type EmailSample, type SampleId } from '../../lib/email-samples';
+import { emailImagesZip, type EmailWidth } from '../../lib/email-images';
+import { getSampleMapImage, getSamplePictures } from '../../lib/email-samples.functions';
+import { saveFile } from '../../lib/csv-file';
+import { sfDayOf } from '../../lib/pestec-timing';
 
 /** `email` is the sample on screen, so a reviewer can share a link to it. */
 const searchSchema = z.object({ email: z.enum(SAMPLE_IDS).optional().catch(undefined) });
@@ -22,7 +27,7 @@ export const Route = createFileRoute('/_app/email-samples')({
 });
 
 const GROUPS = ['Pestec', 'Staff'] as const;
-const WIDTHS = ['Phone', 'Computer'] as const;
+const WIDTHS: EmailWidth[] = ['Phone', 'Computer'];
 
 function EmailSamplesPage() {
   const { email } = Route.useSearch();
@@ -32,13 +37,16 @@ function EmailSamplesPage() {
   // The samples show without the map picture until its signed address arrives.
   const { data } = useQuery({ queryKey: ['email-sample-map'], queryFn: () => getSampleMapImage(), staleTime: Infinity });
   const samples = useMemo(() => emailSamples(now, data?.url ?? null), [now, data?.url]);
-  const [width, setWidth] = useState<(typeof WIDTHS)[number]>('Computer');
+  const [width, setWidth] = useState<EmailWidth>('Computer');
   const shown = samples.find(sample => sample.id === email) ?? samples[0]!;
   return (
     <div className="space-y-5">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Email samples</h1>
-        <p className="mt-2 max-w-2xl text-sm text-muted-foreground">Every email the apps send, filled with made-up details. Nothing is sent from this page, and the links in the samples are off.</p>
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Email samples</h1>
+          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">Every email the apps send, filled with made-up details. Nothing is sent from this page, and the links in the samples are off.</p>
+        </div>
+        <DownloadAll samples={samples} width={width} />
       </header>
       <div className="gap-6 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
         <div className="mb-4 space-y-2 lg:hidden">
@@ -93,6 +101,31 @@ function EmailSamplesPage() {
         </section>
       </div>
     </div>
+  );
+}
+
+/** Saves every sample at the preview's width, as WebP pictures in one ZIP. */
+function DownloadAll({ samples, width }: { samples: EmailSample[]; width: EmailWidth }) {
+  const [done, setDone] = useState<number | null>(null);
+  const saving = done !== null;
+  const save = async () => {
+    if (saving) return;
+    setDone(0);
+    try {
+      const { zip, missing } = await emailImagesZip(samples, width, await getSamplePictures(), setDone);
+      saveFile(`email-samples-${width.toLowerCase()}-${sfDayOf(new Date())}.zip`, zip);
+      if (missing) toast.warning('Pictures downloaded, but the seal or map is missing from some. Try again in a minute.');
+      else toast.success(`${samples.length} emails downloaded as WebP pictures at ${width.toLowerCase()} width.`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'The pictures couldn’t be made. Try again.');
+    } finally { setDone(null); }
+  };
+  return (
+    // Not disabled while saving, so the keyboard keeps its place.
+    <Button type="button" variant="outline" className="h-11 w-full tabular-nums sm:w-auto" aria-disabled={saving} onClick={() => void save()}>
+      <Download className="h-4 w-4" aria-hidden="true" />
+      {saving ? `Making picture ${Math.min(done + 1, samples.length)} of ${samples.length}…` : 'Download all (WebP)'}
+    </Button>
   );
 }
 
