@@ -35,6 +35,8 @@ import {
 import { Skeleton } from '@project/components/ui/skeleton';
 import { isDeletableRequest, pestecMayHave, resendReason, SENT_NOT_SAVED } from '../lib/baiting-logic';
 import { PinMap } from './PinMap';
+import { PlainTooltip } from './PlainTooltip';
+import { RichTooltip } from './RichTooltip';
 import { deleteBaitingRequest } from '../lib/baiting.functions';
 import { treatmentPointLabel } from '../lib/locations';
 import { signLabels } from '../lib/sign-levels';
@@ -99,11 +101,13 @@ function DeleteRequestMenu({ requestNumber, testReports, pending, onDelete }: { 
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button ref={trigger} type="button" variant="outline" size="icon" className="h-11 w-11" aria-label="More actions" disabled={pending}>
-            <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
-          </Button>
-        </DropdownMenuTrigger>
+        <PlainTooltip label="More actions">
+          <DropdownMenuTrigger asChild>
+            <Button ref={trigger} type="button" variant="outline" size="icon" className="h-11 w-11" aria-label="More actions" disabled={pending}>
+              <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          </DropdownMenuTrigger>
+        </PlainTooltip>
         <DropdownMenuContent align="end" className="min-w-44">
           <DropdownMenuItem className="min-h-11 px-3 text-destructive focus:bg-destructive-soft focus:text-destructive" onSelect={() => setConfirming(true)}>
             <Trash2 aria-hidden="true" />
@@ -491,10 +495,17 @@ export function BaitingRequestDetailView({
             {showSendAction && sendProblem}
             {canOpenForm && (
               <div className="space-y-1.5">
-                <Button type="button" variant="outline" className="h-11 w-full cursor-pointer" disabled={openForm.isPending} onClick={startForm}>
-                  <ExternalLink className="mr-2 h-4 w-4" aria-hidden="true" />
-                  {openForm.isPending ? 'Opening...' : 'Open Pestec’s report form'}
-                </Button>
+                <div className="flex items-center gap-1.5">
+                  <Button type="button" variant="outline" className="h-11 flex-1 cursor-pointer" disabled={openForm.isPending} onClick={startForm}>
+                    <ExternalLink className="mr-2 h-4 w-4" aria-hidden="true" />
+                    {openForm.isPending ? 'Opening...' : 'Open Pestec’s report form'}
+                  </Button>
+                  <RichTooltip
+                    title="Test-only form"
+                    description="Opens the exact form Pestec receives without emailing them. Shown only in test mode and hidden when live sends are enabled."
+                    label="About test-only form"
+                  />
+                </div>
                 <p className="text-xs text-muted-foreground">For testing. Opens the form Pestec gets, without the email. This button goes away when emails go to Pestec for real.</p>
               </div>
             )}

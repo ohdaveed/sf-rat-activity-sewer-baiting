@@ -20,6 +20,8 @@ import { CollapsibleSection, useMinWidth } from './complaint-section';
 import { latestNoteLine } from '../lib/note-timeline';
 import { NoteComposer, NoteTimeline } from './NoteTimeline';
 import { useOfflineSync } from './PendingSyncDrawer';
+import { PlainTooltip } from './PlainTooltip';
+import { RichTooltip } from './RichTooltip';
 import type { ComplaintSummary, RequestView, TeamMember } from '../lib/reports.types';
 import { Link } from '@tanstack/react-router';
 import { Archive, ArchiveRestore, ClipboardList, Clock, ExternalLink, FileText, Loader2, Lock, MapPin, MessageSquare, MoreHorizontal, Navigation, Pencil, Plus, Printer, Send, UserRound } from 'lucide-react';
@@ -235,7 +237,9 @@ export function ComplaintDetail({
           <div className="rounded-2xl border border-dashed bg-card px-5 py-8 text-center">
             <p className="font-medium">No baiting requests yet</p>
             <p className="mt-1 text-sm text-muted-foreground">Log the activity you find. A supervisor reviews it and sends the baiting request.</p>
-            <Button variant="outline" className={`mt-4 ${touch}`} onClick={onInspect} disabled={archived}><ClipboardList className="h-4 w-4" aria-hidden="true" />Log activity</Button>
+            <PlainTooltip label="Restore complaint to log activity" disabled={!archived} wrapDisabled>
+              <Button variant="outline" className={`mt-4 ${touch}`} onClick={onInspect} disabled={archived}><ClipboardList className="h-4 w-4" aria-hidden="true" />Log activity</Button>
+            </PlainTooltip>
           </div>
         )}
       </section>
@@ -269,7 +273,16 @@ export function ComplaintDetail({
                     </p>
                   </div>
                   {area.state && area.state !== 'unsent' && <Badge tone="plain">{area.state === 'sent' ? 'Sent to Pestec' : 'On a request'}</Badge>}
-                  {area.state !== 'sent' && area.coveredBy && <Badge tone="plain">Covered by {area.coveredBy.requestNumber || 'a request'}</Badge>}
+                  {area.state !== 'sent' && area.coveredBy && (
+                    <span className="inline-flex items-center gap-1">
+                      <Badge tone="plain">Covered by {area.coveredBy.requestNumber || 'a request'}</Badge>
+                      <RichTooltip
+                        title="Covered by another request"
+                        description="An existing baiting request already covers this spot, so no duplicate request is queued."
+                        label="About covered activity"
+                      />
+                    </span>
+                  )}
                   {area.noActivityObserved && <Badge tone="quiet">No activity found</Badge>}
                   {area.activityLevel && (
                     <Badge tone={levelTone(area.activityLevel)}>{area.activityLevel}</Badge>
@@ -446,7 +459,16 @@ export function ComplaintDetail({
       <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-7">
         <div className="flex items-start justify-between gap-3">
           <p className="font-mono text-xs font-semibold tracking-wide text-primary">{complaint.complaintId}</p>
-          <Badge tone={complaintStatusTone(complaint.status, archived)}>{archived ? 'Archived' : complaintStatusLabel(complaint.status)}</Badge>
+          <div className="flex items-center gap-1.5">
+            <Badge tone={complaintStatusTone(complaint.status, archived)}>{archived ? 'Archived' : complaintStatusLabel(complaint.status)}</Badge>
+            {archived && (
+              <RichTooltip
+                title="Archived complaint"
+                description="Hidden from technicians along with its notes and activity. Existing baiting requests stay as they are."
+                label="About archived complaints"
+              />
+            )}
+          </div>
         </div>
         <h1 className="mt-1 break-words text-2xl font-semibold tracking-tight sm:text-3xl">{complaint.address || 'Complaint report'}</h1>
         <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
@@ -457,7 +479,7 @@ export function ComplaintDetail({
         <div className="mt-4 flex flex-wrap gap-2">
           {directions
             ? <Button asChild variant="outline" className="h-11 flex-1 sm:flex-none"><a href={directions} onClick={directionsFromHere} target="_blank" rel="noreferrer"><Navigation className="h-4 w-4" aria-hidden="true" />Directions</a></Button>
-            : <Button variant="outline" className="h-11 flex-1 sm:flex-none" disabled><Navigation className="h-4 w-4" aria-hidden="true" />No address</Button>}
+            : <PlainTooltip label="Add an address to get directions" wrapDisabled><Button variant="outline" className="h-11 flex-1 sm:flex-none" disabled><Navigation className="h-4 w-4" aria-hidden="true" />No address</Button></PlainTooltip>}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" className="h-11 sm:hidden" disabled={printing}>
@@ -481,7 +503,9 @@ export function ComplaintDetail({
             </Button>
           )}
           {/* On phones the fixed bottom bar carries Log activity, so the header keeps one full-width button. */}
-          <Button className="hidden h-11 sm:inline-flex" onClick={onInspect} disabled={archived}><ClipboardList className="h-4 w-4" aria-hidden="true" />Log activity</Button>
+          <PlainTooltip label="Restore complaint to log activity" disabled={!archived} wrapDisabled>
+            <Button className="hidden h-11 sm:inline-flex" onClick={onInspect} disabled={archived}><ClipboardList className="h-4 w-4" aria-hidden="true" />Log activity</Button>
+          </PlainTooltip>
         </div>
       </section>
 
@@ -514,7 +538,9 @@ export function ComplaintDetail({
 
       {/* Phones: keep the main action in reach. Sits above the layout's bottom nav when there is one. */}
       <div className="fixed inset-x-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-card/95 px-4 pt-3 backdrop-blur supports-[backdrop-filter]:bg-card/85 sm:hidden" style={{ paddingBottom: 'calc(0.75rem + max(0px, env(safe-area-inset-bottom) - var(--bottom-nav-h, 0px)))' }}>
-        <Button className="h-12 w-full" onClick={onInspect} disabled={archived}><ClipboardList className="h-4 w-4" aria-hidden="true" />Log activity</Button>
+        <PlainTooltip label="Restore complaint to log activity" disabled={!archived} wrapDisabled>
+          <Button className="h-12 w-full" onClick={onInspect} disabled={archived}><ClipboardList className="h-4 w-4" aria-hidden="true" />Log activity</Button>
+        </PlainTooltip>
       </div>
 
       {editingArea && <ActivityAreaDialog

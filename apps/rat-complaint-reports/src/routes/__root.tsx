@@ -2,6 +2,7 @@ import { createRootRouteWithContext, HeadContent, Outlet, Scripts, useRouterStat
 import { useEffect, useState, type ReactNode } from 'react';
 import type { ZiteRouterContext } from 'zitejs/start';
 import { Toaster } from '@project/components/ui/sonner';
+import { RootTooltipProvider } from '../components/PlainTooltip';
 import appCss from '../index.css?url';
 
 export const Route = createRootRouteWithContext<ZiteRouterContext>()({
@@ -21,7 +22,7 @@ function RootDocument({ children }: { children: ReactNode }) {
       </head>
       <body>
         <NavigationProgress />
-        {children}
+        <RootTooltipProvider>{children}</RootTooltipProvider>
         <Toaster />
         <Scripts />
       </body>

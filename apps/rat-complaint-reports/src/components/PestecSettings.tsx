@@ -9,6 +9,8 @@ import { addBaitProduct, addDphContact, listBaitProducts, listDphContacts, remov
 import type { DphContactType } from '../lib/pestec-staff.server';
 import type { BaitProduct, DphContact } from '../lib/reports.types';
 import { MapLinkSettings } from './MapLinkSettings';
+import { PlainTooltip } from './PlainTooltip';
+import { RichTooltip } from './RichTooltip';
 
 const contactsKey = ['emailRecipients', 'dph'] as const;
 const productsKey = ['pestecOptions', 'bait'] as const;
@@ -34,7 +36,12 @@ export function PestecSettings({ canEdit }: { canEdit: boolean }) {
         {canEdit && <ContactForm type="Technician emails" buttonLabel="Add address" />}
         <ContactList query={contacts} items={technicians} empty="No address set. Only supervisors, and technicians who logged the activity, are told." removable={canEdit} />
       </Section>
-      <Section icon={<CalendarDays className="h-5 w-5" />} title="Daily summary" description="Who gets the weekday morning email about waiting work. Add one person who checks each day and one backup. They should be supervisors, because the Review links open only for them.">
+      <Section
+        icon={<CalendarDays className="h-5 w-5" />}
+        title="Daily summary"
+        tooltip={<RichTooltip title="Who gets the summary" description="Weekday morning email of waiting work. If left empty, every supervisor receives it; Review links require supervisor access." label="About daily summary" />}
+        description="Who gets the weekday morning email about waiting work. Add one person who checks each day and one backup. They should be supervisors, because the Review links open only for them."
+      >
         {canEdit && <ContactForm type="Daily summary" buttonLabel="Add address" />}
         <ContactList query={contacts} items={summary} empty="No address set. Every supervisor gets it." removable={canEdit} />
       </Section>
@@ -48,10 +55,10 @@ export function PestecSettings({ canEdit }: { canEdit: boolean }) {
   );
 }
 
-function Section({ icon, title, description, children }: { icon: React.ReactNode; title: string; description: string; children: React.ReactNode }) {
+function Section({ icon, title, tooltip, description, children }: { icon: React.ReactNode; title: string; tooltip?: React.ReactNode; description: string; children: React.ReactNode }) {
   return (
     <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-7">
-      <div className="mb-5 flex items-start gap-3"><div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">{icon}</div><div className="min-w-0"><h2 className="font-semibold">{title}</h2><p className="mt-1 text-sm text-muted-foreground">{description}</p></div></div>
+      <div className="mb-5 flex items-start gap-3"><div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">{icon}</div><div className="min-w-0"><h2 className="flex items-center gap-1.5 font-semibold"><span>{title}</span>{tooltip}</h2><p className="mt-1 text-sm text-muted-foreground">{description}</p></div></div>
       {children}
     </section>
   );
@@ -109,7 +116,13 @@ function ContactList({ items, query, empty, removable }: { items: DphContact[]; 
         <li key={item.id} className="flex items-center gap-3 py-3">
           <Mail className="h-4 w-4 shrink-0 text-muted-foreground" />
           <span className="min-w-0 flex-1 truncate text-sm">{item.email}</span>
-          {removable && <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0" aria-label={`Remove ${item.email}`} disabled={remove.isPending} onClick={() => remove.mutate(item.id)}><Trash2 className="h-4 w-4" /></Button>}
+          {removable && (
+            <PlainTooltip label="Remove address">
+              <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0" aria-label={`Remove ${item.email}`} disabled={remove.isPending} onClick={() => remove.mutate(item.id)}>
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </PlainTooltip>
+          )}
         </li>
       ))}
     </ul>

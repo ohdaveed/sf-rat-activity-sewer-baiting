@@ -38,6 +38,7 @@ import { requestStatusLine } from '../lib/baiting-logic';
 import type { RequestLineBadge } from '../lib/baiting-logic';
 import { PESTEC_STATE_TITLE } from './queue-pestec';
 import { LevelText } from './LevelText';
+import { RichTooltip } from './RichTooltip';
 
 const RANGE_LABELS: Record<BaitingRange, string> = {
   all: 'All dates',
@@ -63,7 +64,21 @@ export type BaitingListData = {
  * `requestStatusLine` picks the words, so a row never says two things that disagree.
  */
 function StatusBadges({ badges, className }: { badges: RequestLineBadge[]; className?: string }) {
-  return <>{badges.map(badge => <Badge key={badge.label} tone={badge.tone} title={PESTEC_STATE_TITLE[badge.state]} className={className}>{badge.label}</Badge>)}</>;
+  return (
+    <>
+      {badges.map(badge => (
+        <RichTooltip key={badge.label} title={badge.label} description={PESTEC_STATE_TITLE[badge.state]}>
+          <button
+            type="button"
+            onClick={e => e.stopPropagation()}
+            className="inline-flex rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Badge tone={badge.tone} className={className}>{badge.label}</Badge>
+          </button>
+        </RichTooltip>
+      ))}
+    </>
+  );
 }
 
 // The list has no column headers to sort by, so one list offers every order. Status goes in the order a request moves.

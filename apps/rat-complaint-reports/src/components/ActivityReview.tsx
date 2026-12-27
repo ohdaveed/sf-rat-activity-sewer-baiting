@@ -37,6 +37,8 @@ import { TreatmentFailures, treatmentFailuresQuery } from './TreatmentFailures';
 import { SupportingActivityPicker } from './SupportingActivityPicker';
 import { levelTone } from '../lib/status';
 import { LevelText } from './LevelText';
+import { PlainTooltip } from './PlainTooltip';
+import { RichTooltip } from './RichTooltip';
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 const spotSigns = (spot: ReviewSpot) => [...spot.pests, ...signLabels(spot.signs, spot.signLevels)].join(', ') || 'No sign recorded';
@@ -536,7 +538,10 @@ function LocationEditor({ item, nearby, edits, position, problem, onEdit, onPoin
       {nearby && point && (
         <details className="group rounded-lg border">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-            Add nearby activity (optional){edits.supportingIds.length > 0 && `: ${edits.supportingIds.length}`}
+            <span className="flex items-center gap-1.5">
+              Add nearby activity (optional){edits.supportingIds.length > 0 && `: ${edits.supportingIds.length}`}
+              <RichTooltip title="Supporting activity" description="Backs this request with nearby pins. Pestec sees only the count and highest level; those pins remain in Review." label="About supporting activity" />
+            </span>
             <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
           </summary>
           <div className="space-y-3 border-t p-3">
@@ -575,23 +580,31 @@ function LocationEditor({ item, nearby, edits, position, problem, onEdit, onPoin
 export function PhotoChoice({ photos, chosen, max, onChange }: { photos: MergedActivity['photos']; chosen: string[]; max: number; onChange: (urls: string[]) => void }) {
   return (
     <fieldset>
-      <legend className="mb-1.5 text-sm font-semibold">Photos for Pestec ({chosen.length} of {max})</legend>
+      <legend className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold">
+        <span>Photos for Pestec ({chosen.length} of {max})</span>
+        <RichTooltip title="3-photo email limit" description="Pestec emails include up to 3 selected photos. Unselected photos aren’t deleted and stay attached to the activity record." label="About photo email limit" />
+      </legend>
       <ul className="flex flex-wrap gap-2">
         {photos.map((photo, index) => {
           const picked = chosen.includes(photo.url);
           return (
             <li key={photo.url}>
-              <button
-                type="button"
-                aria-pressed={picked}
-                aria-label={`Photo ${index + 1}: ${photo.filename}`}
-                disabled={!picked && chosen.length >= max}
-                onClick={() => onChange(picked ? chosen.filter(url => url !== photo.url) : [...chosen, photo.url])}
-                className={`relative block overflow-hidden rounded-lg border-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 ${picked ? 'border-primary' : 'border-border'}`}
+              <PlainTooltip
+                label={!picked && chosen.length >= max ? `Max ${max} photos selected` : 'Toggle photo'}
+                wrapDisabled={!picked && chosen.length >= max}
               >
-                <img src={photo.url} alt="" className="h-20 w-20 object-cover" />
-                {picked && <span className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-primary text-primary-foreground"><Check className="h-3.5 w-3.5" aria-hidden="true" /></span>}
-              </button>
+                <button
+                  type="button"
+                  aria-pressed={picked}
+                  aria-label={`Photo ${index + 1}: ${photo.filename}`}
+                  disabled={!picked && chosen.length >= max}
+                  onClick={() => onChange(picked ? chosen.filter(url => url !== photo.url) : [...chosen, photo.url])}
+                  className={`relative block overflow-hidden rounded-lg border-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 ${picked ? 'border-primary' : 'border-border'}`}
+                >
+                  <img src={photo.url} alt="" className="h-20 w-20 object-cover" />
+                  {picked && <span className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-primary text-primary-foreground"><Check className="h-3.5 w-3.5" aria-hidden="true" /></span>}
+                </button>
+              </PlainTooltip>
             </li>
           );
         })}

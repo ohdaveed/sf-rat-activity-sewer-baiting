@@ -7,6 +7,7 @@ import { kindForPin, kindLabel, nearbyLocations, type LocationSummary } from '..
 import { assignActivityLocation, listLocationChoices } from '../lib/locations.functions';
 import { retryOnlyWithSignal } from '../lib/offline-loads';
 import { generateSubmissionKey } from '../lib/offline-queue';
+import { PlainTooltip } from './PlainTooltip';
 
 export type LocationOption = { value: string; title: string; detail: string };
 
@@ -76,7 +77,9 @@ export function AssignLocation({ spot, onDone }: { spot: ReviewSpot; onDone?: ()
   return (
     <div className="space-y-3">
       <LocationRadios name={`assign-${spot.id}`} legend="Which location is this?" options={options} value={value} onChange={setValue} />
-      <Button type="button" className="h-11" disabled={!value || saving} onClick={() => void save()}>{saving ? 'Saving…' : 'Save location'}</Button>
+      <PlainTooltip label="Select a location above to save" disabled={Boolean(value)} wrapDisabled>
+        <Button type="button" className="h-11" disabled={!value || saving} onClick={() => void save()}>{saving ? 'Saving…' : 'Save location'}</Button>
+      </PlainTooltip>
     </div>
   );
 }
