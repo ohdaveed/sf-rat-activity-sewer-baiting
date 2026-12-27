@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { Pencil } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@project/components/ui/tooltip';
+import { PlainTooltip } from './PlainTooltip';
 import { cn } from '@project/components/lib/utils';
 
 /**
@@ -12,16 +12,11 @@ import { cn } from '@project/components/lib/utils';
  */
 export const EditPencil = React.forwardRef<HTMLButtonElement, { label: string; tip?: string } & Omit<React.ComponentProps<typeof Button>, 'children' | 'aria-label'>>(
   ({ label, tip = 'Edit', className, ...props }, ref) => (
-    <TooltipProvider delayDuration={200}>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button ref={ref} type="button" variant="ghost" size="icon" aria-label={label} className={cn('h-11 w-11 shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground', className)} {...props}>
-            <Pencil className="h-5 w-5" aria-hidden="true" />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent side="left">{tip}</TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+    <PlainTooltip label={tip} side="left">
+      <Button ref={ref} type="button" variant="ghost" size="icon" aria-label={label} className={cn('h-11 w-11 shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground', className)} {...props}>
+        <Pencil className="h-5 w-5" aria-hidden="true" />
+      </Button>
+    </PlainTooltip>
   ),
 );
 EditPencil.displayName = 'EditPencil';

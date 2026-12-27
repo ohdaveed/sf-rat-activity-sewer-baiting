@@ -26,6 +26,8 @@ import { AssignLocation, LocationRadios, nearbyOption } from './LocationChoice';
 import { LocationPicker } from './LocationPicker';
 import { hasMapPin, PinMap } from './PinMap';
 import { LoggedActivityEdits } from './LoggedActivityDialog';
+import { PlainTooltip } from './PlainTooltip';
+import { RichTooltip } from './RichTooltip';
 import { PESTEC_STATE_TITLE } from './queue-pestec';
 import { ChoiceChips, Field, fieldInputClass, fieldTextareaClass } from './field-controls';
 
@@ -108,7 +110,23 @@ export function LocationDetail({ id }: { id: string }) {
 
       {location.kind === 'Property'
         ? <Section title={`Complaints (${data.complaints.length})`}><Complaints items={data.complaints} empty="No complaints at this location." /></Section>
-        : <Section title={`Related complaints (${data.related.length + data.complaints.length})`} hint="From the nearby addresses."><Complaints items={[...data.complaints, ...data.related]} empty="No complaints at the nearby addresses." /></Section>}
+        : (
+          <Section
+            title={(
+              <span className="inline-flex items-center gap-1.5">
+                {`Related complaints (${data.related.length + data.complaints.length})`}
+                <RichTooltip
+                  title="Related complaints"
+                  description="Complaints logged at linked property addresses within 500 feet of this street spot."
+                  label="About related complaints"
+                />
+              </span>
+            )}
+            hint="From the nearby addresses."
+          >
+            <Complaints items={[...data.complaints, ...data.related]} empty="No complaints at the nearby addresses." />
+          </Section>
+        )}
 
       <Section title={`Visits (${data.inspections.length})`}>
         {data.inspections.length ? <ol className="space-y-3">{data.inspections.map(inspection => <li key={inspection.id}><Inspection inspection={inspection} user={{ id: data.userId, isSupervisor: data.isSupervisor }} /></li>)}</ol> : <Empty>No visits yet. One is added when activity is logged here.</Empty>}
@@ -123,7 +141,23 @@ export function LocationDetail({ id }: { id: string }) {
                 <li key={request.id} className="px-4 py-3 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <Link to="/baiting-requests/$id" params={{ id: request.id }} className="inline-flex min-h-11 items-center font-semibold text-link underline underline-offset-2">{request.requestNumber || 'Baiting request'}</Link>
-                    <Badge tone={state ? pestecTone(state) : requestStatusTone(request.status, true)} title={state ? PESTEC_STATE_TITLE[state] : undefined}>{state ? pestecStatusLabel(state, someBaited(request.visits)) : request.status}</Badge>
+                    {state ? (
+                      <RichTooltip
+                        title={state}
+                        description={PESTEC_STATE_TITLE[state]}
+                        action={{ label: 'Open request', to: `/baiting-requests/${request.id}` }}
+                      >
+                        <button
+                          type="button"
+                          onClick={e => e.stopPropagation()}
+                          className="inline-flex rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          <Badge tone={pestecTone(state)}>{pestecStatusLabel(state, someBaited(request.visits))}</Badge>
+                        </button>
+                      </RichTooltip>
+                    ) : (
+                      <Badge tone={requestStatusTone(request.status, true)}>{request.status}</Badge>
+                    )}
                   </div>
                   <p className="text-muted-foreground">{request.sentAt ? `Sent ${formatDay(request.sentAt.slice(0, 10))}` : 'Not sent'}</p>
                   {request.visits.map(visit => (
@@ -146,7 +180,7 @@ export function LocationDetail({ id }: { id: string }) {
   );
 }
 
-function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+function Section({ title, hint, children }: { title: React.ReactNode; hint?: string; children: React.ReactNode }) {
   return <section><h2 className="mb-2 text-lg font-semibold">{title}{hint && <span className="ml-2 text-sm font-normal text-muted-foreground">{hint}</span>}</h2>{children}</section>;
 }
 const Empty = ({ children }: { children: React.ReactNode }) => <p className="rounded-lg border border-dashed bg-card p-4 text-sm text-muted-foreground">{children}</p>;
@@ -310,7 +344,9 @@ function MergeLocation({ data, onMerged }: { data: Details; onMerged: () => Prom
       <div className="space-y-3 border-t p-4">
         <LocationRadios name="merge" legend="Move everything here to" options={options} value={into} onChange={setInto} />
         <AlertDialog>
-          <AlertDialogTrigger asChild><Button variant="outline" className="h-11" disabled={!target}>Merge</Button></AlertDialogTrigger>
+          <PlainTooltip label="Select a location above to merge" disabled={Boolean(target)} wrapDisabled>
+            <AlertDialogTrigger asChild><Button variant="outline" className="h-11" disabled={!target}>Merge</Button></AlertDialogTrigger>
+          </PlainTooltip>
           <AlertDialogContent>
             <AlertDialogHeader><AlertDialogTitle>Merge into {target?.title}?</AlertDialogTitle><AlertDialogDescription>All complaints, visits and requests at {data.location.address || data.location.locationId} move to that location. Links to {data.location.locationId} will open it. This can’t be undone.</AlertDialogDescription></AlertDialogHeader>
             <AlertDialogFooter><AlertDialogCancel className="min-h-11">Cancel</AlertDialogCancel><AlertDialogAction className="min-h-11" onClick={() => void merge()}>Merge locations</AlertDialogAction></AlertDialogFooter>

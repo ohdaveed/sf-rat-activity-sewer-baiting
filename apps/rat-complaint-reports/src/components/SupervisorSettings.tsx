@@ -7,6 +7,7 @@ import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Label } from '@project/components/ui/label';
 import { addSupervisor, listSupervisors, removeSupervisor } from '../lib/pestec-staff.functions';
+import { PlainTooltip } from './PlainTooltip';
 
 const supervisorsKey = ['supervisors', 'list'] as const;
 
@@ -59,7 +60,9 @@ export function SupervisorSettings({ canEdit }: { canEdit: boolean }) {
                       ? <span className="shrink-0 text-xs text-muted-foreground">Last supervisor</span>
                       : (
                         <AlertDialog>
-                          <AlertDialogTrigger asChild><Button variant="ghost" size="icon" className="h-11 w-11 shrink-0" aria-label={`Remove ${item.email}`} disabled={remove.isPending}><Trash2 className="h-4 w-4" /></Button></AlertDialogTrigger>
+                          <PlainTooltip label="Remove supervisor">
+                            <AlertDialogTrigger asChild><Button variant="ghost" size="icon" className="h-11 w-11 shrink-0" aria-label={`Remove ${item.email}`} disabled={remove.isPending}><Trash2 className="h-4 w-4" /></Button></AlertDialogTrigger>
+                          </PlainTooltip>
                           <AlertDialogContent>
                             <AlertDialogHeader><AlertDialogTitle>Remove this supervisor?</AlertDialogTitle><AlertDialogDescription>{item.email} keeps their technician access but can no longer archive complaints or change Settings.</AlertDialogDescription></AlertDialogHeader>
                             <AlertDialogFooter><AlertDialogCancel>Keep supervisor</AlertDialogCancel><AlertDialogAction onClick={() => remove.mutate(item.id)}>Remove supervisor</AlertDialogAction></AlertDialogFooter>
