@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-27
+- **A switch that moves both apps to the "Archive" tables. It is off, so nothing changes yet.**
+  - On 2026-12-26 new tables were imported into the database and later named "Archive ...". David chose to build those up and move the apps to them.
+  - The apps and both scheduled emails now reach the database through one file, `apps/rat-complaint-reports/src/lib/db.server.ts`. It has one setting, `USE_ARCHIVE_TABLES`. While it is `false` the code reads and saves exactly as before.
+  - When it is `true`, every read and save goes to the matching Archive table. The rest of the code keeps the old table and field names, and the file translates them. `archive-tables.ts` holds the list of tables, fields and links.
+  - 37 imported fields were the wrong kind for the app (for example a rating where the app saves a number). Each has a second field beside it named "... (app)", and the switch uses that one.
+  - A copied record keeps its first creation time in "First Created At", so lists sort the same way.
+  - Old record ids still work after the switch: an emailed Pestec link or a saved draft with an old id opens the copy.
+  - New Location IDs, request numbers and batch numbers carry on from the highest number in use.
+  - Checked against the live database without saving anything: the data for 33 screens and emails loaded from the old tables and from the Archive tables. The only differences were the mock rows from the import, the file addresses of copied photos, the order of records made at the same instant, and the preview number of treatment failure notices that are not sent yet.
+  - **Before turning it on:** run the record copy once more, set `USE_ARCHIVE_TABLES` to `true`, and publish both apps and both scheduled emails together. To go back, set it to `false` and publish again. Records saved in between stay in the Archive tables.
+  - **Still open:** the import's mock rows are still in the Archive tables and show in lists once the switch is on. The old tables are not renamed or removed.
+
 ## 2026-12-26
 - **Email samples: Download all (WebP).** One button saves all 15 sample emails as WebP pictures in one ZIP. Not live until the staff app is published.
   - The pictures use the preview's width: 680px for **Computer**, 375px for **Phone**, saved at twice that size so the text is sharp. They always show the light version.

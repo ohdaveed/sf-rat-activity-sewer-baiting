@@ -152,3 +152,24 @@ describe('SQL sent to the Archive tables', () => {
     expect(sql(`SELECT autonumber_id FROM "Locations" WHERE id = $1`).warnings[0]).toContain('recordSerial');
   });
 });
+
+describe('every live file reaches the database through db.server', () => {
+  // A file that imports Zite's client directly would keep using the old tables after the switch.
+  it('has no direct import of the client outside db.server.ts', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const { fileURLToPath } = await import('node:url');
+    const root = fileURLToPath(new URL('../../../..', import.meta.url));
+    const direct: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const path = join(dir, entry.name);
+        if (entry.isDirectory()) walk(path);
+        else if (/\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) && entry.name !== 'db.server.ts'
+          && /^import (?!type\b)[^;]*from ['"]zitejs\/db['"]/m.test(readFileSync(path, 'utf8'))) direct.push(path.slice(root.length).replace(/^[\\/]/, ''));
+      }
+    };
+    for (const dir of ['apps/rat-complaint-reports/src', 'apps/pestec-treatment-report/src', 'automations/monthly-sf-pesticide-report/src', 'automations/weekday-waiting-summary/src']) walk(join(root, dir));
+    expect(direct).toEqual([]);
+  });
+});
