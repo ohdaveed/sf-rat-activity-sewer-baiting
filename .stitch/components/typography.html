@@ -17,14 +17,14 @@
   <header class="mb-2xl border-b border-border pb-lg">
     <h1 class="font-headline text-headline-lg text-foreground mb-sm">Typography</h1>
     <p class="font-body text-body-md text-muted-foreground max-w-prose">
-      SF.gov type hierarchy tuned for outdoor legibility: Roboto Slab for h1–h3 headings (weight 600), Roboto Flex for all body copy, inputs, and tap targets, and Roboto Mono for IDs and record numbers. No weight 700 or italics.
+      SF.gov type hierarchy tuned for outdoor legibility: Roboto Slab for h1–h2 headings (weight 600), Roboto Flex for h3 card/subsection headings, body copy, inputs, labels, and tap targets, and Roboto Mono for IDs and record numbers. No weight 700 or italics.
     </p>
   </header>
 
   <section class="mb-2xl">
-    <h2 class="font-headline text-headline-md text-foreground mb-xs">display &amp; headline</h2>
+    <h2 class="font-headline text-headline-sm text-foreground mb-xs">display &amp; headline</h2>
     <p class="font-body text-body-sm text-muted-foreground mb-lg">
-      Use display-lg sparingly for empty-state or sign-in headlines, headline-lg for desktop page titles, headline-md for phone page titles, and headline-sm for card and section titles.
+      Use display-lg sparingly for empty-state or sign-in headlines, headline-lg for desktop and tablet page titles (h1), headline-md for phone page titles (h1), and headline-sm for section headings (h2).
     </p>
     <div class="flex flex-col gap-lg bg-surface border border-border rounded p-xl">
       <!-- COMPONENT: typography-display -->
@@ -37,36 +37,36 @@
       >SF Vector Activity &amp; Treatment Tracker</h1>
 
       <!-- COMPONENT: typography-headline-lg -->
-      <h2
+      <h1
         data-component-id="typography-headline-lg"
         data-component-type="typography"
         data-component-variant="headline"
         data-design-text-token="headline-lg"
         class="font-headline text-headline-lg text-foreground"
-      >Desktop Page Title (28px / 34px)</h2>
+      >Desktop &amp; Tablet Page Title (28px / 34px)</h1>
 
       <!-- COMPONENT: typography-headline-md -->
-      <h2
+      <h1
         data-component-id="typography-headline-md"
         data-component-type="typography"
         data-component-variant="headline"
         data-design-text-token="headline-md"
         class="font-headline text-headline-md text-foreground"
-      >Mobile Page Title (24px / 30px)</h2>
+      >Mobile Page Title (24px / 30px)</h1>
 
       <!-- COMPONENT: typography-headline-sm -->
-      <h3
+      <h2
         data-component-id="typography-headline-sm"
         data-component-type="typography"
         data-component-variant="headline"
         data-design-text-token="headline-sm"
         class="font-headline text-headline-sm text-foreground"
-      >Card &amp; Section Title (20px / 28px)</h3>
+      >Section Heading (20px / 28px)</h2>
     </div>
   </section>
 
   <section class="mb-2xl">
-    <h2 class="font-headline text-headline-md text-foreground mb-xs">body</h2>
+    <h2 class="font-headline text-headline-sm text-foreground mb-xs">body</h2>
     <p class="font-body text-body-sm text-muted-foreground mb-lg">
       Use body-lg for lead text, body-md (16px minimum) for standard body copy and all form inputs to prevent iPhone zoom, and body-sm for help text and table cells.
     </p>
@@ -101,19 +101,19 @@
   </section>
 
   <section class="mb-2xl">
-    <h2 class="font-headline text-headline-md text-foreground mb-xs">label &amp; mono</h2>
+    <h2 class="font-headline text-headline-sm text-foreground mb-xs">label &amp; mono</h2>
     <p class="font-body text-body-sm text-muted-foreground mb-lg">
-      Use label-lg for button labels and form field labels, label-md for status pills, label-sm for timestamps, and mono-sm for manhole IDs and PUR record numbers.
+      Use label-lg for card and subsection headings (h3) and primary labels, label-md for form/field labels and button labels, label-sm for metadata labels and table column headers, and mono-sm for manhole IDs and PUR record numbers.
     </p>
     <div class="flex flex-wrap items-center gap-xl bg-surface border border-border rounded p-xl">
       <!-- COMPONENT: typography-label-lg -->
-      <span
+      <h3
         data-component-id="typography-label-lg"
         data-component-type="typography"
         data-component-variant="label"
         data-design-text-token="label-lg"
         class="font-label text-label-lg text-foreground"
-      >Primary Label (16px / 500)</span>
+      >Card &amp; Subsection Heading (16px / 500)</h3>
 
       <!-- COMPONENT: typography-label -->
       <span
@@ -122,7 +122,7 @@
         data-component-variant="label"
         data-design-text-token="label-md"
         class="font-label text-label-md text-foreground"
-      >Pill Label (14px / 500)</span>
+      >Form &amp; Field Label (14px / 500)</span>
 
       <!-- COMPONENT: typography-label-sm -->
       <span
@@ -131,7 +131,7 @@
         data-component-variant="label"
         data-design-text-token="label-sm"
         class="font-label text-label-sm text-muted-foreground"
-      >Applied Dec 22, 2026</span>
+      >Metadata &amp; Table Header (12px)</span>
 
       <!-- COMPONENT: typography-mono -->
       <span

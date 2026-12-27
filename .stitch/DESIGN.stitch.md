@@ -191,20 +191,19 @@ yellow. The closest pair, 1–25% beside 26–50%, still measures 13 (8 is the l
 
 ## Typography
 
-- **Roboto Flex** (`font-sans`) for everything you read or tap. **Roboto Slab** (`font-heading`) for
-  `h1`–`h3` only, as on SF.gov. **Roboto Mono** (`font-mono`) for IDs and record numbers.
+- **Roboto Flex** (`font-sans`) for everything you read or tap, including `h3` card/subsection headings (`label-lg`), form/field labels (`label-md`), and metadata/table column headers (`label-sm`). **Roboto Slab** (`font-heading`) for `h1`–`h2` only (page titles and section headings), as on SF.gov. **Roboto Mono** (`font-mono`) for IDs and record numbers.
 - Weights: 400 body, 500 labels and buttons, 600 headings and emphasis. Avoid 700 and italics.
 
-| Class | Size / line | Use |
+| Class / Token | Size / line | Use |
 |---|---|---|
-| `text-xs` | 12 / 16 | Metadata and timestamps only |
-| `text-sm` | 14 / 20 | Help text, table cells, pills |
-| `text-base` | 16 / 24 | Body and **every form input** (16px stops iPhone zoom) |
-| `text-lg` | 18 / 26 | Lead text |
-| `text-xl` | 20 / 28 | Card and section titles |
-| `text-2xl` | 24 / 30 | Page title on phones |
-| `text-3xl` | 28 / 34 | Page title on desktop |
-| `text-4xl` | 32 / 38 | Rare: empty-state or sign-in headline |
+| `text-xs` / `label-sm` | 12 / 16 | Metadata labels, timestamps, and table column headers |
+| `text-sm` / `label-md` | 14 / 20 | Form/field labels, help text, table cells, pills |
+| `text-base` / `label-lg` | 16 / 24 | Card and subsection headings (`h3`), body copy, and **every form input** (16px stops iPhone zoom) |
+| `text-lg` / `body-lg` | 18 / 26 | Lead text |
+| `text-xl` / `headline-sm` | 20 / 28 | Section headings (`h2`) |
+| `text-2xl` / `headline-md` | 24 / 30 | Page title on phones (`h1`) |
+| `text-3xl` / `headline-lg` | 28 / 34 | Page title on desktop and tablet (`h1`) |
+| `text-4xl` / `display-lg` | 32 / 38 | Rare: empty-state or sign-in headline |
 
 Line length for reading text: 60–75 characters (`max-w-prose` or `max-w-2xl`).
 
@@ -299,12 +298,11 @@ spacing:
 ```yaml
 rounded:
   DEFAULT: 4px
-  sm: 2px
+  sm: 4px
   md: 4px
-  lg: 4px
-  xl: 4px
+  lg: 8px
+  xl: 8px
   2xl: 8px
-  3xl: 8px
   full: 9999px
 ```
 

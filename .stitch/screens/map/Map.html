@@ -33,17 +33,17 @@
         </a>
 
         <div class="flex items-center gap-xs shrink-0">
-          <a href="#settings" title="Test mode: baiting request emails go to a test address, not to Pestec" class="inline-flex items-center gap-xs min-h-[32px] px-sm rounded-full bg-surface text-brand font-label text-label-sm hover:bg-brand-soft transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
+          <a href="../settings-mobile/SettingsMobile.html" title="Test mode: baiting request emails go to a test address, not to Pestec" class="inline-flex items-center gap-xs min-h-[32px] px-sm rounded-full bg-surface text-brand font-label text-label-sm hover:bg-brand-soft transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
             <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring"></span>
             <span data-design-text-token="label-sm">Test mode</span>
           </a>
-          <button
-            type="button"
+          <a
+            href="../settings-mobile/SettingsMobile.html"
             aria-label="Settings"
             class="inline-flex items-center justify-center min-h-tap w-tap rounded text-on-brand hover:bg-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand shrink-0"
           >
             <i data-lucide="settings-2" class="w-5 h-5" aria-hidden="true"></i>
-          </button>
+          </a>
         </div>
       </div>
     </header>
@@ -109,8 +109,8 @@
 
         <div class="grid grid-cols-2 gap-md">
           <div class="flex flex-col gap-xs">
-            <label for="filter-range" class="font-label text-label-sm text-muted-foreground">
-              <span data-design-text-token="label-sm">Dates</span>
+            <label for="filter-range" class="font-label text-label-md text-muted-foreground">
+              <span data-design-text-token="label-md">Dates</span>
             </label>
             <select id="filter-range" class="min-h-tap w-full rounded border border-input bg-surface px-md font-body text-body-md text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <option value="90" selected>Last 90 days</option>
@@ -120,8 +120,8 @@
             </select>
           </div>
           <div class="flex flex-col gap-xs">
-            <label for="filter-pest" class="font-label text-label-sm text-muted-foreground">
-              <span data-design-text-token="label-sm">Pest</span>
+            <label for="filter-pest" class="font-label text-label-md text-muted-foreground">
+              <span data-design-text-token="label-md">Pest</span>
             </label>
             <select id="filter-pest" class="min-h-tap w-full rounded border border-input bg-surface px-md font-body text-body-md text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <option value="rats" selected>Rats</option>
@@ -130,8 +130,8 @@
             </select>
           </div>
           <div class="flex flex-col gap-xs">
-            <label for="filter-level" class="font-label text-label-sm text-muted-foreground">
-              <span data-design-text-token="label-sm">Activity level</span>
+            <label for="filter-level" class="font-label text-label-md text-muted-foreground">
+              <span data-design-text-token="label-md">Activity level</span>
             </label>
             <select id="filter-level" class="min-h-tap w-full rounded border border-input bg-surface px-md font-body text-body-md text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <option value="" selected>All levels</option>
@@ -141,8 +141,8 @@
             </select>
           </div>
           <div class="flex flex-col gap-xs">
-            <label for="filter-tech" class="font-label text-label-sm text-muted-foreground">
-              <span data-design-text-token="label-sm">Technician</span>
+            <label for="filter-tech" class="font-label text-label-md text-muted-foreground">
+              <span data-design-text-token="label-md">Technician</span>
             </label>
             <select id="filter-tech" class="min-h-tap w-full rounded border border-input bg-surface px-md font-body text-body-md text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <option value="" selected>All technicians</option>
@@ -447,11 +447,63 @@
       </section>
     </main>
 
+    <!-- More Menu Backdrop & Drawer -->
+    <div id="mobile-more-backdrop" hidden class="fixed inset-0 z-20 bg-foreground/20" aria-hidden="true"></div>
+    <div id="mobile-more-drawer" hidden role="dialog" aria-label="More pages" class="fixed inset-x-0 bottom-16 z-30 border-t border-border bg-surface shadow-lg">
+      <div class="flex items-center justify-between px-lg py-sm border-b border-border">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">More</span>
+        <button type="button" id="mobile-more-close" aria-label="Close menu" class="inline-flex items-center justify-center min-h-tap w-tap rounded text-muted-foreground hover:bg-muted hover:text-foreground">
+          <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
+        </button>
+      </div>
+      <ul class="divide-y divide-border">
+        <li>
+          <a href="../review-activity-mobile/ReviewActivityMobile.html" class="flex items-center justify-between gap-md min-h-tap px-lg py-sm text-foreground hover:bg-muted">
+            <span class="flex items-center gap-md">
+              <i data-lucide="clipboard-check" class="w-5 h-5 text-muted-foreground" aria-hidden="true"></i>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Review</span>
+            </span>
+            <span class="inline-flex items-center rounded-full bg-warning px-sm py-xs font-label text-label-sm text-on-warning tabular-nums">81</span>
+          </a>
+        </li>
+        <li>
+          <a href="../locations-mobile/LocationsMobile.html" class="flex items-center gap-md min-h-tap px-lg py-sm text-foreground hover:bg-muted">
+            <i data-lucide="map-pin" class="w-5 h-5 text-muted-foreground" aria-hidden="true"></i>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Locations</span>
+          </a>
+        </li>
+        <li>
+          <a href="../pestec-results-mobile/PestecResultsMobile.html" class="flex items-center gap-md min-h-tap px-lg py-sm text-foreground hover:bg-muted">
+            <i data-lucide="droplets" class="w-5 h-5 text-muted-foreground" aria-hidden="true"></i>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Pestec results</span>
+          </a>
+        </li>
+        <li>
+          <a href="../pur-log-mobile/PurLogMobile.html" class="flex items-center gap-md min-h-tap px-lg py-sm text-foreground hover:bg-muted">
+            <i data-lucide="file-spreadsheet" class="w-5 h-5 text-muted-foreground" aria-hidden="true"></i>
+            <span data-design-text-token="label-md" class="font-label text-label-md">PUR Log</span>
+          </a>
+        </li>
+        <li>
+          <a href="../email-samples-mobile/EmailSamplesMobile.html" class="flex items-center gap-md min-h-tap px-lg py-sm text-foreground hover:bg-muted">
+            <i data-lucide="mail" class="w-5 h-5 text-muted-foreground" aria-hidden="true"></i>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Email samples</span>
+          </a>
+        </li>
+        <li>
+          <a href="../settings-mobile/SettingsMobile.html" class="flex items-center gap-md min-h-tap px-lg py-sm text-foreground hover:bg-muted">
+            <i data-lucide="settings-2" class="w-5 h-5 text-muted-foreground" aria-hidden="true"></i>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Settings</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+
     <!-- Mobile Bottom Navigation -->
     <nav aria-label="Mobile" class="fixed inset-x-0 bottom-0 z-30 bg-surface border-t border-border">
       <ul class="grid grid-cols-5 h-16">
         <li class="flex">
-          <a href="#complaints" class="flex flex-1 flex-col items-center justify-center gap-xs text-muted-foreground hover:text-foreground">
+          <a href="../activity-queue/ActivityQueue.html" class="flex flex-1 flex-col items-center justify-center gap-xs text-muted-foreground hover:text-foreground">
             <span class="grid h-7 w-tap place-items-center rounded-full">
               <i data-lucide="clipboard-list" class="w-5 h-5" aria-hidden="true"></i>
             </span>
@@ -459,7 +511,7 @@
           </a>
         </li>
         <li class="flex">
-          <a href="#map" aria-current="page" class="flex flex-1 flex-col items-center justify-center gap-xs text-primary">
+          <a href="../map/Map.html" aria-current="page" class="flex flex-1 flex-col items-center justify-center gap-xs text-primary">
             <span class="grid h-7 w-tap place-items-center rounded-full bg-secondary">
               <i data-lucide="map" class="w-5 h-5" aria-hidden="true"></i>
             </span>
@@ -467,7 +519,7 @@
           </a>
         </li>
         <li class="flex">
-          <a href="#log" class="flex flex-1 flex-col items-center justify-center gap-xs text-muted-foreground hover:text-foreground">
+          <a href="../log-activity/LogActivity.html" class="flex flex-1 flex-col items-center justify-center gap-xs text-muted-foreground hover:text-foreground">
             <span class="grid h-7 w-tap place-items-center rounded-full">
               <i data-lucide="plus-circle" class="w-5 h-5" aria-hidden="true"></i>
             </span>
@@ -475,7 +527,7 @@
           </a>
         </li>
         <li class="flex">
-          <a href="#requests" class="flex flex-1 flex-col items-center justify-center gap-xs text-muted-foreground hover:text-foreground">
+          <a href="../baiting-requests-mobile/BaitingRequestsMobile.html" class="flex flex-1 flex-col items-center justify-center gap-xs text-muted-foreground hover:text-foreground">
             <span class="grid h-7 w-tap place-items-center rounded-full">
               <i data-lucide="send" class="w-5 h-5" aria-hidden="true"></i>
             </span>
@@ -483,7 +535,7 @@
           </a>
         </li>
         <li class="flex">
-          <button type="button" class="relative flex flex-1 flex-col items-center justify-center gap-xs text-muted-foreground hover:text-foreground">
+          <button type="button" id="mobile-more-toggle" aria-expanded="false" aria-controls="mobile-more-drawer" class="relative flex flex-1 flex-col items-center justify-center gap-xs text-muted-foreground hover:text-foreground">
             <span class="grid h-7 w-tap place-items-center rounded-full">
               <i data-lucide="more-horizontal" class="w-5 h-5" aria-hidden="true"></i>
             </span>
@@ -557,6 +609,26 @@
           sheet.hidden = true;
         });
       }
+    })();
+  </script>
+  <script>
+    (function () {
+      const moreBtn = document.getElementById('mobile-more-toggle');
+      const moreDrawer = document.getElementById('mobile-more-drawer');
+      const moreBackdrop = document.getElementById('mobile-more-backdrop');
+      const moreClose = document.getElementById('mobile-more-close');
+      if (!moreBtn || !moreDrawer) return;
+      function setMoreOpen(open) {
+        moreDrawer.hidden = !open;
+        if (moreBackdrop) moreBackdrop.hidden = !open;
+        moreBtn.setAttribute('aria-expanded', String(open));
+      }
+      moreBtn.addEventListener('click', () => setMoreOpen(moreDrawer.hidden));
+      if (moreBackdrop) moreBackdrop.addEventListener('click', () => setMoreOpen(false));
+      if (moreClose) moreClose.addEventListener('click', () => setMoreOpen(false));
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !moreDrawer.hidden) setMoreOpen(false);
+      });
     })();
   </script>
 </body>

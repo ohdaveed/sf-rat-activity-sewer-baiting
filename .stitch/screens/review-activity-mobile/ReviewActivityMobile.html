@@ -33,17 +33,17 @@
         </a>
 
         <div class="flex items-center gap-xs shrink-0">
-          <a href="#settings" title="Test mode: baiting request emails go to a test address, not to Pestec" class="inline-flex items-center gap-xs min-h-[32px] px-sm rounded-full bg-surface text-brand font-label text-label-sm hover:bg-brand-soft transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
+          <a href="../settings-mobile/SettingsMobile.html" title="Test mode: baiting request emails go to a test address, not to Pestec" class="inline-flex items-center gap-xs min-h-[32px] px-sm rounded-full bg-surface text-brand font-label text-label-sm hover:bg-brand-soft transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
             <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring"></span>
             <span data-design-text-token="label-sm">Test mode</span>
           </a>
-          <button
-            type="button"
+          <a
+            href="../settings-mobile/SettingsMobile.html"
             aria-label="Settings"
             class="inline-flex items-center justify-center min-h-tap w-tap rounded text-on-brand hover:bg-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand shrink-0"
           >
             <i data-lucide="settings-2" class="w-5 h-5" aria-hidden="true"></i>
-          </button>
+          </a>
         </div>
       </div>
     </header>
@@ -91,7 +91,7 @@
             <input type="checkbox" id="mobile-select-all" class="h-4 w-4 rounded border-input text-primary focus:ring-ring">
             <span data-design-text-token="label-md" class="font-label text-label-md text-foreground tabular-nums">Select all (5)</span>
           </label>
-          <button type="button" aria-pressed="false" class="inline-flex items-center gap-xs min-h-[36px] px-sm rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-sm tabular-nums">
+          <button type="button" aria-pressed="false" class="inline-flex items-center gap-xs min-h-tap px-sm rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-sm tabular-nums">
             <i data-lucide="eye-off" class="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true"></i>
             <span data-design-text-token="label-sm">Hide 145 demo</span>
           </button>
@@ -115,7 +115,7 @@
                 <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground tabular-nums">L-1030 · Public street · Dec 22, 11:00 AM</span>
                 <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">Rats: Live Rodent (High), Droppings (High)</span>
                 <div class="flex items-center justify-between gap-sm pt-xs">
-                  <span class="inline-flex items-center gap-xs rounded-full bg-secondary px-sm py-xs font-label text-label-sm text-on-secondary">
+                  <span class="inline-flex items-center gap-xs font-label text-label-sm text-muted-foreground">
                     <i data-lucide="target" class="w-3.5 h-3.5" aria-hidden="true"></i>
                     <span data-design-text-token="label-sm">Treat: Catch basin</span>
                   </span>
@@ -144,7 +144,7 @@
                 <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground tabular-nums">L-1031 · Public street · Dec 22, 11:00 AM</span>
                 <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">Rats: Live Rodent (High), Droppings (High)</span>
                 <div class="flex items-center justify-between gap-sm pt-xs">
-                  <span class="inline-flex items-center gap-xs rounded-full bg-secondary px-sm py-xs font-label text-label-sm text-on-secondary">
+                  <span class="inline-flex items-center gap-xs font-label text-label-sm text-muted-foreground">
                     <i data-lucide="target" class="w-3.5 h-3.5" aria-hidden="true"></i>
                     <span data-design-text-token="label-sm">Treat: Catch basin</span>
                   </span>
@@ -173,7 +173,7 @@
                 <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground tabular-nums">L-1044 · Alleyway · Dec 25, 9:42 AM</span>
                 <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">Rats: Burrows (High), Droppings (Medium)</span>
                 <div class="flex items-center justify-between gap-sm pt-xs">
-                  <span class="inline-flex items-center gap-xs rounded-full bg-secondary px-sm py-xs font-label text-label-sm text-on-secondary">
+                  <span class="inline-flex items-center gap-xs font-label text-label-sm text-muted-foreground">
                     <i data-lucide="target" class="w-3.5 h-3.5" aria-hidden="true"></i>
                     <span data-design-text-token="label-sm">Treat: Catch basin</span>
                   </span>
@@ -199,8 +199,9 @@
           <li class="rounded-lg border border-border bg-surface p-md flex flex-col gap-xs">
             <div class="flex items-start justify-between gap-sm">
               <span data-design-text-token="label-lg" class="font-label text-label-lg text-foreground">Near 16th St &amp; Mission St</span>
-              <span class="inline-flex items-center rounded-full bg-warning px-sm py-xs font-label text-label-sm text-on-warning whitespace-nowrap shrink-0">
-                <span data-design-text-token="label-sm">No pin</span>
+              <span role="status" class="inline-flex items-center gap-xs rounded-full bg-pill border border-pill-border px-sm py-xs whitespace-nowrap shrink-0">
+                <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring shrink-0"></span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-pill-foreground">No pin</span>
               </span>
             </div>
             <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground tabular-nums">Logged Dec 26, 9:14 AM · Marcus Vance</span>
@@ -216,8 +217,9 @@
           <li class="rounded-lg border border-border bg-surface p-md flex flex-col gap-xs">
             <div class="flex items-start justify-between gap-sm">
               <span data-design-text-token="label-lg" class="font-label text-label-lg text-foreground">Alley behind 840 Clement St</span>
-              <span class="inline-flex items-center rounded-full bg-warning px-sm py-xs font-label text-label-sm text-on-warning whitespace-nowrap shrink-0">
-                <span data-design-text-token="label-sm">No pin</span>
+              <span role="status" class="inline-flex items-center gap-xs rounded-full bg-pill border border-pill-border px-sm py-xs whitespace-nowrap shrink-0">
+                <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring shrink-0"></span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-pill-foreground">No pin</span>
               </span>
             </div>
             <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground tabular-nums">Logged Dec 25, 3:40 PM · Elena Rostova</span>
@@ -243,8 +245,9 @@
           <li class="rounded-lg border border-border bg-surface p-md flex flex-col gap-xs">
             <div class="flex items-start justify-between gap-sm">
               <span data-design-text-token="label-lg" class="font-label text-label-lg text-foreground">Larkin St &amp; Eddy St · MH-2041</span>
-              <span class="inline-flex items-center rounded-full bg-destructive-soft px-sm py-xs font-label text-label-sm text-destructive whitespace-nowrap shrink-0">
-                <span data-design-text-token="label-sm">Unable to treat</span>
+              <span role="status" class="inline-flex items-center gap-xs rounded-full bg-pill border border-pill-border px-sm py-xs whitespace-nowrap shrink-0">
+                <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-danger shrink-0"></span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-pill-foreground">Unable to treat</span>
               </span>
             </div>
             <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground tabular-nums">SBR-2026-069 · Pestec visit Dec 21</span>
@@ -259,8 +262,9 @@
           <li class="rounded-lg border border-border bg-surface p-md flex flex-col gap-xs">
             <div class="flex items-start justify-between gap-sm">
               <span data-design-text-token="label-lg" class="font-label text-label-lg text-foreground">Potrero Ave &amp; 20th St · MH-0884</span>
-              <span class="inline-flex items-center rounded-full bg-destructive-soft px-sm py-xs font-label text-label-sm text-destructive whitespace-nowrap shrink-0">
-                <span data-design-text-token="label-sm">Unable to treat</span>
+              <span role="status" class="inline-flex items-center gap-xs rounded-full bg-pill border border-pill-border px-sm py-xs whitespace-nowrap shrink-0">
+                <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-danger shrink-0"></span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-pill-foreground">Unable to treat</span>
               </span>
             </div>
             <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground tabular-nums">SBR-2026-052 · Pestec visit Dec 19</span>
@@ -285,9 +289,7 @@
           <li class="rounded-lg border border-border bg-surface p-md flex flex-col gap-xs">
             <div class="flex items-start justify-between gap-sm">
               <span data-design-text-token="label-lg" class="font-label text-label-lg text-foreground">Turk St &amp; Leavenworth · MH-1142</span>
-              <span class="inline-flex items-center rounded-full bg-secondary px-sm py-xs font-label text-label-sm text-on-secondary whitespace-nowrap shrink-0 tabular-nums">
-                <span data-design-text-token="label-sm">4x in 90d</span>
-              </span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground whitespace-nowrap shrink-0 tabular-nums">4x in 90d</span>
             </div>
             <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground tabular-nums">4 requests in 90 days · Last treated Dec 18</span>
             <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">Persistent rat activity · 9 records in cell</span>
@@ -315,40 +317,92 @@
       </button>
     </div>
 
+    <!-- More Menu Backdrop & Drawer -->
+    <div id="mobile-more-backdrop" hidden class="fixed inset-0 z-20 bg-foreground/20" aria-hidden="true"></div>
+    <div id="mobile-more-drawer" hidden role="dialog" aria-label="More pages" class="fixed inset-x-0 bottom-16 z-30 border-t border-border bg-surface shadow-lg">
+      <div class="flex items-center justify-between px-lg py-sm border-b border-border">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">More</span>
+        <button type="button" id="mobile-more-close" aria-label="Close menu" class="inline-flex items-center justify-center min-h-tap w-tap rounded text-muted-foreground hover:bg-muted hover:text-foreground">
+          <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
+        </button>
+      </div>
+      <ul class="divide-y divide-border">
+        <li>
+          <a href="../review-activity-mobile/ReviewActivityMobile.html" aria-current="page" class="flex items-center justify-between gap-md min-h-tap px-lg py-sm bg-secondary text-on-secondary">
+            <span class="flex items-center gap-md">
+              <i data-lucide="clipboard-check" class="w-5 h-5 text-primary" aria-hidden="true"></i>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Review</span>
+            </span>
+            <span class="inline-flex items-center rounded-full bg-warning px-sm py-xs font-label text-label-sm text-on-warning tabular-nums">81</span>
+          </a>
+        </li>
+        <li>
+          <a href="../locations-mobile/LocationsMobile.html" class="flex items-center gap-md min-h-tap px-lg py-sm text-foreground hover:bg-muted">
+            <i data-lucide="map-pin" class="w-5 h-5 text-muted-foreground" aria-hidden="true"></i>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Locations</span>
+          </a>
+        </li>
+        <li>
+          <a href="../pestec-results-mobile/PestecResultsMobile.html" class="flex items-center gap-md min-h-tap px-lg py-sm text-foreground hover:bg-muted">
+            <i data-lucide="droplets" class="w-5 h-5 text-muted-foreground" aria-hidden="true"></i>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Pestec results</span>
+          </a>
+        </li>
+        <li>
+          <a href="../pur-log-mobile/PurLogMobile.html" class="flex items-center gap-md min-h-tap px-lg py-sm text-foreground hover:bg-muted">
+            <i data-lucide="file-spreadsheet" class="w-5 h-5 text-muted-foreground" aria-hidden="true"></i>
+            <span data-design-text-token="label-md" class="font-label text-label-md">PUR Log</span>
+          </a>
+        </li>
+        <li>
+          <a href="../email-samples-mobile/EmailSamplesMobile.html" class="flex items-center gap-md min-h-tap px-lg py-sm text-foreground hover:bg-muted">
+            <i data-lucide="mail" class="w-5 h-5 text-muted-foreground" aria-hidden="true"></i>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Email samples</span>
+          </a>
+        </li>
+        <li>
+          <a href="../settings-mobile/SettingsMobile.html" class="flex items-center gap-md min-h-tap px-lg py-sm text-foreground hover:bg-muted">
+            <i data-lucide="settings-2" class="w-5 h-5 text-muted-foreground" aria-hidden="true"></i>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Settings</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+
     <!-- Bottom Navigation -->
     <nav aria-label="Primary navigation" class="fixed inset-x-0 bottom-0 z-30 bg-surface border-t border-border">
       <ul class="grid grid-cols-5 h-16">
         <li>
-          <a href="#complaints" class="flex flex-col items-center justify-center h-full gap-xs text-muted-foreground hover:text-foreground">
+          <a href="../activity-queue/ActivityQueue.html" class="flex flex-col items-center justify-center h-full gap-xs text-muted-foreground hover:text-foreground">
             <i data-lucide="clipboard-list" class="w-5 h-5" aria-hidden="true"></i>
             <span data-design-text-token="label-sm" class="font-label text-label-sm">Complaints</span>
           </a>
         </li>
         <li>
-          <a href="#map" class="flex flex-col items-center justify-center h-full gap-xs text-muted-foreground hover:text-foreground">
+          <a href="../map/Map.html" class="flex flex-col items-center justify-center h-full gap-xs text-muted-foreground hover:text-foreground">
             <i data-lucide="map" class="w-5 h-5" aria-hidden="true"></i>
             <span data-design-text-token="label-sm" class="font-label text-label-sm">Map</span>
           </a>
         </li>
         <li>
-          <a href="#log" class="flex flex-col items-center justify-center h-full gap-xs text-muted-foreground hover:text-foreground">
+          <a href="../log-activity/LogActivity.html" class="flex flex-col items-center justify-center h-full gap-xs text-muted-foreground hover:text-foreground">
             <i data-lucide="plus-circle" class="w-5 h-5" aria-hidden="true"></i>
             <span data-design-text-token="label-sm" class="font-label text-label-sm">Log</span>
           </a>
         </li>
         <li>
-          <a href="#requests" class="flex flex-col items-center justify-center h-full gap-xs text-muted-foreground hover:text-foreground">
+          <a href="../baiting-requests-mobile/BaitingRequestsMobile.html" class="flex flex-col items-center justify-center h-full gap-xs text-muted-foreground hover:text-foreground">
             <i data-lucide="send" class="w-5 h-5" aria-hidden="true"></i>
             <span data-design-text-token="label-sm" class="font-label text-label-sm">Requests</span>
           </a>
         </li>
         <li>
-          <a href="#more" aria-current="page" class="relative flex flex-col items-center justify-center h-full gap-xs text-primary">
+          <button type="button" id="mobile-more-toggle" aria-expanded="false" aria-controls="mobile-more-drawer" aria-current="page" class="relative w-full flex flex-col items-center justify-center h-full gap-xs text-primary">
             <span class="inline-flex items-center justify-center w-12 h-7 rounded-full bg-secondary">
               <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
             </span>
             <span data-design-text-token="label-sm" class="font-label text-label-sm">More</span>
-          </a>
+          </button>
         </li>
       </ul>
     </nav>
@@ -421,6 +475,26 @@
             sendBar.hidden = target !== 'ready';
           }
         });
+      });
+    })();
+  </script>
+  <script>
+    (function () {
+      const moreBtn = document.getElementById('mobile-more-toggle');
+      const moreDrawer = document.getElementById('mobile-more-drawer');
+      const moreBackdrop = document.getElementById('mobile-more-backdrop');
+      const moreClose = document.getElementById('mobile-more-close');
+      if (!moreBtn || !moreDrawer) return;
+      function setMoreOpen(open) {
+        moreDrawer.hidden = !open;
+        if (moreBackdrop) moreBackdrop.hidden = !open;
+        moreBtn.setAttribute('aria-expanded', String(open));
+      }
+      moreBtn.addEventListener('click', () => setMoreOpen(moreDrawer.hidden));
+      if (moreBackdrop) moreBackdrop.addEventListener('click', () => setMoreOpen(false));
+      if (moreClose) moreClose.addEventListener('click', () => setMoreOpen(false));
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !moreDrawer.hidden) setMoreOpen(false);
       });
     })();
   </script>
