@@ -26,6 +26,8 @@ import { lookupBusinessEmail, lookupCrossStreet, lookupLocationDetails } from '.
 import type { ComplaintSummary, AttachmentRef } from '../lib/reports.types';
 import { LocationPicker } from './LocationPicker';
 import { BatchPdfIntakeQueue } from './BatchPdfIntakeQueue';
+import { PlainTooltip } from './PlainTooltip';
+import { RichTooltip } from './RichTooltip';
 
 type IntakeValues = {
   complaintId: string; caseNumber: string; dateReceived: string; locationType: string; complaintType: string;
@@ -254,20 +256,21 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
               <h2 className="text-base font-semibold text-foreground">Import from PDF / camera</h2>
               <p className="mt-1 text-sm text-muted-foreground">Upload complaint forms or take photos. You check that the complainant’s details are covered before anything uploads.</p>
             </div>
-            <input
-              type="file"
-              title="Upload PDFs or photos"
-              className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-              accept="application/pdf,.pdf,image/jpeg,.jpg,.jpeg,image/png,.png,image/webp,.webp"
-              multiple
-              onChange={event => {
-                if (event.target.files?.length) {
-                  setInitialBatchFiles(Array.from(event.target.files));
-                  setMode('batch');
-                }
-                event.currentTarget.value = '';
-              }}
-            />
+            <PlainTooltip label="Upload PDFs or photos">
+              <input
+                type="file"
+                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                accept="application/pdf,.pdf,image/jpeg,.jpg,.jpeg,image/png,.png,image/webp,.webp"
+                multiple
+                onChange={event => {
+                  if (event.target.files?.length) {
+                    setInitialBatchFiles(Array.from(event.target.files));
+                    setMode('batch');
+                  }
+                  event.currentTarget.value = '';
+                }}
+              />
+            </PlainTooltip>
           </div>
         </div>
       </div>
@@ -333,7 +336,14 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
               <FieldLabel htmlFor="complaintId" required>Complaint ID</FieldLabel>
               <div className="flex flex-col gap-2 lg:flex-row">
                 <Input {...invalidProps('complaintId')} id="complaintId" value={form.complaintId} onChange={event => set('complaintId', event.target.value)} placeholder="e.g. 420151 or 9-112569" autoComplete="off" spellCheck={false} aria-required className={`min-w-0 font-mono lg:flex-1 ${controlSize}`} />
-                <Button type="button" variant="outline" className="h-11 shrink-0 self-start lg:self-auto" onClick={() => { set('complaintId', generatedComplaintId()); }}>Generate ID</Button>
+                <div className="flex items-center gap-1.5 self-start lg:self-auto">
+                  <Button type="button" variant="outline" className="h-11 shrink-0" onClick={() => { set('complaintId', generatedComplaintId()); }}>Generate ID</Button>
+                  <RichTooltip
+                    title="When to use Generate ID"
+                    description="Use the HHP/311 complaint ID when you have one. For walk-ins without an ID, tap Generate ID to create a unique HHVC reference."
+                    label="About Generate ID"
+                  />
+                </div>
               </div>
               {fieldError('complaintId')}
             </div>

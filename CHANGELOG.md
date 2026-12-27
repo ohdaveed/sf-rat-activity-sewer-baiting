@@ -14,6 +14,12 @@
   - **Still open:** the import's mock rows are still in the Archive tables and show in lists once the switch is on. The old tables are not renamed or removed.
 
 ## 2026-12-26
+- **Two more changes from the Zite editor**, copied here so GitHub matches Zite. Nothing on screen looks different.
+  - **Pestec's map loads faster.** The page used to ask for the email settings first and wait, then ask for the baiting requests and the mosquito notices. Now it asks for all three at once. The map shows the same sites.
+  - **Pestec's report form asks the database one less question when it opens.** The short list of earlier visits is now made from the full list the form already loads. It was a second lookup of the same visits.
+  - **Database files refreshed** (`.zite/db.ts`, `zite.schema.json`) to match the live database: a **User** field on Supervisors and on Email Recipients, the four Kind choices on Locations, and the table name "Treatment Failures Mosquitoes". No screen or code uses the User field yet. The specification's table list says the same.
+  - **15 new tables are in the database files too.** A Zite editor change on 2026-12-26 added **Summary** and 14 tables whose names start with "Archive" (Archive Complaints, Archive Locations and so on). The 16 tables the apps use are still there and unchanged. No screen or code reads or writes the new ones.
+  - Left out on purpose: the Zite edit that makes the Pestec app organization-only. David has been asked whether that was meant.
 - **Email samples: Download all (WebP).** One button saves all 15 sample emails as WebP pictures in one ZIP. Not live until the staff app is published.
   - The pictures use the preview's width: 680px for **Computer**, 375px for **Phone**, saved at twice that size so the text is sharp. They always show the light version.
   - The pictures are made in the browser from the made-up samples. Nothing is sent or saved.
@@ -61,6 +67,7 @@
   - Staff app: "1 location not baited", **Locations to treat again**, "Choose at least one location.", and "Treated, 1 location not baited" on Pestec results. The weekday email line is "Partly treated: locations not baited". Area history sorts by **Location**. The baiting request box is labelled **Street address or location name**.
   - The baiting request email's map links read "Open map for location 2" to a screen reader.
   - The glossary's "Missed Place" is now "Missed Location", and it says to avoid "place".
+- Repo tooling only, no app change: 16 Stitch and design skills for coding agents are in `.agents/skills/`, linked from `.claude/skills/` (#196). Source, commit and license are in `docs/agents/third-party-skills.md`. An ECC bundle of agent settings was added and taken out the same day (#195, #197).
 
 ## 2026-12-25
 - **Supervisors can open Pestec's report form without the email while testing.** Not in Zite and not published yet.

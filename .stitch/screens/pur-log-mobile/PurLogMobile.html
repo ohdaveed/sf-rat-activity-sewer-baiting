@@ -33,17 +33,17 @@
         </a>
 
         <div class="flex items-center gap-xs shrink-0">
-          <a href="#settings" title="Test mode: baiting request emails go to a test address, not to Pestec" class="inline-flex items-center gap-xs min-h-[32px] px-sm rounded-full bg-surface text-brand font-label text-label-sm hover:bg-brand-soft transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
+          <a href="../settings-mobile/SettingsMobile.html" title="Test mode: baiting request emails go to a test address, not to Pestec" class="inline-flex items-center gap-xs min-h-[32px] px-sm rounded-full bg-surface text-brand font-label text-label-sm hover:bg-brand-soft transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
             <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring"></span>
             <span data-design-text-token="label-sm">Test mode</span>
           </a>
-          <button
-            type="button"
+          <a
+            href="../settings-mobile/SettingsMobile.html"
             aria-label="Settings"
             class="inline-flex items-center justify-center min-h-tap w-tap rounded text-on-brand hover:bg-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand shrink-0"
           >
             <i data-lucide="settings-2" class="w-5 h-5" aria-hidden="true"></i>
-          </button>
+          </a>
         </div>
       </div>
     </header>
@@ -75,10 +75,10 @@
       <!-- Filter Row -->
       <div class="flex flex-wrap items-center justify-between gap-sm">
         <div class="inline-flex rounded border border-input bg-surface p-xs gap-xs" role="group" aria-label="Filter by PUR status">
-          <button type="button" data-pur-filter="all" aria-pressed="true" class="min-h-[36px] px-sm rounded bg-primary text-on-primary font-label text-label-sm tabular-nums">
+          <button type="button" data-pur-filter="all" aria-pressed="true" class="min-h-tap px-sm rounded bg-primary text-on-primary font-label text-label-sm tabular-nums">
             <span data-design-text-token="label-sm">All (12)</span>
           </button>
-          <button type="button" data-pur-filter="todo" aria-pressed="false" class="inline-flex items-center gap-xs min-h-[36px] px-sm rounded text-foreground hover:bg-muted font-label text-label-sm tabular-nums">
+          <button type="button" data-pur-filter="todo" aria-pressed="false" class="inline-flex items-center gap-xs min-h-tap px-sm rounded text-foreground hover:bg-muted font-label text-label-sm tabular-nums">
             <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring"></span>
             <span data-design-text-token="label-sm">To do (2)</span>
           </button>
@@ -87,7 +87,7 @@
         <select
           id="mobile-pur-date-filter"
           aria-label="Filter by date applied"
-          class="min-h-[36px] pl-2.5 pr-7 rounded border border-input bg-surface text-foreground font-label text-label-sm tabular-nums focus:border-ring focus:ring-1 focus:ring-ring"
+          class="min-h-tap pl-2.5 pr-7 rounded border border-input bg-surface text-foreground font-body text-body-md tabular-nums focus:border-ring focus:ring-1 focus:ring-ring"
         >
           <option value="all">All dates</option>
           <option value="2026-12-26">Dec 26, 2026</option>
@@ -95,17 +95,17 @@
           <option value="2026-12-22">Dec 22, 2026</option>
         </select>
 
-        <button type="button" aria-pressed="false" class="inline-flex items-center gap-xs min-h-[36px] px-sm rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-sm tabular-nums">
+        <button type="button" aria-pressed="false" class="inline-flex items-center gap-xs min-h-tap px-sm rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-sm tabular-nums">
           <i data-lucide="eye-off" class="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true"></i>
           <span data-design-text-token="label-sm">Hide 18 demo</span>
         </button>
 
         <div class="inline-flex rounded border border-input bg-surface p-xs gap-xs ml-auto" role="group" aria-label="View mode">
-          <button type="button" data-pur-view="cards" aria-pressed="true" class="inline-flex items-center gap-xs min-h-[36px] px-sm rounded bg-primary text-on-primary font-label text-label-sm">
+          <button type="button" data-pur-view="cards" aria-pressed="true" class="inline-flex items-center gap-xs min-h-tap px-sm rounded bg-primary text-on-primary font-label text-label-sm">
             <i data-lucide="layout-list" class="w-3.5 h-3.5" aria-hidden="true"></i>
             <span data-design-text-token="label-sm">Cards</span>
           </button>
-          <button type="button" data-pur-view="compact" aria-pressed="false" class="inline-flex items-center gap-xs min-h-[36px] px-sm rounded text-foreground hover:bg-muted font-label text-label-sm">
+          <button type="button" data-pur-view="compact" aria-pressed="false" class="inline-flex items-center gap-xs min-h-tap px-sm rounded text-foreground hover:bg-muted font-label text-label-sm">
             <i data-lucide="rows-3" class="w-3.5 h-3.5" aria-hidden="true"></i>
             <span data-design-text-token="label-sm">Compact</span>
           </button>
@@ -118,7 +118,7 @@
         <li data-pur-state="todo" data-pur-date="2026-12-26" class="rounded-lg border border-border bg-surface p-sm flex flex-col gap-sm">
           <div class="flex items-start justify-between gap-sm">
             <div class="min-w-0 flex-1 flex flex-col gap-xs">
-              <h2 data-design-text-token="label-lg" class="font-label text-label-lg text-foreground">Golden Gate Park · Elk Glen Lake</h2>
+              <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-foreground">Golden Gate Park · Elk Glen Lake</h2>
               <div>
                 <span role="status" class="inline-flex items-center gap-xs rounded-full bg-pill border border-pill-border px-sm py-xs whitespace-nowrap">
                   <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring shrink-0"></span>
@@ -140,7 +140,7 @@
             <li class="rounded border border-border bg-background p-sm flex flex-col gap-xs">
               <div class="flex items-start justify-between gap-sm">
                 <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Altosid Briquets (30-Day), 4 briquets</span>
-                <button type="button" aria-label="Edit Altosid Briquets" class="inline-flex items-center justify-center min-h-[36px] w-[36px] rounded text-muted-foreground shrink-0">
+                <button type="button" aria-label="Edit Altosid Briquets" class="inline-flex items-center justify-center min-h-tap w-tap rounded text-muted-foreground shrink-0">
                   <i data-lucide="pencil" class="w-4 h-4" aria-hidden="true"></i>
                 </button>
               </div>
@@ -149,7 +149,7 @@
                   <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">EPA</span>
                   <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-foreground tabular-nums">2724-375</span>
                 </div>
-                <button type="button" class="copy-epa-btn inline-flex items-center gap-xs min-h-[36px] px-sm rounded border border-input bg-surface text-foreground font-label text-label-sm">
+                <button type="button" class="copy-epa-btn inline-flex items-center gap-xs min-h-tap px-sm rounded border border-input bg-surface text-foreground font-label text-label-sm">
                   <i data-lucide="copy" class="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true"></i>
                   <span data-design-text-token="label-sm">Copy</span>
                 </button>
@@ -162,17 +162,23 @@
             <p data-design-text-token="body-sm" class="font-body text-body-sm text-foreground pt-xs">High mosquito activity · Larvae and pupae observed along shaded reeds.</p>
           </details>
 
-          <button type="button" class="inline-flex items-center justify-center gap-xs min-h-tap w-full px-md rounded bg-primary text-on-primary hover:bg-link font-label text-label-md">
-            <i data-lucide="check" class="w-4 h-4" aria-hidden="true"></i>
-            <span data-design-text-token="label-md">Mark as added to PUR</span>
-          </button>
+          <div class="flex flex-col gap-xs">
+            <button type="button" class="inline-flex items-center justify-center gap-xs min-h-tap w-full px-md rounded border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md">
+              <i data-lucide="clipboard-copy" class="w-4 h-4 text-muted-foreground" aria-hidden="true"></i>
+              <span data-design-text-token="label-md">Copy summary</span>
+            </button>
+            <button type="button" class="inline-flex items-center justify-center gap-xs min-h-tap w-full px-md rounded bg-primary text-on-primary hover:bg-link font-label text-label-md">
+              <i data-lucide="check" class="w-4 h-4" aria-hidden="true"></i>
+              <span data-design-text-token="label-md">Mark as added to PUR</span>
+            </button>
+          </div>
         </li>
 
         <!-- Card 2: PUR needs updating -->
         <li data-pur-state="todo" data-pur-date="2026-12-25" class="rounded-lg border border-border bg-surface p-sm flex flex-col gap-sm">
           <div class="flex items-start justify-between gap-sm">
             <div class="min-w-0 flex-1 flex flex-col gap-xs">
-              <h2 data-design-text-token="label-lg" class="font-label text-label-lg text-foreground">Mission Creek Channel · 7th St Outfall</h2>
+              <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-foreground">Mission Creek Channel · 7th St Outfall</h2>
               <div>
                 <span role="status" class="inline-flex items-center gap-xs rounded-full bg-pill border border-pill-border px-sm py-xs whitespace-nowrap">
                   <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring shrink-0"></span>
@@ -202,7 +208,7 @@
             <li class="rounded border border-border bg-background p-sm flex flex-col gap-xs">
               <div class="flex items-start justify-between gap-sm">
                 <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">VectoLex WSP, 3 pouches</span>
-                <button type="button" aria-label="Edit VectoLex WSP" class="inline-flex items-center justify-center min-h-[36px] w-[36px] rounded text-muted-foreground shrink-0">
+                <button type="button" aria-label="Edit VectoLex WSP" class="inline-flex items-center justify-center min-h-tap w-tap rounded text-muted-foreground shrink-0">
                   <i data-lucide="pencil" class="w-4 h-4" aria-hidden="true"></i>
                 </button>
               </div>
@@ -211,7 +217,7 @@
                   <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">EPA</span>
                   <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-foreground tabular-nums">73049-429</span>
                 </div>
-                <button type="button" class="copy-epa-btn inline-flex items-center gap-xs min-h-[36px] px-sm rounded border border-input bg-surface text-foreground font-label text-label-sm">
+                <button type="button" class="copy-epa-btn inline-flex items-center gap-xs min-h-tap px-sm rounded border border-input bg-surface text-foreground font-label text-label-sm">
                   <i data-lucide="copy" class="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true"></i>
                   <span data-design-text-token="label-sm">Copy</span>
                 </button>
@@ -229,11 +235,12 @@
         <li data-pur-state="done" data-pur-date="2026-12-22" class="rounded-lg border border-border bg-surface p-sm flex flex-col gap-sm">
           <div class="flex items-start justify-between gap-sm">
             <div class="min-w-0 flex-1 flex flex-col gap-xs">
-              <h2 data-design-text-token="label-lg" class="font-label text-label-lg text-foreground">Islais Creek · Third St Bridge</h2>
+              <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-foreground">Islais Creek · Third St Bridge</h2>
               <div class="flex items-center gap-sm">
                 <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">Added to PUR</span>
-                <span class="inline-flex items-center rounded-full bg-secondary px-sm py-xs font-label text-label-sm text-on-secondary">
-                  <span data-design-text-token="label-sm">Backdated</span>
+                <span role="status" class="inline-flex items-center gap-xs rounded-full bg-pill border border-pill-border px-sm py-xs whitespace-nowrap">
+                  <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring shrink-0"></span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-pill-foreground">Backdated</span>
                 </span>
               </div>
             </div>
@@ -265,12 +272,12 @@
           <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Golden Gate Park · Elk Glen Lake (94121)</span>
           <div class="flex items-center justify-between gap-sm">
             <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">Altosid Briquets (30-Day), 4 briquets</span>
-            <button type="button" class="copy-epa-btn inline-flex items-center gap-xs min-h-[32px] px-sm rounded border border-input bg-background text-foreground font-mono text-mono-sm tabular-nums shrink-0">
+            <button type="button" class="copy-epa-btn inline-flex items-center gap-xs min-h-tap px-sm rounded border border-input bg-background text-foreground font-mono text-mono-sm tabular-nums shrink-0">
               <span>2724-375</span>
               <i data-lucide="copy" class="w-3 h-3 text-muted-foreground" aria-hidden="true"></i>
             </button>
           </div>
-          <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[36px] w-full px-sm rounded bg-primary text-on-primary font-label text-label-sm">
+          <button type="button" class="inline-flex items-center justify-center gap-xs min-h-tap w-full px-sm rounded bg-primary text-on-primary font-label text-label-sm">
             <i data-lucide="check" class="w-3.5 h-3.5" aria-hidden="true"></i>
             <span data-design-text-token="label-sm">Mark added</span>
           </button>
@@ -287,12 +294,12 @@
           <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Mission Creek Channel · 7th St Outfall (94107)</span>
           <div class="flex items-center justify-between gap-sm">
             <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">VectoLex WSP, 3 pouches (was 2)</span>
-            <button type="button" class="copy-epa-btn inline-flex items-center gap-xs min-h-[32px] px-sm rounded border border-input bg-background text-foreground font-mono text-mono-sm tabular-nums shrink-0">
+            <button type="button" class="copy-epa-btn inline-flex items-center gap-xs min-h-tap px-sm rounded border border-input bg-background text-foreground font-mono text-mono-sm tabular-nums shrink-0">
               <span>73049-429</span>
               <i data-lucide="copy" class="w-3 h-3 text-muted-foreground" aria-hidden="true"></i>
             </button>
           </div>
-          <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[36px] w-full px-sm rounded bg-primary text-on-primary font-label text-label-sm">
+          <button type="button" class="inline-flex items-center justify-center gap-xs min-h-tap w-full px-sm rounded bg-primary text-on-primary font-label text-label-sm">
             <i data-lucide="check" class="w-3.5 h-3.5" aria-hidden="true"></i>
             <span data-design-text-token="label-sm">Mark updated</span>
           </button>
@@ -309,7 +316,7 @@
           <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Islais Creek · Third St Bridge (94124)</span>
           <div class="flex items-center justify-between gap-sm">
             <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">Natular XRT, 2 tablets</span>
-            <button type="button" class="copy-epa-btn inline-flex items-center gap-xs min-h-[32px] px-sm rounded border border-input bg-background text-foreground font-mono text-mono-sm tabular-nums shrink-0">
+            <button type="button" class="copy-epa-btn inline-flex items-center gap-xs min-h-tap px-sm rounded border border-input bg-background text-foreground font-mono text-mono-sm tabular-nums shrink-0">
               <span>8329-84</span>
               <i data-lucide="copy" class="w-3 h-3 text-muted-foreground" aria-hidden="true"></i>
             </button>
@@ -320,40 +327,92 @@
       <div class="h-16" aria-hidden="true"></div>
     </main>
 
+    <!-- More Menu Backdrop & Drawer -->
+    <div id="mobile-more-backdrop" hidden class="fixed inset-0 z-20 bg-foreground/20" aria-hidden="true"></div>
+    <div id="mobile-more-drawer" hidden role="dialog" aria-label="More pages" class="fixed inset-x-0 bottom-16 z-30 border-t border-border bg-surface shadow-lg">
+      <div class="flex items-center justify-between px-lg py-sm border-b border-border">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">More</span>
+        <button type="button" id="mobile-more-close" aria-label="Close menu" class="inline-flex items-center justify-center min-h-tap w-tap rounded text-muted-foreground hover:bg-muted hover:text-foreground">
+          <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
+        </button>
+      </div>
+      <ul class="divide-y divide-border">
+        <li>
+          <a href="../review-activity-mobile/ReviewActivityMobile.html" class="flex items-center justify-between gap-md min-h-tap px-lg py-sm text-foreground hover:bg-muted">
+            <span class="flex items-center gap-md">
+              <i data-lucide="clipboard-check" class="w-5 h-5 text-muted-foreground" aria-hidden="true"></i>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Review</span>
+            </span>
+            <span class="inline-flex items-center rounded-full bg-warning px-sm py-xs font-label text-label-sm text-on-warning tabular-nums">81</span>
+          </a>
+        </li>
+        <li>
+          <a href="../locations-mobile/LocationsMobile.html" class="flex items-center gap-md min-h-tap px-lg py-sm text-foreground hover:bg-muted">
+            <i data-lucide="map-pin" class="w-5 h-5 text-muted-foreground" aria-hidden="true"></i>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Locations</span>
+          </a>
+        </li>
+        <li>
+          <a href="../pestec-results-mobile/PestecResultsMobile.html" class="flex items-center gap-md min-h-tap px-lg py-sm text-foreground hover:bg-muted">
+            <i data-lucide="droplets" class="w-5 h-5 text-muted-foreground" aria-hidden="true"></i>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Pestec results</span>
+          </a>
+        </li>
+        <li>
+          <a href="../pur-log-mobile/PurLogMobile.html" aria-current="page" class="flex items-center gap-md min-h-tap px-lg py-sm bg-secondary text-on-secondary">
+            <i data-lucide="file-spreadsheet" class="w-5 h-5 text-primary" aria-hidden="true"></i>
+            <span data-design-text-token="label-md" class="font-label text-label-md">PUR Log</span>
+          </a>
+        </li>
+        <li>
+          <a href="../email-samples-mobile/EmailSamplesMobile.html" class="flex items-center gap-md min-h-tap px-lg py-sm text-foreground hover:bg-muted">
+            <i data-lucide="mail" class="w-5 h-5 text-muted-foreground" aria-hidden="true"></i>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Email samples</span>
+          </a>
+        </li>
+        <li>
+          <a href="../settings-mobile/SettingsMobile.html" class="flex items-center gap-md min-h-tap px-lg py-sm text-foreground hover:bg-muted">
+            <i data-lucide="settings-2" class="w-5 h-5 text-muted-foreground" aria-hidden="true"></i>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Settings</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+
     <!-- Bottom Navigation -->
     <nav aria-label="Primary navigation" class="fixed inset-x-0 bottom-0 z-30 bg-surface border-t border-border">
       <ul class="grid grid-cols-5 h-16">
         <li>
-          <a href="#complaints" class="flex flex-col items-center justify-center h-full gap-xs text-muted-foreground hover:text-foreground">
+          <a href="../activity-queue/ActivityQueue.html" class="flex flex-col items-center justify-center h-full gap-xs text-muted-foreground hover:text-foreground">
             <i data-lucide="clipboard-list" class="w-5 h-5" aria-hidden="true"></i>
             <span data-design-text-token="label-sm" class="font-label text-label-sm">Complaints</span>
           </a>
         </li>
         <li>
-          <a href="#map" class="flex flex-col items-center justify-center h-full gap-xs text-muted-foreground hover:text-foreground">
+          <a href="../map/Map.html" class="flex flex-col items-center justify-center h-full gap-xs text-muted-foreground hover:text-foreground">
             <i data-lucide="map" class="w-5 h-5" aria-hidden="true"></i>
             <span data-design-text-token="label-sm" class="font-label text-label-sm">Map</span>
           </a>
         </li>
         <li>
-          <a href="#log" class="flex flex-col items-center justify-center h-full gap-xs text-muted-foreground hover:text-foreground">
+          <a href="../log-activity/LogActivity.html" class="flex flex-col items-center justify-center h-full gap-xs text-muted-foreground hover:text-foreground">
             <i data-lucide="plus-circle" class="w-5 h-5" aria-hidden="true"></i>
             <span data-design-text-token="label-sm" class="font-label text-label-sm">Log</span>
           </a>
         </li>
         <li>
-          <a href="#requests" class="flex flex-col items-center justify-center h-full gap-xs text-muted-foreground hover:text-foreground">
+          <a href="../baiting-requests-mobile/BaitingRequestsMobile.html" class="flex flex-col items-center justify-center h-full gap-xs text-muted-foreground hover:text-foreground">
             <i data-lucide="send" class="w-5 h-5" aria-hidden="true"></i>
             <span data-design-text-token="label-sm" class="font-label text-label-sm">Requests</span>
           </a>
         </li>
         <li>
-          <a href="#more" aria-current="page" class="relative flex flex-col items-center justify-center h-full gap-xs text-primary">
+          <button type="button" id="mobile-more-toggle" aria-expanded="false" aria-controls="mobile-more-drawer" aria-current="page" class="relative w-full flex flex-col items-center justify-center h-full gap-xs text-primary">
             <span class="inline-flex items-center justify-center w-12 h-7 rounded-full bg-secondary">
               <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
             </span>
             <span data-design-text-token="label-sm" class="font-label text-label-sm">More</span>
-          </a>
+          </button>
         </li>
       </ul>
     </nav>
@@ -427,6 +486,26 @@
           label.textContent = 'Copied';
           setTimeout(() => { label.textContent = orig; }, 1500);
         });
+      });
+    })();
+  </script>
+  <script>
+    (function () {
+      const moreBtn = document.getElementById('mobile-more-toggle');
+      const moreDrawer = document.getElementById('mobile-more-drawer');
+      const moreBackdrop = document.getElementById('mobile-more-backdrop');
+      const moreClose = document.getElementById('mobile-more-close');
+      if (!moreBtn || !moreDrawer) return;
+      function setMoreOpen(open) {
+        moreDrawer.hidden = !open;
+        if (moreBackdrop) moreBackdrop.hidden = !open;
+        moreBtn.setAttribute('aria-expanded', String(open));
+      }
+      moreBtn.addEventListener('click', () => setMoreOpen(moreDrawer.hidden));
+      if (moreBackdrop) moreBackdrop.addEventListener('click', () => setMoreOpen(false));
+      if (moreClose) moreClose.addEventListener('click', () => setMoreOpen(false));
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !moreDrawer.hidden) setMoreOpen(false);
       });
     })();
   </script>

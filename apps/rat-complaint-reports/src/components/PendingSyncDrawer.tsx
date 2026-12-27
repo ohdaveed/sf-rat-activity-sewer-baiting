@@ -26,6 +26,8 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { uploadFile } from 'zitejs/upload';
+import { PlainTooltip } from './PlainTooltip';
+import { RichTooltip } from './RichTooltip';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -563,6 +565,11 @@ export function PendingSyncDrawer() {
                 <DialogPrimitive.Title className="font-heading text-xl font-semibold text-foreground">
                   Pending Sync
                 </DialogPrimitive.Title>
+                <RichTooltip
+                  title="How offline sync works"
+                  description="Entries save on this device and sync when signal returns. Log activity opens offline for 14 days. Nothing emails Pestec until a supervisor sends it."
+                  label="How offline sync works"
+                />
                 <Badge tone={isOnline ? 'quiet' : 'caution'}>
                   {isOnline ? (
                     <Wifi className="h-3.5 w-3.5" aria-hidden="true" />
@@ -577,15 +584,17 @@ export function PendingSyncDrawer() {
               </DialogPrimitive.Description>
               {OFFLINE_OPEN_TEXT[offlineOpen] && <p className="mt-1 text-sm text-muted-foreground">{OFFLINE_OPEN_TEXT[offlineOpen]}</p>}
             </div>
-            <DialogPrimitive.Close asChild>
-              <button
-                type="button"
-                aria-label="Close Pending Sync"
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded border border-transparent text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              >
-                <X className="h-5 w-5" aria-hidden="true" />
-              </button>
-            </DialogPrimitive.Close>
+            <PlainTooltip label="Close Pending Sync" side="left">
+              <DialogPrimitive.Close asChild>
+                <button
+                  type="button"
+                  aria-label="Close Pending Sync"
+                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded border border-transparent text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                >
+                  <X className="h-5 w-5" aria-hidden="true" />
+                </button>
+              </DialogPrimitive.Close>
+            </PlainTooltip>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted/40 px-5 py-3">
@@ -594,19 +603,21 @@ export function PendingSyncDrawer() {
                 ? 'All entries are synced.'
                 : `${counts.total} pending${counts.failed > 0 ? `, ${counts.failed} didn’t sync` : ''}`}
             </p>
-            <Button
-              type="button"
-              disabled={!isOnline || isSyncing || counts.total === 0}
-              onClick={() => void syncNow()}
-              className="min-h-11 px-4 text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-            >
-              {isSyncing ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />
-              )}
-              {isSyncing ? 'Syncing...' : 'Sync now'}
-            </Button>
+            <PlainTooltip label="Connect to sync pending items" disabled={isOnline} wrapDisabled>
+              <Button
+                type="button"
+                disabled={!isOnline || isSyncing || counts.total === 0}
+                onClick={() => void syncNow()}
+                className="min-h-11 px-4 text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              >
+                {isSyncing ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />
+                )}
+                {isSyncing ? 'Syncing...' : 'Sync now'}
+              </Button>
+            </PlainTooltip>
           </div>
 
           <div className="flex-1 overflow-y-auto px-5 py-4">

@@ -37,6 +37,7 @@ import { highestSignLevel, SIGN_LEVELS, signLabels } from '../lib/sign-levels';
 import { locationChoicesQuery, LocationRadios, nearbyOption } from './LocationChoice';
 import { LocationPicker, type PickedPoint } from './LocationPicker';
 import { useOfflineSync } from './PendingSyncDrawer';
+import { PlainTooltip } from './PlainTooltip';
 import { SignLevelList } from './SignLevelList';
 import { ChoiceChips, Field, MultiChips, ToggleRow, fieldInputClass, fieldTextareaClass } from './field-controls';
 import { PesticideFields } from './PesticideFields';
@@ -548,9 +549,11 @@ function PinCard({ pin, number, open, locked, problem, place, listLoaded, pins, 
           {level && <Badge tone={levelTone(level)}>{level}</Badge>}
           <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
         </button>
-        <Button type="button" variant="ghost" size="icon" className="h-11 w-11 shrink-0 text-muted-foreground" onClick={onRemove} disabled={!onRemove} aria-label={`Remove pin ${number}`}>
-          <Trash2 className="h-4 w-4" aria-hidden="true" />
-        </Button>
+        <PlainTooltip label={!onRemove ? 'Cannot remove while sending' : 'Remove pin'} wrapDisabled={!onRemove}>
+          <Button type="button" variant="ghost" size="icon" className="h-11 w-11 shrink-0 text-muted-foreground" onClick={onRemove} disabled={!onRemove} aria-label={`Remove pin ${number}`}>
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        </PlainTooltip>
       </div>
       {problem && <p role="alert" className="px-4 pb-3 text-xs font-medium text-destructive">{problem}</p>}
       {open && (
@@ -732,7 +735,9 @@ function PhotoRow({ name, src, blob, onRemove }: { name: string; src?: string; b
           : <ImageOff className="h-5 w-5 text-muted-foreground" aria-hidden="true" />}
       </span>
       <span className={shown ? 'sr-only' : 'min-w-0 flex-1 truncate'}>{name}</span>
-      <Button type="button" variant="ghost" size="icon" className="h-11 w-11 shrink-0" onClick={onRemove} aria-label={`Remove ${name}`}><X className="h-4 w-4" aria-hidden="true" /></Button>
+      <PlainTooltip label="Remove photo">
+        <Button type="button" variant="ghost" size="icon" className="h-11 w-11 shrink-0" onClick={onRemove} aria-label={`Remove ${name}`}><X className="h-4 w-4" aria-hidden="true" /></Button>
+      </PlainTooltip>
     </li>
   );
 }

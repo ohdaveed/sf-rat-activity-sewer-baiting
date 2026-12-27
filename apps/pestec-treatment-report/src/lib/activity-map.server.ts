@@ -40,8 +40,7 @@ const PRACTICE_RE = /^\s*(demo|test)\b/i;
 const isPractice = (item: { location: string; noticeNumber: string }) =>
   PRACTICE_RE.test(item.location) || PRACTICE_RE.test(item.noticeNumber);
 
-async function loadMosquitoSites(today: string, isTestSend: boolean): Promise<MosquitoSite[]> {
-  const failures = await loadTreatmentFailures({ since: addDays(today, -REPEAT_DAYS - 1) });
+function loadMosquitoSites(today: string, isTestSend: boolean, failures: Awaited<ReturnType<typeof loadTreatmentFailures>>): MosquitoSite[] {
   // Pestec sees only notices a supervisor sent that still show larvae or pupae, and practice records stay off once emails are live.
   const eligible = failures
     .filter(item => (item.status === 'Sent' || item.status === 'Resolved') && item.stillFailure !== false && (isTestSend || !isPractice(item)))
@@ -64,8 +63,8 @@ async function loadMosquitoSites(today: string, isTestSend: boolean): Promise<Mo
 
 const STATUSES: Record<string, BaitingStatus> = { Treated: 'Treated', 'Could not treat': 'Could not treat' };
 
-async function loadBaitingSites(today: string, isTestSend: boolean): Promise<{ sites: BaitingSite[]; capped: boolean }> {
-  const [requests, places] = await Promise.all([
+async function loadBaitingSites(today: string, isTestSend: Promise<boolean>): Promise<{ sites: BaitingSite[]; capped: boolean }> {
+  const [requests, places, includeTestSends] = await Promise.all([
     zite.sql({
       query: `
         SELECT r.id::text AS id, r."requestNumber" AS "requestNumber", r."locationOfSewer" AS "locationOfSewer", r."crossStreet" AS "crossStreet", r."zipCode" AS "zipCode",
@@ -95,13 +94,14 @@ async function loadBaitingSites(today: string, isTestSend: boolean): Promise<{ s
         LIMIT ${LIMIT * 5}`,
       params: [],
     }),
+    isTestSend,
   ]);
   const placesFor = new Map<string, typeof places.rows>();
   for (const row of places.rows) placesFor.set(text(row.requestId), [...(placesFor.get(text(row.requestId)) ?? []), row]);
 
   const sites = requests.rows.flatMap((row): BaitingSite[] => {
     // A test send counts only while every email is a test send, so none of them show after go-live.
-    const sentAt = row.sentToPestecAt || (isTestSend ? row.demoSentAt : null);
+    const sentAt = row.sentToPestecAt || (includeTestSends ? row.demoSentAt : null);
     if (!sentAt || row.pestecStatus === 'Closed') return [];
     // Sending refuses these now, but older requests were made for larvae alone.
     if (!isRatActivity({ pestsObserved: stringList(row.pestsObserved), signsObserved: stringList(row.observedRodentActivity), otherActivity: text(row.otherActivity) })) return [];
@@ -139,7 +139,12 @@ async function loadBaitingSites(today: string, isTestSend: boolean): Promise<{ s
 
 export async function loadMapSites(): Promise<MapSites> {
   const today = sfToday();
-  const { isTestSend } = await pestecAddresses();
-  const [mosquito, baiting] = await Promise.all([loadMosquitoSites(today, isTestSend), loadBaitingSites(today, isTestSend)]);
+  const addresses = pestecAddresses();
+  const [settings, failures, baiting] = await Promise.all([
+    addresses,
+    loadTreatmentFailures({ since: addDays(today, -REPEAT_DAYS - 1) }),
+    loadBaitingSites(today, addresses.then(({ isTestSend }) => isTestSend)),
+  ]);
+  const mosquito = loadMosquitoSites(today, settings.isTestSend, failures);
   return { today, mosquito, baiting: baiting.sites, capped: baiting.capped };
 }

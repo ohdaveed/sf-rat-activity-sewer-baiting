@@ -27,6 +27,8 @@ import { SIGN_LEVELS, highestSignLevel, signsMissingLevel } from '../lib/sign-le
 import { BAITING_PESTS, BAITING_SIGNS } from '../lib/baiting.types';
 import type { BaitingPest, BaitingRequestDetail, BaitingSign, DuplicateBaitingMatch } from '../lib/baiting.types';
 import { LocationPicker } from './LocationPicker';
+import { PlainTooltip } from './PlainTooltip';
+import { RichTooltip } from './RichTooltip';
 import { SignLevelList } from './SignLevelList';
 import { Field, MultiChips, ToggleRow, fieldInputClass, fieldTextareaClass, nativeSelectClass } from './field-controls';
 import { scrollBehavior } from '../lib/motion';
@@ -530,13 +532,20 @@ export function BaitingRequestForm({
             htmlFor="baiting-complaint-id"
             hint="If this ID matches an existing complaint it links automatically. If the complaint is created later, it auto-links then."
           >
-            <Input
-              id="baiting-complaint-id"
-              className={fieldInputClass}
-              value={form.complaintIdEntered}
-              onChange={event => set('complaintIdEntered', event.target.value)}
-              placeholder="e.g. 420151 or HHVC-20261222-XXXXXX"
-            />
+            <div className="flex items-center gap-1.5">
+              <Input
+                id="baiting-complaint-id"
+                className={fieldInputClass}
+                value={form.complaintIdEntered}
+                onChange={event => set('complaintIdEntered', event.target.value)}
+                placeholder="e.g. 420151 or HHVC-20261222-XXXXXX"
+              />
+              <RichTooltip
+                title="Auto-linking complaints"
+                description="Matches an existing complaint right away. If the complaint is entered later, the request links to it automatically."
+                label="About Complaint ID auto-linking"
+              />
+            </div>
           </Field>
         </Question>
 
@@ -707,16 +716,18 @@ export function BaitingRequestForm({
                 <li key={`${file.url}-${index}`} className="flex min-w-0 items-center gap-2 rounded-md border bg-muted/40 px-3 py-2 text-sm">
                   <Paperclip className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                   <span className="min-w-0 flex-1 truncate">{file.filename}</span>
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="ghost"
-                    className="h-11 w-11 shrink-0 cursor-pointer"
-                    aria-label={`Remove ${file.filename}`}
-                    onClick={() => set('photosOrMaps', form.photosOrMaps.filter((_, i) => i !== index))}
-                  >
-                    <X className="h-4 w-4" aria-hidden="true" />
-                  </Button>
+                  <PlainTooltip label="Remove file">
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      className="h-11 w-11 shrink-0 cursor-pointer"
+                      aria-label={`Remove ${file.filename}`}
+                      onClick={() => set('photosOrMaps', form.photosOrMaps.filter((_, i) => i !== index))}
+                    >
+                      <X className="h-4 w-4" aria-hidden="true" />
+                    </Button>
+                  </PlainTooltip>
                 </li>
               ))}
             </ul>

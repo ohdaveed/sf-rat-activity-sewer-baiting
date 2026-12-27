@@ -23,6 +23,8 @@ import { Button } from '@project/components/ui/button';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { treatmentPointLabel } from '../lib/locations';
 import { formatDay } from '../lib/dates';
+import { PlainTooltip } from './PlainTooltip';
+import { RichTooltip } from './RichTooltip';
 import { RequestLink } from './RequestSupport';
 import { getMyAccess } from '../lib/reports.functions';
 import { complaintStatusLabel, complaintStatusTone, DELIVERY_BADGES, levelTone, treatedTone } from '../lib/status';
@@ -622,6 +624,13 @@ export function ActivityMapView({
       <StatTile label="Baiting requests" scope={scope} value={baitingRequests} note={baitingRequestsNote(baitingRequests, requestsNotSent)} alert={requestsNotSent > 0} />
       <StatTile
         label="Busy grid cells"
+        labelInfo={(
+          <RichTooltip
+            title="Busy grid cells"
+            description="City blocks grouped into equal grid cells. Counts reflect staff-logged records, so empty cells may simply not have been checked yet."
+            label="About busy grid cells"
+          />
+        )}
         scope={scope}
         value={busy.length}
         note={`${busyFrom} or more ${measureLabels.plural} each`}
@@ -650,6 +659,11 @@ export function ActivityMapView({
       <span className="inline-flex items-center gap-1.5">
         <PinGlyph layer="areas" fill={MAP_COLORS.moderate} />
         Activity
+        <RichTooltip
+          title="Solid vs. faded activity pins"
+          description="Solid pins still need a baiting request. Faded pins have already been sent to Pestec or covered by an existing request."
+          label="About activity pin colors"
+        />
       </span>
       <span className="inline-flex items-center gap-1.5">
         <PestGlyph pest="Mosquitoes" />
@@ -754,15 +768,22 @@ export function ActivityMapView({
               </button>
             );
           })}
-          <button
-            type="button"
-            aria-pressed={filters.repeats}
-            onClick={toggleRepeats}
-            className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${filters.repeats ? 'border-primary bg-secondary text-secondary-foreground' : 'border-border bg-card text-muted-foreground hover:bg-muted/60'}`}
-          >
-            <PestGlyph pest="Mosquitoes" count={2} />
-            Only repeat catch basins
-          </button>
+          <span className="inline-flex items-center gap-1">
+            <button
+              type="button"
+              aria-pressed={filters.repeats}
+              onClick={toggleRepeats}
+              className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${filters.repeats ? 'border-primary bg-secondary text-secondary-foreground' : 'border-border bg-card text-muted-foreground hover:bg-muted/60'}`}
+            >
+              <PestGlyph pest="Mosquitoes" count={2} />
+              Only repeat catch basins
+            </button>
+            <RichTooltip
+              title="Repeat catch basins"
+              description="Shows catch basins with mosquito activity logged more than once in the last 12 months, indicating recurring failed treatment."
+              label="About repeat catch basins"
+            />
+          </span>
           {!wide && resetButton}
         </div>}
 
@@ -960,18 +981,19 @@ function RangePicker({ value, onChange }: { value: MapRange; onChange: (range: M
       {MAP_RANGES.map(option => {
         const active = option === value;
         return (
-          <button
-            key={option}
-            type="button"
-            aria-pressed={active}
-            onClick={() => onChange(option)}
-            className={`min-h-11 cursor-pointer rounded-md px-2 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:px-3 sm:text-sm ${
-              active ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground'
-            }`}
-          >
-            <span className="lg:hidden">{RANGE_LABELS[option].short}</span>
-            <span className="hidden lg:inline">{RANGE_LABELS[option].full}</span>
-          </button>
+          <PlainTooltip key={option} label={RANGE_LABELS[option].full} side="bottom">
+            <button
+              type="button"
+              aria-pressed={active}
+              onClick={() => onChange(option)}
+              className={`min-h-11 cursor-pointer rounded-md px-2 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:px-3 sm:text-sm ${
+                active ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground'
+              }`}
+            >
+              <span className="lg:hidden">{RANGE_LABELS[option].short}</span>
+              <span className="hidden lg:inline">{RANGE_LABELS[option].full}</span>
+            </button>
+          </PlainTooltip>
         );
       })}
     </div>
@@ -979,8 +1001,9 @@ function RangePicker({ value, onChange }: { value: MapRange; onChange: (range: M
 }
 
 /** A number above the map. `scope` says which dates it counts, because one tile ignores the date range. */
-function StatTile({ label, scope, value, note, alert = false, action }: {
+function StatTile({ label, labelInfo, scope, value, note, alert = false, action }: {
   label: string;
+  labelInfo?: React.ReactNode;
   scope: string;
   value: number;
   note: string;
@@ -992,7 +1015,7 @@ function StatTile({ label, scope, value, note, alert = false, action }: {
   const content = (
     <>
       <span className="flex flex-wrap items-baseline justify-between gap-x-2 text-xs">
-        <span className="font-semibold text-foreground">{label}</span>
+        <span className="inline-flex items-center gap-1 font-semibold text-foreground">{label}{labelInfo}</span>
         <span className="text-muted-foreground">{scope}</span>
       </span>
       <span className="mt-0.5 flex flex-wrap items-baseline gap-x-2">
@@ -1003,13 +1026,24 @@ function StatTile({ label, scope, value, note, alert = false, action }: {
   );
   if (!action) return <div className={className}>{content}</div>;
   return (
-    <button type="button" onClick={action.onClick} className={`${className} cursor-pointer transition hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1`}>
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={action.onClick}
+      onKeyDown={e => {
+        if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          action.onClick();
+        }
+      }}
+      className={`${className} cursor-pointer transition hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1`}
+    >
       {content}
       <span className="mt-0.5 flex items-center gap-1 text-xs font-medium text-link underline underline-offset-2">
         <span className="min-w-0">{action.label}</span>
         <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       </span>
-    </button>
+    </div>
   );
 }
 
@@ -1167,14 +1201,16 @@ function SelectionSheet({
             </p>
           )}
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close map details"
-          className="-mr-1.5 -mt-1.5 inline-grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
-        >
-          <X className="h-4 w-4" aria-hidden="true" />
-        </button>
+        <PlainTooltip label="Close map details" side="left">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close map details"
+            className="-mr-1.5 -mt-1.5 inline-grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </PlainTooltip>
       </div>
 
       <div className="flex-1 overflow-y-auto p-4">

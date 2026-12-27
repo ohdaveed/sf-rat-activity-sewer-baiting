@@ -7,6 +7,7 @@ import { cn } from '@project/components/lib/utils';
 import type { listMosquitoReports } from '../lib/mosquito-reports.functions';
 import { lastPurMark, lastPurUndo, purTask, purTaskText } from '../lib/pesticide';
 import { markPur } from '../lib/pesticide.functions';
+import { RichTooltip } from './RichTooltip';
 
 type Applied = Awaited<ReturnType<typeof listMosquitoReports>>['records'][number]['pesticides'][number];
 
@@ -55,7 +56,12 @@ type Pur = ReturnType<typeof usePur>;
 /** The main button: last on the card, full width on a phone and at the bottom right from 768px. */
 export function PurMarkButton({ pur, className }: { pur: Pur; className?: string }) {
   if (!pur.due) return null;
-  return <Button type="button" className={cn('h-11', className)} disabled={pur.save.isPending} aria-label={`${pur.label}: ${pur.location}`} onClick={() => pur.save.mutate(undefined)}>{pur.save.isPending ? 'Saving…' : pur.label}</Button>;
+  return (
+    <span className={cn('inline-flex items-center gap-1.5', className)}>
+      <Button type="button" className="h-11 flex-1" disabled={pur.save.isPending} aria-label={`${pur.label}: ${pur.location}`} onClick={() => pur.save.mutate(undefined)}>{pur.save.isPending ? 'Saving…' : pur.label}</Button>
+      <RichTooltip title="CDPR PUR tracking" description="Records that this pesticide use was entered in the state’s PUR site. Never edits the field report, and you can undo the mark." label="About CDPR PUR tracking" />
+    </span>
+  );
 }
 
 /** Takes back the last PUR mark. It never changes the report or what the technician edited. */
@@ -70,7 +76,10 @@ export function PurToChange({ pur, className }: { pur: Pur; className?: string }
   if (!pur.due || pur.isNew) return null;
   return (
     <div aria-busy={pur.save.isPending} className={cn('rounded-lg bg-warning p-3 text-sm text-warning-foreground', className)}>
-      <p className="font-medium">What to change in PUR</p>
+      <p className="flex items-center gap-1.5 font-medium">
+        <span>What to change in PUR</span>
+        <RichTooltip title="Edited after marking" description="A technician updated this report after it was marked in PUR. Update the matching entry on the state site, then mark updated." label="About edited PUR reports" />
+      </p>
       <ul className="mt-1 list-disc space-y-1 break-words pl-5">
         {pur.tasks.map(item => item.text && <li key={item.id}>{item.text}</li>)}
       </ul>

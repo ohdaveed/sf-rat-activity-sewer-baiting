@@ -16,6 +16,7 @@ import { listTreatmentFailures, sendTreatmentFailureNotice, settleTreatmentFailu
 import { Field, fieldTextareaClass } from './field-controls';
 import { useDemoMode } from './queue-pestec';
 import { repeatBasinsQuery } from './RepeatBasins';
+import { RichTooltip } from './RichTooltip';
 import { levelTone } from '../lib/status';
 
 const OUTCOMES = {
@@ -119,7 +120,10 @@ export function TreatmentFailures({ hideDemo = false }: { hideDemo?: boolean }) 
   return (
     <div>
       <h2 className="sr-only">Treatment failures</h2>
-      <p className="mb-3 text-sm text-muted-foreground">Larvae or pupae in catch basins Pestec treats every month. Send a report to let Pestec know. It doesn’t ask them to treat again.</p>
+      <div className="mb-3 flex items-start gap-1.5">
+        <p className="text-sm text-muted-foreground">Larvae or pupae in catch basins Pestec treats every month. Send a report to let Pestec know. It doesn’t ask them to treat again.</p>
+        <RichTooltip title="Notice vs new request" description="Alerts Pestec that larvae or pupae appeared after monthly treatment. It doesn’t ask them to treat again or open a baiting request." label="About treatment failures" />
+      </div>
 
       <div role="group" aria-label="Show" className="mb-3 grid grid-cols-3 gap-1 rounded-lg border bg-card p-1 sm:inline-grid">
         {FILTERS.map(([id, label]) => (

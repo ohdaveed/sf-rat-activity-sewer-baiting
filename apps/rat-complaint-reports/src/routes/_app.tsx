@@ -12,6 +12,8 @@ import { getReviewCount } from '../lib/activity-review.functions';
 import { retryOnlyWithSignal } from '../lib/offline-loads';
 import { startOfflineOpen } from '../lib/offline-open';
 import { getMyAccess } from '../lib/reports.functions';
+import { PlainTooltip } from '../components/PlainTooltip';
+import { RichTooltip } from '../components/RichTooltip';
 import sfSeal from '../assets/sf-seal-white.webp';
 
 // The loader below waits on these for every page, so they stop retrying as soon as signal is gone.
@@ -118,13 +120,22 @@ function AppLayout() {
             </Link>
             <div className="flex shrink-0 items-center gap-2 sm:gap-3">
               <PendingSyncHeaderButton />
-              <Link to="/settings" aria-label="Settings" aria-current={section === 'settings' ? 'page' : undefined} title="Settings" className={`grid h-11 w-11 place-items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-foreground ${section === 'settings' ? 'bg-brand-soft text-secondary-foreground' : 'hover:bg-brand-foreground/10'}`}>
-                <Settings2 className="h-5 w-5" aria-hidden="true" />
-              </Link>
-              {demoMode && (
-                <Link to="/settings" title="Baiting request emails go to a test address, not to Pestec" className="inline-flex min-h-11 shrink-0 items-center sm:min-h-0">
-                  <Badge tone="test" className="py-1">Test mode</Badge>
+              <PlainTooltip label="Settings" side="bottom">
+                <Link to="/settings" aria-label="Settings" aria-current={section === 'settings' ? 'page' : undefined} className={`grid h-11 w-11 place-items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-foreground ${section === 'settings' ? 'bg-brand-soft text-secondary-foreground' : 'hover:bg-brand-foreground/10'}`}>
+                  <Settings2 className="h-5 w-5" aria-hidden="true" />
                 </Link>
+              </PlainTooltip>
+              {demoMode && (
+                <RichTooltip
+                  title="Email test mode is on"
+                  description="Baiting requests sent now go to the test inbox instead of Pestec and stay marked Not sent."
+                  action={{ label: 'Open Settings', to: '/settings' }}
+                  align="end"
+                >
+                  <button type="button" className="inline-flex min-h-11 shrink-0 items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-foreground sm:min-h-0">
+                    <Badge tone="test" className="py-1">Test mode</Badge>
+                  </button>
+                </RichTooltip>
               )}
             </div>
           </div>

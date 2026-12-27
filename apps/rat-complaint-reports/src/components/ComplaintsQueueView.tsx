@@ -30,6 +30,8 @@ import {
   UserRound,
 } from 'lucide-react';
 import { withoutComplaintText } from '../lib/attention';
+import { PlainTooltip } from './PlainTooltip';
+import { RichTooltip } from './RichTooltip';
 import {
   ariaSortForColumn,
   complaintNeedsPin,
@@ -397,6 +399,11 @@ export function ReportsPage({
             <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>Needs Pin</span>
           </button>
+          <RichTooltip
+            title="Needs Pin"
+            description="Complaints missing map coordinates. They stay hidden from the Activity map until someone places a pin."
+            label="About Needs Pin"
+          />
         </div>
 
         {isDirty && (
@@ -484,16 +491,17 @@ export function ReportsPage({
               </button>
 
               <span aria-hidden="true" className="text-muted-foreground">·</span>
-              <button
-                type="button"
-                disabled={bulkBusy || closeableSelectedCount === 0}
-                title={disabledCloseNote ?? undefined}
-                onClick={onRequestBulkClose}
-                className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-sm px-2 text-sm font-medium text-link underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {closing && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
-                <span>{closing ? 'Closing…' : 'Mark closed'}</span>
-              </button>
+              <PlainTooltip label={disabledCloseNote} disabled={!disabledCloseNote} wrapDisabled>
+                <button
+                  type="button"
+                  disabled={bulkBusy || closeableSelectedCount === 0}
+                  onClick={onRequestBulkClose}
+                  className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-sm px-2 text-sm font-medium text-link underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {closing && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+                  <span>{closing ? 'Closing…' : 'Mark closed'}</span>
+                </button>
+              </PlainTooltip>
               {disabledCloseNote && (
                 <span className="text-xs text-muted-foreground">({disabledCloseNote})</span>
               )}
@@ -535,12 +543,17 @@ export function ReportsPage({
                   {canSelectRows && (
                     <th scope="col" className="w-11 px-3 py-2.5 text-sm leading-tight">
                       <label className="-m-2 inline-flex h-11 w-11 cursor-pointer items-center justify-center">
-                        <Checkbox
-                          checked={allOnPageSelected ? true : someOnPageSelected ? 'indeterminate' : false}
-                          onCheckedChange={() => onToggleAll()}
-                          disabled={selectablePageIds.length === 0}
-                          aria-label="Select all complaints on this page"
-                        />
+                        <PlainTooltip
+                          label={selectablePageIds.length === 0 ? 'No selectable complaints on this page' : 'Select all on this page'}
+                          wrapDisabled={selectablePageIds.length === 0}
+                        >
+                          <Checkbox
+                            checked={allOnPageSelected ? true : someOnPageSelected ? 'indeterminate' : false}
+                            onCheckedChange={() => onToggleAll()}
+                            disabled={selectablePageIds.length === 0}
+                            aria-label="Select all complaints on this page"
+                          />
+                        </PlainTooltip>
                       </label>
                     </th>
                   )}
@@ -552,9 +565,14 @@ export function ReportsPage({
                   <th
                     scope="col"
                     className="px-3 py-2.5 text-xs font-semibold leading-tight"
-                    title="Pestec baiting request status and reports waiting for review"
                   >
-                    Pestec
+                    <RichTooltip
+                      title="Pestec status & review"
+                      description="Shows the latest state of baiting requests sent to Pestec and counts reports not yet marked Reviewed."
+                      action={{ label: 'Pestec results', to: '/pestec' }}
+                    >
+                      <button type="button" className="inline-flex items-center gap-1 font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Pestec</button>
+                    </RichTooltip>
                   </th>
                   <th scope="col" className="px-3 py-2.5 text-xs font-semibold leading-tight">Inspector</th>
                 </tr>
@@ -573,12 +591,14 @@ export function ReportsPage({
                       {canSelectRows && (
                         <td className="w-11 px-3 py-2.5 text-sm leading-tight">
                           <label className="-m-2 inline-flex h-11 w-11 cursor-pointer items-center justify-center">
-                            <Checkbox
-                              checked={isSelected}
-                              disabled={report.archived}
-                              onCheckedChange={() => onToggleRow(report.id)}
-                              aria-label={`Select complaint ${report.complaintId}`}
-                            />
+                            <PlainTooltip label="Archived complaints cannot be selected" disabled={!report.archived} wrapDisabled>
+                              <Checkbox
+                                checked={isSelected}
+                                disabled={report.archived}
+                                onCheckedChange={() => onToggleRow(report.id)}
+                                aria-label={`Select complaint ${report.complaintId}`}
+                              />
+                            </PlainTooltip>
                           </label>
                         </td>
                       )}
@@ -641,13 +661,15 @@ export function ReportsPage({
                   <li key={report.id} className={`flex items-stretch ${isSelected ? 'bg-secondary/50' : ''}`}>
                     {canSelectRows && (
                       <label className="flex w-11 shrink-0 cursor-pointer items-center justify-center pl-2">
-                        <Checkbox
-                          className="h-5 w-5"
-                          checked={isSelected}
-                          disabled={report.archived}
-                          onCheckedChange={() => onToggleRow(report.id)}
-                          aria-label={`Select complaint ${report.complaintId}`}
-                        />
+                        <PlainTooltip label="Archived complaints cannot be selected" disabled={!report.archived} wrapDisabled>
+                          <Checkbox
+                            className="h-5 w-5"
+                            checked={isSelected}
+                            disabled={report.archived}
+                            onCheckedChange={() => onToggleRow(report.id)}
+                            aria-label={`Select complaint ${report.complaintId}`}
+                          />
+                        </PlainTooltip>
                       </label>
                     )}
                     <Link to="/complaints/$id" params={{ id: report.id }} className="block min-w-0 flex-1 px-3.5 py-3 text-left transition-colors hover:bg-muted/35 active:bg-muted/50">
