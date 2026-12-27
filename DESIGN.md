@@ -1,3 +1,8 @@
+---
+name: "SF.gov for Field Work"
+description: "High-contrast, sunlit-legible SF.gov design system tuned for mobile field technicians and Pestec staff."
+---
+
 # Design system: SF.gov for field work
 
 Applies to both apps: **SF Vector Activity and Treatment Tracker** (technicians, mostly on phones outdoors) and
@@ -46,6 +51,55 @@ ever switched on.
 
 Rules: one action color (blue). `accent` yellow on buttons, banners and counts only means staff
 need to act, never decoration. Status is always text plus color, not color alone. No gradients.
+
+```yaml
+colors:
+  background: "#FCFCFC"
+  on-background: "#0B0C0C"
+  foreground: "#0B0C0C"
+  surface: "#FFFFFF"
+  on-surface: "#0B0C0C"
+  card: "#FFFFFF"
+  on-card: "#0B0C0C"
+  popover: "#FFFFFF"
+  muted: "#EEF1F5"
+  muted-foreground: "#4A5261"
+  border: "#D3DAE4"
+  input: "#7A8494"
+  primary: "#2A60AF"
+  on-primary: "#FFFFFF"
+  secondary: "#E9F1FE"
+  on-secondary: "#001D4E"
+  link: "#1B519E"
+  ring: "#2A60AF"
+  accent: "#F9E3A3"
+  on-accent: "#5C4200"
+  warning: "#F9E3A3"
+  on-warning: "#5C4200"
+  success: "#1B674D"
+  on-success: "#FFFFFF"
+  success-soft: "#E9F7EC"
+  on-success-soft: "#1B674D"
+  destructive: "#9B3921"
+  on-destructive: "#FFFFFF"
+  destructive-soft: "#F5E9E5"
+  on-destructive-soft: "#9B3921"
+  brand: "#043578"
+  on-brand: "#FFFFFF"
+  brand-soft: "#AFCCF7"
+  on-brand-soft: "#043578"
+  chart-1: "#2A60AF"
+  chart-2: "#E0A81A"
+  chart-3: "#1B674D"
+  chart-4: "#C55236"
+  chart-5: "#7D61B3"
+  pill: "#FFFFFF"
+  pill-foreground: "#0B0C0C"
+  pill-border: "#8491A5"
+  pill-danger: "#C55236"
+  pill-caution: "#E0A81A"
+  pill-caution-ring: "#8A6500"
+```
 
 ### Status badges
 
@@ -154,6 +208,67 @@ yellow. The closest pair, 1–25% beside 26–50%, still measures 13 (8 is the l
 
 Line length for reading text: 60–75 characters (`max-w-prose` or `max-w-2xl`).
 
+Icons: lucide-react
+
+```yaml
+typography:
+  display-lg:
+    fontFamily: "Roboto Slab"
+    fontSize: 32px
+    fontWeight: 600
+    lineHeight: 38px
+  headline-lg:
+    fontFamily: "Roboto Slab"
+    fontSize: 28px
+    fontWeight: 600
+    lineHeight: 34px
+  headline-md:
+    fontFamily: "Roboto Slab"
+    fontSize: 24px
+    fontWeight: 600
+    lineHeight: 30px
+  headline-sm:
+    fontFamily: "Roboto Slab"
+    fontSize: 20px
+    fontWeight: 600
+    lineHeight: 28px
+  body-lg:
+    fontFamily: "Roboto Flex"
+    fontSize: 18px
+    fontWeight: 400
+    lineHeight: 26px
+  body-md:
+    fontFamily: "Roboto Flex"
+    fontSize: 16px
+    fontWeight: 400
+    lineHeight: 24px
+  body-sm:
+    fontFamily: "Roboto Flex"
+    fontSize: 14px
+    fontWeight: 400
+    lineHeight: 20px
+  label-lg:
+    fontFamily: "Roboto Flex"
+    fontSize: 16px
+    fontWeight: 500
+    lineHeight: 24px
+  label-md:
+    fontFamily: "Roboto Flex"
+    fontSize: 14px
+    fontWeight: 500
+    lineHeight: 20px
+  label-sm:
+    fontFamily: "Roboto Flex"
+    fontSize: 12px
+    fontWeight: 400
+    lineHeight: 16px
+  mono-sm:
+    fontFamily: "Roboto Mono"
+    fontSize: 14px
+    fontWeight: 400
+    lineHeight: 20px
+```
+
 ## Spacing and layout
 
 - 4px base (Tailwind default scale). Common steps: 8, 12, 16, 24, 32.
@@ -162,6 +277,17 @@ Line length for reading text: 60–75 characters (`max-w-prose` or `max-w-2xl`).
 - **Tap targets at least 44px** (`h-11`, or `min-h-tap` / `min-w-tap`), with 8px between neighbours.
 - One column on phones. Primary action in a sticky bar at the bottom of long forms.
 
+```yaml
+spacing:
+  xs: 4px
+  sm: 8px
+  md: 12px
+  lg: 16px
+  xl: 24px
+  2xl: 32px
+  tap: 44px
+```
+
 ## Shape and depth
 
 - `--radius` 4px: buttons, inputs, cards (`rounded`, `rounded-md`, `rounded-lg`, `rounded-xl`).
@@ -169,6 +295,38 @@ Line length for reading text: 60–75 characters (`max-w-prose` or `max-w-2xl`).
 - `rounded-full` only for badges, pills and avatars.
 - Flat surfaces, separated by a 1px `border`. Two shadows: hairline `shadow` for cards,
   `shadow-md` (0 4px 12px) for menus, popovers and sticky bars.
+
+```yaml
+rounded:
+  DEFAULT: 4px
+  sm: 2px
+  md: 4px
+  lg: 4px
+  xl: 4px
+  2xl: 8px
+  3xl: 8px
+  full: 9999px
+```
+
+## Motion & Micro-interaction
+
+Motion is minimal, fast, and purely functional for outdoor field use. Interactive state changes land immediately; sheets and drawers enter with a crisp deceleration. Nothing loops or animates decoratively, and `prefers-reduced-motion` is respected.
+
+```yaml
+motion:
+  state-change:
+    duration: 100ms
+    delay: 0ms
+    timingFunction: ease-out
+  surface-enter:
+    duration: 200ms
+    delay: 0ms
+    timingFunction: cubic-bezier(0.2, 0, 0, 1)
+  surface-exit:
+    duration: 150ms
+    delay: 0ms
+    timingFunction: cubic-bezier(0.3, 0, 1, 1)
+```
 
 ## Components
 

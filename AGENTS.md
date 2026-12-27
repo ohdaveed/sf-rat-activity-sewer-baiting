@@ -27,3 +27,11 @@ The glossary here is `CONTEXT.md`. Where a skill such as `domain-modeling` or `g
 ### Installed skills
 
 `grill-me` and `grill-with-docs`, with the `grilling` and `domain-modeling` skills they call, are in `.claude/skills/`. Source, pinned commit and license: `docs/agents/third-party-skills.md`.
+
+### Fast targeted tests
+
+Run `npm run test:affected` locally to run `bun test` only on test files touched by your current `git diff` (via `codegraph affected`). `lefthook.yml` runs the same check on staged files in `pre-commit` when `.codegraph/`, `codegraph`, and `bun` are present.
+
+### Context compaction
+
+Use compact mode (`/compact`) when context usage exceeds 70%.

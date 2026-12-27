@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Locations — SF Vector Activity and Treatment Tracker</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+  <style>[hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-foreground font-body antialiased">
+
+  <div class="min-h-screen flex flex-col bg-background">
+    <!-- SF.gov Navy Header & Desktop Navigation -->
+    <header class="sticky top-0 z-20 bg-brand text-on-brand border-b border-border">
+      <div class="mx-auto flex max-w-[1440px] items-center justify-between gap-md px-xl py-md">
+        <a href="#main-content" class="flex items-center gap-md min-h-tap min-w-0 flex-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand rounded">
+          <svg viewBox="0 0 40 40" class="w-10 h-10 shrink-0 text-on-brand" aria-label="City and County of San Francisco seal" role="img">
+            <circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-width="2" />
+            <circle cx="20" cy="20" r="13" fill="none" stroke="currentColor" stroke-width="1.2" />
+            <path d="M20 9 L23 16 L20 28 L17 16 Z" fill="currentColor" />
+            <path d="M12 22 Q20 26 28 22" fill="none" stroke="currentColor" stroke-width="1.5" />
+          </svg>
+          <div class="min-w-0">
+            <span data-design-text-token="label-lg" class="block font-label text-label-lg text-on-brand truncate">SF Vector Activity and Treatment Tracker</span>
+            <span data-design-text-token="label-sm" class="block font-label text-label-sm text-brand-soft truncate">Healthy Housing and Vector Control</span>
+          </div>
+        </a>
+
+        <div class="flex items-center gap-sm shrink-0">
+          <a href="#settings" title="Test mode: baiting request emails go to a test address, not to Pestec" class="inline-flex items-center gap-xs min-h-[32px] px-md rounded-full bg-surface text-brand font-label text-label-sm hover:bg-brand-soft transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
+            <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring"></span>
+            <span data-design-text-token="label-sm">Test mode</span>
+          </a>
+          <button
+            type="button"
+            aria-label="Settings"
+            class="inline-flex items-center justify-center min-h-tap w-tap rounded text-on-brand hover:bg-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand shrink-0"
+          >
+            <i data-lucide="settings-2" class="w-5 h-5" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+
+      <nav aria-label="Primary" class="mx-auto flex max-w-[1440px] flex-wrap items-center gap-xs px-xl pb-md">
+        <a href="#complaints" class="inline-flex items-center gap-sm min-h-tap px-md rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
+          <i data-lucide="clipboard-list" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span data-design-text-token="label-md">Complaints</span>
+        </a>
+        <a href="#map" class="inline-flex items-center gap-sm min-h-tap px-md rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
+          <i data-lucide="map" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span data-design-text-token="label-md">Map</span>
+        </a>
+        <a href="#log" class="inline-flex items-center gap-sm min-h-tap px-md rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
+          <i data-lucide="plus-circle" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span data-design-text-token="label-md">Log activity</span>
+        </a>
+        <a href="#review" class="inline-flex items-center gap-sm min-h-tap px-md rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
+          <i data-lucide="list-checks" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span data-design-text-token="label-md">Review</span>
+          <span class="inline-flex items-center rounded-full bg-warning text-on-warning px-sm py-xs font-label text-label-sm tabular-nums">
+            <span data-design-text-token="label-sm">81</span>
+          </span>
+        </a>
+        <a href="#locations" aria-current="page" class="inline-flex items-center gap-sm min-h-tap px-md rounded bg-brand-soft text-on-brand-soft font-label text-label-md whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
+          <i data-lucide="map-pin" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span data-design-text-token="label-md">Locations</span>
+        </a>
+        <a href="#requests" class="inline-flex items-center gap-sm min-h-tap px-md rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
+          <i data-lucide="send" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span data-design-text-token="label-md">Requests</span>
+        </a>
+        <a href="#pestec" class="inline-flex items-center gap-sm min-h-tap px-md rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
+          <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span data-design-text-token="label-md">Pestec results</span>
+        </a>
+        <a href="#pur-log" class="inline-flex items-center gap-sm min-h-tap px-md rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
+          <i data-lucide="bug" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span data-design-text-token="label-md">PUR Log</span>
+        </a>
+        <a href="#emails" class="inline-flex items-center gap-sm min-h-tap px-md rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
+          <i data-lucide="mail" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span data-design-text-token="label-md">Email samples</span>
+        </a>
+      </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main id="main-content" class="mx-auto w-full max-w-[920px] flex-1 flex flex-col gap-md px-xl py-lg">
+      <!-- Page Title -->
+      <div class="flex flex-col gap-xs max-w-prose">
+        <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-foreground">Locations</h1>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground text-pretty">Properties and public street locations, with their complaints, visits and baiting requests. New ones are added when activity is logged.</p>
+      </div>
+
+      <!-- Supervisor Duplicate Location ID Warning -->
+      <div role="status" class="rounded-lg bg-warning px-md py-md text-on-warning flex items-start gap-sm">
+        <i data-lucide="alert-triangle" class="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true"></i>
+        <div class="flex flex-col gap-xs min-w-0">
+          <span data-design-text-token="label-md" class="font-label text-label-md">Some locations share a Location ID</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm">Open the one you don’t want to keep and merge it into the other.</span>
+          <div class="flex flex-wrap items-center gap-x-md gap-y-xs pt-xs">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums">LOC-1042</span>
+            <a href="#loc-1042-a" class="inline-flex items-center min-h-[36px] font-label text-label-sm underline underline-offset-2">
+              <span data-design-text-token="label-sm">2415 Mission St</span>
+            </a>
+            <a href="#loc-1042-b" class="inline-flex items-center min-h-[36px] font-label text-label-sm underline underline-offset-2">
+              <span data-design-text-token="label-sm">2415 Mission St (Rear alley)</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Search & Filter Controls -->
+      <section aria-label="Search and filter locations" class="flex flex-col gap-sm">
+        <div class="flex flex-col gap-xs">
+          <label for="location-search" class="font-label text-label-md text-foreground">
+            <span data-design-text-token="label-md">Search</span>
+          </label>
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
+            <input
+              id="location-search"
+              type="search"
+              maxlength="100"
+              placeholder="Location ID, address or block/lot"
+              class="w-full min-h-tap pl-9 pr-3 rounded border border-input bg-surface text-foreground placeholder:text-muted-foreground font-body text-body-md focus:border-ring focus:ring-1 focus:ring-ring"
+            >
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-sm">
+          <div role="group" aria-label="Type of location" class="flex flex-wrap items-center gap-xs">
+            <button type="button" data-kind-filter="all" aria-pressed="true" class="inline-flex items-center gap-xs min-h-tap px-md rounded-full border border-primary bg-secondary text-on-secondary font-label text-label-sm whitespace-nowrap tabular-nums">
+              <span data-design-text-token="label-sm">All</span>
+              <span data-design-text-token="label-sm" class="text-muted-foreground">6</span>
+            </button>
+            <button type="button" data-kind-filter="property" aria-pressed="false" class="inline-flex items-center gap-xs min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-sm whitespace-nowrap tabular-nums">
+              <span data-design-text-token="label-sm">Property</span>
+              <span data-design-text-token="label-sm" class="text-muted-foreground">4</span>
+            </button>
+            <button type="button" data-kind-filter="street" aria-pressed="false" class="inline-flex items-center gap-xs min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-sm whitespace-nowrap tabular-nums">
+              <span data-design-text-token="label-sm">Street spot</span>
+              <span data-design-text-token="label-sm" class="text-muted-foreground">2</span>
+            </button>
+          </div>
+
+          <div role="group" aria-label="Show only" class="flex flex-wrap items-center gap-xs">
+            <button type="button" data-toggle-filter="review" aria-pressed="false" class="inline-flex items-center gap-xs min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-sm whitespace-nowrap tabular-nums">
+              <span data-design-text-token="label-sm">To review</span>
+              <span data-design-text-token="label-sm" class="text-muted-foreground">3</span>
+            </button>
+            <button type="button" data-toggle-filter="open" aria-pressed="false" class="inline-flex items-center gap-xs min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-sm whitespace-nowrap tabular-nums">
+              <span data-design-text-token="label-sm">Open complaints</span>
+              <span data-design-text-token="label-sm" class="text-muted-foreground">4</span>
+            </button>
+          </div>
+
+          <button type="button" id="hide-demo-btn" aria-pressed="false" class="inline-flex items-center gap-xs min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-sm whitespace-nowrap tabular-nums ml-auto">
+            <i data-lucide="eye-off" class="w-4 h-4 text-muted-foreground" aria-hidden="true"></i>
+            <span data-design-text-token="label-sm">Hide 1 demo</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Result Count -->
+      <p id="locations-count" role="status" data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground tabular-nums">Showing 6 of 6 locations</p>
+
+      <!-- Locations List -->
+      <ul id="locations-list" class="divide-y divide-border rounded-lg border border-border bg-surface" aria-label="Locations">
+        <li data-kind="property" data-review="true" data-open="true" data-demo="false">
+          <a href="#loc-1042" class="flex min-h-[56px] items-center gap-md px-md py-md hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="min-w-0 flex-1 flex flex-col gap-xs">
+              <span class="flex flex-wrap items-center gap-sm">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-foreground">2415 Mission St</span>
+              </span>
+              <span class="flex flex-wrap items-center gap-xs text-muted-foreground">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-foreground tabular-nums">LOC-1042</span>
+                <span aria-hidden="true">·</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums">Legacy ID 4418</span>
+                <span aria-hidden="true">·</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm">Property</span>
+              </span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground tabular-nums">2 open complaints · 4 visits · 1 baiting request · Last inspected Dec 24</span>
+            </span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-foreground shrink-0 tabular-nums">2 to review</span>
+            <i data-lucide="chevron-right" class="w-5 h-5 text-muted-foreground shrink-0" aria-hidden="true"></i>
+          </a>
+        </li>
+
+        <li data-kind="street" data-review="true" data-open="true" data-demo="false">
+          <a href="#loc-1039" class="flex min-h-[56px] items-center gap-md px-md py-md hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="min-w-0 flex-1 flex flex-col gap-xs">
+              <span class="flex flex-wrap items-center gap-sm">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-foreground">16th St &amp; Mission St · Catch basin</span>
+              </span>
+              <span class="flex flex-wrap items-center gap-xs text-muted-foreground">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-foreground tabular-nums">LOC-1039</span>
+                <span aria-hidden="true">·</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm">Street spot</span>
+              </span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground tabular-nums">1 open complaint · 6 visits · 2 baiting requests · Last inspected Dec 26</span>
+            </span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-foreground shrink-0 tabular-nums">1 to review</span>
+            <i data-lucide="chevron-right" class="w-5 h-5 text-muted-foreground shrink-0" aria-hidden="true"></i>
+          </a>
+        </li>
+
+        <li data-kind="property" data-review="true" data-open="false" data-demo="false">
+          <a href="#loc-1034" class="flex min-h-[56px] items-center gap-md px-md py-md hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="min-w-0 flex-1 flex flex-col gap-xs">
+              <span class="flex flex-wrap items-center gap-sm">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-foreground">742 Treat Ave</span>
+              </span>
+              <span class="flex flex-wrap items-center gap-xs text-muted-foreground">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-foreground tabular-nums">LOC-1034</span>
+                <span aria-hidden="true">·</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums">Legacy ID 3902</span>
+                <span aria-hidden="true">·</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm">Property</span>
+              </span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground tabular-nums">0 open complaints · 3 visits · Last inspected Dec 22</span>
+            </span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-foreground shrink-0 tabular-nums">1 to review</span>
+            <i data-lucide="chevron-right" class="w-5 h-5 text-muted-foreground shrink-0" aria-hidden="true"></i>
+          </a>
+        </li>
+
+        <li data-kind="street" data-review="false" data-open="true" data-demo="false">
+          <a href="#loc-1028" class="flex min-h-[56px] items-center gap-md px-md py-md hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="min-w-0 flex-1 flex flex-col gap-xs">
+              <span class="flex flex-wrap items-center gap-sm">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-foreground">890 Bryant St · Alleyway</span>
+              </span>
+              <span class="flex flex-wrap items-center gap-xs text-muted-foreground">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-foreground tabular-nums">LOC-1028</span>
+                <span aria-hidden="true">·</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm">Street spot</span>
+              </span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground tabular-nums">1 open complaint · 2 visits · 1 baiting request · Last inspected Dec 19</span>
+            </span>
+            <i data-lucide="chevron-right" class="w-5 h-5 text-muted-foreground shrink-0" aria-hidden="true"></i>
+          </a>
+        </li>
+
+        <li data-kind="property" data-review="false" data-open="true" data-demo="false">
+          <a href="#loc-1019" class="flex min-h-[56px] items-center gap-md px-md py-md hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="min-w-0 flex-1 flex flex-col gap-xs">
+              <span class="flex flex-wrap items-center gap-sm">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-foreground">1280 Alabama St</span>
+              </span>
+              <span class="flex flex-wrap items-center gap-xs text-muted-foreground">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-foreground tabular-nums">LOC-1019</span>
+                <span aria-hidden="true">·</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm">Property</span>
+              </span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground tabular-nums">1 open complaint · 5 visits · Last inspected Dec 15</span>
+            </span>
+            <i data-lucide="chevron-right" class="w-5 h-5 text-muted-foreground shrink-0" aria-hidden="true"></i>
+          </a>
+        </li>
+
+        <li data-kind="property" data-review="false" data-open="false" data-demo="true">
+          <a href="#loc-0991" class="flex min-h-[56px] items-center gap-md px-md py-md hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="min-w-0 flex-1 flex flex-col gap-xs">
+              <span class="flex flex-wrap items-center gap-sm">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-foreground">100 Van Ness Ave (Demo)</span>
+                <span class="inline-flex items-center rounded-full bg-secondary px-sm py-xs font-label text-label-sm text-on-secondary">
+                  <span data-design-text-token="label-sm">Demo</span>
+                </span>
+              </span>
+              <span class="flex flex-wrap items-center gap-xs text-muted-foreground">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-foreground tabular-nums">LOC-0991</span>
+                <span aria-hidden="true">·</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm">Property</span>
+              </span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground tabular-nums">0 open complaints · 1 visit · Last inspected Dec 10</span>
+            </span>
+            <i data-lucide="chevron-right" class="w-5 h-5 text-muted-foreground shrink-0" aria-hidden="true"></i>
+          </a>
+        </li>
+      </ul>
+    </main>
+
+    <!-- Desktop Footer -->
+    <footer class="border-t border-border bg-surface">
+      <div class="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-md px-xl py-md text-muted-foreground">
+        <span data-design-text-token="body-sm" class="font-body text-body-sm">For Healthy Housing and Vector Control staff · Complainant names and contact details are not included</span>
+        <span class="inline-flex items-center gap-xs font-body text-body-sm">
+          <i data-lucide="activity" class="w-4 h-4" aria-hidden="true"></i>
+          <span data-design-text-token="body-sm">Only supervisors send requests to Pestec</span>
+        </span>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const searchInput = document.getElementById('location-search');
+      const kindButtons = Array.from(document.querySelectorAll('[data-kind-filter]'));
+      const toggleButtons = Array.from(document.querySelectorAll('[data-toggle-filter]'));
+      const hideDemoBtn = document.getElementById('hide-demo-btn');
+      const rows = Array.from(document.querySelectorAll('#locations-list > li'));
+      const countEl = document.getElementById('locations-count');
+
+      let currentKind = 'all';
+      let onlyReview = false;
+      let onlyOpen = false;
+      let hideDemo = false;
+
+      function applyFilters() {
+        const q = (searchInput ? searchInput.value : '').trim().toLowerCase();
+        let visible = 0;
+        rows.forEach(row => {
+          const kind = row.getAttribute('data-kind');
+          const review = row.getAttribute('data-review') === 'true';
+          const open = row.getAttribute('data-open') === 'true';
+          const demo = row.getAttribute('data-demo') === 'true';
+          const text = row.textContent.toLowerCase();
+
+          const show =
+            (currentKind === 'all' || kind === currentKind) &&
+            (!onlyReview || review) &&
+            (!onlyOpen || open) &&
+            (!hideDemo || !demo) &&
+            (!q || text.includes(q));
+
+          row.hidden = !show;
+          if (show) visible += 1;
+        });
+        if (countEl) {
+          countEl.textContent = `Showing ${visible} of ${rows.length} locations`;
+        }
+      }
+
+      kindButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentKind = btn.getAttribute('data-kind-filter') || 'all';
+          kindButtons.forEach(other => {
+            const active = other === btn;
+            other.setAttribute('aria-pressed', String(active));
+            other.classList.toggle('border-primary', active);
+            other.classList.toggle('bg-secondary', active);
+            other.classList.toggle('text-on-secondary', active);
+            other.classList.toggle('border-input', !active);
+            other.classList.toggle('bg-surface', !active);
+            other.classList.toggle('text-foreground', !active);
+          });
+          applyFilters();
+        });
+      });
+
+      toggleButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = btn.getAttribute('data-toggle-filter');
+          const next = btn.getAttribute('aria-pressed') !== 'true';
+          btn.setAttribute('aria-pressed', String(next));
+          btn.classList.toggle('border-primary', next);
+          btn.classList.toggle('bg-secondary', next);
+          btn.classList.toggle('text-on-secondary', next);
+          btn.classList.toggle('border-input', !next);
+          btn.classList.toggle('bg-surface', !next);
+          btn.classList.toggle('text-foreground', !next);
+          if (key === 'review') onlyReview = next;
+          if (key === 'open') onlyOpen = next;
+          applyFilters();
+        });
+      });
+
+      if (hideDemoBtn) {
+        hideDemoBtn.addEventListener('click', () => {
+          hideDemo = !hideDemo;
+          hideDemoBtn.setAttribute('aria-pressed', String(hideDemo));
+          hideDemoBtn.classList.toggle('border-primary', hideDemo);
+          hideDemoBtn.classList.toggle('bg-secondary', hideDemo);
+          hideDemoBtn.classList.toggle('text-on-secondary', hideDemo);
+          applyFilters();
+        });
+      }
+
+      if (searchInput) {
+        searchInput.addEventListener('input', applyFilters);
+      }
+    })();
+  </script>
+</body>
+</html>

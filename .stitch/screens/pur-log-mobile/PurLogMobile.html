@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PUR Log — SF Vector Activity and Treatment Tracker</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+  <style>[hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-foreground font-body antialiased">
+
+  <div class="min-h-screen flex flex-col bg-background pb-2xl">
+    <!-- SF.gov Navy Header -->
+    <header class="sticky top-0 z-20 bg-brand text-on-brand border-b border-border">
+      <div class="flex items-center justify-between gap-md px-lg py-md">
+        <a href="#main-content" class="flex items-center gap-md min-h-tap min-w-0 flex-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand rounded">
+          <svg viewBox="0 0 40 40" class="w-9 h-9 shrink-0 text-on-brand" aria-label="City and County of San Francisco seal" role="img">
+            <circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-width="2" />
+            <circle cx="20" cy="20" r="13" fill="none" stroke="currentColor" stroke-width="1.2" />
+            <path d="M20 9 L23 16 L20 28 L17 16 Z" fill="currentColor" />
+            <path d="M12 22 Q20 26 28 22" fill="none" stroke="currentColor" stroke-width="1.5" />
+          </svg>
+          <div class="min-w-0">
+            <span data-design-text-token="label-md" class="block font-label text-label-md text-on-brand truncate">SF Vector Activity &amp; Treatment Tracker</span>
+            <span data-design-text-token="label-sm" class="block font-label text-label-sm text-brand-soft truncate">Healthy Housing and Vector Control</span>
+          </div>
+        </a>
+
+        <div class="flex items-center gap-xs shrink-0">
+          <a href="#settings" title="Test mode: baiting request emails go to a test address, not to Pestec" class="inline-flex items-center gap-xs min-h-[32px] px-sm rounded-full bg-surface text-brand font-label text-label-sm hover:bg-brand-soft transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
+            <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring"></span>
+            <span data-design-text-token="label-sm">Test mode</span>
+          </a>
+          <button
+            type="button"
+            aria-label="Settings"
+            class="inline-flex items-center justify-center min-h-tap w-tap rounded text-on-brand hover:bg-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand shrink-0"
+          >
+            <i data-lucide="settings-2" class="w-5 h-5" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main id="main-content" class="flex-1 flex flex-col gap-md px-lg pt-lg pb-2xl">
+      <!-- Page Title -->
+      <div class="flex flex-col gap-xs">
+        <div class="flex items-center gap-sm">
+          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-foreground">PUR Log</h1>
+          <span class="inline-flex items-center rounded-full bg-warning px-sm py-xs font-label text-label-sm text-on-warning tabular-nums">
+            <span data-design-text-token="label-sm">2 to do</span>
+          </span>
+        </div>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground text-pretty">Enter the pesticide in the state PUR yourself, then mark it here. This app sends nothing to the state.</p>
+      </div>
+
+      <!-- Search -->
+      <label class="relative block">
+        <span class="sr-only">Search mosquito reports</span>
+        <i data-lucide="search" class="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
+        <input
+          type="search"
+          placeholder="Location, complaint, or product"
+          class="w-full min-h-tap pl-9 pr-3 rounded border border-input bg-surface text-foreground placeholder:text-muted-foreground font-body text-body-md focus:border-ring focus:ring-1 focus:ring-ring"
+        >
+      </label>
+
+      <!-- Filter Row -->
+      <div class="flex flex-wrap items-center justify-between gap-sm">
+        <div class="inline-flex rounded border border-input bg-surface p-xs gap-xs" role="group" aria-label="Filter by PUR status">
+          <button type="button" data-pur-filter="all" aria-pressed="true" class="min-h-[36px] px-sm rounded bg-primary text-on-primary font-label text-label-sm tabular-nums">
+            <span data-design-text-token="label-sm">All (12)</span>
+          </button>
+          <button type="button" data-pur-filter="todo" aria-pressed="false" class="inline-flex items-center gap-xs min-h-[36px] px-sm rounded text-foreground hover:bg-muted font-label text-label-sm tabular-nums">
+            <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring"></span>
+            <span data-design-text-token="label-sm">To do (2)</span>
+          </button>
+        </div>
+
+        <select
+          id="mobile-pur-date-filter"
+          aria-label="Filter by date applied"
+          class="min-h-[36px] pl-2.5 pr-7 rounded border border-input bg-surface text-foreground font-label text-label-sm tabular-nums focus:border-ring focus:ring-1 focus:ring-ring"
+        >
+          <option value="all">All dates</option>
+          <option value="2026-12-26">Dec 26, 2026</option>
+          <option value="2026-12-25">Dec 25, 2026</option>
+          <option value="2026-12-22">Dec 22, 2026</option>
+        </select>
+
+        <button type="button" aria-pressed="false" class="inline-flex items-center gap-xs min-h-[36px] px-sm rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-sm tabular-nums">
+          <i data-lucide="eye-off" class="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true"></i>
+          <span data-design-text-token="label-sm">Hide 18 demo</span>
+        </button>
+
+        <div class="inline-flex rounded border border-input bg-surface p-xs gap-xs ml-auto" role="group" aria-label="View mode">
+          <button type="button" data-pur-view="cards" aria-pressed="true" class="inline-flex items-center gap-xs min-h-[36px] px-sm rounded bg-primary text-on-primary font-label text-label-sm">
+            <i data-lucide="layout-list" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <span data-design-text-token="label-sm">Cards</span>
+          </button>
+          <button type="button" data-pur-view="compact" aria-pressed="false" class="inline-flex items-center gap-xs min-h-[36px] px-sm rounded text-foreground hover:bg-muted font-label text-label-sm">
+            <i data-lucide="rows-3" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <span data-design-text-token="label-sm">Compact</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile PUR Cards -->
+      <ul id="mobile-pur-list" class="flex flex-col gap-sm" aria-label="Mosquito reports">
+        <!-- Card 1: Not in PUR yet -->
+        <li data-pur-state="todo" data-pur-date="2026-12-26" class="rounded-lg border border-border bg-surface p-sm flex flex-col gap-sm">
+          <div class="flex items-start justify-between gap-sm">
+            <div class="min-w-0 flex-1 flex flex-col gap-xs">
+              <h2 data-design-text-token="label-lg" class="font-label text-label-lg text-foreground">Golden Gate Park · Elk Glen Lake</h2>
+              <div>
+                <span role="status" class="inline-flex items-center gap-xs rounded-full bg-pill border border-pill-border px-sm py-xs whitespace-nowrap">
+                  <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring shrink-0"></span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-pill-foreground">Not in PUR yet</span>
+                </span>
+              </div>
+            </div>
+            <button type="button" aria-label="Edit report: Golden Gate Park" class="inline-flex items-center justify-center min-h-tap w-tap rounded border border-input bg-surface text-muted-foreground shrink-0">
+              <i data-lucide="pencil" class="w-4 h-4" aria-hidden="true"></i>
+            </button>
+          </div>
+
+          <div class="flex flex-col gap-xs text-muted-foreground rounded bg-muted/40 px-sm py-xs border border-border">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">West shore basin · Near 25th Ave &amp; Fulton St · 94121</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm tabular-nums">Standing water · Mosquitoes · Dec 26, 9:15 AM · Marcus Vance</span>
+          </div>
+
+          <ul aria-label="Pesticide applied" class="flex flex-col gap-xs">
+            <li class="rounded border border-border bg-background p-sm flex flex-col gap-xs">
+              <div class="flex items-start justify-between gap-sm">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Altosid Briquets (30-Day), 4 briquets</span>
+                <button type="button" aria-label="Edit Altosid Briquets" class="inline-flex items-center justify-center min-h-[36px] w-[36px] rounded text-muted-foreground shrink-0">
+                  <i data-lucide="pencil" class="w-4 h-4" aria-hidden="true"></i>
+                </button>
+              </div>
+              <div class="flex items-center justify-between gap-sm">
+                <div class="inline-flex items-center gap-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">EPA</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-foreground tabular-nums">2724-375</span>
+                </div>
+                <button type="button" class="copy-epa-btn inline-flex items-center gap-xs min-h-[36px] px-sm rounded border border-input bg-surface text-foreground font-label text-label-sm">
+                  <i data-lucide="copy" class="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true"></i>
+                  <span data-design-text-token="label-sm">Copy</span>
+                </button>
+              </div>
+            </li>
+          </ul>
+
+          <details class="text-muted-foreground">
+            <summary class="cursor-pointer py-xs font-label text-label-sm">Field notes</summary>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-foreground pt-xs">High mosquito activity · Larvae and pupae observed along shaded reeds.</p>
+          </details>
+
+          <button type="button" class="inline-flex items-center justify-center gap-xs min-h-tap w-full px-md rounded bg-primary text-on-primary hover:bg-link font-label text-label-md">
+            <i data-lucide="check" class="w-4 h-4" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Mark as added to PUR</span>
+          </button>
+        </li>
+
+        <!-- Card 2: PUR needs updating -->
+        <li data-pur-state="todo" data-pur-date="2026-12-25" class="rounded-lg border border-border bg-surface p-sm flex flex-col gap-sm">
+          <div class="flex items-start justify-between gap-sm">
+            <div class="min-w-0 flex-1 flex flex-col gap-xs">
+              <h2 data-design-text-token="label-lg" class="font-label text-label-lg text-foreground">Mission Creek Channel · 7th St Outfall</h2>
+              <div>
+                <span role="status" class="inline-flex items-center gap-xs rounded-full bg-pill border border-pill-border px-sm py-xs whitespace-nowrap">
+                  <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring shrink-0"></span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-pill-foreground">PUR needs updating</span>
+                </span>
+              </div>
+            </div>
+            <button type="button" aria-label="Edit report: Mission Creek Channel" class="inline-flex items-center justify-center min-h-tap w-tap rounded border border-input bg-surface text-muted-foreground shrink-0">
+              <i data-lucide="pencil" class="w-4 h-4" aria-hidden="true"></i>
+            </button>
+          </div>
+
+          <div class="flex flex-col gap-xs text-muted-foreground rounded bg-muted/40 px-sm py-xs border border-border">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">South bank grate · Near Berry St · 94107</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm tabular-nums">Storm drain · Mosquitoes · Dec 25, 2:40 PM · Elena Rostova</span>
+          </div>
+
+          <div class="rounded-lg bg-warning px-md py-xs text-on-warning flex items-start gap-sm">
+            <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">What to change in PUR</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm">Update VectoLex WSP from 2 pouches to 3 pouches.</span>
+            </div>
+          </div>
+
+          <ul aria-label="Pesticide applied" class="flex flex-col gap-xs">
+            <li class="rounded border border-border bg-background p-sm flex flex-col gap-xs">
+              <div class="flex items-start justify-between gap-sm">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">VectoLex WSP, 3 pouches</span>
+                <button type="button" aria-label="Edit VectoLex WSP" class="inline-flex items-center justify-center min-h-[36px] w-[36px] rounded text-muted-foreground shrink-0">
+                  <i data-lucide="pencil" class="w-4 h-4" aria-hidden="true"></i>
+                </button>
+              </div>
+              <div class="flex items-center justify-between gap-sm">
+                <div class="inline-flex items-center gap-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">EPA</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-foreground tabular-nums">73049-429</span>
+                </div>
+                <button type="button" class="copy-epa-btn inline-flex items-center gap-xs min-h-[36px] px-sm rounded border border-input bg-surface text-foreground font-label text-label-sm">
+                  <i data-lucide="copy" class="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true"></i>
+                  <span data-design-text-token="label-sm">Copy</span>
+                </button>
+              </div>
+            </li>
+          </ul>
+
+          <button type="button" class="inline-flex items-center justify-center gap-xs min-h-tap w-full px-md rounded bg-primary text-on-primary hover:bg-link font-label text-label-md">
+            <i data-lucide="check" class="w-4 h-4" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Mark as updated in PUR</span>
+          </button>
+        </li>
+
+        <!-- Card 3: Added to PUR -->
+        <li data-pur-state="done" data-pur-date="2026-12-22" class="rounded-lg border border-border bg-surface p-sm flex flex-col gap-sm">
+          <div class="flex items-start justify-between gap-sm">
+            <div class="min-w-0 flex-1 flex flex-col gap-xs">
+              <h2 data-design-text-token="label-lg" class="font-label text-label-lg text-foreground">Islais Creek · Third St Bridge</h2>
+              <div class="flex items-center gap-sm">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">Added to PUR</span>
+                <span class="inline-flex items-center rounded-full bg-secondary px-sm py-xs font-label text-label-sm text-on-secondary">
+                  <span data-design-text-token="label-sm">Backdated</span>
+                </span>
+              </div>
+            </div>
+            <button type="button" aria-label="Edit report: Islais Creek" class="inline-flex items-center justify-center min-h-tap w-tap rounded border border-input bg-surface text-muted-foreground shrink-0">
+              <i data-lucide="pencil" class="w-4 h-4" aria-hidden="true"></i>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-sm pt-xs border-t border-border">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-success shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground flex-1">Added by Sarah Jenkins · Dec 23</span>
+            <button type="button" class="inline-flex items-center min-h-tap font-label text-label-sm text-link underline underline-offset-2">
+              <span data-design-text-token="label-sm">Undo</span>
+            </button>
+          </div>
+        </li>
+      </ul>
+
+      <!-- Mobile Compact List View -->
+      <ul id="mobile-pur-compact" hidden class="divide-y divide-border rounded-lg border border-border bg-surface" aria-label="Compact mosquito reports">
+        <li data-pur-state="todo" data-pur-date="2026-12-26" class="p-sm flex flex-col gap-xs">
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground tabular-nums">Dec 26, 9:15 AM · Marcus Vance</span>
+            <span role="status" class="inline-flex items-center gap-xs rounded-full bg-pill border border-pill-border px-sm py-xs whitespace-nowrap">
+              <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring shrink-0"></span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-pill-foreground">Not in PUR</span>
+            </span>
+          </div>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Golden Gate Park · Elk Glen Lake (94121)</span>
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">Altosid Briquets (30-Day), 4 briquets</span>
+            <button type="button" class="copy-epa-btn inline-flex items-center gap-xs min-h-[32px] px-sm rounded border border-input bg-background text-foreground font-mono text-mono-sm tabular-nums shrink-0">
+              <span>2724-375</span>
+              <i data-lucide="copy" class="w-3 h-3 text-muted-foreground" aria-hidden="true"></i>
+            </button>
+          </div>
+          <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[36px] w-full px-sm rounded bg-primary text-on-primary font-label text-label-sm">
+            <i data-lucide="check" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <span data-design-text-token="label-sm">Mark added</span>
+          </button>
+        </li>
+
+        <li data-pur-state="todo" data-pur-date="2026-12-25" class="p-sm flex flex-col gap-xs">
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground tabular-nums">Dec 25, 2:40 PM · Elena Rostova</span>
+            <span role="status" class="inline-flex items-center gap-xs rounded-full bg-pill border border-pill-border px-sm py-xs whitespace-nowrap">
+              <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring shrink-0"></span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-pill-foreground">Needs update</span>
+            </span>
+          </div>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Mission Creek Channel · 7th St Outfall (94107)</span>
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">VectoLex WSP, 3 pouches (was 2)</span>
+            <button type="button" class="copy-epa-btn inline-flex items-center gap-xs min-h-[32px] px-sm rounded border border-input bg-background text-foreground font-mono text-mono-sm tabular-nums shrink-0">
+              <span>73049-429</span>
+              <i data-lucide="copy" class="w-3 h-3 text-muted-foreground" aria-hidden="true"></i>
+            </button>
+          </div>
+          <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[36px] w-full px-sm rounded bg-primary text-on-primary font-label text-label-sm">
+            <i data-lucide="check" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <span data-design-text-token="label-sm">Mark updated</span>
+          </button>
+        </li>
+
+        <li data-pur-state="done" data-pur-date="2026-12-22" class="p-sm flex flex-col gap-xs">
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground tabular-nums">Dec 22, 10:30 AM · David Chen</span>
+            <span class="inline-flex items-center gap-xs font-label text-label-sm text-success">
+              <i data-lucide="check-circle-2" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+              <span data-design-text-token="label-sm">Added</span>
+            </span>
+          </div>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Islais Creek · Third St Bridge (94124)</span>
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">Natular XRT, 2 tablets</span>
+            <button type="button" class="copy-epa-btn inline-flex items-center gap-xs min-h-[32px] px-sm rounded border border-input bg-background text-foreground font-mono text-mono-sm tabular-nums shrink-0">
+              <span>8329-84</span>
+              <i data-lucide="copy" class="w-3 h-3 text-muted-foreground" aria-hidden="true"></i>
+            </button>
+          </div>
+        </li>
+      </ul>
+
+      <div class="h-16" aria-hidden="true"></div>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav aria-label="Primary navigation" class="fixed inset-x-0 bottom-0 z-30 bg-surface border-t border-border">
+      <ul class="grid grid-cols-5 h-16">
+        <li>
+          <a href="#complaints" class="flex flex-col items-center justify-center h-full gap-xs text-muted-foreground hover:text-foreground">
+            <i data-lucide="clipboard-list" class="w-5 h-5" aria-hidden="true"></i>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Complaints</span>
+          </a>
+        </li>
+        <li>
+          <a href="#map" class="flex flex-col items-center justify-center h-full gap-xs text-muted-foreground hover:text-foreground">
+            <i data-lucide="map" class="w-5 h-5" aria-hidden="true"></i>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Map</span>
+          </a>
+        </li>
+        <li>
+          <a href="#log" class="flex flex-col items-center justify-center h-full gap-xs text-muted-foreground hover:text-foreground">
+            <i data-lucide="plus-circle" class="w-5 h-5" aria-hidden="true"></i>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Log</span>
+          </a>
+        </li>
+        <li>
+          <a href="#requests" class="flex flex-col items-center justify-center h-full gap-xs text-muted-foreground hover:text-foreground">
+            <i data-lucide="send" class="w-5 h-5" aria-hidden="true"></i>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Requests</span>
+          </a>
+        </li>
+        <li>
+          <a href="#more" aria-current="page" class="relative flex flex-col items-center justify-center h-full gap-xs text-primary">
+            <span class="inline-flex items-center justify-center w-12 h-7 rounded-full bg-secondary">
+              <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">More</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+
+  <script>
+    (function () {
+      const filterButtons = Array.from(document.querySelectorAll('[data-pur-filter]'));
+      const viewButtons = Array.from(document.querySelectorAll('[data-pur-view]'));
+      const dateSelect = document.getElementById('mobile-pur-date-filter');
+      const cardList = document.getElementById('mobile-pur-list');
+      const compactList = document.getElementById('mobile-pur-compact');
+      const cards = Array.from(document.querySelectorAll('#mobile-pur-list > li'));
+      const compactItems = Array.from(document.querySelectorAll('#mobile-pur-compact > li'));
+      let currentStatus = 'all';
+
+      function applyFilters() {
+        const selectedDate = dateSelect ? dateSelect.value : 'all';
+        [...cards, ...compactItems].forEach(item => {
+          const state = item.getAttribute('data-pur-state');
+          const date = item.getAttribute('data-pur-date');
+          const matchesStatus = currentStatus !== 'todo' || state === 'todo';
+          const matchesDate = selectedDate === 'all' || date === selectedDate;
+          item.hidden = !(matchesStatus && matchesDate);
+        });
+      }
+
+      filterButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentStatus = btn.getAttribute('data-pur-filter') || 'all';
+          filterButtons.forEach(other => {
+            const active = other === btn;
+            other.setAttribute('aria-pressed', String(active));
+            other.classList.toggle('bg-primary', active);
+            other.classList.toggle('text-on-primary', active);
+            other.classList.toggle('text-foreground', !active);
+            other.classList.toggle('hover:bg-muted', !active);
+          });
+          applyFilters();
+        });
+      });
+
+      viewButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const view = btn.getAttribute('data-pur-view');
+          viewButtons.forEach(other => {
+            const active = other === btn;
+            other.setAttribute('aria-pressed', String(active));
+            other.classList.toggle('bg-primary', active);
+            other.classList.toggle('text-on-primary', active);
+            other.classList.toggle('text-foreground', !active);
+            other.classList.toggle('hover:bg-muted', !active);
+          });
+          if (cardList && compactList) {
+            const showCompact = view === 'compact';
+            cardList.hidden = showCompact;
+            compactList.hidden = !showCompact;
+          }
+        });
+      });
+
+      if (dateSelect) {
+        dateSelect.addEventListener('change', applyFilters);
+      }
+
+      document.querySelectorAll('.copy-epa-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const label = btn.querySelector('span');
+          if (!label) return;
+          const orig = label.textContent;
+          label.textContent = 'Copied';
+          setTimeout(() => { label.textContent = orig; }, 1500);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
