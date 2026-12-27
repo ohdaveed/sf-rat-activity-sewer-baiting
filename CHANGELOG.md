@@ -48,6 +48,7 @@
   - Staff app: "1 location not baited", **Locations to treat again**, "Choose at least one location.", and "Treated, 1 location not baited" on Pestec results. The weekday email line is "Partly treated: locations not baited". Area history sorts by **Location**. The baiting request box is labelled **Street address or location name**.
   - The baiting request email's map links read "Open map for location 2" to a screen reader.
   - The glossary's "Missed Place" is now "Missed Location", and it says to avoid "place".
+- Repo tooling only, no app change: 16 Stitch and design skills for coding agents are in `.agents/skills/`, linked from `.claude/skills/` (#196). Source, commit and license are in `docs/agents/third-party-skills.md`. An ECC bundle of agent settings was added and taken out the same day (#195, #197).
 
 ## 2026-12-25
 - **Supervisors can open Pestec's report form without the email while testing.** Not in Zite and not published yet.
