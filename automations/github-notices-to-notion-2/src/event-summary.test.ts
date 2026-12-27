@@ -41,4 +41,14 @@ describe('summarizeGithubEvent', () => {
     expect(summarizeGithubEvent('issues', { issue: { number: 1, pull_request: {} } })).toBeNull();
     expect(summarizeGithubEvent('push', {})).toBeNull();
   });
+
+  it('skips pushes, label changes and assignments', () => {
+    const item = { number: 7, title: 'Any', html_url: 'https://github.com/ohdaveed/sf-rat-activity-sewer-baiting/pull/7' };
+    for (const action of ['synchronize', 'labeled', 'unlabeled', 'assigned', 'unassigned']) {
+      expect(summarizeGithubEvent('pull_request', { action, pull_request: item })).toBeNull();
+      expect(summarizeGithubEvent('issues', { action, issue: item })).toBeNull();
+    }
+    expect(summarizeGithubEvent('pull_request', { action: 'opened', pull_request: item })).toMatchObject({ action: 'opened' });
+    expect(summarizeGithubEvent('issues', { action: 'reopened', issue: item })).toMatchObject({ action: 'reopened' });
+  });
 });
