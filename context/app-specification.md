@@ -271,6 +271,8 @@ The stand-alone 8-question survey form is gone. /baiting-requests/new now opens 
 ====================================================================
 16 tables. Field names, types and choices below were read from zite.schema.json on 2026-12-24 and match the live database. A note in [brackets] says how the app uses a field. "Link from" is the other side of a link made on another table.
 
+On 2026-12-26 a change made in the Zite editor added 15 more tables to the database: Summary, and 14 whose names start with "Archive" (Staff Profiles, Email Recipients, Locations, Complaints, Complaint Contacts, Complaint Notes, Inspections, Activity Areas, Baiting Requests, Pestec Options, Pestec Treatment Visits, Pestec Treatment Locations, Pesticide Applications, Treatment Failures). No screen or code reads or writes them, so they are not listed below. The 16 tables below are the ones the apps use.
+
 Table 1: Complaints (42 fields)
 - Complaint ID (Text) [Required, unique in any letter case, archived complaints included]
 - 311 Case Number (Text) [optional; the app does not check that it is unique]

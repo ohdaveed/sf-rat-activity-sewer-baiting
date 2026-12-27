@@ -5,6 +5,7 @@
   - **Pestec's map loads faster.** The page used to ask for the email settings first and wait, then ask for the baiting requests and the mosquito notices. Now it asks for all three at once. The map shows the same sites.
   - **Pestec's report form asks the database one less question when it opens.** The short list of earlier visits is now made from the full list the form already loads. It was a second lookup of the same visits.
   - **Database files refreshed** (`.zite/db.ts`, `zite.schema.json`) to match the live database: a **User** field on Supervisors and on Email Recipients, the four Kind choices on Locations, and the table name "Treatment Failures Mosquitoes". No screen or code uses the User field yet. The specification's table list says the same.
+  - **15 new tables are in the database files too.** A Zite editor change on 2026-12-26 added **Summary** and 14 tables whose names start with "Archive" (Archive Complaints, Archive Locations and so on). The 16 tables the apps use are still there and unchanged. No screen or code reads or writes the new ones.
   - Left out on purpose: the Zite edit that makes the Pestec app organization-only. David has been asked whether that was meant.
 - **Email samples: Download all (WebP).** One button saves all 15 sample emails as WebP pictures in one ZIP. Not live until the staff app is published.
   - The pictures use the preview's width: 680px for **Computer**, 375px for **Phone**, saved at twice that size so the text is sharp. They always show the light version.
