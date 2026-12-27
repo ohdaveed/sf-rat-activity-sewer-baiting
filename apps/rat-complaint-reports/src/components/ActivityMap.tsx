@@ -977,7 +977,7 @@ export function ActivityMapLoading() {
 
 function RangePicker({ value, onChange }: { value: MapRange; onChange: (range: MapRange) => void }) {
   return (
-    <div role="group" aria-label="Date range" className="grid shrink-0 grid-cols-5 rounded-lg border bg-card p-1 panel-shadow">
+    <div role="group" aria-label="Date range" className="grid shrink-0 grid-cols-5 gap-xs rounded border border-border bg-surface p-xs">
       {MAP_RANGES.map(option => {
         const active = option === value;
         return (
@@ -986,8 +986,8 @@ function RangePicker({ value, onChange }: { value: MapRange; onChange: (range: M
               type="button"
               aria-pressed={active}
               onClick={() => onChange(option)}
-              className={`min-h-11 cursor-pointer rounded-md px-2 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:px-3 sm:text-sm ${
-                active ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground'
+              className={`min-h-tap cursor-pointer rounded px-sm font-label text-label-md transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-md ${
+                active ? 'bg-primary text-on-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
               }`}
             >
               <span className="lg:hidden">{RANGE_LABELS[option].short}</span>

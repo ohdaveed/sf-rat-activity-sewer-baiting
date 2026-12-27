@@ -117,7 +117,7 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
           <section aria-label="Work lists">
             <Tabs value={tab} onValueChange={value => onTabChange(value as DashboardTab)}>
               <div ref={tabBar} className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-                <TabsList className="h-auto w-max gap-1 p-1">
+                <TabsList className="w-max">
                   <WorkTab value="awaiting" count={data.awaiting.length} needAction={needAction}>Awaiting Pestec</WorkTab>
                   <WorkTab value="unfinished" count={data.unfinished.length}>Not finished</WorkTab>
                   <WorkTab value="review" count={data.review.length}>To review</WorkTab>
@@ -177,11 +177,11 @@ export function PestecDashboardLoading() {
 
 function RangePicker({ value, onChange }: { value: DashboardRange; onChange: (range: DashboardRange) => void }) {
   return (
-    <div role="group" aria-label="Period" className="grid w-full shrink-0 grid-cols-4 rounded-lg border bg-card p-1 shadow-sm sm:w-auto">
+    <div role="group" aria-label="Period" className="grid w-full shrink-0 grid-cols-4 gap-xs rounded-lg border border-border bg-surface p-xs sm:w-auto">
       {([30, 90, 180, 365] as DashboardRange[]).map(option => (
         <button
           key={option} type="button" aria-pressed={value === option} onClick={() => onChange(option)}
-          className={`min-h-11 whitespace-nowrap rounded-md px-1 text-sm font-semibold transition-colors sm:px-3 ${value === option ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
+          className={`min-h-tap whitespace-nowrap rounded px-sm font-label text-label-md tabular-nums transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-md ${value === option ? 'bg-primary text-on-primary' : 'text-foreground hover:bg-muted'}`}
         >{RANGE_LABELS[option]}</button>
       ))}
     </div>
@@ -385,9 +385,9 @@ function BaitChart({ weeks, by }: { weeks: Dashboard['baitWeeks']; by: BaitBy })
 
 function WorkTab({ value, count, needAction = 0, children }: { value: DashboardTab; count?: number; needAction?: number; children: ReactNode }) {
   return (
-    <TabsTrigger value={value} className="min-h-11 gap-2 px-3">
+    <TabsTrigger value={value} className="gap-sm px-md">
       {children}
-      {count !== undefined && <span className="text-xs font-semibold tabular-nums text-muted-foreground">{count}</span>}
+      {count !== undefined && <span className="font-label text-label-sm tabular-nums text-muted-foreground group-data-[state=active]:text-on-primary/85">{count}</span>}
       {needAction > 0 && (
         <RichTooltip
           title="What counts as late"

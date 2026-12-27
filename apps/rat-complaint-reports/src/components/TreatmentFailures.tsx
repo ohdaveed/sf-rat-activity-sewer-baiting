@@ -125,11 +125,11 @@ export function TreatmentFailures({ hideDemo = false }: { hideDemo?: boolean }) 
         <RichTooltip title="Notice vs new request" description="Alerts Pestec that larvae or pupae appeared after monthly treatment. It doesn’t ask them to treat again or open a baiting request." label="About treatment failures" />
       </div>
 
-      <div role="group" aria-label="Show" className="mb-3 grid grid-cols-3 gap-1 rounded-lg border bg-card p-1 sm:inline-grid">
+      <div role="group" aria-label="Show" className="mb-3 grid grid-cols-3 gap-xs rounded-lg border border-border bg-surface p-xs sm:inline-grid">
         {FILTERS.map(([id, label]) => (
           <button
             key={id} type="button" aria-pressed={filter === id} disabled={busy} onClick={() => setPicked(id)}
-            className={`min-h-11 whitespace-nowrap rounded-md px-2 text-sm font-semibold sm:px-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 ${filter === id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
+            className={`min-h-tap whitespace-nowrap rounded px-sm font-label text-label-md tabular-nums transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 sm:px-md ${filter === id ? 'bg-primary text-on-primary' : 'bg-surface text-foreground hover:bg-muted'}`}
           >{label} ({lists[id].length})</button>
         ))}
       </div>
