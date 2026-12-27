@@ -36,7 +36,7 @@ Both apps share one database. `apps/sf-rat-activity-survey` is older source code
 - **Offline**: activity and complaint notes saved with no signal wait on the phone and sync later.
 - **PUR Log** (`/mosquito-reports`): a searchable list of the mosquitoes staff logged, with each pesticide record and its corrections.
 - **Pestec results** (`/pestec`): response times, bait eaten, sewer problems, mosquito reports and a list of reports to review.
-- **Email samples** (`/email-samples`): every email the two apps send, with made-up details. Nothing is sent from it.
+- **Email samples** (`/email-samples`): every email the two apps send, with made-up details. Nothing is sent from it. **Download all (WebP)** saves every sample as a picture, in one ZIP.
 - **Settings**: Pestec email recipients, Pestec replies address, Mosquito alerts list, Daily summary list, Technician emails list, bait products, supervisors and the Pestec map link.
 - **Supervisor role**: only supervisors archive or restore complaints, send baiting requests and change Settings. Technicians change status and assignment only on complaints assigned to them.
 
