@@ -451,7 +451,7 @@ export function PendingSyncHeaderButton() {
       type="button"
       onClick={() => setDrawerOpen(true)}
       aria-label={ariaLabel}
-      className={`inline-flex min-h-11 items-center gap-2 rounded px-3 py-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-brand sm:text-sm ${pillClasses}`}
+      className={`inline-flex min-h-tap items-center gap-2 rounded px-3 py-2 font-label text-label-sm tabular-nums transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-brand sm:text-label-md ${pillClasses}`}
     >
       {!isOnline ? (
         <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -498,7 +498,7 @@ export function OfflineStatusBanner() {
   return (
     <div role="status" aria-live="polite" className={surfaceClass}>
       <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-8">
-        <p className="flex min-w-0 flex-1 items-center gap-2 text-sm font-medium">
+        <p className="flex min-w-0 flex-1 items-center gap-2 font-body text-body-sm font-medium tabular-nums">
           {!isOnline ? (
             <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
           ) : isSyncing ? (
@@ -518,7 +518,7 @@ export function OfflineStatusBanner() {
               variant="outline"
               disabled={isSyncing}
               onClick={() => { if (needsSignIn) window.location.assign(loginHref(window.location.href)); else void syncNow(); }}
-              className="min-h-11 border-current/25 bg-card text-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className="min-h-tap rounded border-current/25 bg-surface font-label text-label-md text-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
               <RefreshCw className={`mr-2 h-4 w-4 ${isSyncing ? 'animate-spin' : ''}`} aria-hidden="true" />
               {needsSignIn ? 'Sign in' : hasFailures ? 'Try all again' : 'Sync now'}
@@ -529,7 +529,7 @@ export function OfflineStatusBanner() {
             size="sm"
             variant="outline"
             onClick={() => setDrawerOpen(true)}
-            className="min-h-11 border-current/25 bg-card text-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className="min-h-tap rounded border-current/25 bg-surface font-label text-label-md text-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             Open Pending Sync
           </Button>
@@ -559,10 +559,10 @@ export function PendingSyncDrawer() {
           aria-describedby="pending-sync-description"
           className="fixed inset-y-0 right-0 z-50 flex h-full w-full max-w-md flex-col border-l bg-background shadow-md outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right"
         >
-          <div className="flex items-start justify-between gap-3 border-b bg-card px-5 py-4">
+          <div className="flex items-start justify-between gap-3 border-b bg-surface px-5 py-4">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <DialogPrimitive.Title className="font-heading text-xl font-semibold text-foreground">
+                <DialogPrimitive.Title className="font-headline text-headline-sm text-foreground">
                   Pending Sync
                 </DialogPrimitive.Title>
                 <RichTooltip
@@ -579,17 +579,17 @@ export function PendingSyncDrawer() {
                   {isOnline ? 'Online' : 'Offline'}
                 </Badge>
               </div>
-              <DialogPrimitive.Description id="pending-sync-description" className="mt-1 text-sm text-muted-foreground">
+              <DialogPrimitive.Description id="pending-sync-description" className="mt-1 font-body text-body-sm text-muted-foreground">
                 {savesToDevice ? 'Field entries saved on this device sync automatically when signal returns.' : "This phone can't store entries. Keep this tab open until they're sent, or they will be lost."} Nothing is emailed to Pestec until a supervisor sends a baiting request.
               </DialogPrimitive.Description>
-              {OFFLINE_OPEN_TEXT[offlineOpen] && <p className="mt-1 text-sm text-muted-foreground">{OFFLINE_OPEN_TEXT[offlineOpen]}</p>}
+              {OFFLINE_OPEN_TEXT[offlineOpen] && <p className="mt-1 font-body text-body-sm text-muted-foreground">{OFFLINE_OPEN_TEXT[offlineOpen]}</p>}
             </div>
             <PlainTooltip label="Close Pending Sync" side="left">
               <DialogPrimitive.Close asChild>
                 <button
                   type="button"
                   aria-label="Close Pending Sync"
-                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded border border-transparent text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  className="inline-flex min-h-tap w-tap shrink-0 items-center justify-center rounded border border-transparent text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 >
                   <X className="h-5 w-5" aria-hidden="true" />
                 </button>
@@ -597,8 +597,8 @@ export function PendingSyncDrawer() {
             </PlainTooltip>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted/40 px-5 py-3">
-            <p aria-live="polite" className="text-sm font-medium text-foreground">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted px-5 py-3">
+            <p aria-live="polite" className="font-label text-label-md text-foreground tabular-nums">
               {counts.total === 0
                 ? 'All entries are synced.'
                 : `${counts.total} pending${counts.failed > 0 ? `, ${counts.failed} didn’t sync` : ''}`}
@@ -608,7 +608,7 @@ export function PendingSyncDrawer() {
                 type="button"
                 disabled={!isOnline || isSyncing || counts.total === 0}
                 onClick={() => void syncNow()}
-                className="min-h-11 px-4 text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                className="min-h-tap rounded px-4 font-label text-label-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
                 {isSyncing ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
@@ -622,16 +622,16 @@ export function PendingSyncDrawer() {
 
           <div className="flex-1 overflow-y-auto px-5 py-4">
             {items.length === 0 ? (
-              <div className="rounded border border-dashed bg-card px-5 py-10 text-center">
+              <div className="rounded-lg border border-dashed bg-surface px-5 py-10 text-center">
                 {isOnline ? (
                   <CheckCircle2 className="mx-auto h-7 w-7 text-success" aria-hidden="true" />
                 ) : (
                   <CloudOff className="mx-auto h-7 w-7 text-warning-foreground" aria-hidden="true" />
                 )}
-                <p className="mt-3 text-base font-semibold text-foreground">
+                <p className="mt-3 font-label text-label-lg text-foreground">
                   {isOnline ? 'Nothing waiting to sync' : 'Ready for offline field work'}
                 </p>
-                <p className="mt-1 text-sm text-muted-foreground">
+                <p className="mt-1 font-body text-body-sm text-muted-foreground">
                   {isOnline
                     ? 'When signal drops, new notes, activity, and baiting requests appear here until they finish syncing.'
                     : savesToDevice
@@ -684,9 +684,9 @@ function QueueItemCard({
       : { label: waitingLabel(item), tone: 'caution' as const };
 
   return (
-    <li className="rounded border bg-card p-4 shadow-sm">
+    <li className="rounded-lg border bg-surface p-4 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-sm font-semibold text-foreground">{KIND_LABELS[item.kind]}</span>
+        <span className="font-label text-label-md text-foreground">{KIND_LABELS[item.kind]}</span>
         <Badge tone={statusBadge.tone}>
           {isItemSyncing ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -700,11 +700,11 @@ function QueueItemCard({
       </div>
 
       {item.complaintNumber && (
-        <p className="mt-2 font-mono text-xs font-medium text-primary">Complaint {item.complaintNumber}</p>
+        <p className="mt-2 font-mono text-mono-sm font-medium text-primary tabular-nums">Complaint {item.complaintNumber}</p>
       )}
-      <p className="mt-1 break-words text-sm font-semibold text-foreground">{item.summary}</p>
+      <p className="mt-1 break-words font-label text-label-md text-foreground">{item.summary}</p>
 
-      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-body text-body-sm text-muted-foreground tabular-nums">
         {timestamp && <span>Saved {timestamp}</span>}
         {photos > 0 && (
           <span className="inline-flex items-center gap-1">
@@ -713,7 +713,7 @@ function QueueItemCard({
           </span>
         )}
         {gps && (
-          <span className="inline-flex items-center gap-1 font-mono">
+          <span className="inline-flex items-center gap-1 font-mono text-mono-sm tabular-nums">
             <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
             {gps}
           </span>
@@ -721,10 +721,10 @@ function QueueItemCard({
       </div>
 
       {item.status === 'failed' && item.lastError && (
-        <div role="alert" className="mt-3 rounded bg-destructive-soft px-3 py-2 text-xs text-destructive">
-          <p className="font-medium">{item.lastError}</p>
+        <div role="alert" className="mt-3 rounded-lg bg-destructive-soft px-3 py-2 font-body text-body-sm text-destructive">
+          <p className="font-label text-label-md">{item.lastError}</p>
           {item.attemptCount > 0 && (
-            <p className="mt-0.5 text-destructive/85">
+            <p className="mt-0.5 font-body text-body-sm text-destructive/85 tabular-nums">
               Attempted {item.attemptCount} {item.attemptCount === 1 ? 'time' : 'times'}
             </p>
           )}
@@ -737,7 +737,7 @@ function QueueItemCard({
           variant="outline"
           disabled={!isOnline || isGlobalSyncing || isItemSyncing}
           onClick={onRetry}
-          className="min-h-11 flex-1 text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="min-h-tap flex-1 rounded font-label text-label-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           <RefreshCw className={`mr-2 h-4 w-4 ${isItemSyncing ? 'animate-spin' : ''}`} aria-hidden="true" />
           Try again
@@ -749,7 +749,7 @@ function QueueItemCard({
               type="button"
               variant="outline"
               disabled={isItemSyncing}
-              className="min-h-11 px-3 text-sm font-medium text-destructive hover:bg-destructive-soft hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className="min-h-tap rounded px-3 font-label text-label-md text-destructive hover:bg-destructive-soft hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
               <Trash2 className="mr-1.5 h-4 w-4" aria-hidden="true" />
               Remove
@@ -757,16 +757,16 @@ function QueueItemCard({
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Remove this item?</AlertDialogTitle>
-              <AlertDialogDescription>
+              <AlertDialogTitle className="font-headline text-headline-sm">Remove this item?</AlertDialogTitle>
+              <AlertDialogDescription className="font-body text-body-sm">
                 This unsynced {KIND_LABELS[item.kind].toLowerCase()} and any offline photos attached to it will be deleted from this device and will not be sent to the server.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel className="min-h-11">Keep item</AlertDialogCancel>
+              <AlertDialogCancel className="min-h-tap rounded font-label text-label-md">Keep item</AlertDialogCancel>
               <AlertDialogAction
                 onClick={onRemove}
-                className="min-h-11 bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                className="min-h-tap rounded bg-destructive font-label text-label-md text-destructive-foreground hover:bg-destructive/90"
               >
                 Remove item
               </AlertDialogAction>

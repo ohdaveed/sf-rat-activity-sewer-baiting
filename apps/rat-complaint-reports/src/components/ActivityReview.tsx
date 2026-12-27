@@ -85,9 +85,9 @@ function editProblem(item: ReviewLocation, edits: Edits): string {
   return isCount(details.treeWells) && isCount(details.catchBasins) ? '' : 'Counts must be whole numbers.';
 }
 
-const tabClass = 'h-auto whitespace-normal px-sm py-sm text-label-sm sm:px-md sm:text-label-md';
+const tabClass = 'h-auto whitespace-normal px-sm py-sm font-label text-label-sm tabular-nums sm:px-md sm:text-label-md';
 const panelClass = 'mt-0 data-[state=inactive]:hidden';
-const emptyClass = 'rounded-lg border border-dashed bg-card p-8 text-center text-sm text-muted-foreground';
+const emptyClass = 'rounded-lg border border-dashed bg-surface p-2xl text-center font-body text-body-sm text-muted-foreground';
 
 /** Supervisors review logged activity by location here and send it to Pestec, one email for each. */
 export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: ReviewTab; onTab: (tab: ReviewTab) => void }) {
@@ -120,7 +120,7 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
   }
   if (access.isSuccess && !access.data.isSupervisor) {
     return (
-      <p className="mx-auto flex max-w-3xl items-start gap-3 rounded-lg border bg-card p-5 text-sm">
+      <p className="mx-auto flex max-w-3xl items-start gap-md rounded-lg border bg-surface p-xl font-body text-body-sm">
         <Lock className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         Only supervisors review activity and send baiting requests. Ask a supervisor to add you in Settings.
       </p>
@@ -128,9 +128,9 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
   }
   if (access.isError || review.isError || !review.data) {
     return (
-      <div className="mx-auto max-w-3xl rounded-lg border bg-card p-6 text-center">
-        <p className="font-semibold">Could not load the activity.</p>
-        <Button variant="outline" className="mt-4 h-11" onClick={() => { void access.refetch(); void review.refetch(); }}>Try again</Button>
+      <div className="mx-auto max-w-3xl rounded-lg border bg-surface p-xl text-center">
+        <p className="font-label text-label-lg font-semibold">Could not load the activity.</p>
+        <Button variant="outline" className="mt-lg min-h-tap rounded font-label text-label-md" onClick={() => { void access.refetch(); void review.refetch(); }}>Try again</Button>
       </div>
     );
   }
@@ -171,9 +171,9 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
 
   return (
     <div className="mx-auto w-full max-w-6xl pb-28">
-      <header className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="min-w-0 text-2xl font-semibold tracking-tight sm:text-3xl">Review activity</h1>
-        <Button asChild variant="outline" className="h-11"><Link to="/map"><MapIcon className="mr-2 h-4 w-4" aria-hidden="true" />Map</Link></Button>
+      <header className="mb-md flex flex-wrap items-center justify-between gap-md">
+        <h1 className="min-w-0 font-headline text-headline-md tracking-tight sm:text-headline-lg">Review activity</h1>
+        <Button asChild variant="outline" className="min-h-tap rounded font-label text-label-md"><Link to="/map"><MapIcon className="mr-2 h-4 w-4" aria-hidden="true" />Map</Link></Button>
       </header>
 
       <HideDemoSwitch hide={hideDemo} count={demoCount} className="mb-3" onChange={next => { setHideDemo(next); setSelected([]); }} />
@@ -194,37 +194,37 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
         </TabsList>
 
         <TabsContent value="ready" forceMount className={panelClass}>
-          <h2 className="sr-only">Ready to send</h2>
-          {sendable.length > 0 && <p className="mb-3 text-sm text-muted-foreground">Tick the locations to send. Pestec gets one email for each.</p>}
+          <h2 className="sr-only font-headline text-headline-sm">Ready to send</h2>
+          {sendable.length > 0 && <p className="mb-md font-body text-body-sm text-muted-foreground">Tick the locations to send. Pestec gets one email for each.</p>}
           {sendable.length > 0 ? (
-            <ul className="space-y-3">
+            <ul className="space-y-md">
               {sendable.map(item => <LocationCard key={item.location.id} item={item} checked={selected.includes(item.location.id)} onToggle={() => toggle(item.location.id)} />)}
             </ul>
           ) : (
             <p className={emptyClass}>{needsLocation.length > 0 ? 'No location is ready to send. Some activity still needs a location.' : blocked.length > 0 ? 'No location is ready to send.' : 'No activity is waiting for review.'}</p>
           )}
           {blocked.length > 0 && (
-            <details className="group mt-3 rounded-lg border bg-card" open={cameForBlocked || undefined}>
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+            <details className="group mt-md rounded-lg border bg-surface" open={cameForBlocked || undefined}>
+              <summary className="flex min-h-tap cursor-pointer list-none items-center justify-between gap-md px-lg font-label text-label-md tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
                 Already on a request that hasn’t been sent ({blocked.length})
                 <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
               </summary>
               <ul className="divide-y border-t">
                 {blocked.map(({ location, newSpots, unsentRequest }) => (
-                  <li key={location.id} className="px-4 py-3 text-sm">
-                    <p className="break-words font-medium">{location.address || 'No address'}</p>
-                    <p className="text-muted-foreground">
-                      <Link to="/locations/$id" params={{ id: location.id }} className="relative text-link underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3 after:content-[''] sm:after:hidden">{location.locationId}</Link>
+                  <li key={location.id} className="px-lg py-md font-body text-body-sm">
+                    <p className="break-words font-label text-label-md font-medium">{location.address || 'No address'}</p>
+                    <p className="tabular-nums text-muted-foreground">
+                      <Link to="/locations/$id" params={{ id: location.id }} className="relative font-mono text-mono-sm text-link underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3 after:content-[''] sm:after:hidden">{location.locationId}</Link>
                       {` · ${kindLabel(location.kind)} · ${plural(newSpots.length, 'new pin')}`}
                     </p>
-                    <p className="mt-1">On <Link to="/baiting-requests/$id" params={{ id: unsentRequest!.id }} className="inline-flex min-h-11 items-center text-link underline underline-offset-2 sm:inline sm:min-h-0">{unsentRequest!.requestNumber || 'a request'}</Link>. Send or delete that one first.</p>
+                    <p className="mt-xs">On <Link to="/baiting-requests/$id" params={{ id: unsentRequest!.id }} className="inline-flex min-h-tap items-center font-mono text-mono-sm tabular-nums text-link underline underline-offset-2 sm:inline sm:min-h-0">{unsentRequest!.requestNumber || 'a request'}</Link>. Send or delete that one first.</p>
                   </li>
                 ))}
               </ul>
             </details>
           )}
           {saved.length > 0 && (
-            <Link to="/baiting-requests" search={{ status: 'Not sent' }} className="mt-3 flex min-h-12 items-center justify-between gap-3 rounded-lg border bg-card px-4 py-2 text-sm font-medium text-link underline underline-offset-2 hover:bg-muted/60">
+            <Link to="/baiting-requests" search={{ status: 'Not sent' }} className="mt-md flex min-h-tap items-center justify-between gap-md rounded-lg border bg-surface px-lg py-sm font-label text-label-md tabular-nums text-link underline underline-offset-2 hover:bg-muted/60">
               Requests not sent yet ({saved.length})
               <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
             </Link>
@@ -245,10 +245,10 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
       </Tabs>
 
       {current === 'ready' && chosen.length > 0 && (
-        <div className="fixed inset-x-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-card px-4 py-3">
+        <div className="fixed inset-x-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-surface px-lg py-md">
           <div className="mx-auto max-w-6xl">
-            {chosen.length > MAX_BATCH_LOCATIONS && <p role="alert" className="mb-2 text-sm font-medium text-destructive">Send up to {MAX_BATCH_LOCATIONS} locations at a time.</p>}
-            <Button className="h-12 w-full text-base" disabled={chosen.length > MAX_BATCH_LOCATIONS} onClick={() => { setBatch(chosen); window.scrollTo({ top: 0 }); }}>
+            {chosen.length > MAX_BATCH_LOCATIONS && <p role="alert" className="mb-sm font-label text-label-md font-medium tabular-nums text-destructive">Send up to {MAX_BATCH_LOCATIONS} locations at a time.</p>}
+            <Button className="min-h-tap w-full rounded font-label text-label-lg tabular-nums" disabled={chosen.length > MAX_BATCH_LOCATIONS} onClick={() => { setBatch(chosen); window.scrollTo({ top: 0 }); }}>
               Check and send ({plural(chosen.length, 'location')})
             </Button>
           </div>
@@ -264,30 +264,30 @@ function LocationCard({ item, checked, onToggle }: { item: ReviewLocation; check
   const level = highestLevel(newSpots.map(spot => spot.activityLevel));
   const supports = [...new Map(newSpots.flatMap(spot => spot.supports).map(request => [request.id, request])).values()];
   return (
-    <li className={`rounded-lg border bg-card ${checked ? 'border-primary' : ''}`}>
-      <div className="flex items-start gap-3 p-4">
+    <li className={`rounded-lg border bg-surface ${checked ? 'border-primary' : ''}`}>
+      <div className="flex items-start gap-md p-lg">
         {/* A 44px target around the box, pulled back so the card keeps its spacing. */}
-        <label htmlFor={id} className="-m-2.5 grid h-11 w-11 shrink-0 cursor-pointer place-items-center">
-          <Checkbox id={id} checked={checked} onCheckedChange={onToggle} className="h-6 w-6 rounded-md" />
+        <label htmlFor={id} className="-m-2.5 grid min-h-tap w-tap shrink-0 cursor-pointer place-items-center">
+          <Checkbox id={id} checked={checked} onCheckedChange={onToggle} className="h-6 w-6 rounded" />
         </label>
         <div className="min-w-0 flex-1">
-          <label htmlFor={id} className="block cursor-pointer break-words text-sm font-semibold">{location.address || 'No address'}</label>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            <Link to="/locations/$id" params={{ id: location.id }} className="relative text-link underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3 after:content-[''] sm:after:hidden">{location.locationId}</Link>
+          <label htmlFor={id} className="block cursor-pointer break-words font-label text-label-md font-semibold">{location.address || 'No address'}</label>
+          <p className="mt-0.5 font-body text-body-sm tabular-nums text-muted-foreground">
+            <Link to="/locations/$id" params={{ id: location.id }} className="relative font-mono text-mono-sm text-link underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3 after:content-[''] sm:after:hidden">{location.locationId}</Link>
             {` · ${kindLabel(location.kind)} · ${plural(newSpots.length, 'new pin')}`}
           </p>
-          {supports.length > 0 && <p className="mt-1 text-sm">Supports {supports.map((request, index) => <span key={request.id}>{index > 0 && ', '}<RequestLink request={request} /></span>)}</p>}
-          {openRequest && <p className="mt-1 text-sm">Pestec already has {openRequest.requestNumber || 'a request'} here, sent {formatDay(openRequest.sentAt.slice(0, 10))}.</p>}
+          {supports.length > 0 && <p className="mt-xs font-body text-body-sm">Supports {supports.map((request, index) => <span key={request.id}>{index > 0 && ', '}<RequestLink request={request} /></span>)}</p>}
+          {openRequest && <p className="mt-xs font-body text-body-sm tabular-nums">Pestec already has <span className="font-mono text-mono-sm">{openRequest.requestNumber || 'a request'}</span> here, sent {formatDay(openRequest.sentAt.slice(0, 10))}.</p>}
         </div>
         {level && <Badge tone={levelTone(level)}>{level}</Badge>}
       </div>
-      <div className="border-t px-4 py-2.5">
+      <div className="border-t px-lg py-2.5">
         {groupByDate(newSpots.map(spot => ({ date: spot.dateObserved.slice(0, 10), spot }))).map(({ date, rows }) => (
           <div key={date} className="py-1.5">
-            <h3 className="text-xs font-semibold text-muted-foreground">Visited {formatDay(date) || 'on an unknown date'}</h3>
+            <h3 className="font-label text-label-sm font-semibold tabular-nums text-muted-foreground">Visited {formatDay(date) || 'on an unknown date'}</h3>
             <ul>
               {rows.map(({ spot }) => (
-                <li key={spot.id} className="mt-1 text-sm">
+                <li key={spot.id} className="mt-xs font-body text-body-sm tabular-nums">
                   {spot.backdated && <><BackdatedPill />{' '}</>}
                   {[sfTimeOn(spot.dateObserved, spot.loggedAt), spotSigns(spot), spot.treatmentPoint === 'None' ? 'nothing to treat' : spot.treatmentPoint ? `treat ${treatmentPointText(spot.treatmentPoint)}` : 'choose what to treat', spot.photos.length ? plural(spot.photos.length, 'photo') : ''].filter(Boolean).join(' · ')}
                   {/* Only supervisors open Review. */}
@@ -361,25 +361,25 @@ function BatchDraft({ items, onItems, onBack }: { items: ReviewLocation[]; onIte
 
   return (
     <div className="mx-auto w-full max-w-3xl pb-28">
-      <Button type="button" variant="ghost" className="-ml-3 mb-2 h-11" onClick={onBack} disabled={sending}>
+      <Button type="button" variant="ghost" className="-ml-3 mb-sm min-h-tap rounded font-label text-label-md" onClick={onBack} disabled={sending}>
         <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />All activity
       </Button>
-      <header className="mb-4">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{items.length === 1 ? 'Baiting request' : 'Baiting requests'}</h1>
-        {!result && <p className="mt-1 text-sm text-muted-foreground">Check {items.length === 1 ? 'this location' : `these ${items.length} locations`}, then send {items.length === 1 ? 'it' : 'them'} to Pestec.{items.length > 1 && ' Each location goes in its own email.'}</p>}
+      <header className="mb-lg">
+        <h1 className="font-headline text-headline-md tracking-tight sm:text-headline-lg">{items.length === 1 ? 'Baiting request' : 'Baiting requests'}</h1>
+        {!result && <p className="mt-xs font-body text-body-sm tabular-nums text-muted-foreground">Check {items.length === 1 ? 'this location' : `these ${items.length} locations`}, then send {items.length === 1 ? 'it' : 'them'} to Pestec.{items.length > 1 && ' Each location goes in its own email.'}</p>}
       </header>
 
       {result ? <BatchSent result={result} /> : (
         <>
           {recipients.isSuccess && recipients.data.length === 0 && (
-            <p role="status" className="mb-4 flex items-start gap-3 rounded-lg bg-warning p-4 text-sm text-warning-foreground">
+            <p role="status" className="mb-lg flex items-start gap-md rounded-lg bg-warning p-lg font-body text-body-sm text-warning-foreground">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>No Pestec email is saved, so requests will be kept as Not sent. Add one in <Link to="/settings" className="font-medium underline underline-offset-2">Settings</Link> first.</span>
             </p>
           )}
-          <ol className="space-y-4">
+          <ol className="space-y-lg">
             {items.map((item, index) => (
-              <li key={item.location.id} className="rounded-lg border bg-card">
+              <li key={item.location.id} className="rounded-lg border bg-surface">
                 <LocationEditor
                   item={item}
                   nearby={map.data ?? null}
@@ -395,16 +395,16 @@ function BatchDraft({ items, onItems, onBack }: { items: ReviewLocation[]; onIte
         </>
       )}
 
-      <div className="fixed inset-x-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-card px-4 py-3">
+      <div className="fixed inset-x-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-surface px-lg py-md">
         <div className="mx-auto max-w-3xl">
-          {error && <p role="alert" className="mb-2 text-sm font-medium text-destructive">{error}</p>}
+          {error && <p role="alert" className="mb-sm font-label text-label-md font-medium text-destructive">{error}</p>}
           {result
             // The queue lists only requests Pestec has, so an unsent one is found under Requests.
             ? unsent.some(request => request.deliveryReason === 'send_failed')
-              ? <Button className="h-12 w-full text-base" onClick={() => void send()} disabled={sending}>{sending ? 'Sending…' : 'Try sending again'}</Button>
-              : <Button asChild className="h-12 w-full text-base">{result.sent ? <Link to="/pestec">Open Pestec results</Link> : <Link to="/baiting-requests">Open requests</Link>}</Button>
+              ? <Button className="min-h-tap w-full rounded font-label text-label-lg" onClick={() => void send()} disabled={sending}>{sending ? 'Sending…' : 'Try sending again'}</Button>
+              : <Button asChild className="min-h-tap w-full rounded font-label text-label-lg">{result.sent ? <Link to="/pestec">Open Pestec results</Link> : <Link to="/baiting-requests">Open requests</Link>}</Button>
             : (
-              <Button className="h-12 w-full text-base" onClick={() => void send()} disabled={sending}>
+              <Button className="min-h-tap w-full rounded font-label text-label-lg tabular-nums" onClick={() => void send()} disabled={sending}>
                 {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="mr-2 h-4 w-4" aria-hidden="true" />}
                 {sending ? 'Sending…' : `Send ${plural(items.length, 'location')} to Pestec`}
               </Button>
@@ -431,15 +431,15 @@ function BatchSent({ result }: { result: BatchResult }) {
     ? one ? 'Saved, but the email may not have gone out. Try again here, or open the request.' : `${failed} of ${result.requests.length} emails may not have gone out. Trying again sends only those.`
     : NOT_SENT_REASON[unsent[0]!.deliveryReason] ?? 'Saved, not sent. Open the request to see why.';
   return (
-    <div className="rounded-lg border bg-card" role="status">
-      <p className="flex items-start gap-3 p-4 text-sm font-medium">
+    <div className="rounded-lg border bg-surface" role="status">
+      <p className="flex items-start gap-md p-lg font-body text-body-sm font-medium tabular-nums">
         {result.sent ? <CheckCircle2 className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" /> : <AlertTriangle className="h-5 w-5 shrink-0 text-warning-foreground" aria-hidden="true" />}
         {summary}
       </p>
       <ul className="divide-y border-t">
         {result.requests.map(request => (
-          <li key={request.id} className="px-4 py-3 text-sm">
-            <Link to="/baiting-requests/$id" params={{ id: request.id }} className="font-semibold text-link underline underline-offset-2">{request.requestNumber || 'Baiting request'}</Link>
+          <li key={request.id} className="px-lg py-md font-body text-body-sm">
+            <Link to="/baiting-requests/$id" params={{ id: request.id }} className="font-mono text-mono-sm font-semibold tabular-nums text-link underline underline-offset-2">{request.requestNumber || 'Baiting request'}</Link>
             {!one && !result.sent && <span className="font-medium"> · {request.sent ? 'Sent' : 'Not sent'}</span>}
             <p className="break-words">{request.address}</p>
           </li>
@@ -478,13 +478,13 @@ function LocationEditor({ item, nearby, edits, position, problem, onEdit, onPoin
   };
 
   return (
-    <div className="space-y-4 p-4 sm:p-5">
-      <div className="flex items-start justify-between gap-3">
+    <div className="space-y-4 p-lg sm:p-xl">
+      <div className="flex items-start justify-between gap-md">
         <div className="min-w-0">
-          {position && <p className="text-xs text-muted-foreground">{position}</p>}
-          <h2 className="break-words text-lg font-semibold">{location.address || 'No address'}</h2>
-          <p className="text-sm text-muted-foreground">
-            <Link to="/locations/$id" params={{ id: location.id }} className="relative text-link underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3 after:content-[''] sm:after:hidden">{location.locationId}</Link>
+          {position && <p className="font-label text-label-sm tabular-nums text-muted-foreground">{position}</p>}
+          <h2 className="break-words font-headline text-headline-sm">{location.address || 'No address'}</h2>
+          <p className="font-body text-body-sm tabular-nums text-muted-foreground">
+            <Link to="/locations/$id" params={{ id: location.id }} className="relative font-mono text-mono-sm text-link underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3 after:content-[''] sm:after:hidden">{location.locationId}</Link>
             {[location.crossStreet ? `near ${location.crossStreet}` : '', location.zipCode].filter(Boolean).map(value => ` · ${value}`).join('')}
           </p>
         </div>
@@ -525,7 +525,7 @@ function LocationEditor({ item, nearby, edits, position, problem, onEdit, onPoin
             if (!isNew.has(row.id)) return null;
             const checked = !edits.excludedIds.includes(row.id);
             return (
-              <label htmlFor={id(row.id)} className="grid h-11 w-11 cursor-pointer place-items-center">
+              <label htmlFor={id(row.id)} className="grid min-h-tap w-tap cursor-pointer place-items-center">
                 <span className="sr-only">Include {row.activity}, {row.address}</span>
                 <Checkbox id={id(row.id)} className="h-5 w-5" checked={checked} onCheckedChange={() => onEdit({ excludedIds: checked ? [...edits.excludedIds, row.id] : edits.excludedIds.filter(other => other !== row.id) })} />
               </label>
@@ -547,16 +547,16 @@ function LocationEditor({ item, nearby, edits, position, problem, onEdit, onPoin
 
       {nearby && point && (
         <details className="group rounded-lg border">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-            <span className="flex items-center gap-1.5">
+          <summary className="flex min-h-tap cursor-pointer list-none items-center justify-between gap-sm px-md font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+            <span className="flex items-center gap-1.5 tabular-nums">
               Add nearby activity (optional){edits.supportingIds.length > 0 && `: ${edits.supportingIds.length}`}
               <RichTooltip title="Supporting activity" description="Backs this request with nearby pins. Pestec sees only the count and highest level; those pins remain in Review." label="About supporting activity" />
             </span>
             <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
           </summary>
-          <div className="space-y-3 border-t p-3">
-            <p className="text-xs text-muted-foreground">Activity at other locations that backs this request. Pestec sees how many there are and the highest level. It stays in Review.</p>
-            {nearby.truncated.areas && <p className="text-xs text-muted-foreground">There is more activity than the map can load, so older activity may be missing here.</p>}
+          <div className="space-y-md border-t p-md">
+            <p className="font-label text-label-sm text-muted-foreground">Activity at other locations that backs this request. Pestec sees how many there are and the highest level. It stays in Review.</p>
+            {nearby.truncated.areas && <p className="font-label text-label-sm text-muted-foreground">There is more activity than the map can load, so older activity may be missing here.</p>}
             <SupportingActivityPicker areas={nearby.areas.filter(area => area.locationRecordId !== location.id)} center={point} today={nearby.today} value={edits.supportingIds} onChange={supportingIds => onEdit({ supportingIds })} />
           </div>
         </details>
@@ -565,7 +565,7 @@ function LocationEditor({ item, nearby, edits, position, problem, onEdit, onPoin
       <StaffNotes complaintIds={details.spots.flatMap(spot => spot.complaintIds)} />
 
       <details className="group rounded-lg border">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-tap cursor-pointer list-none items-center justify-between gap-sm px-md font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
           Message and details for Pestec (optional)
           <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
         </summary>
