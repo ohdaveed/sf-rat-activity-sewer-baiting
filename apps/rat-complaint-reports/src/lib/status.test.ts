@@ -16,7 +16,7 @@ describe('pills and text', () => {
     for (const [tone, cls] of Object.entries(BADGE_TONES)) expect(cls.startsWith(PILL_BASE)).toBe(isPillTone(tone as BadgeTone));
   });
   it('makes a pill white with an outline, on one line, with a dot only when it asks for action', () => {
-    for (const cls of ['inline-flex', 'whitespace-nowrap', 'rounded-full', 'border', 'bg-pill', 'text-pill-foreground', 'text-xs', 'font-semibold']) expect(PILL_BASE.split(' ')).toContain(cls);
+    for (const cls of ['inline-flex', 'whitespace-nowrap', 'rounded-full', 'border', 'bg-pill', 'text-pill-foreground', 'font-label', 'text-label-md']) expect(PILL_BASE.split(' ')).toContain(cls);
     // Urgent and warning pills have a dot. A label (Backdated) and a test pill have none.
     expect(Object.keys(PILL_DOTS).sort()).toEqual(['caution', 'danger']);
     expect(new Set(Object.values(PILL_DOTS)).size).toBe(2);
