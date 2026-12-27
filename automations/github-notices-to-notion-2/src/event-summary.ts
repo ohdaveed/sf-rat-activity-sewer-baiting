@@ -39,9 +39,13 @@ function makeNotice(input: {
   };
 }
 
+// Routine changes that would bury the useful entries. 'synchronize' is a push to an open pull request.
+const SKIPPED_ACTIONS = new Set(['synchronize', 'labeled', 'unlabeled', 'assigned', 'unassigned']);
+
 export function summarizeGithubEvent(eventName: string, payload: unknown): Notice | null {
   const body = object(payload);
   const action = text(body.action) || 'updated';
+  if (SKIPPED_ACTIONS.has(action)) return null;
   const sender = actorName(body.sender);
 
   if (eventName === 'pull_request') {

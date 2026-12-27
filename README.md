@@ -80,7 +80,7 @@ Each app folder has an `OVERVIEW.md` with its screens and how it works.
 - **GitHub and Zite don't sync on their own.** Copy changes made in Zite into this repo as a pull request, and copy merged changes into Zite.
 - **Publishing is a separate step.** Apps go live only when someone presses Publish in Zite.
 - **Tests:** GitHub runs the unit tests, the type check and a `vite build` of each app on every pull request and every merge to `main` (`.github/workflows/test.yml`). The build only checks that each app bundles. Nothing is uploaded or published.
-- **Integrations:** Google Maps (address search and maps), Zite email (no-reply sender), and Gemini (reads redacted complaint PDFs). GitHub and Notion are used by the `github-notices-to-notion` automation, which lists pull request and issue activity on the Notion "GitHub Notices" page. Anthropic is also connected in Zite, but no app code uses it.
+- **Integrations:** Google Maps (address search and maps), Zite email (no-reply sender), and Gemini (reads redacted complaint PDFs). GitHub and Notion are used by the `github-notices-to-notion-2` automation, which lists pull request and issue activity on the Notion "GitHub Notices" page. Anthropic is also connected in Zite, but no app code uses it.
 - **Secrets** are set in Zite under workspace Secrets, never in code or in this repo:
   - `ZITE_PESTEC_LINK_SECRET` signs the Pestec form links (needed for the email buttons to work).
   - `ZITE_MAILTRAP_API_KEY` and `ZITE_MAILTRAP_SANDBOX_ID` turn on email test mode.
