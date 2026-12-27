@@ -271,6 +271,8 @@ The stand-alone 8-question survey form is gone. /baiting-requests/new now opens 
 ====================================================================
 16 tables. Field names, types and choices below were read from zite.schema.json on 2026-12-24 and match the live database. A note in [brackets] says how the app uses a field. "Link from" is the other side of a link made on another table.
 
+On 2026-12-26 a change made in the Zite editor added 15 more tables to the database: Summary, and 14 whose names start with "Archive" (Staff Profiles, Email Recipients, Locations, Complaints, Complaint Contacts, Complaint Notes, Inspections, Activity Areas, Baiting Requests, Pestec Options, Pestec Treatment Visits, Pestec Treatment Locations, Pesticide Applications, Treatment Failures). No screen or code reads or writes them, so they are not listed below. The 16 tables below are the ones the apps use.
+
 Table 1: Complaints (42 fields)
 - Complaint ID (Text) [Required, unique in any letter case, archived complaints included]
 - 311 Case Number (Text) [optional; the app does not check that it is unique]
@@ -422,13 +424,15 @@ Table 4: Sewer Baiting Requests (48 fields)
 - Area Feet (Number) [how far to search, for an Area request]
 - Exact Spot (Text)
 
-Table 5: Supervisors (2 fields)
+Table 5: Supervisors (3 fields)
 - Email (Email)
 - Name (Text)
+- User (User) [added in the database on 2026-12-26; no screen or code uses it yet]
 
-Table 6: Email Recipients (3 fields)
+Table 6: Email Recipients (4 fields)
 - Email (Email)
 - Name (Text)
+- User (User) [added in the database on 2026-12-26; no screen or code uses it yet]
 - Recipient Type (Single select: Pestec, Always copied, Mosquito alerts, Pestec replies, Daily summary, Technician emails) [Settings has no screen for "Always copied"]
 
 Table 7: Technician Profiles (2 fields)
@@ -552,7 +556,7 @@ Table 15: Pesticide Applications (16 fields) [one row per product applied; staff
 - Corrections (Long text) [JSON: was, now, code (the Correction Reason), reason, by, at]
 - PUR History (Long text) [JSON: when it was marked as added to the state report]
 
-Table 16: Treatment Failures (9 fields) [added when a supervisor acts on larvae or pupae in a catch basin]
+Table 16: Treatment Failures Mosquitoes (9 fields) [renamed from "Treatment Failures" in the database on 2026-12-26; the code still calls it treatmentFailures; added when a supervisor acts on larvae or pupae in a catch basin]
 - Notice Number (Text) [TF-date-code]
 - Activity (Link to Activity Areas)
 - Status (Single select: Waiting, Sent, Resolved, Not a failure)
