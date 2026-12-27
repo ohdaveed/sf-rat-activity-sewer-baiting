@@ -299,11 +299,12 @@ spacing:
 ```yaml
 rounded:
   DEFAULT: 4px
-  sm: 4px
+  sm: 2px
   md: 4px
-  lg: 8px
-  xl: 8px
+  lg: 4px
+  xl: 4px
   2xl: 8px
+  3xl: 8px
   full: 9999px
 ```
 
