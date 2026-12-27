@@ -120,11 +120,11 @@ const tailwindConfig: Config = {
       borderRadius: {
         '3xl': 'var(--radius-lg)',
         '2xl': 'var(--radius-lg)',
-        xl: 'var(--radius)',
-        lg: 'var(--radius)',
+        xl: 'var(--radius-lg)',
+        lg: 'var(--radius-lg)',
         DEFAULT: 'var(--radius)',
         md: 'var(--radius)',
-        sm: '2px',
+        sm: 'var(--radius)',
       },
       // Type scale: body is 16px; 14px is the smallest text for reading, 12px only for metadata.
       fontSize: {

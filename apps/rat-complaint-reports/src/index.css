@@ -161,7 +161,7 @@
     overflow-wrap: break-word;
     accent-color: hsl(var(--primary));
   }
-  h1, h2, h3 {
+  h1, h2 {
     @apply font-heading;
     text-wrap: balance;
   }

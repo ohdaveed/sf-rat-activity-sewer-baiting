@@ -516,6 +516,8 @@ function UnfinishedList({ rows }: { rows: UnfinishedRow[] }) {
   const label = (row: UnfinishedRow) => badge(row).label;
   const status = (row: UnfinishedRow) => <Flag tone={badge(row).tone}>{label(row)}</Flag>;
   return (
+    <>
+    <p className="mb-3 text-sm text-muted-foreground">Requests where Pestec reported back, but some locations were not baited or still need a return visit.</p>
     <WorkList
       rows={rows} rowKey={row => row.requestId} csvName="pestec-not-finished" searchHint="Search request, complaint, ZIP…"
       empty="No unfinished requests. Nothing needs a decision."
@@ -539,6 +541,7 @@ function UnfinishedList({ rows }: { rows: UnfinishedRow[] }) {
         </div>
       )}
     />
+    </>
   );
 }
 
@@ -591,6 +594,8 @@ function FindingCounts({ row }: { row: ReviewRow }) {
 function ReviewList({ rows, isSupervisor }: { rows: ReviewRow[]; isSupervisor: boolean }) {
   const actions = (row: ReviewRow) => <VisitReviewActions visitId={row.visitId} status={row.reviewStatus} note={row.reviewNote} isSupervisor={isSupervisor} subject={row.requestNumber || 'Pestec report'} />;
   return (
+    <>
+    <p className="mb-3 text-sm text-muted-foreground">Pestec visit reports waiting for a supervisor to mark reviewed or flag for follow-up.</p>
     <WorkList
       rows={rows} rowKey={row => row.visitId} csvName="pestec-to-review" cardsOnTablet searchHint="Search request, complaint, technician…"
       empty="All Pestec reports have been reviewed."
@@ -618,6 +623,7 @@ function ReviewList({ rows, isSupervisor }: { rows: ReviewRow[]; isSupervisor: b
         </div>
       )}
     />
+    </>
   );
 }
 
@@ -658,6 +664,8 @@ function SewerList({ rows, rangeLabel, obstructed, missingHardware }: { rows: Fi
 
 function MosquitoList({ rows, rangeLabel }: { rows: FindingRow[]; rangeLabel: string }) {
   return (
+    <>
+    <p className="mb-3 text-sm text-muted-foreground">Catch basins and vaults where Pestec reported mosquitoes or standing water in the last {rangeLabel}.</p>
     <WorkList
       rows={rows} rowKey={row => row.locationId} csvName="pestec-mosquitoes" searchHint="Search request, complaint, structure…"
       empty={`No mosquitoes reported in the last ${rangeLabel}.`}
@@ -676,12 +684,15 @@ function MosquitoList({ rows, rangeLabel }: { rows: FindingRow[]; rangeLabel: st
         </div>
       )}
     />
+    </>
   );
 }
 
 function ProductList({ rows, rangeLabel }: { rows: ProductRow[]; rangeLabel: string }) {
   const amount = (value: number | null, unit: string) => (value === null ? '—' : `${value.toLocaleString(undefined, { maximumFractionDigits: 2 })}${unit ? ` ${unit}` : ''}`);
   return (
+    <>
+    <p className="mb-3 text-sm text-muted-foreground">Total rodenticide placed and eaten by product in the last {rangeLabel}.</p>
     <WorkList
       rows={rows} rowKey={row => `${row.product}|${row.unit}`} csvName="pestec-bait-used" searchHint="Search bait product…"
       empty={`No baited locations in the last ${rangeLabel}.`}
@@ -701,5 +712,6 @@ function ProductList({ rows, rangeLabel }: { rows: ProductRow[]; rangeLabel: str
         </div>
       )}
     />
+    </>
   );
 }
