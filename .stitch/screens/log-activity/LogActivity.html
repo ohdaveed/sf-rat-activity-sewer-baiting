@@ -33,20 +33,21 @@
         </a>
 
         <div class="flex items-center gap-xs shrink-0">
-          <button
-            type="button"
+          <a
+            href="../settings-mobile/SettingsMobile.html"
+            title="Test mode: baiting request emails go to a test address, not to Pestec"
             class="inline-flex items-center gap-xs min-h-[32px] px-sm rounded-full bg-surface text-brand font-label text-label-sm hover:bg-secondary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand"
           >
             <span class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring" aria-hidden="true"></span>
             <span data-design-text-token="label-sm">Test mode</span>
-          </button>
-          <button
-            type="button"
+          </a>
+          <a
+            href="../settings-mobile/SettingsMobile.html"
             aria-label="Settings"
             class="inline-flex items-center justify-center min-h-tap w-tap rounded text-on-brand hover:bg-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand shrink-0"
           >
             <i data-lucide="settings-2" class="w-5 h-5" aria-hidden="true"></i>
-          </button>
+          </a>
         </div>
       </div>
     </header>
@@ -55,7 +56,7 @@
     <main id="main-content" class="flex-1 flex flex-col gap-md px-lg pt-md pb-2xl">
       <!-- Back Link -->
       <div>
-        <a href="#complaint-detail" class="inline-flex items-center gap-xs min-h-tap pr-md rounded font-label text-label-md text-link hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <a href="../complaint-detail/ComplaintDetail.html" class="inline-flex items-center gap-xs min-h-tap pr-md rounded font-label text-label-md text-link hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <i data-lucide="arrow-left" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
           <span data-design-text-token="label-md">Back to Complaint COMP-2026-1482</span>
         </a>
@@ -68,6 +69,20 @@
           For complaint <span class="font-mono text-foreground tabular-nums">COMP-2026-1482</span>, 642 Stevenson St. Add a pin at each spot, then send them together.
         </p>
       </div>
+
+      <!-- Offline / Sync Queue Banner -->
+      <aside aria-label="Offline sync status" class="flex items-center justify-between gap-sm rounded border border-border bg-warning px-md py-sm text-on-warning">
+        <div class="flex items-start gap-sm min-w-0">
+          <i data-lucide="wifi-off" class="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true"></i>
+          <div class="flex flex-col">
+            <span data-design-text-token="label-md" class="font-label text-label-md">Offline queue · 2 saved on this phone</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm">Will upload automatically when signal returns.</span>
+          </div>
+        </div>
+        <button type="button" class="inline-flex items-center justify-center min-h-tap px-sm rounded border border-on-warning/30 bg-surface text-foreground font-label text-label-sm shrink-0">
+          <span data-design-text-token="label-sm">Retry</span>
+        </button>
+      </aside>
 
       <!-- Add a Pin Section -->
       <section aria-label="Add a pin" class="flex flex-col gap-md rounded bg-surface border border-border p-md">
@@ -241,7 +256,7 @@
 
               <!-- Rats Section -->
               <section aria-label="Rats" class="flex flex-col gap-md rounded-lg border border-border p-md bg-background">
-                <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-foreground">Rats</h3>
+                <h3 data-design-text-token="label-lg" class="font-label text-label-lg text-foreground">Rats</h3>
 
                 <!-- Signs seen -->
                 <div class="flex flex-col gap-sm">
@@ -249,11 +264,11 @@
                   <div class="flex flex-col gap-xs">
                     <div class="flex items-center justify-between gap-sm rounded border border-primary bg-secondary px-md py-sm min-h-tap">
                       <span data-design-text-token="label-md" class="font-label text-label-md text-on-secondary">Droppings</span>
-                      <span data-design-text-token="label-sm" class="inline-flex items-center rounded-full bg-surface border border-pill-border px-sm py-xs font-label text-label-sm text-foreground">High</span>
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm text-foreground">High</span>
                     </div>
                     <div class="flex items-center justify-between gap-sm rounded border border-primary bg-secondary px-md py-sm min-h-tap">
                       <span data-design-text-token="label-md" class="font-label text-label-md text-on-secondary">Burrows</span>
-                      <span data-design-text-token="label-sm" class="inline-flex items-center rounded-full bg-surface border border-pill-border px-sm py-xs font-label text-label-sm text-foreground">Medium</span>
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm text-foreground">Medium</span>
                     </div>
                     <button type="button" class="flex items-center justify-between gap-sm rounded border border-input bg-surface px-md py-sm min-h-tap text-left hover:bg-muted">
                       <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Live rats</span>
@@ -396,11 +411,16 @@
     <!-- Sticky Send Bar (replaces bottom nav on form pages) -->
     <div class="fixed inset-x-0 bottom-0 z-30 bg-surface border-t border-border px-lg py-md shadow-md">
       <div class="flex flex-col gap-sm">
+        <p id="log-validation-alert" hidden role="alert" class="flex items-center justify-center gap-xs rounded border border-destructive bg-destructive-soft px-md py-xs text-destructive">
+          <i data-lucide="alert-circle" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Select at least one activity sign on Pin 1 before sending.</span>
+        </p>
         <p class="flex items-center justify-center gap-xs text-success">
           <i data-lucide="check" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
           <span data-design-text-token="label-sm" class="font-label text-label-sm">Saved on this phone</span>
         </p>
         <button
+          id="send-pins-btn"
           data-component-id="button-with-icon"
           data-component-type="button"
           data-component-variant="with-icon"
@@ -434,6 +454,16 @@
           const expanded = dateBtn.getAttribute('aria-expanded') === 'true';
           dateBtn.setAttribute('aria-expanded', String(!expanded));
           datePicker.hidden = expanded;
+        });
+      }
+
+      const sendBtn = document.getElementById('send-pins-btn');
+      const valAlert = document.getElementById('log-validation-alert');
+      const pin1Body = document.getElementById('pin-1-body');
+      if (sendBtn && valAlert && pin1Body) {
+        sendBtn.addEventListener('click', () => {
+          const anySign = pin1Body.querySelector('input[type="checkbox"]:checked');
+          valAlert.hidden = Boolean(anySign);
         });
       }
     })();
