@@ -175,12 +175,12 @@ export function BaitingRequestsListView({
     <div className="space-y-5">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <p className="flex items-center gap-2 text-sm font-medium text-primary">
+          <p className="flex items-center gap-2 font-label text-label-md text-primary">
             <Send className="h-4 w-4" aria-hidden="true" />
             Pestec
           </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Baiting requests</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <h1 className="mt-1 font-headline text-headline-md tracking-tight sm:text-headline-lg">Baiting requests</h1>
+          <p className="mt-1 font-body text-body-sm text-muted-foreground">
             Search, filter, export, and track baiting requests sent to Pestec.
           </p>
         </div>
@@ -188,7 +188,7 @@ export function BaitingRequestsListView({
           <Button
             type="button"
             variant="outline"
-            className="h-11 cursor-pointer"
+            className="min-h-tap cursor-pointer rounded font-label text-label-md"
             onClick={() => void handleExport()}
             disabled={exporting || data.total === 0}
           >
@@ -197,24 +197,24 @@ export function BaitingRequestsListView({
           </Button>
           {/* From 640px the top bar already has Review, so this would be a second button for it. On a phone Review sits under More. */}
           {access.data?.isSupervisor && (
-            <Button asChild className="h-11 sm:hidden">
+            <Button asChild className="min-h-tap rounded font-label text-label-md sm:hidden">
               <Link to="/review"><ListChecks className="mr-2 h-4 w-4" aria-hidden="true" />Review activity</Link>
             </Button>
           )}
         </div>
       </header>
 
-      <div className="space-y-3 rounded-lg border bg-card p-3 panel-shadow sm:p-4">
+      <div className="space-y-3 rounded-lg border border-border bg-surface p-3 panel-shadow sm:p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div role="group" aria-label="Show requests" className="inline-flex shrink-0 gap-1 self-start rounded-lg border bg-card p-1 sm:self-auto">
+          <div role="group" aria-label="Show requests" className="inline-flex shrink-0 gap-1 self-start rounded-lg border border-border bg-surface p-1 sm:self-auto">
             {(['all', 'mine'] as const).map(scope => (
               <button
                 key={scope}
                 type="button"
                 aria-pressed={filters.who === scope}
                 onClick={() => onFiltersChange({ ...filters, who: scope, page: 0 })}
-                className={`min-h-11 min-w-[3.75rem] cursor-pointer rounded-md px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
-                  filters.who === scope ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                className={`min-h-tap min-w-[3.75rem] cursor-pointer rounded px-3 font-label text-label-md font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+                  filters.who === scope ? 'bg-primary text-on-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                 }`}
               >
                 {scope === 'all' ? 'All' : 'Mine'}
@@ -227,7 +227,7 @@ export function BaitingRequestsListView({
               <span className="sr-only">Search baiting requests</span>
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
               <Input
-                className="h-11 pl-9 text-base sm:text-sm"
+                className="min-h-tap rounded bg-surface pl-9 font-body text-body-md sm:text-body-sm"
                 value={searchInput}
                 onChange={event => setSearchInput(event.target.value)}
                 placeholder="Search location, ZIP, Complaint ID, or SBR #"
@@ -239,7 +239,7 @@ export function BaitingRequestsListView({
               aria-expanded={filtersOpen}
               aria-controls="request-filters"
               onClick={() => setFiltersOpen(open => !open)}
-              className="h-11 shrink-0 px-3 sm:hidden"
+              className="min-h-tap shrink-0 rounded px-3 font-label text-label-md tabular-nums sm:hidden"
             >
               Filters{foldedCount > 0 && ` (${foldedCount})`}
               <ChevronDown className={`ml-1.5 h-4 w-4 ${filtersOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
@@ -251,7 +251,7 @@ export function BaitingRequestsListView({
               type="button"
               variant="ghost"
               size="sm"
-              className="h-11 cursor-pointer gap-1.5 text-link hover:text-link"
+              className="min-h-tap cursor-pointer gap-1.5 rounded font-label text-label-md text-link hover:text-link"
               onClick={() =>
                 onFiltersChange({
                   who: 'all',
@@ -324,12 +324,12 @@ export function BaitingRequestsListView({
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-lg border bg-card panel-shadow">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b px-4 py-3">
-          <p className="text-sm font-medium text-foreground" aria-live="polite">
+      <div className="overflow-hidden rounded-lg border border-border bg-surface panel-shadow">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border px-4 py-3">
+          <p className="font-label text-label-md font-medium tabular-nums text-foreground" aria-live="polite">
             {data.total.toLocaleString()} request{data.total === 1 ? '' : 's'}
           </p>
-          <label htmlFor="br-sort" className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
+          <label htmlFor="br-sort" className="flex min-w-0 items-center gap-2 font-label text-label-md text-muted-foreground">
             <span className="shrink-0">Sort by</span>
             <select
               id="br-sort"
@@ -338,7 +338,7 @@ export function BaitingRequestsListView({
                 const [sortBy, sortDir] = event.target.value.split(':') as [BaitingSortField, BaitingSortDir];
                 onFiltersChange({ ...filters, sortBy, sortDir, page: 0 });
               }}
-              className="h-11 min-w-0 cursor-pointer rounded-md border border-input bg-card px-3 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:text-sm"
+              className="min-h-tap min-w-0 cursor-pointer rounded border border-input bg-surface px-3 font-body text-body-md text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:text-body-sm"
             >
               {SORT_OPTIONS.map(option => <option key={`${option.sortBy}:${option.sortDir}`} value={`${option.sortBy}:${option.sortDir}`}>{option.label}</option>)}
             </select>
@@ -347,8 +347,8 @@ export function BaitingRequestsListView({
 
         {data.records.length === 0 ? (
           <div className="p-10 text-center">
-            <p className="text-sm font-medium text-foreground">No baiting requests match these filters.</p>
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="font-body text-body-sm font-medium text-foreground">No baiting requests match these filters.</p>
+            <p className="mt-1 font-label text-label-sm text-muted-foreground">
               Try a different search or filter.
             </p>
           </div>
@@ -376,20 +376,20 @@ export function BaitingRequestsListView({
                       <Link
                         to="/complaints/$id"
                         params={{ id: row.complaintRecordId }}
-                        className="relative z-10 inline-block text-link underline underline-offset-2 before:absolute before:-inset-x-2 before:-inset-y-3.5 hover:decoration-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:before:hidden"
+                        className="relative z-10 inline-block font-mono text-mono-sm tabular-nums text-link underline underline-offset-2 before:absolute before:-inset-x-2 before:-inset-y-3.5 hover:decoration-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:before:hidden"
                       >
                         {complaint}
                       </Link>
-                    ) : complaint}
+                    ) : <span className="font-mono text-mono-sm tabular-nums">{complaint}</span>}
                   </span>
                 ),
-                formatDay(row.dateActivityObserved),
+                <span key="observed" className="tabular-nums">{formatDay(row.dateActivityObserved)}</span>,
                 row.requestedByName,
               ].filter(Boolean);
               return (
                 <li key={row.id} className="relative grid gap-y-2 px-4 py-3.5 transition hover:bg-secondary/40 active:bg-muted/60 md:grid-cols-[minmax(0,1fr)_auto] md:gap-x-4 md:gap-y-1.5">
                   <div className="min-w-0">
-                    <p className="font-semibold">
+                    <p className="font-body text-body-md font-semibold">
                       {/* The link covers the whole row, so the row is one tap target and its name is the location.
                           It is blue and underlined, as links are everywhere else, so the row reads as one that opens. */}
                       <Link
@@ -400,10 +400,10 @@ export function BaitingRequestsListView({
                         {row.locationOfSewer || 'Location not entered'}
                       </Link>
                     </p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
+                    <p className="mt-0.5 font-label text-label-sm tabular-nums text-muted-foreground">
                       {/* A phone drops the word "Cross:" so the line has room for the status. A screen reader still says it. */}
                       {[
-                        row.requestNumber,
+                        row.requestNumber && <span key="req" className="font-mono text-mono-sm tabular-nums">{row.requestNumber}</span>,
                         row.crossStreet && <span key="cross"><span className="sr-only md:not-sr-only">Cross: </span>{row.crossStreet}</span>,
                         row.zipCode,
                       ].filter(Boolean).flatMap((part, index) => (index ? [' · ', part] : [part]))}
@@ -421,7 +421,7 @@ export function BaitingRequestsListView({
                       <StatusBadges badges={pills} />
                     </div>
                   )}
-                  <p className="text-xs text-muted-foreground md:col-span-2">
+                  <p className="font-label text-label-sm text-muted-foreground md:col-span-2">
                     {details.flatMap((part, index) => (index ? [' · ', part] : [part]))}
                   </p>
                 </li>
@@ -430,8 +430,8 @@ export function BaitingRequestsListView({
           </ul>
         )}
 
-        <div className="flex items-center justify-between gap-3 border-t px-4 py-3">
-          <span className="text-xs text-muted-foreground">
+        <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-3">
+          <span className="font-label text-label-sm tabular-nums text-muted-foreground">
             Page {filters.page + 1} of {totalPages}
           </span>
           <div className="flex gap-2">
@@ -439,7 +439,7 @@ export function BaitingRequestsListView({
               type="button"
               variant="outline"
               size="sm"
-              className="h-11 cursor-pointer"
+              className="min-h-tap cursor-pointer rounded font-label text-label-md"
               disabled={filters.page === 0}
               onClick={() => onFiltersChange({ ...filters, page: Math.max(0, filters.page - 1) })}
             >
@@ -449,7 +449,7 @@ export function BaitingRequestsListView({
               type="button"
               variant="outline"
               size="sm"
-              className="h-11 cursor-pointer"
+              className="min-h-tap cursor-pointer rounded font-label text-label-md"
               disabled={filters.page + 1 >= totalPages}
               onClick={() => onFiltersChange({ ...filters, page: filters.page + 1 })}
             >
@@ -460,7 +460,7 @@ export function BaitingRequestsListView({
       </div>
 
       {data.truncated && (
-        <p className="text-xs text-muted-foreground">
+        <p className="font-label text-label-sm tabular-nums text-muted-foreground">
           This list has only the newest 2,000 baiting requests. Older ones aren’t shown, even with filters on.
         </p>
       )}
@@ -495,12 +495,12 @@ function FilterSelect({
 }) {
   return (
     <label htmlFor={id} className="block">
-      <span className="mb-1 block text-xs font-medium text-muted-foreground">{label}</span>
+      <span className="mb-1 block font-label text-label-sm font-medium text-muted-foreground">{label}</span>
       <select
         id={id}
         value={value}
         onChange={event => onChange(event.target.value)}
-        className="h-11 w-full cursor-pointer rounded-md border border-input bg-card px-3 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:text-sm"
+        className="min-h-tap w-full cursor-pointer rounded border border-input bg-surface px-3 font-body text-body-md text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:text-body-sm"
       >
         {emptyLabel && <option value="">{emptyLabel}</option>}
         {options.map(option => (

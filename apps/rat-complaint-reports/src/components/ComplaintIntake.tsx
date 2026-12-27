@@ -70,11 +70,11 @@ const initialValues = (today = localDate()): IntakeValues => ({
 /** The fields the schema refuses when empty, in the order they appear on the form. */
 const REQUIRED_FIELDS: ReadonlyArray<keyof IntakeValues> = ['complaintId', 'dateReceived', 'address', 'locationType', 'complaintDetails'];
 const BUSINESS_FIELDS: ReadonlyArray<keyof IntakeValues> = ['facilityWebsite', 'facilityContactEmail'];
-const controlSize = 'h-11 text-base sm:text-sm';
-const selectClass = `${controlSize} w-full rounded-md border border-input bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`;
+const controlSize = 'min-h-tap rounded bg-surface font-body text-base sm:text-body-sm';
+const selectClass = `${controlSize} w-full border border-input px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`;
 
 function FieldLabel({ htmlFor, required = false, children }: { htmlFor?: string; required?: boolean; children: ReactNode }) {
-  return <Label htmlFor={htmlFor}>{children}{required && <span aria-hidden="true" className="text-destructive"> *</span>}</Label>;
+  return <Label htmlFor={htmlFor} className="font-label text-label-md">{children}{required && <span aria-hidden="true" className="text-destructive"> *</span>}</Label>;
 }
 
 export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCreated }: { initialDate: string; onBack: () => void; onCreated: (complaint: ComplaintSummary) => void; onComplaintsCreated: (count: number) => void }) {
@@ -106,12 +106,12 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
     <AlertDialog open={confirmDiscard} onOpenChange={setConfirmDiscard}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Discard this complaint?</AlertDialogTitle>
-          <AlertDialogDescription>It hasn’t been saved. What you entered will be lost.</AlertDialogDescription>
+          <AlertDialogTitle className="font-headline text-headline-sm">Discard this complaint?</AlertDialogTitle>
+          <AlertDialogDescription className="font-body text-body-sm">It hasn’t been saved. What you entered will be lost.</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Keep editing</AlertDialogCancel>
-          <AlertDialogAction onClick={onBack}>Discard</AlertDialogAction>
+          <AlertDialogCancel className="min-h-tap rounded font-label text-label-md">Keep editing</AlertDialogCancel>
+          <AlertDialogAction className="min-h-tap rounded font-label text-label-md" onClick={onBack}>Discard</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
@@ -173,7 +173,7 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
       if (sequence === lookupSequence.current) setLocationLookup(false);
     }
   };
-  const fieldError = (key: keyof IntakeValues) => errors[key] ? <p id={`${key}-error`} className="mt-1 text-xs text-destructive">{errors[key]}</p> : null;
+  const fieldError = (key: keyof IntakeValues) => errors[key] ? <p id={`${key}-error`} className="mt-1 font-body text-body-sm text-destructive">{errors[key]}</p> : null;
   const invalidProps = (key: keyof IntakeValues) => ({ 'aria-invalid': Boolean(errors[key]), 'aria-describedby': errors[key] ? `${key}-error` : undefined });
   const textField = (key: keyof IntakeValues, label: string, placeholder = '', type = 'text') => (
     <div className="space-y-2" key={key}>
@@ -232,29 +232,29 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
   if (mode === 'picker') {
     return (
       <div className="mx-auto w-full max-w-4xl pb-12">
-        <Button variant="ghost" className="mb-5 -ml-3 h-11" onClick={leave}><ArrowLeft className="mr-2 h-4 w-4" />Back to complaints</Button>
+        <Button variant="ghost" className="mb-5 -ml-3 min-h-tap rounded font-label text-label-md" onClick={leave}><ArrowLeft className="mr-2 h-4 w-4" />Back to complaints</Button>
         {discardDialog}
         <div className="mb-7 flex items-start gap-4">
-          <div><h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">New complaint report</h1><p className="mt-2 max-w-2xl text-sm text-muted-foreground">Choose how you want to enter the HHP complaint details.</p></div>
+          <div><h1 className="font-headline text-headline-md tracking-tight sm:text-headline-lg">New complaint report</h1><p className="mt-2 max-w-2xl font-body text-body-sm text-muted-foreground">Choose how you want to enter the HHP complaint details.</p></div>
         </div>
         <div className="grid gap-6 sm:grid-cols-2">
-          <button type="button" onClick={() => setMode('manual')} className="flex flex-col items-center justify-center gap-3 rounded-2xl border bg-card p-8 text-center shadow-sm transition-colors hover:bg-muted/50">
+          <button type="button" onClick={() => setMode('manual')} className="flex flex-col items-center justify-center gap-3 rounded-lg border bg-surface p-8 text-center shadow-sm transition-colors hover:bg-muted/50">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
               <MapPinned className="h-6 w-6" />
             </div>
             <div>
-              <h2 className="text-base font-semibold text-foreground">Manual entry</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Type a new complaint directly or search for the location using Google Maps.</p>
+              <h2 className="font-headline text-headline-sm text-foreground">Manual entry</h2>
+              <p className="mt-1 font-body text-body-sm text-muted-foreground">Type a new complaint directly or search for the location using Google Maps.</p>
             </div>
           </button>
           
-          <div className="relative flex flex-col items-center justify-center gap-3 rounded-2xl border bg-card p-8 text-center shadow-sm transition-colors focus-within:bg-muted/50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 hover:bg-muted/50">
+          <div className="relative flex flex-col items-center justify-center gap-3 rounded-lg border bg-surface p-8 text-center shadow-sm transition-colors focus-within:bg-muted/50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 hover:bg-muted/50">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
               <Upload className="h-6 w-6" />
             </div>
             <div>
-              <h2 className="text-base font-semibold text-foreground">Import from PDF / camera</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Upload complaint forms or take photos. You check that the complainant’s details are covered before anything uploads.</p>
+              <h2 className="font-headline text-headline-sm text-foreground">Import from PDF / camera</h2>
+              <p className="mt-1 font-body text-body-sm text-muted-foreground">Upload complaint forms or take photos. You check that the complainant’s details are covered before anything uploads.</p>
             </div>
             <PlainTooltip label="Upload PDFs or photos">
               <input
@@ -280,7 +280,7 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
   if (mode === 'batch') {
     return (
       <div className="mx-auto w-full max-w-[1440px] pb-12">
-        <Button variant="ghost" className="mb-5 -ml-3" onClick={() => {
+        <Button variant="ghost" className="mb-5 -ml-3 min-h-tap rounded font-label text-label-md" onClick={() => {
           setLeaveBatchToComplaints(false);
           setConfirmLeaveBatch(true);
         }}>
@@ -304,12 +304,12 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
         <AlertDialog open={confirmLeaveBatch} onOpenChange={setConfirmLeaveBatch}>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Leave this batch?</AlertDialogTitle>
-              <AlertDialogDescription>Any files that haven’t been created as complaints will be discarded.</AlertDialogDescription>
+              <AlertDialogTitle className="font-headline text-headline-sm">Leave this batch?</AlertDialogTitle>
+              <AlertDialogDescription className="font-body text-body-sm">Any files that haven’t been created as complaints will be discarded.</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Keep reviewing</AlertDialogCancel>
-              <AlertDialogAction onClick={() => {
+              <AlertDialogCancel className="min-h-tap rounded font-label text-label-md">Keep reviewing</AlertDialogCancel>
+              <AlertDialogAction className="min-h-tap rounded font-label text-label-md" onClick={() => {
                 setInitialBatchFiles(null);
                 if (leaveBatchToComplaints) onBack();
                 else setMode('picker');
@@ -322,22 +322,22 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
   }
 
   return (
-    <div className="mx-auto w-full max-w-4xl pb-12">
-      <Button variant="ghost" className="mb-5 -ml-3 h-11" onClick={() => setMode('picker')}><ArrowLeft className="mr-2 h-4 w-4" />Back to options</Button>
+    <div className="mx-auto w-full max-w-4xl pb-24 sm:pb-12">
+      <Button variant="ghost" className="mb-5 -ml-3 min-h-tap rounded font-label text-label-md" onClick={() => setMode('picker')}><ArrowLeft className="mr-2 h-4 w-4" />Back to options</Button>
       <div className="mb-7 flex items-start gap-4">
-        <div><h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Manual complaint entry</h1><p className="mt-2 max-w-2xl text-sm text-muted-foreground">Enter the complaint details for technician review. Complainant identity and contact information are intentionally not collected.</p></div>
+        <div><h1 className="font-headline text-headline-md tracking-tight sm:text-headline-lg">Manual complaint entry</h1><p className="mt-2 max-w-2xl font-body text-body-sm text-muted-foreground">Enter the complaint details for technician review. Complainant identity and contact information are intentionally not collected.</p></div>
       </div>
-      <form onSubmit={submit} className="space-y-7 rounded-2xl border bg-card p-5 shadow-sm sm:p-8">
-        <p className="text-sm text-muted-foreground">Fields marked <span className="font-semibold text-destructive">*</span> are required.</p>
-        <section className="space-y-4 rounded-xl border bg-background/70 p-4 sm:p-5">
-          <h2 className="font-semibold">Complaint details</h2>
+      <form onSubmit={submit} className="space-y-7 rounded-lg border bg-surface p-5 shadow-sm sm:p-8">
+        <p className="font-body text-body-sm text-muted-foreground">Fields marked <span className="font-semibold text-destructive">*</span> are required.</p>
+        <section className="space-y-4 rounded-lg border bg-background/70 p-4 sm:p-5">
+          <h2 className="font-headline text-headline-sm">Complaint details</h2>
           <div className="grid gap-5 sm:grid-cols-2">
             <div className="space-y-2">
               <FieldLabel htmlFor="complaintId" required>Complaint ID</FieldLabel>
               <div className="flex flex-col gap-2 lg:flex-row">
-                <Input {...invalidProps('complaintId')} id="complaintId" value={form.complaintId} onChange={event => set('complaintId', event.target.value)} placeholder="e.g. 420151 or 9-112569" autoComplete="off" spellCheck={false} aria-required className={`min-w-0 font-mono lg:flex-1 ${controlSize}`} />
+                <Input {...invalidProps('complaintId')} id="complaintId" value={form.complaintId} onChange={event => set('complaintId', event.target.value)} placeholder="e.g. 420151 or 9-112569" autoComplete="off" spellCheck={false} aria-required className={`min-w-0 font-mono text-mono-sm tabular-nums lg:flex-1 ${controlSize}`} />
                 <div className="flex items-center gap-1.5 self-start lg:self-auto">
-                  <Button type="button" variant="outline" className="h-11 shrink-0" onClick={() => { set('complaintId', generatedComplaintId()); }}>Generate ID</Button>
+                  <Button type="button" variant="outline" className="min-h-tap shrink-0 rounded font-label text-label-md" onClick={() => { set('complaintId', generatedComplaintId()); }}>Generate ID</Button>
                   <RichTooltip
                     title="When to use Generate ID"
                     description="Use the HHP/311 complaint ID when you have one. For walk-ins without an ID, tap Generate ID to create a unique HHVC reference."
@@ -349,14 +349,14 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
             </div>
             <div className="space-y-2">
               <FieldLabel htmlFor="dateReceived" required>Date complaint received</FieldLabel>
-              <DatePicker {...invalidProps('dateReceived')} id="dateReceived" aria-required className="h-11" value={toDate(form.dateReceived)} onChange={date => { manuallyEdited.current.add('dateReceived'); set('dateReceived', date ? localDate(date) : ''); }} />
+              <DatePicker {...invalidProps('dateReceived')} id="dateReceived" aria-required className="min-h-tap rounded bg-surface" value={toDate(form.dateReceived)} onChange={date => { manuallyEdited.current.add('dateReceived'); set('dateReceived', date ? localDate(date) : ''); }} />
               {fieldError('dateReceived')}
             </div>
             {selectField('complaintType', 'Complaint type', ['Rats', 'Mice', 'Other pest'])}
             {selectField('methodReceived', 'Method received', ['311', 'Phone', 'Email', 'Walk-in', 'Referral'])}
             {textField('caseNumber', '311 Case Number')}
             <div className="space-y-2">
-              <Label htmlFor="assignedInspectorId">Assigned inspector</Label>
+              <Label htmlFor="assignedInspectorId" className="font-label text-label-md">Assigned inspector</Label>
               <select id="assignedInspectorId" value={form.assignedInspectorId} onChange={event => set('assignedInspectorId', event.target.value)} className={selectClass}>
                 <option value="">Me ({user.name || user.email})</option>
                 {(team.data ?? []).filter(member => member.id !== user.id).map(member => <option key={member.id} value={member.id}>{member.name || member.email}</option>)}
@@ -364,8 +364,8 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
             </div>
           </div>
         </section>
-        <section className="space-y-4 rounded-xl border bg-background/70 p-4 sm:p-5">
-          <div className="flex items-center gap-2"><MapPinned className="h-4 w-4 text-primary" aria-hidden="true" /><h2 className="font-semibold">Complaint location</h2></div>
+        <section className="space-y-4 rounded-lg border bg-background/70 p-4 sm:p-5">
+          <div className="flex items-center gap-2"><MapPinned className="h-4 w-4 text-primary" aria-hidden="true" /><h2 className="font-headline text-headline-sm">Complaint location</h2></div>
           <LocationPicker value={{ latitude: form.latitude, longitude: form.longitude }} onChange={point => { void applyLocation(point); }} />
           <div className="grid gap-4 sm:grid-cols-2">
             {textField('address', 'Location address', 'Street number and name')}
@@ -373,37 +373,38 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
             {selectField('locationType', 'Location type', ['Residential', 'Business', 'Park', 'City Owned Property', 'Street / Sidewalk', 'Other'])}
           </div>
           <div className="grid gap-4 sm:grid-cols-2">{textField('crossStreet', 'Cross street')}{textField('unitNumber', 'Unit number')}{textField('zipCode', 'ZIP code', 'e.g., 94103')}{textField('locationId', 'Location ID', 'Existing location ID')}{textField('blockLot', 'Block / lot')}{textField('censusTract', 'Census tract')}</div>
-          {(locationLookup || locationMessage) && <p aria-live="polite" className="text-xs text-muted-foreground">{locationLookup ? 'Looking up census tract and parcel details…' : locationMessage}</p>}
+          {(locationLookup || locationMessage) && <p aria-live="polite" className="font-body text-body-sm text-muted-foreground">{locationLookup ? 'Looking up census tract and parcel details…' : locationMessage}</p>}
         </section>
         <section className="space-y-2">
           <FieldLabel htmlFor="complaintDetails" required>Complaint narrative</FieldLabel>
-          <Textarea {...invalidProps('complaintDetails')} id="complaintDetails" rows={5} aria-required placeholder="Record the complaint description without complainant identity or contact details." value={form.complaintDetails} onChange={event => { manuallyEdited.current.add('complaintDetails'); set('complaintDetails', event.target.value); }} />
+          <Textarea {...invalidProps('complaintDetails')} id="complaintDetails" rows={5} aria-required className="rounded bg-surface font-body text-base sm:text-body-sm" placeholder="Record the complaint description without complainant identity or contact details." value={form.complaintDetails} onChange={event => { manuallyEdited.current.add('complaintDetails'); set('complaintDetails', event.target.value); }} />
           {fieldError('complaintDetails')}
         </section>
         <Collapsible open={businessOpen} onOpenChange={setBusinessOpen} asChild>
-          <section className="rounded-xl border bg-background/70">
-            <CollapsibleTrigger className="flex min-h-14 w-full items-center gap-3 rounded-xl px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-5">
+          <section className="rounded-lg border bg-background/70">
+            <CollapsibleTrigger className="flex min-h-tap w-full items-center gap-3 rounded-lg px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-5">
               <span className="min-w-0 flex-1">
-                <span className="block font-semibold">Business details <span className="font-normal text-muted-foreground">(optional)</span></span>
-                {!businessOpen && form.facilityName && <span className="block truncate text-xs text-muted-foreground">{form.facilityName}</span>}
+                <span className="block font-headline text-headline-sm">Business details <span className="font-body text-body-sm font-normal text-muted-foreground">(optional)</span></span>
+                {!businessOpen && form.facilityName && <span className="block truncate font-body text-body-sm text-muted-foreground">{form.facilityName}</span>}
               </span>
               <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${businessOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
             </CollapsibleTrigger>
             <CollapsibleContent className="space-y-4 px-4 pb-4 sm:px-5 sm:pb-5">
-              <p className="text-xs text-muted-foreground">Selecting a business on the map fills its name, public phone, and website when available. Permit owner, contact name, and email stay manual.</p>
+              <p className="font-body text-body-sm text-muted-foreground">Selecting a business on the map fills its name, public phone, and website when available. Permit owner, contact name, and email stay manual.</p>
               <div className="grid gap-4 sm:grid-cols-2">
                 {textField('facilityName', 'Business name / facility name')}
                 <div className="space-y-2">
                   {textField('facilityWebsite', 'Business website', 'https://example.com', 'url')}
-                  {safeWebsiteUrl(form.facilityWebsite) && <a href={safeWebsiteUrl(form.facilityWebsite)} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1 text-sm text-primary underline-offset-4 hover:underline sm:min-h-0"><ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />Open facility website</a>}
+                  {safeWebsiteUrl(form.facilityWebsite) && <a href={safeWebsiteUrl(form.facilityWebsite)} target="_blank" rel="noreferrer" className="inline-flex min-h-tap items-center gap-1 font-label text-label-md text-primary underline-offset-4 hover:underline sm:min-h-0"><ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />Open facility website</a>}
                 </div>
                 {textField('facilityOwnership', 'Permit owner')}{textField('facilityContactName', 'Facility contact')}{textField('facilityContactPhone', 'Contact phone', '', 'tel')}{textField('facilityContactEmail', 'Contact email', '', 'email')}
               </div>
-              {checkingFacilityEmail && <p aria-live="polite" className="text-xs text-muted-foreground">Checking the business homepage for a public email…</p>}
+              {checkingFacilityEmail && <p aria-live="polite" className="font-body text-body-sm text-muted-foreground">Checking the business homepage for a public email…</p>}
             </CollapsibleContent>
           </section>
         </Collapsible>
-        <div className="flex flex-col-reverse justify-end gap-3 border-t pt-5 sm:flex-row"><Button type="button" variant="outline" className="h-11" onClick={leave}>Cancel</Button><Button type="submit" disabled={saving} className="h-11 min-w-44">{saving ? 'Saving complaint…' : 'Save complaint'}</Button></div>
+        <div className="hidden justify-end gap-3 border-t pt-5 sm:flex"><Button type="button" variant="outline" className="min-h-tap rounded font-label text-label-md" onClick={leave}>Cancel</Button><Button type="submit" disabled={saving} className="min-h-tap min-w-44 rounded font-label text-label-md">{saving ? 'Saving complaint…' : 'Save complaint'}</Button></div>
+        <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-border bg-surface px-lg py-sm sm:hidden"><Button type="button" variant="outline" className="min-h-tap flex-1 rounded font-label text-label-md" onClick={leave}>Cancel</Button><Button type="submit" disabled={saving} className="min-h-tap flex-1 rounded font-label text-label-md">{saving ? 'Saving complaint…' : 'Save complaint'}</Button></div>
       </form>
       {discardDialog}
     </div>

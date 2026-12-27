@@ -97,7 +97,7 @@ type SelectedState = {
   focusedId: string | null;
 };
 
-const MAP_BUTTON = 'pointer-events-auto inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md border bg-card/95 px-3 text-sm font-medium text-foreground shadow-md transition hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1';
+const MAP_BUTTON = 'pointer-events-auto inline-flex min-h-tap cursor-pointer items-center gap-1.5 rounded border bg-surface/95 px-md font-label text-label-md text-foreground shadow-md transition hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1';
 
 /** Where the try to open the map around the phone stands. */
 type NearMe = { state: 'off' | 'finding' | 'found' } | { state: 'failed'; problem: NearMeProblem };
@@ -593,7 +593,7 @@ export function ActivityMapView({
     ...(areaMode ? [measure !== DEFAULT_AREA_MEASURE, areaView.compare] : [filters.repeats, !sameLayers]),
   ].filter(Boolean).length;
   const resetButton = hasFiltersActive && (
-    <Button type="button" variant="ghost" size="sm" onClick={resetFilters} className="ml-auto min-h-11 gap-1.5 text-link hover:text-link">
+    <Button type="button" variant="ghost" size="sm" onClick={resetFilters} className="ml-auto min-h-tap gap-1.5 rounded font-label text-label-md text-link hover:text-link">
       <RotateCcw className="h-4 w-4" aria-hidden="true" />
       Reset filters
     </Button>
@@ -609,17 +609,17 @@ export function ActivityMapView({
   const rangePicker = <RangePicker value={filters.range} onChange={range => onFiltersChange({ ...filters, range })} />;
   const isSupervisor = Boolean(access.data?.isSupervisor);
   const requestButton = isSupervisor && (
-    <Button type="button" className="pointer-events-auto h-11 sm:shadow-md" onClick={requestAtCenter}><Target className="h-4 w-4" aria-hidden="true" />Request baiting at map center</Button>
+    <Button type="button" className="pointer-events-auto min-h-tap rounded font-label text-label-md sm:shadow-md" onClick={requestAtCenter}><Target className="h-4 w-4" aria-hidden="true" />Request baiting at map center</Button>
   );
   const historyButton = isSupervisor && (
-    <Button asChild variant="outline" className="h-11 bg-card">
+    <Button asChild variant="outline" className="min-h-tap rounded bg-surface font-label text-label-md">
       <Link to="/map/history"><History className="h-4 w-4" aria-hidden="true" />Area history</Link>
     </Button>
   );
   const { openComplaints, baitingRequests, requestsNotSent } = filtered.kpis;
   const scope = days ? `Last ${RANGE_LABELS[filters.range].full}` : 'All time';
   const kpiTiles = (
-    <div className="grid gap-3 sm:grid-cols-3">
+    <div className="grid grid-cols-3 gap-sm sm:gap-md">
       <StatTile label="Open complaints" scope="All dates" value={openComplaints} note={openComplaints > 0 ? 'Still need a visit' : 'None need a visit'} />
       <StatTile label="Baiting requests" scope={scope} value={baitingRequests} note={baitingRequestsNote(baitingRequests, requestsNotSent)} alert={requestsNotSent > 0} />
       <StatTile
@@ -713,17 +713,17 @@ export function ActivityMapView({
 
   return (
     <div className="space-y-4">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="min-w-0 text-2xl font-semibold tracking-tight sm:text-3xl">Activity map</h1>
+      <header className="flex flex-wrap items-center justify-between gap-md">
+        <h1 className="min-w-0 font-headline text-headline-md tracking-tight sm:text-headline-lg">Activity map</h1>
         {wide ? (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-sm">
             {/* Without a map there is no frame to hold it. */}
             {mapError && requestButton}
             {historyButton}
             {rangePicker}
           </div>
         ) : (
-          <Button type="button" variant="outline" aria-expanded={filtersOpen} aria-controls="map-filter-panel" onClick={() => setFiltersOpen(open => !open)} className="h-11 shrink-0 px-3">
+          <Button type="button" variant="outline" aria-expanded={filtersOpen} aria-controls="map-filter-panel" onClick={() => setFiltersOpen(open => !open)} className="min-h-tap shrink-0 rounded px-md font-label text-label-md tabular-nums">
             Filters{foldedFilterCount > 0 && ` (${foldedFilterCount})`}
             <ChevronDown className={filtersOpen ? 'rotate-180' : ''} aria-hidden="true" />
           </Button>
@@ -734,17 +734,17 @@ export function ActivityMapView({
 
       {!wide && viewPicker}
 
-      <div id="map-filter-panel" className={`${filtersOpen ? '' : 'hidden sm:block'} space-y-3 rounded-lg border bg-card p-3 panel-shadow`}>
+      <div id="map-filter-panel" className={`${filtersOpen ? '' : 'hidden sm:block'} space-y-3 rounded-lg border bg-surface p-md panel-shadow`}>
         {!wide && rangePicker}
         {(wide || areaMode) && (
-          <div className="flex flex-wrap items-end gap-x-4 gap-y-2 sm:items-center">
+          <div className="flex flex-wrap items-end gap-x-lg gap-y-sm sm:items-center">
             {wide && viewPicker}
             {areaControls}
             {!wide && resetButton}
           </div>
         )}
-        {!areaMode && <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Layers</span>
+        {!areaMode && <div className="flex flex-wrap items-center gap-sm">
+          <span className="mr-1 font-label text-label-sm font-semibold uppercase tracking-wide text-muted-foreground">Layers</span>
           {MAP_LAYERS.map(layer => {
             const active = filters.layers.includes(layer);
             const count = filtered.layerCounts[layer].mapped;
@@ -754,15 +754,15 @@ export function ActivityMapView({
                 type="button"
                 aria-pressed={active}
                 onClick={() => toggleLayer(layer)}
-                className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
+                className={`inline-flex min-h-tap cursor-pointer items-center gap-sm rounded border px-md py-1.5 font-label text-label-md transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
                   active
                     ? 'border-primary bg-secondary text-secondary-foreground'
-                    : 'border-border bg-card text-muted-foreground hover:bg-muted/60'
+                    : 'border-border bg-surface text-muted-foreground hover:bg-muted/60'
                 }`}
               >
                 <PinGlyph layer={layer} fill={LAYER_META[layer].legendFill} muted={!active} />
                 <span>{LAYER_META[layer].plural}</span>
-                <span className="rounded-full bg-background/80 px-1.5 py-0.5 text-xs font-mono text-foreground">
+                <span className="rounded-full bg-background/80 px-1.5 py-0.5 font-mono text-mono-sm tabular-nums text-foreground">
                   {count.toLocaleString()}
                 </span>
               </button>
@@ -773,7 +773,7 @@ export function ActivityMapView({
               type="button"
               aria-pressed={filters.repeats}
               onClick={toggleRepeats}
-              className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${filters.repeats ? 'border-primary bg-secondary text-secondary-foreground' : 'border-border bg-card text-muted-foreground hover:bg-muted/60'}`}
+              className={`inline-flex min-h-tap cursor-pointer items-center gap-sm rounded border px-md py-1.5 font-label text-label-md transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${filters.repeats ? 'border-primary bg-secondary text-secondary-foreground' : 'border-border bg-surface text-muted-foreground hover:bg-muted/60'}`}
             >
               <PestGlyph pest="Mosquitoes" count={2} />
               Only repeat catch basins
@@ -831,7 +831,7 @@ export function ActivityMapView({
           {nearMe.state === 'found' && 'Showing pins near you.'}
         </p>
         <div className={areaMode ? 'grid gap-3 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start' : undefined}>
-        <div ref={mapBox} role="region" aria-label="Map" tabIndex={-1} className="relative h-[60dvh] min-h-[360px] overflow-hidden rounded-2xl border bg-muted focus:outline-none sm:h-[min(66dvh,660px)] sm:min-h-[420px]">
+        <div ref={mapBox} role="region" aria-label="Map" tabIndex={-1} className="relative h-[60dvh] min-h-[360px] overflow-hidden rounded-lg border bg-muted focus:outline-none sm:h-[min(66dvh,660px)] sm:min-h-[420px]">
           <div ref={mapElement} className="h-full w-full" />
 
           {!mapReady && !mapError && (
@@ -916,16 +916,16 @@ export function ActivityMapView({
 
         {!wide && isSupervisor && <div className="flex flex-wrap gap-2">{requestButton}{historyButton}</div>}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-3 py-2.5 text-xs text-muted-foreground sm:px-4">
+        <div className="flex flex-wrap items-center justify-between gap-md rounded-lg border bg-surface px-md py-sm font-label text-label-sm text-muted-foreground sm:px-lg">
           {wide || areaMode ? (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2"><span className="font-semibold text-foreground">Map key:</span>{legend}</div>
+            <div className="flex flex-wrap items-center gap-x-lg gap-y-sm"><span className="font-semibold text-foreground">Map key:</span>{legend}</div>
           ) : (
             <details className="group w-full">
-              <summary className="flex min-h-11 list-none items-center justify-between text-sm font-semibold text-foreground [&::-webkit-details-marker]:hidden">Map key<ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pb-1">{legend}</div>
+              <summary className="flex min-h-tap list-none items-center justify-between font-label text-label-md font-semibold text-foreground [&::-webkit-details-marker]:hidden">Map key<ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
+              <div className="flex flex-wrap items-center gap-x-lg gap-y-sm pb-1">{legend}</div>
             </details>
           )}
-          <div className="flex flex-wrap items-center gap-3 font-medium text-foreground" aria-live="polite">
+          <div className="flex flex-wrap items-center gap-md font-medium tabular-nums text-foreground" aria-live="polite">
             <span>{areaMode ? `${areaTotals.now.toLocaleString()} counted` : `${filtered.visibleMapped.length.toLocaleString()} mapped`}</span>
             {!areaMode && filtered.visibleUnmappedCount > 0 && (
               <span className="text-muted-foreground">
@@ -934,7 +934,7 @@ export function ActivityMapView({
             )}
           </div>
           {areaMode && (
-            <p className="w-full border-t pt-2.5 text-sm text-foreground">
+            <p className="w-full border-t pt-2.5 font-body text-body-sm text-foreground">
               Counts are records staff logged, so they also show where staff looked. An area with no color may not have been checked.
             </p>
           )}
@@ -970,7 +970,7 @@ export function ActivityMapLoading() {
         ))}
       </div>
       <Skeleton className="h-11 rounded-lg sm:h-32" />
-      <Skeleton className="h-[min(66dvh,660px)] min-h-[420px] rounded-2xl" />
+      <Skeleton className="h-[min(66dvh,660px)] min-h-[420px] rounded-lg" />
     </div>
   );
 }
@@ -1010,17 +1010,17 @@ function StatTile({ label, labelInfo, scope, value, note, alert = false, action 
   alert?: boolean;
   action?: { label: string; onClick: () => void };
 }) {
-  const className = `block w-full rounded-lg border px-3.5 py-2.5 text-left panel-shadow ${alert ? 'border-accent bg-accent/35' : 'bg-card'}`;
+  const className = `block w-full rounded-lg border px-sm py-sm text-left panel-shadow sm:px-md sm:py-md ${alert ? 'border-accent bg-accent/35' : 'bg-surface'}`;
   // Spans only, because the tile can be a button.
   const content = (
     <>
-      <span className="flex flex-wrap items-baseline justify-between gap-x-2 text-xs">
+      <span className="flex flex-wrap items-baseline justify-between gap-x-sm font-label text-label-sm">
         <span className="inline-flex items-center gap-1 font-semibold text-foreground">{label}{labelInfo}</span>
-        <span className="text-muted-foreground">{scope}</span>
+        <span className="hidden text-muted-foreground sm:inline">{scope}</span>
       </span>
-      <span className="mt-0.5 flex flex-wrap items-baseline gap-x-2">
-        <span className="text-2xl font-semibold tracking-tight text-foreground">{value.toLocaleString()}</span>
-        <span className={`text-xs ${alert ? 'font-medium text-foreground' : 'text-muted-foreground'}`}>{note}</span>
+      <span className="mt-0.5 flex flex-wrap items-baseline gap-x-sm">
+        <span className="font-headline text-headline-md tabular-nums text-foreground">{value.toLocaleString()}</span>
+        <span className={`font-label text-label-sm tabular-nums ${alert ? 'font-medium text-foreground' : 'text-muted-foreground'}`}>{note}</span>
       </span>
     </>
   );
@@ -1039,8 +1039,8 @@ function StatTile({ label, labelInfo, scope, value, note, alert = false, action 
       className={`${className} cursor-pointer transition hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1`}
     >
       {content}
-      <span className="mt-0.5 flex items-center gap-1 text-xs font-medium text-link underline underline-offset-2">
-        <span className="min-w-0">{action.label}</span>
+      <span className="mt-0.5 flex items-center gap-1 font-label text-label-sm font-medium text-link underline underline-offset-2">
+        <span className="min-w-0 truncate">{action.label}</span>
         <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       </span>
     </div>
@@ -1060,13 +1060,13 @@ export function KpiCard({
 }) {
   return (
     <div
-      className="rounded-lg border bg-card p-3.5 panel-shadow sm:p-4"
+      className="rounded-lg border bg-surface p-md panel-shadow sm:p-lg"
     >
-      <p className="text-xs font-medium text-muted-foreground">{label}</p>
-      <p className={`mt-1.5 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl ${mono ? 'font-mono' : ''}`}>
+      <p className="font-label text-label-sm font-medium text-muted-foreground">{label}</p>
+      <p className={`mt-1.5 font-headline text-headline-md tabular-nums text-foreground sm:text-headline-lg ${mono ? 'font-mono' : ''}`}>
         {value}
       </p>
-      <p className="mt-1 text-xs text-muted-foreground">{note}</p>
+      <p className="mt-1 font-label text-label-sm text-muted-foreground">{note}</p>
     </div>
   );
 }
@@ -1087,13 +1087,13 @@ function FilterSelect({
   options: Array<{ value: string; label: string }>;
 }) {
   return (
-    <label htmlFor={id} className="block md:flex md:items-center md:gap-2">
-      <span className="mb-1 block shrink-0 text-xs font-medium text-muted-foreground md:mb-0">{label}</span>
+    <label htmlFor={id} className="block md:flex md:items-center md:gap-sm">
+      <span className="mb-1 block shrink-0 font-label text-label-sm font-medium text-muted-foreground md:mb-0">{label}</span>
       <select
         id={id}
         value={value}
         onChange={event => onChange(event.target.value)}
-        className="h-11 w-full cursor-pointer rounded-md border border-input bg-card px-3 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:text-sm"
+        className="min-h-tap w-full cursor-pointer rounded border border-input bg-surface px-md font-body text-body-md text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:text-body-sm"
       >
         <option value="">{emptyLabel}</option>
         {options.map(option => (
@@ -1178,25 +1178,25 @@ function SelectionSheet({
   return (
     <aside
       aria-label={focused ? `${layerLabel(focused.kind)} details` : `${stack.items.length} records at this location`}
-      className="absolute inset-x-2 bottom-2 z-10 flex max-h-[60%] flex-col overflow-hidden rounded-xl border bg-card shadow-md sm:inset-auto sm:right-3 sm:top-3 sm:w-[380px] sm:max-h-[calc(100%-1.5rem)]"
+      className="absolute inset-x-2 bottom-2 z-10 flex max-h-[60%] flex-col overflow-hidden rounded-lg border bg-surface shadow-md sm:inset-auto sm:right-3 sm:top-3 sm:w-[380px] sm:max-h-[calc(100%-1.5rem)]"
     >
-      <div className="flex items-start justify-between gap-2 border-b px-4 py-3">
+      <div className="flex items-start justify-between gap-sm border-b px-lg py-md">
         <div className="min-w-0">
           {focused && stack.items.length > 1 && (
             <button
               type="button"
               onClick={onBackToList}
-              className="mb-1 inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-link underline underline-offset-2"
+              className="mb-1 inline-flex cursor-pointer items-center gap-1 font-label text-label-sm font-medium tabular-nums text-link underline underline-offset-2"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               All {stack.items.length} records here
             </button>
           )}
-          <h2 ref={headingRef} tabIndex={-1} className="truncate text-base font-semibold text-foreground focus:outline-none">
+          <h2 ref={headingRef} tabIndex={-1} className="truncate font-headline text-headline-sm text-foreground focus:outline-none">
             {focused ? recordTitle(focused) : `${stack.items.length} records at this location`}
           </h2>
           {!focused && (
-            <p className="mt-0.5 text-xs text-muted-foreground">
+            <p className="mt-0.5 font-label text-label-sm text-muted-foreground">
               Select a record to view details or open its complaint.
             </p>
           )}
@@ -1206,14 +1206,14 @@ function SelectionSheet({
             type="button"
             onClick={onClose}
             aria-label="Close map details"
-            className="-mr-1.5 -mt-1.5 inline-grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
+            className="-mr-1.5 -mt-1.5 inline-grid min-h-tap w-tap shrink-0 cursor-pointer place-items-center rounded text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </PlainTooltip>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4">
+      <div className="flex-1 overflow-y-auto p-lg">
         {focused ? (
           <RecordDetail record={focused} lat={stack.latitude} lng={stack.longitude} areas={areas} />
         ) : (
@@ -1225,17 +1225,17 @@ function SelectionSheet({
                   <button
                     type="button"
                     onClick={() => onFocusItem(key)}
-                    className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 py-2.5 text-left transition hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
+                    className="flex min-h-tap w-full cursor-pointer items-center justify-between gap-md py-2.5 text-left transition hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
                   >
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <RecordGlyph record={item} />
-                        <span className="text-xs font-semibold text-foreground">{layerLabel(item.kind)}</span>
+                        <span className="font-label text-label-sm font-semibold text-foreground">{layerLabel(item.kind)}</span>
                         {item.kind === 'complaints' && item.complaintId && (
-                          <span className="font-mono text-xs text-muted-foreground">#{item.complaintId}</span>
+                          <span className="font-mono text-mono-sm tabular-nums text-muted-foreground">#{item.complaintId}</span>
                         )}
                         {(item.kind === 'requests' || item.kind === 'pestec') && item.requestNumber && (
-                          <span className="font-mono text-xs text-muted-foreground">{item.requestNumber}</span>
+                          <span className="font-mono text-mono-sm tabular-nums text-muted-foreground">{item.requestNumber}</span>
                         )}
                         {(item.kind === 'areas' || item.kind === 'requests') && item.activityLevel && (
                           <Badge tone={levelTone(item.activityLevel)}>{item.activityLevel}</Badge>
@@ -1268,9 +1268,9 @@ function SelectionSheet({
       </div>
 
       {!focused && (
-        <div className="border-t bg-muted/40 px-4 py-2.5">
+        <div className="border-t bg-muted/40 px-lg py-sm">
           {access.data?.isSupervisor && (
-            <Button asChild variant="outline" className="mb-1 h-11 w-full bg-card">
+            <Button asChild variant="outline" className="mb-1 min-h-tap w-full rounded bg-surface font-label text-label-md">
               <Link to="/map/request" search={{ lat: stack.latitude, lng: stack.longitude }}><Target className="h-4 w-4" aria-hidden="true" />Request baiting here</Link>
             </Button>
           )}
@@ -1278,7 +1278,7 @@ function SelectionSheet({
             href={googleMapsUrl(stack.latitude, stack.longitude)}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-9 items-center gap-1.5 text-xs font-medium text-link underline underline-offset-2"
+            className="inline-flex min-h-tap items-center gap-1.5 font-label text-label-sm font-medium text-link underline underline-offset-2"
           >
             Open coordinates in Google Maps
             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1287,7 +1287,7 @@ function SelectionSheet({
             href={directionsUrl(stack.latitude, stack.longitude)} onClick={directionsFromHere}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex min-h-9 w-fit items-center gap-1.5 text-xs font-medium text-link underline underline-offset-2"
+            className="flex min-h-tap w-fit items-center gap-1.5 font-label text-label-sm font-medium text-link underline underline-offset-2"
           >
             Get directions
             <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1361,17 +1361,17 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
       {subLocation && <p className="text-xs text-muted-foreground">{subLocation}</p>}
 
       {needsRequest && access.data?.isSupervisor && (
-        <Button asChild className="h-11 w-full">
+        <Button asChild className="min-h-tap w-full rounded font-label text-label-md">
           <Link to="/review" search={{ area: record.id }}>Check and send<ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" /></Link>
         </Button>
       )}
       {canBeSource && access.data?.isSupervisor && (
-        <Button asChild variant="outline" className="h-11 w-full">
+        <Button asChild variant="outline" className="min-h-tap w-full rounded font-label text-label-md">
           <Link to="/map/request" search={{ area: record.id, lat, lng }}><Target className="h-4 w-4" aria-hidden="true" />Request baiting here</Link>
         </Button>
       )}
       {record.kind === 'areas' && record.failureStatus === 'Waiting' && access.data?.isSupervisor && (
-        <Button asChild className="h-11 w-full">
+        <Button asChild className="min-h-tap w-full rounded font-label text-label-md">
           <Link to="/review" hash="treatment-failures">Go to Treatment failures<ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" /></Link>
         </Button>
       )}
@@ -1390,12 +1390,12 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
       )}
 
       {record.kind === 'areas' && record.locationRecordId && (
-        <Link to="/locations/$id" params={{ id: record.locationRecordId }} className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-2">Location {record.locationId}</Link>
+        <Link to="/locations/$id" params={{ id: record.locationRecordId }} className="inline-flex min-h-tap items-center font-mono text-mono-sm font-medium tabular-nums text-link underline underline-offset-2">Location {record.locationId}</Link>
       )}
 
-      {record.kind === 'areas' && record.pestDetails.map(line => <p key={line} className="text-xs">{line}</p>)}
+      {record.kind === 'areas' && record.pestDetails.map(line => <p key={line} className="font-body text-body-sm">{line}</p>)}
 
-      <dl className="grid grid-cols-2 gap-x-3 gap-y-2 rounded-md border bg-muted/35 p-3 text-xs">
+      <dl className="grid grid-cols-2 gap-x-md gap-y-sm rounded border bg-muted/35 p-md font-label text-label-sm">
         {record.kind === 'complaints' && (
           <>
             <MetaRow label="Complaint ID" value={record.complaintId || '-'} mono />
@@ -1458,14 +1458,14 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
         </p>
       )}
 
-      <div className="flex flex-wrap items-center gap-2 pt-1">
+      <div className="flex flex-wrap items-center gap-sm pt-1">
         {access.data?.isSupervisor && (
-          <Button asChild variant="outline" className="h-11 w-full">
+          <Button asChild variant="outline" className="min-h-tap w-full rounded font-label text-label-md">
             <Link to="/map/history" search={{ lat, lng }}><History className="h-4 w-4" aria-hidden="true" />Area history here</Link>
           </Button>
         )}
         {record.kind === 'areas' && record.requestId && (
-          <Button asChild variant="outline" className="h-11 w-full">
+          <Button asChild variant="outline" className="min-h-tap w-full rounded font-label text-label-md">
             <Link to="/baiting-requests/$id" params={{ id: record.requestId }}>Open {record.requestNumber || 'baiting request'}</Link>
           </Button>
         )}
@@ -1473,7 +1473,7 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
           <Link
             to="/complaints/$id"
             params={{ id: complaintLinkId }}
-            className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground transition hover:bg-link"
+            className="inline-flex min-h-tap flex-1 items-center justify-center gap-1.5 rounded bg-primary px-md font-label text-label-md text-primary-foreground transition hover:bg-link"
           >
             Open complaint
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -1482,7 +1482,7 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
         {record.kind === 'pestec' && !complaintLinkId && (
           <Link
             to="/pestec"
-            className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground transition hover:bg-link"
+            className="inline-flex min-h-tap flex-1 items-center justify-center gap-1.5 rounded bg-primary px-md font-label text-label-md text-primary-foreground transition hover:bg-link"
           >
             Pestec results
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -1492,7 +1492,7 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
           href={googleMapsUrl(lat, lng)}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border bg-card px-3 text-sm font-medium text-link underline underline-offset-2 transition hover:bg-secondary"
+          className="inline-flex min-h-tap items-center justify-center gap-1.5 rounded border bg-surface px-md font-label text-label-md text-link underline underline-offset-2 transition hover:bg-secondary"
         >
           Google Maps
           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1501,7 +1501,7 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
           href={directionsUrl(lat, lng)} onClick={directionsFromHere}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border bg-card px-3 text-sm font-medium text-link underline underline-offset-2 transition hover:bg-secondary"
+          className="inline-flex min-h-tap items-center justify-center gap-1.5 rounded border bg-surface px-md font-label text-label-md text-link underline underline-offset-2 transition hover:bg-secondary"
         >
           Get directions
           <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1521,8 +1521,8 @@ function RequestDeliveryBadge({ status, testOnly }: { status: string; testOnly: 
 function MetaRow({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[11px] text-muted-foreground">{label}</dt>
-      <dd className={`truncate font-medium text-foreground ${mono ? 'font-mono' : ''}`}>{value}</dd>
+      <dt className="font-label text-[11px] text-muted-foreground">{label}</dt>
+      <dd className={`truncate font-medium tabular-nums text-foreground ${mono ? 'font-mono text-mono-sm' : ''}`}>{value}</dd>
     </div>
   );
 }

@@ -103,13 +103,13 @@ function DeleteRequestMenu({ requestNumber, testReports, pending, onDelete }: { 
       <DropdownMenu>
         <PlainTooltip label="More actions">
           <DropdownMenuTrigger asChild>
-            <Button ref={trigger} type="button" variant="outline" size="icon" className="h-11 w-11" aria-label="More actions" disabled={pending}>
+            <Button ref={trigger} type="button" variant="outline" size="icon" className="min-h-tap w-tap rounded" aria-label="More actions" disabled={pending}>
               <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
             </Button>
           </DropdownMenuTrigger>
         </PlainTooltip>
         <DropdownMenuContent align="end" className="min-w-44">
-          <DropdownMenuItem className="min-h-11 px-3 text-destructive focus:bg-destructive-soft focus:text-destructive" onSelect={() => setConfirming(true)}>
+          <DropdownMenuItem className="min-h-tap px-3 font-label text-label-md text-destructive focus:bg-destructive-soft focus:text-destructive" onSelect={() => setConfirming(true)}>
             <Trash2 aria-hidden="true" />
             Delete request
           </DropdownMenuItem>
@@ -237,13 +237,13 @@ export function BaitingRequestDetailView({
   // An edited request is resent from the banner at the top, so the delivery card doesn't repeat the button.
   // Stays on the page beside the button, because a pop-up is gone before it can be acted on.
   const sendProblem = sendMutation.isError && (
-    <div role="alert" className="flex items-start gap-2.5 rounded-md border border-destructive/30 bg-card p-3 text-sm text-foreground">
+    <div role="alert" className="flex items-start gap-2.5 rounded-lg border border-destructive/30 bg-surface p-3 font-body text-body-sm text-foreground">
       <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
       <div className="min-w-0">
         <p className="font-semibold">Not sent to Pestec</p>
         <p className="mt-0.5 break-words">{sendMutation.error instanceof Error ? sendMutation.error.message : 'Could not email Pestec.'}</p>
         {sendMutation.error instanceof Error && sendMutation.error.message.includes('treatment failure notice') && (
-          <Link to="/review" hash="treatment-failures" className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-2">Go to Treatment failures</Link>
+          <Link to="/review" hash="treatment-failures" className="inline-flex min-h-tap items-center font-label text-label-md font-medium text-link underline underline-offset-2">Go to Treatment failures</Link>
         )}
       </div>
     </div>
@@ -260,7 +260,7 @@ export function BaitingRequestDetailView({
         <BackLink record={`/baiting-requests/${detail.id}`} fallback={REQUESTS} />
         {detail.canManage && (
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" variant="outline" className="h-11 cursor-pointer" onClick={() => setEditing(true)}>
+            <Button type="button" variant="outline" className="min-h-tap cursor-pointer rounded font-label text-label-md" onClick={() => setEditing(true)}>
               <Pencil className="mr-1.5 h-4 w-4" aria-hidden="true" />
               Edit
             </Button>
@@ -275,7 +275,7 @@ export function BaitingRequestDetailView({
       <header className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           {detail.requestNumber && (
-            <span className="font-mono text-sm font-semibold text-primary">{detail.requestNumber}</span>
+            <span className="font-mono text-mono-sm font-semibold tabular-nums text-primary">{detail.requestNumber}</span>
           )}
           <Badge tone={deliveryBadge(detail).tone}>{deliveryBadge(detail).label}</Badge>
           {detail.activityLevel && (
@@ -294,10 +294,10 @@ export function BaitingRequestDetailView({
             </Badge>
           )}
         </div>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+        <h1 className="font-headline text-headline-md tracking-tight sm:text-headline-lg">
           {detail.locationOfSewer || 'Location not entered'}
         </h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="font-body text-body-sm tabular-nums text-muted-foreground">
           {[
             detail.crossStreet ? `Cross street: ${detail.crossStreet}` : '',
             detail.zipCode ? `ZIP ${detail.zipCode}` : '',
@@ -326,7 +326,7 @@ export function BaitingRequestDetailView({
           {detail.canSend && (
             <Button
               type="button"
-              className="h-11 shrink-0 cursor-pointer"
+              className="min-h-tap shrink-0 cursor-pointer rounded font-label text-label-md"
               disabled={sendMutation.isPending}
               onClick={() => sendMutation.mutate()}
             >
@@ -352,16 +352,16 @@ export function BaitingRequestDetailView({
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="min-w-0 space-y-5 lg:col-span-2">
           {detail.activity.length > 0 && (
-            <section className="rounded-lg border bg-card p-5 panel-shadow">
-              <h2 className="text-lg font-semibold">Activity on this request ({detail.activity.length})</h2>
+            <section className="rounded-lg border border-border bg-surface p-5 panel-shadow">
+              <h2 className="font-headline text-headline-sm tabular-nums">Activity on this request ({detail.activity.length})</h2>
               <div className="mt-3"><ActivityTable label="Activity on this request" rows={activityRows} /></div>
             </section>
           )}
 
           {detail.supporting.length > 0 && <RequestSupport detail={detail} />}
 
-          <section className="space-y-4 rounded-lg border bg-card p-5 panel-shadow">
-            <h2 className="text-lg font-semibold">Request details</h2>
+          <section className="space-y-4 rounded-lg border border-border bg-surface p-5 panel-shadow">
+            <h2 className="font-headline text-headline-sm">Request details</h2>
 
             <dl className="grid gap-4 sm:grid-cols-2">
               {detail.sourceType && <InfoField label="What to treat" value={detail.sourceType === 'Area' ? `Area within ${detail.areaFeet} feet` : treatmentPointLabel(detail.sourceType)} />}
@@ -370,25 +370,25 @@ export function BaitingRequestDetailView({
               <InfoField label="Cross street & ZIP" value={[detail.crossStreet, detail.zipCode].filter(Boolean).join(' · ') || '-'} />
               <InfoField label="Date observed" value={formatDay(detail.dateActivityObserved) || '-'} />
               <div>
-                <dt className="text-xs font-medium text-muted-foreground">Location ID</dt>
-                <dd className="mt-0.5">
-                  {detail.locationRecordId ? <Link to="/locations/$id" params={{ id: detail.locationRecordId }} className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-2 sm:min-h-0">{detail.locationId}</Link> : 'Not linked'}
-                  {detail.batchNumber && <span className="block text-xs text-muted-foreground">Sent in {detail.batchNumber}</span>}
+                <dt className="font-label text-label-sm font-medium text-muted-foreground">Location ID</dt>
+                <dd className="mt-0.5 font-body text-body-sm">
+                  {detail.locationRecordId ? <Link to="/locations/$id" params={{ id: detail.locationRecordId }} className="inline-flex min-h-tap items-center font-mono text-mono-sm font-medium tabular-nums text-link underline underline-offset-2 sm:min-h-0">{detail.locationId}</Link> : 'Not linked'}
+                  {detail.batchNumber && <span className="block font-label text-label-sm tabular-nums text-muted-foreground">Sent in {detail.batchNumber}</span>}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs font-medium text-muted-foreground">Linked complaint</dt>
+                <dt className="font-label text-label-sm font-medium text-muted-foreground">Linked complaint</dt>
                 <dd className="mt-1 text-sm font-medium">
                   {detail.complaintRecordId ? (
                     <Link
                       to="/complaints/$id"
                       params={{ id: detail.complaintRecordId }}
-                      className="inline-flex min-h-11 items-center font-mono text-link underline underline-offset-2 sm:min-h-0"
+                      className="inline-flex min-h-tap items-center font-mono text-mono-sm tabular-nums text-link underline underline-offset-2 sm:min-h-0"
                     >
                       {detail.complaintId || detail.complaintIdEntered}
                     </Link>
                   ) : (
-                    <span className="font-mono text-muted-foreground">
+                    <span className="font-mono text-mono-sm tabular-nums text-muted-foreground">
                       {detail.complaintIdEntered ? `${detail.complaintIdEntered} (not linked yet)` : 'None'}
                     </span>
                   )}
@@ -404,20 +404,20 @@ export function BaitingRequestDetailView({
               />
             </dl>
 
-            <div className="space-y-3 border-t pt-4">
+            <div className="space-y-3 border-t border-border pt-4">
               <div>
-                <p className="text-xs font-medium text-muted-foreground">Observed rodent activity</p>
+                <p className="font-label text-label-sm font-medium text-muted-foreground">Observed rodent activity</p>
                 {detail.observedRodentActivity.length ? (
-                  <p className="mt-1 text-sm text-foreground">{signLabels(detail.observedRodentActivity, detail.signLevels).join(', ')}</p>
+                  <p className="mt-1 font-body text-body-sm text-foreground">{signLabels(detail.observedRodentActivity, detail.signLevels).join(', ')}</p>
                 ) : (
-                  <p className="mt-1 text-sm text-muted-foreground">None recorded</p>
+                  <p className="mt-1 font-body text-body-sm text-muted-foreground">None recorded</p>
                 )}
               </div>
 
               {detail.pestsObserved.length > 0 && (
                 <div>
-                  <p className="text-xs font-medium text-muted-foreground">Pests observed</p>
-                  <p className="mt-1 text-sm text-foreground">{detail.pestsObserved.join(', ')}</p>
+                  <p className="font-label text-label-sm font-medium text-muted-foreground">Pests observed</p>
+                  <p className="mt-1 font-body text-body-sm text-foreground">{detail.pestsObserved.join(', ')}</p>
                 </div>
               )}
 
@@ -428,10 +428,10 @@ export function BaitingRequestDetailView({
             </div>
           </section>
 
-          <section className="space-y-3 rounded-lg border bg-card p-5 panel-shadow">
-            <h2 className="text-lg font-semibold">Photos and maps ({detail.photosOrMaps.length})</h2>
+          <section className="space-y-3 rounded-lg border border-border bg-surface p-5 panel-shadow">
+            <h2 className="font-headline text-headline-sm tabular-nums">Photos and maps ({detail.photosOrMaps.length})</h2>
             {detail.photosOrMaps.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No photos or maps attached to this request.</p>
+              <p className="font-body text-body-sm text-muted-foreground">No photos or maps attached to this request.</p>
             ) : (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 {detail.photosOrMaps.map((file, index) =>
@@ -474,9 +474,9 @@ export function BaitingRequestDetailView({
         </div>
 
         <div className="space-y-5">
-          <section className="space-y-3 rounded-lg border bg-card p-5 panel-shadow">
-            <h2 className="text-base font-semibold">Pestec delivery</h2>
-            <p className="text-xs text-muted-foreground">
+          <section className="space-y-3 rounded-lg border border-border bg-surface p-5 panel-shadow">
+            <h2 className="font-headline text-headline-sm">Pestec delivery</h2>
+            <p className="font-label text-label-sm tabular-nums text-muted-foreground">
               {detail.sentToPestecAt
                 ? `Last sent ${formatDay(sfDayOf(detail.sentToPestecAt))}${detail.resendCount > 1 ? ` (${detail.resendCount} sends)` : ''}.`
                 : 'Not sent to Pestec yet.'}
@@ -484,7 +484,7 @@ export function BaitingRequestDetailView({
             {showSendAction && (
               <Button
                 type="button"
-                className="h-11 w-full cursor-pointer"
+                className="min-h-tap w-full cursor-pointer rounded font-label text-label-md"
                 disabled={sendMutation.isPending}
                 onClick={() => sendMutation.mutate()}
               >
@@ -496,7 +496,7 @@ export function BaitingRequestDetailView({
             {canOpenForm && (
               <div className="space-y-1.5">
                 <div className="flex items-center gap-1.5">
-                  <Button type="button" variant="outline" className="h-11 flex-1 cursor-pointer" disabled={openForm.isPending} onClick={startForm}>
+                  <Button type="button" variant="outline" className="min-h-tap flex-1 cursor-pointer rounded font-label text-label-md" disabled={openForm.isPending} onClick={startForm}>
                     <ExternalLink className="mr-2 h-4 w-4" aria-hidden="true" />
                     {openForm.isPending ? 'Opening...' : 'Open Pestec’s report form'}
                   </Button>
@@ -506,7 +506,7 @@ export function BaitingRequestDetailView({
                     label="About test-only form"
                   />
                 </div>
-                <p className="text-xs text-muted-foreground">For testing. Opens the form Pestec gets, without the email. This button goes away when emails go to Pestec for real.</p>
+                <p className="font-label text-label-sm text-muted-foreground">For testing. Opens the form Pestec gets, without the email. This button goes away when emails go to Pestec for real.</p>
               </div>
             )}
             <PestecResponses
@@ -518,15 +518,15 @@ export function BaitingRequestDetailView({
             <RequestAgain detail={detail} />
           </section>
 
-          <section className="space-y-3 rounded-lg border bg-card p-5 panel-shadow">
+          <section className="space-y-3 rounded-lg border border-border bg-surface p-5 panel-shadow">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-base font-semibold">Map pin</h2>
+              <h2 className="font-headline text-headline-sm">Map pin</h2>
               {mapUrl && (
                 <a
                   href={mapUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-11 items-center gap-1 text-xs font-medium text-link underline underline-offset-2 sm:min-h-0"
+                  className="inline-flex min-h-tap items-center gap-1 font-label text-label-sm font-medium text-link underline underline-offset-2 sm:min-h-0"
                 >
                   Google Maps
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -536,12 +536,12 @@ export function BaitingRequestDetailView({
             {hasPin ? (
               <>
                 <PinMap latitude={detail.latitude as number} longitude={detail.longitude as number} />
-                <p className="font-mono text-xs text-muted-foreground">
+                <p className="font-mono text-mono-sm tabular-nums text-muted-foreground">
                   {(detail.latitude as number).toFixed(6)}, {(detail.longitude as number).toFixed(6)}
                 </p>
               </>
             ) : (
-              <p className="flex items-center gap-2 text-xs text-muted-foreground">
+              <p className="flex items-center gap-2 font-label text-label-sm text-muted-foreground">
                 <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
                 No GPS pin saved for this request.
               </p>
@@ -569,8 +569,8 @@ export function BaitingRequestDetailLoading() {
 function InfoField({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
-      <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
-      <dd className="mt-1 break-words text-sm font-medium text-foreground">{value}</dd>
+      <dt className="font-label text-label-sm font-medium text-muted-foreground">{label}</dt>
+      <dd className="mt-1 break-words font-body text-body-sm font-medium tabular-nums text-foreground">{value}</dd>
     </div>
   );
 }
@@ -578,8 +578,8 @@ function InfoField({ label, value }: { label: string; value: string }) {
 function LongField({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-xs font-medium text-muted-foreground">{label}</p>
-      <p className="mt-1 whitespace-pre-wrap text-sm text-foreground">{value || 'None recorded'}</p>
+      <p className="font-label text-label-sm font-medium text-muted-foreground">{label}</p>
+      <p className="mt-1 whitespace-pre-wrap font-body text-body-sm text-foreground">{value || 'None recorded'}</p>
     </div>
   );
 }

@@ -364,119 +364,127 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
 
   return (
     // The bottom padding is room for the Send bar, whatever its height: the bar measures itself into --toast-clearance.
-    <div className="mx-auto w-full max-w-3xl pb-[max(2rem,calc(var(--toast-clearance,0px)_-_var(--bottom-nav-h,0px)))]">
-      <Button type="button" variant="ghost" className="-ml-3 mb-2 h-11" onClick={onCancel}>
+    <div className="mx-auto w-full max-w-[1440px] pb-[max(2rem,calc(var(--toast-clearance,0px)_-_var(--bottom-nav-h,0px)))]">
+      <Button type="button" variant="ghost" className="-ml-3 mb-sm min-h-tap rounded font-label text-label-md" onClick={onCancel}>
         <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />{backLabel}
       </Button>
-      <header className="mb-4">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Log activity</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+      <header className="mb-lg">
+        <h1 className="font-headline text-headline-md tracking-tight sm:text-headline-lg">Log activity</h1>
+        <p className="mt-xs font-body text-body-sm tabular-nums text-muted-foreground">
           {complaint ? `For complaint ${complaint.complaintId}, ${complaint.address}. ` : ''}Add a pin at each spot, then send them together.
         </p>
       </header>
 
       {!isOnline && (
-        <p role="status" className="mb-4 flex items-start gap-2 rounded-lg bg-warning p-3 text-sm text-warning-foreground">
+        <p role="status" className="mb-lg flex items-start gap-sm rounded-lg bg-warning p-md font-body text-body-sm text-warning-foreground">
           <WifiOff className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           No signal. “Use my location” still works, and your pins are sent when you’re back online.
         </p>
       )}
 
-      <section aria-label="Add a pin" className="space-y-3 rounded-lg border bg-card p-4 sm:p-5">
-        <Button type="button" className="h-14 w-full text-base" onClick={() => void useMyLocation()} disabled={locating || sending}>
-          {locating ? <Loader2 className="mr-2 h-5 w-5 animate-spin" aria-hidden="true" /> : <Crosshair className="mr-2 h-5 w-5" aria-hidden="true" />}
-          {locating ? 'Finding you…' : 'Use my location'}
-        </Button>
-        {restored && (
-          <LocationPicker
-            center={complaint}
-            lookupRef={lookupRef}
-            pins={pins.map((pin, index) => ({ id: pin.id, label: String(index + 1), latitude: pin.latitude, longitude: pin.longitude, locked: inSend.includes(pin.id) }))}
-            onPinAdd={(latitude, longitude) => addPin({ latitude, longitude })}
-            onPinMove={(id, latitude, longitude) => {
-              const pin = pins.find(item => item.id === id);
-              if (!pin) return;
-              // "Seen now" was true of the old spot, so it is worked out again. A date or time the technician entered stays.
-              const moved = { latitude, longitude, location: '', crossStreet: '', zipCode: '', seenNow: false };
-              change(id, moved);
-              if (pin.pests.includes('Mosquitoes')) void checkSeenNow({ ...pin, ...moved });
-            }}
-            onPinDescribe={describe}
-            hint="Or tap the map to drop a pin. Drag a pin to move it."
-          />
-        )}
-      </section>
-
-      {pins.length > 0 && (
-        <section aria-labelledby="pins-heading" className="mt-5">
-          <h2 id="pins-heading" className="mb-2 text-base font-semibold">{plural(pins.length, 'pin')} to send</h2>
-          <ol ref={listRef} className="space-y-3">
-            {pins.map((pin, index) => (
-              <li key={pin.id} data-pin={pin.id} className="scroll-mt-4 rounded-lg border bg-card">
-                <PinCard
-                  pin={pin}
-                  number={index + 1}
-                  open={openPin === pin.id}
-                  locked={inSend.includes(pin.id)}
-                  problem={showProblems ? problemWith(pin) : ''}
-                  place={placed.get(pin.id)}
-                  listLoaded={Boolean(choices.data)}
-                  pins={pins}
-                  places={draft.places}
-                  waitingPhotos={files[pin.id] ?? []}
-                  latestLocalNow={latestLocalNow}
-                  onToggle={() => setOpenPin(openPin === pin.id ? '' : pin.id)}
-                  onChange={next => {
-                    change(pin.id, next);
-                    if (next.pests?.includes('Mosquitoes') && !pin.pests.includes('Mosquitoes') && !pin.seenNow) void checkSeenNow(pin);
-                  }}
-                  // Not while sending: Undo could bring back a pin that has just been sent.
-                  onRemove={sending ? undefined : () => discardPin(pin, index)}
-                  onPhotos={chosen => void addPhotos(pin, chosen)}
-                  onRemoveWaitingPhoto={fileId => removeWaitingPhoto(pin.id, fileId)}
-                />
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
-
-      {complaint && pins.length === 0 && (
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4">
-          <p className="text-sm text-muted-foreground">Checked this complaint and found nothing?</p>
-          <AlertDialog>
-            <AlertDialogTrigger asChild><Button type="button" variant="outline" className="h-11" disabled={sending}>No activity found</Button></AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Record that no activity was found?</AlertDialogTitle>
-                <AlertDialogDescription>{complaint.status === 'Closed' ? 'The complaint stays Closed.' : 'The complaint’s status changes to No Activity.'}</AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel className="min-h-11">Cancel</AlertDialogCancel>
-                <AlertDialogAction className="min-h-11" onClick={() => void recordNoActivity()}>No activity found</AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+      <div className="lg:grid lg:grid-cols-12 lg:items-start lg:gap-lg">
+        <div className="lg:col-span-5">
+          <section aria-label="Add a pin" className="space-y-md rounded-lg border bg-surface p-lg sm:p-xl">
+            <Button type="button" className="h-14 w-full rounded font-label text-label-lg" onClick={() => void useMyLocation()} disabled={locating || sending}>
+              {locating ? <Loader2 className="mr-2 h-5 w-5 animate-spin" aria-hidden="true" /> : <Crosshair className="mr-2 h-5 w-5" aria-hidden="true" />}
+              {locating ? 'Finding you…' : 'Use my location'}
+            </Button>
+            {restored && (
+              <LocationPicker
+                center={complaint}
+                lookupRef={lookupRef}
+                pins={pins.map((pin, index) => ({ id: pin.id, label: String(index + 1), latitude: pin.latitude, longitude: pin.longitude, locked: inSend.includes(pin.id) }))}
+                onPinAdd={(latitude, longitude) => addPin({ latitude, longitude })}
+                onPinMove={(id, latitude, longitude) => {
+                  const pin = pins.find(item => item.id === id);
+                  if (!pin) return;
+                  // "Seen now" was true of the old spot, so it is worked out again. A date or time the technician entered stays.
+                  const moved = { latitude, longitude, location: '', crossStreet: '', zipCode: '', seenNow: false };
+                  change(id, moved);
+                  if (pin.pests.includes('Mosquitoes')) void checkSeenNow({ ...pin, ...moved });
+                }}
+                onPinDescribe={describe}
+                hint="Or tap the map to drop a pin. Drag a pin to move it."
+              />
+            )}
+          </section>
         </div>
-      )}
+
+        <div className="mt-5 lg:col-span-7 lg:mt-0">
+          {pins.length > 0 && (
+            <section aria-labelledby="pins-heading">
+              <h2 id="pins-heading" className="mb-sm font-headline text-headline-sm tabular-nums">{plural(pins.length, 'pin')} to send</h2>
+              <ol ref={listRef} className="space-y-md">
+                {pins.map((pin, index) => (
+                  <li key={pin.id} data-pin={pin.id} className="scroll-mt-4 rounded-lg border bg-surface">
+                    <PinCard
+                      pin={pin}
+                      number={index + 1}
+                      open={openPin === pin.id}
+                      locked={inSend.includes(pin.id)}
+                      problem={showProblems ? problemWith(pin) : ''}
+                      place={placed.get(pin.id)}
+                      listLoaded={Boolean(choices.data)}
+                      pins={pins}
+                      places={draft.places}
+                      waitingPhotos={files[pin.id] ?? []}
+                      latestLocalNow={latestLocalNow}
+                      onToggle={() => setOpenPin(openPin === pin.id ? '' : pin.id)}
+                      onChange={next => {
+                        change(pin.id, next);
+                        if (next.pests?.includes('Mosquitoes') && !pin.pests.includes('Mosquitoes') && !pin.seenNow) void checkSeenNow(pin);
+                      }}
+                      // Not while sending: Undo could bring back a pin that has just been sent.
+                      onRemove={sending ? undefined : () => discardPin(pin, index)}
+                      onPhotos={chosen => void addPhotos(pin, chosen)}
+                      onRemoveWaitingPhoto={fileId => removeWaitingPhoto(pin.id, fileId)}
+                    />
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+
+          {complaint && pins.length === 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-md rounded-lg border bg-surface p-lg">
+              <p className="font-body text-body-sm text-muted-foreground">Checked this complaint and found nothing?</p>
+              <AlertDialog>
+                <AlertDialogTrigger asChild><Button type="button" variant="outline" className="min-h-tap rounded font-label text-label-md" disabled={sending}>No activity found</Button></AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Record that no activity was found?</AlertDialogTitle>
+                    <AlertDialogDescription>{complaint.status === 'Closed' ? 'The complaint stays Closed.' : 'The complaint’s status changes to No Activity.'}</AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel className="min-h-tap rounded font-label text-label-md">Cancel</AlertDialogCancel>
+                    <AlertDialogAction className="min-h-tap rounded font-label text-label-md" onClick={() => void recordNoActivity()}>No activity found</AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </div>
+          )}
+        </div>
+      </div>
 
       {pins.length > 0 && (
-        <div ref={sendBar} className="fixed inset-x-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-card px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <div className="mx-auto max-w-3xl">
-            {kept !== null && (
-              <p className="mb-2 flex items-center justify-center gap-1 text-xs font-semibold">
-                {kept
-                  ? <span className="inline-flex items-center gap-1 text-success"><Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />Saved on this phone</span>
-                  : <span className="text-destructive">Not saved on this phone. Keep this page open until you send.</span>}
-              </p>
-            )}
-            {firstWrong && !sending && (
-              <p id="send-needs" className="mb-2 text-center text-xs text-muted-foreground">
-                <span className="font-semibold text-foreground">Not ready to send.</span> {sendProblemMessage(pins.indexOf(firstWrong) + 1, problemWith(firstWrong), wrong.length - 1)}
-              </p>
-            )}
+        <div ref={sendBar} className="fixed inset-x-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-surface px-lg py-md pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div className="mx-auto max-w-[1440px] sm:flex sm:items-center sm:justify-between sm:gap-lg">
+            <div className="mb-sm space-y-xs text-center sm:mb-0 sm:text-left">
+              {kept !== null && (
+                <p className="flex items-center justify-center gap-1 font-label text-label-sm font-semibold sm:justify-start">
+                  {kept
+                    ? <span className="inline-flex items-center gap-1 text-success"><Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />Saved on this phone</span>
+                    : <span className="text-destructive">Not saved on this phone. Keep this page open until you send.</span>}
+                </p>
+              )}
+              {firstWrong && !sending && (
+                <p id="send-needs" className="font-label text-label-sm tabular-nums text-muted-foreground">
+                  <span className="font-semibold text-foreground">Not ready to send.</span> {sendProblemMessage(pins.indexOf(firstWrong) + 1, problemWith(firstWrong), wrong.length - 1)}
+                </p>
+              )}
+            </div>
             {/* Never disabled for a missing answer: a tap takes the technician to it, and a disabled button can't say why. */}
-            <Button type="button" variant={firstWrong ? 'outline' : 'default'} className={`h-12 w-full text-base ${firstWrong ? 'border-primary text-primary' : ''}`} aria-describedby={firstWrong && !sending ? 'send-needs' : undefined} onClick={() => void send()} disabled={sending}>
+            <Button type="button" variant={firstWrong ? 'outline' : 'default'} className={`min-h-tap w-full rounded font-label text-label-lg tabular-nums sm:w-auto sm:shrink-0 sm:px-xl ${firstWrong ? 'border-primary text-primary' : ''}`} aria-describedby={firstWrong && !sending ? 'send-needs' : undefined} onClick={() => void send()} disabled={sending}>
               {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="mr-2 h-4 w-4" aria-hidden="true" />}
               {sending ? 'Sending…' : `Send ${plural(pins.length, 'pin')}`}
             </Button>
@@ -539,18 +547,18 @@ function PinCard({ pin, number, open, locked, problem, place, listLoaded, pins, 
   const photoNeeded = needsSpot(pin);
   return (
     <>
-      <div className="flex items-center gap-1 p-2">
-        <button type="button" aria-expanded={open} aria-controls={id('pin')} onClick={onToggle} className="flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-md px-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-muted text-sm font-semibold">{number}</span>
+      <div className="flex items-center gap-1 p-sm">
+        <button type="button" aria-expanded={open} aria-controls={id('pin')} onClick={onToggle} className="flex min-h-tap min-w-0 flex-1 items-center gap-md rounded px-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-muted font-label text-label-md font-semibold tabular-nums">{number}</span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-semibold">{pinTitle(pin)}</span>
-            <span className="block truncate text-xs text-muted-foreground">{locked ? 'Sending… You can’t change this pin now.' : summary}</span>
+            <span className="block truncate font-label text-label-md font-semibold">{pinTitle(pin)}</span>
+            <span className="block truncate font-label text-label-sm tabular-nums text-muted-foreground">{locked ? 'Sending… You can’t change this pin now.' : summary}</span>
           </span>
           {level && <Badge tone={levelTone(level)}>{level}</Badge>}
           <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
         </button>
         <PlainTooltip label={!onRemove ? 'Cannot remove while sending' : 'Remove pin'} wrapDisabled={!onRemove}>
-          <Button type="button" variant="ghost" size="icon" className="h-11 w-11 shrink-0 text-muted-foreground" onClick={onRemove} disabled={!onRemove} aria-label={`Remove pin ${number}`}>
+          <Button type="button" variant="ghost" size="icon" className="min-h-tap w-tap shrink-0 rounded text-muted-foreground" onClick={onRemove} disabled={!onRemove} aria-label={`Remove pin ${number}`}>
             <Trash2 className="h-4 w-4" aria-hidden="true" />
           </Button>
         </PlainTooltip>
@@ -630,12 +638,12 @@ function PinCard({ pin, number, open, locked, problem, place, listLoaded, pins, 
           )}
           {place && <LocationRadios name={id('place')} legend={place.choice ? 'Location' : 'Which location is this?'} options={locationOptions(pin, place, listLoaded, pins, places)} value={place.choice} hint={placeHint(pin, place, listLoaded)} onChange={next => onChange({ place: next })} />}
           <Field label={`Photos${photoNeeded ? '' : ' (optional)'}`} htmlFor={id('photos')}>
-            <label className="flex min-h-11 w-fit cursor-pointer items-center gap-2 rounded-md border bg-background px-4 text-sm font-medium focus-within:ring-2 focus-within:ring-ring hover:bg-muted">
+            <label className="flex min-h-tap w-fit cursor-pointer items-center gap-sm rounded border bg-background px-lg font-label text-label-md focus-within:ring-2 focus-within:ring-ring hover:bg-muted">
               <Paperclip className="h-4 w-4" aria-hidden="true" />Add photos
               <input id={id('photos')} type="file" accept="image/*" multiple className="sr-only" onChange={event => { onPhotos(event.target.files); event.target.value = ''; }} />
             </label>
             {photoCount > 0 && (
-              <ul className="flex flex-wrap gap-2">
+              <ul className="flex flex-wrap gap-sm">
                 {pin.photos.map(photo => <PhotoRow key={photo.url} name={photo.filename} src={photo.url} onRemove={() => onChange({ photos: pin.photos.filter(item => item.url !== photo.url) })} />)}
                 {waitingPhotos.map(file => <PhotoRow key={file.id} name={`${file.filename} (on this phone)`} blob={file.blob} onRemove={() => onRemoveWaitingPhoto(file.id)} />)}
               </ul>
@@ -643,7 +651,7 @@ function PinCard({ pin, number, open, locked, problem, place, listLoaded, pins, 
           </Field>
           {photoNeeded && photoCount === 0 && <ToggleRow id={id('no-photo')} label="Couldn’t take a photo" checked={pin.photoSkipped} onChange={photoSkipped => onChange({ photoSkipped })} />}
           <details className="group rounded-lg border">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-tap cursor-pointer list-none items-center justify-between gap-sm px-md font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
               More details (optional)
               <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
             </summary>
@@ -687,9 +695,9 @@ function WhenSeen({ pin, id, onChange }: { pin: DraftPin; id: (name: string) => 
         {backdated && <BackdatedPill />}
       </div>
       {unsure && (
-        <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-warning p-3 text-sm text-warning-foreground">
+        <div role="status" className="flex flex-wrap items-center justify-between gap-sm rounded-lg bg-warning p-md font-body text-body-sm text-warning-foreground">
           <span className="min-w-0 flex-1 basis-48">The app can’t tell that you are at this pin. Did you see the mosquitoes just now?</span>
-          <Button type="button" variant="outline" className="h-11 bg-background text-foreground" onClick={() => onChange({ seenNow: true })}>Seen just now</Button>
+          <Button type="button" variant="outline" className="min-h-tap rounded bg-background font-label text-label-md text-foreground" onClick={() => onChange({ seenNow: true })}>Seen just now</Button>
         </div>
       )}
     </Field>
@@ -728,15 +736,15 @@ function PhotoRow({ name, src, blob, onRemove }: { name: string; src?: string; b
   const picture = blob ? held : src;
   const shown = Boolean(picture) && !broken;
   return (
-    <li className="flex max-w-full items-center gap-1 rounded-md bg-muted/50 p-1 text-sm">
-      <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded bg-muted">
+    <li className="flex max-w-full items-center gap-1 rounded bg-muted/50 p-1 font-body text-body-sm">
+      <span className="grid min-h-tap w-tap shrink-0 place-items-center overflow-hidden rounded bg-muted">
         {shown
           ? <img src={picture} alt="" decoding="async" referrerPolicy="no-referrer" className="h-full w-full object-cover" onError={() => setBroken(true)} />
           : <ImageOff className="h-5 w-5 text-muted-foreground" aria-hidden="true" />}
       </span>
       <span className={shown ? 'sr-only' : 'min-w-0 flex-1 truncate'}>{name}</span>
       <PlainTooltip label="Remove photo">
-        <Button type="button" variant="ghost" size="icon" className="h-11 w-11 shrink-0" onClick={onRemove} aria-label={`Remove ${name}`}><X className="h-4 w-4" aria-hidden="true" /></Button>
+        <Button type="button" variant="ghost" size="icon" className="min-h-tap w-tap shrink-0 rounded" onClick={onRemove} aria-label={`Remove ${name}`}><X className="h-4 w-4" aria-hidden="true" /></Button>
       </PlainTooltip>
     </li>
   );
