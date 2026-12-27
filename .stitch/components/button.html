@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Button — SF.gov for Field Work</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+</head>
+<body class="bg-background text-foreground font-body p-2xl max-w-5xl mx-auto">
+
+  <header class="mb-2xl border-b border-border pb-lg">
+    <h1 class="font-headline text-headline-lg text-foreground mb-sm">Button</h1>
+    <p class="font-body text-body-md text-muted-foreground max-w-prose">
+      Field-ready buttons with a minimum 44px tap target, 4px corners, 16px label text (weight 500), and high-contrast focus rings for keyboard and outdoor use.
+    </p>
+  </header>
+
+  <section class="mb-2xl">
+    <h2 class="font-headline text-headline-md text-foreground mb-xs">primary</h2>
+    <p class="font-body text-body-sm text-muted-foreground mb-lg">
+      Single primary action per view or sticky form bar (e.g., Save treatment, Send to Pestec). Hover darkens to link blue (#1B519E); disabled uses 50% opacity.
+    </p>
+    <div class="flex flex-wrap items-center gap-lg bg-surface border border-border rounded p-xl">
+      <div class="flex flex-col items-center gap-xs">
+        <span class="font-label text-label-sm text-muted-foreground">Default</span>
+        <!-- COMPONENT: button-primary -->
+        <button
+          data-component-id="button-primary"
+          data-component-type="button"
+          data-component-variant="primary"
+          type="button"
+          class="inline-flex items-center justify-center min-h-tap px-lg rounded bg-primary text-on-primary hover:bg-link transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none"
+        >
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Save treatment</span>
+        </button>
+      </div>
+
+      <div class="flex flex-col items-center gap-xs">
+        <span class="font-label text-label-sm text-muted-foreground">Disabled</span>
+        <!-- COMPONENT: button-primary-disabled -->
+        <button
+          data-component-id="button-primary-disabled"
+          data-component-type="button"
+          data-component-variant="primary"
+          type="button"
+          disabled
+          class="inline-flex items-center justify-center min-h-tap px-lg rounded bg-primary text-on-primary hover:bg-link transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none"
+        >
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Saving...</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="mb-2xl">
+    <h2 class="font-headline text-headline-md text-foreground mb-xs">secondary, tertiary &amp; destructive</h2>
+    <p class="font-body text-body-sm text-muted-foreground mb-lg">
+      Secondary uses the SF.gov light-blue wash with navy text; tertiary (quiet) is underlined text only; destructive is reserved for errors, delete, or archive actions.
+    </p>
+    <div class="flex flex-wrap items-center gap-lg bg-surface border border-border rounded p-xl">
+      <div class="flex flex-col items-center gap-xs">
+        <span class="font-label text-label-sm text-muted-foreground">Secondary</span>
+        <!-- COMPONENT: button-secondary -->
+        <button
+          data-component-id="button-secondary"
+          data-component-type="button"
+          data-component-variant="secondary"
+          type="button"
+          class="inline-flex items-center justify-center min-h-tap px-lg rounded bg-secondary text-on-secondary border border-border hover:bg-brand-soft transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none"
+        >
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">View on map</span>
+        </button>
+      </div>
+
+      <div class="flex flex-col items-center gap-xs">
+        <span class="font-label text-label-sm text-muted-foreground">Tertiary (Quiet)</span>
+        <!-- COMPONENT: button-tertiary -->
+        <button
+          data-component-id="button-tertiary"
+          data-component-type="button"
+          data-component-variant="tertiary"
+          type="button"
+          class="inline-flex items-center justify-center min-h-tap px-md rounded text-link underline-offset-4 hover:underline transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none"
+        >
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Cancel</span>
+        </button>
+      </div>
+
+      <div class="flex flex-col items-center gap-xs">
+        <span class="font-label text-label-sm text-muted-foreground">Destructive</span>
+        <!-- COMPONENT: button-destructive -->
+        <button
+          data-component-id="button-destructive"
+          data-component-type="button"
+          data-component-variant="destructive"
+          type="button"
+          class="inline-flex items-center justify-center min-h-tap px-lg rounded bg-destructive text-on-destructive hover:opacity-90 transition-opacity duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none"
+        >
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Archive record</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="mb-2xl">
+    <h2 class="font-headline text-headline-md text-foreground mb-xs">icon &amp; with-icon</h2>
+    <p class="font-body text-body-sm text-muted-foreground mb-lg">
+      Icon-only buttons maintain a 44x44px tap target and require an aria-label. Leading icons in text buttons use aria-hidden="true" and inherit text color.
+    </p>
+    <div class="flex flex-wrap items-center gap-lg bg-surface border border-border rounded p-xl">
+      <div class="flex flex-col items-center gap-xs">
+        <span class="font-label text-label-sm text-muted-foreground">Icon only</span>
+        <!-- COMPONENT: button-icon -->
+        <button
+          data-component-id="button-icon"
+          data-component-type="button"
+          data-component-variant="icon"
+          type="button"
+          aria-label="Close dialog"
+          class="inline-flex items-center justify-center min-h-tap w-tap rounded bg-surface text-foreground border border-border hover:bg-muted transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none"
+        >
+          <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div class="flex flex-col items-center gap-xs">
+        <span class="font-label text-label-sm text-muted-foreground">With icon</span>
+        <!-- COMPONENT: button-with-icon -->
+        <button
+          data-component-id="button-with-icon"
+          data-component-type="button"
+          data-component-variant="with-icon"
+          type="button"
+          class="inline-flex items-center justify-center gap-sm min-h-tap px-lg rounded bg-primary text-on-primary hover:bg-link transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none"
+        >
+          <i data-lucide="plus" class="w-4 h-4" aria-hidden="true"></i>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Log inspection</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+</body>
+</html>

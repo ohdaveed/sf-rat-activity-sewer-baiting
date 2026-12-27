@@ -1,0 +1,379 @@
+---
+name: "SF.gov for Field Work"
+description: "High-contrast, sunlit-legible SF.gov design system tuned for mobile field technicians and Pestec staff."
+---
+
+# Design system: SF.gov for field work
+
+Applies to both apps: **SF Vector Activity and Treatment Tracker** (technicians, mostly on phones outdoors) and
+**Pestec Treatment Report** (Pestec staff on phones). The spec says "use the SF.gov brand kit", so
+the brand is SF.gov as it looks live today, tuned for field use: big tap targets, strong contrast,
+nothing decorative.
+
+Tokens live in `apps/*/src/index.css` (CSS variables) and `apps/*/tailwind.config.ts` (Tailwind names).
+Pages use the names below, never raw hex values or Tailwind palette colors like `amber-50`.
+
+## Sources
+
+| Source | What we took |
+|---|---|
+| [sf.gov](https://www.sf.gov/) live site, read 2026-12-19 | Primary `#2A60AF`, link `#1B519E`, header navy `#043578`, light-blue wash `#E9F1FE`, `#AFCCF7` highlight, Roboto Flex + Roboto Slab, 4px corners, flat surfaces, link rows with an arrow |
+| [SF Design System](https://design-system.sf.gov/) (npm `sfgov-design-system` 2.5.1, MIT) | Status and data colors (green 4, red 4, yellow 2, data palette), 7:1 contrast goal, underline links, semibold not bold, no italics |
+| [USWDS](https://designsystem.digital.gov/) and [CA.gov](https://www.ca.gov/) | Cross-check of the government pattern: one blue action color, 4–5px corners, visible focus rings, 16px+ body text |
+
+The live site and the published SF Design System package disagree (the package still has Rubik and
+action blue `#495ED4`). We follow the **live site**, because it is what residents and staff see now.
+
+## Color
+
+Light mode is the only mode in use. The `.dark` block in `index.css` keeps the brand if dark mode is
+ever switched on.
+
+| Token (Tailwind) | Value | Role |
+|---|---|---|
+| `background` | `#FCFCFC` | Page canvas |
+| `foreground` | `#0B0C0C` | Body text and headings (19:1) |
+| `card` / `popover` | `#FFFFFF` | Cards, sheets, menus, header and bottom nav |
+| `muted` | `#EEF1F5` | Quiet fills: inactive pills, stripes, skeletons |
+| `muted-foreground` | `#4A5261` | Secondary text and help (7.9:1 on white, 6.9:1 on muted) |
+| `border` | `#D3DAE4` | Dividers and card outlines (decorative) |
+| `input` | `#7A8494` | Form control borders (3.8:1, visible in sunlight) |
+| `primary` | `#2A60AF` | Primary buttons, selected states, active nav (white text 6.2:1) |
+| `secondary` | `#E9F1FE` on `#001D4E` text | Secondary buttons, info panels, selected rows |
+| `link` | `#1B519E` | Text links, always underlined |
+| `ring` | `#2A60AF` | Focus ring |
+| `accent` = `warning` | `#F9E3A3` on `#5C4200` text | Needs attention: something staff must fix or finish, such as a missing pin, an unfinished Pestec job or test mode (7.4:1) |
+| `success` / `success-soft` | `#1B674D` / `#E9F7EC` | Done, treated, reviewed |
+| `destructive` / `destructive-soft` | `#9B3921` / `#F5E9E5` | Errors, delete, archive |
+| `brand` / `brand-soft` | `#043578` / `#AFCCF7` | Header navy and the highlight used on it |
+| `chart-1`…`chart-5` | `#2A60AF` `#E0A81A` `#1B674D` `#C55236` `#7D61B3` | Map layers and charts. Always pair with a pin shape or label, never color alone |
+| `pill-*` | See "Status badges" below | The exception pill: white fill, gray outline, red or yellow dot. Used only through `<Badge tone>` |
+
+Rules: one action color (blue). `accent` yellow on buttons, banners and counts only means staff
+need to act, never decoration. Status is always text plus color, not color alone. No gradients.
+
+```yaml
+colors:
+  background: "#FCFCFC"
+  on-background: "#0B0C0C"
+  foreground: "#0B0C0C"
+  surface: "#FFFFFF"
+  on-surface: "#0B0C0C"
+  card: "#FFFFFF"
+  on-card: "#0B0C0C"
+  popover: "#FFFFFF"
+  muted: "#EEF1F5"
+  muted-foreground: "#4A5261"
+  border: "#D3DAE4"
+  input: "#7A8494"
+  primary: "#2A60AF"
+  on-primary: "#FFFFFF"
+  secondary: "#E9F1FE"
+  on-secondary: "#001D4E"
+  link: "#1B519E"
+  ring: "#2A60AF"
+  accent: "#F9E3A3"
+  on-accent: "#5C4200"
+  warning: "#F9E3A3"
+  on-warning: "#5C4200"
+  success: "#1B674D"
+  on-success: "#FFFFFF"
+  success-soft: "#E9F7EC"
+  on-success-soft: "#1B674D"
+  destructive: "#9B3921"
+  on-destructive: "#FFFFFF"
+  destructive-soft: "#F5E9E5"
+  on-destructive-soft: "#9B3921"
+  brand: "#043578"
+  on-brand: "#FFFFFF"
+  brand-soft: "#AFCCF7"
+  on-brand-soft: "#043578"
+  chart-1: "#2A60AF"
+  chart-2: "#E0A81A"
+  chart-3: "#1B674D"
+  chart-4: "#C55236"
+  chart-5: "#7D61B3"
+  pill: "#FFFFFF"
+  pill-foreground: "#0B0C0C"
+  pill-border: "#8491A5"
+  pill-danger: "#C55236"
+  pill-caution: "#E0A81A"
+  pill-caution-ring: "#8A6500"
+```
+
+### Status badges
+
+A pill is for an exception only: something wrong, late, or off the normal path. Everything
+else is words. This keeps a list calm, so the few pills on it are the rows to look at.
+
+| What it is | How it shows | Tone | Examples |
+|---|---|---|---|
+| Urgent: act now | White pill, **red** dot | `danger` | Overdue, Needs resend (Edited: resend, No link: resend, May be sent: resend), Needs follow-up, Could not treat, Didn't sync |
+| Warning: pending or not complete | White pill, **yellow** dot | `caution` | Not in PUR yet, PUR needs updating, Not confirmed, Not finished, Partly treated, Not baited, Mosquito larvae |
+| A label that asks for nothing | White pill, **no dot** | `info` | Backdated |
+| Not the real thing | White pill, **no dot** | `test` | Test send, Test mode, Demo |
+| Normal, still moving | Plain text in the usual text color | `plain` | Not sent, Sent to Pestec, Awaiting Pestec, Open |
+| A level or amount worth finding | Plain text, bold | `strong` | High, 51–75% eaten, All gone |
+| Finished, over, or nothing to report | Gray text | `quiet` | Treated, Added to PUR, Closed, None eaten, Couldn't rate |
+
+Rules:
+
+- **Ask "is this an exception?" before drawing a pill.** A normal or finished status, a level,
+  a count, a type and an ID are never pills. If most rows on a list would get the pill, it
+  isn't an exception: make it text.
+- **The pill** is white with a thin gray outline, a colored dot at the left and the label in
+  the normal dark text color, on one line (`whitespace-nowrap`). The color is in the dot only.
+- **The word carries the meaning, not the dot.** A pill always has words, and a screen reader
+  never hears the dot (`aria-hidden`). The yellow dot has a dark ring, so the two dots
+  differ without color.
+- **Only a pill that asks for action has a dot.** Red and yellow pills do. A label such as
+  Backdated and a test pill (Test send, Test mode, Demo) have none: they are tags, not alerts.
+- **At most two pills on one card or row.** `arrangeBadges` in the staff app's
+  `src/lib/status.ts` decides which, and every screen that can show more than one status
+  for a record should call it:
+  1. A test pill is always first and never hidden, so nobody acts on a test.
+  2. Then the most pressing action, red before yellow: Needs resend (Edited / No link / May be sent),
+     Could not treat, Overdue, Needs follow-up, Not finished, PUR needs updating, Not in PUR
+     yet, Needs updating, Partly treated, Not confirmed, Mosquito larvae. Two fit when there is no test pill,
+     one when there is.
+  3. Whatever doesn't fit is plain text on the line below.
+  4. Backdated is a pill only when no action pill is shown. Otherwise it is a word after the
+     date: "Applied Dec 22, 2026 · Backdated".
+- **Every pill has the same solid outline.** No dashed or dotted pill, for a test or anything else.
+- **Red** means urgent: wrong, late or to send again. **Yellow** means pending or not complete.
+  There is no green, blue or purple pill.
+- **Levels** (Low, Moderate, High) are text. Only the word **High** is bold, so a supervisor
+  can still scan a list for it. In a line of text write the noun: "**High** activity".
+  `LevelText` in the staff app does this.
+- **Counts** are text: "2 to review" in bold where staff have to act, plain otherwise.
+- **Lists of things seen** (signs, pests, obstructions) are a comma list, not a row of chips.
+- **Finished is gray text, not a gray pill.** The gray is `muted-foreground`.
+- Text statuses in a row are separated by a middle dot, which `<Badge>` adds by itself.
+
+Draw every one with `<Badge tone="...">` from `packages/components/ui/badge.tsx`. The tones
+are in `packages/components/lib/badge-tones.ts`. `src/lib/status.ts` in the staff app is the
+one place that says which status gets which words and tone. It never changes a stored value:
+`Responded` shows as "Not finished", `76-100%` as "76–100% eaten".
+
+Tokens (`--pill-*` in each app's `index.css`), with contrast measured in the browser:
+
+| Token | Light | Dark | Contrast |
+|---|---|---|---|
+| `pill` | `#FFFFFF` | `#16233A` (the card color) | |
+| `pill-foreground` | `#0B0C0C` | `#E6EBF2` | Words on the pill: 19.6:1 light, 13.1:1 dark |
+| `pill-border` | `#8491A5` | `#8A9AB5` | Outline on a white card 3.2:1, on a dark card 5.5:1 |
+| `pill-danger` | `#C55236` (SF red 3) | `#E88F75` | Red dot on the pill: 4.5:1 light, 6.5:1 dark |
+| `pill-caution` | `#E0A81A` (SF yellow 3) | `#F9E3A3` | Yellow fill of the dot. Too pale alone on white, so it has a ring |
+| `pill-caution-ring` | `#8A6500` | `#F9E3A3` | Ring round the yellow dot: 5.3:1 light, 12.4:1 dark |
+
+Gray text for a finished status (`muted-foreground`) is 7.9:1 on white and 7.4:1 on a dark
+card. WCAG asks for 4.5:1 for text and 3:1 for the dot and the outline.
+
+Emails and PDFs keep their own pill style (`docs/emails-and-reports/DESIGN.md`).
+
+Bait eaten chart: segments use `fillHex` with a 1px `strokeHex` outline from `ACTIVITY_BADGES`
+in `status.ts`, bottom to top in `BAIT_EATEN_CHART_SERIES` order. These are the only hex
+values outside `index.css`, because a chart needs literal colors. They are the map pin colors,
+with a lighter green, so each step up the stack is darker than the last. The chart keeps its
+colors: only the bait-eaten words beside it turned into text.
+
+| Level | Fill | Outline |
+|---|---|---|
+| None eaten | `#E2E8F0` | `#94A3B8` |
+| 1–25% | `#86C9A6` | `#1B674D` |
+| 26–50% | `#E0A81A` | `#8A6500` |
+| 51–75% | `#C55236` | `#8F3520` |
+| 76–100% and All gone | `#7A2414` | `#4A1508` |
+| Couldn't rate | white, dashed | `#64748B` |
+
+Neighbors in the stack were checked for people who can't tell red from green or blue from
+yellow. The closest pair, 1–25% beside 26–50%, still measures 13 (8 is the least we accept).
+
+## Typography
+
+- **Roboto Flex** (`font-sans`) for everything you read or tap. **Roboto Slab** (`font-heading`) for
+  `h1`–`h3` only, as on SF.gov. **Roboto Mono** (`font-mono`) for IDs and record numbers.
+- Weights: 400 body, 500 labels and buttons, 600 headings and emphasis. Avoid 700 and italics.
+
+| Class | Size / line | Use |
+|---|---|---|
+| `text-xs` | 12 / 16 | Metadata and timestamps only |
+| `text-sm` | 14 / 20 | Help text, table cells, pills |
+| `text-base` | 16 / 24 | Body and **every form input** (16px stops iPhone zoom) |
+| `text-lg` | 18 / 26 | Lead text |
+| `text-xl` | 20 / 28 | Card and section titles |
+| `text-2xl` | 24 / 30 | Page title on phones |
+| `text-3xl` | 28 / 34 | Page title on desktop |
+| `text-4xl` | 32 / 38 | Rare: empty-state or sign-in headline |
+
+Line length for reading text: 60–75 characters (`max-w-prose` or `max-w-2xl`).
+
+Icons: lucide-react
+
+```yaml
+typography:
+  display-lg:
+    fontFamily: "Roboto Slab"
+    fontSize: 32px
+    fontWeight: 600
+    lineHeight: 38px
+  headline-lg:
+    fontFamily: "Roboto Slab"
+    fontSize: 28px
+    fontWeight: 600
+    lineHeight: 34px
+  headline-md:
+    fontFamily: "Roboto Slab"
+    fontSize: 24px
+    fontWeight: 600
+    lineHeight: 30px
+  headline-sm:
+    fontFamily: "Roboto Slab"
+    fontSize: 20px
+    fontWeight: 600
+    lineHeight: 28px
+  body-lg:
+    fontFamily: "Roboto Flex"
+    fontSize: 18px
+    fontWeight: 400
+    lineHeight: 26px
+  body-md:
+    fontFamily: "Roboto Flex"
+    fontSize: 16px
+    fontWeight: 400
+    lineHeight: 24px
+  body-sm:
+    fontFamily: "Roboto Flex"
+    fontSize: 14px
+    fontWeight: 400
+    lineHeight: 20px
+  label-lg:
+    fontFamily: "Roboto Flex"
+    fontSize: 16px
+    fontWeight: 500
+    lineHeight: 24px
+  label-md:
+    fontFamily: "Roboto Flex"
+    fontSize: 14px
+    fontWeight: 500
+    lineHeight: 20px
+  label-sm:
+    fontFamily: "Roboto Flex"
+    fontSize: 12px
+    fontWeight: 400
+    lineHeight: 16px
+  mono-sm:
+    fontFamily: "Roboto Mono"
+    fontSize: 14px
+    fontWeight: 400
+    lineHeight: 20px
+```
+
+## Spacing and layout
+
+- 4px base (Tailwind default scale). Common steps: 8, 12, 16, 24, 32.
+- Phone: 16px page padding, 12–16px between cards, 16px inside cards.
+- Desktop: 32px page padding, 24px inside cards, content up to 1440px; forms and detail text up to 768px.
+- **Tap targets at least 44px** (`h-11`, or `min-h-tap` / `min-w-tap`), with 8px between neighbours.
+- One column on phones. Primary action in a sticky bar at the bottom of long forms.
+
+```yaml
+spacing:
+  xs: 4px
+  sm: 8px
+  md: 12px
+  lg: 16px
+  xl: 24px
+  2xl: 32px
+  tap: 44px
+```
+
+## Shape and depth
+
+- `--radius` 4px: buttons, inputs, cards (`rounded`, `rounded-md`, `rounded-lg`, `rounded-xl`).
+- `--radius-lg` 8px: sheets, dialogs, the map frame (`rounded-2xl`, `rounded-3xl`).
+- `rounded-full` only for badges, pills and avatars.
+- Flat surfaces, separated by a 1px `border`. Two shadows: hairline `shadow` for cards,
+  `shadow-md` (0 4px 12px) for menus, popovers and sticky bars.
+
+```yaml
+rounded:
+  DEFAULT: 4px
+  sm: 4px
+  md: 4px
+  lg: 8px
+  xl: 8px
+  2xl: 8px
+  full: 9999px
+```
+
+## Motion & Micro-interaction
+
+Motion is minimal, fast, and purely functional for outdoor field use. Interactive state changes land immediately; sheets and drawers enter with a crisp deceleration. Nothing loops or animates decoratively, and `prefers-reduced-motion` is respected.
+
+```yaml
+motion:
+  state-change:
+    duration: 100ms
+    delay: 0ms
+    timingFunction: ease-out
+  surface-enter:
+    duration: 200ms
+    delay: 0ms
+    timingFunction: cubic-bezier(0.2, 0, 0, 1)
+  surface-exit:
+    duration: 150ms
+    delay: 0ms
+    timingFunction: cubic-bezier(0.3, 0, 1, 1)
+```
+
+## Components
+
+- **Buttons**: primary (blue fill, white text), secondary (light-blue wash, navy text), quiet
+  (text only, underlined on hover), destructive (red fill). 44px tall on phones, 16px text,
+  weight 500. Hover darkens to `#1B519E`; focus shows a 2px `ring` with 2px offset (white in the
+  navy header, where blue can't be seen); disabled is
+  50% opacity and not clickable. A button stays disabled while its own request runs.
+- **Links**: `link` color, underlined. SF.gov "link row" for lists of destinations: full-width row,
+  blue text, arrow at the right, 44px+ tall.
+- **Inputs**: white, 1px `input` border, 44px tall, 16px text, label above (`.field-label`), help
+  below (`.field-help`), error text in `destructive` under the field with what to do next.
+- **Cards**: white, 1px `border`, 4px corners, hairline shadow or none. No cards inside cards.
+- **Status badges**: a white pill with a colored dot for an exception, plain or gray text for
+  everything else. See "Status badges" under Color.
+  `src/lib/status.ts` is the one place that maps a status to its words and tone. Don't style a
+  badge with `bg-*` or `text-*` classes on the page.
+- **Banners**: soft background + matching text (`warning`, `success-soft`, `destructive-soft`,
+  `secondary`), icon at the left, one sentence on what to do.
+- **Header**: SF.gov navy (`brand`) bar with the white City and County of San Francisco seal
+  (`src/assets/sf-seal-white.webp`, 96px render of sf.gov's 2026 seal, shown at 36–40px), app name
+  and section in white. Desktop nav: its own row under the title, active item `brand-soft`,
+  Settings as an icon at the top right. The count beside Review is yellow only while Review is open; on other
+  pages it is white on a lighter navy, so the active tab stands out. Phones keep the bottom nav, with More for the pages that don't fit (white,
+  active item in `primary`).
+- **Map**: layers use `chart-*` colors and distinct pin shapes, with a map key.
+
+- **Emails and reports** have their own guide: [docs/emails-and-reports/DESIGN.md](docs/emails-and-reports/DESIGN.md).
+
+### Component Kit files
+
+Styled HTML sticker sheets in `components/`, with `<!-- COMPONENT: name -->`
+comment markers. Read each file before use.
+
+- **Badge** → `@components/badge.html` — `badge-numeric`, `badge-dot`
+- **Banner** → `@components/banner.html` — `banner-info`, `banner-with-action`, `banner-dismissible`
+- **Button** → `@components/button.html` — `button-primary`, `button-icon`, `button-with-icon`
+- **Card** → `@components/card.html` — `card-elevated`, `card-action`, `card-interactive`, `card-interactive-2`
+- **Input Field** → `@components/input-field.html` — `input-field-text`, `input-field-icon`
+- **Typography** → `@components/typography.html` — `typography-display`, `typography-body`, `typography-label`
+
+## Icons and imagery
+
+- Icons: lucide-react only, 20px on phones and 16px on desktop, inherit text color. No emoji.
+- Photos: only real inspection and treatment photos, 4px corners, with a caption. No stock photos
+  or illustrations.
+
+## Not built yet (the tokens alone don't change these)
+
+1. shadcn `Button` and `Input` still default to 36px (`h-9`), so pages set `h-11`. Shared outline and
+   ghost buttons also turn yellow on hover.

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Badge — SF.gov for Field Work</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+</head>
+<body class="bg-background text-foreground font-body p-2xl max-w-5xl mx-auto">
+
+  <header class="mb-2xl border-b border-border pb-lg">
+    <h1 class="font-headline text-headline-lg text-foreground mb-sm">Badge</h1>
+    <p class="font-body text-body-md text-muted-foreground max-w-prose">
+      Exception pills only: white fill, solid pill-border outline, and a red or yellow dot for items needing action. Normal, finished, and level statuses are plain or muted text, never pills.
+    </p>
+  </header>
+
+  <section class="mb-2xl">
+    <h2 class="font-headline text-headline-md text-foreground mb-xs">status exception pills</h2>
+    <p class="font-body text-body-sm text-muted-foreground mb-lg">
+      Red dot (danger) means urgent action now; yellow dot with dark ring (caution) means pending or incomplete; no dot (info / test) is a label or test tag. Max 2 pills per card.
+    </p>
+    <div class="flex flex-wrap items-center gap-lg bg-surface border border-border rounded p-xl">
+      <div class="flex flex-col items-start gap-xs">
+        <span class="font-label text-label-sm text-muted-foreground">Danger (Urgent)</span>
+        <!-- COMPONENT: badge-danger -->
+        <span
+          data-component-id="badge-danger"
+          data-component-type="badge"
+          data-component-variant="error"
+          role="status"
+          class="inline-flex items-center gap-sm rounded-full bg-pill border border-pill-border px-md py-xs whitespace-nowrap"
+        >
+          <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-danger shrink-0"></span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-pill-foreground">Overdue</span>
+        </span>
+      </div>
+
+      <div class="flex flex-col items-start gap-xs">
+        <span class="font-label text-label-sm text-muted-foreground">Caution (Pending)</span>
+        <!-- COMPONENT: badge-caution -->
+        <span
+          data-component-id="badge-caution"
+          data-component-type="badge"
+          data-component-variant="warning"
+          role="status"
+          class="inline-flex items-center gap-sm rounded-full bg-pill border border-pill-border px-md py-xs whitespace-nowrap"
+        >
+          <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring shrink-0"></span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-pill-foreground">Not in PUR yet</span>
+        </span>
+      </div>
+
+      <div class="flex flex-col items-start gap-xs">
+        <span class="font-label text-label-sm text-muted-foreground">Info / Test (No dot)</span>
+        <!-- COMPONENT: badge-status -->
+        <span
+          data-component-id="badge-status"
+          data-component-type="badge"
+          data-component-variant="status"
+          role="status"
+          class="inline-flex items-center rounded-full bg-pill border border-pill-border px-md py-xs whitespace-nowrap"
+        >
+          <span data-design-text-token="label-md" class="font-label text-label-md text-pill-foreground">Test mode</span>
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <section class="mb-2xl">
+    <h2 class="font-headline text-headline-md text-foreground mb-xs">numeric &amp; dot</h2>
+    <p class="font-body text-body-sm text-muted-foreground mb-lg">
+      Numeric count badges for navigation tabs (yellow accent only when Review is active or needs staff action) and presence dots.
+    </p>
+    <div class="flex flex-wrap items-center gap-xl bg-surface border border-border rounded p-xl">
+      <div class="flex flex-col items-center gap-xs">
+        <span class="font-label text-label-sm text-muted-foreground">Numeric (Action)</span>
+        <!-- COMPONENT: badge-numeric -->
+        <span
+          data-component-id="badge-numeric"
+          data-component-type="badge"
+          data-component-variant="numeric"
+          role="status"
+          class="inline-flex items-center justify-center rounded-full bg-accent text-on-accent px-sm py-xs min-w-[24px]"
+        >
+          <span data-design-text-token="label-sm" class="font-label text-label-sm font-medium">3</span>
+        </span>
+      </div>
+
+      <div class="flex flex-col items-center gap-xs">
+        <span class="font-label text-label-sm text-muted-foreground">Dot</span>
+        <!-- COMPONENT: badge-dot -->
+        <span
+          data-component-id="badge-dot"
+          data-component-type="badge"
+          data-component-variant="dot"
+          role="status"
+          aria-label="New activity"
+          class="inline-block w-2.5 h-2.5 rounded-full bg-pill-danger"
+        ></span>
+      </div>
+    </div>
+  </section>
+
+</body>
+</html>

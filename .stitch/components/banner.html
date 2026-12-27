@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Banner — SF.gov for Field Work</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+</head>
+<body class="bg-background text-foreground font-body p-2xl max-w-5xl mx-auto">
+
+  <header class="mb-2xl border-b border-border pb-lg">
+    <h1 class="font-headline text-headline-lg text-foreground mb-sm">Banner</h1>
+    <p class="font-body text-body-md text-muted-foreground max-w-prose">
+      Soft background with matching high-contrast text (secondary, warning, success-soft, destructive-soft), icon at the left, and one sentence on what to do.
+    </p>
+  </header>
+
+  <section class="mb-2xl">
+    <h2 class="font-headline text-headline-md text-foreground mb-xs">info &amp; status variants</h2>
+    <p class="font-body text-body-sm text-muted-foreground mb-lg">
+      Use info (secondary) for field guidance, warning for items staff must fix or finish, success for completed syncs, and error for failed submissions.
+    </p>
+    <div class="flex flex-col gap-lg">
+      <!-- COMPONENT: banner-info -->
+      <div
+        role="region"
+        aria-label="Information banner"
+        data-component-id="banner-info"
+        data-component-type="banner"
+        data-component-variant="info"
+        class="flex items-start gap-md rounded bg-secondary text-on-secondary border border-border p-lg"
+      >
+        <i data-lucide="info" class="w-4 h-4 shrink-0 mt-xs" aria-hidden="true"></i>
+        <div>
+          <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-secondary">Offline mode active</h3>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-secondary">Records saved now will sync automatically when cellular signal returns.</p>
+        </div>
+      </div>
+
+      <!-- COMPONENT: banner-warning -->
+      <div
+        role="region"
+        aria-label="Warning banner"
+        data-component-id="banner-warning"
+        data-component-type="banner"
+        data-component-variant="warning"
+        class="flex items-start gap-md rounded bg-warning text-on-warning border border-border p-lg"
+      >
+        <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 mt-xs" aria-hidden="true"></i>
+        <div>
+          <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-warning">Missing map pin</h3>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-warning">Drop a pin on the map before submitting this treatment to Pestec.</p>
+        </div>
+      </div>
+
+      <!-- COMPONENT: banner-success -->
+      <div
+        role="region"
+        aria-label="Success banner"
+        data-component-id="banner-success"
+        data-component-type="banner"
+        data-component-variant="success"
+        class="flex items-start gap-md rounded bg-success-soft text-on-success-soft border border-border p-lg"
+      >
+        <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0 mt-xs" aria-hidden="true"></i>
+        <div>
+          <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-success-soft">Sent to Pestec</h3>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-success-soft">Treatment report #2026-0814 was received and queued for crew dispatch.</p>
+        </div>
+      </div>
+
+      <!-- COMPONENT: banner-error -->
+      <div
+        role="region"
+        aria-label="Error banner"
+        data-component-id="banner-error"
+        data-component-type="banner"
+        data-component-variant="error"
+        class="flex items-start gap-md rounded bg-destructive-soft text-on-destructive-soft border border-border p-lg"
+      >
+        <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-xs" aria-hidden="true"></i>
+        <div>
+          <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-destructive-soft">Could not sync record</h3>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-destructive-soft">Check your connection and tap Retry send to upload this inspection.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="mb-2xl">
+    <h2 class="font-headline text-headline-md text-foreground mb-xs">with-action &amp; dismissible</h2>
+    <p class="font-body text-body-sm text-muted-foreground mb-lg">
+      Use with-action when the user can resolve the notice immediately; use dismissible only for informational or success notices, never for warnings or errors.
+    </p>
+    <div class="flex flex-col gap-lg">
+      <!-- COMPONENT: banner-with-action -->
+      <div
+        role="region"
+        aria-label="Action banner"
+        data-component-id="banner-with-action"
+        data-component-type="banner"
+        data-component-variant="with-action"
+        class="flex flex-wrap items-center justify-between gap-md rounded bg-warning text-on-warning border border-border p-lg"
+      >
+        <div class="flex items-start gap-md">
+          <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 mt-xs" aria-hidden="true"></i>
+          <div>
+            <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-warning">2 records need resend</h3>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-warning">Edited treatments must be resent to Pestec.</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          class="inline-flex items-center justify-center min-h-tap px-lg rounded bg-primary text-on-primary hover:bg-link transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        >
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Review queue</span>
+        </button>
+      </div>
+
+      <!-- COMPONENT: banner-dismissible -->
+      <div
+        role="region"
+        aria-label="Dismissible banner"
+        data-component-id="banner-dismissible"
+        data-component-type="banner"
+        data-component-variant="dismissible"
+        class="flex items-start justify-between gap-md rounded bg-secondary text-on-secondary border border-border p-lg"
+      >
+        <div class="flex items-start gap-md">
+          <i data-lucide="info" class="w-4 h-4 shrink-0 mt-xs" aria-hidden="true"></i>
+          <div>
+            <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-secondary">PUR export ready</h3>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-secondary">December treatment logs are formatted for upload.</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          aria-label="Dismiss banner"
+          class="inline-flex items-center justify-center min-h-tap w-tap rounded text-on-secondary hover:bg-brand-soft transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 shrink-0"
+        >
+          <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+  </section>
+
+</body>
+</html>
