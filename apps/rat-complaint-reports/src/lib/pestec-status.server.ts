@@ -1,4 +1,4 @@
-import { zite, type SewerBaitingRequestsRecordType } from 'zitejs/db';
+import { zite, type SewerBaitingRequestsRecordType } from './db.server';
 import { formLocation, pestecStatusFor, type RequestedPoint } from './pestec-status';
 
 // Same file in both apps. Call it after the visit's locations are saved, so it reads the final rows.

@@ -1,6 +1,6 @@
 import { PESTICIDE_LINE_SQL } from './pesticide.server';
 import { activityState, isRodentActivity } from './activity-groups';
-import { zite } from 'zitejs/db';
+import { zite } from './db.server';
 import { areaBox, type AreaPoint } from './area-history';
 import { pestecTiming, sfDayOf } from './pestec-timing';
 import { supportByActivity } from './source-request';

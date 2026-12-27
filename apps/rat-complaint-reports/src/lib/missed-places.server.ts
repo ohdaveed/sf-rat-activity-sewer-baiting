@@ -1,4 +1,4 @@
-import { zite } from 'zitejs/db';
+import { zite } from './db.server';
 import { jsonList, stringList } from './activity-map.server';
 import { isOtherPestsOnly } from './pest-details';
 import { wasSentBefore } from './pestec-timing';

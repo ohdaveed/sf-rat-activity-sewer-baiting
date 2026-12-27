@@ -1,5 +1,5 @@
 import { ZiteError } from 'zitejs/start';
-import { zite, type ComplaintsRecordType } from 'zitejs/db';
+import { zite, type ComplaintsRecordType } from './db.server';
 import { loadVisibleComplaint } from './access.server';
 import { activityLocationType } from './case-file-logic';
 import { encodeCatchBasinNotes } from './baiting-logic';

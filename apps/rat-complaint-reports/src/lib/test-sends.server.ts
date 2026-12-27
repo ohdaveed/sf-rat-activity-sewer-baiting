@@ -1,4 +1,4 @@
-import { zite } from 'zitejs/db';
+import { zite } from './db.server';
 import { isEmailTestMode } from './outgoing-email.server';
 import { isTestRecipient } from './pestec-recipients';
 

@@ -1,4 +1,4 @@
-import { zite } from 'zitejs/db';
+import { zite } from './db.server';
 
 /** Each address once, in lowercase, in the order given. */
 export const uniqueEmails = (emails: ReadonlyArray<string | null | undefined>) =>

@@ -1,5 +1,5 @@
 import { ZiteError } from 'zitejs/start';
-import { zite } from 'zitejs/db';
+import { zite } from './db.server';
 import { isSupervisor } from './access.server';
 import { canSetReview, type VisitReview } from './visit-review';
 
