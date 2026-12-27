@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   addressKey, appLocationId, batchProblem, duplicateLocationIds, groupByDate, inspectionKey, isAppLocationId, isRequestOpen, kindForPin, likelyLocation,
-  legacyIdOf, locationPestecState, matchComplaint, nearbyLocations, offersNewLocation, sameAddress, tidyAddress, TREATMENT_POINTS, treatmentPointLabel, treatmentPointText, visitsByDay, type LocationSummary,
+  kindFromStored, kindLabel, kindNoun, legacyIdOf, LOCATION_KINDS, locationPestecState, matchComplaint, nearbyLocations, offersNewLocation, sameAddress, storedKind, tidyAddress, TREATMENT_POINTS, treatmentPointLabel, treatmentPointText, visitsByDay, type LocationSummary,
 } from './locations';
 
 const place = (id: string, over: Partial<LocationSummary> = {}): LocationSummary => ({
@@ -176,6 +176,39 @@ describe('duplicate Location IDs', () => {
       place('a', { locationId: 'L-1001', legacyId: '123951' }), place('b', { locationId: '123951' }), place('c', { locationId: 'L-1003', legacyId: '777' }),
     ]);
     assert.deepEqual(found.map(group => [group.locationId, group.locations.map(location => location.id)]), [['123951', ['a', 'b']]]);
+  });
+});
+
+describe('the words for a kind of location', () => {
+  it('shows a street spot as Public street and leaves Property alone', () => {
+    assert.deepEqual(LOCATION_KINDS.map(kindLabel), ['Property', 'Public street']);
+    assert.deepEqual(LOCATION_KINDS.map(kindNoun), ['property', 'public street location']);
+  });
+
+  it('reads every name the database has used for a street location as the same kind', () => {
+    for (const name of ['Street/Sidewalk', 'Street spot', 'Treewell ', 'Tree well', 'street / sidewalk']) assert.equal(kindFromStored(name), 'Street spot', name);
+  });
+
+  it('reads the property names, an empty kind and an unknown one as a Property', () => {
+    for (const name of ['Property', 'Private Property', 'City Owned Propert', 'City Owned Property', 'Park', '', null, undefined]) assert.equal(kindFromStored(name), 'Property', String(name));
+  });
+
+  it('saves the usual option name when the table uses it or has nothing to go on', () => {
+    assert.equal(storedKind('Street spot'), 'Street/Sidewalk');
+    assert.equal(storedKind('Property'), 'Private Property');
+    const inUse = [{ kind: 'Private Property', count: 10 }, { kind: 'Street/Sidewalk', count: 2 }, { kind: 'Treewell ', count: 9 }];
+    assert.equal(storedKind('Street spot', inUse), 'Street/Sidewalk');
+    assert.equal(storedKind('Property', inUse), 'Private Property');
+  });
+
+  it('follows a renamed option by saving the name the table\'s records use most', () => {
+    const inUse = [{ kind: 'Private Lot', count: '10' }, { kind: 'City Owned Property', count: '3' }, { kind: 'Sidewalk or street', count: '20' }, { kind: null, count: '4' }];
+    assert.equal(storedKind('Property', inUse), 'Private Lot');
+    assert.equal(storedKind('Street spot', inUse), 'Sidewalk or street');
+  });
+
+  it('reads back what it saves as the same kind', () => {
+    assert.deepEqual(LOCATION_KINDS.map(kind => kindFromStored(storedKind(kind))), [...LOCATION_KINDS]);
   });
 });
 

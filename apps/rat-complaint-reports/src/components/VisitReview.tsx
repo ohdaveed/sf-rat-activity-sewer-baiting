@@ -7,6 +7,7 @@ import { Textarea } from '@project/components/ui/textarea';
 import { Check, Flag } from 'lucide-react';
 import { markPestecVisitReviewed } from '../lib/pestec-staff.functions';
 import { canSetReview, REVIEW_NOTE_MAX, REVIEW_NOTE_REQUIRED, type VisitReview } from '../lib/visit-review';
+import { RichTooltip } from './RichTooltip';
 
 /** The follow-up note, shown wherever a report's review status is. DPH screens only. */
 export function ReviewNote({ status, note }: { status: string; note: string }) {
@@ -71,34 +72,37 @@ export function VisitReviewActions({ visitId, status, note, isSupervisor, subjec
           <Check className="mr-1.5 h-4 w-4" />{marking ? 'Saving…' : reviewed ? 'Mark unreviewed' : 'Mark reviewed'}
         </Button>
       )}
-      <AlertDialog open={open} onOpenChange={next => {
-        if (review.isPending) return;
-        if (next) { setDraft(flagged ? note : ''); setProblem(''); }
-        setOpen(next);
-      }}>
-        <AlertDialogTrigger asChild>
-          <Button variant="outline" size="sm" className={`h-11 ${className}`}><Flag className="mr-1.5 h-4 w-4" />{flagged ? 'Change note' : 'Needs follow-up'}</Button>
-        </AlertDialogTrigger>
-        <AlertDialogContent onOpenAutoFocus={event => { event.preventDefault(); field.current?.focus(); }}>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{flagged ? 'Change the follow-up note' : 'Flag for follow-up'}: {subject}</AlertDialogTitle>
-            <AlertDialogDescription>The report stays on To review until a supervisor marks it reviewed. Only DPH staff see this note.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <div className="space-y-1.5">
-            <label htmlFor={id} className="text-sm font-semibold">What still needs doing?</label>
-            <Textarea
-              id={id} ref={field} value={draft} maxLength={REVIEW_NOTE_MAX} required rows={4}
-              aria-invalid={Boolean(problem)} aria-describedby={problem ? `${id}-problem` : undefined}
-              onChange={event => { setDraft(event.target.value); setProblem(''); }}
-            />
-            {problem && <p id={`${id}-problem`} role="alert" className="text-sm font-medium text-destructive">{problem}</p>}
-          </div>
-          <AlertDialogFooter>
-            <AlertDialogCancel className="h-11" disabled={saving}>Cancel</AlertDialogCancel>
-            <Button className="h-11" disabled={review.isPending} onClick={save}>{saving ? 'Saving…' : 'Save'}</Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <span className="inline-flex items-center gap-1">
+        <AlertDialog open={open} onOpenChange={next => {
+          if (review.isPending) return;
+          if (next) { setDraft(flagged ? note : ''); setProblem(''); }
+          setOpen(next);
+        }}>
+          <AlertDialogTrigger asChild>
+            <Button variant="outline" size="sm" className={`h-11 ${className}`}><Flag className="mr-1.5 h-4 w-4" />{flagged ? 'Change note' : 'Needs follow-up'}</Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent onOpenAutoFocus={event => { event.preventDefault(); field.current?.focus(); }}>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{flagged ? 'Change the follow-up note' : 'Flag for follow-up'}: {subject}</AlertDialogTitle>
+              <AlertDialogDescription>The report stays on To review until a supervisor marks it reviewed. Only DPH staff see this note.</AlertDialogDescription>
+            </AlertDialogHeader>
+            <div className="space-y-1.5">
+              <label htmlFor={id} className="text-sm font-semibold">What still needs doing?</label>
+              <Textarea
+                id={id} ref={field} value={draft} maxLength={REVIEW_NOTE_MAX} required rows={4}
+                aria-invalid={Boolean(problem)} aria-describedby={problem ? `${id}-problem` : undefined}
+                onChange={event => { setDraft(event.target.value); setProblem(''); }}
+              />
+              {problem && <p id={`${id}-problem`} role="alert" className="text-sm font-medium text-destructive">{problem}</p>}
+            </div>
+            <AlertDialogFooter>
+              <AlertDialogCancel className="h-11" disabled={saving}>Cancel</AlertDialogCancel>
+              <Button className="h-11" disabled={review.isPending} onClick={save}>{saving ? 'Saving…' : 'Save'}</Button>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+        <RichTooltip title="Follow-up flag" description="Keeps this report on To review until a supervisor marks it reviewed. Only DPH staff can see your follow-up note." label="About Needs follow-up" />
+      </span>
     </>
   );
 }

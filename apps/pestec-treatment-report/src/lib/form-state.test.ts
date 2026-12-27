@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { clearOldDrafts, draftStore, technicianName } from './drafts';
-import { cardsDone, doneSummary, errorMap, fixMessage, newFormLocation, progressLine, putBack, stateFromVisit, toSubmission, type FormLocation, type FormState, type SavedVisit } from './form-state';
+import { cardsDone, doneSummary, errorMap, fixMessage, newFormLocation, progressLine, putBack, reportSummary, stateFromVisit, submissionErrors, toSubmission, type FormLocation, type FormState, type SavedVisit } from './form-state';
 import { earliestVisitDay, notesWithSpot, splitSpot, submissionSchema } from './pestec-form';
 
 const formWith = (...cards: Array<Partial<FormLocation>>): FormState => ({
@@ -212,6 +212,26 @@ describe('the summary after a report is sent', () => {
   });
 });
 
+describe('the summary Pestec can copy', () => {
+  it('lists the product and amounts, or why a place was not baited', () => {
+    const state: FormState = {
+      visit: { visitType: 'Initial baiting', dateResponded: '2026-12-25', pestecTechnician: 'Sam', overallNotes: '', photos: [] },
+      locations: [
+        newFormLocation({ structureType: 'Catch basin', location: '1 Main St', treated: 'Baited', baitProduct: 'Other', baitProductOther: 'Block X', baitPlaced: '4', baitConsumed: '0', baitUnit: 'Blocks' }),
+        newFormLocation({ structureType: 'Burrow', location: '3 Main St', treated: 'Baited', baitProduct: 'Block Y' }),
+        newFormLocation({ structureType: 'Burrow', location: '5 Main St', treated: 'Not baited', notes: 'Already treated.' }),
+      ],
+    };
+    assert.equal(reportSummary(state, { requestNumber: 'SBR-1', location: '1 Main St' }), [
+      'SBR-1 · 1 Main St',
+      'Initial baiting · 2026-12-25 · Sam',
+      '1. Catch basin, 1 Main St: Baited. Block X, placed 4 Blocks, consumed 0 Blocks',
+      '2. Tree well burrow, 3 Main St: Baited. Block Y',
+      '3. Tree well burrow, 5 Main St: Not baited. Already treated.',
+    ].join('\n'));
+  });
+});
+
 describe('knowing a draft was saved', () => {
   const draft = { state: formWith({}), submissionKey: 'k' };
   it('says yes when the phone kept it', () => {
@@ -231,5 +251,29 @@ describe('the progress line by the Send button', () => {
   it('says how many locations are done', () => {
     assert.equal(progressLine([true, false, true]), '2 of 3 locations done');
     assert.equal(progressLine([false]), '0 of 1 location done');
+  });
+});
+
+describe('what Send asks for', () => {
+  const blank = { structureType: 'Catch basin', treated: 'Baited', obstructed: null, standingWater: null, notes: '' } as const;
+  const asked = (state: FormState) => Object.keys(submissionErrors(toSubmission(state))).sort();
+  it('lists every problem on a card at once, not the plain answers first', () => {
+    assert.deepEqual(asked(formWith(blank)), ['baitConsumed', 'baitEaten', 'baitPlaced', 'baitProduct', 'baitUnit', 'obstructed', 'standingWater'].map(field => `locations.0.${field}`));
+    // zod alone stops at the plain answer.
+    const zod = submissionSchema.safeParse(toSubmission(formWith(blank)));
+    assert.deepEqual(zod.success ? [] : zod.error.issues.map(issue => issue.path.join('.')), ['locations.0.obstructed']);
+  });
+  it('asks a first visit for less, and nothing once the card is filled in', () => {
+    const first = (card: Partial<FormLocation>): FormState => { const state = formWith(card); return { ...state, visit: { ...state.visit, visitType: 'Initial baiting' } }; };
+    assert.deepEqual(asked(first(blank)), ['baitPlaced', 'baitProduct', 'baitUnit', 'obstructed', 'standingWater'].map(field => `locations.0.${field}`));
+    const filled = first({ ...blank, obstructed: false, standingWater: 'No', baitProduct: 'Contrac', baitPlaced: '8', baitUnit: 'oz', baitEaten: '1-25%', baitConsumed: '2' });
+    assert.deepEqual(asked(filled), []);
+    assert.deepEqual([sentBy(filled).baitEaten, sentBy(filled).baitConsumed], [null, null]);
+  });
+  it('keeps the message of the plain answer when both checks name a question', () => {
+    assert.equal(submissionErrors(toSubmission(formWith({ ...blank, latitude: 'abc' })))['locations.0.latitude'], 'Enter the latitude as a number.');
+  });
+  it('marks a card done only when nothing on it is left', () => {
+    assert.deepEqual(cardsDone(formWith(blank, {})), [false, true]);
   });
 });

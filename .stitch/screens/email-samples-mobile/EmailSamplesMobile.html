@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Email Samples — SF Vector Activity and Treatment Tracker</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+  <style>[hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-foreground font-body antialiased">
+
+  <div class="min-h-screen flex flex-col bg-background pb-2xl">
+    <!-- SF.gov Navy Header -->
+    <header class="sticky top-0 z-20 bg-brand text-on-brand border-b border-border">
+      <div class="flex items-center justify-between gap-md px-lg py-md">
+        <a href="#main-content" class="flex items-center gap-md min-h-tap min-w-0 flex-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand rounded">
+          <svg viewBox="0 0 40 40" class="w-9 h-9 shrink-0 text-on-brand" aria-label="City and County of San Francisco seal" role="img">
+            <circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-width="2" />
+            <circle cx="20" cy="20" r="13" fill="none" stroke="currentColor" stroke-width="1.2" />
+            <path d="M20 9 L23 16 L20 28 L17 16 Z" fill="currentColor" />
+            <path d="M12 22 Q20 26 28 22" fill="none" stroke="currentColor" stroke-width="1.5" />
+          </svg>
+          <div class="min-w-0">
+            <span data-design-text-token="label-md" class="block font-label text-label-md text-on-brand truncate">SF Vector Activity &amp; Treatment Tracker</span>
+            <span data-design-text-token="label-sm" class="block font-label text-label-sm text-brand-soft truncate">Healthy Housing and Vector Control</span>
+          </div>
+        </a>
+
+        <div class="flex items-center gap-xs shrink-0">
+          <a href="../settings-mobile/SettingsMobile.html" title="Test mode: baiting request emails go to a test address, not to Pestec" class="inline-flex items-center gap-xs min-h-[32px] px-sm rounded-full bg-surface text-brand font-label text-label-sm hover:bg-brand-soft transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
+            <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring"></span>
+            <span data-design-text-token="label-sm">Test mode</span>
+          </a>
+          <a
+            href="../settings-mobile/SettingsMobile.html"
+            aria-label="Settings"
+            class="inline-flex items-center justify-center min-h-tap w-tap rounded text-on-brand hover:bg-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand shrink-0"
+          >
+            <i data-lucide="settings-2" class="w-5 h-5" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main id="main-content" class="flex-1 flex flex-col gap-md px-lg pt-lg pb-2xl">
+      <!-- Page Title -->
+      <div class="flex flex-col gap-xs">
+        <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-foreground">Email samples</h1>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground text-pretty">Every email the apps send, filled with made-up details. Nothing is sent from this page.</p>
+      </div>
+
+      <!-- Download All Samples Button -->
+      <div class="flex flex-col gap-xs">
+        <button
+          id="m-download-all-samples"
+          type="button"
+          class="w-full inline-flex items-center justify-center gap-xs min-h-tap px-md rounded bg-primary text-on-primary hover:bg-brand font-label text-label-md transition-colors duration-state-change ease-state-change"
+        >
+          <i data-lucide="download" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span data-design-text-token="label-md">Download all samples</span>
+        </button>
+        <span id="m-download-status" role="status" data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground" hidden>Prepared 15 sample emails</span>
+      </div>
+
+      <!-- Email Selector Dropdown -->
+      <div class="flex flex-col gap-xs">
+        <label for="mobile-email-select" class="font-label text-label-md text-foreground">
+          <span data-design-text-token="label-md">Email</span>
+        </label>
+        <select id="mobile-email-select" class="w-full min-h-tap rounded border border-input bg-surface px-md font-body text-body-md text-foreground focus:border-ring focus:ring-1 focus:ring-ring">
+          <optgroup label="To Pestec">
+            <option value="baiting-request" selected>Baiting request</option>
+            <option value="baiting-intersection">Baiting request at an intersection</option>
+            <option value="baiting-update">Updated baiting request</option>
+            <option value="baiting-repeat">Second baiting request</option>
+            <option value="failure-notice">Mosquito treatment failure</option>
+            <option value="failure-repeat">Repeat treatment failure</option>
+          </optgroup>
+          <optgroup label="To Staff">
+            <option value="staff-sent">Baiting request sent</option>
+            <option value="staff-confirmed">Pestec confirmed receipt</option>
+            <option value="mosquito-applied">Mosquitoes, pesticide applied</option>
+            <option value="mosquito-action">Mosquitoes, action needed</option>
+            <option value="mosquito-info">Mosquitoes, for information</option>
+            <option value="pestec-report">Pestec treatment report</option>
+            <option value="pestec-mosquito">Mosquitoes seen by Pestec</option>
+            <option value="pesticide-report">Monthly pesticide report</option>
+            <option value="waiting-summary">Weekday waiting summary</option>
+          </optgroup>
+        </select>
+      </div>
+
+      <!-- Sample Preview Card -->
+      <section aria-labelledby="m-sample-title" class="rounded-lg border border-border bg-card overflow-hidden">
+        <div class="border-b border-border p-md flex flex-col gap-sm">
+          <h2 id="m-sample-title" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-foreground">Baiting request</h2>
+          <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-sm gap-y-xs">
+            <dt data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">Subject</dt>
+            <dd id="m-sample-subject" data-design-text-token="label-sm" class="font-label text-label-sm text-foreground">Sewer Baiting Request SBR-SAMPLE · 100 Sample St, 94110</dd>
+            <dt data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">To</dt>
+            <dd id="m-sample-to" data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">Pestec</dd>
+            <dt data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">Sent when</dt>
+            <dd id="m-sample-when" data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">A supervisor sends a baiting request.</dd>
+          </dl>
+        </div>
+
+        <div class="bg-muted p-sm">
+          <div class="rounded-lg border border-border bg-surface p-md flex flex-col gap-sm">
+            <div class="border-b border-border pb-sm flex flex-col gap-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-brand">SF Vector Activity &amp; Treatment Tracker</span>
+              <h3 id="m-preview-heading" data-design-text-token="label-lg" class="font-label text-label-lg text-foreground">Sewer Baiting Request · SBR-SAMPLE</h3>
+            </div>
+            <p id="m-preview-intro" data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">San Francisco Department of Public Health requests sewer baiting at the location below.</p>
+            <div class="rounded border border-border bg-background p-sm flex flex-col gap-xs">
+              <span id="m-preview-location" data-design-text-token="label-sm" class="font-label text-label-sm text-foreground">100 Sample St, 94110 (SW corner · near Example Ave)</span>
+              <span id="m-preview-detail" data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">Treat: 1 catch basin · Observed: Rats (Droppings, Burrows · High)</span>
+            </div>
+            <button type="button" disabled class="w-full inline-flex items-center justify-center min-h-tap px-md rounded bg-primary text-on-primary opacity-90 cursor-not-allowed font-label text-label-md">
+              <span data-design-text-token="label-md">Confirm receipt</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- More Menu Backdrop & Drawer -->
+    <div id="mobile-more-backdrop" hidden class="fixed inset-0 z-20 bg-foreground/20" aria-hidden="true"></div>
+    <div id="mobile-more-drawer" hidden role="dialog" aria-label="More pages" class="fixed inset-x-0 bottom-16 z-30 border-t border-border bg-surface shadow-lg">
+      <div class="flex items-center justify-between px-lg py-sm border-b border-border">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">More</span>
+        <button type="button" id="mobile-more-close" aria-label="Close menu" class="inline-flex items-center justify-center min-h-tap w-tap rounded text-muted-foreground hover:bg-muted hover:text-foreground">
+          <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
+        </button>
+      </div>
+      <ul class="divide-y divide-border">
+        <li>
+          <a href="../review-activity-mobile/ReviewActivityMobile.html" class="flex items-center justify-between gap-md min-h-tap px-lg py-sm text-foreground hover:bg-muted">
+            <span class="flex items-center gap-md">
+              <i data-lucide="clipboard-check" class="w-5 h-5 text-muted-foreground" aria-hidden="true"></i>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Review</span>
+            </span>
+            <span class="inline-flex items-center rounded-full bg-warning px-sm py-xs font-label text-label-sm text-on-warning tabular-nums">81</span>
+          </a>
+        </li>
+        <li>
+          <a href="../locations-mobile/LocationsMobile.html" class="flex items-center gap-md min-h-tap px-lg py-sm text-foreground hover:bg-muted">
+            <i data-lucide="map-pin" class="w-5 h-5 text-muted-foreground" aria-hidden="true"></i>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Locations</span>
+          </a>
+        </li>
+        <li>
+          <a href="../pestec-results-mobile/PestecResultsMobile.html" class="flex items-center gap-md min-h-tap px-lg py-sm text-foreground hover:bg-muted">
+            <i data-lucide="droplets" class="w-5 h-5 text-muted-foreground" aria-hidden="true"></i>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Pestec results</span>
+          </a>
+        </li>
+        <li>
+          <a href="../pur-log-mobile/PurLogMobile.html" class="flex items-center gap-md min-h-tap px-lg py-sm text-foreground hover:bg-muted">
+            <i data-lucide="file-spreadsheet" class="w-5 h-5 text-muted-foreground" aria-hidden="true"></i>
+            <span data-design-text-token="label-md" class="font-label text-label-md">PUR Log</span>
+          </a>
+        </li>
+        <li>
+          <a href="../email-samples-mobile/EmailSamplesMobile.html" aria-current="page" class="flex items-center gap-md min-h-tap px-lg py-sm bg-secondary text-on-secondary">
+            <i data-lucide="mail" class="w-5 h-5 text-primary" aria-hidden="true"></i>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Email samples</span>
+          </a>
+        </li>
+        <li>
+          <a href="../settings-mobile/SettingsMobile.html" class="flex items-center gap-md min-h-tap px-lg py-sm text-foreground hover:bg-muted">
+            <i data-lucide="settings-2" class="w-5 h-5 text-muted-foreground" aria-hidden="true"></i>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Settings</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav aria-label="Primary navigation" class="fixed inset-x-0 bottom-0 z-30 bg-surface border-t border-border">
+      <ul class="grid grid-cols-5 h-16">
+        <li>
+          <a href="../activity-queue/ActivityQueue.html" class="flex flex-col items-center justify-center h-full gap-xs text-muted-foreground hover:text-foreground">
+            <i data-lucide="clipboard-list" class="w-5 h-5" aria-hidden="true"></i>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Complaints</span>
+          </a>
+        </li>
+        <li>
+          <a href="../map/Map.html" class="flex flex-col items-center justify-center h-full gap-xs text-muted-foreground hover:text-foreground">
+            <i data-lucide="map" class="w-5 h-5" aria-hidden="true"></i>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Map</span>
+          </a>
+        </li>
+        <li>
+          <a href="../log-activity/LogActivity.html" class="flex flex-col items-center justify-center h-full gap-xs text-muted-foreground hover:text-foreground">
+            <i data-lucide="plus-circle" class="w-5 h-5" aria-hidden="true"></i>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Log</span>
+          </a>
+        </li>
+        <li>
+          <a href="../baiting-requests-mobile/BaitingRequestsMobile.html" class="flex flex-col items-center justify-center h-full gap-xs text-muted-foreground hover:text-foreground">
+            <i data-lucide="send" class="w-5 h-5" aria-hidden="true"></i>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Requests</span>
+          </a>
+        </li>
+        <li>
+          <button type="button" id="mobile-more-toggle" aria-expanded="false" aria-controls="mobile-more-drawer" aria-current="page" class="relative w-full flex flex-col items-center justify-center h-full gap-xs text-primary">
+            <span class="inline-flex items-center justify-center w-12 h-7 rounded-full bg-secondary">
+              <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">More</span>
+          </button>
+        </li>
+      </ul>
+    </nav>
+  </div>
+
+  <script>
+    (function () {
+      const SAMPLES = {
+        'baiting-request': {
+          name: 'Baiting request',
+          to: 'Pestec',
+          when: 'A supervisor sends a baiting request.',
+          subject: 'Sewer Baiting Request SBR-SAMPLE · 100 Sample St, 94110',
+          heading: 'Sewer Baiting Request · SBR-SAMPLE',
+          intro: 'San Francisco Department of Public Health requests sewer baiting at the location below.',
+          location: '100 Sample St, 94110 (SW corner · near Example Ave)',
+          detail: 'Treat: 1 catch basin · Observed: Rats (Droppings, Burrows · High)',
+        },
+        'baiting-intersection': {
+          name: 'Baiting request at an intersection',
+          to: 'Pestec',
+          when: 'The same, for an intersection with several catch basins.',
+          subject: 'Sewer Baiting Request SBR-SAMPLE · Sample St & Example Ave, 94110',
+          heading: 'Sewer Baiting Request · SBR-SAMPLE',
+          intro: 'San Francisco Department of Public Health requests sewer baiting at 3 catch basins.',
+          location: 'Sample St & Example Ave, 94110 (NW, NE, SW corners)',
+          detail: 'Treat: 3 catch basins · Observed: Rats (Droppings, Rub Marks · High)',
+        },
+        'staff-sent': {
+          name: 'Baiting request sent',
+          to: 'Staff',
+          when: 'A supervisor sends a baiting request.',
+          subject: 'Sent: Sewer Baiting Request SBR-SAMPLE · 100 Sample St',
+          heading: 'Baiting Request Sent · SBR-SAMPLE',
+          intro: 'Sample Supervisor sent a baiting request to Pestec for 100 Sample St, 94110.',
+          location: '100 Sample St, 94110 (1 catch basin)',
+          detail: 'Due in 14 days · Confirmation link active',
+        },
+      };
+
+      const selectEl = document.getElementById('mobile-email-select');
+      const downloadBtn = document.getElementById('m-download-all-samples');
+      const downloadStatus = document.getElementById('m-download-status');
+
+      if (selectEl) {
+        selectEl.addEventListener('change', () => {
+          const data = SAMPLES[selectEl.value] || SAMPLES['baiting-request'];
+          document.getElementById('m-sample-title').textContent = data.name;
+          document.getElementById('m-sample-subject').textContent = data.subject;
+          document.getElementById('m-sample-to').textContent = data.to;
+          document.getElementById('m-sample-when').textContent = data.when;
+          document.getElementById('m-preview-heading').textContent = data.heading;
+          document.getElementById('m-preview-intro').textContent = data.intro;
+          document.getElementById('m-preview-location').textContent = data.location;
+          document.getElementById('m-preview-detail').textContent = data.detail;
+        });
+      }
+
+      if (downloadBtn && downloadStatus) {
+        downloadBtn.addEventListener('click', () => {
+          downloadStatus.hidden = false;
+        });
+      }
+    })();
+  </script>
+  <script>
+    (function () {
+      const moreBtn = document.getElementById('mobile-more-toggle');
+      const moreDrawer = document.getElementById('mobile-more-drawer');
+      const moreBackdrop = document.getElementById('mobile-more-backdrop');
+      const moreClose = document.getElementById('mobile-more-close');
+      if (!moreBtn || !moreDrawer) return;
+      function setMoreOpen(open) {
+        moreDrawer.hidden = !open;
+        if (moreBackdrop) moreBackdrop.hidden = !open;
+        moreBtn.setAttribute('aria-expanded', String(open));
+      }
+      moreBtn.addEventListener('click', () => setMoreOpen(moreDrawer.hidden));
+      if (moreBackdrop) moreBackdrop.addEventListener('click', () => setMoreOpen(false));
+      if (moreClose) moreClose.addEventListener('click', () => setMoreOpen(false));
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !moreDrawer.hidden) setMoreOpen(false);
+      });
+    })();
+  </script>
+</body>
+</html>

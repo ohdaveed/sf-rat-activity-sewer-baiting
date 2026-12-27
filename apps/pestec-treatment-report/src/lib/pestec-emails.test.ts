@@ -35,9 +35,27 @@ describe('the emails staff get from a Pestec report', () => {
     expect(links([first!, second!], none)).toEqual([]);
     expect(treatmentReportEmail(none, 'SBR-1', submission)).not.toContain('>Map<');
   });
+  it('says the photos are in the app, not attached to the email', () => {
+    const photos = [{ url: 'https://uploads.zite.com/a/1.jpg' }] as Submission['visit']['photos'];
+    const html = treatmentReportEmail(request, 'SBR-1', { ...submission, visit: { ...submission.visit, photos } });
+    expect(html).toContain('1 photo in the app');
+    expect(html).not.toContain('attached');
+  });
+  it('says nothing about standing water at a burrow, where Pestec is not asked', () => {
+    const card = (structureType: string) => treatmentReportEmail(request, 'SBR-1', { ...submission, locations: [place({ structureType, location: 'Tree well', baitProduct: 'Example Blox' })] });
+    expect(card('Burrow')).not.toContain('Standing water');
+    expect(card('Catch basin')).toContain('Not answered');
+  });
   it('lists only the places with mosquitoes', () => {
     const html = pestecMosquitoEmail(request, 'SBR-1', submission);
-    expect(html).toContain('Mosquitoes detected at 1 location');
+    expect(html).toContain('Mosquitoes found at 1 location');
+    expect(html).toContain('This is for your information.');
+    // The level is said once: the red pill for High, bold for the rest.
+    expect(html).toContain('>High level<');
+    expect(html).not.toContain('<strong>High</strong>');
+    const low = pestecMosquitoEmail(request, 'SBR-1', { ...submission, locations: [{ ...submission.locations[0]!, mosquitoLevel: 'Low' }] });
+    expect(low).toContain('<strong>Low</strong>');
+    expect(low).not.toContain('Low level');
     expect(html).not.toContain('Northwest corner');
     expect(html.split('Open in Google Maps')).toHaveLength(2);
   });

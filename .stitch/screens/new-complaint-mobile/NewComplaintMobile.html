@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>New Complaint — SF Vector Activity and Treatment Tracker</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+  <style>[hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-foreground font-body antialiased">
+
+  <div class="min-h-screen flex flex-col bg-background pb-2xl">
+    <!-- SF.gov Navy Header -->
+    <header class="sticky top-0 z-20 bg-brand text-on-brand border-b border-border">
+      <div class="flex items-center justify-between gap-md px-lg py-md">
+        <a href="#main-content" class="flex items-center gap-md min-h-tap min-w-0 flex-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand rounded">
+          <svg viewBox="0 0 40 40" class="w-9 h-9 shrink-0 text-on-brand" aria-label="City and County of San Francisco seal" role="img">
+            <circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-width="2" />
+            <circle cx="20" cy="20" r="13" fill="none" stroke="currentColor" stroke-width="1.2" />
+            <path d="M20 9 L23 16 L20 28 L17 16 Z" fill="currentColor" />
+            <path d="M12 22 Q20 26 28 22" fill="none" stroke="currentColor" stroke-width="1.5" />
+          </svg>
+          <div class="min-w-0">
+            <span data-design-text-token="label-md" class="block font-label text-label-md text-on-brand truncate">SF Vector Activity &amp; Treatment Tracker</span>
+            <span data-design-text-token="label-sm" class="block font-label text-label-sm text-brand-soft truncate">Healthy Housing and Vector Control</span>
+          </div>
+        </a>
+
+        <div class="flex items-center gap-xs shrink-0">
+          <a href="../settings-mobile/SettingsMobile.html" title="Test mode: baiting request emails go to a test address, not to Pestec" class="inline-flex items-center gap-xs min-h-[32px] px-sm rounded-full bg-surface text-brand font-label text-label-sm hover:bg-brand-soft transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
+            <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring"></span>
+            <span data-design-text-token="label-sm">Test mode</span>
+          </a>
+          <a
+            href="../settings-mobile/SettingsMobile.html"
+            aria-label="Settings"
+            class="inline-flex items-center justify-center min-h-tap w-tap rounded text-on-brand hover:bg-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand shrink-0"
+          >
+            <i data-lucide="settings-2" class="w-5 h-5" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main id="main-content" class="flex-1 flex flex-col gap-md px-lg pt-md pb-2xl">
+      <!-- Back Link & Title -->
+      <div class="flex flex-col gap-xs">
+        <a href="../activity-queue/ActivityQueue.html" class="inline-flex items-center gap-xs min-h-tap text-link hover:underline font-label text-label-md w-fit">
+          <i data-lucide="arrow-left" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span data-design-text-token="label-md">Complaints</span>
+        </a>
+        <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-foreground">New complaint</h1>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">
+          <span class="text-destructive font-label">*</span> Required
+        </p>
+      </div>
+
+      <!-- Form -->
+      <form id="mobile-new-complaint-form" class="flex flex-col gap-md">
+        <!-- Complaint ID -->
+        <div class="flex flex-col gap-xs">
+          <label for="m-cid" class="font-label text-label-md text-foreground">
+            <span data-design-text-token="label-md">Complaint ID</span> <span class="text-destructive" aria-hidden="true">*</span>
+          </label>
+          <div class="flex items-center gap-sm">
+            <input
+              id="m-cid"
+              type="text"
+              inputmode="numeric"
+              required
+              placeholder="For example 420151"
+              class="flex-1 min-w-0 min-h-tap px-md rounded border border-input bg-surface text-foreground placeholder:text-muted-foreground font-mono text-mono-sm focus:border-ring focus:ring-1 focus:ring-ring"
+            >
+            <button
+              id="m-generate-id"
+              type="button"
+              class="inline-flex items-center justify-center min-h-tap px-md rounded border border-input bg-surface text-foreground font-label text-label-sm whitespace-nowrap shrink-0"
+            >
+              <span data-design-text-token="label-sm">Generate ID</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Date received & Type -->
+        <div class="grid grid-cols-2 gap-sm">
+          <div class="flex flex-col gap-xs">
+            <label for="m-dr" class="font-label text-label-md text-foreground">
+              <span data-design-text-token="label-md">Date received</span> <span class="text-destructive" aria-hidden="true">*</span>
+            </label>
+            <input
+              id="m-dr"
+              type="date"
+              required
+              value="2026-12-26"
+              class="w-full min-h-tap px-sm rounded border border-input bg-surface text-foreground font-body text-body-md focus:border-ring focus:ring-1 focus:ring-ring"
+            >
+          </div>
+
+          <div class="flex flex-col gap-xs">
+            <label for="m-ty" class="font-label text-label-md text-foreground">
+              <span data-design-text-token="label-md">Type</span> <span class="text-destructive" aria-hidden="true">*</span>
+            </label>
+            <select
+              id="m-ty"
+              required
+              class="w-full min-h-tap px-sm rounded border border-input bg-surface text-foreground font-body text-body-md focus:border-ring focus:ring-1 focus:ring-ring"
+            >
+              <option value="">Select…</option>
+              <option value="rats">Rats</option>
+              <option value="mice">Mice</option>
+              <option value="mosquitoes">Mosquitoes</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Address + Use my location -->
+        <div class="flex flex-col gap-xs">
+          <label for="m-ad" class="font-label text-label-md text-foreground">
+            <span data-design-text-token="label-md">Address</span> <span class="text-destructive" aria-hidden="true">*</span>
+          </label>
+          <input
+            id="m-ad"
+            type="text"
+            required
+            placeholder="Street address or corner"
+            class="w-full min-h-tap px-md rounded border border-input bg-surface text-foreground placeholder:text-muted-foreground font-body text-body-md focus:border-ring focus:ring-1 focus:ring-ring"
+          >
+          <button
+            id="m-use-location"
+            type="button"
+            class="w-full inline-flex items-center justify-center gap-xs min-h-tap px-md rounded border border-input bg-surface text-foreground font-label text-label-md"
+          >
+            <i data-lucide="locate-fixed" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Use my location</span>
+          </button>
+        </div>
+
+        <!-- What was reported -->
+        <div class="flex flex-col gap-xs">
+          <label for="m-wr" class="font-label text-label-md text-foreground">
+            <span data-design-text-token="label-md">What was reported</span> <span class="text-destructive" aria-hidden="true">*</span>
+          </label>
+          <textarea
+            id="m-wr"
+            rows="4"
+            required
+            placeholder="Leave out names and phone numbers"
+            class="w-full px-md py-sm rounded border border-input bg-surface text-foreground placeholder:text-muted-foreground font-body text-body-md focus:border-ring focus:ring-1 focus:ring-ring"
+          ></textarea>
+        </div>
+
+        <!-- Assigned to -->
+        <div class="flex flex-col gap-xs">
+          <label for="m-as" class="font-label text-label-md text-foreground">
+            <span data-design-text-token="label-md">Assigned to</span>
+          </label>
+          <select
+            id="m-as"
+            class="w-full min-h-tap px-sm rounded border border-input bg-surface text-foreground font-body text-body-md focus:border-ring focus:ring-1 focus:ring-ring"
+          >
+            <option value="me">Me</option>
+            <option value="sam">Sam Rivera</option>
+            <option value="lee">Lee Chan</option>
+            <option value="unassigned">Unassigned</option>
+          </select>
+        </div>
+
+        <!-- Business details disclosure -->
+        <details class="rounded border border-border bg-card">
+          <summary class="flex items-center justify-between min-h-[52px] px-md cursor-pointer font-label text-label-md text-foreground list-none">
+            <span>
+              <span data-design-text-token="label-md">Business details</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground"> (only for a business)</span>
+            </span>
+            <i data-lucide="chevron-down" class="w-5 h-5 text-muted-foreground shrink-0" aria-hidden="true"></i>
+          </summary>
+          <div class="border-t border-border p-md flex flex-col gap-sm">
+            <div class="flex flex-col gap-xs">
+              <label for="m-biz-name" class="font-label text-label-md text-foreground"><span data-design-text-token="label-md">Business name</span></label>
+              <input id="m-biz-name" type="text" placeholder="e.g. Mission Bakery" class="w-full min-h-tap px-sm rounded border border-input bg-surface text-foreground font-body text-body-md">
+            </div>
+            <div class="flex flex-col gap-xs">
+              <label for="m-biz-type" class="font-label text-label-md text-foreground"><span data-design-text-token="label-md">Facility / permit type</span></label>
+              <input id="m-biz-type" type="text" placeholder="e.g. Retail food" class="w-full min-h-tap px-sm rounded border border-input bg-surface text-foreground font-body text-body-md">
+            </div>
+          </div>
+        </details>
+      </form>
+    </main>
+
+    <!-- Sticky Bottom Action Bar (replaces bottom nav on New Complaint) -->
+    <div class="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface px-lg py-sm grid grid-cols-[1fr_2fr] gap-sm">
+      <a
+        href="../activity-queue/ActivityQueue.html"
+        class="inline-flex items-center justify-center min-h-[48px] px-md rounded border border-input bg-surface text-foreground font-label text-label-md"
+      >
+        <span data-design-text-token="label-md">Cancel</span>
+      </a>
+      <button
+        type="submit"
+        form="mobile-new-complaint-form"
+        class="inline-flex items-center justify-center min-h-[48px] px-md rounded bg-primary text-on-primary font-label text-label-md"
+      >
+        <span data-design-text-token="label-md">Save complaint</span>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const genBtn = document.getElementById('m-generate-id');
+      const cidInput = document.getElementById('m-cid');
+      const locBtn = document.getElementById('m-use-location');
+      const addrInput = document.getElementById('m-ad');
+
+      if (genBtn && cidInput) {
+        genBtn.addEventListener('click', () => {
+          cidInput.value = String(Math.floor(400000 + Math.random() * 599999));
+        });
+      }
+
+      if (locBtn && addrInput) {
+        locBtn.addEventListener('click', () => {
+          addrInput.value = '2415 Mission St (20th St & 21st St)';
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

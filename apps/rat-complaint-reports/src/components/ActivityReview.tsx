@@ -18,7 +18,7 @@ import { BackdatedPill } from './BackdatedPill';
 import { listActivityToReview, sendRequestBatch } from '../lib/activity-review.functions';
 import type { ReviewLocation } from '../lib/activity-review.server';
 import { formatDay } from '../lib/dates';
-import { batchProblem, groupByDate, MAX_BATCH_LOCATIONS, MAX_REQUEST_PHOTOS, treatmentPointText, type TreatmentPoint } from '../lib/locations';
+import { batchProblem, groupByDate, kindLabel, MAX_BATCH_LOCATIONS, MAX_REQUEST_PHOTOS, treatmentPointText, type TreatmentPoint } from '../lib/locations';
 import { setTreatmentPoint } from '../lib/locations.functions';
 import { getMyAccess, listPestecRecipients } from '../lib/reports.functions';
 import { isDemoText, openingTab, type ReviewTab } from '../lib/review-board';
@@ -37,6 +37,8 @@ import { TreatmentFailures, treatmentFailuresQuery } from './TreatmentFailures';
 import { SupportingActivityPicker } from './SupportingActivityPicker';
 import { levelTone } from '../lib/status';
 import { LevelText } from './LevelText';
+import { PlainTooltip } from './PlainTooltip';
+import { RichTooltip } from './RichTooltip';
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 const spotSigns = (spot: ReviewSpot) => [...spot.pests, ...signLabels(spot.signs, spot.signLevels)].join(', ') || 'No sign recorded';
@@ -83,7 +85,7 @@ function editProblem(item: ReviewLocation, edits: Edits): string {
   return isCount(details.treeWells) && isCount(details.catchBasins) ? '' : 'Counts must be whole numbers.';
 }
 
-const tabClass = 'h-auto min-h-11 whitespace-normal rounded-md px-2 py-2 text-sm font-semibold text-muted-foreground hover:bg-muted hover:text-foreground data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-none';
+const tabClass = 'h-auto whitespace-normal px-sm py-sm text-label-sm sm:px-md sm:text-label-md';
 const panelClass = 'mt-0 data-[state=inactive]:hidden';
 const emptyClass = 'rounded-lg border border-dashed bg-card p-8 text-center text-sm text-muted-foreground';
 
@@ -177,8 +179,18 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
       <HideDemoSwitch hide={hideDemo} count={demoCount} className="mb-3" onChange={next => { setHideDemo(next); setSelected([]); }} />
 
       <Tabs value={current} onValueChange={value => onTab(value as ReviewTab)}>
-        <TabsList aria-label="What to review" className="mb-4 grid h-auto w-full grid-cols-2 gap-1 rounded-lg border bg-card p-1 sm:grid-cols-4">
-          {tabs.map(item => <TabsTrigger key={item.id} value={item.id} className={tabClass}>{item.label}{item.count !== undefined && ` (${item.count})`}</TabsTrigger>)}
+        <TabsList aria-label="What to review" className="mb-4 grid w-full grid-cols-2 sm:grid-cols-4">
+          {tabs.map(item => (
+            <TabsTrigger key={item.id} value={item.id} className={tabClass}>
+              {item.id === 'location' && (
+                <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring" />
+              )}
+              {item.id === 'failures' && (
+                <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-pill-danger group-data-[state=active]:ring-1 group-data-[state=active]:ring-on-primary/50" />
+              )}
+              <span>{item.label}{item.count !== undefined && ` (${item.count})`}</span>
+            </TabsTrigger>
+          ))}
         </TabsList>
 
         <TabsContent value="ready" forceMount className={panelClass}>
@@ -203,7 +215,7 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
                     <p className="break-words font-medium">{location.address || 'No address'}</p>
                     <p className="text-muted-foreground">
                       <Link to="/locations/$id" params={{ id: location.id }} className="relative text-link underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3 after:content-[''] sm:after:hidden">{location.locationId}</Link>
-                      {` · ${location.kind} · ${plural(newSpots.length, 'new pin')}`}
+                      {` · ${kindLabel(location.kind)} · ${plural(newSpots.length, 'new pin')}`}
                     </p>
                     <p className="mt-1">On <Link to="/baiting-requests/$id" params={{ id: unsentRequest!.id }} className="inline-flex min-h-11 items-center text-link underline underline-offset-2 sm:inline sm:min-h-0">{unsentRequest!.requestNumber || 'a request'}</Link>. Send or delete that one first.</p>
                   </li>
@@ -262,7 +274,7 @@ function LocationCard({ item, checked, onToggle }: { item: ReviewLocation; check
           <label htmlFor={id} className="block cursor-pointer break-words text-sm font-semibold">{location.address || 'No address'}</label>
           <p className="mt-0.5 text-sm text-muted-foreground">
             <Link to="/locations/$id" params={{ id: location.id }} className="relative text-link underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3 after:content-[''] sm:after:hidden">{location.locationId}</Link>
-            {` · ${location.kind} · ${plural(newSpots.length, 'new pin')}`}
+            {` · ${kindLabel(location.kind)} · ${plural(newSpots.length, 'new pin')}`}
           </p>
           {supports.length > 0 && <p className="mt-1 text-sm">Supports {supports.map((request, index) => <span key={request.id}>{index > 0 && ', '}<RequestLink request={request} /></span>)}</p>}
           {openRequest && <p className="mt-1 text-sm">Pestec already has {openRequest.requestNumber || 'a request'} here, sent {formatDay(openRequest.sentAt.slice(0, 10))}.</p>}
@@ -536,7 +548,10 @@ function LocationEditor({ item, nearby, edits, position, problem, onEdit, onPoin
       {nearby && point && (
         <details className="group rounded-lg border">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-            Add nearby activity (optional){edits.supportingIds.length > 0 && `: ${edits.supportingIds.length}`}
+            <span className="flex items-center gap-1.5">
+              Add nearby activity (optional){edits.supportingIds.length > 0 && `: ${edits.supportingIds.length}`}
+              <RichTooltip title="Supporting activity" description="Backs this request with nearby pins. Pestec sees only the count and highest level; those pins remain in Review." label="About supporting activity" />
+            </span>
             <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
           </summary>
           <div className="space-y-3 border-t p-3">
@@ -575,23 +590,31 @@ function LocationEditor({ item, nearby, edits, position, problem, onEdit, onPoin
 export function PhotoChoice({ photos, chosen, max, onChange }: { photos: MergedActivity['photos']; chosen: string[]; max: number; onChange: (urls: string[]) => void }) {
   return (
     <fieldset>
-      <legend className="mb-1.5 text-sm font-semibold">Photos for Pestec ({chosen.length} of {max})</legend>
+      <legend className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold">
+        <span>Photos for Pestec ({chosen.length} of {max})</span>
+        <RichTooltip title="3-photo email limit" description="Pestec emails include up to 3 selected photos. Unselected photos aren’t deleted and stay attached to the activity record." label="About photo email limit" />
+      </legend>
       <ul className="flex flex-wrap gap-2">
         {photos.map((photo, index) => {
           const picked = chosen.includes(photo.url);
           return (
             <li key={photo.url}>
-              <button
-                type="button"
-                aria-pressed={picked}
-                aria-label={`Photo ${index + 1}: ${photo.filename}`}
-                disabled={!picked && chosen.length >= max}
-                onClick={() => onChange(picked ? chosen.filter(url => url !== photo.url) : [...chosen, photo.url])}
-                className={`relative block overflow-hidden rounded-lg border-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 ${picked ? 'border-primary' : 'border-border'}`}
+              <PlainTooltip
+                label={!picked && chosen.length >= max ? `Max ${max} photos selected` : 'Toggle photo'}
+                wrapDisabled={!picked && chosen.length >= max}
               >
-                <img src={photo.url} alt="" className="h-20 w-20 object-cover" />
-                {picked && <span className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-primary text-primary-foreground"><Check className="h-3.5 w-3.5" aria-hidden="true" /></span>}
-              </button>
+                <button
+                  type="button"
+                  aria-pressed={picked}
+                  aria-label={`Photo ${index + 1}: ${photo.filename}`}
+                  disabled={!picked && chosen.length >= max}
+                  onClick={() => onChange(picked ? chosen.filter(url => url !== photo.url) : [...chosen, photo.url])}
+                  className={`relative block overflow-hidden rounded-lg border-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 ${picked ? 'border-primary' : 'border-border'}`}
+                >
+                  <img src={photo.url} alt="" className="h-20 w-20 object-cover" />
+                  {picked && <span className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-primary text-primary-foreground"><Check className="h-3.5 w-3.5" aria-hidden="true" /></span>}
+                </button>
+              </PlainTooltip>
             </li>
           );
         })}

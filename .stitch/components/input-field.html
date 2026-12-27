@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Input Field — SF.gov for Field Work</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+</head>
+<body class="bg-background text-foreground font-body p-2xl max-w-5xl mx-auto">
+
+  <header class="mb-2xl border-b border-border pb-lg">
+    <h1 class="font-headline text-headline-lg text-foreground mb-sm">Input Field</h1>
+    <p class="font-body text-body-md text-muted-foreground max-w-prose">
+      Sunlight-visible form inputs with a 1px input border (#7A8494, 3.8:1), 44px height, 16px body text to prevent iPhone auto-zoom, label above, and help or error text below.
+    </p>
+  </header>
+
+  <section class="mb-2xl">
+    <h2 class="font-headline text-headline-md text-foreground mb-xs">text</h2>
+    <p class="font-body text-body-sm text-muted-foreground mb-lg">
+      Standard single-line text input shown in default, error, and disabled states.
+    </p>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-xl bg-surface border border-border rounded p-xl">
+      <!-- COMPONENT: input-field-text -->
+      <label
+        data-component-id="input-field-text"
+        data-component-type="input-field"
+        data-component-variant="text"
+        class="flex flex-col gap-xs w-full"
+      >
+        <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Manhole ID</span>
+        <input
+          type="text"
+          placeholder="e.g. MH-4410-SF"
+          aria-describedby="input-field-text-1-hint"
+          class="min-h-tap w-full rounded border border-input bg-surface px-md font-body text-body-md text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-ring"
+        >
+        <span id="input-field-text-1-hint" data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">Stamped on the rim or shown on the map pin</span>
+      </label>
+
+      <!-- COMPONENT: input-field-text-error -->
+      <label
+        data-component-id="input-field-text-error"
+        data-component-type="input-field"
+        data-component-variant="text"
+        class="flex flex-col gap-xs w-full"
+      >
+        <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Blocks placed</span>
+        <input
+          type="number"
+          inputmode="numeric"
+          placeholder="0"
+          aria-invalid="true"
+          aria-describedby="input-text-1-error"
+          class="min-h-tap w-full rounded border-2 border-destructive bg-surface px-md font-body text-body-md text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-destructive"
+        >
+        <span id="input-text-1-error" role="alert" data-design-text-token="body-sm" class="font-body text-body-sm text-destructive">Enter a number between 1 and 12 blocks</span>
+      </label>
+
+      <!-- COMPONENT: input-field-text-disabled -->
+      <label
+        data-component-id="input-field-text-disabled"
+        data-component-type="input-field"
+        data-component-variant="text"
+        class="flex flex-col gap-xs w-full"
+      >
+        <span data-design-text-token="label-md" class="font-label text-label-md text-muted-foreground">District (locked)</span>
+        <input
+          type="text"
+          value="District 6 — Tenderloin"
+          disabled
+          class="min-h-tap w-full rounded border border-border bg-muted px-md font-body text-body-md text-muted-foreground opacity-75 cursor-not-allowed"
+        >
+        <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">Assigned automatically from GPS pin</span>
+      </label>
+    </div>
+  </section>
+
+  <section class="mb-2xl">
+    <h2 class="font-headline text-headline-md text-foreground mb-xs">with-icon</h2>
+    <p class="font-body text-body-sm text-muted-foreground mb-lg">
+      Input with a leading decorative icon for search bars or address lookup.
+    </p>
+    <div class="flex flex-wrap items-center gap-lg bg-surface border border-border rounded p-xl max-w-md">
+      <!-- COMPONENT: input-field-icon -->
+      <label
+        data-component-id="input-field-icon"
+        data-component-type="input-field"
+        data-component-variant="with-icon"
+        class="flex flex-col gap-xs w-full"
+      >
+        <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Search street or manhole</span>
+        <div class="relative flex items-center">
+          <span aria-hidden="true" class="absolute left-md text-muted-foreground pointer-events-none flex items-center">
+            <i data-lucide="search" class="w-4 h-4"></i>
+          </span>
+          <input
+            type="search"
+            placeholder="Market St, MH-4410..."
+            aria-describedby="input-field-icon-1-hint"
+            class="min-h-tap w-full rounded border border-input bg-surface pl-[40px] pr-md font-body text-body-md text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-ring"
+          >
+        </div>
+        <span id="input-field-icon-1-hint" data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">Filter by address, ID, or Pestec job number</span>
+      </label>
+    </div>
+  </section>
+
+</body>
+</html>

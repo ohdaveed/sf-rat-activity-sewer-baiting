@@ -21,7 +21,7 @@ mock.module('zitejs/db', () => ({ zite: {
     update: async () => ({}),
   },
 } }));
-const { locationForActivity } = await import('./locations.server');
+const { locationForActivity, toLocationSummary } = await import('./locations.server');
 
 const user = { id: 'u1', email: 'tech@sfdph.org' };
 const pin = { submissionKey: 'pin-one-1', location: '100 Main St', latitude: 37.79, longitude: -122.39 };
@@ -37,6 +37,9 @@ describe('a pin that arrives without a location', () => {
     expect((await file())?.id).toBe('loc1');
     expect(locations).toHaveLength(1);
   });
+  it.each(['Street/Sidewalk', 'Street spot'])('reads a street location saved as "%s" as a street location, not a property', stored => {
+    expect(toLocationSummary({ id: 'spot1', kind: stored, address: 'Mission St' } as never).kind).toBe('Street spot');
+  });
   it('waits in Review when it is not clear', async () => {
     expect(await file({ location: '5 Elm St' })).toBeNull();
     expect(await file({ treatmentPoint: 'Catch basin' })).toBeNull();
@@ -44,7 +47,7 @@ describe('a pin that arrives without a location', () => {
   });
   it('gets a new location when nothing is close by, and a retry reuses it', async () => {
     locations = [];
-    expect(await file({ treatmentPoint: 'Catch basin' })).toMatchObject({ id: 'made', kind: 'Street spot', address: '100 Main St' });
+    expect(await file({ treatmentPoint: 'Catch basin' })).toMatchObject({ id: 'made', kind: 'Street/Sidewalk', address: '100 Main St' });
     expect((await file({ treatmentPoint: 'Catch basin' }))?.id).toBe('made');
     expect(locations).toHaveLength(1);
   });

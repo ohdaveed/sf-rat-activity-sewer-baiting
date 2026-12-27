@@ -6,6 +6,7 @@ import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Label } from '@project/components/ui/label';
 import { getPestecMapLink, renewPestecMapLink, turnOffPestecMapLink } from '../lib/pestec-map-link.functions';
+import { RichTooltip } from './RichTooltip';
 
 const linkKey = ['pestec', 'map-link'] as const;
 
@@ -45,7 +46,10 @@ export function MapLinkSettings() {
   return (
     <div className="space-y-3">
       <div className="space-y-2">
-        <Label htmlFor="pestecMapLink">Map link</Label>
+        <div className="flex items-center gap-1.5">
+          <Label htmlFor="pestecMapLink">Map link</Label>
+          <RichTooltip title="Public link visibility" description="No sign-in required—anyone with this link sees larvae catch basins and sent requests. Complaints, residents, and staff names are hidden." label="About public map link" />
+        </div>
         <Input id="pestecMapLink" readOnly value={url} className="h-11 text-base sm:text-sm" onFocus={event => event.target.select()} />
       </div>
       <div className="flex flex-wrap gap-2">

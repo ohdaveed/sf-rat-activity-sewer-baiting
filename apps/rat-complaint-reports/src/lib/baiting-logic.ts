@@ -27,11 +27,13 @@ const ACTIVITY_LEVEL_RANK: Record<string, number> = {
   Low: 1,
 };
 
-/** Once Pestec has a request, the record stays: a supervisor closes it with a reason. Test sends never reached Pestec. */
-export const isDeletableRequest = (request: DeletableFields) => !request.sentToPestecAt && request.status !== 'Sent to Pestec' && !request.needsResend
+/** Whether Pestec has a request, or may have it. Test sends never reached Pestec. */
+export const pestecMayHave = (request: DeliveryFields) => Boolean(request.sentToPestecAt || request.status === 'Sent to Pestec' || request.needsResend
   // Opened, confirmed or reported on with no test send: Pestec got the email, and saving that it was sent failed.
-  && (Boolean(request.demoSentAt) || !(request.emailFirstOpenedAt || request.acknowledgedAt || request.firstPestecResponseAt));
-type DeletableFields = Partial<Record<'sentToPestecAt' | 'status' | 'demoSentAt' | 'emailFirstOpenedAt' | 'acknowledgedAt' | 'firstPestecResponseAt', string | null>> & { needsResend?: boolean | null };
+  || (!request.demoSentAt && (request.emailFirstOpenedAt || request.acknowledgedAt || request.firstPestecResponseAt)));
+/** Once Pestec has a request, the record stays: a supervisor closes it with a reason. */
+export const isDeletableRequest = (request: DeliveryFields) => !pestecMayHave(request);
+type DeliveryFields = Partial<Record<'sentToPestecAt' | 'status' | 'demoSentAt' | 'emailFirstOpenedAt' | 'acknowledgedAt' | 'firstPestecResponseAt', string | null>> & { needsResend?: boolean | null };
 
 export type CatchBasinFlags = {
   cockroachesInCatchBasin: boolean;

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Loader } from '@googlemaps/js-api-loader';
 import {
   AlertTriangle,
   Bug,
@@ -34,11 +33,14 @@ import {
   DropdownMenuTrigger,
 } from '@project/components/ui/dropdown-menu';
 import { Skeleton } from '@project/components/ui/skeleton';
-import { isDeletableRequest, resendReason, SENT_NOT_SAVED } from '../lib/baiting-logic';
+import { isDeletableRequest, pestecMayHave, resendReason, SENT_NOT_SAVED } from '../lib/baiting-logic';
+import { PinMap } from './PinMap';
+import { PlainTooltip } from './PlainTooltip';
+import { RichTooltip } from './RichTooltip';
 import { deleteBaitingRequest } from '../lib/baiting.functions';
 import { treatmentPointLabel } from '../lib/locations';
 import { signLabels } from '../lib/sign-levels';
-import { sendInspectionToPestec } from '../lib/reports.functions';
+import { openPestecReportForm, sendInspectionToPestec } from '../lib/reports.functions';
 import { formatDay } from '../lib/dates';
 import { sfDayOf } from '../lib/pestec-timing';
 import { deliveryBadge } from '../lib/status';
@@ -48,6 +50,7 @@ import { ActivityTable } from './ActivityTable';
 import { BaitingRequestForm } from './BaitingRequestForm';
 import { BackLink, REQUESTS } from './BackLink';
 import { PestecResponses } from './PestecResponses';
+import { useDemoMode } from './queue-pestec';
 import { RequestAgain } from './RequestAgain';
 import { RequestSupport } from './RequestSupport';
 import { LevelText } from './LevelText';
@@ -98,11 +101,13 @@ function DeleteRequestMenu({ requestNumber, testReports, pending, onDelete }: { 
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button ref={trigger} type="button" variant="outline" size="icon" className="h-11 w-11" aria-label="More actions" disabled={pending}>
-            <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
-          </Button>
-        </DropdownMenuTrigger>
+        <PlainTooltip label="More actions">
+          <DropdownMenuTrigger asChild>
+            <Button ref={trigger} type="button" variant="outline" size="icon" className="h-11 w-11" aria-label="More actions" disabled={pending}>
+              <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          </DropdownMenuTrigger>
+        </PlainTooltip>
         <DropdownMenuContent align="end" className="min-w-44">
           <DropdownMenuItem className="min-h-11 px-3 text-destructive focus:bg-destructive-soft focus:text-destructive" onSelect={() => setConfirming(true)}>
             <Trash2 aria-hidden="true" />
@@ -144,6 +149,7 @@ export function BaitingRequestDetailView({
       : row
   ));
   const queryClient = useQueryClient();
+  const { demoMode } = useDemoMode();
 
   const refresh = async () => {
     await Promise.all([
@@ -180,6 +186,26 @@ export function BaitingRequestDetailView({
       }
     },
   });
+
+  const openForm = useMutation({
+    // The tab opens on the tap itself, because phones block one that opens after waiting for the server.
+    mutationFn: async (tab: Window | null) => {
+      try {
+        const { url } = await openPestecReportForm({ data: { requestId: detail.id } });
+        if (tab) tab.location.href = url; else window.location.assign(url);
+      } catch (error) {
+        tab?.close();
+        throw error;
+      }
+    },
+    onSuccess: refresh,
+    onError: error => toast.error(error instanceof Error ? error.message : 'Could not open the report form.'),
+  });
+  const startForm = () => {
+    const tab = window.open('', '_blank');
+    if (tab) tab.opener = null;
+    openForm.mutate(tab);
+  };
 
   const deleteMutation = useMutation({
     mutationFn: () => deleteBaitingRequest({ data: { id: detail.id } }),
@@ -222,6 +248,7 @@ export function BaitingRequestDetailView({
       </div>
     </div>
   );
+  const canOpenForm = demoMode && detail.canSend && !pestecMayHave(detail) && detail.pestecStatus !== 'Closed';
   const showSendAction = detail.canSend && detail.status !== 'Sent to Pestec' && !detail.needsResend;
   const resend = resendReason(detail);
   const noLink = resend === 'no_link';
@@ -466,6 +493,22 @@ export function BaitingRequestDetailView({
               </Button>
             )}
             {showSendAction && sendProblem}
+            {canOpenForm && (
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-1.5">
+                  <Button type="button" variant="outline" className="h-11 flex-1 cursor-pointer" disabled={openForm.isPending} onClick={startForm}>
+                    <ExternalLink className="mr-2 h-4 w-4" aria-hidden="true" />
+                    {openForm.isPending ? 'Opening...' : 'Open Pestec’s report form'}
+                  </Button>
+                  <RichTooltip
+                    title="Test-only form"
+                    description="Opens the exact form Pestec receives without emailing them. Shown only in test mode and hidden when live sends are enabled."
+                    label="About test-only form"
+                  />
+                </div>
+                <p className="text-xs text-muted-foreground">For testing. Opens the form Pestec gets, without the email. This button goes away when emails go to Pestec for real.</p>
+              </div>
+            )}
             <PestecResponses
               request={toPestecRequestView(detail)}
               complaintId={detail.complaintRecordId}
@@ -492,7 +535,7 @@ export function BaitingRequestDetailView({
             </div>
             {hasPin ? (
               <>
-                <StaticPinMap latitude={detail.latitude as number} longitude={detail.longitude as number} />
+                <PinMap latitude={detail.latitude as number} longitude={detail.longitude as number} />
                 <p className="font-mono text-xs text-muted-foreground">
                   {(detail.latitude as number).toFixed(6)}, {(detail.longitude as number).toFixed(6)}
                 </p>
@@ -519,48 +562,6 @@ export function BaitingRequestDetailLoading() {
         <Skeleton className="h-96 rounded-lg lg:col-span-2" />
         <Skeleton className="h-72 rounded-lg" />
       </div>
-    </div>
-  );
-}
-
-function StaticPinMap({ latitude, longitude }: { latitude: number; longitude: number }) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [error, setError] = useState('');
-  const apiKey = import.meta.env.VITE_GOOGLEMAPS_API_KEY;
-
-  useEffect(() => {
-    if (!apiKey || !containerRef.current) {
-      setError('Map preview unavailable.');
-      return;
-    }
-    let mounted = true;
-    const loader = new Loader({ apiKey, version: 'weekly' });
-    loader
-      .importLibrary('maps')
-      .then(({ Map }) => {
-        if (!mounted || !containerRef.current) return;
-        const pos = { lat: latitude, lng: longitude };
-        const instance = new Map(containerRef.current, {
-          center: pos,
-          zoom: 16,
-          mapTypeControl: false,
-          streetViewControl: false,
-          fullscreenControl: false,
-        });
-        new google.maps.Marker({ map: instance, position: pos });
-      })
-      .catch(() => {
-        if (mounted) setError('Could not load map preview.');
-      });
-    return () => {
-      mounted = false;
-    };
-  }, [apiKey, latitude, longitude]);
-
-  return (
-    <div className="relative h-48 overflow-hidden rounded-lg border bg-muted">
-      <div ref={containerRef} className="h-full w-full" />
-      {error && <p className="absolute inset-0 grid place-items-center p-3 text-center text-xs text-muted-foreground">{error}</p>}
     </div>
   );
 }

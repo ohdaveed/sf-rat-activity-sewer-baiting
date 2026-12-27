@@ -267,17 +267,17 @@ describe('filterMapData', () => {
     assert.deepEqual(result.kpis.topZip, { zip: '94103', count: 3 }); // tie 94103 (3) vs 94105 (3) -> alphabetical tiebreak
   });
 
-  it('cross-filters Complaints when Sign or Activity level is active even under cross-tech coverage', () => {
+  it('cross-filters Complaints when Pest or Activity level is active even under cross-tech coverage', () => {
     const result = filterMapData(makePayload(), {
       ...DEFAULT_MAP_FILTERS,
-      sign: 'Burrows',
+      pest: 'Rats',
       level: 'High',
     });
-    // c1 is assigned to u1 while area a1 was logged by u2; c1 still matches Burrows + High.
+    // c1 is assigned to u1 while area a1 was logged by u2; c1 still matches Rats + High.
     assert.deepEqual(result.complaints.map(c => c.id), ['c1']);
     assert.deepEqual(result.areas.map(a => a.id), ['a1']);
     assert.deepEqual(result.requests.map(r => r.id), ['r1']);
-    assert.equal(result.kpis.openComplaints, 7); // the rat sign and level filters don't change it
+    assert.equal(result.kpis.openComplaints, 7); // pest and level filters don't change it
     assert.equal(result.kpis.baitingRequests, 1);
     assert.equal(result.kpis.requestsNotSent, 0);
     assert.deepEqual(result.kpis.topZip, { zip: '94105', count: 3 });
@@ -359,15 +359,18 @@ describe('filterMapData', () => {
     assert.equal(baitingRequestsNote(45, 12), '12 waiting to send to Pestec');
   });
 
-  it('finds mosquitoes by their own level', () => {
+  it('filters activity by pest and matches each pest to its own activity level', () => {
     const payload = makePayload();
     const mosquitoes = { ...payload.areas[0]!, id: 'm1', pests: ['Mosquitoes'], signsObserved: [], activityLevel: '', mosquitoLevel: 'High', otherPestsOnly: true };
-    payload.areas.push(mosquitoes, { ...mosquitoes, id: 'm2', mosquitoLevel: 'Low' });
+    const cockroaches = { ...mosquitoes, id: 'c1', pests: ['Cockroaches'], mosquitoLevel: '' };
+    payload.areas.push(mosquitoes, { ...mosquitoes, id: 'm2', mosquitoLevel: 'Low' }, cockroaches);
     const shown = (change: Partial<typeof DEFAULT_MAP_FILTERS>) => filterMapData(payload, { ...DEFAULT_MAP_FILTERS, ...change }).areas.map(area => area.id);
     assert.deepEqual(shown({ level: 'High' }), ['a1', 'm1']);
     assert.deepEqual(shown({ level: 'Low' }), ['a2', 'm2']);
-    // Signs are only recorded for rats.
-    assert.deepEqual(shown({ sign: 'Droppings' }), ['a1']);
+    assert.deepEqual(shown({ pest: 'Rats' }), ['a1', 'a2']);
+    assert.deepEqual(shown({ pest: 'Mosquitoes' }), ['m1', 'm2']);
+    assert.deepEqual(shown({ pest: 'Cockroaches' }), ['c1']);
+    assert.deepEqual(shown({ pest: 'Mosquitoes', level: 'High' }), ['m1']);
   });
 
   it('supports optional 4th Pestec layer with status colors, distinct pin silhouette, and filtering', () => {
@@ -474,10 +477,12 @@ describe('filterMapData', () => {
     assert.equal(defaultView.pestec.length, 0);
     assert.equal(defaultView.layerCounts.pestec.mapped, 2); // p3 is from October
 
-    // Enabling the 4th layer surfaces matching Pestec pins.
+    // Enabling the 4th layer surfaces matching Pestec pins; the pest filter also finds reported mosquitoes.
     const pestecOnly = filterMapData(payload, { ...DEFAULT_MAP_FILTERS, layers: ['pestec'] });
     assert.deepEqual(pestecOnly.pestec.map(item => item.id), ['p1', 'p2']);
     assert.equal(pestecOnly.visibleMapped.length, 2);
+    const mosquitoVisits = filterMapData(payload, { ...DEFAULT_MAP_FILTERS, layers: ['pestec'], pest: 'Mosquitoes' });
+    assert.deepEqual(mosquitoVisits.pestec.map(item => item.id), ['p2']);
 
     // Pin styling uses distinct hexagon silhouette and status colors (treated=low, obstructed=moderate, mosquito=high).
     assert.notEqual(PIN_SVG_PATHS.pestec.mapPath, PIN_SVG_PATHS.complaints.mapPath);

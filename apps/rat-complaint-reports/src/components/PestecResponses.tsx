@@ -13,6 +13,7 @@ import { isRequestOpen, treatmentPointLabel } from '../lib/locations';
 import { PESTEC_ACK_BUSINESS_DAYS, PESTEC_RESPONSE_TARGET_DAYS, pestecLateWord, pestecTiming, sfDayOf } from '../lib/pestec-timing';
 import { isDemoOnly } from './complaint-attention';
 import { ReviewNote, VisitReviewActions } from './VisitReview';
+import { RichTooltip } from './RichTooltip';
 import { rowHasMosquitoes } from '../lib/visit-review';
 import { requestPestecLabel, resendReason } from '../lib/baiting-logic';
 import { NEEDS_FOLLOW_UP_BADGE, pestecTone, someBaited } from '../lib/status';
@@ -61,16 +62,23 @@ export function PestecResponses({
           {(late || request.pestecStatus) && <Badge tone={pestecTone(late ?? request.pestecStatus)}>{requestPestecLabel({ ...timing, pestecStatus: request.pestecStatus, baited: someBaited(request.pestecVisits) })}</Badge>}
           {closable && <CloseRequestButton request={request} onClosed={refresh} />}
           {sent && (
-            <AlertDialog>
-              <AlertDialogTrigger asChild><Button variant="ghost" size="sm" className="h-11 text-muted-foreground"><Link2Off className="mr-1.5 h-4 w-4" />Revoke link</Button></AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Revoke Pestec’s link for {request.requestNumber || 'this request'}?</AlertDialogTitle>
-                  <AlertDialogDescription>The Confirm receipt and Report treatment results buttons in emails already sent stop working at once. Reports already received stay. Send to Pestec again to give them a new link.</AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter><AlertDialogCancel>Keep link</AlertDialogCancel><AlertDialogAction onClick={() => revoke.mutate()}>Revoke link</AlertDialogAction></AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+            <div className="flex items-center gap-1">
+              <AlertDialog>
+                <AlertDialogTrigger asChild><Button variant="ghost" size="sm" className="h-11 text-muted-foreground"><Link2Off className="mr-1.5 h-4 w-4" />Revoke link</Button></AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Revoke Pestec’s link for {request.requestNumber || 'this request'}?</AlertDialogTitle>
+                    <AlertDialogDescription>The Confirm receipt and Report treatment results buttons in emails already sent stop working at once. Reports already received stay. Send to Pestec again to give them a new link.</AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter><AlertDialogCancel>Keep link</AlertDialogCancel><AlertDialogAction onClick={() => revoke.mutate()}>Revoke link</AlertDialogAction></AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+              <RichTooltip
+                title="What revoking does"
+                description="Stops the Confirm receipt and Report results buttons immediately. Earlier reports stay saved; resend to issue a new link."
+                label="About revoking link"
+              />
+            </div>
           )}
         </div>
       </div>
@@ -82,12 +90,12 @@ export function PestecResponses({
       {resendReason(request) === 'not_saved' && <p className="mt-1 text-xs text-accent-foreground">Pestec may already have this. The app couldn’t save whether the email went out. A supervisor needs to send this again.</p>}
       {resendReason(request) === 'edited' && <p className="mt-1 text-xs text-accent-foreground">Edited since last sent. Pestec still has the earlier version. A supervisor needs to send this again.</p>}
       {sent && timing.sentDay && (
-        <div className="[container-type:inline-size]"><dl className="mt-3 grid grid-cols-2 gap-2 [@container_(min-width:26rem)]:grid-cols-4">
+        <div className="[container-type:inline-size]"><div className="mt-3 flex items-start gap-2"><dl className="grid flex-1 grid-cols-2 gap-2 [@container_(min-width:26rem)]:grid-cols-4">
           <DateTile label="Sent" day={timing.sentDay} />
           <DateTile label="Opened" day={timing.openedDay} />
           <DateTile label="Confirmed" day={timing.acknowledgedDay} late={timing.acknowledgementLate && 'Not confirmed'} />
           <DateTile label="Reported" day={timing.baitedDay} late={timing.overdue && 'Overdue'} pending={timing.dueBy ? `Due ${formatDay(timing.dueBy)}` : ''} />
-        </dl></div>
+        </dl><RichTooltip title="Pestec timing clocks" description="Confirmation is measured in business days; reporting uses calendar days from a real send. Test-address sends don’t start either clock." label="About Pestec timing clocks" /></div></div>
       )}
       {sent && (timing.acknowledgementLate || timing.overdue) && (
         <ul className="mt-2 space-y-1">

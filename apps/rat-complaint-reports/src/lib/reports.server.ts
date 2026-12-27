@@ -7,8 +7,9 @@ import type { ComplaintSummary } from './reports.types';
 import { buildPestecLinkUrl, signPestecLink } from './pestec-link.server';
 import { PESTEC_LINK_DAYS, PESTEC_RESPONSE_TARGET_DAYS, sfDayOf, wasSentBefore } from './pestec-timing';
 import { isTestRecipient } from './pestec-recipients';
+import { isTestSending } from './test-sends.server';
 import { sfToday } from './complaint-status.server';
-import { isTestSendOnly, needsResend, parseCatchBasinNotes } from './baiting-logic';
+import { isTestSendOnly, needsResend, parseCatchBasinNotes, pestecMayHave } from './baiting-logic';
 import { formatFullDay } from './dates';
 import { requestSentEmail } from './request-sent-email';
 import { technicianEmails, uniqueEmails } from './staff-recipients.server';
@@ -231,6 +232,26 @@ async function pestecLinkFor(request: SewerBaitingRequestsRecordType, isTestSend
   return { url: buildPestecLinkUrl(PESTEC_FORM_URL, { requestId: request.id, v: version, exp, sig }), version, expiresAt: new Date(exp * 1000).toISOString() };
 }
 
+/**
+ * Pestec's form for a request, opened by a supervisor instead of from the email. Only while Pestec emails are tests.
+ * It counts as a test send, so the link stops working and the request stays unsent once emails go out for real.
+ */
+export async function openTestReportForm(requestId: string): Promise<{ url: string }> {
+  if (!(await isTestSending())) throw new ZiteError('CONFLICT', 'The report form can only be opened here while Pestec emails are tests.');
+  const request = await zite.sewerBaitingRequests.findOne({ id: requestId });
+  if (!request) throw new ZiteError('NOT_FOUND', 'No such baiting request');
+  if (request.pestecStatus === 'Closed') throw new ZiteError('CONFLICT', 'This request is closed.');
+  if (pestecMayHave(request)) throw new ZiteError('CONFLICT', 'Pestec may already have this request, so its report has to come from them.');
+  await ensureRequestNumber(request);
+  const link = await pestecLinkFor(request, true);
+  if (!link) throw new ZiteError('BAD_REQUEST', 'Pestec links are not set up yet. Add ZITE_PESTEC_LINK_SECRET in Zite under Secrets.');
+  await zite.sewerBaitingRequests.update({
+    id: request.id,
+    record: { demoSentAt: request.demoSentAt ?? new Date().toISOString(), pestecLinkVersion: link.version, pestecLinkExpiresAt: link.expiresAt },
+  });
+  return { url: link.url };
+}
+
 const linkVersionOf = (request: Pick<SewerBaitingRequestsRecordType, 'pestecLinkVersion'>) => Number(request.pestecLinkVersion ?? 1) || 1;
 const editedAt = (request: Pick<SewerBaitingRequestsRecordType, 'lastEditedAt'>) => (request.lastEditedAt ? new Date(String(request.lastEditedAt)).getTime() : 0);
 
@@ -334,7 +355,7 @@ async function prepareRequest(request: SewerBaitingRequestsRecordType, isTestSen
       exactSpot: request.exactSpot ?? '', latitude: request.latitude ?? null, longitude: request.longitude ?? null,
     });
   }
-  const { where, found, details } = requestRows(request, { requestNumber, location, supporting: supportSummary(support), mapImage, spots });
+  const { where, found, details, photos, fileCount } = requestRows(request, { requestNumber, location, supporting: supportSummary(support), mapImage, spots });
   return {
     request,
     requestNumber,
@@ -348,6 +369,8 @@ async function prepareRequest(request: SewerBaitingRequestsRecordType, isTestSen
     where,
     found,
     details,
+    photos,
+    fileCount,
     spots: spots.map(spot => ({ ...spot, address: spot.address === address ? '' : spot.address })),
     hasActivity: activity.length > 0,
     attachments: (request.photosOrMaps ?? []).map(file => ({ filename: file.filename || file.originalName || 'activity-photo', url: file.url, contentType: file.mimeType })),

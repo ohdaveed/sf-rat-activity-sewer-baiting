@@ -10,7 +10,7 @@ import { sfToday, statusAfterInspection } from './complaint-status.server';
 import { inspectionForActivity, locationForActivity, type NewLocation } from './locations.server';
 import { findExistingRecordIdBySubmissionKey } from './offline-sync.server';
 import { sfDayOf } from './pestec-timing';
-import { hasRats, pesticideText, readPestDetails } from './pest-details';
+import { pesticideText, readPestDetails } from './pest-details';
 import type { PesticideRecord } from './pesticide';
 import { appliedPesticides, savePesticides } from './pesticide.server';
 import { stringList } from './activity-map.server';
@@ -79,22 +79,6 @@ function observedDay(day: string | undefined) {
   return day && day <= today ? day : today;
 }
 
-/** Whether rats were logged on this complaint. If that can't be checked, assume they were, so the status isn't lowered by mistake. */
-async function hasRatActivity(complaintId: string) {
-  try {
-    const { rows } = await zite.sql({
-      query: `SELECT a."pestsObserved" AS pests, a."signsObserved" AS signs
-        FROM "ActivityAreas" a JOIN "ActivityAreasComplaints" ac ON ac."activityAreasId" = a.id
-        WHERE ac."complaintsId" = $1::uuid AND NOT COALESCE(a."noActivityObserved", false)`,
-      params: [complaintId],
-    });
-    return rows.some(row => hasRats(stringList(row.pests), stringList(row.signs)));
-  } catch (error) {
-    console.error('Earlier activity on the complaint could not be checked.', error);
-    return true;
-  }
-}
-
 /**
  * Whether anything reached the complaint after a "no activity found" visit: something seen later, or a request sent to
  * Pestec. The record may have waited on a phone for days. If that can't be checked, assume so, and leave the status alone.
@@ -136,12 +120,11 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
   /** The records are saved by now, so a failure in here must not make the phone think they weren't. Says when the mosquito email failed. */
   const afterSaving = async (activityId: string, complaint: ComplaintsRecordType | undefined): Promise<{ alertFailed?: true }> => {
     if (complaint) {
-      const found = input.noActivityObserved ? 'nothing' : hasRats(pests, input.signsObserved) ? 'rats' : 'no rats';
-      const ratsBefore = found === 'no rats' && await hasRatActivity(complaint.id);
+      const found = input.noActivityObserved ? 'nothing' : 'activity';
       const overtaken = found === 'nothing' && await hasNewerActivity(complaint.id, activityId, observedDay(input.dateObserved), loggedTime(input.loggedAt));
       // Read again last: someone may have closed it while this was saving.
       const { status } = await zite.complaints.findOne({ id: complaint.id }).catch(() => undefined) ?? complaint;
-      const next = statusAfterInspection(status, found, { ratsBefore, overtaken });
+      const next = statusAfterInspection(status, found, { overtaken });
       if (next !== status) {
         await zite.complaints.update({ id: complaint.id, record: { status: next } })
           .catch(error => console.error('Activity was saved, but the complaint status was not updated.', error));

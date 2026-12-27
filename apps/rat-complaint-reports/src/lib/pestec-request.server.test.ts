@@ -43,7 +43,7 @@ mock.module('zitejs/db', () => ({ zite }));
 mock.module('zitejs/start', () => ({ ZiteError }));
 mock.module('zitejs/email', () => ({ Email: { send: async (email: Sent) => { if (failFor && email.subject.includes(failFor)) return { success: false }; if (email.subject.includes('request sent to Pestec')) staff.push(email); else { sent.push(email); duringSend(); } return { success: true }; } } }));
 const { saveRequest, sendEach } = await import('./activity-review.server');
-const { loadRequestedPoints, loadRequestLocation, pestecAddresses, sendRequestToPestec } = await import('./reports.server');
+const { loadRequestedPoints, loadRequestLocation, openTestReportForm, pestecAddresses, sendRequestToPestec } = await import('./reports.server');
 const { isDeletableRequest } = await import('./baiting-logic');
 
 const spot = (extra: Partial<ReviewSpot>) => ({
@@ -73,12 +73,12 @@ describe('a baiting request to Pestec', () => {
     const { request } = await save([], [spot({ pests: ['Rats'], signs: ['Droppings'] })], { type: 'Catch basin', exactSpot: 'NW corner', areaFeet: null });
     expect(request.pestsObserved).toEqual(['Rats']);
     expect(await sendRequestToPestec(request.id, 'u1')).toEqual({ sent: true, reason: 'sent' });
-    expect(sent[0]!.html).toContain('Rodent activity has been identified nearby.');
+    expect(sent[0]!.html).toContain('We found rodent activity nearby.');
     expect(sent[0]!.html).toContain('Rats: droppings');
     expect(sent[0]!.html).not.toContain('Not specified');
     // The placed source is the place to treat, so it is on the list.
     for (const part of ['Where to treat (1)', '1. Catch basin', 'Northwest corner']) expect(sent[0]!.html).toContain(part);
-    for (const part of ['Sewer baiting request</h1>', 'For questions, reply to this email or call ', 'This email does not include complaint details.']) expect(sent[0]!.html).toContain(part);
+    for (const part of ['Baiting request</h1>', 'For questions, reply to this email or call ', 'This email does not include complaint details.']) expect(sent[0]!.html).toContain(part);
   });
 
   it('asks for rats only when the same basin has larvae', async () => {
@@ -121,9 +121,9 @@ describe('a baiting request to Pestec', () => {
   it('says plainly when a request was updated', async () => {
     tables.sewerBaitingRequests = [{ id: 'r1', requestNumber: 'SBR-1', status: 'Sent to Pestec', needsResend: true, sentToPestecAt: '2026-12-20T18:00:00Z', locationOfSewer: '1 Test St', pestsObserved: ['Rats'] }];
     await sendRequestToPestec('r1', 'u1');
-    expect(sent[0]!.subject).toContain('Updated sewer baiting request - 1 Test St');
+    expect(sent[0]!.subject).toContain('Updated baiting request - 1 Test St');
     expect(sent[0]!.subject).not.toContain('UPDATED');
-    for (const part of ['Updated sewer baiting request</h1>', 'We updated this request.', 'Please use this email, not the earlier one.', 'For questions, reply to this email or call ']) expect(sent[0]!.html).toContain(part);
+    for (const part of ['Updated baiting request</h1>', 'We updated this request.', 'Please use this email, not the earlier one.', 'For questions, reply to this email or call ']) expect(sent[0]!.html).toContain(part);
   });
 
   it('sends one email per location, and a retry sends only the one that failed', async () => {
@@ -132,12 +132,12 @@ describe('a baiting request to Pestec', () => {
     failFor = '2 Test St';
     const first = await sendEach(requests as unknown as Parameters<typeof sendEach>[0], 'u1');
     expect(first.map(result => [result.requestNumber, result.sent, result.deliveryReason])).toEqual([['SBR-1', true, 'sent'], ['SBR-2', false, 'send_failed'], ['SBR-3', true, 'sent']]);
-    expect(sent.map(email => email.subject)).toEqual(['Sewer baiting request - 1 Test St', 'Sewer baiting request - 3 Test St']);
+    expect(sent.map(email => email.subject)).toEqual(['Baiting request - 1 Test St', 'Baiting request - 3 Test St']);
     expect(sent[0]!.html).not.toMatch(/3 Test St|SBR-3|batch/i);
     failFor = '';
     const second = await sendEach(requests as unknown as Parameters<typeof sendEach>[0], 'u1');
     expect(second.every(result => result.sent)).toBe(true);
-    expect(sent.map(email => email.subject).slice(2)).toEqual(['Sewer baiting request - 2 Test St']);
+    expect(sent.map(email => email.subject).slice(2)).toEqual(['Baiting request - 2 Test St']);
   });
 });
 
@@ -311,6 +311,7 @@ describe('a second request for the same place', () => {
       expect(sent[0]!.html).toContain(part);
       expect(sent[1]!.html).not.toContain(part);
     }
+    expect(sent.map(email => email.subject.split(' - ')[0])).toEqual(['Repeat baiting request', 'Baiting request']);
   });
 });
 
@@ -377,5 +378,56 @@ describe('the addresses linked to a street spot', () => {
       { id: 'l3', address: '3 Main St', archived: true }, { id: 'l4', address: '4 Main St', mergedIntoId: 'l2' },
     ];
     expect(await loadRequestLocation({ locationRecord: ['l1'] })).toMatchObject({ nearbyAddresses: ['2 Main St'] });
+  });
+});
+
+describe('opening the report form without the email', () => {
+  const request = (extra: Row = {}, recipient = 'demo@inbox.mailtrap.io') => {
+    tables.emailRecipients = [{ recipientType: 'Pestec', email: recipient }];
+    tables.sewerBaitingRequests = [{ id: 'r1', requestNumber: 'SBR-1', status: 'Saved', ...extra }];
+    return () => tables.sewerBaitingRequests![0]!;
+  };
+  beforeEach(() => {
+    process.env.ZITE_PESTEC_LINK_SECRET = 'x'.repeat(32);
+    process.env.ZITE_MAILTRAP_API_KEY = '';
+    process.env.ZITE_MAILTRAP_SANDBOX_ID = '';
+  });
+
+  it('gives a signed link and marks the request as a test, with no email', async () => {
+    const saved = request();
+    const { url } = await openTestReportForm('r1');
+    expect(url).toMatch(/\/respond\/r1\?.*sig=[0-9a-f]{64}/);
+    expect(saved()).toMatchObject({ status: 'Saved', pestecLinkVersion: 1 });
+    expect(saved().demoSentAt).toBeTruthy();
+    expect(saved().sentToPestecAt).toBeUndefined();
+    expect([...sent, ...staff]).toEqual([]);
+  });
+  it('gives the same link the second time', async () => {
+    request();
+    expect((await openTestReportForm('r1')).url).toBe((await openTestReportForm('r1')).url);
+  });
+  it('is refused once emails go to Pestec', async () => {
+    const saved = request({}, 'crew@pestecipm.com');
+    await expect(openTestReportForm('r1')).rejects.toThrow('while Pestec emails are tests');
+    expect(saved().demoSentAt).toBeUndefined();
+  });
+  it('is refused for a request Pestec has or may have, or a closed one', async () => {
+    for (const extra of [{ sentToPestecAt: '2026-12-20T18:00:00Z' }, { needsResend: true }, { pestecStatus: 'Closed' }]) {
+      request(extra);
+      await expect(openTestReportForm('r1')).rejects.toThrow();
+    }
+  });
+  it.each(['emailFirstOpenedAt', 'acknowledgedAt', 'firstPestecResponseAt'])('is refused when only %s shows Pestec got the email', async field => {
+    const saved = request({ [field]: '2026-12-20T18:00:00Z' });
+    await expect(openTestReportForm('r1')).rejects.toThrow('may already have');
+    expect(saved().demoSentAt).toBeUndefined();
+  });
+  it('is refused when the request says Sent to Pestec with no date', async () => {
+    request({ status: 'Sent to Pestec' });
+    await expect(openTestReportForm('r1')).rejects.toThrow('may already have');
+  });
+  it('still opens after a test report was sent on it', async () => {
+    request({ demoSentAt: '2026-12-20T18:00:00Z', acknowledgedAt: '2026-12-21T18:00:00Z', firstPestecResponseAt: '2026-12-21T18:00:00Z' });
+    expect((await openTestReportForm('r1')).url).toContain('/respond/r1');
   });
 });

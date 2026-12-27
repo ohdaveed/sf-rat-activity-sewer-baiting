@@ -8,6 +8,7 @@ import { downloadCsv } from '../lib/download-csv';
 import { REPEAT_COLUMNS, type RepeatBasin } from '../lib/repeat-basins';
 import { isDemoText } from '../lib/review-board';
 import { listRepeatBasins } from '../lib/treatment-failures.functions';
+import { RichTooltip } from './RichTooltip';
 
 /** Catch basins that keep having larvae or pupae. */
 export const repeatBasinsQuery = queryOptions({ queryKey: ['review', 'repeat-basins'], queryFn: () => listRepeatBasins(), staleTime: 30_000 });
@@ -73,7 +74,12 @@ function BasinRow({ basin }: { basin: RepeatBasin }) {
           <span className="mt-1 block break-words lg:hidden">{[`Last found ${formatDay(latest.dateObserved)}`, foundText(latest.lifeStages), told].join(' · ')}</span>
           {!basin.confirmed && <span className="mt-1 block">A corner or map pin is missing, or the corner isn’t clear, so check whether these are the same catch basin.</span>}
         </th>
-        <td className={cell}><Badge tone={basin.confirmed ? 'danger' : 'caution'}>{basin.confirmed ? `${basin.times} times` : `Possible repeat, ${basin.times} times`}</Badge></td>
+        <td className={cell}>
+          <span className="inline-flex items-center gap-1.5">
+            <Badge tone={basin.confirmed ? 'danger' : 'caution'}>{basin.confirmed ? `${basin.times} times` : `Possible repeat, ${basin.times} times`}</Badge>
+            <RichTooltip title="Confirmed vs possible" description="Confirmed means 2+ days in 12 months at the same pinned corner. Possible means a corner or pin is missing, so verify manually." label="About repeat catch basins" />
+          </span>
+        </td>
         <td className={`${wideOnly} whitespace-nowrap`}>{formatDay(latest.dateObserved) || '-'}</td>
         <td className={wideOnly}>{foundText(latest.lifeStages)}</td>
         <td className={`${wideOnly} whitespace-nowrap`}>{told}</td>

@@ -3,10 +3,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Button } from '@project/components/ui/button';
 import type { ReviewSpot } from '../lib/activity-groups';
-import { kindForPin, nearbyLocations, type LocationSummary } from '../lib/locations';
+import { kindForPin, kindLabel, nearbyLocations, type LocationSummary } from '../lib/locations';
 import { assignActivityLocation, listLocationChoices } from '../lib/locations.functions';
 import { retryOnlyWithSignal } from '../lib/offline-loads';
 import { generateSubmissionKey } from '../lib/offline-queue';
+import { PlainTooltip } from './PlainTooltip';
 
 export type LocationOption = { value: string; title: string; detail: string };
 
@@ -14,7 +15,7 @@ const feet = (value: number) => (value < 20 ? 'right here' : `${Math.round(value
 export const nearbyOption = (location: LocationSummary & { feet: number }): LocationOption => ({
   value: `id:${location.id}`,
   title: location.address || 'No address',
-  detail: [location.locationId, location.kind, feet(location.feet)].filter(Boolean).join(' · '),
+  detail: [location.locationId, kindLabel(location.kind), feet(location.feet)].filter(Boolean).join(' · '),
 });
 
 export const locationChoicesQuery = { queryKey: ['locations', 'choices'], queryFn: () => listLocationChoices(), staleTime: 60_000, retry: retryOnlyWithSignal };
@@ -71,12 +72,14 @@ export function AssignLocation({ spot, onDone }: { spot: ReviewSpot; onDone?: ()
       setSaving(false);
     }
   };
-  if (choices.isError) return <p className="text-sm">Could not load the locations. <button type="button" className="min-h-11 text-link underline" onClick={() => void choices.refetch()}>Try again</button></p>;
+  if (choices.isError) return <p className="text-sm">Could not load the locations. <Button type="button" variant="link" className="h-11 px-1 text-link underline" onClick={() => void choices.refetch()}>Try again</Button></p>;
   if (choices.isPending) return <div className="h-24 animate-pulse rounded-lg bg-muted" aria-label="Loading locations" />;
   return (
     <div className="space-y-3">
       <LocationRadios name={`assign-${spot.id}`} legend="Which location is this?" options={options} value={value} onChange={setValue} />
-      <Button type="button" className="h-11" disabled={!value || saving} onClick={() => void save()}>{saving ? 'Saving…' : 'Save location'}</Button>
+      <PlainTooltip label="Select a location above to save" disabled={Boolean(value)} wrapDisabled>
+        <Button type="button" className="h-11" disabled={!value || saving} onClick={() => void save()}>{saving ? 'Saving…' : 'Save location'}</Button>
+      </PlainTooltip>
     </div>
   );
 }

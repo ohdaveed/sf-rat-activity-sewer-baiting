@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PUR Log — SF Vector Activity and Treatment Tracker</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+  <style>[hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-foreground font-body antialiased">
+
+  <div class="min-h-screen flex flex-col bg-background">
+    <!-- SF.gov Navy Header & Desktop Navigation -->
+    <header class="sticky top-0 z-20 bg-brand text-on-brand border-b border-border">
+      <div class="mx-auto flex max-w-[1440px] items-center justify-between gap-md px-xl py-md">
+        <a href="#main-content" class="flex items-center gap-md min-h-tap min-w-0 flex-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand rounded">
+          <svg viewBox="0 0 40 40" class="w-10 h-10 shrink-0 text-on-brand" aria-label="City and County of San Francisco seal" role="img">
+            <circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-width="2" />
+            <circle cx="20" cy="20" r="13" fill="none" stroke="currentColor" stroke-width="1.2" />
+            <path d="M20 9 L23 16 L20 28 L17 16 Z" fill="currentColor" />
+            <path d="M12 22 Q20 26 28 22" fill="none" stroke="currentColor" stroke-width="1.5" />
+          </svg>
+          <div class="min-w-0">
+            <span data-design-text-token="label-lg" class="block font-label text-label-lg text-on-brand truncate">SF Vector Activity and Treatment Tracker</span>
+            <span data-design-text-token="label-sm" class="block font-label text-label-sm text-brand-soft truncate">Healthy Housing and Vector Control</span>
+          </div>
+        </a>
+
+        <div class="flex items-center gap-sm shrink-0">
+          <a href="../settings/Settings.html" title="Test mode: baiting request emails go to a test address, not to Pestec" class="inline-flex items-center gap-xs min-h-[32px] px-md rounded-full bg-surface text-brand font-label text-label-sm hover:bg-brand-soft transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
+            <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring"></span>
+            <span data-design-text-token="label-sm">Test mode</span>
+          </a>
+          <a
+            href="../settings/Settings.html"
+            aria-label="Settings"
+            class="inline-flex items-center justify-center min-h-tap w-tap rounded text-on-brand hover:bg-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand shrink-0"
+          >
+            <i data-lucide="settings-2" class="w-5 h-5" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+
+      <nav aria-label="Primary" class="mx-auto flex max-w-[1440px] flex-wrap items-center gap-xs px-xl pb-md">
+        <a href="../complaint-list/ComplaintList.html" class="inline-flex items-center gap-sm min-h-tap px-md rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
+          <i data-lucide="clipboard-list" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span data-design-text-token="label-md">Complaints</span>
+        </a>
+        <a href="../map-desktop/MapDesktop.html" class="inline-flex items-center gap-sm min-h-tap px-md rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
+          <i data-lucide="map" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span data-design-text-token="label-md">Map</span>
+        </a>
+        <a href="../log-activity-desktop/LogActivityDesktop.html" class="inline-flex items-center gap-sm min-h-tap px-md rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
+          <i data-lucide="plus-circle" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span data-design-text-token="label-md">Log activity</span>
+        </a>
+        <a href="../review-activity/ReviewActivity.html" class="inline-flex items-center gap-sm min-h-tap px-md rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
+          <i data-lucide="list-checks" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span data-design-text-token="label-md">Review</span>
+          <span class="inline-flex items-center rounded-full bg-warning text-on-warning px-sm py-xs font-label text-label-sm tabular-nums">
+            <span data-design-text-token="label-sm">81</span>
+          </span>
+        </a>
+        <a href="../locations/Locations.html" class="inline-flex items-center gap-sm min-h-tap px-md rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
+          <i data-lucide="map-pin" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span data-design-text-token="label-md">Locations</span>
+        </a>
+        <a href="../baiting-requests/BaitingRequests.html" class="inline-flex items-center gap-sm min-h-tap px-md rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
+          <i data-lucide="send" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span data-design-text-token="label-md">Requests</span>
+        </a>
+        <a href="../pestec-results/PestecResults.html" class="inline-flex items-center gap-sm min-h-tap px-md rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
+          <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span data-design-text-token="label-md">Pestec results</span>
+        </a>
+        <a href="../pur-log/PurLog.html" aria-current="page" class="inline-flex items-center gap-sm min-h-tap px-md rounded bg-brand-soft text-on-brand-soft font-label text-label-md whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
+          <i data-lucide="bug" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span data-design-text-token="label-md">PUR Log</span>
+        </a>
+        <a href="../email-samples/EmailSamples.html" class="inline-flex items-center gap-sm min-h-tap px-md rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
+          <i data-lucide="mail" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span data-design-text-token="label-md">Email samples</span>
+        </a>
+      </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main id="main-content" class="mx-auto w-full max-w-[1040px] flex-1 flex flex-col gap-sm px-xl py-md">
+      <!-- Page Title -->
+      <div class="flex flex-wrap items-end justify-between gap-sm">
+        <div class="flex flex-col gap-xs max-w-prose">
+          <div class="flex items-center gap-sm">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-foreground">PUR Log</h1>
+            <span class="inline-flex items-center rounded-full bg-warning px-md py-xs font-label text-label-sm text-on-warning tabular-nums">
+              <span data-design-text-token="label-sm">2 to do</span>
+            </span>
+          </div>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground text-pretty">Mosquito reports and the pesticide applied. Enter the pesticide in the state Pesticide Use Report (PUR) yourself, then mark it here. This app sends nothing to the state.</p>
+        </div>
+      </div>
+
+      <!-- Unified Search & Filter Bar -->
+      <section aria-label="Search and filters" class="rounded-lg border border-border bg-surface p-sm flex flex-wrap items-center gap-sm">
+        <label class="relative flex-1 min-w-[220px]">
+          <span class="sr-only">Search mosquito reports</span>
+          <i data-lucide="search" class="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
+          <input
+            type="search"
+            id="pur-search"
+            placeholder="Location, complaint, or product"
+            class="w-full min-h-tap pl-9 pr-3 rounded border border-input bg-surface text-foreground placeholder:text-muted-foreground font-body text-body-md focus:border-ring focus:ring-1 focus:ring-ring"
+          >
+        </label>
+
+        <label class="inline-flex items-center gap-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground whitespace-nowrap">Date applied</span>
+          <select
+            id="pur-date-filter"
+            aria-label="Filter by date applied"
+            class="min-h-tap pl-3 pr-8 rounded border border-input bg-surface text-foreground font-body text-body-md tabular-nums focus:border-ring focus:ring-1 focus:ring-ring"
+          >
+            <option value="all">All dates</option>
+            <option value="2026-12-26">Dec 26, 2026</option>
+            <option value="2026-12-25">Dec 25, 2026</option>
+            <option value="2026-12-22">Dec 22, 2026</option>
+          </select>
+        </label>
+
+        <div class="inline-flex rounded border border-input bg-background p-xs gap-xs" role="group" aria-label="Filter by PUR status">
+          <button
+            type="button"
+            data-pur-filter="all"
+            aria-pressed="true"
+            class="inline-flex items-center min-h-[36px] px-md rounded bg-primary text-on-primary font-label text-label-sm tabular-nums transition-colors duration-state-change"
+          >
+            <span data-design-text-token="label-sm">All reports (12)</span>
+          </button>
+          <button
+            type="button"
+            data-pur-filter="todo"
+            aria-pressed="false"
+            class="inline-flex items-center gap-xs min-h-[36px] px-md rounded text-foreground hover:bg-muted font-label text-label-sm tabular-nums transition-colors duration-state-change"
+          >
+            <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring"></span>
+            <span data-design-text-token="label-sm">To do in PUR (2)</span>
+          </button>
+        </div>
+
+        <button
+          type="button"
+          aria-pressed="false"
+          class="inline-flex items-center gap-xs min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-sm tabular-nums"
+        >
+          <i data-lucide="eye-off" class="w-4 h-4 text-muted-foreground" aria-hidden="true"></i>
+          <span data-design-text-token="label-sm">Hide 18 demo</span>
+        </button>
+
+        <div class="inline-flex rounded border border-input bg-background p-xs gap-xs ml-auto" role="group" aria-label="View mode">
+          <button
+            type="button"
+            data-pur-view="cards"
+            aria-pressed="true"
+            class="inline-flex items-center gap-xs min-h-[36px] px-sm rounded bg-primary text-on-primary font-label text-label-sm transition-colors duration-state-change"
+          >
+            <i data-lucide="layout-list" class="w-4 h-4" aria-hidden="true"></i>
+            <span data-design-text-token="label-sm">Cards</span>
+          </button>
+          <button
+            type="button"
+            data-pur-view="table"
+            aria-pressed="false"
+            class="inline-flex items-center gap-xs min-h-[36px] px-sm rounded text-foreground hover:bg-muted font-label text-label-sm transition-colors duration-state-change"
+          >
+            <i data-lucide="table-2" class="w-4 h-4" aria-hidden="true"></i>
+            <span data-design-text-token="label-sm">Table</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- PUR Report Cards -->
+      <ul id="pur-report-list" class="flex flex-col gap-sm" aria-label="Mosquito reports">
+        <!-- Card 1: Not in PUR yet -->
+        <li data-pur-state="todo" data-pur-date="2026-12-26" class="rounded-lg border border-border bg-surface p-md flex flex-col gap-sm">
+          <div class="flex items-start justify-between gap-md">
+            <div class="min-w-0 flex-1 flex flex-wrap items-center gap-sm">
+              <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-foreground">Golden Gate Park · Elk Glen Lake</h2>
+              <span role="status" class="inline-flex items-center gap-xs rounded-full bg-pill border border-pill-border px-md py-xs whitespace-nowrap">
+                <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring shrink-0"></span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-pill-foreground">Not in PUR yet</span>
+              </span>
+            </div>
+            <button type="button" aria-label="Edit report: Golden Gate Park · Elk Glen Lake" class="inline-flex items-center justify-center min-h-tap w-tap rounded border border-input bg-surface text-muted-foreground hover:text-foreground hover:bg-muted shrink-0">
+              <i data-lucide="pencil" class="w-4 h-4" aria-hidden="true"></i>
+            </button>
+          </div>
+
+          <!-- Structured PUR Facts -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-sm rounded bg-muted/40 px-md py-xs border border-border">
+            <div class="flex flex-col">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">Spot &amp; cross street</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">West shore basin · Near 25th Ave &amp; Fulton St · 94121</span>
+            </div>
+            <div class="flex flex-col">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">Site &amp; target</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">Standing water · Mosquitoes</span>
+            </div>
+            <div class="flex flex-col">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">Applied &amp; applicator</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground tabular-nums">Dec 26, 9:15 AM · Marcus Vance</span>
+            </div>
+          </div>
+
+          <!-- Pesticide Tiles -->
+          <ul aria-label="Pesticide applied" class="grid grid-cols-1 md:grid-cols-2 gap-sm">
+            <li class="rounded border border-border bg-background p-sm flex flex-col gap-xs">
+              <div class="flex items-start justify-between gap-sm">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Altosid Briquets (30-Day), 4 briquets</span>
+                <button type="button" aria-label="Edit Altosid Briquets" class="inline-flex items-center justify-center min-h-[36px] w-[36px] rounded text-muted-foreground hover:text-foreground hover:bg-muted shrink-0">
+                  <i data-lucide="pencil" class="w-4 h-4" aria-hidden="true"></i>
+                </button>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-sm">
+                <div class="inline-flex items-center gap-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">EPA Reg. No.</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-foreground tabular-nums">2724-375</span>
+                </div>
+                <button type="button" data-copy="2724-375" class="copy-epa-btn inline-flex items-center gap-xs min-h-[36px] px-sm rounded border border-input bg-surface text-foreground hover:bg-muted font-label text-label-sm">
+                  <i data-lucide="copy" class="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true"></i>
+                  <span data-design-text-token="label-sm">Copy</span>
+                </button>
+              </div>
+            </li>
+
+            <li class="rounded border border-border bg-background p-sm flex flex-col gap-xs">
+              <div class="flex items-start justify-between gap-sm">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">VectoLex FG, 12 oz</span>
+                <button type="button" aria-label="Edit VectoLex FG" class="inline-flex items-center justify-center min-h-[36px] w-[36px] rounded text-muted-foreground hover:text-foreground hover:bg-muted shrink-0">
+                  <i data-lucide="pencil" class="w-4 h-4" aria-hidden="true"></i>
+                </button>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-sm">
+                <div class="inline-flex items-center gap-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">EPA Reg. No.</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-foreground tabular-nums">73049-20</span>
+                </div>
+                <button type="button" data-copy="73049-20" class="copy-epa-btn inline-flex items-center gap-xs min-h-[36px] px-sm rounded border border-input bg-surface text-foreground hover:bg-muted font-label text-label-sm">
+                  <i data-lucide="copy" class="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true"></i>
+                  <span data-design-text-token="label-sm">Copy</span>
+                </button>
+              </div>
+            </li>
+          </ul>
+
+          <!-- Progressive Disclosure + Primary Action -->
+          <div class="flex flex-wrap items-center justify-between gap-md pt-xs border-t border-border">
+            <details class="min-w-0 flex-1 text-muted-foreground">
+              <summary class="cursor-pointer py-xs font-label text-label-sm text-muted-foreground hover:text-foreground">Field notes</summary>
+              <div class="pt-xs flex flex-col gap-xs">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">High mosquito activity · Larvae and pupae observed along shaded reeds.</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground tabular-nums">Seen Dec 26, 9:05 AM</span>
+              </div>
+            </details>
+
+            <div class="flex flex-wrap items-center gap-sm">
+              <button
+                type="button"
+                class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <i data-lucide="clipboard-copy" class="w-4 h-4 text-muted-foreground" aria-hidden="true"></i>
+                <span data-design-text-token="label-md">Copy summary</span>
+              </button>
+              <button
+                type="button"
+                class="mark-pur-btn inline-flex items-center justify-center gap-xs min-h-tap px-lg rounded bg-primary text-on-primary hover:bg-link font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <i data-lucide="check" class="w-4 h-4" aria-hidden="true"></i>
+                <span data-design-text-token="label-md">Mark as added to PUR</span>
+              </button>
+            </div>
+          </div>
+        </li>
+
+        <!-- Card 2: PUR needs updating -->
+        <li data-pur-state="todo" data-pur-date="2026-12-25" class="rounded-lg border border-border bg-surface p-md flex flex-col gap-sm">
+          <div class="flex items-start justify-between gap-md">
+            <div class="min-w-0 flex-1 flex flex-wrap items-center gap-sm">
+              <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-foreground">Mission Creek Channel · 7th St Outfall</h2>
+              <span role="status" class="inline-flex items-center gap-xs rounded-full bg-pill border border-pill-border px-md py-xs whitespace-nowrap">
+                <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring shrink-0"></span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-pill-foreground">PUR needs updating</span>
+              </span>
+            </div>
+            <button type="button" aria-label="Edit report: Mission Creek Channel" class="inline-flex items-center justify-center min-h-tap w-tap rounded border border-input bg-surface text-muted-foreground hover:text-foreground hover:bg-muted shrink-0">
+              <i data-lucide="pencil" class="w-4 h-4" aria-hidden="true"></i>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-sm rounded bg-muted/40 px-md py-xs border border-border">
+            <div class="flex flex-col">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">Spot &amp; cross street</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">South bank grate · Near Berry St · 94107</span>
+            </div>
+            <div class="flex flex-col">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">Site &amp; target</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">Storm drain · Mosquitoes</span>
+            </div>
+            <div class="flex flex-col">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">Applied &amp; applicator</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground tabular-nums">Dec 25, 2:40 PM · Elena Rostova</span>
+            </div>
+          </div>
+
+          <!-- What to change in PUR callout -->
+          <div class="rounded-lg bg-warning px-md py-sm text-on-warning flex items-start gap-sm">
+            <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md">What to change in PUR</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm">Update VectoLex WSP amount from 2 pouches to 3 pouches (edited Dec 26 by Elena Rostova).</span>
+            </div>
+          </div>
+
+          <ul aria-label="Pesticide applied" class="grid grid-cols-1 md:grid-cols-2 gap-sm">
+            <li class="rounded border border-border bg-background p-sm flex flex-col gap-xs">
+              <div class="flex items-start justify-between gap-sm">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">VectoLex WSP, 3 pouches</span>
+                <button type="button" aria-label="Edit VectoLex WSP" class="inline-flex items-center justify-center min-h-[36px] w-[36px] rounded text-muted-foreground hover:text-foreground hover:bg-muted shrink-0">
+                  <i data-lucide="pencil" class="w-4 h-4" aria-hidden="true"></i>
+                </button>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-sm">
+                <div class="inline-flex items-center gap-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">EPA Reg. No.</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-foreground tabular-nums">73049-429</span>
+                </div>
+                <button type="button" data-copy="73049-429" class="copy-epa-btn inline-flex items-center gap-xs min-h-[36px] px-sm rounded border border-input bg-surface text-foreground hover:bg-muted font-label text-label-sm">
+                  <i data-lucide="copy" class="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true"></i>
+                  <span data-design-text-token="label-sm">Copy</span>
+                </button>
+              </div>
+            </li>
+          </ul>
+
+          <div class="flex flex-wrap items-center justify-between gap-md pt-xs border-t border-border">
+            <details class="min-w-0 flex-1 text-muted-foreground">
+              <summary class="cursor-pointer py-xs font-label text-label-sm text-muted-foreground hover:text-foreground">Field notes &amp; PUR history</summary>
+              <div class="pt-xs flex flex-col gap-xs">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">Moderate mosquito activity · Standing water after storm surge.</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground tabular-nums">Marked in PUR by Sarah Jenkins · Dec 25, 5:10 PM</span>
+              </div>
+            </details>
+
+            <button
+              type="button"
+              class="mark-pur-btn inline-flex items-center justify-center gap-xs min-h-tap px-lg rounded bg-primary text-on-primary hover:bg-link font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <i data-lucide="check" class="w-4 h-4" aria-hidden="true"></i>
+              <span data-design-text-token="label-md">Mark as updated in PUR</span>
+            </button>
+          </div>
+        </li>
+
+        <!-- Card 3: Added to PUR -->
+        <li data-pur-state="done" data-pur-date="2026-12-22" class="rounded-lg border border-border bg-surface p-md flex flex-col gap-sm">
+          <div class="flex items-start justify-between gap-md">
+            <div class="min-w-0 flex-1 flex flex-wrap items-center gap-sm">
+              <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-foreground">Islais Creek · Third St Bridge</h2>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">Added to PUR</span>
+              <span role="status" class="inline-flex items-center gap-xs rounded-full bg-pill border border-pill-border px-md py-xs whitespace-nowrap">
+                <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring shrink-0"></span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-pill-foreground">Backdated</span>
+              </span>
+            </div>
+            <button type="button" aria-label="Edit report: Islais Creek" class="inline-flex items-center justify-center min-h-tap w-tap rounded border border-input bg-surface text-muted-foreground hover:text-foreground hover:bg-muted shrink-0">
+              <i data-lucide="pencil" class="w-4 h-4" aria-hidden="true"></i>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-sm rounded bg-muted/40 px-md py-xs border border-border">
+            <div class="flex flex-col">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">Spot &amp; cross street</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">East culvert · Near Cesar Chavez St · 94124</span>
+            </div>
+            <div class="flex flex-col">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">Site &amp; target</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">Tidal channel · Mosquitoes</span>
+            </div>
+            <div class="flex flex-col">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">Applied &amp; applicator</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground tabular-nums">Dec 22, 10:30 AM · David Chen</span>
+            </div>
+          </div>
+
+          <ul aria-label="Pesticide applied" class="grid grid-cols-1 md:grid-cols-2 gap-sm">
+            <li class="rounded border border-border bg-background p-sm flex flex-col gap-xs">
+              <div class="flex items-start justify-between gap-sm">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Natular XRT, 2 tablets</span>
+                <button type="button" aria-label="Edit Natular XRT" class="inline-flex items-center justify-center min-h-[36px] w-[36px] rounded text-muted-foreground hover:text-foreground hover:bg-muted shrink-0">
+                  <i data-lucide="pencil" class="w-4 h-4" aria-hidden="true"></i>
+                </button>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-sm">
+                <div class="inline-flex items-center gap-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">EPA Reg. No.</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-foreground tabular-nums">8329-84</span>
+                </div>
+                <button type="button" data-copy="8329-84" class="copy-epa-btn inline-flex items-center gap-xs min-h-[36px] px-sm rounded border border-input bg-surface text-foreground hover:bg-muted font-label text-label-sm">
+                  <i data-lucide="copy" class="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true"></i>
+                  <span data-design-text-token="label-sm">Copy</span>
+                </button>
+              </div>
+            </li>
+          </ul>
+
+          <div class="flex flex-wrap items-center justify-between gap-md pt-xs border-t border-border">
+            <div class="flex flex-wrap items-center gap-sm">
+              <i data-lucide="check-circle-2" class="w-4 h-4 text-success shrink-0" aria-hidden="true"></i>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">Added to PUR <span class="text-muted-foreground tabular-nums">by Sarah Jenkins · Dec 23, 8:45 AM</span></span>
+              <button type="button" class="inline-flex items-center min-h-tap font-label text-label-sm text-link underline underline-offset-2">
+                <span data-design-text-token="label-sm">Undo</span>
+              </button>
+            </div>
+            <details class="text-muted-foreground">
+              <summary class="cursor-pointer py-xs font-label text-label-sm text-muted-foreground hover:text-foreground">Field notes</summary>
+              <div class="pt-xs">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">Low mosquito activity · Routine follow-up inspection.</span>
+              </div>
+            </details>
+          </div>
+        </li>
+      </ul>
+
+      <!-- Compact Table View -->
+      <div id="pur-table-wrap" hidden class="rounded-lg border border-border bg-surface overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead class="bg-muted/60 border-b border-border">
+            <tr>
+              <th scope="col" class="px-md py-sm font-label text-label-sm text-muted-foreground whitespace-nowrap">
+                <span data-design-text-token="label-sm">Applied &amp; applicator</span>
+              </th>
+              <th scope="col" class="px-md py-sm font-label text-label-sm text-muted-foreground">
+                <span data-design-text-token="label-sm">Location &amp; site</span>
+              </th>
+              <th scope="col" class="px-md py-sm font-label text-label-sm text-muted-foreground">
+                <span data-design-text-token="label-sm">Pesticide &amp; EPA Reg. No.</span>
+              </th>
+              <th scope="col" class="px-md py-sm font-label text-label-sm text-muted-foreground text-right whitespace-nowrap">
+                <span data-design-text-token="label-sm">PUR status</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody id="pur-table-body" class="divide-y divide-border">
+            <tr data-pur-state="todo" data-pur-date="2026-12-26" class="align-top hover:bg-muted/20">
+              <td class="px-md py-sm whitespace-nowrap">
+                <div class="flex flex-col gap-xs">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-foreground tabular-nums">Dec 26, 9:15 AM</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">Marcus Vance</span>
+                </div>
+              </td>
+              <td class="px-md py-sm">
+                <div class="flex flex-col gap-xs">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Golden Gate Park · Elk Glen Lake</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">West shore basin · 25th Ave &amp; Fulton St · 94121 · Standing water</span>
+                </div>
+              </td>
+              <td class="px-md py-sm">
+                <div class="flex flex-col gap-xs">
+                  <div class="flex flex-wrap items-center justify-between gap-sm">
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">Altosid Briquets (30-Day), 4 briquets</span>
+                    <button type="button" data-copy="2724-375" class="copy-epa-btn inline-flex items-center gap-xs min-h-[32px] px-sm rounded border border-input bg-surface text-foreground hover:bg-muted font-mono text-mono-sm tabular-nums">
+                      <span>2724-375</span>
+                      <i data-lucide="copy" class="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true"></i>
+                    </button>
+                  </div>
+                  <div class="flex flex-wrap items-center justify-between gap-sm">
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">VectoLex FG, 12 oz</span>
+                    <button type="button" data-copy="73049-20" class="copy-epa-btn inline-flex items-center gap-xs min-h-[32px] px-sm rounded border border-input bg-surface text-foreground hover:bg-muted font-mono text-mono-sm tabular-nums">
+                      <span>73049-20</span>
+                      <i data-lucide="copy" class="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true"></i>
+                    </button>
+                  </div>
+                </div>
+              </td>
+              <td class="px-md py-sm text-right whitespace-nowrap">
+                <div class="inline-flex flex-col items-end gap-xs">
+                  <span role="status" class="inline-flex items-center gap-xs rounded-full bg-pill border border-pill-border px-sm py-xs whitespace-nowrap">
+                    <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring shrink-0"></span>
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-pill-foreground">Not in PUR yet</span>
+                  </span>
+                  <button type="button" class="inline-flex items-center gap-xs min-h-[36px] px-sm rounded bg-primary text-on-primary hover:bg-link font-label text-label-sm">
+                    <i data-lucide="check" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                    <span data-design-text-token="label-sm">Mark added</span>
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+            <tr data-pur-state="todo" data-pur-date="2026-12-25" class="align-top hover:bg-muted/20">
+              <td class="px-md py-sm whitespace-nowrap">
+                <div class="flex flex-col gap-xs">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-foreground tabular-nums">Dec 25, 2:40 PM</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">Elena Rostova</span>
+                </div>
+              </td>
+              <td class="px-md py-sm">
+                <div class="flex flex-col gap-xs">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Mission Creek Channel · 7th St Outfall</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">South bank grate · Near Berry St · 94107 · Storm drain</span>
+                  <span data-design-text-token="label-sm" class="inline-flex items-center gap-xs rounded bg-warning px-sm py-xs font-label text-label-sm text-on-warning self-start">Change: 2 → 3 pouches</span>
+                </div>
+              </td>
+              <td class="px-md py-sm">
+                <div class="flex flex-wrap items-center justify-between gap-sm">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">VectoLex WSP, 3 pouches</span>
+                  <button type="button" data-copy="73049-429" class="copy-epa-btn inline-flex items-center gap-xs min-h-[32px] px-sm rounded border border-input bg-surface text-foreground hover:bg-muted font-mono text-mono-sm tabular-nums">
+                    <span>73049-429</span>
+                    <i data-lucide="copy" class="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true"></i>
+                  </button>
+                </div>
+              </td>
+              <td class="px-md py-sm text-right whitespace-nowrap">
+                <div class="inline-flex flex-col items-end gap-xs">
+                  <span role="status" class="inline-flex items-center gap-xs rounded-full bg-pill border border-pill-border px-sm py-xs whitespace-nowrap">
+                    <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring shrink-0"></span>
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-pill-foreground">PUR needs updating</span>
+                  </span>
+                  <button type="button" class="inline-flex items-center gap-xs min-h-[36px] px-sm rounded bg-primary text-on-primary hover:bg-link font-label text-label-sm">
+                    <i data-lucide="check" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                    <span data-design-text-token="label-sm">Mark updated</span>
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+            <tr data-pur-state="done" data-pur-date="2026-12-22" class="align-top hover:bg-muted/20">
+              <td class="px-md py-sm whitespace-nowrap">
+                <div class="flex flex-col gap-xs">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-foreground tabular-nums">Dec 22, 10:30 AM</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">David Chen</span>
+                </div>
+              </td>
+              <td class="px-md py-sm">
+                <div class="flex flex-col gap-xs">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Islais Creek · Third St Bridge</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">East culvert · Cesar Chavez St · 94124 · Tidal channel</span>
+                </div>
+              </td>
+              <td class="px-md py-sm">
+                <div class="flex flex-wrap items-center justify-between gap-sm">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">Natular XRT, 2 tablets</span>
+                  <button type="button" data-copy="8329-84" class="copy-epa-btn inline-flex items-center gap-xs min-h-[32px] px-sm rounded border border-input bg-surface text-foreground hover:bg-muted font-mono text-mono-sm tabular-nums">
+                    <span>8329-84</span>
+                    <i data-lucide="copy" class="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true"></i>
+                  </button>
+                </div>
+              </td>
+              <td class="px-md py-sm text-right whitespace-nowrap">
+                <div class="inline-flex flex-col items-end gap-xs">
+                  <span class="inline-flex items-center gap-xs font-label text-label-sm text-success">
+                    <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+                    <span data-design-text-token="label-sm">Added to PUR</span>
+                  </span>
+                  <button type="button" class="inline-flex items-center min-h-[32px] font-label text-label-sm text-link underline underline-offset-2">
+                    <span data-design-text-token="label-sm">Undo</span>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      <div class="flex flex-wrap items-center justify-between gap-md border-t border-border pt-md">
+        <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground tabular-nums">1–3 of 12</span>
+        <div class="flex items-center gap-sm">
+          <button type="button" disabled class="inline-flex items-center gap-xs min-h-tap px-md rounded border border-border bg-muted text-muted-foreground font-label text-label-md cursor-not-allowed">
+            <i data-lucide="chevron-left" class="w-4 h-4" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Previous</span>
+          </button>
+          <button type="button" class="inline-flex items-center gap-xs min-h-tap px-md rounded border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md">
+            <span data-design-text-token="label-md">Next</span>
+            <i data-lucide="chevron-right" class="w-4 h-4" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Desktop Footer -->
+    <footer class="border-t border-border bg-surface">
+      <div class="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-md px-xl py-md text-muted-foreground">
+        <span data-design-text-token="body-sm" class="font-body text-body-sm">For Healthy Housing and Vector Control staff · Complainant names and contact details are not included</span>
+        <span class="inline-flex items-center gap-xs font-body text-body-sm">
+          <i data-lucide="activity" class="w-4 h-4" aria-hidden="true"></i>
+          <span data-design-text-token="body-sm">Only supervisors send requests to Pestec</span>
+        </span>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const filterButtons = Array.from(document.querySelectorAll('[data-pur-filter]'));
+      const viewButtons = Array.from(document.querySelectorAll('[data-pur-view]'));
+      const dateSelect = document.getElementById('pur-date-filter');
+      const cardList = document.getElementById('pur-report-list');
+      const tableWrap = document.getElementById('pur-table-wrap');
+      const cards = Array.from(document.querySelectorAll('#pur-report-list > li'));
+      const rows = Array.from(document.querySelectorAll('#pur-table-body > tr'));
+      let currentStatus = 'all';
+
+      function applyFilters() {
+        const selectedDate = dateSelect ? dateSelect.value : 'all';
+        [...cards, ...rows].forEach(item => {
+          const state = item.getAttribute('data-pur-state');
+          const date = item.getAttribute('data-pur-date');
+          const matchesStatus = currentStatus !== 'todo' || state === 'todo';
+          const matchesDate = selectedDate === 'all' || date === selectedDate;
+          item.hidden = !(matchesStatus && matchesDate);
+        });
+      }
+
+      filterButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentStatus = btn.getAttribute('data-pur-filter') || 'all';
+          filterButtons.forEach(other => {
+            const active = other === btn;
+            other.setAttribute('aria-pressed', String(active));
+            other.classList.toggle('bg-primary', active);
+            other.classList.toggle('text-on-primary', active);
+            other.classList.toggle('text-foreground', !active);
+            other.classList.toggle('hover:bg-muted', !active);
+          });
+          applyFilters();
+        });
+      });
+
+      viewButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const view = btn.getAttribute('data-pur-view');
+          viewButtons.forEach(other => {
+            const active = other === btn;
+            other.setAttribute('aria-pressed', String(active));
+            other.classList.toggle('bg-primary', active);
+            other.classList.toggle('text-on-primary', active);
+            other.classList.toggle('text-foreground', !active);
+            other.classList.toggle('hover:bg-muted', !active);
+          });
+          if (cardList && tableWrap) {
+            const showTable = view === 'table';
+            cardList.hidden = showTable;
+            tableWrap.hidden = !showTable;
+          }
+        });
+      });
+
+      if (dateSelect) {
+        dateSelect.addEventListener('change', applyFilters);
+      }
+
+      document.querySelectorAll('.copy-epa-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const label = btn.querySelector('span');
+          if (!label) return;
+          const orig = label.textContent;
+          label.textContent = 'Copied';
+          setTimeout(() => { label.textContent = orig; }, 1500);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

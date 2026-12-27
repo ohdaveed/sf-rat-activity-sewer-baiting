@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Typography — SF.gov for Field Work</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+</head>
+<body class="bg-background text-foreground font-body p-2xl max-w-5xl mx-auto">
+
+  <header class="mb-2xl border-b border-border pb-lg">
+    <h1 class="font-headline text-headline-lg text-foreground mb-sm">Typography</h1>
+    <p class="font-body text-body-md text-muted-foreground max-w-prose">
+      SF.gov type hierarchy tuned for outdoor legibility: Roboto Slab for h1–h2 headings (weight 600), Roboto Flex for h3 card/subsection headings, body copy, inputs, labels, and tap targets, and Roboto Mono for IDs and record numbers. No weight 700 or italics.
+    </p>
+  </header>
+
+  <section class="mb-2xl">
+    <h2 class="font-headline text-headline-sm text-foreground mb-xs">display &amp; headline</h2>
+    <p class="font-body text-body-sm text-muted-foreground mb-lg">
+      Use display-lg sparingly for empty-state or sign-in headlines, headline-lg for desktop and tablet page titles (h1), headline-md for phone page titles (h1), and headline-sm for section headings (h2).
+    </p>
+    <div class="flex flex-col gap-lg bg-surface border border-border rounded p-xl">
+      <!-- COMPONENT: typography-display -->
+      <h1
+        data-component-id="typography-display"
+        data-component-type="typography"
+        data-component-variant="display"
+        data-design-text-token="display-lg"
+        class="font-display text-display-lg text-foreground"
+      >SF Vector Activity &amp; Treatment Tracker</h1>
+
+      <!-- COMPONENT: typography-headline-lg -->
+      <h1
+        data-component-id="typography-headline-lg"
+        data-component-type="typography"
+        data-component-variant="headline"
+        data-design-text-token="headline-lg"
+        class="font-headline text-headline-lg text-foreground"
+      >Desktop &amp; Tablet Page Title (28px / 34px)</h1>
+
+      <!-- COMPONENT: typography-headline-md -->
+      <h1
+        data-component-id="typography-headline-md"
+        data-component-type="typography"
+        data-component-variant="headline"
+        data-design-text-token="headline-md"
+        class="font-headline text-headline-md text-foreground"
+      >Mobile Page Title (24px / 30px)</h1>
+
+      <!-- COMPONENT: typography-headline-sm -->
+      <h2
+        data-component-id="typography-headline-sm"
+        data-component-type="typography"
+        data-component-variant="headline"
+        data-design-text-token="headline-sm"
+        class="font-headline text-headline-sm text-foreground"
+      >Section Heading (20px / 28px)</h2>
+    </div>
+  </section>
+
+  <section class="mb-2xl">
+    <h2 class="font-headline text-headline-sm text-foreground mb-xs">body</h2>
+    <p class="font-body text-body-sm text-muted-foreground mb-lg">
+      Use body-lg for lead text, body-md (16px minimum) for standard body copy and all form inputs to prevent iPhone zoom, and body-sm for help text and table cells.
+    </p>
+    <div class="flex flex-col gap-lg bg-surface border border-border rounded p-xl max-w-prose">
+      <!-- COMPONENT: typography-body-lg -->
+      <p
+        data-component-id="typography-body-lg"
+        data-component-type="typography"
+        data-component-variant="body"
+        data-design-text-token="body-lg"
+        class="font-body text-body-lg text-foreground"
+      >Lead text: Inspect catch basins along Market St and record bait consumption before 16:00.</p>
+
+      <!-- COMPONENT: typography-body -->
+      <p
+        data-component-id="typography-body"
+        data-component-type="typography"
+        data-component-variant="body"
+        data-design-text-token="body-md"
+        class="font-body text-body-md text-foreground"
+      >Body medium text (16px / 24px) for standard paragraph content, field notes, and form inputs.</p>
+
+      <!-- COMPONENT: typography-body-sm -->
+      <p
+        data-component-id="typography-body-sm"
+        data-component-type="typography"
+        data-component-variant="body"
+        data-design-text-token="body-sm"
+        class="font-body text-body-sm text-muted-foreground"
+      >Helper text and table cells (14px / 20px) in muted-foreground for 7.9:1 contrast on white.</p>
+    </div>
+  </section>
+
+  <section class="mb-2xl">
+    <h2 class="font-headline text-headline-sm text-foreground mb-xs">label &amp; mono</h2>
+    <p class="font-body text-body-sm text-muted-foreground mb-lg">
+      Use label-lg for card and subsection headings (h3) and primary labels, label-md for form/field labels and button labels, label-sm for metadata labels and table column headers, and mono-sm for manhole IDs and PUR record numbers.
+    </p>
+    <div class="flex flex-wrap items-center gap-xl bg-surface border border-border rounded p-xl">
+      <!-- COMPONENT: typography-label-lg -->
+      <h3
+        data-component-id="typography-label-lg"
+        data-component-type="typography"
+        data-component-variant="label"
+        data-design-text-token="label-lg"
+        class="font-label text-label-lg text-foreground"
+      >Card &amp; Subsection Heading (16px / 500)</h3>
+
+      <!-- COMPONENT: typography-label -->
+      <span
+        data-component-id="typography-label"
+        data-component-type="typography"
+        data-component-variant="label"
+        data-design-text-token="label-md"
+        class="font-label text-label-md text-foreground"
+      >Form &amp; Field Label (14px / 500)</span>
+
+      <!-- COMPONENT: typography-label-sm -->
+      <span
+        data-component-id="typography-label-sm"
+        data-component-type="typography"
+        data-component-variant="label"
+        data-design-text-token="label-sm"
+        class="font-label text-label-sm text-muted-foreground"
+      >Metadata &amp; Table Header (12px)</span>
+
+      <!-- COMPONENT: typography-mono -->
+      <span
+        data-component-id="typography-mono"
+        data-component-type="typography"
+        data-component-variant="mono"
+        data-design-text-token="mono-sm"
+        class="font-mono text-mono-sm text-foreground bg-muted px-sm py-xs rounded"
+      >MH-4410-SF</span>
+    </div>
+  </section>
+
+</body>
+</html>

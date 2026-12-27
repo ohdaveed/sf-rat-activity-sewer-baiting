@@ -23,8 +23,8 @@ export function waitingEmail(counts: WaitingCounts, day: string): { subject: str
   const title = `${total} item${total === 1 ? '' : 's'} waiting`;
   const both = counts.overdue + counts.notConfirmed - counts.late;
   const note = both === 1
-    ? '1 request is both overdue and not confirmed. It is on both lines and counts once in the total.'
-    : `${both} requests are both overdue and not confirmed. Each is on both lines and counts once in the total.`;
+    ? '1 request is overdue and not confirmed, so it is in both lists. The total counts it once.'
+    : `${both} requests are overdue and not confirmed, so they are in both lists. The total counts each one once.`;
   const cells = LINES.filter(line => counts[line.key] > 0)
     .map(line => [line.label, html(strong(String(counts[line.key])) + emailButton(`${APP_URL}${line.path}`, line.link, 'quiet'))] as const);
   return {

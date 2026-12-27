@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@project/components/ui
 import { ArrowDown, ArrowUp, ArrowUpDown, BarChart3, Bug, ClipboardList, Download, Search, Truck } from 'lucide-react';
 import { ReviewNote, VisitReviewActions } from './VisitReview';
 import { PestecCsvImportDialog } from './PestecCsvImport';
+import { RichTooltip } from './RichTooltip';
 import { useMinWidth } from './complaint-section';
 import { downloadCsv } from '../lib/download-csv';
 import { formatDay, formatMonth } from '../lib/dates';
@@ -74,6 +75,7 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
       <Stat
         className="col-span-2 sm:col-span-1"
         label={`Answered within ${PESTEC_RESPONSE_TARGET_DAYS} days`} value={share(response.withinTarget, response.due)}
+        tooltip={<RichTooltip title="Response target rule" description="Counts requests due after a real send. Under 5 due shows a count instead of %. Median days includes answered requests only." label="About response target" />}
         note={response.due
           ? `${response.withinTarget} of ${plural(response.due, 'request')} sent and now due${response.unanswered ? ` · ${response.unanswered} still unanswered` : ''}`
           : 'No request sent in this period is due yet'}
@@ -115,7 +117,7 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
           <section aria-label="Work lists">
             <Tabs value={tab} onValueChange={value => onTabChange(value as DashboardTab)}>
               <div ref={tabBar} className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-                <TabsList className="h-auto w-max gap-1 p-1">
+                <TabsList className="w-max">
                   <WorkTab value="awaiting" count={data.awaiting.length} needAction={needAction}>Awaiting Pestec</WorkTab>
                   <WorkTab value="unfinished" count={data.unfinished.length}>Not finished</WorkTab>
                   <WorkTab value="review" count={data.review.length}>To review</WorkTab>
@@ -139,6 +141,7 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
           <section aria-label="Charts" className="grid gap-4 lg:grid-cols-2 lg:gap-6">
             <ChartCard
               title="Days to respond" table={responseTable(data.response.weeks)}
+              tooltip={<RichTooltip title="Reading this chart" description="Shows median days for answered requests by week sent; test sends aren’t timed. Hollow dots mean some requests from that week are still waiting." label="About Days to respond chart" />}
               subtitle={`Median for answered requests, by the week sent. Test sends aren’t timed.${data.response.weeks.some(week => week.waiting) ? ' Hollow dots: some requests from that week are still waiting.' : ''}`}
             >
               {data.response.weeks.some(week => week.answered)
@@ -147,6 +150,7 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
             </ChartCard>
             <ChartCard
               title="Bait eaten" table={baitTable(data.baitWeeks, data.baitBy)}
+              tooltip={<RichTooltip title="Bait reading rules" description="Stacked share by response week or month. Heavy take is over half eaten; hatched bars were spoiled, missing, or unchecked. Includes test sends." label="About Bait eaten chart" />}
               subtitle={`Share of locations by how much bait was gone, by the ${data.baitBy} Pestec responded.${unsentVisits ? ` Includes ${plural(unsentVisits, 'report')} on test sends or unsent requests.` : ''}`}
               chartKey={data.baitWeeks.length ? <BaitKey /> : undefined}
             >
@@ -173,11 +177,11 @@ export function PestecDashboardLoading() {
 
 function RangePicker({ value, onChange }: { value: DashboardRange; onChange: (range: DashboardRange) => void }) {
   return (
-    <div role="group" aria-label="Period" className="grid w-full shrink-0 grid-cols-4 rounded-lg border bg-card p-1 shadow-sm sm:w-auto">
+    <div role="group" aria-label="Period" className="grid w-full shrink-0 grid-cols-4 gap-xs rounded-lg border border-border bg-surface p-xs sm:w-auto">
       {([30, 90, 180, 365] as DashboardRange[]).map(option => (
         <button
           key={option} type="button" aria-pressed={value === option} onClick={() => onChange(option)}
-          className={`min-h-11 whitespace-nowrap rounded-md px-1 text-sm font-semibold transition-colors sm:px-3 ${value === option ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
+          className={`min-h-tap whitespace-nowrap rounded px-sm font-label text-label-md tabular-nums transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-md ${value === option ? 'bg-primary text-on-primary' : 'text-foreground hover:bg-muted'}`}
         >{RANGE_LABELS[option]}</button>
       ))}
     </div>
@@ -199,12 +203,15 @@ function FirstUse() {
 
 const TabName = ({ children }: { children: ReactNode }) => <strong className="font-semibold text-foreground">{children}</strong>;
 
-function Stat({ label, value, note, detail, compare, className = '' }: {
-  label: string; value: string; note: string; detail?: string; compare?: string; className?: string;
+function Stat({ label, value, note, detail, compare, tooltip, className = '' }: {
+  label: string; value: string; note: string; detail?: string; compare?: string; tooltip?: ReactNode; className?: string;
 }) {
   return (
     <div className={`rounded-lg border bg-card p-4 shadow-sm sm:p-5 ${className}`}>
-      <span className="block text-sm font-medium text-muted-foreground">{label}</span>
+      <div className="flex items-center gap-1.5">
+        <span className="block text-sm font-medium text-muted-foreground">{label}</span>
+        {tooltip}
+      </div>
       <span className="mt-2 block text-3xl font-semibold tabular-nums tracking-tight">{value}</span>
       <span className="mt-1 block text-xs text-muted-foreground">{note}</span>
       {detail && <span className="mt-1 block text-xs text-muted-foreground">{detail}</span>}
@@ -215,10 +222,13 @@ function Stat({ label, value, note, detail, compare, className = '' }: {
 
 type ChartTable = { headers: string[]; rows: string[][] };
 
-function ChartCard({ title, subtitle, table, chartKey, children }: { title: string; subtitle: string; table: ChartTable; chartKey?: ReactNode; children: ReactNode }) {
+function ChartCard({ title, subtitle, table, chartKey, tooltip, children }: { title: string; subtitle: string; table: ChartTable; chartKey?: ReactNode; tooltip?: ReactNode; children: ReactNode }) {
   return (
     <div className="min-w-0 rounded-lg border bg-card p-4 shadow-sm sm:p-6">
-      <h2 className="text-lg font-semibold">{title}</h2>
+      <div className="flex items-center gap-1.5">
+        <h2 className="text-lg font-semibold">{title}</h2>
+        {tooltip}
+      </div>
       <p className="text-sm text-muted-foreground">{subtitle}</p>
       {chartKey}
       <div className="mt-4 h-64" {...(table.rows.length ? { role: 'img', 'aria-label': `${title} chart. The table below has the same numbers.` } : {})}>
@@ -375,10 +385,23 @@ function BaitChart({ weeks, by }: { weeks: Dashboard['baitWeeks']; by: BaitBy })
 
 function WorkTab({ value, count, needAction = 0, children }: { value: DashboardTab; count?: number; needAction?: number; children: ReactNode }) {
   return (
-    <TabsTrigger value={value} className="min-h-11 gap-2 px-3">
+    <TabsTrigger value={value} className="gap-sm px-md">
       {children}
-      {count !== undefined && <span className="text-xs font-semibold tabular-nums text-muted-foreground">{count}</span>}
-      {needAction > 0 && <Badge tone="danger" className="tabular-nums">{needAction} late<span className="sr-only"> (overdue or not confirmed)</span></Badge>}
+      {count !== undefined && <span className="font-label text-label-sm tabular-nums text-muted-foreground group-data-[state=active]:text-on-primary/85">{count}</span>}
+      {needAction > 0 && (
+        <RichTooltip
+          title="What counts as late"
+          description="Combines Overdue (no treatment report after 10 days) and Not confirmed (no receipt check within 2 business days)."
+        >
+          <button
+            type="button"
+            onClick={e => e.stopPropagation()}
+            className="inline-flex rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Badge tone="danger" className="tabular-nums">{needAction} late<span className="sr-only"> (overdue or not confirmed)</span></Badge>
+          </button>
+        </RichTooltip>
+      )}
     </TabsTrigger>
   );
 }

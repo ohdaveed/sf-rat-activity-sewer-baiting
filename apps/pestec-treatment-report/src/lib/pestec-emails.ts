@@ -2,7 +2,7 @@ import type { SewerBaitingRequestsRecordType } from 'zitejs/db';
 import { formatFullDay } from './dates';
 import { banner, emailButton, emailPage, escapeEmail, html, infoGrid, levelPill, pill, placeCard, placeCells, sectionHeading, strong, withLinkColor } from './email-layout';
 import { mapLines, spotInWords } from './email-map';
-import { mosquitoFound, OTHER_PRODUCT, structureLabel, type Submission } from './pestec-form';
+import { isBurrow, mosquitoFound, OTHER_PRODUCT, structureLabel, type Submission } from './pestec-form';
 
 // The emails staff get when Pestec confirms receipt or sends a report. Only the place and the findings: never complaint details.
 
@@ -61,7 +61,8 @@ const locationCard = (loc: Loc, index: number, map: { html: string }) => placeCa
     ['Activity', loc.evidence.join(', ')],
     ['Obstructed', loc.obstructed ? `${loc.obstructionTypes.join(', ')}${loc.obstructionNotes ? ` (${loc.obstructionNotes})` : ''}` : ''],
     ['Missing', loc.missingHardware.length && !loc.missingHardware.includes('None') ? `${loc.missingHardware.join(', ')}${loc.hardwareReplaced ? ' (replaced)' : ''}` : ''],
-    ['Standing water', loc.standingWater ?? 'Not answered'],
+    // Pestec isn't asked about water at a burrow, so the line is left out there.
+    ['Standing water', isBurrow(loc.structureType) ? '' : loc.standingWater ?? 'Not answered'],
     ['Mosquitoes', mosquitoFound(loc) ? mosquitoLine(loc) : ''],
     ['Notes', loc.notes ?? ''],
     ['Map', map],
@@ -81,7 +82,7 @@ export function receiptEmail(request: EmailRequest, number: string, due: string)
   return emailPage({
     preview: `Pestec has ${number}${due ? ` and should report by ${due}` : ''}.`,
     title: 'Pestec confirmed receipt',
-    subtitle: 'You get another email when Pestec reports the treatment.',
+    subtitle: 'You will get another email when Pestec reports the treatment.',
     banner: banner(html(`<strong>Pestec has this request.</strong>${due ? ` They should treat and report by ${strong(due)}.` : ''}`)),
     body: infoGrid([
       ...placeCells({ location: request.locationOfSewer, crossStreet: request.crossStreet, zipCode: request.zipCode, latitude: request.latitude, longitude: request.longitude }),
@@ -109,7 +110,7 @@ export function treatmentReportEmail(request: EmailRequest, number: string, { vi
       ['Request Number', html(`${strong(number)}<br>${pill('Unreviewed', 'info')}`)],
       ['Pestec Technician', visit.pestecTechnician],
       ['Visit Type', `${visit.visitType} visit`],
-      ['Photos', photoCount ? `${photoCount} attached in the app` : 'None'],
+      ['Photos', photoCount ? `${count(photoCount, 'photo')} in the app` : 'None'],
       ['Visit Notes', visit.overallNotes ?? ''],
     ])
       + sectionHeading('What Pestec did')
@@ -128,8 +129,8 @@ export function pestecMosquitoEmail(request: EmailRequest, number: string, { vis
   return emailPage({
     preview: `Pestec saw mosquitoes at ${count(found.length, 'location')} on ${day}.`,
     title: 'Mosquito activity reported by Pestec',
-    subtitle: `${visit.pestecTechnician} from Pestec found mosquito activity during a visit on ${day}, for ${number}.`,
-    banner: banner(html(`<strong>Mosquitoes detected at ${count(found.length, 'location')}</strong> — Seen on ${escapeEmail(day)}${where ? ` at ${escapeEmail(where)}` : ''}.`), 'amber'),
+    subtitle: `${visit.pestecTechnician} from Pestec found mosquito activity during a visit on ${day}, for ${number}. This is for your information.`,
+    banner: banner(html(`<strong>Mosquitoes found at ${count(found.length, 'location')}</strong> — Seen on ${escapeEmail(day)}${where ? ` at ${escapeEmail(where)}` : ''}.`), 'amber'),
     body: infoGrid([...maps.panel, ['Request Number', number], ['Pestec Technician', visit.pestecTechnician]])
       + sectionHeading('What Pestec saw')
       + found.map((loc, index) => placeCard({
@@ -137,7 +138,7 @@ export function pestecMosquitoEmail(request: EmailRequest, number: string, { vis
         rows: [
           ['Found', loc.mosquitoesSeen ?? ''],
           ['Standing water', loc.standingWater ?? 'Not answered'],
-          ['Mosquito level', loc.mosquitoLevel ? html(`${strong(loc.mosquitoLevel)} ${levelPill(loc.mosquitoLevel)}`) : ''],
+          ['Mosquito level', loc.mosquitoLevel ? (/^high/i.test(loc.mosquitoLevel) ? html(levelPill(loc.mosquitoLevel)) : loc.mosquitoLevel) : ''],
           ['Map', maps.cards[index]!],
         ],
       })).join('')

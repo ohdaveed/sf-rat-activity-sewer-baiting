@@ -23,6 +23,8 @@ import { Button } from '@project/components/ui/button';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { treatmentPointLabel } from '../lib/locations';
 import { formatDay } from '../lib/dates';
+import { PlainTooltip } from './PlainTooltip';
+import { RichTooltip } from './RichTooltip';
 import { RequestLink } from './RequestSupport';
 import { getMyAccess } from '../lib/reports.functions';
 import { complaintStatusLabel, complaintStatusTone, DELIVERY_BADGES, levelTone, treatedTone } from '../lib/status';
@@ -45,7 +47,7 @@ import {
   recordTitle,
 } from '../lib/map-pins';
 import type { FailureStatus } from '../lib/treatment-failures';
-import { MAP_LAYERS, MAP_LEVELS, MAP_RANGES, MAP_SIGNS } from '../lib/activity-map.types';
+import { MAP_LAYERS, MAP_LEVELS, MAP_PESTS, MAP_RANGES } from '../lib/activity-map.types';
 import {
   AREA_MEASURE_LABELS,
   DEFAULT_AREA_MEASURE,
@@ -579,7 +581,7 @@ export function ActivityMapView({
     || data.truncated.requests
     || Boolean(data.truncated.pestec);
   const hasFiltersActive = areaMode
-    ? Boolean(filters.sign || filters.level || filters.tech || filters.range !== DEFAULT_MAP_FILTERS.range || measure !== DEFAULT_AREA_MEASURE || areaView.compare)
+    ? Boolean(filters.pest || filters.level || filters.tech || filters.range !== DEFAULT_MAP_FILTERS.range || measure !== DEFAULT_AREA_MEASURE || areaView.compare)
     : !isDefaultMapFilters(filters);
   const resetFilters = () => changeAreaView({ view, measure: DEFAULT_AREA_MEASURE, compare: false }, DEFAULT_MAP_FILTERS);
   // Turning it on also shows the activity layer, or nothing would appear.
@@ -587,7 +589,7 @@ export function ActivityMapView({
   // On phones the whole panel folds, so the button counts every filter that isn't at its default.
   const sameLayers = [...filters.layers].sort().join() === [...DEFAULT_MAP_FILTERS.layers].sort().join();
   const foldedFilterCount = [
-    filters.sign, filters.level, filters.tech, filters.range !== DEFAULT_MAP_FILTERS.range,
+    filters.pest, filters.level, filters.tech, filters.range !== DEFAULT_MAP_FILTERS.range,
     ...(areaMode ? [measure !== DEFAULT_AREA_MEASURE, areaView.compare] : [filters.repeats, !sameLayers]),
   ].filter(Boolean).length;
   const resetButton = hasFiltersActive && (
@@ -622,6 +624,13 @@ export function ActivityMapView({
       <StatTile label="Baiting requests" scope={scope} value={baitingRequests} note={baitingRequestsNote(baitingRequests, requestsNotSent)} alert={requestsNotSent > 0} />
       <StatTile
         label="Busy grid cells"
+        labelInfo={(
+          <RichTooltip
+            title="Busy grid cells"
+            description="City blocks grouped into equal grid cells. Counts reflect staff-logged records, so empty cells may simply not have been checked yet."
+            label="About busy grid cells"
+          />
+        )}
         scope={scope}
         value={busy.length}
         note={`${busyFrom} or more ${measureLabels.plural} each`}
@@ -650,6 +659,11 @@ export function ActivityMapView({
       <span className="inline-flex items-center gap-1.5">
         <PinGlyph layer="areas" fill={MAP_COLORS.moderate} />
         Activity
+        <RichTooltip
+          title="Solid vs. faded activity pins"
+          description="Solid pins still need a baiting request. Faded pins have already been sent to Pestec or covered by an existing request."
+          label="About activity pin colors"
+        />
       </span>
       <span className="inline-flex items-center gap-1.5">
         <PestGlyph pest="Mosquitoes" />
@@ -672,15 +686,16 @@ export function ActivityMapView({
         Baiting request
       </span>
       <span className="inline-flex items-center gap-1.5">
-        <PinGlyph layer="pestec" fill={MAP_COLORS.unset} />
-        Treatment visit
+        <TreatmentVisitGlyph />
+        Treatment visit (color shows result)
       </span>
       <span className="hidden text-border sm:inline" aria-hidden="true">|</span>
-      <span className="inline-flex items-center gap-2">
-        <span>Level / Pestec:</span>
+      <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span>Level / treatment result:</span>
         <Swatch color={MAP_COLORS.low} label="Low / Baited" />
         <Swatch color={MAP_COLORS.moderate} label="Moderate / Obstructed" />
         <Swatch color={MAP_COLORS.high} label="High / Mosquitoes" />
+        <Swatch color={MAP_COLORS.unset} label="Unknown" />
       </span>
       <span className="hidden text-border sm:inline" aria-hidden="true">|</span>
       <span className="inline-flex items-center gap-1.5">
@@ -753,27 +768,34 @@ export function ActivityMapView({
               </button>
             );
           })}
-          <button
-            type="button"
-            aria-pressed={filters.repeats}
-            onClick={toggleRepeats}
-            className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${filters.repeats ? 'border-primary bg-secondary text-secondary-foreground' : 'border-border bg-card text-muted-foreground hover:bg-muted/60'}`}
-          >
-            <PestGlyph pest="Mosquitoes" count={2} />
-            Only repeat catch basins
-          </button>
+          <span className="inline-flex items-center gap-1">
+            <button
+              type="button"
+              aria-pressed={filters.repeats}
+              onClick={toggleRepeats}
+              className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${filters.repeats ? 'border-primary bg-secondary text-secondary-foreground' : 'border-border bg-card text-muted-foreground hover:bg-muted/60'}`}
+            >
+              <PestGlyph pest="Mosquitoes" count={2} />
+              Only repeat catch basins
+            </button>
+            <RichTooltip
+              title="Repeat catch basins"
+              description="Shows catch basins with mosquito activity logged more than once in the last 12 months, indicating recurring failed treatment."
+              label="About repeat catch basins"
+            />
+          </span>
           {!wide && resetButton}
         </div>}
 
         <div className="flex items-end gap-2.5">
         <div className="grid flex-1 grid-cols-1 gap-2.5 sm:grid-cols-3 md:gap-4">
           <FilterSelect
-            id="map-filter-sign"
-            label="Rat sign"
-            value={filters.sign}
-            onChange={sign => onFiltersChange({ ...filters, sign })}
-            emptyLabel="All signs"
-            options={MAP_SIGNS.map(sign => ({ value: sign, label: sign }))}
+            id="map-filter-pest"
+            label="Pest"
+            value={filters.pest}
+            onChange={pest => onFiltersChange({ ...filters, pest })}
+            emptyLabel="All pests"
+            options={MAP_PESTS.map(pest => ({ value: pest, label: pest }))}
           />
           <FilterSelect
             id="map-filter-level"
@@ -795,7 +817,7 @@ export function ActivityMapView({
         {wide && resetButton}
         </div>
 
-        {(filters.sign || filters.level) && (areaMode ? measure === 'complaints' : filters.layers.includes('complaints')) && (
+        {(filters.pest || filters.level) && (areaMode ? measure === 'complaints' : filters.layers.includes('complaints')) && (
           <p className="text-xs text-muted-foreground">
             Complaints shown are linked to matching activity or baiting request in this period.
           </p>
@@ -955,22 +977,23 @@ export function ActivityMapLoading() {
 
 function RangePicker({ value, onChange }: { value: MapRange; onChange: (range: MapRange) => void }) {
   return (
-    <div role="group" aria-label="Date range" className="grid shrink-0 grid-cols-5 rounded-lg border bg-card p-1 panel-shadow">
+    <div role="group" aria-label="Date range" className="grid shrink-0 grid-cols-5 gap-xs rounded border border-border bg-surface p-xs">
       {MAP_RANGES.map(option => {
         const active = option === value;
         return (
-          <button
-            key={option}
-            type="button"
-            aria-pressed={active}
-            onClick={() => onChange(option)}
-            className={`min-h-11 cursor-pointer rounded-md px-2 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:px-3 sm:text-sm ${
-              active ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground'
-            }`}
-          >
-            <span className="lg:hidden">{RANGE_LABELS[option].short}</span>
-            <span className="hidden lg:inline">{RANGE_LABELS[option].full}</span>
-          </button>
+          <PlainTooltip key={option} label={RANGE_LABELS[option].full} side="bottom">
+            <button
+              type="button"
+              aria-pressed={active}
+              onClick={() => onChange(option)}
+              className={`min-h-tap cursor-pointer rounded px-sm font-label text-label-md transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-md ${
+                active ? 'bg-primary text-on-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+              }`}
+            >
+              <span className="lg:hidden">{RANGE_LABELS[option].short}</span>
+              <span className="hidden lg:inline">{RANGE_LABELS[option].full}</span>
+            </button>
+          </PlainTooltip>
         );
       })}
     </div>
@@ -978,8 +1001,9 @@ function RangePicker({ value, onChange }: { value: MapRange; onChange: (range: M
 }
 
 /** A number above the map. `scope` says which dates it counts, because one tile ignores the date range. */
-function StatTile({ label, scope, value, note, alert = false, action }: {
+function StatTile({ label, labelInfo, scope, value, note, alert = false, action }: {
   label: string;
+  labelInfo?: React.ReactNode;
   scope: string;
   value: number;
   note: string;
@@ -991,7 +1015,7 @@ function StatTile({ label, scope, value, note, alert = false, action }: {
   const content = (
     <>
       <span className="flex flex-wrap items-baseline justify-between gap-x-2 text-xs">
-        <span className="font-semibold text-foreground">{label}</span>
+        <span className="inline-flex items-center gap-1 font-semibold text-foreground">{label}{labelInfo}</span>
         <span className="text-muted-foreground">{scope}</span>
       </span>
       <span className="mt-0.5 flex flex-wrap items-baseline gap-x-2">
@@ -1002,13 +1026,24 @@ function StatTile({ label, scope, value, note, alert = false, action }: {
   );
   if (!action) return <div className={className}>{content}</div>;
   return (
-    <button type="button" onClick={action.onClick} className={`${className} cursor-pointer transition hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1`}>
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={action.onClick}
+      onKeyDown={e => {
+        if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          action.onClick();
+        }
+      }}
+      className={`${className} cursor-pointer transition hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1`}
+    >
       {content}
       <span className="mt-0.5 flex items-center gap-1 text-xs font-medium text-link underline underline-offset-2">
         <span className="min-w-0">{action.label}</span>
         <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       </span>
-    </button>
+    </div>
   );
 }
 
@@ -1085,6 +1120,17 @@ export function PinGlyph({ layer, fill, muted = false }: { layer: MapLayer; fill
   );
 }
 
+/** Shows the colors a treatment-visit pin can use, rather than implying every visit is purple. */
+export function TreatmentVisitGlyph() {
+  const colors = [MAP_COLORS.low, MAP_COLORS.moderate, MAP_COLORS.high, MAP_COLORS.unset];
+  const paths = ['M5 1 9 3.3v4.4L5 10 1 7.7V3.3Z', 'M15 1l4 2.3v4.4L15 10l-4-2.3V3.3Z', 'm5 11 4 2.3v4.4L5 20l-4-2.3v-4.4Z', 'm15 11 4 2.3v4.4L15 20l-4-2.3v-4.4Z'];
+  return (
+    <svg width="20" height="20" viewBox="0 0 20 20" className="shrink-0" aria-hidden="true">
+      {paths.map((path, index) => <path key={path} d={path} fill={colors[index]} stroke="#FFFFFF" strokeWidth="0.8" />)}
+    </svg>
+  );
+}
+
 export const PestGlyph = ({ pest, count }: { pest: PinPest; count?: number }) => <img src={pestPinUrl(pest, { count })} alt="" width={20} height={20} className="shrink-0" />;
 
 /** The same picture as the record's pin on the map. */
@@ -1155,14 +1201,16 @@ function SelectionSheet({
             </p>
           )}
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close map details"
-          className="-mr-1.5 -mt-1.5 inline-grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
-        >
-          <X className="h-4 w-4" aria-hidden="true" />
-        </button>
+        <PlainTooltip label="Close map details" side="left">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close map details"
+            className="-mr-1.5 -mt-1.5 inline-grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </PlainTooltip>
       </div>
 
       <div className="flex-1 overflow-y-auto p-4">

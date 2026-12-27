@@ -12,6 +12,8 @@ import { getReviewCount } from '../lib/activity-review.functions';
 import { retryOnlyWithSignal } from '../lib/offline-loads';
 import { startOfflineOpen } from '../lib/offline-open';
 import { getMyAccess } from '../lib/reports.functions';
+import { PlainTooltip } from '../components/PlainTooltip';
+import { RichTooltip } from '../components/RichTooltip';
 import sfSeal from '../assets/sf-seal-white.webp';
 
 // The loader below waits on these for every page, so they stop retrying as soon as signal is gone.
@@ -118,17 +120,26 @@ function AppLayout() {
             </Link>
             <div className="flex shrink-0 items-center gap-2 sm:gap-3">
               <PendingSyncHeaderButton />
-              <Link to="/settings" aria-label="Settings" aria-current={section === 'settings' ? 'page' : undefined} title="Settings" className={`grid h-11 w-11 place-items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-foreground ${section === 'settings' ? 'bg-brand-soft text-secondary-foreground' : 'hover:bg-brand-foreground/10'}`}>
-                <Settings2 className="h-5 w-5" aria-hidden="true" />
-              </Link>
-              {demoMode && (
-                <Link to="/settings" title="Baiting request emails go to a test address, not to Pestec" className="inline-flex min-h-11 shrink-0 items-center sm:min-h-0">
-                  <Badge tone="test" className="py-1">Test mode</Badge>
+              <PlainTooltip label="Settings" side="bottom">
+                <Link to="/settings" aria-label="Settings" aria-current={section === 'settings' ? 'page' : undefined} className={`grid h-11 w-11 place-items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-foreground ${section === 'settings' ? 'bg-brand-soft text-secondary-foreground' : 'hover:bg-brand-foreground/10'}`}>
+                  <Settings2 className="h-5 w-5" aria-hidden="true" />
                 </Link>
+              </PlainTooltip>
+              {demoMode && (
+                <RichTooltip
+                  title="Email test mode is on"
+                  description="Baiting requests sent now go to the test inbox instead of Pestec and stay marked Not sent."
+                  action={{ label: 'Open Settings', to: '/settings' }}
+                  align="end"
+                >
+                  <button type="button" className="inline-flex min-h-11 shrink-0 items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-foreground sm:min-h-0">
+                    <Badge tone="test" className="py-1">Test mode</Badge>
+                  </button>
+                </RichTooltip>
               )}
             </div>
           </div>
-          <nav className="mx-auto hidden max-w-[1440px] flex-wrap items-center gap-1 px-4 pb-2.5 sm:flex sm:px-6 lg:px-5" aria-label="Primary">
+          <nav className="mx-auto hidden max-w-[1440px] flex-wrap items-center gap-xs px-4 pb-md sm:flex sm:px-6 lg:px-xl" aria-label="Primary">
             {DESKTOP_NAV_ITEMS.filter(canOpen).map(item => <TopNavLink key={item.to} to={item.to} active={section === item.section} icon={item.icon}>{item.label}{item.section === 'review' && <WaitingCount count={waiting} quiet={section !== 'review'} className="ml-1.5 align-top" />}</TopNavLink>)}
           </nav>
         </header>
@@ -181,5 +192,5 @@ function AppLayout() {
 }
 
 function TopNavLink({ to, active, icon, children }: { to: NavTarget; active: boolean; icon: ReactNode; children: ReactNode }) {
-  return <Link to={to} aria-current={active ? 'page' : undefined} className={`inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-lg px-2 py-2 text-sm font-semibold transition lg:px-3 ${active ? 'bg-brand-soft text-secondary-foreground' : 'text-brand-foreground/85 hover:bg-brand-foreground/10 hover:text-brand-foreground'}`}><span className="hidden lg:block">{icon}</span><span>{children}</span></Link>;
+  return <Link to={to} aria-current={active ? 'page' : undefined} className={`inline-flex min-h-tap items-center gap-sm whitespace-nowrap rounded px-sm font-label text-label-md transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand lg:px-md ${active ? 'bg-brand-soft text-on-brand-soft' : 'text-on-brand hover:bg-primary'}`}><span className="hidden lg:block">{icon}</span><span>{children}</span></Link>;
 }

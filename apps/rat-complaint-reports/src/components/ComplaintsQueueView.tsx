@@ -30,6 +30,8 @@ import {
   UserRound,
 } from 'lucide-react';
 import { withoutComplaintText } from '../lib/attention';
+import { PlainTooltip } from './PlainTooltip';
+import { RichTooltip } from './RichTooltip';
 import {
   ariaSortForColumn,
   complaintNeedsPin,
@@ -305,7 +307,7 @@ export function ReportsPage({
         </div>
       </div>
 
-      <section aria-label="Filter complaints" className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-2.5">
+      <section aria-label="Filter complaints" className="flex flex-wrap items-center gap-sm rounded border border-border bg-surface p-md">
         <label className="relative min-w-[180px] flex-1 sm:min-w-[240px]">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <Input
@@ -388,22 +390,27 @@ export function ReportsPage({
             type="button"
             aria-pressed={needsPinOnly}
             onClick={() => setNeedsPinOnly(!needsPinOnly)}
-            className={`inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+            className={`inline-flex min-h-tap shrink-0 cursor-pointer items-center gap-1.5 rounded border px-md text-sm font-medium transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
               needsPinOnly
-                ? 'border-primary bg-secondary text-secondary-foreground'
-                : 'border-input bg-background text-foreground hover:bg-muted/60'
+                ? 'border-primary bg-secondary text-on-secondary'
+                : 'border-input bg-surface text-foreground hover:bg-muted'
             }`}
           >
             <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>Needs Pin</span>
           </button>
+          <RichTooltip
+            title="Needs Pin"
+            description="Complaints missing map coordinates. They stay hidden from the Activity map until someone places a pin."
+            label="About Needs Pin"
+          />
         </div>
 
         {isDirty && (
           <button
             type="button"
             onClick={resetControls}
-            className="inline-flex h-11 shrink-0 cursor-pointer items-center rounded-sm px-2 text-sm font-medium text-link underline underline-offset-2 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className="inline-flex min-h-tap shrink-0 cursor-pointer items-center rounded px-sm text-sm font-medium text-link underline underline-offset-2 transition-colors duration-state-change ease-state-change hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             Reset
           </button>
@@ -411,7 +418,7 @@ export function ReportsPage({
       </section>
 
       {countFailed && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-3.5 py-2.5 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-md rounded border border-border bg-surface px-lg py-md text-sm">
           <p role="alert">Couldn’t check for requests with no complaint. Some may need attention.</p>
           {/* Not disabled while checking, so the keyboard keeps its place. */}
           <Button type="button" variant="outline" className="h-11" aria-disabled={checkingCount} onClick={onCheckAgain}>{checkingCount ? 'Checking…' : 'Try again'}</Button>
@@ -420,23 +427,23 @@ export function ReportsPage({
 
       {/* Outside the list's card: the number ignores the filters. */}
       {withoutComplaint > 0 && (
-        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-accent/80 bg-accent/35 px-3.5 py-2.5 text-sm text-accent-foreground">
+        <div role="status" className="flex flex-wrap items-center justify-between gap-md rounded border border-accent/80 bg-accent/35 px-lg py-md text-sm text-accent-foreground">
           <div>
             <p className="font-medium tabular-nums">{withoutComplaintText(withoutComplaint)}</p>
             <p className="mt-0.5 text-xs">Counted across all requests, whatever the filters. Look under Awaiting Pestec, Not finished and To review.</p>
           </div>
-          <Button asChild variant="outline" size="sm" className="h-11 bg-card"><Link to="/pestec">See Pestec results</Link></Button>
+          <Button asChild variant="outline" size="sm" className="h-11 bg-surface"><Link to="/pestec">See Pestec results</Link></Button>
         </div>
       )}
 
-      <section aria-label="Complaints results" className="overflow-hidden rounded-lg border border-border bg-card">
+      <section aria-label="Complaints results" className="overflow-hidden rounded border border-border bg-surface">
         <p aria-live="polite" className="sr-only">{liveAnnouncement}</p>
 
         {canSelectRows && selectedCount > 0 && !isMapView && (
           <div
             role="region"
             aria-label="Bulk actions for selected complaints"
-            className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 border-b border-border bg-secondary px-3 py-1 text-sm text-secondary-foreground"
+            className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-sm border-b border-border bg-secondary px-lg py-xs text-sm text-on-secondary"
           >
             <div className="flex flex-wrap items-center gap-1">
               <span aria-live="polite" className="px-1 font-semibold tabular-nums">
@@ -484,16 +491,17 @@ export function ReportsPage({
               </button>
 
               <span aria-hidden="true" className="text-muted-foreground">·</span>
-              <button
-                type="button"
-                disabled={bulkBusy || closeableSelectedCount === 0}
-                title={disabledCloseNote ?? undefined}
-                onClick={onRequestBulkClose}
-                className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-sm px-2 text-sm font-medium text-link underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {closing && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
-                <span>{closing ? 'Closing…' : 'Mark closed'}</span>
-              </button>
+              <PlainTooltip label={disabledCloseNote} disabled={!disabledCloseNote} wrapDisabled>
+                <button
+                  type="button"
+                  disabled={bulkBusy || closeableSelectedCount === 0}
+                  onClick={onRequestBulkClose}
+                  className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-sm px-2 text-sm font-medium text-link underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {closing && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+                  <span>{closing ? 'Closing…' : 'Mark closed'}</span>
+                </button>
+              </PlainTooltip>
               {disabledCloseNote && (
                 <span className="text-xs text-muted-foreground">({disabledCloseNote})</span>
               )}
@@ -535,12 +543,17 @@ export function ReportsPage({
                   {canSelectRows && (
                     <th scope="col" className="w-11 px-3 py-2.5 text-sm leading-tight">
                       <label className="-m-2 inline-flex h-11 w-11 cursor-pointer items-center justify-center">
-                        <Checkbox
-                          checked={allOnPageSelected ? true : someOnPageSelected ? 'indeterminate' : false}
-                          onCheckedChange={() => onToggleAll()}
-                          disabled={selectablePageIds.length === 0}
-                          aria-label="Select all complaints on this page"
-                        />
+                        <PlainTooltip
+                          label={selectablePageIds.length === 0 ? 'No selectable complaints on this page' : 'Select all on this page'}
+                          wrapDisabled={selectablePageIds.length === 0}
+                        >
+                          <Checkbox
+                            checked={allOnPageSelected ? true : someOnPageSelected ? 'indeterminate' : false}
+                            onCheckedChange={() => onToggleAll()}
+                            disabled={selectablePageIds.length === 0}
+                            aria-label="Select all complaints on this page"
+                          />
+                        </PlainTooltip>
                       </label>
                     </th>
                   )}
@@ -552,9 +565,14 @@ export function ReportsPage({
                   <th
                     scope="col"
                     className="px-3 py-2.5 text-xs font-semibold leading-tight"
-                    title="Pestec baiting request status and reports waiting for review"
                   >
-                    Pestec
+                    <RichTooltip
+                      title="Pestec status & review"
+                      description="Shows the latest state of baiting requests sent to Pestec and counts reports not yet marked Reviewed."
+                      action={{ label: 'Pestec results', to: '/pestec' }}
+                    >
+                      <button type="button" className="inline-flex items-center gap-1 font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Pestec</button>
+                    </RichTooltip>
                   </th>
                   <th scope="col" className="px-3 py-2.5 text-xs font-semibold leading-tight">Inspector</th>
                 </tr>
@@ -573,12 +591,14 @@ export function ReportsPage({
                       {canSelectRows && (
                         <td className="w-11 px-3 py-2.5 text-sm leading-tight">
                           <label className="-m-2 inline-flex h-11 w-11 cursor-pointer items-center justify-center">
-                            <Checkbox
-                              checked={isSelected}
-                              disabled={report.archived}
-                              onCheckedChange={() => onToggleRow(report.id)}
-                              aria-label={`Select complaint ${report.complaintId}`}
-                            />
+                            <PlainTooltip label="Archived complaints cannot be selected" disabled={!report.archived} wrapDisabled>
+                              <Checkbox
+                                checked={isSelected}
+                                disabled={report.archived}
+                                onCheckedChange={() => onToggleRow(report.id)}
+                                aria-label={`Select complaint ${report.complaintId}`}
+                              />
+                            </PlainTooltip>
                           </label>
                         </td>
                       )}
@@ -641,13 +661,15 @@ export function ReportsPage({
                   <li key={report.id} className={`flex items-stretch ${isSelected ? 'bg-secondary/50' : ''}`}>
                     {canSelectRows && (
                       <label className="flex w-11 shrink-0 cursor-pointer items-center justify-center pl-2">
-                        <Checkbox
-                          className="h-5 w-5"
-                          checked={isSelected}
-                          disabled={report.archived}
-                          onCheckedChange={() => onToggleRow(report.id)}
-                          aria-label={`Select complaint ${report.complaintId}`}
-                        />
+                        <PlainTooltip label="Archived complaints cannot be selected" disabled={!report.archived} wrapDisabled>
+                          <Checkbox
+                            className="h-5 w-5"
+                            checked={isSelected}
+                            disabled={report.archived}
+                            onCheckedChange={() => onToggleRow(report.id)}
+                            aria-label={`Select complaint ${report.complaintId}`}
+                          />
+                        </PlainTooltip>
                       </label>
                     )}
                     <Link to="/complaints/$id" params={{ id: report.id }} className="block min-w-0 flex-1 px-3.5 py-3 text-left transition-colors hover:bg-muted/35 active:bg-muted/50">
@@ -715,7 +737,7 @@ function InlinePrefixSelect({
   children: ReactNode;
 }) {
   return (
-    <label className="relative inline-flex h-11 w-full items-center justify-between gap-1.5 rounded-md border border-input bg-background px-3 text-sm transition-colors hover:bg-muted/40 focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 sm:w-auto sm:justify-start">
+    <label className="relative inline-flex min-h-tap w-full items-center justify-between gap-1.5 rounded border border-input bg-surface px-md text-sm transition-colors duration-state-change ease-state-change hover:bg-muted focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 sm:w-auto sm:justify-start">
       <span className="flex min-w-0 items-center gap-1 whitespace-nowrap">
         <span className="text-muted-foreground">{prefix}:</span>
         <span className="max-w-[10rem] truncate font-medium text-foreground">{displayValue}</span>
@@ -751,7 +773,7 @@ function SortableHeader({
       <button
         type="button"
         onClick={() => onSort(column)}
-        className={`-my-2 inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-sm font-semibold transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+        className={`-my-2 inline-flex min-h-tap cursor-pointer items-center gap-1 rounded font-semibold transition-colors duration-state-change ease-state-change hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
           isActive ? 'text-foreground' : 'text-muted-foreground'
         }`}
       >
@@ -775,15 +797,15 @@ const VIEW_OPTIONS: Array<ToggleOption<'list' | 'map'>> = [{ value: 'list', labe
 /** Two options, so a segmented control rather than a menu. */
 function Toggle<T extends string>({ label, options, value, onChange }: { label: string; options: Array<ToggleOption<T>>; value: T; onChange: (value: T) => void }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex rounded-lg border border-border bg-muted/70 p-0.5">
+    <div role="group" aria-label={label} className="inline-flex rounded border border-border bg-muted p-xs">
       {options.map(option => (
         <button
           key={option.value}
           type="button"
           aria-pressed={value === option.value}
           onClick={() => onChange(option.value)}
-          className={`min-h-11 min-w-[3.25rem] cursor-pointer rounded-md px-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
-            value === option.value ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+          className={`min-h-tap min-w-[3.25rem] cursor-pointer rounded px-md text-sm font-medium transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+            value === option.value ? 'bg-surface text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
           }`}
         >
           {option.label}

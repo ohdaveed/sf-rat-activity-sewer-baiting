@@ -1,6 +1,6 @@
 # SF Rodent Activity and Sewer Baiting
 
-Apps that help the San Francisco Department of Public Health (SFDPH) Healthy Housing and Vector Control team track rat complaints, record what they see in the field, and send sewer baiting requests to Pestec, the city's pest control contractor. Pestec reports back what it did through its own form, and staff see the results in one place.
+Apps that help the San Francisco Department of Public Health (SFDPH) Healthy Housing and Vector Control team track rat complaints, record what they see in the field, and send baiting requests to Pestec, the city's pest control contractor. Pestec reports back what it did through its own form, and staff see the results in one place.
 
 The apps are built in [Zite](https://zite.com). This repo is a copy of the Zite workspace "SF Vector Activity and Pesticide Tracker". **Zite is the source of truth.** Changes are made in Zite first and then copied here as a pull request.
 
@@ -17,14 +17,14 @@ Both apps share one database. `apps/sf-rat-activity-survey` is older source code
 
 1. **Log the complaint.** Staff enter a complaint by hand or upload the EH Complaint Form PDF. On the phone or computer, the app puts black boxes over the complainant's name, phone, email and address, on every page where it finds them. Staff look at each page, fix any boxes, and only then does the file upload. For photos, staff place the boxes themselves. The app then reads the rest of the form and fills in the fields for review.
 2. **Log activity.** A technician drops a map pin (the app fills the nearest cross street), adds the signs and their levels, and picks the location the pin belongs to. Each location has one Location ID that ties together its complaints, inspections, activity and requests. A draft stays on the phone until it is sent. New complaints also get the parcel (block/lot) and census tract from the pin.
-3. **Refer to Pestec.** A supervisor picks one or more locations and sends them at once, with one email for each location. Each location gets its own Sewer Baiting Request with a number like `SBR-2026-00012`. From the map, a supervisor can instead ask for one catch basin, PG&E vault or tree well burrow, or a small area, backed by activity nearby. For each location, the email has a 14-day treat-by date, a Google Maps link, and two buttons: **Confirm receipt** and **Report treatment results**.
+3. **Refer to Pestec.** A supervisor picks one or more locations and sends them at once, with one email for each location. Each location gets its own baiting request with a number like `SBR-2026-00012`. From the map, a supervisor can instead ask for one catch basin, PG&E vault or tree well burrow, or a small area, backed by activity nearby. For each location, the email has a 14-day treat-by date, a Google Maps link, and two buttons: **Confirm receipt** and **Report treatment results**.
 4. **Pestec reports back.** The button opens the Pestec Treatment Report form for that one request. Pestec fills in one card per burrow, catch basin or PG&E vault: bait placed and eaten, rodent signs, blockages, missing hardware, mosquito check and photos.
 5. **Staff follow up.** The report shows on the complaint page, adds a note to the complaint, and emails the "Pestec replies" address. Mosquito findings email the "Mosquito alerts" list. The supervisor and the "Technician emails" list are told about both, and when a request is sent or confirmed. The complaint flags a request that has no receipt after 2 business days or no report after 14 days.
 
 ## Features
 
 **SF Vector Activity and Treatment Tracker (staff)**
-- Complaints list with **Mine** and **All**, search, status filter and a **Needs attention** filter, 25 per page.
+- Complaints list with **Mine** and **All**, search, filters for status, inspector, date and **Needs attention**, 25 per page. Tick rows to export them or close several at once.
 - New complaint with a required Complaint ID (typed by staff, or "Generate ID"). Duplicate IDs are refused. The assigned inspector defaults to the person entering it.
 - Complaint page with notes, Directions, the Pestec response card and a **Needs attention** strip.
 - **Log activity** (`/log`): drop a pin or use your location. A place for Pestec to treat needs a sign or pest, a photo, and where exactly it is. Until activity is on a request, **Edit** corrects it and keeps the old answers. Formal inspections are kept in a separate system.
@@ -36,14 +36,14 @@ Both apps share one database. `apps/sf-rat-activity-survey` is older source code
 - **Offline**: activity and complaint notes saved with no signal wait on the phone and sync later.
 - **PUR Log** (`/mosquito-reports`): a searchable list of the mosquitoes staff logged, with each pesticide record and its corrections.
 - **Pestec results** (`/pestec`): response times, bait eaten, sewer problems, mosquito reports and a list of reports to review.
-- **Email samples** (`/email-samples`): every email the two apps send, with made-up details. Nothing is sent from it.
+- **Email samples** (`/email-samples`): every email the two apps send, with made-up details. Nothing is sent from it. **Download all (WebP)** saves every sample as a picture, in one ZIP.
 - **Settings**: Pestec email recipients, Pestec replies address, Mosquito alerts list, Daily summary list, Technician emails list, bait products, supervisors and the Pestec map link.
 - **Supervisor role**: only supervisors archive or restore complaints, send baiting requests and change Settings. Technicians change status and assignment only on complaints assigned to them.
 
 **Pestec Treatment Report (contractor)**
 - No account needed. Each link works for one request, expires 120 days after the first send, and stops working if staff press **Revoke link**.
 - Drafts stay on the phone until sent.
-- **Shared map** (`/map`): one link for all of Pestec, no sign-in. It shows catch basins with larvae or pupae in the last 12 months and the baiting requests sent to Pestec. Supervisors create, replace or turn off the link in Settings.
+- **Shared map** (`/map`): one link for all of Pestec, no sign-in. It shows catch basins with larvae or pupae in the last 12 months, once a supervisor has sent the notice, and the baiting requests sent to Pestec. Supervisors create, replace or turn off the link in Settings.
 - Pestec only ever sees the request number, sewer location, ZIP, GPS and the activity seen. Complaint and complainant details are never shown.
 
 ## Privacy

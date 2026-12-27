@@ -1,5 +1,6 @@
 import { addDays } from './pestec-timing';
 import { DEFAULT_MAP_LAYERS, MAP_LAYERS } from './activity-map.types';
+import { hasRats } from './pest-details';
 import type {
   ActivityMapPayload,
   FilteredMapResult,
@@ -12,7 +13,7 @@ import type {
 
 export const DEFAULT_MAP_FILTERS: MapFilterState = {
   layers: [...DEFAULT_MAP_LAYERS],
-  sign: '',
+  pest: '',
   level: '',
   tech: '',
   repeats: false,
@@ -41,47 +42,59 @@ const matchesDate = (day: string, cutoff: string | null) => !cutoff || (Boolean(
 export const awaitsRequest = (area: Pick<MapActivityAreaItem, 'state' | 'treatmentPoint' | 'noActivityObserved' | 'coveredBy' | 'otherPestsOnly'>) =>
   (area.state === 'in_request' || (area.state === 'unsent' && area.treatmentPoint !== 'None')) && !area.coveredBy && !area.noActivityObserved && !area.otherPestsOnly;
 
-const matchesSignAndLevel = (signsObserved: string[], activityLevel: string, sign: string, level: string) =>
-  (!sign || signsObserved.includes(sign)) && (!level || activityLevel === level);
+const areaHasPest = (area: Pick<MapActivityAreaItem, 'pests' | 'signsObserved'>, pest: string) => {
+  if (!pest) return true;
+  if (pest === 'Rats') return hasRats(area.pests, area.signsObserved);
+  return area.pests.includes(pest);
+};
 
-/** Rats and mosquitoes each have their own level, so either one can match. */
-const areaMatches = (area: Pick<MapActivityAreaItem, 'signsObserved' | 'activityLevel' | 'mosquitoLevel'>, sign: string, level: string) =>
-  matchesSignAndLevel(area.signsObserved, area.activityLevel, sign, level) || matchesSignAndLevel(area.signsObserved, area.mosquitoLevel, sign, level);
+/** Rats and mosquitoes each have their own level; cockroaches are filtered by pest only. */
+const areaMatches = (area: Pick<MapActivityAreaItem, 'pests' | 'signsObserved' | 'activityLevel' | 'mosquitoLevel'>, pest: string, level: string) => {
+  if (!areaHasPest(area, pest)) return false;
+  if (!level) return true;
+  if (pest === 'Mosquitoes') return area.mosquitoLevel === level;
+  if (pest === 'Cockroaches') return false;
+  if (pest === 'Rats') return area.activityLevel === level;
+  return area.activityLevel === level || area.mosquitoLevel === level;
+};
+
+const requestMatches = (request: Pick<MapActivityAreaItem, 'signsObserved' | 'activityLevel'>, pest: string, level: string) =>
+  (!pest || pest === 'Rats') && (!level || request.activityLevel === level);
 
 export function filterMapData(payload: ActivityMapPayload, filters: MapFilterState): FilteredMapResult {
   const activeLayers = new Set<MapLayer>(filters.layers);
   const cutoff = cutoffDayForRange(payload.today, filters.range);
-  const hasActivityFilter = Boolean(filters.sign || filters.level);
+  const hasActivityFilter = Boolean(filters.pest || filters.level);
 
   const areas = payload.areas.filter(
     area => (filters.repeats ? area.repeatCount > 0 : awaitsRequest(area) || matchesDate(area.dateDay, cutoff))
       && (!filters.tech || area.technicianId === filters.tech)
-      && areaMatches(area, filters.sign, filters.level),
+      && areaMatches(area, filters.pest, filters.level),
   );
 
   const matchingRequests = payload.requests.filter(
     request =>
       matchesDate(request.dateDay, cutoff)
       && (!filters.tech || request.technicianId === filters.tech)
-      && matchesSignAndLevel(request.signsObserved, request.activityLevel, filters.sign, filters.level),
+      && requestMatches(request, filters.pest, filters.level),
   );
 
   const requests = filters.repeats ? [] : matchingRequests;
 
-  // When a sign or level filter is active, keep only complaints linked to a matching activity area or baiting request
-  // in the active date window (without requiring the area/request author to match the complaint's assigned inspector).
+  // When a pest or level filter is active, keep only complaints linked to matching activity or baiting requests
+  // in the active date window (without requiring the activity author to match the complaint's assigned inspector).
   let matchingComplaintIds: Set<string> | null = null;
   let matchingRequestIds: Set<string> | null = null;
   if (hasActivityFilter) {
     matchingComplaintIds = new Set<string>();
     matchingRequestIds = new Set<string>();
     for (const area of payload.areas) {
-      if (area.complaintRecordId && (awaitsRequest(area) || matchesDate(area.dateDay, cutoff)) && areaMatches(area, filters.sign, filters.level)) {
+      if (area.complaintRecordId && (awaitsRequest(area) || matchesDate(area.dateDay, cutoff)) && areaMatches(area, filters.pest, filters.level)) {
         matchingComplaintIds.add(area.complaintRecordId);
       }
     }
     for (const request of payload.requests) {
-      if (matchesDate(request.dateDay, cutoff) && matchesSignAndLevel(request.signsObserved, request.activityLevel, filters.sign, filters.level)) {
+      if (matchesDate(request.dateDay, cutoff) && requestMatches(request, filters.pest, filters.level)) {
         matchingRequestIds.add(request.id);
         if (request.complaintRecordId) {
           matchingComplaintIds.add(request.complaintRecordId);
@@ -100,11 +113,16 @@ export function filterMapData(payload: ActivityMapPayload, filters: MapFilterSta
   const complaints = filters.repeats ? [] : matchingComplaints;
 
   const pestec = (payload.pestec ?? []).filter(
-    loc =>
-      !filters.repeats
-      && matchesDate(loc.dateDay, cutoff)
-      && (!filters.tech || loc.technicianId === filters.tech)
-      && (!matchingRequestIds || (loc.requestId && matchingRequestIds.has(loc.requestId))),
+    loc => {
+      const linkedRequestMatches = !matchingRequestIds || Boolean(loc.requestId && matchingRequestIds.has(loc.requestId));
+      const mosquitoMatches = filters.pest === 'Mosquitoes'
+        && Boolean(loc.mosquitoesSeen && loc.mosquitoesSeen !== 'None')
+        && (!filters.level || loc.mosquitoLevel === filters.level);
+      return !filters.repeats
+        && matchesDate(loc.dateDay, cutoff)
+        && (!filters.tech || loc.technicianId === filters.tech)
+        && (linkedRequestMatches || mosquitoMatches);
+    },
   );
 
   const visibleComplaints = activeLayers.has('complaints') ? complaints : [];
@@ -148,7 +166,7 @@ export function filterMapData(payload: ActivityMapPayload, filters: MapFilterSta
     },
   };
 
-  // The number tiles follow the sign, level, technician and date filters. Hiding a layer or showing only repeat
+  // The number tiles follow the pest, level, technician and date filters. Hiding a layer or showing only repeat
   // catch basins changes the pins, not the numbers. Open complaints is work still to do, so only the technician changes it.
   const openComplaints = payload.openComplaints
     .filter(group => !filters.tech || group.technicianId === filters.tech)
@@ -204,7 +222,7 @@ export function isDefaultMapFilters(filters: MapFilterState): boolean {
   return (
     filters.layers.length === DEFAULT_MAP_LAYERS.length
     && DEFAULT_MAP_LAYERS.every(layer => filters.layers.includes(layer))
-    && !filters.sign
+    && !filters.pest
     && !filters.level
     && !filters.tech
     && !filters.repeats

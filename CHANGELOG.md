@@ -1,14 +1,76 @@
 # Changelog
 
 ## 2026-12-26
+- **Two more changes from the Zite editor**, copied here so GitHub matches Zite. Nothing on screen looks different.
+  - **Pestec's map loads faster.** The page used to ask for the email settings first and wait, then ask for the baiting requests and the mosquito notices. Now it asks for all three at once. The map shows the same sites.
+  - **Pestec's report form asks the database one less question when it opens.** The short list of earlier visits is now made from the full list the form already loads. It was a second lookup of the same visits.
+  - **Database files refreshed** (`.zite/db.ts`, `zite.schema.json`) to match the live database: a **User** field on Supervisors and on Email Recipients, the four Kind choices on Locations, and the table name "Treatment Failures Mosquitoes". No screen or code uses the User field yet. The specification's table list says the same.
+  - **15 new tables are in the database files too.** A Zite editor change on 2026-12-26 added **Summary** and 14 tables whose names start with "Archive" (Archive Complaints, Archive Locations and so on). The 16 tables the apps use are still there and unchanged. No screen or code reads or writes the new ones.
+  - Left out on purpose: the Zite edit that makes the Pestec app organization-only. David has been asked whether that was meant.
+- **Email samples: Download all (WebP).** One button saves all 15 sample emails as WebP pictures in one ZIP. Not live until the staff app is published.
+  - The pictures use the preview's width: 680px for **Computer**, 375px for **Phone**, saved at twice that size so the text is sharp. They always show the light version.
+  - The pictures are made in the browser from the made-up samples. Nothing is sent or saved.
+  - Safari can't save WebP, so on an iPhone, an iPad or in Safari the button says to use Chrome, Edge or Firefox on a computer.
+- **Plainer words and a shorter layout in the emails** (David approved the list). Not live until both apps and both scheduled emails are published.
+  - **Baiting request:** opens with "We found rodent activity at the locations below. First, select Confirm receipt so we know you have this request." The note about reporting is a short list. A second request for the same location is now a **Repeat baiting request** in the subject and title, and in the staff notice.
+  - **Mosquito activity notice:** "This is for your records. You don't need to reply." "Backdated Entry" now reads "Logged after the visit".
+  - **Layout of both:** two short facts share a row again, and a long one gets the whole row. On a phone they stack. "Open map" stays on one line.
+  - **Mosquito alert to staff:** the subject ends in "action needed" when no pesticide was applied and a supervisor has to act. When the report waits in Review, the main button is **Open Review**, and **View this report** is beside it for technicians, who can't open Review.
+  - **Mosquitoes seen by Pestec:** says it is for your information, and says the level once.
+  - **Pestec's treatment report:** "3 photos in the app", not "attached in the app".
+  - **Weekday summary** and **monthly pesticide report:** the notes at the end are shorter.
+- **Fix: locations keep working when the Kind choices are renamed in the database.** On 2026-12-26 "Street spot" became "Street/Sidewalk", "Property" became "Private Property", and "City Owned Property" and "Treewell" were added.
+  - Before this fix the app read every street location as a Property: the **Public street** filter counted 0, a street location's page lost its nearby addresses, and **Edit location** would have saved it as a Property and cleared its nearby addresses.
+  - New locations were sent with the old names, which the database no longer has. That stopped Log activity at a new pin and a baiting request from a sewer source.
+  - Now the app goes by meaning: a choice with street, sidewalk or tree well in its name is a public street location, and anything else is a Property. It saves the name the table's records use, so another rename does not break it.
+  - **Edit location** leaves a location's own choice alone, so a "Treewell" or "City Owned Property" stays what it is. The app still offers only **Property** and **Public street**. No record was changed.
+- **Four changes David made in the Zite editor**, copied here so GitHub matches Zite.
+  - **Activity map filter:** the **Rat sign** list is now **Pest**, with Mosquitoes, Rats and Cockroaches. With Rats, the level filter uses the rat level. With Mosquitoes it uses the mosquito level, and treatment visits where mosquitoes were seen stay on the map. Cockroaches have no level. An older link that filtered by one rat sign opens with Rats picked.
+  - **Map key:** treatment visits show a four-color icon and the words "color shows result". The color line reads "Level / treatment result" and has an **Unknown** swatch. Area history uses the same colors beside each kind of record.
+  - **Review page:** when it opens on a draft baiting request, the map data starts loading right away, so nearby activity shows sooner. The draft can still be sent if that load fails.
+  - **Location picker:** "Try again" after a failed load is a standard button.
+- **A complaint shows "Activity logged" after any activity is logged on it** (David's rule).
+  - Before, only rats did that. Mosquitoes, cockroaches or another pest alone changed the complaint to **No Activity**.
+  - **Log activity** no longer says "No rats logged. This complaint will be marked No Activity."
+  - Still the same: **No activity found** changes the complaint to **No Activity**, and a closed complaint stays **Closed**.
+  - Complaints already saved are not changed.
+- Locations: "Street spot" is now **Public street**, and a location's page shows a map.
+  - The filter buttons read **All**, **Property** and **Public street**. A public street location is on a street or sidewalk: a catch basin, a manhole, a tree well. A park or a city-owned building has an address, so it is a Property.
+  - The same words show on each row, at the top of a location's page, in **Edit location** under Type, on Review, and where Log activity offers a location. A property's page lists **Public street locations nearby**.
+  - Nothing saved changed. The database still stores the kind as "Street spot".
+  - Open a location and a **map of the area** shows right below the address, with a pin on the location. **Open in Google Maps** and **Get directions** sit under it. A location with no pin shows a note in the map's place.
+- **The two emails Pestec gets have a new layout**, matched to the designs David sent. Not live until both apps are published: the seal and the wide map come from the Pestec app.
+  - **Both:** the city seal is in the navy header, beside the text and smaller above it on a phone. Facts are one to a row. The map is a wide picture above the address. The footer is grey.
+  - **Baiting request:** the two buttons are in the middle, one under the other. **Confirm receipt** is first and filled, and **Report treatment results** is outlined under it. Each location is an outlined card that names its own parts (Treat, What we found, Observed, Map), so it reads the same on a phone. Times end in "PT". The note about reporting after each visit is in a grey box above the footer.
+  - **Photos:** up to six small pictures show in the email, each linked to the full photo, with a line that says they are attached too. Before, the email only said "3 attached".
+  - **Mosquito activity notice:** the mosquito level is said once: a red "High level" pill, or the level in bold.
+  - Left out of the designs on purpose: "View in browser", "Manage preferences" and "Unsubscribe" (there are no such pages), the "Contract" and "Location ID" rows in the notice and photo captions and times (the app has no such data), the notice number (it starts "TF" for treatment failure, a word this email does not use), and the line about the contract (not confirmed). The tracker's colors stay.
+  - **The request is now called "Baiting request"**, in the subject and the title, because a request can be for a tree well burrow alone (David's choice). An edited one is "Updated baiting request".
+  - A request for a tree well burrow reads "Action required: Treat 1 tree well burrow by …" and its card is titled "1. Tree well burrow".
+  - **The note about reporting matches the form.** With a catch basin or vault listed it says to log whether each site was baited, bait applied, any access obstructions, standing water and observed mosquito activity, and, on pulse baiting visits, how much bait was eaten. With only tree well burrows listed it leaves out water, mosquitoes and bait eaten, which the form does not ask about a burrow.
 - **"Places" is now "locations" or "sites"** (David's rule). Wording only: nothing works differently.
   - Pestec's form: the thank-you line reads "3 locations, 2 baited", the line by **Send** reads "2 of 3 locations done", and the line over the cards reads "One card for each location you treated or checked under Location ID 123951".
   - Pestec's map: "sites DPH asked you to bait".
   - Staff app: "1 location not baited", **Locations to treat again**, "Choose at least one location.", and "Treated, 1 location not baited" on Pestec results. The weekday email line is "Partly treated: locations not baited". Area history sorts by **Location**. The baiting request box is labelled **Street address or location name**.
-  - The Sewer baiting request email's map links read "Open map for location 2" to a screen reader.
+  - The baiting request email's map links read "Open map for location 2" to a screen reader.
   - The glossary's "Missed Place" is now "Missed Location", and it says to avoid "place".
+- Repo tooling only, no app change: 16 Stitch and design skills for coding agents are in `.agents/skills/`, linked from `.claude/skills/` (#196). Source, commit and license are in `docs/agents/third-party-skills.md`. An ECC bundle of agent settings was added and taken out the same day (#195, #197).
 
 ## 2026-12-25
+- **Supervisors can open Pestec's report form without the email while testing.** Not in Zite and not published yet.
+  - A baiting request has an **Open Pestec's report form** button under **Pestec delivery**. It shows only while Pestec emails are tests, and only on a request Pestec doesn't have.
+  - It marks the request as a **Test send**, but sends no email. The link stops working once emails go to Pestec for real.
+- **The Pestec report form fits tree well burrows and first visits better.** David asked for these on Dec 25 after a review of the form. Built on the form changes just below. Not in Zite and not published yet.
+  - **Initial baiting** no longer asks **How much bait was eaten?** or **Bait consumed**, because no bait was there before. Later visits still ask both, now with the hint "Of the bait left on the last visit."
+  - **Send** lists every answer that needs a fix the first time. Before, it showed the unanswered yes or no questions first and the rest only after those were fixed.
+  - A **tree well burrow** card no longer offers the answers about a bait station ("All gone - station empty", "Bait missing - station damaged or removed") or "Lid stuck or rusted".
+  - **Not baited** on a tree well burrow has two more answers to tap: **Doesn't connect to the sewer** and **Burrow not found**. Pestec baits a tree well burrow only when it connects to the sewer. A request where nothing was baited still shows **Could not treat**.
+  - **Pestec treatment report** (to staff) no longer shows "Standing water: Not answered" for a tree well burrow, which is never asked that.
+- **The Pestec report form is easier to use on a phone.** Not in Zite and not published yet.
+  - The bar at the bottom is one row, about half as tall. The reminder that reports are public records is now beside the notes and photos.
+  - The date DPH asks for treatment by is right under the address.
+  - **Not baited** asks **Why not?** with four answers to tap. **Couldn't get to it** also marks the location as obstructed. **Another reason** needs a few words. The answer is saved in the location's notes, as before.
+  - **Copy summary**, after sending, copies the products and amounts for Pestec's own records.
 - **Pages are now drawn on the server first** (made in Zite, commit 9c76312). Not live yet.
   - Before, the server sent each page's data and the browser drew the page. Now the server draws it too, so the first screen can show sooner.
   - Things only the device knows are filled in a moment after the page shows: whether the screen is wide, the saved **Hide demo and test records** choice, where **Back** goes, and whether there is signal.
@@ -178,6 +240,16 @@
   - Only the words on the screen changed. The saved Status and Pestec Status, both filters and the CSV columns are the same.
 - **Fewer people can change a location or an inspection number** (staff app). Before, any technician could. Now a location can be corrected by whoever added it, anyone who made a visit there, or a supervisor. An inspection number can be changed by the technician who made that visit, or a supervisor.
 - **A request finished over several visits becomes Treated** (both apps). Before, when two basins shared an address and each was reported on a different visit, the request could stay on "Responded". A request already in that state is corrected the next time Pestec reports on it.
+- **Complaints on a computer: one row of filters, and several complaints at once** (#167). This was merged on Dec 25 without a changelog entry.
+  - The top of the page is one row: the count, **Mine** or **All**, **List** or **Map**, a **CSV** menu with **Import CSV** and **Export CSV**, and **New complaint**.
+  - The filters are one row too: search, **Status**, **Inspector**, **Date** (last 30 days to 12 months), **Sort**, and **Needs Pin** for complaints with no map pin. **Reset** shows when any of them is changed. They are kept in the address.
+  - Rows are shorter, dates show the year, and the column headers sort.
+  - Any staff member can tick rows, on phones too. A bar then offers **Assign** (supervisors only), **Export** (a CSV of the ticked rows) and **Mark closed**.
+  - **Mark closed** closes up to 100 at once. A supervisor can close any ticked complaint. A technician can close only the ones assigned to them. The others are skipped, and the message says how many. The server checks this, not only the button.
+- **Three fixes from the Dec 24 code review** (#154). These were merged late on Dec 24 without a changelog entry.
+  - Pestec's shared map shows a catch basin with larvae or pupae only after a supervisor has sent its notice. Before, it showed findings no supervisor had checked. Records named DEMO or TEST stay off the map once emails are live.
+  - Rat activity with nothing for Pestec to treat is handled the same way everywhere. Locations no longer counts it as "to review", its map pin offers **Request baiting here** and no longer **Check and send**, and it no longer stops a location from being archived. On a request's page, **Mark as covered** now shows for it.
+  - Editing logged activity can't remove the last rat sign from a rat record. The form says "Choose at least one sign."
 
 ## 2026-12-24
 - Importing files is safer.
