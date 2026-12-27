@@ -16,11 +16,13 @@ export function decodeCsv(bytes: ArrayBuffer | Uint8Array): string {
 }
 
 /** Downloads CSV text under a dated name. */
-export function saveCsv(name: string, csv: string) {
-  const url = URL.createObjectURL(new Blob([withExcelMark(csv)], { type: 'text/csv;charset=utf-8' }));
+export const saveCsv = (name: string, csv: string) => saveFile(csvFileName(name), new Blob([withExcelMark(csv)], { type: 'text/csv;charset=utf-8' }));
+
+export function saveFile(fileName: string, file: Blob) {
+  const url = URL.createObjectURL(file);
   const link = document.createElement('a');
   link.href = url;
-  link.download = csvFileName(name);
+  link.download = fileName;
   document.body.appendChild(link);
   link.click();
   link.remove();

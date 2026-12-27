@@ -165,7 +165,7 @@ export function actionBlock({ headline, lines, buttons, after = '', centered = f
 
 export type Cell = [string, Text];
 const cell = ([label, value]: readonly [string, Text], side: 'left' | 'right') =>
-  `<td class="hhvc-col hhvc-text" width="50%" valign="top" style="${FONT}padding:0 ${side === 'left' ? '12px 16px 0' : '0 16px 12px'};">`
+  `<td class="hhvc-col hhvc-text" width="50%" valign="top" style="${FONT}padding:0 ${side === 'left' ? '12px 16px 0' : '0 16px 12px'};${WRAP}">`
   + (label ? `<div class="hhvc-muted" style="font-size:13px;line-height:18px;color:${C.label};margin-bottom:3px;">${escapeEmail(label)}</div>`
     + `<div class="hhvc-text" style="font-size:15px;line-height:22px;color:${C.text};">${render(value)}</div>` : '')
   + '</td>';
@@ -182,12 +182,29 @@ export function infoGrid(cells: ReadonlyArray<readonly [string, Text]>): string 
   return `${table()}${rows.join('')}</table>`;
 }
 
-/** The same facts one to a row, for the emails Pestec gets: nothing sits side by side, so nothing has to stack on a phone. */
+/** Fits half the email in two lines or fewer. Each line of an HTML value is measured on its own, without its tags. */
+const isShort = (value: Text) => render(value).split(/<br\s*\/?>/).every(part => part.replace(/<[^>]+>/g, '').length <= 60);
+
+/**
+ * The facts in the emails Pestec gets, in order: two short ones share a row, and a long one gets the whole row.
+ * On a phone they stack, left then right.
+ */
 export function factList(cells: ReadonlyArray<readonly [string, Text]>): string {
-  const filled = cells.filter(([, value]) => !isEmpty(value));
+  const filled = cells.filter(([, value]) => !isEmpty(value)).map(([label, value]): Cell => [label, typeof value === 'string' ? { html: strong(value) } : value]);
   if (!filled.length) return '';
-  return `${table()}${filled.map(([label, value]) => `<tr><td class="hhvc-text" style="${FONT}padding:0 0 16px;font-size:15px;line-height:22px;color:${C.text};${WRAP}">`
-    + `<div class="hhvc-muted" style="font-size:13px;line-height:18px;color:${C.label};margin-bottom:3px;">${escapeEmail(label)}</div>${typeof value === 'string' ? strong(value) : value.html}</td></tr>`).join('')}</table>`;
+  const rows: string[] = [];
+  for (let index = 0; index < filled.length; index += 1) {
+    const [label, value] = filled[index]!;
+    const next = filled[index + 1];
+    if (next && isShort(value) && isShort(next[1])) {
+      rows.push(`<tr>${cell([label, value], 'left')}${cell(next, 'right')}</tr>`);
+      index += 1;
+    } else {
+      rows.push(`<tr><td class="hhvc-text" colspan="2" valign="top" style="${FONT}padding:0 0 16px;font-size:15px;line-height:22px;color:${C.text};${WRAP}">`
+        + `<div class="hhvc-muted" style="font-size:13px;line-height:18px;color:${C.label};margin-bottom:3px;">${escapeEmail(label)}</div>${render(value)}</td></tr>`);
+    }
+  }
+  return `${table()}${rows.join('')}</table>`;
 }
 
 /** Small capitals over a rule. Card titles sit one level under it. */
@@ -212,10 +229,10 @@ export function placeCards(heading: string, rows: ReadonlyArray<PlaceRow>): stri
     `<td class="hhvc-cell${first ? ' hhvc-first' : ''} hhvc-text" width="${width}" style="${FONT}text-align:left;vertical-align:top;padding:14px 12px;font-size:15px;line-height:22px;color:${C.text};${WRAP}">`
     + `<div class="hhvc-muted" style="font-size:13px;line-height:18px;color:${C.label};margin-bottom:4px;">${escapeEmail(label)}</div>${content}</td>`;
   return rows.map(row => `<table role="presentation" class="hhvc-line" width="100%" cellpadding="0" cellspacing="0" border="0" style="${FONT}border-collapse:separate;border:1px solid ${C.border};border-radius:8px;margin:0 0 12px;"><tr>`
-    + part(heading, '31%', `<strong>${escapeEmail(row.title)}</strong>${row.lines?.some(value => value.trim()) ? `<br>${lines(row.lines)}` : ''}`, true)
-    + part('What we found', '31%', [escapeEmail(row.found), levelPill(row.severity, 'severity')].filter(Boolean).join('<br>'))
+    + part(heading, '30%', `<strong>${escapeEmail(row.title)}</strong>${row.lines?.some(value => value.trim()) ? `<br>${lines(row.lines)}` : ''}`, true)
+    + part('What we found', '30%', [escapeEmail(row.found), levelPill(row.severity, 'severity')].filter(Boolean).join('<br>'))
     + part('Observed', '22%', lines(row.observed))
-    + part('Map', '16%', render(row.map))
+    + part('Map', '18%', `<span style="white-space:nowrap;">${render(row.map)}</span>`)
     + '</tr></table>').join('');
 }
 

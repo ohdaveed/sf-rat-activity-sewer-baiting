@@ -116,7 +116,7 @@ Parts always come in this order. Build each with its helper instead of new HTML.
 | 4 | Action block: what to do and by when, then the buttons in the middle | `actionBlock({ centered: true })` | Baiting requests only |
 | 4a | Locations to treat, a numbered card for each | `ruledHeading()`, `placeCards()` | Baiting requests only |
 | 5 | Facts, two to a row | `infoGrid()`, starting with `placeCells()` | Staff emails about one location |
-| 5a | Wide map, then facts one to a row, under ruled headings | `wideMap()` or `placeBlock(place, true)`, `factList()`, `ruledHeading()` | The two emails Pestec gets |
+| 5a | Wide map, then facts under ruled headings. Two short facts share a row, and a long one gets the whole row | `wideMap()` or `placeBlock(place, true)`, `factList()`, `ruledHeading()` | The two emails Pestec gets |
 | 5b | Small pictures of the photos | `photoGallery()`, fed by `emailPhotos()` | The two emails Pestec gets, when a photo can be shown |
 | 5c | Grey note box | `noteBox()` | Baiting requests: what to do after each visit |
 | 6 | Section heading and place cards | `sectionHeading()`, `placeCard()` | When there are several places or findings |
@@ -155,7 +155,8 @@ Parts always come in this order. Build each with its helper instead of new HTML.
 - **Seal:** the City and County seal, light grey on clear, 76px beside the header text and 48px above it on a phone. The Pestec app serves it at `/email-seal.png` from its `public` folder (152px, for sharp screens).
 - **Wide map:** the same signed map address with `&size=wide`, drawn 592 by 296. It sits above the address and links to Google Maps.
 - **Photos:** up to six small pictures, three across (two across for two photos), each linked to the full photo, named "Photo 1", "Photo 2" because nobody writes captions. Only files kept on Zite's upload hosts, in a format mail apps draw (JPEG, PNG, GIF, WebP). A line under them says how many files there are and that they are attached. With none to show, the fact reads "Photos: 2 attached" or "Photos: None".
-- **Pill:** 1 to 3 words, next to the fact it describes: a level (red for high, grey for the rest) or a status such as "Backdated Entry". The words must make sense without the color.
+- **Pill:** 1 to 4 words, next to the fact it describes: a level (red for high, grey for the rest) or a status such as "Backdated Entry" (staff) or "Logged after the visit" (Pestec). The words must make sense without the color.
+- **"Open map"** in a location card stays on one line.
 - **Button:** one main button, plus one quiet button at most. In a baiting request the main button is **Confirm receipt**, because the request asks for that first, and **Report treatment results** is outlined under it. The label says what it does, such as "Report treatment results", never "Click here". The weekday waiting summary is the exception: it has one quiet button per line, because each line opens a different list.
 - **Symbol:** `⚠` may start a warning, followed by words. No other symbols or emoji.
 
@@ -165,7 +166,7 @@ Parts always come in this order. Build each with its helper instead of new HTML.
 |---|---|---|
 | Subject | What it is, then the address. The monthly report names the month, and the weekday summary gives the count and the app | `Baiting request - 100 Sample St, 94110` |
 | Title | What it is, in the subject's words where they fit. Add the corner if there is one | `Baiting request` |
-| Subtitle | 1 to 3 sentences: what happened, then what to do or that no reply is needed | `This notice is provided for your records; no response is required.` |
+| Subtitle | 1 to 3 sentences: what happened, then what to do or that no reply is needed | `This is for your records. You don’t need to reply.` |
 | Dates | Month, day and year. Add the time only when it matters | `Dec 22, 2026, 10:45 AM` |
 | Corners | Spelled out | `Southwest corner`, not `SW corner` |
 | Amounts | Number, then the unit in lowercase, singular for one | `1 briquet`, `8 oz` |
@@ -174,7 +175,7 @@ Parts always come in this order. Build each with its helper instead of new HTML.
 
 **Rules**
 - Subjects and titles use sentence case, with " - " between parts.
-- The baiting request and the treatment failure notice go to a contractor. Their headline, first lines, repeat strip and footer use the formal wording David chose on Dec 25, 2026, such as "Rodent activity has been identified" and "no response is required". Don't simplify those sentences without asking him. Staff emails stay in plain words.
+- Every email uses plain words, the two Pestec gets included (David, Dec 26, 2026; this replaces the formal wording of Dec 25). Say who did what: "We found rodent activity", "You don’t need to sign in". Keep "Action required: Treat … by [date]" and the button names as they are.
 - The failure notice's subject is "Mosquito activity notice: " and the place. It is the one subject with a colon.
 - Fact labels and section headings stay as they are in every email, because Pestec copies data from them.
 - Give a due date once, as a date. Don't add "within 14 days" beside it.
@@ -183,6 +184,8 @@ Parts always come in this order. Build each with its helper instead of new HTML.
 - Never put notice codes in an email. A baiting request number goes in the body, not the subject.
 - Send one baiting request email per location, listing every catch basin there.
 - A treatment failure notice only informs. It never asks for treatment or a reply and has no due date.
+- A second request for the same location is a "Repeat baiting request" in the subject and title. An edited one is an "Updated repeat baiting request".
+- A staff mosquito alert ends its subject with "action needed" when a supervisor has to act and no pesticide was applied. When it waits in Review, **Open Review** is the main button and **View this report** is the quiet one, because technicians get the email too and can't open Review.
 - An updated request says so in the subject, title and strip, and says it replaces the earlier email.
 - Test mode adds "[Test]" and its own note above the email. Don't build that into a template.
 
@@ -244,6 +247,7 @@ Escape everything a person typed. Samples, tests and screenshots use made-up det
 1. Copy a change to `email-layout.ts`, `email-map.ts` or `outgoing-email.server.ts` into the other app too.
 2. Add or update the sample in `email-samples.ts` for each new email or version.
 3. Look at it in the **Email samples** tab at phone and computer width. The page must not scroll sideways.
+   **Download all (WebP)** there saves every sample as a picture, at the width you picked.
 4. Turn pictures off. Every fact and action must still be there.
 5. Read it in black and white. Every warning and level must still be clear.
 6. Try the longest address, no pin, no photos, and 1 and 10 places.

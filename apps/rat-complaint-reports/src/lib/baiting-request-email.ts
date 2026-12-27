@@ -84,7 +84,7 @@ function placeLists(spots: readonly RequestSpot[]): string {
     };
   }));
   const others: Array<[string, string, RequestSpot[]]> = [
-    ['Nothing to treat', 'For reference only — no treatment required', pick(point => point === 'None')],
+    ['Nothing to treat', 'For your information only. No treatment is needed here.', pick(point => point === 'None')],
     ['Sent before', 'This activity was on an earlier request. It is not part of this one.', pick(point => point === 'Sent before')],
     ['Activity', 'We found activity here.', pick(point => point !== 'None' && point !== 'Sent before' && !needsTreatment(point))],
   ];
@@ -116,10 +116,16 @@ export type BaitingRequestEmail = {
   requester: { name: string; email?: string; workPhone: string };
 };
 
+/** What the request is called in its subject and title. A repeat says so, so nobody takes it for a copy of the first one. */
+export function requestTitle(isUpdate: boolean, different: string) {
+  const name = `${isUpdate ? 'updated ' : ''}${different ? 'repeat ' : ''}baiting request`;
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
 /** The email that asks Pestec to treat one location. */
 export function baitingRequestEmail(item: BaitingRequestEmail): { subject: string; html: string } {
   // "Baiting request", not "Sewer baiting request": a request can be for a tree well burrow alone (David, Dec 25, 2026).
-  const title = item.isUpdate ? 'Updated baiting request' : 'Baiting request';
+  const title = requestTitle(item.isUpdate, item.different);
   const { name, email, workPhone } = item.requester;
   const requestedBy = html([name && strong(name), ...[email, workPhone].filter(Boolean).map(value => small(value!))].filter(Boolean).join('<br>'));
   const due = item.link ? treatBy() : '';
@@ -127,16 +133,17 @@ export function baitingRequestEmail(item: BaitingRequestEmail): { subject: strin
   const toTreat = treated.length;
   // What the form asks for. Standing water and mosquitoes are asked about catch basins and vaults only, never a tree well burrow.
   const burrowsOnly = toTreat > 0 && treated.every(spot => spot.treat === 'Burrow');
-  const toLog = burrowsOnly
-    ? 'to log whether each burrow was baited, bait applied, and any access obstructions.'
-    : 'to log whether each site was baited, bait applied, any access obstructions, standing water, and observed mosquito activity. On pulse baiting visits, also report how much bait was eaten.';
+  const toReport = [
+    `whether you baited each ${burrowsOnly ? 'burrow' : 'site'}`, 'what bait you applied', 'anything that blocked access',
+    ...(burrowsOnly ? [] : ['any standing water or mosquito activity', 'on pulse baiting visits, how much bait was eaten']),
+  ];
   const found = !item.treat && !item.instruction
-    ? 'Rodent activity has been identified during a field investigation.'
-    : item.hasActivity ? `Rodent activity has been identified at the ${item.spots.length === 1 ? 'location' : 'locations'} below.` : 'Rodent activity has been identified nearby.';
-  const job = toTreat ? 'complete treatment at each site listed under “Where to treat”' : item.instruction ? '' : 'complete treatment at this location';
-  // The wording David chose on Dec 25, 2026. The headline above gives the day, so it isn't said again here.
+    ? 'We found rodent activity during a field investigation.'
+    : item.hasActivity ? `We found rodent activity at the ${item.spots.length === 1 ? 'location' : 'locations'} below.` : 'We found rodent activity nearby.';
+  const job = toTreat ? 'treat each site listed under “Where to treat”' : item.instruction ? '' : 'treat this location';
+  // The plainer wording David approved on Dec 26, 2026. The headline above gives the day, so it isn't said again here.
   const ask = due
-    ? `Please <strong>Confirm receipt</strong> first to acknowledge this request${job ? `, then ${job}` : ''}.`
+    ? `First, select <strong>Confirm receipt</strong> so we know you have this request.${job ? ` Then ${job}.` : ''}`
     : job ? `Please ${job}.` : '';
   const task = [item.treat ? `Treat ${item.treat}` : item.instruction ? 'Check this area' : due ? 'Treat' : '', due && `by ${due}`].filter(Boolean).join(' ');
   const headline = task && `Action required: ${task}`;
@@ -146,8 +153,10 @@ export function baitingRequestEmail(item: BaitingRequestEmail): { subject: strin
   };
   const where = placeBlock(item.where, true);
   const files = `${item.fileCount} ${item.fileCount === 1 ? 'photo or map' : 'photos or maps'}`;
-  const photos = photoGallery(item.photos, `Photos (${item.fileCount})`, `${files} from Department staff, also attached to this email.`)
-    || factList([['Photos', item.fileCount ? `${item.fileCount} attached` : 'None']]);
+  const photos = photoGallery(item.photos, `Photos (${item.fileCount})`, `${files} from Department staff, also attached to this email.`);
+  // With no pictures to show, the count is one more fact.
+  const details = item.details.map(([label, value]): [string, Text] => [label, label === 'Requested by' ? requestedBy : value]);
+  if (!photos) details.push(['Photos', item.fileCount ? `${item.fileCount} attached` : 'None']);
   return {
     subject: `${title} - ${item.address || 'New report'}`,
     html: emailPage({
@@ -167,8 +176,10 @@ export function baitingRequestEmail(item: BaitingRequestEmail): { subject: strin
       body: placeLists(item.spots)
         + (where && ruledHeading('Location') + where)
         + facts('What we found', item.found)
-        + facts('Request details', item.details.map(([label, value]): [string, Text] => [label, label === 'Requested by' ? requestedBy : value]), photos)
-        + (item.link ? noteBox(html(`Following each site visit (including pulse baiting), select <strong>Report treatment results</strong> ${toLog} Both action links remain active for this request only through ${escapeEmail(sfDay(item.link.expiresAt))}; no sign-in is required.`)) : ''),
+        + facts('Request details', details, photos)
+        + (item.link ? noteBox(html('<div>After each visit, including pulse baiting visits, select <strong>Report treatment results</strong> and tell us:</div>'
+          + `<ul style="margin:6px 0 10px;padding:0 0 0 22px;">${toReport.map(line => `<li>${line}</li>`).join('')}</ul>`
+          + `<div>Both buttons work through ${escapeEmail(sfDay(item.link.expiresAt))}, for this request only. You don’t need to sign in.</div>`)) : ''),
       footer: officeContact(),
       seal: true,
     }),

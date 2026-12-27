@@ -6,6 +6,18 @@
   - **Pestec's report form asks the database one less question when it opens.** The short list of earlier visits is now made from the full list the form already loads. It was a second lookup of the same visits.
   - **Database files refreshed** (`.zite/db.ts`, `zite.schema.json`) to match the live database: a **User** field on Supervisors and on Email Recipients, the four Kind choices on Locations, and the table name "Treatment Failures Mosquitoes". No screen or code uses the User field yet. The specification's table list says the same.
   - Left out on purpose: the Zite edit that makes the Pestec app organization-only. David has been asked whether that was meant.
+- **Email samples: Download all (WebP).** One button saves all 15 sample emails as WebP pictures in one ZIP. Not live until the staff app is published.
+  - The pictures use the preview's width: 680px for **Computer**, 375px for **Phone**, saved at twice that size so the text is sharp. They always show the light version.
+  - The pictures are made in the browser from the made-up samples. Nothing is sent or saved.
+  - Safari can't save WebP, so on an iPhone, an iPad or in Safari the button says to use Chrome, Edge or Firefox on a computer.
+- **Plainer words and a shorter layout in the emails** (David approved the list). Not live until both apps and both scheduled emails are published.
+  - **Baiting request:** opens with "We found rodent activity at the locations below. First, select Confirm receipt so we know you have this request." The note about reporting is a short list. A second request for the same location is now a **Repeat baiting request** in the subject and title, and in the staff notice.
+  - **Mosquito activity notice:** "This is for your records. You don't need to reply." "Backdated Entry" now reads "Logged after the visit".
+  - **Layout of both:** two short facts share a row again, and a long one gets the whole row. On a phone they stack. "Open map" stays on one line.
+  - **Mosquito alert to staff:** the subject ends in "action needed" when no pesticide was applied and a supervisor has to act. When the report waits in Review, the main button is **Open Review**, and **View this report** is beside it for technicians, who can't open Review.
+  - **Mosquitoes seen by Pestec:** says it is for your information, and says the level once.
+  - **Pestec's treatment report:** "3 photos in the app", not "attached in the app".
+  - **Weekday summary** and **monthly pesticide report:** the notes at the end are shorter.
 - **Fix: locations keep working when the Kind choices are renamed in the database.** On 2026-12-26 "Street spot" became "Street/Sidewalk", "Property" became "Private Property", and "City Owned Property" and "Treewell" were added.
   - Before this fix the app read every street location as a Property: the **Public street** filter counted 0, a street location's page lost its nearby addresses, and **Edit location** would have saved it as a Property and cleared its nearby addresses.
   - New locations were sent with the old names, which the database no longer has. That stopped Log activity at a new pin and a baiting request from a sewer source.

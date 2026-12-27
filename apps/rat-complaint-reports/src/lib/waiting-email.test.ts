@@ -49,12 +49,12 @@ describe('the weekday summary of waiting work', () => {
     expect(waitingEmail(every, '2026-12-24')!.html.match(/<a class="button"/g)).toHaveLength(6);
   });
 
-  it('says why the lines add up to more than the total', () => {
+  it('says why the lists add up to more than the total', () => {
     const one = words(waitingEmail({ ...none, overdue: 2, notConfirmed: 1, late: 2 }, '2026-12-24')!.html);
-    expect(one).toContain('1 request is both overdue and not confirmed. It is on both lines and counts once in the total.');
-    expect(words(waitingEmail(every, '2026-12-24')!.html)).not.toContain('counts once');
+    expect(one).toContain('1 request is overdue and not confirmed, so it is in both lists. The total counts it once.');
+    expect(words(waitingEmail(every, '2026-12-24')!.html)).not.toContain('The total counts');
     expect(words(waitingEmail({ ...none, overdue: 2, notConfirmed: 2, late: 2 }, '2026-12-24')!.html))
-      .toContain('2 requests are both overdue and not confirmed. Each is on both lines and counts once in the total.');
+      .toContain('2 requests are overdue and not confirmed, so they are in both lists. The total counts each one once.');
   });
 
   it('says which day it was counted', () => expect(words(waitingEmail(every, '2026-12-24')!.html)).toContain('Dec 24, 2026'));
