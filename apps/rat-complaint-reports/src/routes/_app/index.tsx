@@ -141,7 +141,7 @@ export const Route = createFileRoute('/_app/')({
 function LoadingPage() {
   return (
     <div className="space-y-3">
-      <Skeleton className="h-11 w-56" />
+      <Skeleton className="min-h-tap w-56 rounded" />
       <Skeleton className="h-16 w-full rounded-lg" />
       <Skeleton className="h-80 w-full rounded-lg" />
     </div>
@@ -440,18 +440,18 @@ function ComplaintsPage() {
       <AlertDialog open={reassignConfirmOpen} onOpenChange={open => { if (!bulkReassign.isPending) setReassignConfirmOpen(open); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle className="tabular-nums">
+            <AlertDialogTitle className="font-headline text-headline-sm tabular-nums">
               Reassign {selectedIds.size} complaint{selectedIds.size === 1 ? '' : 's'}?
             </AlertDialogTitle>
-            <AlertDialogDescription className="tabular-nums">
+            <AlertDialogDescription className="font-body text-body-sm tabular-nums">
               Assign {selectedIds.size} selected complaint{selectedIds.size === 1 ? '' : 's'} to{' '}
               {inspectorNames.get(targetInspectorId) ?? 'the selected inspector'} and set Date Assigned to today. Archived complaints are skipped automatically.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2 sm:gap-0">
-            <AlertDialogCancel className="h-11" disabled={bulkReassign.isPending}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="min-h-tap rounded font-label text-label-md" disabled={bulkReassign.isPending}>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              className="h-11 tabular-nums"
+              className="min-h-tap rounded font-label text-label-md tabular-nums"
               disabled={bulkReassign.isPending || !targetInspectorId || selectedIds.size === 0}
               onClick={event => {
                 event.preventDefault();
@@ -478,10 +478,10 @@ function ComplaintsPage() {
       <AlertDialog open={closeConfirmOpen} onOpenChange={open => { if (!bulkClose.isPending) setCloseConfirmOpen(open); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle className="tabular-nums">
+            <AlertDialogTitle className="font-headline text-headline-sm tabular-nums">
               Mark {closeableSelectedCount} complaint{closeableSelectedCount === 1 ? '' : 's'} closed?
             </AlertDialogTitle>
-            <AlertDialogDescription className="tabular-nums">
+            <AlertDialogDescription className="font-body text-body-sm tabular-nums">
               Set status to Closed and set Date Closed to today (existing close dates stay as they are).
               {skippedCloseUnauthorizedCount > 0 && (
                 <> {skippedCloseUnauthorizedCount} selected complaint{skippedCloseUnauthorizedCount === 1 ? '' : 's'} not assigned to you will be skipped.</>
@@ -492,9 +492,9 @@ function ComplaintsPage() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2 sm:gap-0">
-            <AlertDialogCancel className="h-11" disabled={bulkClose.isPending}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="min-h-tap rounded font-label text-label-md" disabled={bulkClose.isPending}>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              className="h-11 tabular-nums"
+              className="min-h-tap rounded font-label text-label-md tabular-nums"
               disabled={bulkClose.isPending || closeableSelectedCount === 0}
               onClick={event => {
                 event.preventDefault();

@@ -30,7 +30,7 @@ export function usePur(items: Applied[], location: string) {
       // The report leaves the "To do in PUR" list once it's marked, so the message has its own Undo.
       if (undo) toast.success('PUR mark undone.');
       else if (!at) toast.info('Someone already marked this in PUR.');
-      else toast.success('PUR mark saved.', { duration: 10_000, classNames: { actionButton: '!h-11 !px-4 !text-sm !bg-primary !text-primary-foreground' }, action: { label: 'Undo', onClick: () => save.mutate(at) } });
+      else toast.success('PUR mark saved.', { duration: 10_000, classNames: { actionButton: '!min-h-tap !px-4 !font-label !text-label-md !bg-primary !text-on-primary' }, action: { label: 'Undo', onClick: () => save.mutate(at) } });
     },
     onError: error => toast.error(error instanceof Error ? error.message : 'That didn’t save. Try again.'),
     onSettled: async () => {
@@ -58,7 +58,7 @@ export function PurMarkButton({ pur, className }: { pur: Pur; className?: string
   if (!pur.due) return null;
   return (
     <span className={cn('inline-flex items-center gap-1.5', className)}>
-      <Button type="button" className="h-11 flex-1" disabled={pur.save.isPending} aria-label={`${pur.label}: ${pur.location}`} onClick={() => pur.save.mutate(undefined)}>{pur.save.isPending ? 'Saving…' : pur.label}</Button>
+      <Button type="button" className="min-h-tap flex-1 rounded font-label text-label-md" disabled={pur.save.isPending} aria-label={`${pur.label}: ${pur.location}`} onClick={() => pur.save.mutate(undefined)}>{pur.save.isPending ? 'Saving…' : pur.label}</Button>
       <RichTooltip title="CDPR PUR tracking" description="Records that this pesticide use was entered in the state’s PUR site. Never edits the field report, and you can undo the mark." label="About CDPR PUR tracking" />
     </span>
   );
@@ -68,15 +68,15 @@ export function PurMarkButton({ pur, className }: { pur: Pur; className?: string
 function PurUndo({ pur, words = 'Undo' }: { pur: Pur; words?: string }) {
   const { last } = pur;
   if (!last) return null;
-  return <Button type="button" variant="link" className="h-11 min-w-11 justify-start px-0 text-link underline" disabled={pur.save.isPending} aria-label={`Undo PUR mark: ${pur.location}`} onClick={() => pur.save.mutate(last.at)}>{words}</Button>;
+  return <Button type="button" variant="link" className="min-h-tap min-w-tap justify-start px-0 font-label text-label-md text-link underline" disabled={pur.save.isPending} aria-label={`Undo PUR mark: ${pur.location}`} onClick={() => pur.save.mutate(last.at)}>{words}</Button>;
 }
 
 /** The yellow list of what to change on the state's site, for a report edited after it was marked. */
 export function PurToChange({ pur, className }: { pur: Pur; className?: string }) {
   if (!pur.due || pur.isNew) return null;
   return (
-    <div aria-busy={pur.save.isPending} className={cn('rounded-lg bg-warning p-3 text-sm text-warning-foreground', className)}>
-      <p className="flex items-center gap-1.5 font-medium">
+    <div aria-busy={pur.save.isPending} className={cn('rounded-lg bg-warning p-3 font-body text-body-sm text-on-warning', className)}>
+      <p className="flex items-center gap-1.5 font-label text-label-md font-medium">
         <span>What to change in PUR</span>
         <RichTooltip title="Edited after marking" description="A technician updated this report after it was marked in PUR. Update the matching entry on the state site, then mark updated." label="About edited PUR reports" />
       </p>
@@ -92,10 +92,10 @@ export function PurDone({ pur, className }: { pur: Pur; className?: string }) {
   const { last } = pur;
   if (pur.due || !last) return null;
   return (
-    <div className={cn('flex flex-wrap items-center gap-x-3 text-sm', className)}>
+    <div className={cn('flex flex-wrap items-center gap-x-3 font-body text-body-sm', className)}>
       <p className="flex items-center gap-2">
         <CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
-        <span><span className="font-medium">{pur.isNew ? 'Removed from PUR' : 'Added to PUR'} </span><span className="text-muted-foreground">by {last.by} · {dateTime.format(new Date(last.at))}</span></span>
+        <span><span className="font-medium">{pur.isNew ? 'Removed from PUR' : 'Added to PUR'} </span><span className="tabular-nums text-muted-foreground">by {last.by} · {dateTime.format(new Date(last.at))}</span></span>
       </p>
       <PurUndo pur={pur} />
     </div>
@@ -107,7 +107,7 @@ export function PurHistoryList({ pur, className }: { pur: Pur; className?: strin
   const { last, undone } = pur;
   if (!pur.earlier) return null;
   return (
-    <ul aria-label="PUR history" className={cn('space-y-1', className)}>
+    <ul aria-label="PUR history" className={cn('space-y-1 font-body text-body-sm tabular-nums', className)}>
       {pur.due && last && <li className="flex flex-wrap items-center gap-x-3"><span>Marked in PUR by {last.by} · {dateTime.format(new Date(last.at))}</span>{/* Among field notes, a bare Undo could read as undoing an edit. */}<PurUndo pur={pur} words="Undo PUR mark" /></li>}
       {undone && <li>A later mark was undone by {undone.by} · {dateTime.format(new Date(undone.at))}</li>}
     </ul>
