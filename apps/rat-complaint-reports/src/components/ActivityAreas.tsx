@@ -41,7 +41,7 @@ const VIEW_LABELS: Record<MapView, string> = { grid: 'Grid', neighborhoods: 'Nei
 
 export function ViewPicker({ value, onChange }: { value: MapView; onChange: (view: MapView) => void }) {
   return (
-    <div role="group" aria-label="Show as" className="grid shrink-0 grid-cols-[1fr_auto_1fr] rounded-lg border bg-card p-1 panel-shadow sm:grid-cols-[auto_auto_auto]">
+    <div role="group" aria-label="Show as" className="grid shrink-0 grid-cols-[1fr_auto_1fr] gap-xs rounded border border-border bg-muted p-xs sm:grid-cols-[auto_auto_auto]">
       {MAP_VIEWS.map(option => {
         const active = option === value;
         return (
@@ -50,8 +50,8 @@ export function ViewPicker({ value, onChange }: { value: MapView; onChange: (vie
             type="button"
             aria-pressed={active}
             onClick={() => onChange(option)}
-            className={`min-h-11 cursor-pointer rounded-md px-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
-              active ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground'
+            className={`min-h-tap cursor-pointer rounded px-sm font-label text-label-md transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-md ${
+              active ? 'bg-surface text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
             {VIEW_LABELS[option]}

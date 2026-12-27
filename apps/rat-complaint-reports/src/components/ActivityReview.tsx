@@ -85,7 +85,7 @@ function editProblem(item: ReviewLocation, edits: Edits): string {
   return isCount(details.treeWells) && isCount(details.catchBasins) ? '' : 'Counts must be whole numbers.';
 }
 
-const tabClass = 'h-auto min-h-11 whitespace-normal rounded-md px-2 py-2 text-sm font-semibold text-muted-foreground hover:bg-muted hover:text-foreground data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-none';
+const tabClass = 'h-auto whitespace-normal px-sm py-sm text-label-sm sm:px-md sm:text-label-md';
 const panelClass = 'mt-0 data-[state=inactive]:hidden';
 const emptyClass = 'rounded-lg border border-dashed bg-card p-8 text-center text-sm text-muted-foreground';
 
@@ -179,8 +179,18 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
       <HideDemoSwitch hide={hideDemo} count={demoCount} className="mb-3" onChange={next => { setHideDemo(next); setSelected([]); }} />
 
       <Tabs value={current} onValueChange={value => onTab(value as ReviewTab)}>
-        <TabsList aria-label="What to review" className="mb-4 grid h-auto w-full grid-cols-2 gap-1 rounded-lg border bg-card p-1 sm:grid-cols-4">
-          {tabs.map(item => <TabsTrigger key={item.id} value={item.id} className={tabClass}>{item.label}{item.count !== undefined && ` (${item.count})`}</TabsTrigger>)}
+        <TabsList aria-label="What to review" className="mb-4 grid w-full grid-cols-2 sm:grid-cols-4">
+          {tabs.map(item => (
+            <TabsTrigger key={item.id} value={item.id} className={tabClass}>
+              {item.id === 'location' && (
+                <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring" />
+              )}
+              {item.id === 'failures' && (
+                <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-pill-danger group-data-[state=active]:ring-1 group-data-[state=active]:ring-on-primary/50" />
+              )}
+              <span>{item.label}{item.count !== undefined && ` (${item.count})`}</span>
+            </TabsTrigger>
+          ))}
         </TabsList>
 
         <TabsContent value="ready" forceMount className={panelClass}>
