@@ -4,6 +4,7 @@ import { Link } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, Loader2, Lock, Send } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
+import { Card } from '@project/components/ui/card';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
 import { getActivityMapData } from '../lib/activity-map.functions';
@@ -41,18 +42,20 @@ export function SourceRequest({ areaId, start }: { areaId?: string; start: Sourc
   }
   if (access.isSuccess && !access.data.isSupervisor) {
     return (
-      <p className="mx-auto flex max-w-3xl items-start gap-3 rounded-lg border bg-card p-5 text-sm">
-        <Lock className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-        Only supervisors review activity and send baiting requests. Ask a supervisor to add you in Settings.
-      </p>
+      <Card asChild className="mx-auto flex max-w-3xl items-start gap-3 p-5 text-sm">
+        <p>
+          <Lock className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          Only supervisors review activity and send baiting requests. Ask a supervisor to add you in Settings.
+        </p>
+      </Card>
     );
   }
   if (access.isError || map.isError || !map.data) {
     return (
-      <div className="mx-auto max-w-3xl rounded-lg border bg-card p-6 text-center">
+      <Card className="mx-auto max-w-3xl p-6 text-center">
         <p role="alert" className="text-sm">Could not load the activity near here.</p>
         <Button type="button" variant="outline" className="mt-4 h-11" onClick={() => { void access.refetch(); void map.refetch(); }}>Try again</Button>
-      </div>
+      </Card>
     );
   }
   return <RequestForm data={map.data} areaId={areaId} start={start} />;

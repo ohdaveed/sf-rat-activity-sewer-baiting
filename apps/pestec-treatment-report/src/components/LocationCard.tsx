@@ -3,6 +3,7 @@ import { Bug, Check, Crosshair, Droplets, Loader2, Trash2 } from 'lucide-react';
 import { Badge } from '@project/components/ui/badge';
 import { moveRadioChoice, radioTabIndex } from '@project/components/lib/form-a11y';
 import { Button } from '@project/components/ui/button';
+import { Card } from '@project/components/ui/card';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
 import {
@@ -71,8 +72,9 @@ export function LocationCard({ index, value, onChange, onRemove, firstVisit, don
   useEffect(() => () => { stopLocating.current(); }, []);
 
   return (
-    <section className="rounded-2xl border bg-card p-4 shadow-sm sm:p-6" aria-labelledby={id('title')}>
-      <div className="mb-4 flex items-center justify-between gap-2">
+    <Card asChild className="p-4 sm:p-6">
+      <section aria-labelledby={id('title')}>
+        <div className="mb-4 flex items-center justify-between gap-2">
         <h3 id={id('title')} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-base font-bold">
           <span>{index + 1}. {value.structureType === 'Other' ? 'Other structure' : value.structureType ? structureLabel(value.structureType) : 'Structure'}</span>
           {/* In the heading, so a screen reader hears "Done" with the card's name. */}
@@ -213,6 +215,7 @@ export function LocationCard({ index, value, onChange, onRemove, firstVisit, don
           <PhotoPicker photos={value.photos ?? []} remaining={photosRemaining} onAdd={onAddPhoto} onRemove={at => onChange({ photos: value.photos.filter((_, i) => i !== at) })} onStatus={onPhotoStatus} />
         </Field>
       </div>
-    </section>
+      </section>
+    </Card>
   );
 }

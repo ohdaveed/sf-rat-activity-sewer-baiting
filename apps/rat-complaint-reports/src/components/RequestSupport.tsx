@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
+import { Card } from '@project/components/ui/card';
 import { Checkbox } from '@project/components/ui/checkbox';
 import type { BaitingRequestDetail } from '../lib/baiting.types';
 import { formatDay } from '../lib/dates';
@@ -55,7 +56,8 @@ export function RequestSupport({ detail }: { detail: BaitingRequestDetail }) {
   const rest = detail.supporting.filter(item => !burrows.includes(item));
 
   return (
-    <section className="rounded-lg border bg-card p-5 panel-shadow" aria-labelledby="supporting-activity">
+    <Card asChild className="p-4 sm:p-6">
+    <section aria-labelledby="supporting-activity">
       <h2 id="supporting-activity" className="text-lg font-semibold">Supporting activity ({detail.supporting.length})</h2>
       <p className="mt-1 text-sm text-muted-foreground">{detail.supportSummary}. Pestec sees only this line, not the list.</p>
       {detail.canCover && waiting.length > 0 && (
@@ -98,5 +100,6 @@ export function RequestSupport({ detail }: { detail: BaitingRequestDetail }) {
         </div>
       )}
     </section>
+    </Card>
   );
 }

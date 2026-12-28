@@ -7,6 +7,7 @@ import { ArrowRight, Check, Link2, Loader2, LocateFixed, Lock, MapPin, Search } 
 import { toast } from 'sonner';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
+import { Card } from '@project/components/ui/card';
 import { Input } from '@project/components/ui/input';
 import { getAreaHistory } from '../lib/activity-map.functions';
 import type { MapRecord } from '../lib/activity-map.types';
@@ -42,18 +43,20 @@ export function AreaHistory(props: Props) {
   }
   if (access.isError) {
     return (
-      <div className="mx-auto max-w-3xl rounded-lg border bg-card p-6 text-center">
+      <Card className="mx-auto max-w-3xl p-6 text-center">
         <p className="font-semibold">Could not check your access.</p>
         <Button variant="outline" className="mt-4 h-11" onClick={() => void access.refetch()}>Try again</Button>
-      </div>
+      </Card>
     );
   }
   if (!access.data.isSupervisor) {
     return (
-      <p className="mx-auto flex max-w-3xl items-start gap-3 rounded-lg border bg-card p-5 text-sm">
-        <Lock className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-        Only supervisors see area history. Ask a supervisor to add you in Settings.
-      </p>
+      <Card asChild className="mx-auto flex max-w-3xl items-start gap-3 p-5 text-sm">
+        <p>
+          <Lock className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          Only supervisors see area history. Ask a supervisor to add you in Settings.
+        </p>
+      </Card>
     );
   }
   return <AreaHistoryView {...props} />;

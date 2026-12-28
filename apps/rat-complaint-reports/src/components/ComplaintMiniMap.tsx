@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Loader } from '@googlemaps/js-api-loader';
 import { ExternalLink, MapPin, Navigation } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
+import { Card } from '@project/components/ui/card';
 import { directionsFromHere } from '../lib/directions-from-here';
 import { MAP_COLORS, PIN_SVG_PATHS, activityLevelColor, complaintDirectionsUrl, googleMapsUrl } from '../lib/map-pins';
 import { complaintNeedsPin } from '../lib/case-file-logic';
@@ -140,7 +141,7 @@ export function ComplaintMiniMap({
   }, [apiKey, hasComplaintPin, complaint.latitude, complaint.longitude, complaint.complaintId, complaint.address, pinnedAreas, totalPins, mapsUrl]);
 
   return (
-    <div className="rounded-2xl border bg-card p-4 shadow-sm">
+    <Card className="p-4">
       <div className="flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
           <MapPin className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -195,6 +196,6 @@ export function ComplaintMiniMap({
           </Button>
         )}
       </div>
-    </div>
+    </Card>
   );
 }
