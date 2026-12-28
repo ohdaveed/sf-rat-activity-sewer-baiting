@@ -401,7 +401,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
       <Card asChild className="p-4 sm:p-6">
       <section>
         <div className="space-y-5">
-          <Field label="Notes about this visit (optional)" htmlFor="overallNotes" hint="This is a public record. Do not include residents' names or contact details." error={errors['visit.overallNotes']}>
+          <Field label="Notes about this visit (optional)" htmlFor="overallNotes" hint="This is a public record. Do not include residents' names or contact details." error={errors['visit.overallNotes']} count={{ current: (state.visit.overallNotes ?? '').length, max: 2000 }}>
             <Textarea id="overallNotes" rows={3} className="text-base sm:text-sm" value={state.visit.overallNotes ?? ''} maxLength={2000} onChange={event => setVisit({ overallNotes: event.target.value })} />
           </Field>
           <Field label="Visit photos (optional)" hint={`Up to ${MAX_PHOTOS_PER_VISIT} photos per visit, 10 MB each. Photos are public records: keep people, faces and license plates out of frame.`} error={errors['visit.photos']}>

@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { Bug, Check, Crosshair, Droplets, Loader2, Trash2 } from 'lucide-react';
 import { Badge } from '@project/components/ui/badge';
-import { moveRadioChoice, radioTabIndex } from '@project/components/lib/form-a11y';
+import { FieldDescriptionContext, moveRadioChoice, radioTabIndex } from '@project/components/lib/form-a11y';
 import { Button } from '@project/components/ui/button';
 import { Card } from '@project/components/ui/card';
-import { Input } from '@project/components/ui/input';
+import { Input, type InputProps } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
 import {
   AMOUNTS_OPTIONAL, baitEatenChoices, isBurrow, BAIT_UNITS, EVIDENCE, MISSING_HARDWARE, MOSQUITOES_SEEN, MOSQUITO_LEVELS,
@@ -32,6 +32,11 @@ type Props = {
   /** True while the phone looks up its location. Send waits for it. */
   onLocating: (locating: boolean) => void;
 };
+
+function DescribedInput(props: InputProps) {
+  const description = useContext(FieldDescriptionContext);
+  return <Input {...description} {...props} />;
+}
 
 export function LocationCard({ index, value, onChange, onRemove, firstVisit, done, baitProducts, errors, photosRemaining, onAddPhoto, onPhotoStatus, onLocating }: Props) {
   const err = (field: string) => errors[`locations.${index}.${field}`];
@@ -97,8 +102,8 @@ export function LocationCard({ index, value, onChange, onRemove, firstVisit, don
         </div>}
         <Field label="GPS (optional)" hint="Prefilled from DPH's pin. Tap the button while standing there to use your phone's location." error={err('latitude') ?? err('longitude')}>
           <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1"><span className="text-xs font-semibold text-foreground">Latitude</span><Input id={id('latitude')} aria-label="Latitude" inputMode="decimal" className="h-12 text-base sm:text-sm" placeholder="37.732144" value={value.latitude} onChange={event => onChange({ latitude: event.target.value })} /></div>
-            <div className="space-y-1"><span className="text-xs font-semibold text-foreground">Longitude</span><Input id={id('longitude')} aria-label="Longitude" inputMode="decimal" className="h-12 text-base sm:text-sm" placeholder="-122.447295" value={value.longitude} onChange={event => onChange({ longitude: event.target.value })} /></div>
+            <div className="space-y-1"><span className="text-xs font-semibold text-foreground">Latitude</span><DescribedInput id={id('latitude')} aria-label="Latitude" inputMode="decimal" className="h-12 text-base sm:text-sm" placeholder="37.732144" value={value.latitude} onChange={event => onChange({ latitude: event.target.value })} /></div>
+            <div className="space-y-1"><span className="text-xs font-semibold text-foreground">Longitude</span><DescribedInput id={id('longitude')} aria-label="Longitude" inputMode="decimal" className="h-12 text-base sm:text-sm" placeholder="-122.447295" value={value.longitude} onChange={event => onChange({ longitude: event.target.value })} /></div>
           </div>
           <Button type="button" variant="outline" className="mt-2 h-11" onClick={useMyLocation} disabled={locating}>
             {locating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Crosshair className="mr-2 h-4 w-4" />}Use my location
@@ -114,7 +119,7 @@ export function LocationCard({ index, value, onChange, onRemove, firstVisit, don
               <Field label="Why not?" error={reason ? undefined : err('notes')}>
                 <ChoiceChips name="Why not" options={whyNotChoices(value.structureType)} value={reason ?? null} onChange={picked => onChange(withReason(value, picked))} />
               </Field>
-              <Field label="Details" htmlFor={id('notes')} hint="This is a public record. Do not include residents' names or contact details." error={reason ? err('notes') : undefined}>
+              <Field label="Details" htmlFor={id('notes')} hint="This is a public record. Do not include residents' names or contact details." error={reason ? err('notes') : undefined} count={{ current: (value.notes ?? '').length, max: 1700 }}>
                 <Textarea id={id('notes')} rows={2} className="text-base sm:text-sm" value={value.notes ?? ''} maxLength={1700} onChange={event => onChange({ notes: event.target.value })} />
               </Field>
             </div>
@@ -196,19 +201,23 @@ export function LocationCard({ index, value, onChange, onRemove, firstVisit, don
           )}
           {mosquitoVisible && mosquitoesFound && (
             <Field label="How many?" error={err('mosquitoLevel')}>
-              <div role="radiogroup" aria-label="How many mosquitoes" onKeyDown={moveRadioChoice} className="grid gap-2">
-                {MOSQUITO_LEVELS.map((level, index) => (
-                  <button key={level} type="button" role="radio" tabIndex={radioTabIndex(MOSQUITO_LEVELS, value.mosquitoLevel, index)} aria-checked={value.mosquitoLevel === level} onClick={() => onChange({ mosquitoLevel: level })}
-                    className={`min-h-11 rounded-lg border px-3 py-2 text-left text-sm transition ${pressedClass} ${value.mosquitoLevel === level ? 'border-primary bg-primary text-primary-foreground active:bg-primary/85' : 'border-input bg-background hover:bg-muted active:bg-muted'}`}>
-                    <span className="font-semibold">{level}</span><span className="block text-xs opacity-80">{MOSQUITO_LEVEL_HELP[level]}</span>
-                  </button>
-                ))}
-              </div>
+              <FieldDescriptionContext.Consumer>
+                {description => (
+                  <div role="radiogroup" aria-label="How many mosquitoes" {...description} onKeyDown={moveRadioChoice} className="grid gap-2">
+                    {MOSQUITO_LEVELS.map((level, index) => (
+                      <button key={level} type="button" role="radio" tabIndex={radioTabIndex(MOSQUITO_LEVELS, value.mosquitoLevel, index)} aria-checked={value.mosquitoLevel === level} onClick={() => onChange({ mosquitoLevel: level })}
+                        className={`min-h-11 rounded-lg border px-3 py-2 text-left text-sm transition ${pressedClass} ${value.mosquitoLevel === level ? 'border-primary bg-primary text-primary-foreground active:bg-primary/85' : 'border-input bg-background hover:bg-muted active:bg-muted'}`}>
+                        <span className="font-semibold">{level}</span><span className="block text-xs opacity-80">{MOSQUITO_LEVEL_HELP[level]}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </FieldDescriptionContext.Consumer>
             </Field>
           )}
         </div>}
 
-        {value.treated !== 'Not baited' && <Field label="Notes (optional)" htmlFor={id('notes')} hint="This is a public record. Do not include residents' names or contact details." error={err('notes')}>
+        {value.treated !== 'Not baited' && <Field label="Notes (optional)" htmlFor={id('notes')} hint="This is a public record. Do not include residents' names or contact details." error={err('notes')} count={{ current: (value.notes ?? '').length, max: 1700 }}>
           <Textarea id={id('notes')} rows={2} className="text-base sm:text-sm" value={value.notes ?? ''} maxLength={1700} onChange={event => onChange({ notes: event.target.value })} />
         </Field>}
         <Field label="Photos (optional)" hint="Photos are public records. Keep people, faces and license plates out of frame." error={err('photos')}>

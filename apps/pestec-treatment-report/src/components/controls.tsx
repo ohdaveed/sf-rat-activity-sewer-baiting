@@ -1,24 +1,12 @@
-import { useContext, useId, type ReactNode } from 'react';
+import { useContext } from 'react';
 import { Check } from 'lucide-react';
 import { cn } from '@project/components/lib/utils';
-import { FieldDescriptionContext, describeControl, moveRadioChoice, radioTabIndex, type FieldDescription } from '@project/components/lib/form-a11y';
-import { Label } from '@project/components/ui/label';
+import { FieldDescriptionContext, moveRadioChoice, radioTabIndex } from '@project/components/lib/form-a11y';
+import { TextField, type TextFieldProps } from '@project/components/ui/text-field';
 
 /** A labelled question with its error under it. `data-field` lets a failed Send find the question to jump to. */
-export function Field({ label, htmlFor, hint, error, children, className }: { label: string; htmlFor?: string; hint?: string; error?: string; children: ReactNode; className?: string }) {
-  const id = useId();
-  const description: FieldDescription = {
-    'aria-describedby': [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ') || undefined,
-    ...(error ? { 'aria-invalid': true } : {}),
-  };
-  return (
-    <div data-field className={cn('min-w-0 space-y-1.5', className)}>
-      <Label htmlFor={htmlFor} className="text-sm font-semibold">{label}</Label>
-      {hint && <p id={`${id}-hint`} className="text-xs text-muted-foreground">{hint}</p>}
-      <FieldDescriptionContext.Provider value={description}>{describeControl(children, htmlFor, description)}</FieldDescriptionContext.Provider>
-      {error && <p id={`${id}-error`} role="alert" className="text-xs font-medium text-destructive">{error}</p>}
-    </div>
-  );
+export function Field(props: TextFieldProps) {
+  return <TextField dataField {...props} />;
 }
 
 // The `active:` styles show a press while the finger is still down, so a gloved tap is seen to land.
