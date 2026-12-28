@@ -8,12 +8,13 @@ Before the first task in a new chat, read the project's Notion page to see where
 
 ## Working rules & approvals
 
-Read `context/working-rules.md` before changing app code, data, or PR state. Merging a PR, copying unmerged code into Zite, publishing an app/automation, changing database fields, or creating/deleting records each require a separate explicit yes from David. Merged code is copied into Zite automatically and is not published.
+Read `context/working-rules.md` before changing app code, data, or PR state. Merging a PR, copying unmerged code into Zite, publishing an app/automation, changing database fields, or creating/deleting records each require a separate explicit yes from David. Merged code does not reach Zite on its own: it is copied by hand when David asks, and copying does not publish.
 
 ## UI & navigation invariants (`apps/rat-complaint-reports`)
 
-- **Phone bottom nav:** Keep the bottom bar visible on all primary tabs, including `/log` (`hidesBottomNav` in `src/lib/app-nav.ts` only hides it on sub-page forms such as `/complaints/new` and `/complaints/$id/inspect`). Sticky bottom action bars must sit at `bottom-[var(--bottom-nav-h,0px)]` and avoid double safe-area padding (`pb-[calc(0.75rem_+_max(0px,env(safe-area-inset-bottom)_-_var(--bottom-nav-h,0px)))]`).
-- **Adaptive header tabs (`sm+`):** Keep primary header navigation on a single non-wrapping row using `PrimaryHeaderNav` (`fitNavItems` + `ResizeObserver`), collapsing overflow tabs into the **More** dropdown instead of wrapping onto a second row.
+- **One main navigation at a time:** The bottom bar shows below 1024px and the left rail from 1024px (`lg`), following the Material 3 scaffold. Never show both, and don't bring back header tabs. The pages and what each layout shows are in `NAV_ITEMS` and `splitNav` in `src/lib/app-nav.ts`. Switch with CSS, not `useIsMobile`, because pages are server-rendered.
+- **Bottom bar:** Keep it visible on all primary tabs, including `/log`. `hidesBottomNav` hides it only on phones (under 640px), and only on sub-page forms such as `/complaints/new` and `/complaints/$id/inspect`. Tablets keep it there, because they have no other navigation.
+- **Bars fixed to the bottom:** `src/index.css` sets `--bottom-nav-h` and `--nav-rail-w`. Place these bars at `bottom-[var(--bottom-nav-h,0px)] left-[var(--nav-rail-w,0px)] right-0`, and avoid double safe-area padding (`pb-[calc(0.75rem_+_max(0px,env(safe-area-inset-bottom)_-_var(--bottom-nav-h,0px)))]`). Put the ref from `useToastClearance` on every bar fixed or stuck to the bottom. It keeps messages above the bar (`--toast-clearance`) and leaves room for a fixed bar at the end of the page (`--page-clearance`), so don't add your own padding for the bar.
 - **Map picker auto-locate (`/log`):** Opening `/log` without an existing pin or center zooms to block level (`PICKER_BLOCK_ZOOM` in `src/lib/map-start.ts`) around the user in San Francisco with a passive `"You are here"` dot. Never pre-drop an activity pin and never override the map after the user drags, zooms, taps, searches, or presses **Use my location**.
 
 ## Agent skills

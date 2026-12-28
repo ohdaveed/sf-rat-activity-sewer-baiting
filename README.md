@@ -78,11 +78,10 @@ Each app folder has an `OVERVIEW.md` with its screens and how it works.
 
 ## Working with Zite
 
-- **Merges copy to Zite on their own.** After a merge to `main` passes its tests, GitHub copies the changed files into Zite (`.github/workflows/copy-to-zite.yml`). It never publishes.
-- **Changes made in Zite do not come back on their own.** Bring them here as a pull request. Until that is merged, the copy stops and names the files, so it never overwrites an edit made in Zite. The merge starts it again.
-- **When the copy stops,** the **Copy to Zite** run in the Actions tab turns red and says why. Fix the cause, then use **Re-run jobs** on the newest run.
+- **Merges do not reach Zite on their own.** The automatic copy (`.github/workflows/copy-to-zite.yml`) has been off since 2026-12-28 because the repository has no Zite API key. Ask an agent with the Zite connection to copy what was merged. Copying does not publish.
+- **Changes made in Zite do not come back on their own.** Bring them here as a pull request. A copy must keep any edit made in Zite that GitHub doesn't have yet.
+- **To turn the automatic copy back on:** add the repository secret `ZITE_API_KEY`, with a key from Zite's [Developer settings](https://app.zite.com/home/settings/developer), then run `gh workflow enable "Copy to Zite"`. The key can do anything in Zite that the person who made it can, so keep it only there. The copy stops if Zite has edits that GitHub doesn't, and its run in the Actions tab says why.
 - **Not copied:** database tables and fields, integrations, secrets, the `zite.*` and `.zite/` files, and the old `apps/sf-rat-activity-survey`. Add new tables or fields in Zite before merging code that uses them.
-- **Setup:** the repository secret `ZITE_API_KEY` holds a key from Zite's [Developer settings](https://app.zite.com/home/settings/developer). The key can do anything in Zite that the person who made it can, so keep it only there.
 - **Publishing is a separate step.** Apps go live only when someone presses Publish in Zite.
 - **Tests:** GitHub runs the unit tests, the tests of the copy script, the type check and a `vite build` of each app on every pull request and every merge to `main` (`.github/workflows/test.yml`). The build only checks that each app bundles. Nothing is uploaded or published.
 - **Integrations:** Google Maps (address search and maps), Zite email (no-reply sender), and Gemini (reads redacted complaint PDFs). GitHub and Notion are used by the `github-notices-to-notion-2` automation, which lists pull request and issue activity on the Notion "GitHub Notices" page. Anthropic is also connected in Zite, but no app code uses it.

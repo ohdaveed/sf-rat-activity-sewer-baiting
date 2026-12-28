@@ -363,8 +363,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
   };
 
   return (
-    // The bottom padding is room for the Send bar, whatever its height: the bar measures itself into --toast-clearance.
-    <div className="mx-auto w-full max-w-[1440px] pb-[max(2rem,calc(var(--toast-clearance,0px)_-_var(--bottom-nav-h,0px)))]">
+    <div className="mx-auto w-full max-w-[1440px] pb-2xl">
       <Button type="button" variant="ghost" className="-ml-3 mb-sm min-h-tap rounded font-label text-label-md" onClick={onCancel}>
         <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />{backLabel}
       </Button>
@@ -468,7 +467,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
       </div>
 
       {pins.length > 0 && (
-        <div ref={sendBar} className="fixed inset-x-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-surface px-lg py-md pb-[calc(0.75rem_+_max(0px,env(safe-area-inset-bottom)_-_var(--bottom-nav-h,0px)))]">
+        <div ref={sendBar} className="fixed left-[var(--nav-rail-w,0px)] right-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-surface px-lg py-md pb-[calc(0.75rem_+_max(0px,env(safe-area-inset-bottom)_-_var(--bottom-nav-h,0px)))]">
           <div className="mx-auto max-w-[1440px] sm:flex sm:items-center sm:justify-between sm:gap-lg">
             <div className="mb-sm space-y-xs text-center sm:mb-0 sm:text-left">
               {kept !== null && (

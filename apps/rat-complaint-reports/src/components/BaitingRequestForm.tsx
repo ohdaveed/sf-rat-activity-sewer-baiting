@@ -12,8 +12,10 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import { useToastClearance } from '@project/components/hooks/use-toast-clearance';
 import { DatePicker } from '@project/components/ui/date-picker';
 import { Button } from '@project/components/ui/button';
+import { Card } from '@project/components/ui/card';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
 import { useUpload } from 'zitejs/upload';
@@ -123,6 +125,7 @@ export function BaitingRequestForm({
   onCancel: () => void;
   onSaved: (requestId: string) => void;
 }) {
+  const bar = useToastClearance();
   const [form, setForm] = useState<FormValues>(() => initialValues(existing));
   const [locationMode, setLocationMode] = useState<'address' | 'intersection'>(
     existing.crossStreet ? 'intersection' : 'address',
@@ -372,6 +375,7 @@ export function BaitingRequestForm({
         </div>
       )}
 
+      <Card asChild className="space-y-6 p-5 sm:p-7">
       <form
         ref={formRef}
         onSubmit={event => {
@@ -379,7 +383,6 @@ export function BaitingRequestForm({
           void submitForm();
         }}
         noValidate
-        className="space-y-6 rounded-xl border bg-card p-5 panel-shadow sm:p-7"
       >
         {/* Question 1 */}
         <Question number="1" title="Location" required>
@@ -740,7 +743,7 @@ export function BaitingRequestForm({
           </Button>
         </div>
 
-        <div className="sticky bottom-[var(--bottom-nav-h,0px)] z-10 -mx-5 -mb-5 rounded-b-xl border-t bg-card/95 px-5 pb-[calc(0.75rem+max(0px,env(safe-area-inset-bottom)-var(--bottom-nav-h,0px)))] pt-3 backdrop-blur sm:static sm:m-0 sm:flex sm:justify-end sm:gap-3 sm:rounded-none sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-4 sm:backdrop-blur-none">
+        <div ref={bar} className="sticky bottom-[var(--bottom-nav-h,0px)] z-10 -mx-5 -mb-5 rounded-b-xl border-t bg-card/95 px-5 pb-[calc(0.75rem+max(0px,env(safe-area-inset-bottom)-var(--bottom-nav-h,0px)))] pt-3 backdrop-blur sm:static sm:m-0 sm:flex sm:justify-end sm:gap-3 sm:rounded-none sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-4 sm:backdrop-blur-none">
           <Button type="button" variant="outline" className="hidden cursor-pointer sm:inline-flex" onClick={onCancel}>
             Cancel
           </Button>
@@ -754,6 +757,7 @@ export function BaitingRequestForm({
           </Button>
         </div>
       </form>
+      </Card>
     </div>
   );
 }

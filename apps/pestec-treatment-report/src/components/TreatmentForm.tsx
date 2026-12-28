@@ -5,6 +5,7 @@ import { AlertTriangle, CalendarClock, CalendarDays, Check, CheckCircle2, Copy, 
 import { Badge } from '@project/components/ui/badge';
 import { useToastClearance } from '@project/components/hooks/use-toast-clearance';
 import { Button } from '@project/components/ui/button';
+import { Card } from '@project/components/ui/card';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
 import { MAX_LOCATIONS, MAX_PHOTOS_PER_VISIT, RESPONSE_TARGET_DAYS, VISIT_TYPES, isFirstVisit, sfToday, structureKey, structureLabel, structuresAddedSince, structuresToTreat, submissionSchema, type LinkParams, type StructureToTreat } from '../lib/pestec-form';
@@ -337,8 +338,9 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
   if (done) {
     return (
       <div className="space-y-5">
-        <section className="rounded-2xl border bg-card p-6 text-center shadow-sm">
-          <CheckCircle2 className="mx-auto h-12 w-12 text-primary" />
+        <Card asChild className="p-6 text-center">
+          <section>
+            <CheckCircle2 className="mx-auto h-12 w-12 text-primary" />
           <h1 ref={thanks} tabIndex={-1} className="mt-3 text-xl font-bold focus:outline-none">Thanks, DPH has your report</h1>
           <p className="mt-2 text-sm font-semibold">{done.summary}</p>
           <p className="mt-1 text-sm text-muted-foreground">Saved for {done.requestNumber}. Use this same link for the next visit on this request.</p>
@@ -347,7 +349,8 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
             <Button className="h-11" variant="outline" onClick={() => void copySummary()}><Copy className="mr-2 h-4 w-4" />Copy summary</Button>
             <Button className="h-11" variant="outline" onClick={startAnother}>Report another visit</Button>
           </div>
-        </section>
+          </section>
+        </Card>
       </div>
     );
   }
@@ -364,7 +367,8 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
       {/* Locked while sending or opening a visit, so a change made then can't be lost. */}
       <fieldset disabled={locked} className="contents">
       <div className="space-y-5">
-      <section className="rounded-2xl border bg-card p-4 shadow-sm sm:p-6">
+      <Card asChild className="p-4 sm:p-6">
+      <section>
         <h2 className="mb-4 text-base font-bold">This visit</h2>
         <div className="space-y-5">
           <Field label="Visit type" error={errors['visit.visitType']}>
@@ -379,6 +383,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
           </Field>
         </div>
       </section>
+      </Card>
 
       <div className="space-y-1">
         <h2 className="px-1 text-base font-bold">Tree well burrows, catch basins and PG&amp;E vaults</h2>
@@ -395,7 +400,8 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
         <Button type="button" variant="outline" className="h-auto min-h-12 w-full whitespace-normal border-dashed" onClick={addLocation}><Plus className="mr-2 h-4 w-4 shrink-0" />Add another burrow, catch basin or PG&amp;E vault</Button>
       )}
 
-      <section className="rounded-2xl border bg-card p-4 shadow-sm sm:p-6">
+      <Card asChild className="p-4 sm:p-6">
+      <section>
         <div className="space-y-5">
           <Field label="Notes about this visit (optional)" htmlFor="overallNotes" hint="This is a public record. Do not include residents' names or contact details." error={errors['visit.overallNotes']} count={{ current: (state.visit.overallNotes ?? '').length, max: 2000 }}>
             <Textarea id="overallNotes" rows={3} className="text-base sm:text-sm" value={state.visit.overallNotes ?? ''} maxLength={2000} onChange={event => setVisit({ overallNotes: event.target.value })} />
@@ -405,6 +411,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
           </Field>
         </div>
       </section>
+      </Card>
 
       {conflict && (
         <section id="send-conflict" role="alert" className="space-y-3 rounded-2xl border border-accent bg-accent p-4 text-sm text-accent-foreground">
@@ -441,7 +448,8 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
 function RequestHeader({ request, visits, allVisits, editingId, opening, busy, onEditVisit }: { request: PublicRequest; visits: PriorVisit[]; allVisits: SavedVisit[]; editingId?: string; opening: string | null; busy: boolean; onEditVisit: (visitId: string) => void }) {
   const mapUrl = request.latitude !== null && request.longitude !== null ? `https://www.google.com/maps/search/?api=1&query=${request.latitude},${request.longitude}` : '';
   return (
-    <section className="rounded-2xl border bg-card p-4 shadow-sm sm:p-6">
+    <Card asChild className="p-4 sm:p-6">
+    <section>
       <p className="font-mono text-xs font-semibold tracking-wide text-primary">{request.requestNumber}{request.locationId ? ` · Location ${request.locationId}` : ''}</p>
       <h1 className="mt-1 break-words text-xl font-bold tracking-tight">{request.location || 'Baiting request'}</h1>
       <p className="mt-1 text-sm text-muted-foreground">{[request.crossStreet, request.zipCode].filter(Boolean).join(' · ')}</p>
@@ -494,5 +502,6 @@ function RequestHeader({ request, visits, allVisits, editingId, opening, busy, o
         </div>
       )}
     </section>
+    </Card>
   );
 }

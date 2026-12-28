@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Button } from '@project/components/ui/button';
+import { Card } from '@project/components/ui/card';
 import { offersNewLocation, type LocationSummary } from '../lib/locations';
 import { linkComplaintLocation, suggestComplaintLocations } from '../lib/locations.functions';
 import type { ComplaintSummary } from '../lib/reports.types';
@@ -36,8 +37,9 @@ export function ComplaintLocationCard({ complaint, location, canEdit }: { compla
   ];
 
   return (
-    <section className="rounded-2xl border bg-card p-5 shadow-sm" aria-labelledby="complaint-location">
-      <h2 id="complaint-location" className="font-semibold">Location</h2>
+    <Card asChild className="p-4 sm:p-6">
+      <section aria-labelledby="complaint-location">
+        <h2 id="complaint-location" className="font-semibold">Location</h2>
       {location ? (
         <p className="mt-1 text-sm">
           <Link to="/locations/$id" params={{ id: location.id }} className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-2 sm:min-h-0">{location.locationId}</Link>
@@ -58,6 +60,7 @@ export function ComplaintLocationCard({ complaint, location, canEdit }: { compla
           </div>
         </div>
       )}
-    </section>
+      </section>
+    </Card>
   );
 }
