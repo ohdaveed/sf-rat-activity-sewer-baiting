@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { metersPerPixel } from './map-areas';
-import { NEAR_ME_TIMEOUT_MS, NEAR_ME_ZOOM, findPhone, nearMeHint, opensNearPhone, type PhoneLocator } from './map-start';
+import { NEAR_ME_TIMEOUT_MS, NEAR_ME_ZOOM, PICKER_BLOCK_ZOOM, findPhone, nearMeHint, opensNearPhone, pickerAutoTarget, type PhoneLocator } from './map-start';
 
 /** A phone that answers with these coordinates, or fails with this error code. */
 function phoneAt(answer: { latitude: number; longitude: number } | { code: number }): PhoneLocator & { asked: PositionOptions[] } {
@@ -104,3 +104,33 @@ describe('NEAR_ME_ZOOM', () => {
     assert.ok(metersEachWay > 250 && metersEachWay < 450, String(metersEachWay));
   });
 });
+
+describe('PICKER_BLOCK_ZOOM', () => {
+  it('zooms in closer than NEAR_ME_ZOOM to block level on a phone picker', () => {
+    assert.ok(PICKER_BLOCK_ZOOM > NEAR_ME_ZOOM);
+    // Inside the card padding, the picker is about 326 pixels wide on a 390 pixel phone.
+    const metersEachWay = metersPerPixel(PICKER_BLOCK_ZOOM) * (326 / 2);
+    assert.ok(metersEachWay > 100 && metersEachWay < 220, String(metersEachWay));
+  });
+});
+
+describe('pickerAutoTarget', () => {
+  const sfPlace = { lat: 37.7599, lng: -122.4148 };
+
+  it('returns the device place when auto-locate is enabled with no existing point or movement', () => {
+    assert.deepEqual(
+      pickerAutoTarget({ autoLocate: true, hasInitialPoint: false, userMoved: false, result: { ok: true, place: sfPlace } }),
+      sfPlace,
+    );
+  });
+
+  it('returns null when auto-locate is off, a point exists, the user moved the map, or location failed', () => {
+    assert.equal(pickerAutoTarget({ autoLocate: false, hasInitialPoint: false, userMoved: false, result: { ok: true, place: sfPlace } }), null);
+    assert.equal(pickerAutoTarget({ autoLocate: true, hasInitialPoint: true, userMoved: false, result: { ok: true, place: sfPlace } }), null);
+    assert.equal(pickerAutoTarget({ autoLocate: true, hasInitialPoint: false, userMoved: true, result: { ok: true, place: sfPlace } }), null);
+    for (const problem of ['outside', 'blocked', 'slow', 'unavailable'] as const) {
+      assert.equal(pickerAutoTarget({ autoLocate: true, hasInitialPoint: false, userMoved: false, result: { ok: false, problem } }), null, problem);
+    }
+  });
+});
+

@@ -42,7 +42,7 @@ export function LocationDetail({ id }: { id: string }) {
   const refresh = () => Promise.all(['locations', 'review', 'complaints', 'activityMap'].map(name => queryClient.invalidateQueries({ queryKey: [name] })));
 
   const back = <BackLink record={`/locations/${id}`} fallback={LOCATIONS} className="mb-2" />;
-  if (details.isPending) return <div className="mx-auto max-w-4xl">{back}<div className="h-64 animate-pulse rounded-lg bg-muted" aria-label="Loading location" /></div>;
+  if (details.isPending) return <div className="mx-auto max-w-[920px]">{back}<div className="h-64 animate-pulse rounded-lg bg-muted" aria-label="Loading location" /></div>;
   if (details.isError) return <RecordProblem kind="location" error={details.error} onRetry={() => void details.refetch()} />;
   const { data } = details;
   const { location } = data;
@@ -57,35 +57,45 @@ export function LocationDetail({ id }: { id: string }) {
   };
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-6">
+    <div className="mx-auto w-full max-w-[920px] space-y-6">
       <div>
         {back}
-        <header className="rounded-lg border bg-card p-4 sm:p-5">
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-sm font-semibold text-primary">
-            {ids.appId && <span>{ids.appId}</span>}
-            {ids.legacyId && <span className="font-medium text-muted-foreground">{ids.appId ? '· ' : ''}Legacy ID {ids.legacyId}</span>}
-            {data.archived && <span>{ids.appId || ids.legacyId ? '· ' : ''}Archived</span>}
-          </p>
-          <h1 className="mt-1 break-words text-2xl font-semibold tracking-tight sm:text-3xl">{location.address || 'No address'}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{[kindLabel(location.kind), location.crossStreet ? `near ${location.crossStreet}` : '', location.zipCode, location.blockLot ? `block/lot ${location.blockLot}` : ''].filter(Boolean).join(' · ')}</p>
-          {/* The map sits right under the address. The two links below it are the same information in words. */}
-          {pinned && <PinMap className="mt-3 sm:h-64" latitude={location.latitude!} longitude={location.longitude!} label={`Map of the area around ${location.address || 'this location'}`} />}
-          {pinned
-            ? <p className="mt-1 grid justify-items-start text-sm"><a className="inline-flex min-h-11 items-center text-link underline underline-offset-2" href={googleMapsUrl(location.latitude!, location.longitude!)} target="_blank" rel="noopener noreferrer">Open in Google Maps</a><a className="inline-flex min-h-11 items-center text-link underline underline-offset-2" href={directionsUrl(location.latitude!, location.longitude!)} onClick={directionsFromHere} target="_blank" rel="noopener noreferrer">Get directions</a></p>
-            : <p className="mt-3 rounded-lg border border-dashed bg-muted/30 p-4 text-sm font-medium">No pin yet, so there is no map to show. Add one before sending a baiting request.</p>}
-          {!data.canEdit && <p className="mt-2 text-sm text-muted-foreground">{!data.archived ? 'To correct this location, ask a supervisor.' : data.isSupervisor ? 'To correct this location, restore it first.' : 'This location is archived. Ask a supervisor to restore it before correcting it.'}</p>}
-          <div className="mt-4 flex flex-wrap gap-2">
-            {data.canEdit && <Button variant="outline" className="h-11" aria-expanded={editing} onClick={() => setEditing(!editing)}><Pencil className="mr-2 h-4 w-4" aria-hidden="true" />{editing ? 'Close editing' : 'Edit location'}</Button>}
-            {data.isSupervisor && !data.archived && (
-              <AlertDialog>
-                <AlertDialogTrigger asChild><Button variant="ghost" className="h-11"><Archive className="mr-2 h-4 w-4" aria-hidden="true" />Archive</Button></AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader><AlertDialogTitle>Archive this location?</AlertDialogTitle><AlertDialogDescription>It leaves the Locations list and is no longer offered for new activity. Its history stays, and a supervisor can restore it from this page.</AlertDialogDescription></AlertDialogHeader>
-                  <AlertDialogFooter><AlertDialogCancel className="min-h-11">Keep active</AlertDialogCancel><AlertDialogAction className="min-h-11" onClick={() => void setArchived(true)}>Archive location</AlertDialogAction></AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
+        <header className="rounded-lg border bg-surface p-lg sm:p-xl">
+          <div className={pinned ? 'md:grid md:grid-cols-[280px_1fr] md:items-start md:gap-lg' : undefined}>
+            {pinned && (
+              <PinMap className="mb-md md:mb-0 md:h-64" latitude={location.latitude!} longitude={location.longitude!} label={`Map of the area around ${location.address || 'this location'}`} />
             )}
-            {data.isSupervisor && data.archived && <Button variant="outline" className="h-11" onClick={() => void setArchived(false)}><ArchiveRestore className="mr-2 h-4 w-4" aria-hidden="true" />Restore</Button>}
+            <div className="min-w-0">
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-mono-sm font-semibold tabular-nums text-primary">
+                {ids.appId && <span>{ids.appId}</span>}
+                {ids.legacyId && <span className="font-medium text-muted-foreground">{ids.appId ? '· ' : ''}Legacy ID {ids.legacyId}</span>}
+                {data.archived && <span>{ids.appId || ids.legacyId ? '· ' : ''}Archived</span>}
+              </p>
+              <h1 className="mt-1 break-words font-headline text-headline-md tracking-tight sm:text-headline-lg">{location.address || 'No address'}</h1>
+              <p className="mt-1 font-body text-body-sm tabular-nums text-muted-foreground">{[kindLabel(location.kind), location.crossStreet ? `near ${location.crossStreet}` : '', location.zipCode, location.blockLot ? `block/lot ${location.blockLot}` : ''].filter(Boolean).join(' · ')}</p>
+              {pinned
+                ? (
+                  <p className="mt-sm flex flex-wrap items-center gap-md font-label text-label-md">
+                    <a className="inline-flex min-h-tap items-center text-link underline underline-offset-2" href={googleMapsUrl(location.latitude!, location.longitude!)} target="_blank" rel="noopener noreferrer">Open in Google Maps</a>
+                    <a className="inline-flex min-h-tap items-center text-link underline underline-offset-2" href={directionsUrl(location.latitude!, location.longitude!)} onClick={directionsFromHere} target="_blank" rel="noopener noreferrer">Get directions</a>
+                  </p>
+                )
+                : <p className="mt-md rounded-lg border border-dashed bg-muted/30 p-lg font-body text-body-sm font-medium">No pin yet, so there is no map to show. Add one before sending a baiting request.</p>}
+              {!data.canEdit && <p className="mt-sm font-body text-body-sm text-muted-foreground">{!data.archived ? 'To correct this location, ask a supervisor.' : data.isSupervisor ? 'To correct this location, restore it first.' : 'This location is archived. Ask a supervisor to restore it before correcting it.'}</p>}
+              <div className="mt-lg flex flex-wrap gap-sm">
+                {data.canEdit && <Button variant="outline" className="min-h-tap rounded font-label text-label-md" aria-expanded={editing} onClick={() => setEditing(!editing)}><Pencil className="mr-2 h-4 w-4" aria-hidden="true" />{editing ? 'Close editing' : 'Edit location'}</Button>}
+                {data.isSupervisor && !data.archived && (
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild><Button variant="ghost" className="min-h-tap rounded font-label text-label-md"><Archive className="mr-2 h-4 w-4" aria-hidden="true" />Archive</Button></AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader><AlertDialogTitle>Archive this location?</AlertDialogTitle><AlertDialogDescription>It leaves the Locations list and is no longer offered for new activity. Its history stays, and a supervisor can restore it from this page.</AlertDialogDescription></AlertDialogHeader>
+                      <AlertDialogFooter><AlertDialogCancel className="min-h-tap rounded font-label text-label-md">Keep active</AlertDialogCancel><AlertDialogAction className="min-h-tap rounded font-label text-label-md" onClick={() => void setArchived(true)}>Archive location</AlertDialogAction></AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                )}
+                {data.isSupervisor && data.archived && <Button variant="outline" className="min-h-tap rounded font-label text-label-md" onClick={() => void setArchived(false)}><ArchiveRestore className="mr-2 h-4 w-4" aria-hidden="true" />Restore</Button>}
+              </div>
+            </div>
           </div>
         </header>
       </div>
@@ -95,16 +105,16 @@ export function LocationDetail({ id }: { id: string }) {
       {location.kind === 'Street spot' && (
         <Section title="Nearby addresses">
           {data.linked.length || data.otherNearbyAddresses ? (
-            <ul className="divide-y rounded-lg border bg-card">
+            <ul className="divide-y rounded-lg border bg-surface">
               {data.linked.map(item => <li key={item.id}><LocationLink location={item} /></li>)}
-              {data.otherNearbyAddresses.split('\n').filter(line => line.trim()).map(line => <li key={line} className="px-4 py-3 text-sm">{line}</li>)}
+              {data.otherNearbyAddresses.split('\n').filter(line => line.trim()).map(line => <li key={line} className="px-lg py-md font-body text-body-sm">{line}</li>)}
             </ul>
           ) : <Empty>No addresses linked. Use Edit location to add them.</Empty>}
         </Section>
       )}
       {location.kind === 'Property' && data.linked.length > 0 && (
         <Section title="Public street locations nearby">
-          <ul className="divide-y rounded-lg border bg-card">{data.linked.map(item => <li key={item.id}><LocationLink location={item} /></li>)}</ul>
+          <ul className="divide-y rounded-lg border bg-surface">{data.linked.map(item => <li key={item.id}><LocationLink location={item} /></li>)}</ul>
         </Section>
       )}
 
@@ -134,13 +144,13 @@ export function LocationDetail({ id }: { id: string }) {
 
       <Section title={`Baiting requests (${data.requests.length})`}>
         {data.requests.length ? (
-          <ul className="divide-y rounded-lg border bg-card">
+          <ul className="divide-y rounded-lg border bg-surface">
             {data.requests.map(request => {
               const state = locationPestecState(request);
               return (
-                <li key={request.id} className="px-4 py-3 text-sm">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <Link to="/baiting-requests/$id" params={{ id: request.id }} className="inline-flex min-h-11 items-center font-semibold text-link underline underline-offset-2">{request.requestNumber || 'Baiting request'}</Link>
+                <li key={request.id} className="px-lg py-md font-body text-body-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-sm">
+                    <Link to="/baiting-requests/$id" params={{ id: request.id }} className="inline-flex min-h-tap items-center font-mono text-mono-sm font-semibold tabular-nums text-link underline underline-offset-2">{request.requestNumber || 'Baiting request'}</Link>
                     {state ? (
                       <RichTooltip
                         title={state}
@@ -159,10 +169,10 @@ export function LocationDetail({ id }: { id: string }) {
                       <Badge tone={requestStatusTone(request.status, true)}>{request.status}</Badge>
                     )}
                   </div>
-                  <p className="text-muted-foreground">{request.sentAt ? `Sent ${formatDay(request.sentAt.slice(0, 10))}` : 'Not sent'}</p>
+                  <p className="tabular-nums text-muted-foreground">{request.sentAt ? `Sent ${formatDay(request.sentAt.slice(0, 10))}` : 'Not sent'}</p>
                   {request.visits.map(visit => (
-                    <div key={visit.id} className="mt-2 rounded-md bg-muted/50 p-3">
-                      <p className="font-medium">Treatment visit {formatDay(visit.dateResponded)}</p>
+                    <div key={visit.id} className="mt-sm rounded bg-muted/50 p-md">
+                      <p className="font-medium tabular-nums">Treatment visit {formatDay(visit.dateResponded)}</p>
                       <ul className="mt-1 text-muted-foreground">
                         {visit.locations.map(item => <li key={item.id}>{[[treatmentPointLabel(item.structureType), item.structureId].filter(Boolean).join(' '), item.treated, item.baitProduct].filter(Boolean).join(' · ')}</li>)}
                       </ul>
@@ -181,22 +191,22 @@ export function LocationDetail({ id }: { id: string }) {
 }
 
 function Section({ title, hint, children }: { title: React.ReactNode; hint?: string; children: React.ReactNode }) {
-  return <section><h2 className="mb-2 text-lg font-semibold">{title}{hint && <span className="ml-2 text-sm font-normal text-muted-foreground">{hint}</span>}</h2>{children}</section>;
+  return <section><h2 className="mb-sm font-headline text-headline-sm tabular-nums">{title}{hint && <span className="ml-2 font-body text-body-sm font-normal text-muted-foreground">{hint}</span>}</h2>{children}</section>;
 }
-const Empty = ({ children }: { children: React.ReactNode }) => <p className="rounded-lg border border-dashed bg-card p-4 text-sm text-muted-foreground">{children}</p>;
+const Empty = ({ children }: { children: React.ReactNode }) => <p className="rounded-lg border border-dashed bg-surface p-lg font-body text-body-sm text-muted-foreground">{children}</p>;
 
 function LocationLink({ location }: { location: LocationSummary }) {
-  return <Link to="/locations/$id" params={{ id: location.id }} className="flex min-h-12 flex-wrap items-center gap-x-2 px-4 py-2 text-sm hover:bg-muted/60"><span className="font-medium text-link underline underline-offset-2">{location.address || location.locationId}</span><span className="text-muted-foreground">{location.locationId}</span></Link>;
+  return <Link to="/locations/$id" params={{ id: location.id }} className="flex min-h-tap flex-wrap items-center gap-x-sm px-lg py-sm font-body text-body-sm hover:bg-muted/60"><span className="font-medium text-link underline underline-offset-2">{location.address || location.locationId}</span><span className="font-mono text-mono-sm tabular-nums text-muted-foreground">{location.locationId}</span></Link>;
 }
 
 function Complaints({ items, empty }: { items: Details['complaints']; empty: string }) {
   if (!items.length) return <Empty>{empty}</Empty>;
   return (
-    <ul className="divide-y rounded-lg border bg-card">
+    <ul className="divide-y rounded-lg border bg-surface">
       {items.map(item => (
         <li key={item.id}>
-          <Link to="/complaints/$id" params={{ id: item.id }} className="flex min-h-14 items-center justify-between gap-3 px-4 py-2 text-sm hover:bg-muted/60">
-            <span className="min-w-0"><span className="block font-medium text-link underline underline-offset-2">{item.complaintId}</span><span className="block break-words text-muted-foreground">{[item.address, item.unitNumber && `unit ${item.unitNumber}`, formatDay(item.dateReceived)].filter(Boolean).join(' · ')}</span></span>
+          <Link to="/complaints/$id" params={{ id: item.id }} className="flex min-h-[56px] items-center justify-between gap-md px-lg py-sm font-body text-body-sm hover:bg-muted/60">
+            <span className="min-w-0"><span className="block font-mono text-mono-sm font-medium tabular-nums text-link underline underline-offset-2">{item.complaintId}</span><span className="block break-words tabular-nums text-muted-foreground">{[item.address, item.unitNumber && `unit ${item.unitNumber}`, formatDay(item.dateReceived)].filter(Boolean).join(' · ')}</span></span>
             <Badge tone={complaintStatusTone(item.status, item.archived)}>{item.archived ? 'Archived' : complaintStatusLabel(item.status)}</Badge>
           </Link>
         </li>
@@ -227,11 +237,11 @@ function Inspection({ inspection, user }: { inspection: Details['inspections'][n
   };
   const inputId = `inspection-${inspection.id}`;
   return (
-    <article className="min-w-0 rounded-lg border bg-card p-4">
-      <div className="flex items-start justify-between gap-3">
+    <article className="min-w-0 rounded-lg border bg-surface p-lg">
+      <div className="flex items-start justify-between gap-md">
         <div>
-          <h3 className="font-semibold">{[formatDay(inspection.date), sfTime(inspection.at)].filter(Boolean).join(', ')}</h3>
-          <p className="text-sm text-muted-foreground">{inspection.technicianName}{found.length ? '' : ' · No activity found'}</p>
+          <h3 className="font-label text-label-lg font-semibold tabular-nums">{[formatDay(inspection.date), sfTime(inspection.at)].filter(Boolean).join(', ')}</h3>
+          <p className="font-body text-body-sm text-muted-foreground">{inspection.technicianName}{found.length ? '' : ' · No activity found'}</p>
         </div>
         {level && <Badge tone={levelTone(level)}>{level}</Badge>}
       </div>
@@ -253,16 +263,16 @@ function Inspection({ inspection, user }: { inspection: Details['inspections'][n
           />
         </div>
       )}
-      {!inspection.canNumber && inspection.externalNumber && <p className="mt-3 text-sm">Inspection number: <span className="font-medium">{inspection.externalNumber}</span></p>}
-      {inspection.canNumber && <div className="mt-3 flex flex-wrap items-end gap-2">
+      {!inspection.canNumber && inspection.externalNumber && <p className="mt-md font-body text-body-sm">Inspection number: <span className="font-mono text-mono-sm font-medium tabular-nums">{inspection.externalNumber}</span></p>}
+      {inspection.canNumber && <div className="mt-md flex flex-wrap items-end gap-sm">
         <Field label="Inspection number (optional)" htmlFor={inputId} hint="From the inspections database."><Input id={inputId} className={fieldInputClass} maxLength={60} value={number} onChange={event => setNumber(event.target.value)} /></Field>
-        {number.trim() !== inspection.externalNumber && <Button className="h-11" onClick={() => void saveNumber()}>Save number</Button>}
+        {number.trim() !== inspection.externalNumber && <Button className="min-h-tap rounded font-label text-label-md" onClick={() => void saveNumber()}>Save number</Button>}
       </div>}
       {movable.length > 0 && (
-        <details className="mt-3 rounded-lg border">
-          <summary className="flex min-h-11 cursor-pointer items-center px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Move activity to another location</summary>
-          <div className="space-y-5 border-t p-3">
-            {movable.map(spot => <div key={spot.id}><p className="mb-2 text-sm text-muted-foreground">{[sfTimeOn(spot.dateObserved, spot.loggedAt), activityRow(spot).activity, spot.location].filter(Boolean).join(' · ')}</p><AssignLocation spot={spot} /></div>)}
+        <details className="mt-md rounded-lg border">
+          <summary className="flex min-h-tap cursor-pointer items-center px-md font-label text-label-md font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Move activity to another location</summary>
+          <div className="space-y-5 border-t p-md">
+            {movable.map(spot => <div key={spot.id}><p className="mb-sm font-body text-body-sm tabular-nums text-muted-foreground">{[sfTimeOn(spot.dateObserved, spot.loggedAt), activityRow(spot).activity, spot.location].filter(Boolean).join(' · ')}</p><AssignLocation spot={spot} /></div>)}
           </div>
         </details>
       )}
@@ -290,7 +300,7 @@ function EditLocation({ data, onSaved }: { data: Details; onSaved: () => Promise
     } catch (error) { toast.error(message(error, 'Could not save this location.')); } finally { setSaving(false); }
   };
   return (
-    <form onSubmit={event => void save(event)} className="space-y-4 rounded-lg border bg-card p-4 sm:p-5" aria-label="Edit location">
+    <form onSubmit={event => void save(event)} className="space-y-4 rounded-lg border bg-surface p-lg sm:p-xl" aria-label="Edit location">
       <Field label="Type"><ChoiceChips name="Type" options={LOCATION_KINDS} labels={LOCATION_KIND_LABELS} value={form.kind} onChange={kind => change({ kind })} /></Field>
       <LocationPicker value={form} hint="Tap the map or drag the pin to correct it." onChange={point => change({ latitude: point.latitude, longitude: point.longitude, address: point.address || form.address, crossStreet: point.crossStreet || form.crossStreet, zipCode: point.zipCode || form.zipCode })} />
       <Field label="Address" htmlFor="edit-address"><Input id="edit-address" required className={fieldInputClass} maxLength={300} value={form.address} onChange={event => change({ address: event.target.value })} /></Field>
@@ -310,7 +320,7 @@ function EditLocation({ data, onSaved }: { data: Details; onSaved: () => Promise
                   <li key={item.id}>
                     <label className="flex min-h-12 cursor-pointer items-center gap-3 px-3 py-2 text-sm">
                       <Checkbox className="h-5 w-5" checked={form.nearbyIds.includes(item.id)} onCheckedChange={next => change({ nearbyIds: next === true ? [...form.nearbyIds, item.id] : form.nearbyIds.filter(other => other !== item.id) })} />
-                      <span className="min-w-0 break-words">{item.address} <span className="text-muted-foreground">{item.locationId}</span></span>
+                      <span className="min-w-0 break-words">{item.address} <span className="font-mono text-mono-sm tabular-nums text-muted-foreground">{item.locationId}</span></span>
                     </label>
                   </li>
                 ))}
@@ -320,7 +330,7 @@ function EditLocation({ data, onSaved }: { data: Details; onSaved: () => Promise
           <Field label="Other nearby addresses" htmlFor="edit-other" hint="One per line. Pestec sees these. Leave out names and contact details."><Textarea id="edit-other" rows={3} className={fieldTextareaClass} maxLength={2000} value={form.otherNearbyAddresses} onChange={event => change({ otherNearbyAddresses: event.target.value })} /></Field>
         </>
       )}
-      <Button type="submit" className="h-11" disabled={saving}>{saving ? 'Saving…' : 'Save location'}</Button>
+      <Button type="submit" className="min-h-tap rounded font-label text-label-md" disabled={saving}>{saving ? 'Saving…' : 'Save location'}</Button>
     </form>
   );
 }
@@ -339,17 +349,17 @@ function MergeLocation({ data, onMerged }: { data: Details; onMerged: () => Prom
   };
   if (!options.length) return null;
   return (
-    <details className="rounded-lg border bg-card">
-      <summary className="flex min-h-12 cursor-pointer items-center px-4 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Same as another location? Merge them</summary>
-      <div className="space-y-3 border-t p-4">
+    <details className="rounded-lg border bg-surface">
+      <summary className="flex min-h-tap cursor-pointer items-center px-lg font-label text-label-md font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Same as another location? Merge them</summary>
+      <div className="space-y-md border-t p-lg">
         <LocationRadios name="merge" legend="Move everything here to" options={options} value={into} onChange={setInto} />
         <AlertDialog>
           <PlainTooltip label="Select a location above to merge" disabled={Boolean(target)} wrapDisabled>
-            <AlertDialogTrigger asChild><Button variant="outline" className="h-11" disabled={!target}>Merge</Button></AlertDialogTrigger>
+            <AlertDialogTrigger asChild><Button variant="outline" className="min-h-tap rounded font-label text-label-md" disabled={!target}>Merge</Button></AlertDialogTrigger>
           </PlainTooltip>
           <AlertDialogContent>
             <AlertDialogHeader><AlertDialogTitle>Merge into {target?.title}?</AlertDialogTitle><AlertDialogDescription>All complaints, visits and requests at {data.location.address || data.location.locationId} move to that location. Links to {data.location.locationId} will open it. This can’t be undone.</AlertDialogDescription></AlertDialogHeader>
-            <AlertDialogFooter><AlertDialogCancel className="min-h-11">Cancel</AlertDialogCancel><AlertDialogAction className="min-h-11" onClick={() => void merge()}>Merge locations</AlertDialogAction></AlertDialogFooter>
+            <AlertDialogFooter><AlertDialogCancel className="min-h-tap rounded font-label text-label-md">Cancel</AlertDialogCancel><AlertDialogAction className="min-h-tap rounded font-label text-label-md" onClick={() => void merge()}>Merge locations</AlertDialogAction></AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
       </div>

@@ -697,7 +697,7 @@ export type LocationsRecordType = {
   id: string;
   /** Primary field. "Location ID" */
   locationId?: string;
-  kind?: "Private Property" | "Street/Sidewalk" | "City Owned Propert" | "Treewell " | string;
+  kind?: "Private Property" | "Street/Sidewalk" | "City Owned Property" | "Treewell" | string;
   address?: string;
   crossStreet?: string;
   zipCode?: string;
@@ -725,7 +725,7 @@ export type LocationsRecordType = {
 /** What you may write when creating or updating a record in the "Locations" table. */
 export type LocationsRecordInput = {
   locationId: string | null;
-  kind: "Private Property" | "Street/Sidewalk" | "City Owned Propert" | "Treewell " | string | null;
+  kind: "Private Property" | "Street/Sidewalk" | "City Owned Property" | "Treewell" | string | null;
   address: string | null;
   crossStreet: string | null;
   zipCode: string | null;
@@ -968,7 +968,7 @@ export type Locations1RecordType = {
   id: string;
   /** Primary field. "location_id" */
   locationId?: string;
-  kind?: "Public street" | "Property" | "Private Property" | "Street/Sidewalk" | "City Owned Propert" | "Treewell " | string;
+  kind?: "Public street" | "Property" | "Private Property" | "Street/Sidewalk" | "City Owned Property" | "Treewell" | string;
   address?: string;
   crossStreet?: string;
   zipCode?: string;
@@ -1002,7 +1002,7 @@ export type Locations1RecordType = {
 /** What you may write when creating or updating a record in the "Archive Locations" table. */
 export type Locations1RecordInput = {
   locationId: string | null;
-  kind: "Public street" | "Property" | "Private Property" | "Street/Sidewalk" | "City Owned Propert" | "Treewell " | string | null;
+  kind: "Public street" | "Property" | "Private Property" | "Street/Sidewalk" | "City Owned Property" | "Treewell" | string | null;
   address: string | null;
   crossStreet: string | null;
   zipCode: string | null;

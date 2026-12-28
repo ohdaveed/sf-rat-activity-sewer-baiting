@@ -20,9 +20,15 @@ export const PESTEC_STATE_TITLE: Record<string, string> = {
   'Mosquito larvae': 'Staff saw mosquito larvae in this catch basin',
 };
 
-/** Pestec state of a complaint's baiting requests, plus a count of Pestec reports not yet marked Reviewed. */
-export function QueuePestecBadges({ pestec, empty = null }: { pestec: QueuePestecSummary | null | undefined; empty?: ReactNode }) {
+/**
+ * Pestec state of a complaint's baiting requests, plus a count of Pestec reports not yet marked Reviewed.
+ * `plain` leaves out the explanations, for use inside a link or a button, which can't hold another button.
+ */
+export function QueuePestecBadges({ pestec, empty = null, plain = false }: { pestec: QueuePestecSummary | null | undefined; empty?: ReactNode; plain?: boolean }) {
   if (!pestec || (!pestec.state && !pestec.unreviewed)) return <>{empty}</>;
+  const state = pestec.state && <Badge tone={pestecTone(pestec.state)}>{pestecStatusLabel(pestec.state, pestec.baited)}</Badge>;
+  const toReview = pestec.unreviewed > 0 && <Badge tone={PESTEC_BADGES.to_review.tone}>{pestec.unreviewed} to review</Badge>;
+  if (plain) return <span className="inline-flex flex-wrap items-center gap-1.5">{state}{toReview}</span>;
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
       {pestec.state && (
@@ -36,7 +42,7 @@ export function QueuePestecBadges({ pestec, empty = null }: { pestec: QueuePeste
             onClick={e => e.stopPropagation()}
             className="inline-flex rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <Badge tone={pestecTone(pestec.state)}>{pestecStatusLabel(pestec.state, pestec.baited)}</Badge>
+            {state}
           </button>
         </RichTooltip>
       )}
@@ -51,7 +57,7 @@ export function QueuePestecBadges({ pestec, empty = null }: { pestec: QueuePeste
             onClick={e => e.stopPropagation()}
             className="inline-flex rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <Badge tone={PESTEC_BADGES.to_review.tone}>{pestec.unreviewed} to review</Badge>
+            {toReview}
           </button>
         </RichTooltip>
       )}

@@ -74,13 +74,13 @@ export function RichTooltip({
         sideOffset={6}
         onClick={event => event.stopPropagation()}
         className={cn(
-          'z-50 w-[min(312px,calc(100vw-2rem))] rounded-xl border border-border/70 bg-surface-container p-4 text-on-surface shadow-md outline-none',
+          'z-50 w-[min(312px,calc(100vw-2rem))] rounded-xl border border-border bg-popover p-4 text-popover-foreground shadow-lg outline-none',
           className,
         )}
       >
-        {title && <div className="text-sm font-semibold leading-snug text-on-surface">{title}</div>}
+        {title && <div className="text-sm font-semibold leading-snug text-foreground">{title}</div>}
         {description && (
-          <div className={cn('text-xs leading-relaxed text-on-surface-variant', title && 'mt-1')}>
+          <div className={cn('text-xs leading-relaxed text-muted-foreground', title && 'mt-1')}>
             {description}
           </div>
         )}

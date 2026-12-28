@@ -16,7 +16,7 @@ export const isPillTone = (tone: BadgeTone): tone is PillTone => (PILL_TONES as 
 
 /** Shape, spacing and type shared by every pill. Never wraps, so it stays one line in a table cell. */
 export const PILL_BASE =
-  'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border bg-pill px-2.5 py-0.5 text-xs font-semibold leading-tight text-pill-foreground';
+  'inline-flex items-center gap-sm whitespace-nowrap rounded-full border bg-pill px-md py-xs font-label text-label-md leading-tight text-pill-foreground';
 
 // Text statuses sit in a line with other details. When another text status follows, a middle dot goes between them.
 // The dot belongs to the one before it, so a line that wraps ends with the dot and the next line never starts with one.
@@ -45,6 +45,6 @@ export const BADGE_TONES: Record<BadgeTone, string> = {
  * as color. A label pill (info, test) has no dot: it is a tag, not an alert.
  */
 export const PILL_DOTS: Partial<Record<PillTone, string>> = {
-  danger: 'h-2.5 w-2.5 shrink-0 rounded-full bg-pill-danger',
-  caution: 'h-2.5 w-2.5 shrink-0 rounded-full border-2 border-pill-caution-ring bg-pill-caution',
+  danger: 'h-2 w-2 shrink-0 rounded-full bg-pill-danger',
+  caution: 'h-2 w-2 shrink-0 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring',
 };

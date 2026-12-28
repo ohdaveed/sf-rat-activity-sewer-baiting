@@ -4,6 +4,8 @@ import { MapPin, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { Input } from '@project/components/ui/input';
 import { isInSf, OUTSIDE_SF } from '../lib/sf-bounds';
+import { MAP_COLORS } from '../lib/map-pins';
+import { findPhone, PICKER_BLOCK_ZOOM, pickerAutoTarget, type NearMePlace } from '../lib/map-start';
 import { BUSINESS_TYPES, isCityOwnerProperty, isNamedPlace, locationTypeForTypes, type LocationType } from '../lib/place-type';
 
 export type PickedPoint = {
@@ -32,6 +34,8 @@ type Props = {
   onPinDescribe?: (id: string, point: PickedPoint) => void;
   /** Where the map opens when there is no pin yet. */
   center?: { latitude?: number | null; longitude?: number | null };
+  /** Zooms to block level around the user in San Francisco when opening with no pin or center. Never drops a pin. */
+  autoLocate?: boolean;
   /** Filled with a function that looks up the address for a GPS position, or null while the map isn't loaded. */
   lookupRef?: { current: ((latitude: number, longitude: number) => Promise<PickedPoint>) | null };
   hint?: string;
@@ -85,7 +89,7 @@ function getPlaceDetails(service: PlacesServiceLike, placeId: string) {
   });
 }
 
-export function LocationPicker({ value, onChange, pins, onPinAdd, onPinMove, onPinDescribe, center, lookupRef, hint }: Props) {
+export function LocationPicker({ value, onChange, pins, onPinAdd, onPinMove, onPinDescribe, center, autoLocate = false, lookupRef, hint }: Props) {
   const multiple = pins !== undefined;
   const mapElement = useRef<HTMLDivElement>(null);
   const searchElement = useRef<HTMLInputElement>(null);
@@ -97,6 +101,10 @@ export function LocationPicker({ value, onChange, pins, onPinAdd, onPinMove, onP
   onChangeRef.current = onChange;
   const valueRef = useRef(value);
   valueRef.current = value;
+  const pinsRef = useRef(pins);
+  pinsRef.current = pins;
+  const centerRef = useRef(center);
+  centerRef.current = center;
   const pinHandlers = useRef({ onPinAdd, onPinMove, onPinDescribe });
   pinHandlers.current = { onPinAdd, onPinMove, onPinDescribe };
   const describeRef = useRef<((latitude: number, longitude: number) => Promise<PickedPoint>) | null>(null);
@@ -115,19 +123,80 @@ export function LocationPicker({ value, onChange, pins, onPinAdd, onPinMove, onP
     }
     let mounted = true;
     let selectionSequence = 0;
+    let userMoved = false;
+    let earlyPlace: NearMePlace | null = null;
+    let meMarker: MarkerLike | null = null;
+    const phonePromise = autoLocate ? findPhone() : null;
+    if (phonePromise) {
+      void phonePromise.then(result => {
+        if (result.ok) earlyPlace = result.place;
+      });
+    }
+    const hasPointNow = () =>
+      (valueRef.current?.latitude != null && valueRef.current.longitude != null)
+      || Boolean(pinsRef.current?.length)
+      || (centerRef.current?.latitude != null && centerRef.current.longitude != null);
     const loader = new Loader({ apiKey, version: 'weekly' });
     loader.importLibrary('maps').then(async ({ Map }) => {
       if (!mounted || !mapElement.current) return;
-      const open = value?.latitude != null && value.longitude != null ? value : pins?.[0] ?? center;
-      const start = open?.latitude != null && open.longitude != null ? { lat: open.latitude, lng: open.longitude } : SF_CENTER;
-      const instance = new Map(mapElement.current, { center: start, zoom: start !== SF_CENTER ? 17 : 12, mapTypeControl: false, streetViewControl: false, fullscreenControl: true });
+      const open = valueRef.current?.latitude != null && valueRef.current.longitude != null
+        ? valueRef.current
+        : pinsRef.current?.[0] ?? centerRef.current;
+      const initialAuto = !hasPointNow() && !userMoved && earlyPlace ? earlyPlace : null;
+      const start = open?.latitude != null && open.longitude != null
+        ? { lat: open.latitude, lng: open.longitude }
+        : initialAuto ?? SF_CENTER;
+      const instance = new Map(mapElement.current, { center: start, zoom: start !== SF_CENTER ? PICKER_BLOCK_ZOOM : 12, mapTypeControl: false, streetViewControl: false, fullscreenControl: true });
       map.current = instance;
-      const mapsApi = (window as unknown as { google: { maps: { Marker: new (options: Record<string, unknown>) => MarkerLike } } }).google.maps;
+      const mapsApi = (window as unknown as {
+        google: {
+          maps: {
+            Marker: new (options: Record<string, unknown>) => MarkerLike;
+            SymbolPath?: { CIRCLE: unknown };
+            event?: { addListenerOnce: (target: unknown, eventName: string, handler: () => void) => void };
+          };
+        };
+      }).google.maps;
+      instance.addListener('dragstart', () => { userMoved = true; });
+      if (mapsApi.event?.addListenerOnce) {
+        // Ignore zoom events fired during initial map setup.
+        mapsApi.event.addListenerOnce(instance, 'idle', () => {
+          instance.addListener('zoom_changed', () => { userMoved = true; });
+        });
+      }
+      if (phonePromise) {
+        void phonePromise.then(result => {
+          if (!mounted) return;
+          if (result.ok && mapsApi.SymbolPath) {
+            meMarker?.setMap(null);
+            meMarker = new mapsApi.Marker({
+              map: instance,
+              position: result.place,
+              title: 'You are here',
+              clickable: false,
+              zIndex: 3000,
+              icon: {
+                path: mapsApi.SymbolPath.CIRCLE,
+                scale: 7,
+                fillColor: MAP_COLORS.me,
+                fillOpacity: 1,
+                strokeColor: MAP_COLORS.stroke,
+                strokeWeight: 2.5,
+              },
+            });
+          }
+          const target = pickerAutoTarget({ autoLocate, hasInitialPoint: hasPointNow(), userMoved, result });
+          if (target && (!initialAuto || target.lat !== initialAuto.lat || target.lng !== initialAuto.lng)) {
+            instance.setCenter(target);
+            instance.setZoom(PICKER_BLOCK_ZOOM);
+          }
+        });
+      }
       const [{ Geocoder }, places] = await Promise.all([loader.importLibrary('geocoding'), loader.importLibrary('places')]);
       if (!mounted) return;
       const geocoder = new Geocoder() as GeocoderLike;
       const placesService = new places.PlacesService(instance) as unknown as PlacesServiceLike;
-      if (!multiple) marker.current = new mapsApi.Marker({ map: instance, position: value?.latitude != null && value.longitude != null ? start : undefined, draggable: true });
+      if (!multiple) marker.current = new mapsApi.Marker({ map: instance, position: valueRef.current?.latitude != null && valueRef.current.longitude != null ? start : undefined, draggable: true });
       const describe = async (lat: number, lng: number): Promise<PickedPoint> => {
         let streets: { address: string; street: string; crossStreet: string; zipCode: string } = { address: '', street: '', crossStreet: '', zipCode: '' };
         let locationType: LocationType = 'Residential';
@@ -157,6 +226,7 @@ export function LocationPicker({ value, onChange, pins, onPinAdd, onPinMove, onP
       };
       describeRef.current = describe;
       if (lookupRef) lookupRef.current = (lat, lng) => {
+        userMoved = true;
         instance.setCenter({ lat, lng });
         instance.setZoom(18);
         return describe(lat, lng);
@@ -173,6 +243,7 @@ export function LocationPicker({ value, onChange, pins, onPinAdd, onPinMove, onP
         if (mounted && sequence === selectionSequence) onChangeRef.current?.(point);
       };
       instance.addListener('click', event => {
+        userMoved = true;
         if (event.latLng && !refused(event.latLng.lat(), event.latLng.lng())) void commit(event.latLng.lat(), event.latLng.lng());
       });
       marker.current?.addListener('dragend', event => {
@@ -187,6 +258,7 @@ export function LocationPicker({ value, onChange, pins, onPinAdd, onPinMove, onP
           const place = autocomplete.getPlace();
           const point = place.geometry?.location;
           if (!point || refused(point.lat(), point.lng())) return;
+          userMoved = true;
           selectionSequence += 1;
           instance.setCenter(point);
           instance.setZoom(17);
@@ -208,6 +280,7 @@ export function LocationPicker({ value, onChange, pins, onPinAdd, onPinMove, onP
     });
     return () => {
       mounted = false;
+      meMarker?.setMap(null);
       describeRef.current = null;
       if (lookupRef) lookupRef.current = null;
     };

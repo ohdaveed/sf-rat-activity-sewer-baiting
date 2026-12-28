@@ -1,14 +1,15 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createFileRoute, Link, Outlet, redirect, useRouterState } from '@tanstack/react-router';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@project/components/ui/dropdown-menu';
 import { loginHref } from 'zitejs/start';
-import { Activity, BarChart3, Bug, ClipboardList, ListChecks, Mail, Map as MapIcon, MapPin, MoreHorizontal, PlusCircle, Send, Settings2 } from 'lucide-react';
+import { Activity, BarChart3, Bug, ChevronDown, ClipboardList, ListChecks, Mail, Map as MapIcon, MapPin, MoreHorizontal, PlusCircle, Send, Settings2 } from 'lucide-react';
 import { Badge } from '@project/components/ui/badge';
 import { emailTestModeQuery, pestecRecipientsQuery, useDemoMode } from '../components/queue-pestec';
 import { WaitingCount } from '../components/WaitingCount';
 import { OfflineStatusBanner, OfflineSyncProvider, PendingSyncHeaderButton } from '../components/PendingSyncDrawer';
 import { getReviewCount } from '../lib/activity-review.functions';
+import { fitNavItems, hidesBottomNav } from '../lib/app-nav';
 import { retryOnlyWithSignal } from '../lib/offline-loads';
 import { startOfflineOpen } from '../lib/offline-open';
 import { getMyAccess } from '../lib/reports.functions';
@@ -66,11 +67,7 @@ const MORE_NAV_ITEMS = DESKTOP_NAV_ITEMS.filter(item => !MOBILE_NAV_ITEMS.some(s
 const mobileNavClass = (active: boolean) => `flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors active:bg-muted/60 ${active ? 'text-primary' : 'text-muted-foreground'}`;
 const mobileIconClass = (active: boolean) => `grid h-7 w-11 place-items-center rounded-full ${active ? 'bg-primary/10' : ''}`;
 
-/** Form pages have their own sticky save bar, so the phone bottom nav steps aside there. */
-const hidesBottomNav = (pathname: string) =>
-  pathname === '/complaints/new'
-  || pathname === '/log'
-  || /^\/complaints\/[^/]+\/inspect\/?$/.test(pathname);
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 function AppLayout() {
   useEffect(startOfflineOpen, []);
@@ -139,9 +136,7 @@ function AppLayout() {
               )}
             </div>
           </div>
-          <nav className="mx-auto hidden max-w-[1440px] flex-wrap items-center gap-1 px-4 pb-2.5 sm:flex sm:px-6 lg:px-5" aria-label="Primary">
-            {DESKTOP_NAV_ITEMS.filter(canOpen).map(item => <TopNavLink key={item.to} to={item.to} active={section === item.section} icon={item.icon}>{item.label}{item.section === 'review' && <WaitingCount count={waiting} quiet={section !== 'review'} className="ml-1.5 align-top" />}</TopNavLink>)}
-          </nav>
+          <PrimaryHeaderNav items={DESKTOP_NAV_ITEMS.filter(canOpen)} section={section} waiting={waiting} />
         </header>
         <OfflineStatusBanner />
         <main
@@ -191,6 +186,100 @@ function AppLayout() {
   );
 }
 
+const topNavItemClass = (active: boolean) => `inline-flex min-h-tap shrink-0 items-center gap-sm whitespace-nowrap rounded px-sm font-label text-label-md transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand lg:px-md ${active ? 'bg-brand-soft text-on-brand-soft' : 'text-on-brand hover:bg-primary'}`;
+
+function PrimaryHeaderNav({ items, section, waiting }: { items: Array<{ to: NavTarget; section: Section; label: string; icon: ReactNode }>; section: Section; waiting: number }) {
+  const sizerRef = useRef<HTMLDivElement>(null);
+  const moreSizerRef = useRef<HTMLSpanElement>(null);
+  const [visibleCount, setVisibleCount] = useState(items.length);
+  const itemKey = items.map(item => item.to).join('|');
+
+  useIsomorphicLayoutEffect(() => {
+    const sizer = sizerRef.current;
+    const moreSizer = moreSizerRef.current;
+    if (!sizer || !moreSizer) return undefined;
+
+    const measure = () => {
+      const available = Math.floor(sizer.getBoundingClientRect().width);
+      if (available <= 0) return;
+      const widths = Array.from(sizer.querySelectorAll<HTMLElement>('[data-nav-item]'), el => Math.ceil(el.getBoundingClientRect().width));
+      const moreWidth = Math.ceil(moreSizer.getBoundingClientRect().width);
+      const gap = parseFloat(window.getComputedStyle(sizer).columnGap) || 4;
+      const next = fitNavItems(available, widths, moreWidth, gap);
+      setVisibleCount(prev => (prev === next ? prev : next));
+    };
+
+    measure();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    observer?.observe(sizer);
+
+    let active = true;
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      void document.fonts.ready.then(() => {
+        if (active) measure();
+      });
+    }
+
+    return () => {
+      active = false;
+      observer?.disconnect();
+    };
+  }, [itemKey, waiting, section]);
+
+  const clampedCount = Math.min(visibleCount, items.length);
+  const visibleItems = items.slice(0, clampedCount);
+  const overflowItems = items.slice(clampedCount);
+  const overflowActive = overflowItems.some(item => item.section === section);
+  const overflowHasReview = overflowItems.some(item => item.section === 'review');
+
+  return (
+    <nav className="relative mx-auto hidden max-w-[1440px] px-4 pb-md sm:block sm:px-6 lg:px-xl" aria-label="Primary">
+      {/* Hidden measurement row keeps one non-wrapping row and avoids duplicate interactive links for assistive tech. */}
+      <div ref={sizerRef} aria-hidden="true" className="pointer-events-none invisible absolute inset-x-4 top-0 flex items-center gap-xs overflow-hidden sm:inset-x-6 lg:inset-x-xl">
+        {items.map(item => (
+          <span key={item.to} data-nav-item className={topNavItemClass(false)}>
+            <span className="hidden lg:block">{item.icon}</span>
+            <span>{item.label}{item.section === 'review' && <WaitingCount count={waiting} quiet={section !== 'review'} className="ml-1.5 align-top" />}</span>
+          </span>
+        ))}
+        <span ref={moreSizerRef} className={topNavItemClass(false)}>
+          More
+          {waiting > 0 && <WaitingCount count={waiting} on="Review" dot className="ml-0.5" />}
+          <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
+        </span>
+      </div>
+      <div className="flex flex-nowrap items-center gap-xs">
+        {visibleItems.map(item => (
+          <TopNavLink key={item.to} to={item.to} active={section === item.section} icon={item.icon}>
+            {item.label}
+            {item.section === 'review' && <WaitingCount count={waiting} quiet={section !== 'review'} className="ml-1.5 align-top" />}
+          </TopNavLink>
+        ))}
+        {overflowItems.length > 0 && (
+          <DropdownMenu>
+            <DropdownMenuTrigger type="button" className={topNavItemClass(overflowActive)}>
+              More
+              {overflowHasReview && <WaitingCount count={waiting} on="Review" dot className="ml-0.5" />}
+              <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-56" aria-label="More" aria-labelledby={undefined}>
+              {overflowItems.map(item => (
+                <DropdownMenuItem key={item.to} asChild className={`min-h-tap gap-3 px-3 text-base focus:bg-muted focus:text-foreground ${section === item.section ? 'bg-primary/10 font-semibold text-primary' : ''}`}>
+                  <Link to={item.to} aria-current={section === item.section ? 'page' : undefined}>
+                    {item.icon}
+                    {item.label}
+                    {item.section === 'review' && <WaitingCount count={waiting} className="ml-auto" />}
+                  </Link>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </div>
+    </nav>
+  );
+}
+
 function TopNavLink({ to, active, icon, children }: { to: NavTarget; active: boolean; icon: ReactNode; children: ReactNode }) {
-  return <Link to={to} aria-current={active ? 'page' : undefined} className={`inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-lg px-2 py-2 text-sm font-semibold transition lg:px-3 ${active ? 'bg-brand-soft text-secondary-foreground' : 'text-brand-foreground/85 hover:bg-brand-foreground/10 hover:text-brand-foreground'}`}><span className="hidden lg:block">{icon}</span><span>{children}</span></Link>;
+  return <Link to={to} aria-current={active ? 'page' : undefined} className={topNavItemClass(active)}><span className="hidden lg:block">{icon}</span><span>{children}</span></Link>;
 }

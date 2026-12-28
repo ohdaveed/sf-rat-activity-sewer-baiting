@@ -40,30 +40,30 @@ function EmailSamplesPage() {
   const [width, setWidth] = useState<EmailWidth>('Computer');
   const shown = samples.find(sample => sample.id === email) ?? samples[0]!;
   return (
-    <div className="space-y-5">
+    <div className="mx-auto max-w-[1280px] space-y-5">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Email samples</h1>
-          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">Every email the apps send, filled with made-up details. Nothing is sent from this page, and the links in the samples are off.</p>
+          <h1 className="font-headline text-headline-md tracking-tight sm:text-headline-lg">Email samples</h1>
+          <p className="mt-2 max-w-2xl font-body text-body-sm text-muted-foreground">Every email the apps send, filled with made-up details. Nothing is sent from this page, and the links in the samples are off.</p>
         </div>
         <DownloadAll samples={samples} width={width} />
       </header>
-      <div className="gap-6 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
-        <div className="mb-4 space-y-2 lg:hidden">
-          <Label htmlFor="emailSample">Email</Label>
+      <div className="md:grid md:grid-cols-[220px_minmax(0,1fr)] lg:grid-cols-[272px_minmax(0,1fr)] gap-xl max-w-[1280px]">
+        <div className="mb-4 space-y-2 md:hidden">
+          <Label htmlFor="emailSample" className="font-label text-label-md">Email</Label>
           <select
             id="emailSample"
             value={shown.id}
             onChange={event => void navigate({ to: '/email-samples', search: { email: event.target.value as SampleId }, replace: true })}
-            className="h-11 w-full rounded-md border border-input bg-background px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="min-h-tap w-full rounded border border-input bg-surface px-3 font-body text-body-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {GROUPS.map(to => <optgroup key={to} label={`To ${to}`}>{samples.filter(sample => sample.to === to).map(sample => <option key={sample.id} value={sample.id}>{sample.name}</option>)}</optgroup>)}
           </select>
         </div>
-        <nav aria-label="Email samples" className="hidden space-y-5 lg:block">
+        <nav aria-label="Email samples" className="hidden space-y-5 md:block">
           {GROUPS.map(to => (
             <div key={to}>
-              <h2 className="px-3 text-sm font-semibold text-muted-foreground">To {to}</h2>
+              <h2 className="px-3 font-headline text-headline-sm text-muted-foreground">To {to}</h2>
               <ul className="mt-1 space-y-1">
                 {samples.filter(sample => sample.to === to).map(sample => (
                   <li key={sample.id}>
@@ -72,7 +72,7 @@ function EmailSamplesPage() {
                       search={{ email: sample.id }}
                       replace
                       aria-current={sample.id === shown.id ? 'page' : undefined}
-                      className={`flex min-h-11 items-center rounded-md px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${sample.id === shown.id ? 'bg-secondary text-secondary-foreground' : 'hover:bg-muted'}`}
+                      className={`flex min-h-tap items-center rounded px-3 py-2 font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${sample.id === shown.id ? 'bg-secondary text-on-secondary' : 'hover:bg-muted'}`}
                     >{sample.name}</Link>
                   </li>
                 ))}
@@ -80,19 +80,19 @@ function EmailSamplesPage() {
             </div>
           ))}
         </nav>
-        <section aria-labelledby="sampleName" className="min-w-0 overflow-hidden rounded-2xl border bg-card">
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b p-4 sm:p-5">
+        <section aria-labelledby="sampleName" className="min-w-0 overflow-hidden rounded-lg border border-border bg-surface">
+          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border p-4 sm:p-5">
             <div className="min-w-0 flex-1 basis-72">
-              <h2 id="sampleName" className="text-xl font-semibold">{shown.name}</h2>
-              <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
-                <dt className="text-muted-foreground">Subject</dt><dd className="break-words font-medium">{shown.subject}</dd>
-                <dt className="text-muted-foreground">To</dt><dd>{shown.to}</dd>
-                <dt className="text-muted-foreground">Sent when</dt><dd>{shown.when}</dd>
+              <h2 id="sampleName" className="font-headline text-headline-sm">{shown.name}</h2>
+              <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 font-body text-body-sm">
+                <dt className="font-label text-label-sm text-muted-foreground">Subject</dt><dd className="break-words font-medium">{shown.subject}</dd>
+                <dt className="font-label text-label-sm text-muted-foreground">To</dt><dd>{shown.to}</dd>
+                <dt className="font-label text-label-sm text-muted-foreground">Sent when</dt><dd>{shown.when}</dd>
               </dl>
             </div>
             {/* On a phone the sample is already phone width. */}
             <div role="group" aria-label="Preview width" className="hidden gap-2 sm:flex">
-              {WIDTHS.map(option => <Button key={option} type="button" variant={width === option ? 'default' : 'outline'} aria-pressed={width === option} className="h-11" onClick={() => setWidth(option)}>{option}</Button>)}
+              {WIDTHS.map(option => <Button key={option} type="button" variant={width === option ? 'default' : 'outline'} aria-pressed={width === option} className="min-h-tap rounded font-label text-label-md" onClick={() => setWidth(option)}>{option}</Button>)}
             </div>
           </div>
           <div className="bg-muted sm:p-5">
@@ -122,7 +122,7 @@ function DownloadAll({ samples, width }: { samples: EmailSample[]; width: EmailW
   };
   return (
     // Not disabled while saving, so the keyboard keeps its place.
-    <Button type="button" variant="outline" className="h-11 w-full tabular-nums sm:w-auto" aria-disabled={saving} onClick={() => void save()}>
+    <Button type="button" className="min-h-tap w-full rounded bg-primary font-label text-label-md tabular-nums text-on-primary sm:w-auto" aria-disabled={saving} onClick={() => void save()}>
       <Download className="h-4 w-4" aria-hidden="true" />
       {saving ? `Making picture ${Math.min(done + 1, samples.length)} of ${samples.length}…` : 'Download all (WebP)'}
     </Button>

@@ -100,9 +100,9 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
     <div className="space-y-5 sm:space-y-8">
       <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
-          <p className="flex items-center gap-2 text-sm font-semibold text-primary"><BarChart3 className="h-4 w-4" aria-hidden="true" />Baiting requests</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Pestec results</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Results from {formatDay(data.range.from)} to {formatDay(data.range.to)}. <TabName>Awaiting Pestec</TabName>, <TabName>Not finished</TabName>, and <TabName>To review</TabName> always show all open work.</p>
+          <p className="flex items-center gap-2 font-label text-label-md font-semibold text-primary"><BarChart3 className="h-4 w-4" aria-hidden="true" />Baiting requests</p>
+          <h1 className="mt-1 font-headline text-headline-md tracking-tight sm:text-headline-lg">Pestec results</h1>
+          <p className="mt-1 font-body text-body-sm tabular-nums text-muted-foreground">Results from {formatDay(data.range.from)} to {formatDay(data.range.to)}. <TabName>Awaiting Pestec</TabName>, <TabName>Not finished</TabName>, and <TabName>To review</TabName> always show all open work.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 lg:justify-end">
           {data.isSupervisor && <PestecCsvImportDialog />}
@@ -117,7 +117,7 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
           <section aria-label="Work lists">
             <Tabs value={tab} onValueChange={value => onTabChange(value as DashboardTab)}>
               <div ref={tabBar} className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-                <TabsList className="h-auto w-max gap-1 p-1">
+                <TabsList className="w-max">
                   <WorkTab value="awaiting" count={data.awaiting.length} needAction={needAction}>Awaiting Pestec</WorkTab>
                   <WorkTab value="unfinished" count={data.unfinished.length}>Not finished</WorkTab>
                   <WorkTab value="review" count={data.review.length}>To review</WorkTab>
@@ -177,11 +177,11 @@ export function PestecDashboardLoading() {
 
 function RangePicker({ value, onChange }: { value: DashboardRange; onChange: (range: DashboardRange) => void }) {
   return (
-    <div role="group" aria-label="Period" className="grid w-full shrink-0 grid-cols-4 rounded-lg border bg-card p-1 shadow-sm sm:w-auto">
+    <div role="group" aria-label="Period" className="grid w-full shrink-0 grid-cols-4 gap-xs rounded-lg border border-border bg-surface p-xs sm:w-auto">
       {([30, 90, 180, 365] as DashboardRange[]).map(option => (
         <button
           key={option} type="button" aria-pressed={value === option} onClick={() => onChange(option)}
-          className={`min-h-11 whitespace-nowrap rounded-md px-1 text-sm font-semibold transition-colors sm:px-3 ${value === option ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
+          className={`min-h-tap whitespace-nowrap rounded px-sm font-label text-label-md tabular-nums transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-md ${value === option ? 'bg-primary text-on-primary' : 'text-foreground hover:bg-muted'}`}
         >{RANGE_LABELS[option]}</button>
       ))}
     </div>
@@ -190,13 +190,13 @@ function RangePicker({ value, onChange }: { value: DashboardRange; onChange: (ra
 
 function FirstUse() {
   return (
-    <section className="rounded-lg border bg-card px-5 py-10 text-center shadow-sm sm:px-10 sm:py-14">
+    <section className="rounded-lg border border-border bg-surface px-5 py-10 text-center shadow-sm sm:px-10 sm:py-14">
       <Truck className="mx-auto h-10 w-10 text-primary" />
-      <h2 className="mt-4 text-xl font-semibold">No Pestec reports yet</h2>
-      <p className="mx-auto mt-2 max-w-xl text-sm text-muted-foreground">
+      <h2 className="mt-4 font-headline text-headline-sm">No Pestec reports yet</h2>
+      <p className="mx-auto mt-2 max-w-xl font-body text-body-sm text-muted-foreground">
         When a baiting request is sent to Pestec it shows here while it waits. Once Pestec reports their treatment, this page fills in response times, bait eaten, sewer problems and mosquitoes.
       </p>
-      <Button asChild className="mt-6 h-11"><Link to="/"><ClipboardList className="mr-2 h-4 w-4" />Go to complaints</Link></Button>
+      <Button asChild className="mt-6 min-h-tap rounded font-label text-label-md"><Link to="/"><ClipboardList className="mr-2 h-4 w-4" />Go to complaints</Link></Button>
     </section>
   );
 }
@@ -207,15 +207,15 @@ function Stat({ label, value, note, detail, compare, tooltip, className = '' }: 
   label: string; value: string; note: string; detail?: string; compare?: string; tooltip?: ReactNode; className?: string;
 }) {
   return (
-    <div className={`rounded-lg border bg-card p-4 shadow-sm sm:p-5 ${className}`}>
+    <div className={`rounded-lg border border-border bg-surface p-4 shadow-sm sm:p-5 ${className}`}>
       <div className="flex items-center gap-1.5">
-        <span className="block text-sm font-medium text-muted-foreground">{label}</span>
+        <span className="block font-label text-label-md font-medium text-muted-foreground">{label}</span>
         {tooltip}
       </div>
-      <span className="mt-2 block text-3xl font-semibold tabular-nums tracking-tight">{value}</span>
-      <span className="mt-1 block text-xs text-muted-foreground">{note}</span>
-      {detail && <span className="mt-1 block text-xs text-muted-foreground">{detail}</span>}
-      {compare && <span className="mt-1 block text-xs text-muted-foreground">{compare}</span>}
+      <span className="mt-2 block font-headline text-headline-lg font-semibold tabular-nums tracking-tight">{value}</span>
+      <span className="mt-1 block font-label text-label-sm tabular-nums text-muted-foreground">{note}</span>
+      {detail && <span className="mt-1 block font-label text-label-sm tabular-nums text-muted-foreground">{detail}</span>}
+      {compare && <span className="mt-1 block font-label text-label-sm tabular-nums text-muted-foreground">{compare}</span>}
     </div>
   );
 }
@@ -224,26 +224,26 @@ type ChartTable = { headers: string[]; rows: string[][] };
 
 function ChartCard({ title, subtitle, table, chartKey, tooltip, children }: { title: string; subtitle: string; table: ChartTable; chartKey?: ReactNode; tooltip?: ReactNode; children: ReactNode }) {
   return (
-    <div className="min-w-0 rounded-lg border bg-card p-4 shadow-sm sm:p-6">
+    <div className="min-w-0 rounded-lg border border-border bg-surface p-4 shadow-sm sm:p-6">
       <div className="flex items-center gap-1.5">
-        <h2 className="text-lg font-semibold">{title}</h2>
+        <h2 className="font-headline text-headline-sm">{title}</h2>
         {tooltip}
       </div>
-      <p className="text-sm text-muted-foreground">{subtitle}</p>
+      <p className="font-body text-body-sm text-muted-foreground">{subtitle}</p>
       {chartKey}
       <div className="mt-4 h-64" {...(table.rows.length ? { role: 'img', 'aria-label': `${title} chart. The table below has the same numbers.` } : {})}>
         <ClientOnly fallback={<Skeleton className="h-full w-full" />}>{children}</ClientOnly>
       </div>
       {table.rows.length > 0 && (
-        <details className="mt-3 border-t pt-1">
-          <summary className="flex min-h-11 w-fit cursor-pointer items-center rounded-sm text-sm font-semibold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Show as table<span className="sr-only">: {title}</span></summary>
+        <details className="mt-3 border-t border-border pt-1">
+          <summary className="flex min-h-tap w-fit cursor-pointer items-center rounded font-label text-label-md font-semibold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Show as table<span className="sr-only">: {title}</span></summary>
           <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`${title} table`}>
-            <table className="w-full text-sm">
-              <thead><tr className="border-b">{table.headers.map((header, index) => <th key={header} scope="col" className={`whitespace-nowrap py-2 pr-3 font-semibold ${index ? 'text-right' : 'text-left'}`}>{header}</th>)}</tr></thead>
+            <table className="w-full font-body text-body-sm">
+              <thead><tr className="border-b border-border">{table.headers.map((header, index) => <th key={header} scope="col" className={`whitespace-nowrap py-2 pr-3 font-label text-label-sm font-semibold ${index ? 'text-right' : 'text-left'}`}>{header}</th>)}</tr></thead>
               <tbody>
                 {table.rows.map(([week, ...cells]) => (
-                  <tr key={week} className="border-b last:border-0">
-                    <th scope="row" className="whitespace-nowrap py-2 pr-3 text-left font-normal">{week}</th>
+                  <tr key={week} className="border-b border-border last:border-0">
+                    <th scope="row" className="whitespace-nowrap py-2 pr-3 text-left font-normal tabular-nums">{week}</th>
                     {cells.map((cell, index) => <td key={table.headers[index + 1]} className="whitespace-nowrap py-2 pr-3 text-right tabular-nums">{cell}</td>)}
                   </tr>
                 ))}
@@ -385,22 +385,12 @@ function BaitChart({ weeks, by }: { weeks: Dashboard['baitWeeks']; by: BaitBy })
 
 function WorkTab({ value, count, needAction = 0, children }: { value: DashboardTab; count?: number; needAction?: number; children: ReactNode }) {
   return (
-    <TabsTrigger value={value} className="min-h-11 gap-2 px-3">
+    <TabsTrigger value={value} className="gap-sm px-md">
       {children}
-      {count !== undefined && <span className="text-xs font-semibold tabular-nums text-muted-foreground">{count}</span>}
+      {count !== undefined && <span className="font-label text-label-sm tabular-nums text-muted-foreground group-data-[state=active]:text-on-primary/85">{count}</span>}
       {needAction > 0 && (
-        <RichTooltip
-          title="What counts as late"
-          description="Combines Overdue (no treatment report after 10 days) and Not confirmed (no receipt check within 2 business days)."
-        >
-          <button
-            type="button"
-            onClick={e => e.stopPropagation()}
-            className="inline-flex rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <Badge tone="danger" className="tabular-nums">{needAction} late<span className="sr-only"> (overdue or not confirmed)</span></Badge>
-          </button>
-        </RichTooltip>
+        // Plain text: this is inside the tab's button, and a button can't hold another. The list below says what late means.
+        <Badge tone="danger" className="tabular-nums">{needAction} late<span className="sr-only"> (overdue or not confirmed)</span></Badge>
       )}
     </TabsTrigger>
   );
@@ -432,37 +422,37 @@ function WorkList<T>({ rows, columns, rowKey, card, searchText, searchHint, empt
   const visible = filtered.slice(0, shown);
   const shownColumns = columns.filter(column => !column.csvOnly);
 
-  if (!rows.length) return <div className="rounded-lg border bg-card px-5 py-10 text-center text-sm text-muted-foreground shadow-sm">{empty}</div>;
+  if (!rows.length) return <div className="rounded-lg border border-border bg-surface px-5 py-10 text-center font-body text-body-sm text-muted-foreground shadow-sm">{empty}</div>;
   return (
-    <div className="rounded-lg border bg-card shadow-sm">
-      <div className="flex flex-col gap-2 border-b p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+    <div className="rounded-lg border border-border bg-surface shadow-sm">
+      <div className="flex flex-col gap-2 border-b border-border p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
         <label className="relative block sm:w-80">
           <span className="sr-only">Search this list</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={term} onChange={event => { setTerm(event.target.value); setExtra(0); }} placeholder={searchHint} className="h-11 pl-9" />
+          <Input value={term} onChange={event => { setTerm(event.target.value); setExtra(0); }} placeholder={searchHint} className="min-h-tap rounded bg-surface pl-9 font-body text-body-md sm:text-body-sm" />
         </label>
         <div className="flex items-center justify-between gap-3">
-          <span role="status" className="text-xs text-muted-foreground">{filtered.length === rows.length ? plural(rows.length, 'row') : `${filtered.length} of ${rows.length} rows`}</span>
-          <Button variant="outline" className="h-11" onClick={() => downloadCsv(csvName, columns, filtered)} disabled={!filtered.length}><Download className="mr-2 h-4 w-4" />CSV</Button>
+          <span role="status" className="font-label text-label-sm tabular-nums text-muted-foreground">{filtered.length === rows.length ? plural(rows.length, 'row') : `${filtered.length} of ${rows.length} rows`}</span>
+          <Button variant="outline" className="min-h-tap rounded font-label text-label-md" onClick={() => downloadCsv(csvName, columns, filtered)} disabled={!filtered.length}><Download className="mr-2 h-4 w-4" />CSV</Button>
         </div>
       </div>
       {!filtered.length ? (
-        <p className="px-5 py-8 text-center text-sm text-muted-foreground">Nothing matches “{term}”. <button type="button" className="font-semibold text-primary underline-offset-2 hover:underline" onClick={() => setTerm('')}>Clear search</button></p>
+        <p className="px-5 py-8 text-center font-body text-body-sm text-muted-foreground">Nothing matches “{term}”. <button type="button" className="font-semibold text-primary underline-offset-2 hover:underline" onClick={() => setTerm('')}>Clear search</button></p>
       ) : (
         <>
           <div className={`hidden overflow-x-auto ${cardsOnTablet ? 'lg:block' : 'md:block'}`}>
-            <table className="w-full text-sm">
-              <thead><tr className="border-b bg-muted/40 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">{shownColumns.map(column => (
+            <table className="w-full font-body text-body-sm">
+              <thead><tr className="border-b border-border bg-muted/40 text-left font-label text-label-sm font-semibold uppercase tracking-wide text-muted-foreground">{shownColumns.map(column => (
                 <th key={column.header} scope="col" className={`px-4 py-3 ${column.className ?? ''}`} aria-sort={column.sort && (sort?.header === column.header ? sort.direction : 'none')}>
                   {column.sort ? <SortButton header={column.header} sort={sort} onSort={() => setSort(current => nextSort(current, column.header))} /> : column.header}
                 </th>
               ))}</tr></thead>
-              <tbody>{visible.map(row => <tr key={rowKey(row)} className="border-b last:border-0 align-top">{shownColumns.map(column => <td key={column.header} className={`px-4 py-3 ${column.className ?? ''}`}>{column.cell?.(row)}</td>)}</tr>)}</tbody>
+              <tbody>{visible.map(row => <tr key={rowKey(row)} className="border-b border-border last:border-0 align-top">{shownColumns.map(column => <td key={column.header} className={`px-4 py-3 ${column.className ?? ''}`}>{column.cell?.(row)}</td>)}</tr>)}</tbody>
             </table>
           </div>
           <ul className={`divide-y ${cardsOnTablet ? 'lg:hidden' : 'md:hidden'}`}>{visible.map(row => <li key={rowKey(row)} className="px-4 py-3.5">{card(row)}</li>)}</ul>
           {filtered.length > shown && (
-            <div className="border-t p-3 text-center"><Button variant="ghost" className="h-11" onClick={() => setExtra(count => count + PAGE)}>Show {Math.min(PAGE, filtered.length - shown)} more</Button></div>
+            <div className="border-t border-border p-3 text-center"><Button variant="ghost" className="min-h-tap rounded font-label text-label-md tabular-nums" onClick={() => setExtra(count => count + PAGE)}>Show {Math.min(PAGE, filtered.length - shown)} more</Button></div>
           )}
         </>
       )}
@@ -475,13 +465,13 @@ function SortButton({ header, sort, onSort }: { header: string; sort: TableSort 
   const active = sort?.header === header;
   const Icon = !active ? ArrowUpDown : sort.direction === 'ascending' ? ArrowUp : ArrowDown;
   return (
-    <button type="button" onClick={onSort} className={`-my-3 inline-flex min-h-11 items-center gap-1 whitespace-nowrap rounded-sm font-semibold uppercase tracking-wide transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${active ? 'text-foreground' : ''}`}>
+    <button type="button" onClick={onSort} className={`-my-3 inline-flex min-h-tap items-center gap-1 whitespace-nowrap rounded font-label text-label-sm font-semibold uppercase tracking-wide transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${active ? 'text-foreground' : ''}`}>
       {header}<Icon className={`h-3.5 w-3.5 shrink-0 ${active ? '' : 'opacity-60'}`} aria-hidden="true" />
     </button>
   );
 }
 
-const linkClass = 'inline-flex min-h-11 items-center rounded-sm sm:min-h-0 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+const linkClass = 'inline-flex min-h-tap items-center rounded sm:min-h-0 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 /** The request number opens the request; the complaint number, if there is one, opens the complaint. */
 function RequestLinks({ row }: { row: { requestId: string; requestNumber: string; complaintRecordId: string; complaintId: string } }) {
@@ -489,10 +479,10 @@ function RequestLinks({ row }: { row: { requestId: string; requestNumber: string
   return (
     <span className="block">
       {row.requestId
-        ? <Link to="/baiting-requests/$id" params={{ id: row.requestId }} className={`${linkClass} font-mono text-xs font-semibold text-primary`}>{number}</Link>
-        : <span className="font-mono text-xs font-semibold">{number}</span>}
+        ? <Link to="/baiting-requests/$id" params={{ id: row.requestId }} className={`${linkClass} font-mono text-mono-sm font-semibold tabular-nums text-primary`}>{number}</Link>
+        : <span className="font-mono text-mono-sm font-semibold tabular-nums">{number}</span>}
       {row.complaintRecordId && row.complaintId && (
-        <span className="block sm:mt-0.5"><Link to="/complaints/$id" params={{ id: row.complaintRecordId }} className={`${linkClass} text-xs text-muted-foreground`}>Complaint {row.complaintId}</Link></span>
+        <span className="block sm:mt-0.5"><Link to="/complaints/$id" params={{ id: row.complaintRecordId }} className={`${linkClass} font-mono text-mono-sm tabular-nums text-muted-foreground`}>Complaint {row.complaintId}</Link></span>
       )}
     </span>
   );
@@ -516,6 +506,8 @@ function UnfinishedList({ rows }: { rows: UnfinishedRow[] }) {
   const label = (row: UnfinishedRow) => badge(row).label;
   const status = (row: UnfinishedRow) => <Flag tone={badge(row).tone}>{label(row)}</Flag>;
   return (
+    <>
+    <p className="mb-3 text-sm text-muted-foreground">Requests where Pestec reported back, but some locations were not baited or still need a return visit.</p>
     <WorkList
       rows={rows} rowKey={row => row.requestId} csvName="pestec-not-finished" searchHint="Search request, complaint, ZIP…"
       empty="No unfinished requests. Nothing needs a decision."
@@ -539,6 +531,7 @@ function UnfinishedList({ rows }: { rows: UnfinishedRow[] }) {
         </div>
       )}
     />
+    </>
   );
 }
 
@@ -591,6 +584,8 @@ function FindingCounts({ row }: { row: ReviewRow }) {
 function ReviewList({ rows, isSupervisor }: { rows: ReviewRow[]; isSupervisor: boolean }) {
   const actions = (row: ReviewRow) => <VisitReviewActions visitId={row.visitId} status={row.reviewStatus} note={row.reviewNote} isSupervisor={isSupervisor} subject={row.requestNumber || 'Pestec report'} />;
   return (
+    <>
+    <p className="mb-3 text-sm text-muted-foreground">Pestec visit reports waiting for a supervisor to mark reviewed or flag for follow-up.</p>
     <WorkList
       rows={rows} rowKey={row => row.visitId} csvName="pestec-to-review" cardsOnTablet searchHint="Search request, complaint, technician…"
       empty="All Pestec reports have been reviewed."
@@ -618,6 +613,7 @@ function ReviewList({ rows, isSupervisor }: { rows: ReviewRow[]; isSupervisor: b
         </div>
       )}
     />
+    </>
   );
 }
 
@@ -658,6 +654,8 @@ function SewerList({ rows, rangeLabel, obstructed, missingHardware }: { rows: Fi
 
 function MosquitoList({ rows, rangeLabel }: { rows: FindingRow[]; rangeLabel: string }) {
   return (
+    <>
+    <p className="mb-3 text-sm text-muted-foreground">Catch basins and vaults where Pestec reported mosquitoes or standing water in the last {rangeLabel}.</p>
     <WorkList
       rows={rows} rowKey={row => row.locationId} csvName="pestec-mosquitoes" searchHint="Search request, complaint, structure…"
       empty={`No mosquitoes reported in the last ${rangeLabel}.`}
@@ -676,12 +674,15 @@ function MosquitoList({ rows, rangeLabel }: { rows: FindingRow[]; rangeLabel: st
         </div>
       )}
     />
+    </>
   );
 }
 
 function ProductList({ rows, rangeLabel }: { rows: ProductRow[]; rangeLabel: string }) {
   const amount = (value: number | null, unit: string) => (value === null ? '—' : `${value.toLocaleString(undefined, { maximumFractionDigits: 2 })}${unit ? ` ${unit}` : ''}`);
   return (
+    <>
+    <p className="mb-3 text-sm text-muted-foreground">Total rodenticide placed and eaten by product in the last {rangeLabel}.</p>
     <WorkList
       rows={rows} rowKey={row => `${row.product}|${row.unit}`} csvName="pestec-bait-used" searchHint="Search bait product…"
       empty={`No baited locations in the last ${rangeLabel}.`}
@@ -701,5 +702,6 @@ function ProductList({ rows, rangeLabel }: { rows: ProductRow[]; rangeLabel: str
         </div>
       )}
     />
+    </>
   );
 }
