@@ -1,6 +1,9 @@
 # Changelog
 
 ## 2026-12-27
+- **Small style fixes on phones.** Not live until the staff app is published.
+  - **Review:** the tab names are 14px on phones, the same as on a computer. They were 12px. On narrow phones a long name wraps to a second line, and both tabs in a row stay the same height.
+  - **Pestec results:** on the smallest phones (under 360px wide), "12 months" fits inside its button.
 - **Fixes from the browser check of the staff app.** Not live until the staff app is published.
   - **Pestec results:** the page no longer logs an error when it opens. The red "late" count on the **Awaiting Pestec** tab was a button inside the tab's own button. It is plain text now. The tip it opened is gone: it said 10 days, and the rule is 14. The line under the tab already explains **Overdue** and **Not confirmed** with the right numbers.
   - **Complaints on a phone:** the Pestec status on a card is plain text, so a tap anywhere on the card's text opens the complaint. The status used to be a small button of its own. The table on a computer still explains each status when you select it.
