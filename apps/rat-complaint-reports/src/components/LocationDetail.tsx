@@ -61,11 +61,9 @@ export function LocationDetail({ id }: { id: string }) {
       <div>
         {back}
         <header className="rounded-lg border bg-surface p-lg sm:p-xl">
-          <div className={pinned ? 'md:grid md:grid-cols-[280px_1fr] md:items-start md:gap-lg' : undefined}>
-            {pinned && (
-              <PinMap className="mb-md md:mb-0 md:h-64" latitude={location.latitude!} longitude={location.longitude!} label={`Map of the area around ${location.address || 'this location'}`} />
-            )}
-            <div className="min-w-0">
+          {/* On a phone the map comes right under the address. On a wider screen it moves to the left of the text. */}
+          <div className={pinned ? 'md:grid md:grid-cols-[280px_1fr] md:grid-rows-[auto_1fr] md:items-start md:gap-x-lg' : undefined}>
+            <div className="min-w-0 md:col-start-2">
               <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-mono-sm font-semibold tabular-nums text-primary">
                 {ids.appId && <span>{ids.appId}</span>}
                 {ids.legacyId && <span className="font-medium text-muted-foreground">{ids.appId ? '· ' : ''}Legacy ID {ids.legacyId}</span>}
@@ -73,6 +71,11 @@ export function LocationDetail({ id }: { id: string }) {
               </p>
               <h1 className="mt-1 break-words font-headline text-headline-md tracking-tight sm:text-headline-lg">{location.address || 'No address'}</h1>
               <p className="mt-1 font-body text-body-sm tabular-nums text-muted-foreground">{[location.type, location.crossStreet ? `near ${location.crossStreet}` : '', location.zipCode, location.blockLot ? `block/lot ${location.blockLot}` : ''].filter(Boolean).join(' · ')}</p>
+            </div>
+            {pinned && (
+              <PinMap className="mt-md md:col-start-1 md:row-span-2 md:row-start-1 md:mt-0 md:h-64" latitude={location.latitude!} longitude={location.longitude!} label={`Map of the area around ${location.address || 'this location'}`} />
+            )}
+            <div className="min-w-0 md:col-start-2">
               {pinned
                 ? (
                   <p className="mt-sm flex flex-wrap items-center gap-md font-label text-label-md">
