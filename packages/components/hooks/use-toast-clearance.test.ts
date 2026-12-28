@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { toastClearance } from './use-toast-clearance';
+import { clearanceFor, toastClearance } from './use-toast-clearance';
 
 describe('room left under a message for a Send bar', () => {
   it('is what the bar covers, from its top edge to the bottom of the screen', () => {
@@ -14,5 +14,18 @@ describe('room left under a message for a Send bar', () => {
   });
   it('never pushes messages past the middle of the screen', () => {
     assert.equal(toastClearance(844, 100), 422);
+  });
+});
+
+describe('room left when a page has several bars', () => {
+  const bar = (top: number) => ({ getClientRects: () => [{}] as unknown as DOMRectList, getBoundingClientRect: () => ({ top }) as DOMRect });
+  const hidden = { getClientRects: () => [] as unknown as DOMRectList, getBoundingClientRect: () => ({ top: 0 }) as DOMRect };
+
+  it('clears the tallest one on screen', () => {
+    assert.equal(clearanceFor(844, [bar(780), bar(711)]), 133);
+  });
+  it('ignores a hidden bar', () => {
+    assert.equal(clearanceFor(844, [hidden]), 0);
+    assert.equal(clearanceFor(844, [hidden, bar(780)]), 64);
   });
 });

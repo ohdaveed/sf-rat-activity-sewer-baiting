@@ -3,6 +3,7 @@ import { Link, useRouterState } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronDown, Loader2, Lock, Map as MapIcon, Send } from 'lucide-react';
 import { toast } from 'sonner';
+import { useToastClearance } from '@project/components/hooks/use-toast-clearance';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Checkbox } from '@project/components/ui/checkbox';
@@ -91,6 +92,7 @@ const emptyClass = 'rounded-lg border border-dashed bg-surface p-2xl text-center
 
 /** Supervisors review logged activity by location here and send it to Pestec, one email for each. */
 export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: ReviewTab; onTab: (tab: ReviewTab) => void }) {
+  const bar = useToastClearance();
   const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
   const review = useQuery({ queryKey: ['review', 'activity'], queryFn: () => listActivityToReview(), enabled: access.data?.isSupervisor === true, staleTime: 30_000 });
   // Same queries as the tabs below, so the tabs can show their counts.
@@ -170,7 +172,7 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
   ];
 
   return (
-    <div className="mx-auto w-full max-w-6xl pb-28">
+    <div className="mx-auto w-full max-w-6xl">
       <header className="mb-md flex flex-wrap items-center justify-between gap-md">
         <h1 className="min-w-0 font-headline text-headline-md tracking-tight sm:text-headline-lg">Review activity</h1>
         <Button asChild variant="outline" className="min-h-tap rounded font-label text-label-md"><Link to="/map"><MapIcon className="mr-2 h-4 w-4" aria-hidden="true" />Map</Link></Button>
@@ -245,7 +247,7 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
       </Tabs>
 
       {current === 'ready' && chosen.length > 0 && (
-        <div className="fixed left-[var(--nav-rail-w,0px)] right-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-surface px-lg py-md">
+        <div ref={bar} className="fixed left-[var(--nav-rail-w,0px)] right-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-surface px-lg py-md">
           <div className="mx-auto max-w-6xl">
             {chosen.length > MAX_BATCH_LOCATIONS && <p role="alert" className="mb-sm font-label text-label-md font-medium tabular-nums text-destructive">Send up to {MAX_BATCH_LOCATIONS} locations at a time.</p>}
             <Button className="min-h-tap w-full rounded font-label text-label-lg tabular-nums" disabled={chosen.length > MAX_BATCH_LOCATIONS} onClick={() => { setBatch(chosen); window.scrollTo({ top: 0 }); }}>
@@ -305,6 +307,7 @@ function LocationCard({ item, checked, onToggle }: { item: ReviewLocation; check
 type BatchResult = Awaited<ReturnType<typeof sendRequestBatch>>;
 
 function BatchDraft({ items, onItems, onBack }: { items: ReviewLocation[]; onItems: (update: (items: ReviewLocation[]) => ReviewLocation[]) => void; onBack: () => void }) {
+  const bar = useToastClearance();
   const queryClient = useQueryClient();
   const recipients = useQuery({ queryKey: ['pestec', 'recipients'], queryFn: () => listPestecRecipients() });
   // Nearby activity and past treatments. A batch can still be sent if they don't load.
@@ -360,7 +363,7 @@ function BatchDraft({ items, onItems, onBack }: { items: ReviewLocation[]; onIte
   };
 
   return (
-    <div className="mx-auto w-full max-w-3xl pb-28">
+    <div className="mx-auto w-full max-w-3xl">
       <Button type="button" variant="ghost" className="-ml-3 mb-sm min-h-tap rounded font-label text-label-md" onClick={onBack} disabled={sending}>
         <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />All activity
       </Button>
@@ -395,7 +398,7 @@ function BatchDraft({ items, onItems, onBack }: { items: ReviewLocation[]; onIte
         </>
       )}
 
-      <div className="fixed left-[var(--nav-rail-w,0px)] right-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-surface px-lg py-md">
+      <div ref={bar} className="fixed left-[var(--nav-rail-w,0px)] right-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-surface px-lg py-md">
         <div className="mx-auto max-w-3xl">
           {error && <p role="alert" className="mb-sm font-label text-label-md font-medium text-destructive">{error}</p>}
           {result

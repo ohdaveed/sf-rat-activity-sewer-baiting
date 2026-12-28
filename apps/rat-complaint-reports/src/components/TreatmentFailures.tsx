@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, ChevronDown, ExternalLink, Loader2, Send } from 'lucide-react';
 import { toast } from 'sonner';
+import { useToastClearance } from '@project/components/hooks/use-toast-clearance';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@project/components/ui/alert-dialog';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
@@ -42,6 +43,7 @@ const foundText = (item: TreatmentFailure) => item.lifeStages.join(', ') || 'Lar
 const pesticideText = (item: TreatmentFailure) => (item.pesticide ? `We applied ${item.pesticide}` : 'No pesticide applied');
 
 export function TreatmentFailures({ hideDemo = false }: { hideDemo?: boolean }) {
+  const bar = useToastClearance();
   const queryClient = useQueryClient();
   const failures = useQuery(treatmentFailuresQuery);
   // Loaded for the Repeat catch basins tab anyway. The list still works if it fails.
@@ -182,7 +184,7 @@ export function TreatmentFailures({ hideDemo = false }: { hideDemo?: boolean }) 
       )}
 
       {((filter === 'waiting' && chosen.length > 0) || busy) && (
-        <div className="fixed left-[var(--nav-rail-w,0px)] right-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-surface px-lg py-md shadow-md">
+        <div ref={bar} className="fixed left-[var(--nav-rail-w,0px)] right-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-surface px-lg py-md shadow-md">
           <div className="mx-auto flex max-w-6xl items-center gap-md">
             {progress ? (
               <>
