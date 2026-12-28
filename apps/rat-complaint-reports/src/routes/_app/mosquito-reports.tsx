@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { queryOptions, useQuery } from '@tanstack/react-query';
-import { Check, ChevronLeft, ChevronRight, ExternalLink, Navigation, Search } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, ExternalLink, Navigation } from 'lucide-react';
 import { z } from 'zod';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
-import { Input } from '@project/components/ui/input';
+import { SearchBar } from '@project/components/ui/search-bar';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { CorrectionHistory } from '../../components/CorrectionHistory';
 import { HideDemoSwitch, readHideDemo, useHideDemo } from '../../components/HideDemoSwitch';
@@ -99,10 +99,14 @@ function MosquitoReportsPage() {
         <Button asChild variant="outline" className="min-h-tap rounded font-label text-label-md"><Link to="/mosquito-reports" search={{}}>Show all mosquito reports</Link></Button>
       ) : (
         <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface p-sm">
-          <div className="relative w-full max-w-xl sm:w-auto sm:flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <Input type="search" aria-label="Search mosquito reports" value={search} maxLength={100} onChange={event => { setSearch(event.target.value); setPage(0); }} placeholder="Location, complaint or product" className="min-h-tap rounded bg-surface pl-9 font-body text-body-md sm:text-body-sm" />
-          </div>
+          <SearchBar
+            aria-label="Search mosquito reports"
+            value={search}
+            maxLength={100}
+            onValueChange={next => { setSearch(next); setPage(0); }}
+            placeholder="Location, complaint or product"
+            containerClassName="w-full max-w-xl sm:w-auto sm:flex-1"
+          />
           <Button type="button" variant={purToDo ? 'secondary' : 'outline'} aria-pressed={purToDo} className={`min-h-tap rounded border font-label text-label-md hover:bg-secondary hover:text-on-secondary ${purToDo ? 'border-primary' : ''}`} onClick={() => { setPage(0); void navigate({ search: { pur: purToDo ? undefined : 'todo', q: search.trim() || undefined }, replace: true }); }}>{purToDo && <Check className="mr-1 h-4 w-4" aria-hidden="true" />}To do in PUR</Button>
         </div>
       )}

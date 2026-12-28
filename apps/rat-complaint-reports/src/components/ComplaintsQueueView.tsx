@@ -9,7 +9,7 @@ import {
   DropdownMenuTrigger,
 } from '@project/components/ui/dropdown-menu';
 import { Checkbox } from '@project/components/ui/checkbox';
-import { Input } from '@project/components/ui/input';
+import { SearchBar } from '@project/components/ui/search-bar';
 import { Skeleton } from '@project/components/ui/skeleton';
 import {
   ArrowDown,
@@ -25,7 +25,6 @@ import {
   Mail,
   MapPin,
   Plus,
-  Search,
   Upload,
   UserRound,
 } from 'lucide-react';
@@ -308,16 +307,13 @@ export function ReportsPage({
       </div>
 
       <section aria-label="Filter complaints" className="flex flex-wrap items-center gap-sm rounded-lg border border-border bg-surface p-md">
-        <label className="relative min-w-[180px] flex-1 sm:min-w-[240px]">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input
-            className="min-h-tap rounded bg-surface pl-9 font-body text-base sm:text-body-sm"
-            value={search}
-            onChange={event => setSearch(event.target.value)}
-            placeholder="Search ID, address, ZIP, facility..."
-            aria-label="Search complaints"
-          />
-        </label>
+        <SearchBar
+          value={search}
+          onValueChange={setSearch}
+          placeholder="Search ID, address, ZIP, facility..."
+          aria-label="Search complaints"
+          containerClassName="min-w-[180px] flex-1 sm:min-w-[240px]"
+        />
 
         <Button
           type="button"

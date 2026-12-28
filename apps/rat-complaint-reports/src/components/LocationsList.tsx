@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, Search } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
-import { Input } from '@project/components/ui/input';
+import { SearchBar } from '@project/components/ui/search-bar';
 import { Label } from '@project/components/ui/label';
 import { cn } from '@project/components/lib/utils';
 import { formatDay } from '../lib/dates';
@@ -13,7 +13,6 @@ import { listLocations } from '../lib/locations.functions';
 import { demoWord, filterCounts, filterLocations, locationIds, rowSummary, searchLocations, showingText, KIND_FILTERS, TYPE_OF_FILTER, type KindFilter, type LocationFilters } from '../lib/locations-list';
 import { useSearchText } from '../lib/use-search-text';
 import { getMyAccess } from '../lib/reports.functions';
-import { fieldInputClass } from './field-controls';
 import { HideDemoSwitch, useHideDemo } from './HideDemoSwitch';
 
 const PAGE = 100;
@@ -80,10 +79,13 @@ export function LocationsList({ query, onQueryChange, filters, onFiltersChange }
         </div>
       )}
       <Label htmlFor="location-search" className="mb-1.5 block font-label text-label-md font-semibold">Search</Label>
-      <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-        <Input id="location-search" type="search" className={cn(fieldInputClass, 'rounded pl-9')} maxLength={100} placeholder="Location ID, address or block/lot" value={search} onChange={event => { setSearch(event.target.value); setShown(PAGE); }} />
-      </div>
+      <SearchBar
+        id="location-search"
+        maxLength={100}
+        placeholder="Location ID, address or block/lot"
+        value={search}
+        onValueChange={next => { setSearch(next); setShown(PAGE); }}
+      />
 
       {locations.data && (
         <div className="mt-3 flex flex-wrap items-center gap-2">

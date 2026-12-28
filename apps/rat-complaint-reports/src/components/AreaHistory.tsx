@@ -3,11 +3,11 @@ import { BackLink, MAP } from './BackLink';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Loader } from '@googlemaps/js-api-loader';
-import { ArrowRight, Check, Link2, Loader2, LocateFixed, Lock, MapPin, Search } from 'lucide-react';
+import { ArrowRight, Check, Link2, Loader2, LocateFixed, Lock, MapPin } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
-import { Input } from '@project/components/ui/input';
+import { SearchBar } from '@project/components/ui/search-bar';
 import { getAreaHistory } from '../lib/activity-map.functions';
 import type { MapRecord } from '../lib/activity-map.types';
 import {
@@ -166,6 +166,7 @@ function AreaHistoryView({ center, feet, show, sort, onChange }: Props) {
     const input = searchElement.current;
     if (!input || keepSearchText.current || document.activeElement === input) return;
     input.value = address;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
   }, [address]);
 
   // Draw the circle and keep the map on it until the person moves the map.
@@ -296,16 +297,13 @@ function AreaHistoryView({ center, feet, show, sort, onChange }: Props) {
       </header>
 
       <div className="flex flex-col gap-2 sm:flex-row sm:gap-3">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input
-            ref={searchElement}
-            aria-label="Search for an address"
-            placeholder="Search a San Francisco address"
-            className="h-11 bg-card pl-9 text-base sm:text-sm"
-            onFocus={event => event.currentTarget.select()}
-          />
-        </div>
+        <SearchBar
+          ref={searchElement}
+          aria-label="Search for an address"
+          placeholder="Search a San Francisco address"
+          containerClassName="flex-1"
+          onFocus={event => event.currentTarget.select()}
+        />
         <div role="group" aria-label="Area size" className="grid grid-cols-3 rounded-lg border bg-card p-0.5 sm:p-1">
           {AREA_RADII.map(radius => (
             <button

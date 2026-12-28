@@ -5,14 +5,13 @@ import {
   Download,
   ListChecks,
   RotateCcw,
-  Search,
   Send,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
-import { Input } from '@project/components/ui/input';
+import { SearchBar } from '@project/components/ui/search-bar';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { exportBaitingRequestsCsv } from '../lib/baiting.functions';
 import { saveCsv } from '../lib/csv-file';
@@ -223,16 +222,13 @@ export function BaitingRequestsListView({
           </div>
 
           <div className="flex min-w-0 flex-1 items-center gap-2">
-            <label className="relative min-w-0 flex-1">
-              <span className="sr-only">Search baiting requests</span>
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-              <Input
-                className="min-h-tap rounded bg-surface pl-9 font-body text-body-md sm:text-body-sm"
-                value={searchInput}
-                onChange={event => setSearchInput(event.target.value)}
-                placeholder="Search location, ZIP, Complaint ID, or SBR #"
-              />
-            </label>
+            <SearchBar
+              value={searchInput}
+              onValueChange={setSearchInput}
+              placeholder="Search location, ZIP, Complaint ID, or SBR #"
+              aria-label="Search baiting requests"
+              containerClassName="min-w-0 flex-1"
+            />
             <Button
               type="button"
               variant="outline"
