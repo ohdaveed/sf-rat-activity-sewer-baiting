@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-27
+- **Fixes from the browser check of the staff app.** Not live until the staff app is published.
+  - **Pestec results:** the page no longer logs an error when it opens. The red "late" count on the **Awaiting Pestec** tab was a button inside the tab's own button. It is plain text now. The tip it opened is gone: it said 10 days, and the rule is 14. The line under the tab already explains **Overdue** and **Not confirmed** with the right numbers.
+  - **Complaints on a phone:** the Pestec status on a card is plain text, so a tap anywhere on the card's text opens the complaint. The status used to be a small button of its own. The table on a computer still explains each status when you select it.
+  - **Screen readers and keyboards:** the file picker on **New complaint** has a name. The two import screens and the batch upload no longer have an extra stop with no name beside their buttons. The Area history map is announced as a map.
+
 ## 2026-12-26
 - **Two more changes from the Zite editor**, copied here so GitHub matches Zite. Nothing on screen looks different.
   - **Pestec's map loads faster.** The page used to ask for the email settings first and wait, then ask for the baiting requests and the mosquito notices. Now it asks for all three at once. The map shows the same sites.

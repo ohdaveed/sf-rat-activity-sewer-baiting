@@ -38,7 +38,7 @@ const KIND_PLURALS: Record<AreaKind, string> = {
 export function AreaHistory(props: Props) {
   const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
   if (access.isPending) {
-    return <div className="animate-pulse space-y-4" aria-label="Loading area history"><div className="h-10 w-64 rounded bg-muted" /><div className="h-96 rounded-lg bg-muted" /></div>;
+    return <div role="status" aria-label="Loading area history" className="animate-pulse space-y-4"><div className="h-10 w-64 rounded bg-muted" /><div className="h-96 rounded-lg bg-muted" /></div>;
   }
   if (access.isError) {
     return (
@@ -332,7 +332,7 @@ function AreaHistoryView({ center, feet, show, sort, onChange }: Props) {
       <div className="grid gap-3 sm:gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-3">
           <div className="relative h-[45dvh] min-h-[300px] overflow-hidden rounded-2xl border bg-muted lg:h-[600px]">
-            <div ref={mapElement} className="h-full w-full" aria-label="Map of the area" />
+            <div ref={mapElement} role="region" aria-label="Map of the area" className="h-full w-full" />
             {mapError && <p className="absolute inset-0 grid place-items-center p-6 text-center text-sm" role="alert">{mapError}</p>}
             {center && moved && !mapError && (
               <Button type="button" variant="outline" className="absolute left-2.5 top-2.5 h-11 bg-card shadow-md" onClick={() => fitArea.current()}>

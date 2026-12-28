@@ -259,6 +259,7 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
             <PlainTooltip label="Upload PDFs or photos">
               <input
                 type="file"
+                aria-label="Import from PDF / camera"
                 className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                 accept="application/pdf,.pdf,image/jpeg,.jpg,.jpeg,image/png,.png,image/webp,.webp"
                 multiple

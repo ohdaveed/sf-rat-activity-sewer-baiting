@@ -693,7 +693,7 @@ export function BatchPdfIntakeQueue({
         <input
           ref={fileInputRef}
           type="file"
-          className="sr-only"
+          className="hidden"
           accept={ACCEPTED_BATCH_ACCEPT_ATTR}
           multiple
           disabled={!canAddMore || isBusy}
@@ -706,7 +706,7 @@ export function BatchPdfIntakeQueue({
         <input
           ref={cameraInputRef}
           type="file"
-          className="sr-only"
+          className="hidden"
           accept="image/jpeg,image/png,image/webp"
           capture="environment"
           disabled={!canAddMore || isBusy}
