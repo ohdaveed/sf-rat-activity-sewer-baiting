@@ -1,5 +1,5 @@
 import { PESTICIDE_LINE_SQL } from './pesticide.server';
-import { zite } from 'zitejs/db';
+import { zite } from './db.server';
 import { activityState, isRodentActivity, type ReviewSpot } from './activity-groups';
 import { wasBackdated } from './activity-row';
 import { APP_ID } from './app-id';

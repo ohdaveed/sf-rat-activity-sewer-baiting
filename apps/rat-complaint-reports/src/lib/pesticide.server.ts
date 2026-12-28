@@ -1,4 +1,4 @@
-import { zite } from 'zitejs/db';
+import { zite } from './db.server';
 import { ZiteError } from 'zitejs/start';
 import type { SaveActivityInput } from './activity.server';
 import type { PesticideUnit } from './pest-details';

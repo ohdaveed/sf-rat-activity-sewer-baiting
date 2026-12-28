@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { isOurUpload, NOT_OUR_UPLOAD } from './attachments';
 import { signedInFn, ZiteError } from 'zitejs/start';
-import { zite } from 'zitejs/db';
+import { zite } from './db.server';
 import { complaintAccess, isSupervisor, loadVisibleComplaint, requireSupervisor } from './access.server';
 import { canChangeTreatment } from './activity-groups';
 import { loadReviewSpots } from './activity-spots.server';
