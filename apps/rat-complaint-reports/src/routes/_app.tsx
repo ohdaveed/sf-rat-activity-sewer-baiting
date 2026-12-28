@@ -118,8 +118,8 @@ function AppLayout() {
         </header>
         <div className="flex flex-1">
           <NavRail section={section} isSupervisor={isSupervisor} waiting={waiting} />
-          {/* Room for whatever covers the bottom of the column, so the footer clears it too: a Send bar, or the bottom nav. */}
-          <div className="flex min-w-0 flex-1 flex-col pb-[max(var(--bottom-nav-h),var(--toast-clearance,0px))]">
+          {/* Room for whatever covers the bottom of the column, so the footer clears it too: the bottom nav, or a fixed bar that uses useToastClearance. */}
+          <div className="flex min-w-0 flex-1 flex-col pb-[max(var(--bottom-nav-h),var(--page-clearance,0px))]">
             <OfflineStatusBanner />
             <main
               id="main-content"
@@ -140,10 +140,10 @@ function AppLayout() {
 type NavProps = { section: Section; isSupervisor: boolean; waiting: number };
 
 const NAV_FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
-const barItemClass = (active: boolean) => `relative flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors active:bg-muted/60 ${NAV_FOCUS} ${active ? 'text-primary' : 'text-muted-foreground'}`;
+const barItemClass = (active: boolean) => `relative flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors duration-state-change ease-state-change active:bg-muted/60 ${NAV_FOCUS} ${active ? 'text-primary' : 'text-muted-foreground'}`;
 const barIconClass = (active: boolean) => `grid h-7 w-11 place-items-center rounded-full ${active ? 'bg-primary/10' : ''}`;
-const railItemClass = (active: boolean) => `group relative flex min-h-14 w-full flex-col items-center justify-center gap-0.5 px-1 py-1 text-center text-xs font-semibold transition-colors ${NAV_FOCUS} ${active ? 'text-primary' : 'text-muted-foreground hover:text-foreground'}`;
-const railIconClass = (active: boolean) => `relative grid h-8 w-14 place-items-center rounded-full transition-colors ${active ? 'bg-primary/10' : 'group-hover:bg-muted'}`;
+const railItemClass = (active: boolean) => `group relative flex min-h-14 w-full flex-col items-center justify-center gap-0.5 px-1 py-1 text-center text-xs font-semibold transition-colors duration-state-change ease-state-change ${NAV_FOCUS} ${active ? 'text-primary' : 'text-muted-foreground hover:text-foreground'}`;
+const railIconClass = (active: boolean) => `relative grid h-8 w-14 place-items-center rounded-full transition-colors duration-state-change ease-state-change ${active ? 'bg-primary/10' : 'group-hover:bg-muted'}`;
 
 /** Main navigation from 1024px. Exactly one of this and BottomNav is on screen at any width. */
 function NavRail({ section, isSupervisor, waiting }: NavProps) {
@@ -151,7 +151,7 @@ function NavRail({ section, isSupervisor, waiting }: NavProps) {
   const moreActive = more.some(item => item.section === section);
   return (
     <nav aria-label="Primary" className="sticky top-[var(--app-bar-h)] hidden h-[calc(100dvh_-_var(--app-bar-h))] w-[var(--nav-rail-w)] shrink-0 overflow-y-auto border-r bg-card py-3 lg:block">
-      <ul className="flex flex-col gap-1">
+      <ul className="flex flex-col gap-2">
         {shown.map(item => {
           const active = section === item.section;
           const Icon = NAV_ICONS[item.section];

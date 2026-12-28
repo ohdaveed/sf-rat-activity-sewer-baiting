@@ -365,7 +365,7 @@ motion:
 
 ## Icons and imagery
 
-- Icons: lucide-react only, 20px on phones and 16px on desktop, inherit text color. No emoji.
+- Icons: lucide-react only, 20px on phones and 16px on desktop, inherit text color. Main navigation icons are 20px at every size. No emoji.
 - Photos: only real inspection and treatment photos, 4px corners, with a caption. No stock photos
   or illustrations.
 
