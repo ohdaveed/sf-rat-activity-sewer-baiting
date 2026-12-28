@@ -313,7 +313,7 @@ export function PestecCsvImportDialog() {
                 type="file"
                 accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                 onChange={event => void handleFileSelected(event.target.files?.[0] ?? null)}
-                className="sr-only"
+                className="hidden"
                 id="pestec-csv-file"
               />
               <div className="mt-4 flex justify-center">

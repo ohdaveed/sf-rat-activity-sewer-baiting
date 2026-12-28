@@ -690,7 +690,7 @@ export function ReportsPage({
                         )}
                       </span>
                       {report.pestec && (report.pestec.state || report.pestec.unreviewed > 0) && (
-                        <span className="mt-1.5 block tabular-nums"><QueuePestecBadges pestec={report.pestec} /></span>
+                        <span className="mt-1.5 block tabular-nums"><QueuePestecBadges pestec={report.pestec} plain /></span>
                       )}
                     </Link>
                   </li>

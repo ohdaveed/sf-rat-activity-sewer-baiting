@@ -389,18 +389,8 @@ function WorkTab({ value, count, needAction = 0, children }: { value: DashboardT
       {children}
       {count !== undefined && <span className="font-label text-label-sm tabular-nums text-muted-foreground group-data-[state=active]:text-on-primary/85">{count}</span>}
       {needAction > 0 && (
-        <RichTooltip
-          title="What counts as late"
-          description="Combines Overdue (no treatment report after 10 days) and Not confirmed (no receipt check within 2 business days)."
-        >
-          <button
-            type="button"
-            onClick={e => e.stopPropagation()}
-            className="inline-flex rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <Badge tone="danger" className="tabular-nums">{needAction} late<span className="sr-only"> (overdue or not confirmed)</span></Badge>
-          </button>
-        </RichTooltip>
+        // Plain text: this is inside the tab's button, and a button can't hold another. The list below says what late means.
+        <Badge tone="danger" className="tabular-nums">{needAction} late<span className="sr-only"> (overdue or not confirmed)</span></Badge>
       )}
     </TabsTrigger>
   );
