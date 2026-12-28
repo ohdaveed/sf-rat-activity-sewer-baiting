@@ -256,6 +256,20 @@ describe('filterAndSortBaitingRows and CSV export', () => {
     assert.deepEqual(rows.map(isTestSendOnly), [false, false, true, false]);
   });
 
+  it('finds what is still to send under Waiting to send, without test sends that are treated or closed requests', () => {
+    const [sent, plain] = sampleRows;
+    const test = { ...plain!, demoSentAt: '2026-12-22T18:00:00Z' };
+    const rows: BaitingRequestListRow[] = [
+      sent!,
+      plain!,
+      { ...test, id: 'test' },
+      { ...test, id: 'test-treated', pestecStatus: 'Treated' },
+      { ...plain!, id: 'closed', pestecStatus: 'Closed' },
+    ];
+    const found = filterAndSortBaitingRows(rows, { who: 'all', q: '', status: 'Waiting to send', pestecStatus: 'All', sign: '', level: '', tech: '', range: 'all', sortBy: 'dateObserved', sortDir: 'asc' }, 'u1', '2026-12-22');
+    assert.deepEqual(found.map(row => row.id).sort(), ['r2', 'test']);
+  });
+
   it('never leaves Pestec status blank, and every word it shows is a filter that finds the row', () => {
     const [sent, plain] = sampleRows;
     const rows: BaitingRequestListRow[] = [

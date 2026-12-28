@@ -1,6 +1,6 @@
 import { addDays } from './pestec-timing';
 import { DEFAULT_MAP_LAYERS, MAP_LAYERS } from './activity-map.types';
-import { needsResend } from './baiting-logic';
+import { needsResend, waitsToSend } from './baiting-logic';
 import { hasRats } from './pest-details';
 import type {
   ActivityMapPayload,
@@ -73,10 +73,6 @@ const isRodentComplaint = (complaint: Pick<MapComplaintItem, 'complaintType'>) =
 
 /** No request or treatment failure notice yet, and one is needed. Activity already on a request is left to that request. */
 const areaNeedsAction = (area: MapActivityAreaItem) => (area.state === 'unsent' && awaitsRequest(area)) || area.failureStatus === 'Waiting';
-
-/** Still to send. A test send never counts as sent, but once it is treated or closed there is nothing left to send. */
-const waitsToSend = (request: Pick<MapBaitingRequestItem, 'status' | 'pestecStatus'>) =>
-  request.status !== 'Sent to Pestec' && request.pestecStatus !== 'Treated' && request.pestecStatus !== 'Closed';
 
 /** To send, to send again, or to follow up with Pestec. The same request states as Needs attention on Complaints. */
 const requestNeedsAction = (request: MapBaitingRequestItem) => {

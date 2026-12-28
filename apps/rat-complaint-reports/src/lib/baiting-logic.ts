@@ -286,6 +286,13 @@ export const requestPestecLabel = (row: Pick<BaitingRequestListRow, 'overdue' | 
 export const isTestSendOnly = (row: { demoSentAt?: string | null; sentToPestecAt?: string | null }) =>
   Boolean(row.demoSentAt && !row.sentToPestecAt);
 
+/**
+ * Still to send. A test send never counts as sent, but once it is treated or closed there is nothing left to send.
+ * The Activity map, Review and the Requests list all count with this.
+ */
+export const waitsToSend = (row: { status?: string | null; pestecStatus?: string | null }) =>
+  row.status !== 'Sent to Pestec' && row.pestecStatus !== 'Treated' && row.pestecStatus !== 'Closed';
+
 /** Pestec's side of a request that has nothing from Pestec, because it never went to them. Test sends included. */
 export const PESTEC_NOT_SENT = 'Not sent';
 
@@ -386,6 +393,8 @@ export function filterAndSortBaitingRows(
     if (filters.tech && row.requestedById !== filters.tech) return false;
     if (filters.status === 'Needs resend') {
       if (!row.needsResend) return false;
+    } else if (filters.status === 'Waiting to send') {
+      if (!waitsToSend(row)) return false;
     } else if (filters.status === 'Test send') {
       if (!isTestSendOnly(row)) return false;
     } else if (filters.status !== 'All' && row.status !== filters.status) {
