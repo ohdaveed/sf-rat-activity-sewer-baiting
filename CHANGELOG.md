@@ -1,6 +1,9 @@
 # Changelog
 
 ## 2026-12-27
+- **Small style fixes on phones.** Not live until the staff app is published.
+  - **Review:** the tab names are 14px on phones, the same as on a computer. They were 12px. On narrow phones a long name wraps to a second line, and both tabs in a row stay the same height.
+  - **Pestec results:** on the smallest phones (under 360px wide), "12 months" fits inside its button.
 - **A switch that moves both apps to the "Archive" tables. It is off, so nothing changes yet.**
   - On 2026-12-26 new tables were imported into the database and later named "Archive ...". David chose to build those up and move the apps to them.
   - The apps and both scheduled emails now reach the database through one file, `apps/rat-complaint-reports/src/lib/db.server.ts`. It has one setting, `USE_ARCHIVE_TABLES`. While it is `false` the code reads and saves exactly as before.
