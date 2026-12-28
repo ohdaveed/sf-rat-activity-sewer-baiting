@@ -4,7 +4,7 @@ import { Button } from '@project/components/ui/button';
 import { Card } from '@project/components/ui/card';
 import { DatePicker } from '@project/components/ui/date-picker';
 import { Input } from '@project/components/ui/input';
-import { Label } from '@project/components/ui/label';
+import { TextField } from '@project/components/ui/text-field';
 import { Textarea } from '@project/components/ui/textarea';
 import { toast } from 'sonner';
 import { editComplaintDetails } from '../lib/case-file.functions';
@@ -229,28 +229,22 @@ export function ComplaintEditForm({
           <p role="status" className={lookupMessage ? 'text-sm text-muted-foreground' : 'sr-only'}>{lookupMessage}</p>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label htmlFor="edit-address">Street address or intersection</Label>
+            <TextField label="Street address or intersection" htmlFor="edit-address" className="sm:col-span-2">
               <Input id="edit-address" className="h-11" value={address} onChange={e => setAddress(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-cross-street">Cross street</Label>
+            </TextField>
+            <TextField label="Cross street" htmlFor="edit-cross-street">
               <Input id="edit-cross-street" className="h-11" value={crossStreet} onChange={e => { typed.current.add('crossStreet'); setCrossStreet(e.target.value); }} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-unit">Unit #</Label>
+            </TextField>
+            <TextField label="Unit #" htmlFor="edit-unit">
               <Input id="edit-unit" className="h-11" value={unitNumber} onChange={e => setUnitNumber(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-zip">ZIP code</Label>
+            </TextField>
+            <TextField label="ZIP code" htmlFor="edit-zip">
               <Input id="edit-zip" className="h-11" value={zipCode} onChange={e => setZipCode(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-block-lot">Block / Lot</Label>
+            </TextField>
+            <TextField label="Block / Lot" htmlFor="edit-block-lot">
               <Input id="edit-block-lot" className="h-11" value={blockLot} onChange={e => { typed.current.add('blockLot'); setBlockLot(e.target.value); }} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-location-type">Location type</Label>
+            </TextField>
+            <TextField label="Location type" htmlFor="edit-location-type">
               <select
                 id="edit-location-type"
                 value={locationType}
@@ -261,11 +255,10 @@ export function ComplaintEditForm({
                   <option key={opt} value={opt}>{opt}</option>
                 ))}
               </select>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-census">Census tract</Label>
+            </TextField>
+            <TextField label="Census tract" htmlFor="edit-census">
               <Input id="edit-census" className="h-11" value={censusTract} onChange={e => { typed.current.add('censusTract'); setCensusTract(e.target.value); }} />
-            </div>
+            </TextField>
           </div>
         </section>
         </Card>
@@ -274,24 +267,19 @@ export function ComplaintEditForm({
         <section>
           <h2 className="text-base font-semibold">Complaint record</h2>
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-complaint-id">Complaint ID (read-only)</Label>
+            <TextField label="Complaint ID (read-only)" htmlFor="edit-complaint-id">
               <Input id="edit-complaint-id" className="h-11 bg-muted font-mono" value={complaint.complaintId} readOnly disabled />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-311">311 Case #</Label>
+            </TextField>
+            <TextField label="311 Case #" htmlFor="edit-311">
               <Input id="edit-311" className="h-11" value={caseNumber} onChange={e => setCaseNumber(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-location-id">Location ID</Label>
+            </TextField>
+            <TextField label="Location ID" htmlFor="edit-location-id">
               <Input id="edit-location-id" className="h-11" value={locationId} onChange={e => setLocationId(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-date-received">Date received</Label>
+            </TextField>
+            <TextField label="Date received" htmlFor="edit-date-received">
               <DatePicker id="edit-date-received" className="h-11" value={toDate(dateReceived)} onChange={d => setDateReceived(dateValue(d))} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-complaint-type">Complaint type</Label>
+            </TextField>
+            <TextField label="Complaint type" htmlFor="edit-complaint-type">
               <select
                 id="edit-complaint-type"
                 value={complaintType}
@@ -303,9 +291,8 @@ export function ComplaintEditForm({
                   <option key={opt} value={opt}>{opt}</option>
                 ))}
               </select>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-method">Method received</Label>
+            </TextField>
+            <TextField label="Method received" htmlFor="edit-method">
               <select
                 id="edit-method"
                 value={methodReceived}
@@ -317,10 +304,9 @@ export function ComplaintEditForm({
                   <option key={opt} value={opt}>{opt}</option>
                 ))}
               </select>
-            </div>
+            </TextField>
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="edit-details">Complaint narrative</Label>
+          <TextField label="Complaint narrative" htmlFor="edit-details">
             <Textarea
               id="edit-details"
               rows={5}
@@ -328,7 +314,7 @@ export function ComplaintEditForm({
               onChange={e => setComplaintDetails(e.target.value)}
               placeholder="Complaint details without complainant names or contact info."
             />
-          </div>
+          </TextField>
         </section>
         </Card>
 
@@ -336,30 +322,24 @@ export function ComplaintEditForm({
         <section>
           <h2 className="text-base font-semibold">Facility &amp; owner contact (optional)</h2>
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-facility-name">Facility / business name</Label>
+            <TextField label="Facility / business name" htmlFor="edit-facility-name">
               <Input id="edit-facility-name" className="h-11" value={facilityName} onChange={e => setFacilityName(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-facility-website">Facility website</Label>
+            </TextField>
+            <TextField label="Facility website" htmlFor="edit-facility-website">
               <Input id="edit-facility-website" type="url" className="h-11" value={facilityWebsite} onChange={e => setFacilityWebsite(e.target.value)} placeholder="https://example.com" />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-ownership">Permit owner / ownership</Label>
+            </TextField>
+            <TextField label="Permit owner / ownership" htmlFor="edit-ownership">
               <Input id="edit-ownership" className="h-11" value={facilityOwnership} onChange={e => setFacilityOwnership(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-contact-name">Facility contact name</Label>
+            </TextField>
+            <TextField label="Facility contact name" htmlFor="edit-contact-name">
               <Input id="edit-contact-name" className="h-11" value={facilityContactName} onChange={e => setFacilityContactName(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-contact-phone">Facility contact phone</Label>
+            </TextField>
+            <TextField label="Facility contact phone" htmlFor="edit-contact-phone">
               <Input id="edit-contact-phone" type="tel" className="h-11" value={facilityContactPhone} onChange={e => setFacilityContactPhone(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-contact-email">Facility contact email</Label>
+            </TextField>
+            <TextField label="Facility contact email" htmlFor="edit-contact-email">
               <Input id="edit-contact-email" type="email" className="h-11" value={facilityContactEmail} onChange={e => setFacilityContactEmail(e.target.value)} />
-            </div>
+            </TextField>
           </div>
         </section>
         </Card>

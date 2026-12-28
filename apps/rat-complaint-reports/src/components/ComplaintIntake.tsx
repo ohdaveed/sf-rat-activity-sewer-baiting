@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useRouteContext } from '@tanstack/react-router';
@@ -19,7 +19,7 @@ import {
 import { Button } from '@project/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@project/components/ui/collapsible';
 import { Input } from '@project/components/ui/input';
-import { Label } from '@project/components/ui/label';
+import { TextField } from '@project/components/ui/text-field';
 import { Textarea } from '@project/components/ui/textarea';
 import { toast } from 'sonner';
 import { createComplaint, listTechnicians } from '../lib/reports.functions';
@@ -73,10 +73,6 @@ const REQUIRED_FIELDS: ReadonlyArray<keyof IntakeValues> = ['complaintId', 'date
 const BUSINESS_FIELDS: ReadonlyArray<keyof IntakeValues> = ['facilityWebsite', 'facilityContactEmail'];
 const controlSize = 'min-h-tap rounded bg-surface font-body text-base sm:text-body-sm';
 const selectClass = `${controlSize} w-full border border-input px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`;
-
-function FieldLabel({ htmlFor, required = false, children }: { htmlFor?: string; required?: boolean; children: ReactNode }) {
-  return <Label htmlFor={htmlFor} className="font-label text-label-md">{children}{required && <span aria-hidden="true" className="text-destructive"> *</span>}</Label>;
-}
 
 export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCreated }: { initialDate: string; onBack: () => void; onCreated: (complaint: ComplaintSummary) => void; onComplaintsCreated: (count: number) => void }) {
   const bar = useToastClearance();
@@ -175,26 +171,20 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
       if (sequence === lookupSequence.current) setLocationLookup(false);
     }
   };
-  const fieldError = (key: keyof IntakeValues) => errors[key] ? <p id={`${key}-error`} className="mt-1 font-body text-body-sm text-destructive">{errors[key]}</p> : null;
-  const invalidProps = (key: keyof IntakeValues) => ({ 'aria-invalid': Boolean(errors[key]), 'aria-describedby': errors[key] ? `${key}-error` : undefined });
   const textField = (key: keyof IntakeValues, label: string, placeholder = '', type = 'text') => (
-    <div className="space-y-2" key={key}>
-      <FieldLabel htmlFor={String(key)} required={REQUIRED_FIELDS.includes(key)}>{label}</FieldLabel>
-      <Input {...invalidProps(key)} id={String(key)} type={type} className={controlSize} aria-required={REQUIRED_FIELDS.includes(key)} value={String(form[key] ?? '')} placeholder={placeholder} onChange={event => {
+    <TextField key={key} label={label} htmlFor={String(key)} required={REQUIRED_FIELDS.includes(key)} error={errors[key]}>
+      <Input id={String(key)} type={type} className={controlSize} aria-required={REQUIRED_FIELDS.includes(key)} value={String(form[key] ?? '')} placeholder={placeholder} onChange={event => {
         if (['caseNumber', 'address', 'crossStreet', 'unitNumber', 'zipCode', 'facilityName', 'facilityContactPhone', 'facilityContactEmail', 'facilityWebsite', 'blockLot', 'censusTract'].includes(String(key))) manuallyEdited.current.add(String(key));
         set(key, event.target.value as never);
       }} />
-      {fieldError(key)}
-    </div>
+    </TextField>
   );
   const selectField = (key: 'locationType' | 'complaintType' | 'methodReceived', label: string, choices: string[]) => (
-    <div className="space-y-2" key={key}>
-      <FieldLabel htmlFor={key} required={REQUIRED_FIELDS.includes(key)}>{label}</FieldLabel>
-      <select {...invalidProps(key)} id={key} aria-required={REQUIRED_FIELDS.includes(key)} value={form[key]} onChange={event => { manuallyEdited.current.add(key); set(key, event.target.value); }} className={selectClass}>
+    <TextField key={key} label={label} htmlFor={key} required={REQUIRED_FIELDS.includes(key)} error={errors[key]}>
+      <select id={key} aria-required={REQUIRED_FIELDS.includes(key)} value={form[key]} onChange={event => { manuallyEdited.current.add(key); set(key, event.target.value); }} className={selectClass}>
         <option value="">Select {label.toLowerCase()}</option>{choices.map(choice => <option key={choice} value={choice}>{choice || 'Not specified'}</option>)}
       </select>
-      {fieldError(key)}
-    </div>
+    </TextField>
   );
 
   const submit = async (event: React.FormEvent) => {
@@ -335,10 +325,9 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
         <section className="space-y-4 rounded-lg border bg-background/70 p-4 sm:p-5">
           <h2 className="font-headline text-headline-sm">Complaint details</h2>
           <div className="grid gap-5 sm:grid-cols-2">
-            <div className="space-y-2">
-              <FieldLabel htmlFor="complaintId" required>Complaint ID</FieldLabel>
+            <TextField label="Complaint ID" htmlFor="complaintId" required error={errors.complaintId}>
               <div className="flex flex-col gap-2 lg:flex-row">
-                <Input {...invalidProps('complaintId')} id="complaintId" value={form.complaintId} onChange={event => set('complaintId', event.target.value)} placeholder="e.g. 420151 or 9-112569" autoComplete="off" spellCheck={false} aria-required className={`min-w-0 font-mono text-mono-sm tabular-nums lg:flex-1 ${controlSize}`} />
+                <Input id="complaintId" value={form.complaintId} onChange={event => set('complaintId', event.target.value)} placeholder="e.g. 420151 or 9-112569" autoComplete="off" spellCheck={false} aria-required className={`min-w-0 font-mono text-mono-sm tabular-nums lg:flex-1 ${controlSize}`} />
                 <div className="flex items-center gap-1.5 self-start lg:self-auto">
                   <Button type="button" variant="outline" className="min-h-tap shrink-0 rounded font-label text-label-md" onClick={() => { set('complaintId', generatedComplaintId()); }}>Generate ID</Button>
                   <RichTooltip
@@ -348,23 +337,19 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
                   />
                 </div>
               </div>
-              {fieldError('complaintId')}
-            </div>
-            <div className="space-y-2">
-              <FieldLabel htmlFor="dateReceived" required>Date complaint received</FieldLabel>
-              <DatePicker {...invalidProps('dateReceived')} id="dateReceived" aria-required className="min-h-tap rounded bg-surface" value={toDate(form.dateReceived)} onChange={date => { manuallyEdited.current.add('dateReceived'); set('dateReceived', date ? localDate(date) : ''); }} />
-              {fieldError('dateReceived')}
-            </div>
+            </TextField>
+            <TextField label="Date complaint received" htmlFor="dateReceived" required error={errors.dateReceived}>
+              <DatePicker id="dateReceived" aria-required className="min-h-tap rounded bg-surface" value={toDate(form.dateReceived)} onChange={date => { manuallyEdited.current.add('dateReceived'); set('dateReceived', date ? localDate(date) : ''); }} />
+            </TextField>
             {selectField('complaintType', 'Complaint type', ['Rats', 'Mice', 'Other pest'])}
             {selectField('methodReceived', 'Method received', ['311', 'Phone', 'Email', 'Walk-in', 'Referral'])}
             {textField('caseNumber', '311 Case Number')}
-            <div className="space-y-2">
-              <Label htmlFor="assignedInspectorId" className="font-label text-label-md">Assigned inspector</Label>
+            <TextField label="Assigned inspector" htmlFor="assignedInspectorId">
               <select id="assignedInspectorId" value={form.assignedInspectorId} onChange={event => set('assignedInspectorId', event.target.value)} className={selectClass}>
                 <option value="">Me ({user.name || user.email})</option>
                 {(team.data ?? []).filter(member => member.id !== user.id).map(member => <option key={member.id} value={member.id}>{member.name || member.email}</option>)}
               </select>
-            </div>
+            </TextField>
           </div>
         </section>
         <section className="space-y-4 rounded-lg border bg-background/70 p-4 sm:p-5">
@@ -378,10 +363,10 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
           <div className="grid gap-4 sm:grid-cols-2">{textField('crossStreet', 'Cross street')}{textField('unitNumber', 'Unit number')}{textField('zipCode', 'ZIP code', 'e.g., 94103')}{textField('locationId', 'Location ID', 'Existing location ID')}{textField('blockLot', 'Block / lot')}{textField('censusTract', 'Census tract')}</div>
           {(locationLookup || locationMessage) && <p aria-live="polite" className="font-body text-body-sm text-muted-foreground">{locationLookup ? 'Looking up census tract and parcel details…' : locationMessage}</p>}
         </section>
-        <section className="space-y-2">
-          <FieldLabel htmlFor="complaintDetails" required>Complaint narrative</FieldLabel>
-          <Textarea {...invalidProps('complaintDetails')} id="complaintDetails" rows={5} aria-required className="rounded bg-surface font-body text-base sm:text-body-sm" placeholder="Record the complaint description without complainant identity or contact details." value={form.complaintDetails} onChange={event => { manuallyEdited.current.add('complaintDetails'); set('complaintDetails', event.target.value); }} />
-          {fieldError('complaintDetails')}
+        <section>
+          <TextField label="Complaint narrative" htmlFor="complaintDetails" required error={errors.complaintDetails}>
+            <Textarea id="complaintDetails" rows={5} aria-required className="rounded bg-surface font-body text-base sm:text-body-sm" placeholder="Record the complaint description without complainant identity or contact details." value={form.complaintDetails} onChange={event => { manuallyEdited.current.add('complaintDetails'); set('complaintDetails', event.target.value); }} />
+          </TextField>
         </section>
         <Collapsible open={businessOpen} onOpenChange={setBusinessOpen} asChild>
           <section className="rounded-lg border bg-background/70">
