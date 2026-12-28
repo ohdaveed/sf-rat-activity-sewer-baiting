@@ -67,9 +67,22 @@ describe('marking pesticide as added to PUR', () => {
     expect((await activitiesByPur()).toDo).toEqual(['activity p1']);
     expect(last()!.at).toBe(at);
   });
+  it('says which records saved when one fails partway, so Undo takes back exactly those', async () => {
+    failOn = 'p2';
+    const first = await save();
+    expect(first).toEqual({ at: expect.any(String), saved: ['p1'], incomplete: true });
+    expect(tasks()).toEqual(['none', 'add']);
+    await save(first.at!, 'Nader', ids().filter(item => first.saved.includes(item.id)));
+    expect(tasks()).toEqual(['add', 'add']);
+  });
+  it('fails outright when nothing saved', async () => {
+    failOn = 'p1';
+    await expect(save()).rejects.toThrow('down');
+    expect(tasks()).toEqual(['add', 'add']);
+  });
   it('keeps the first name when marked twice', async () => {
     await save();
-    expect(await save(undefined, 'Someone else')).toEqual({ at: null });
+    expect(await save(undefined, 'Someone else')).toEqual({ at: null, saved: [], incomplete: false });
     expect(last()!.by).toBe('Nader');
   });
   it('asks for a change after a correction, and still does after an accidental mark is undone', async () => {
@@ -120,7 +133,7 @@ describe('marking pesticide as added to PUR', () => {
   });
   it('finishes on a second try when the first stopped halfway', async () => {
     failOn = 'p2';
-    await expect(save()).rejects.toThrow('down');
+    expect(await save()).toMatchObject({ saved: ['p1'], incomplete: true });
     expect(tasks()).toEqual(['none', 'add']);
     failOn = '';
     await save();

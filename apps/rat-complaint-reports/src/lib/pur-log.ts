@@ -2,6 +2,7 @@ import { sfDateTime } from './activity-row';
 import { serializeCsv } from './complaints-csv';
 import { amountText } from './pest-details';
 import { sfDayOf } from './pestec-timing';
+import { purTask, type PurMark } from './pesticide';
 import type { ReportedApplication } from './pesticide-report-email';
 
 // What the PUR Log filters by, copies and totals.
@@ -86,9 +87,13 @@ export const purCells = (report: PurSite, item: PurApplied) => [
   sfDateTime(item.appliedAt), report.location, report.answers.exactSpot ?? '', report.crossStreet, report.zipCode, report.answers.waterSource ?? '',
   item.product, item.registration, item.amount, item.unit, report.technicianName,
 ];
-/** Every application on these reports, with the headings. Leaves out the ones entered by mistake, which don't belong in PUR. */
-export const purRowsText = (reports: ReadonlyArray<PurSite & { pesticides: readonly PurApplied[] }>) =>
-  pasteRows([PUR_HEADERS, ...reports.flatMap(report => report.pesticides.filter(item => !item.mistake).map(item => purCells(report, item)))]);
+const PUR_STANDING = { none: 'Already in PUR', add: 'Not in PUR yet', change: 'PUR needs updating', remove: 'Remove from PUR' };
+/**
+ * Every application on these reports, with the headings. Leaves out the ones entered by mistake, which don't belong in PUR. The last
+ * column says where each stands, so nobody enters one twice.
+ */
+export const purRowsText = (reports: ReadonlyArray<PurSite & { pesticides: ReadonlyArray<PurApplied & { purHistory: readonly PurMark[] }> }>) =>
+  pasteRows([[...PUR_HEADERS, 'PUR'], ...reports.flatMap(report => report.pesticides.filter(item => !item.mistake).map(item => [...purCells(report, item), PUR_STANDING[purTask(item).task]]))]);
 
 /** One report in words, a fact on each line. */
 export const purSummaryText = (report: PurSite & { pesticides: readonly PurApplied[] }) => [

@@ -26,7 +26,8 @@ export function usePur(items: Applied[], location: string) {
   const place = useRef<HTMLHeadingElement & HTMLSpanElement>(null);
   const save = useMutation({
     mutationFn: (undo?: string) => markPur({ data: { records: items.map(item => ({ id: item.id, seen: item.corrections.length })), undo } }),
-    onSuccess: ({ at }, undo) => {
+    onSuccess: ({ at, incomplete }, undo) => {
+      if (incomplete) { toast.error('Only some of this report’s products saved. Try again.'); return; }
       // The report leaves the "To do in PUR" list once it's marked, so the message has its own Undo.
       if (undo) toast.success('PUR mark undone.');
       else if (!at) toast.info('Someone already marked this in PUR.');

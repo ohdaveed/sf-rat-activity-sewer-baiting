@@ -126,8 +126,11 @@ export async function correctApplication(input: ApplicationCorrection, user: { i
  * Records that PUR now matches the pesticide on one report, or on several marked together, or with `undo`, takes back the mark made at that time. `seen` is how
  * many corrections the person saw on each record, so nobody marks an amount they didn't see. Marking twice is safe. Returns
  * the time of the mark, so it can be undone, or null when someone had already marked everything.
+ *
+ * Records save one at a time. If one fails after others saved, `saved` names the ones that did and `incomplete` is true, so the
+ * person is told and Undo takes back exactly those.
  */
-export async function savePurMark(input: { records: readonly { id: string; seen: number }[]; undo?: string }, by: string): Promise<{ at: string | null }> {
+export async function savePurMark(input: { records: readonly { id: string; seen: number }[]; undo?: string }, by: string): Promise<{ at: string | null; saved: string[]; incomplete: boolean }> {
   const { records } = await zite.pesticideApplications.findAll({ filters: { id: { in: input.records.map(item => item.id) } } });
   const found = input.records.map(item => {
     const record = records.find(row => row.id === item.id);
@@ -140,17 +143,25 @@ export async function savePurMark(input: { records: readonly { id: string; seen:
   });
   if (input.undo && lastPurMark(found)?.at !== input.undo) throw new ZiteError('CONFLICT', 'Someone else just changed this. Check it, then try again.');
   const at = new Date().toISOString();
-  let saved = false;
+  const saved: string[] = [];
+  let incomplete = false;
   for (const item of found) {
     const current = currentPurMark(item.purHistory);
     const next = input.undo
       ? current?.at === input.undo && item.purHistory.map(mark => (mark === current ? { ...mark, undone: { by, at } } : mark))
       : purTask(item).task !== 'none' && [...item.purHistory, { inPur: forPur(item), by, at }];
     if (!next) continue;
-    await zite.pesticideApplications.update({ id: item.id, record: { purHistory: JSON.stringify(next) } });
-    saved = true;
+    try {
+      await zite.pesticideApplications.update({ id: item.id, record: { purHistory: JSON.stringify(next) } });
+    } catch (error) {
+      if (!saved.length) throw error;
+      console.error('A PUR mark stopped partway.', error);
+      incomplete = true;
+      break;
+    }
+    saved.push(item.id);
   }
-  return { at: saved ? at : null };
+  return { at: saved.length ? at : null, saved, incomplete };
 }
 
 const PUR_PAGE = 1_500;

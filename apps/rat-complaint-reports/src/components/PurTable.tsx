@@ -17,21 +17,30 @@ import { CopyNumber } from './CopyNumber';
 import { MOSQUITO_RESULTS_ID, PurDone, PurMarkButton, PurToChange, usePur } from './PurStatus';
 
 type Report = Awaited<ReturnType<typeof listMosquitoReports>>['records'][number];
-type Marked = { records: Array<{ id: string; seen: number }>; count: number; undo?: string };
+type Marked = { records: Array<{ id: string; seen: number }>; undo?: string };
 
 const reportsText = (count: number) => (count === 1 ? '1 report' : `${count} reports`);
 const isDue = (report: Report) => report.pesticides.some(item => purTask(item).task !== 'none');
 
 /** Marks the pesticide on several reports with one save, so one Undo takes it all back. */
-function useMarkSelected(onMarked: () => void) {
+function useMarkSelected(reports: readonly Report[], onMarked: () => void) {
   const queryClient = useQueryClient();
   const save = useMutation({
     mutationFn: ({ records, undo }: Marked) => markPur({ data: { records, undo } }),
-    onSuccess: ({ at }, marked) => {
-      if (marked.undo) { toast.success('PUR marks undone.'); return; }
-      onMarked();
-      if (at) toast.success(`${reportsText(marked.count)} marked as entered in PUR.`, { duration: 10_000, action: { label: 'Undo', onClick: () => save.mutate({ ...marked, undo: at }) } });
-      else toast.info('Someone already marked these in PUR.');
+    onSuccess: ({ at, saved, incomplete }, { records, undo }) => {
+      if (undo) {
+        const left = records.filter(record => !saved.includes(record.id));
+        if (incomplete) toast.error('Some PUR marks weren’t undone.', { duration: 10_000, action: { label: 'Try again', onClick: () => save.mutate({ records: left, undo }) } });
+        else toast.success('PUR marks undone.');
+        return;
+      }
+      if (!incomplete) onMarked();
+      if (!at) { toast.info('Someone already marked these in PUR.'); return; }
+      // Undo takes back only what this save marked.
+      const done = records.filter(record => saved.includes(record.id));
+      const options = { duration: 10_000, action: { label: 'Undo', onClick: () => save.mutate({ records: done, undo: at }) } };
+      if (incomplete) toast.error('Only some of these were marked in PUR. Mark the rest again.', options);
+      else toast.success(`${reportsText(reports.filter(report => report.pesticides.some(item => saved.includes(item.id))).length)} marked as entered in PUR.`, options);
     },
     onError: error => toast.error(error instanceof Error ? error.message : 'That didn’t save. Try again.'),
     onSettled: async () => {
@@ -45,7 +54,7 @@ function useMarkSelected(onMarked: () => void) {
 /** The PUR Log as a table, for copying many reports into the state's site at a desk. Phones get the cards. */
 export function PurTable({ reports }: { reports: readonly Report[] }) {
   const [picked, setPicked] = useState<readonly string[]>([]);
-  const save = useMarkSelected(() => setPicked([]));
+  const save = useMarkSelected(reports, () => setPicked([]));
   const selectable = reports.filter(report => report.pesticides.some(item => !item.mistake) || isDue(report));
   // Only what is on the page counts, so a filter or a mark never leaves something picked out of sight.
   const chosen = selectable.filter(report => picked.includes(report.id));
@@ -59,7 +68,7 @@ export function PurTable({ reports }: { reports: readonly Report[] }) {
       <div role="group" aria-label="Selected reports" className="flex flex-wrap items-center gap-sm border-b border-border px-md py-sm">
         <p role="status" className="mr-auto font-label text-label-md tabular-nums">{chosen.length} selected</p>
         <CopyButton variant="outline" className="min-h-tap" disabled={!chosen.some(report => report.pesticides.some(item => !item.mistake))} done={`${reportsText(chosen.length)} copied. Paste into a spreadsheet.`} text={() => purRowsText(chosen)}>Copy selected for PUR</CopyButton>
-        <Button type="button" className="min-h-tap font-label text-label-md" disabled={!due.length || tooMany || save.isPending} onClick={() => save.mutate({ records, count: due.length })}>{save.isPending ? 'Saving…' : 'Mark selected as entered'}</Button>
+        <Button type="button" className="min-h-tap font-label text-label-md" disabled={!due.length || tooMany || save.isPending} onClick={() => save.mutate({ records })}>{save.isPending ? 'Saving…' : 'Mark selected as entered'}</Button>
         {tooMany && <p role="alert" className="w-full text-right font-body text-body-sm text-destructive">Select fewer reports. You can mark up to {PUR_MARK_MAX} products at a time.</p>}
       </div>
       <table className="w-full table-fixed font-body text-body-sm tabular-nums">

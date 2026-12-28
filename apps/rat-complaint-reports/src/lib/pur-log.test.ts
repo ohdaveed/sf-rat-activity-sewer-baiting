@@ -42,17 +42,22 @@ describe('the monthly summary', () => {
 const report = {
   location: '1 Main St', crossStreet: '2nd St', zipCode: '94110', technicianName: 'Ana', answers: { exactSpot: 'NW corner', waterSource: 'Catch basin' },
   pesticides: [
-    { product: 'FourStar Briquet', registration: '83362-3-AA', amount: 2, unit: 'Briquets', appliedAt: '2026-12-02T18:00:00Z', mistake: false },
-    { product: 'Wrong one', registration: '1-1', amount: 9, unit: 'oz', appliedAt: '2026-12-02T18:00:00Z', mistake: true },
+    { product: 'FourStar Briquet', registration: '83362-3-AA', amount: 2, unit: 'Briquets', appliedAt: '2026-12-02T18:00:00Z', mistake: false, purHistory: [] },
+    { product: 'Wrong one', registration: '1-1', amount: 9, unit: 'oz', appliedAt: '2026-12-02T18:00:00Z', mistake: true, purHistory: [] },
   ],
 };
 
 describe('copying for PUR', () => {
   it('gives each application a row and leaves out mistakes', () => {
     const [headings, ...rows] = purRowsText([report]).split('\n');
-    expect(headings!.split('\t')).toHaveLength(11);
+    expect(headings!.split('\t')).toHaveLength(12);
     expect(rows).toHaveLength(1);
-    expect(rows[0]!.split('\t').slice(1)).toEqual(['1 Main St', 'NW corner', '2nd St', '94110', 'Catch basin', 'FourStar Briquet', '83362-3-AA', '2', 'Briquets', 'Ana']);
+    expect(rows[0]!.split('\t').slice(1)).toEqual(['1 Main St', 'NW corner', '2nd St', '94110', 'Catch basin', 'FourStar Briquet', '83362-3-AA', '2', 'Briquets', 'Ana', 'Not in PUR yet']);
+  });
+  it('says when an application is already in PUR, so nobody enters it twice', () => {
+    const { mistake, purHistory: _none, ...inPur } = report.pesticides[0]!;
+    const marked = { ...report, pesticides: [{ ...inPur, mistake, purHistory: [{ inPur, by: 'Ana', at: '2026-12-03T18:00:00Z' }] }] };
+    expect(purRowsText([marked]).endsWith('\tAlready in PUR')).toBe(true);
   });
   it('keeps a cell in its column, and never pastes a formula', () => {
     expect(pasteRows([['a\tb\nc', '=1+1', 'say "hi"', 3, null]])).toBe("a b c\t'=1+1\tsay \"hi\"\t3\t");

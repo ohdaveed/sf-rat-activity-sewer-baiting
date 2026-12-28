@@ -71,6 +71,10 @@ describe('the PUR Log filters', () => {
       expect(query).toContain('a."addedBy"->>0 = $3');
       expect(query).toContain('>= $4::date');
       expect(query).toContain('< $5::date');
+      // An entry made by mistake can still need taking out of PUR, so the dates must not hide it.
+      expect(query).toContain('WHERE ap."activityAreasId" = a.id AND (p."appliedAt" AT TIME ZONE');
+      // Activity logged with the older form has its product on the activity itself.
+      expect(query).toContain(`(a."loggedAt" AT TIME ZONE 'America/Los_Angeles')::date >= $4::date`);
       expect(params.slice(2, 5)).toEqual(['u7', expect.stringMatching(/^\d{4}-\d\d-\d\d$/), expect.stringMatching(/^\d{4}-\d\d-\d\d$/)]);
     }
   });

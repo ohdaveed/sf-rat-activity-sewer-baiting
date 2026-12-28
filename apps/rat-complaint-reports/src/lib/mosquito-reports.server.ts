@@ -35,8 +35,14 @@ export async function loadMosquitoReports(data: MosquitoReportQuery, user: { id:
   const technician = data.technician ? `AND a."addedBy"->>0 = $${params.push(data.technician)}` : '';
   const days = data.applied && appliedDays(data.applied);
   const appliedDay = `(p."appliedAt" AT TIME ZONE 'America/Los_Angeles')::date`;
-  const applied = days ? `AND EXISTS (SELECT 1 FROM "ActivityAreasPesticideApplications" ap JOIN "PesticideApplications" p ON p.id = ap."pesticideApplicationsId"
-      WHERE ap."activityAreasId" = a.id AND NOT COALESCE(p."enteredByMistake", false) AND ${appliedDay} >= $${params.push(days.start)}::date AND ${appliedDay} < $${params.push(days.end)}::date)` : '';
+  const inDays = days && [params.push(days.start), params.push(days.end)];
+  const within = (day: string) => inDays && `${day} >= $${inDays[0]}::date AND ${day} < $${inDays[1]}::date`;
+  // Keeps an entry made by mistake, because it may still have to come out of PUR. Activity logged with the older form has its
+  // one product on the activity itself, as in the monthly summary (pesticide-applications.server.ts).
+  const applied = inDays ? `AND (EXISTS (SELECT 1 FROM "ActivityAreasPesticideApplications" ap JOIN "PesticideApplications" p ON p.id = ap."pesticideApplicationsId"
+      WHERE ap."activityAreasId" = a.id AND ${within(appliedDay)})
+    OR (COALESCE(a."pesticideProduct", '') <> '' AND ${within(`(a."loggedAt" AT TIME ZONE 'America/Los_Angeles')::date`)}
+      AND NOT EXISTS (SELECT 1 FROM "ActivityAreasPesticideApplications" ap WHERE ap."activityAreasId" = a.id)))` : '';
   const isIn = (param: number) => `a.id = ANY(ARRAY(SELECT jsonb_array_elements_text($${param}::jsonb)::uuid))`;
   const purToDo = data.purToDo ? `AND ${isIn(params.push(toDoIds))}` : '';
   // The count always needs the reports to do. The page query gets them only with the filter on: a value it doesn't use is an error.
