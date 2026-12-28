@@ -392,6 +392,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
             {restored && (
               <LocationPicker
                 center={complaint}
+                autoLocate={!complaint}
                 lookupRef={lookupRef}
                 pins={pins.map((pin, index) => ({ id: pin.id, label: String(index + 1), latitude: pin.latitude, longitude: pin.longitude, locked: inSend.includes(pin.id) }))}
                 onPinAdd={(latitude, longitude) => addPin({ latitude, longitude })}
@@ -467,7 +468,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
       </div>
 
       {pins.length > 0 && (
-        <div ref={sendBar} className="fixed inset-x-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-surface px-lg py-md pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div ref={sendBar} className="fixed inset-x-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-surface px-lg py-md pb-[calc(0.75rem_+_max(0px,env(safe-area-inset-bottom)_-_var(--bottom-nav-h,0px)))]">
           <div className="mx-auto max-w-[1440px] sm:flex sm:items-center sm:justify-between sm:gap-lg">
             <div className="mb-sm space-y-xs text-center sm:mb-0 sm:text-left">
               {kept !== null && (
