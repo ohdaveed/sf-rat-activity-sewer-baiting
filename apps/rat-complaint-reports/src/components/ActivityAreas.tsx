@@ -5,10 +5,10 @@ import { Button } from '@project/components/ui/button';
 import { MAP_COLORS } from '../lib/map-pins';
 import {
   AREA_MEASURES,
-  AREA_MEASURE_LABELS,
   MAP_VIEWS,
   MIN_STABLE_RECORDS,
   NEIGHBORHOODS,
+  areaMeasureLabels,
   breakLabels,
   cellBreaks,
   cellCorners,
@@ -18,6 +18,7 @@ import {
   rateBreaks,
   rateClass,
   type AreaMeasure,
+  type AreaMeasureLabels,
   type AreaSummary,
   type MapView,
 } from '../lib/map-areas';
@@ -84,7 +85,7 @@ export function AreaControls({
           className="min-h-tap w-full cursor-pointer rounded border border-input bg-surface px-md font-body text-body-md text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:text-body-sm"
         >
           {AREA_MEASURES.map(measure => (
-            <option key={measure} value={measure}>{AREA_MEASURE_LABELS[measure].option}</option>
+            <option key={measure} value={measure}>{areaMeasureLabels(measure, '').option}</option>
           ))}
         </select>
       </label>
@@ -193,20 +194,19 @@ function Chip({ color, label, pattern = false }: { color: string; label: string;
 
 export function AreaLegend({
   view,
-  measure,
+  labels: { plural },
   range,
   compare,
   rateLimits,
   period,
 }: {
   view: MapView;
-  measure: AreaMeasure;
+  labels: AreaMeasureLabels;
   range: MapRange;
   compare: boolean;
   rateLimits: number[];
   period: AreaPeriod;
 }) {
-  const { plural } = AREA_MEASURE_LABELS[measure];
   if (compare) {
     return (
       <>
@@ -217,13 +217,13 @@ export function AreaLegend({
     );
   }
   if (view === 'neighborhoods') {
-    const labels = rateLimits.length
+    const steps = rateLimits.length
       ? rateLimits.map((limit, i) => (i === 0 ? `Up to ${fmtRate(limit)}` : `${fmtRate(rateLimits[i - 1])}–${fmtRate(limit)}`)).concat(`Over ${fmtRate(rateLimits[rateLimits.length - 1])}`)
       : [];
     return (
       <>
         <span className="font-medium text-foreground">{`${cap(plural)} per square mile, ${period.now}:`}</span>
-        {labels.map((label, i) => <Chip key={label} color={AREA_RAMP[i]} label={label} />)}
+        {steps.map((label, i) => <Chip key={label} color={AREA_RAMP[i]} label={label} />)}
         <Chip color={TOO_FEW} label={`Fewer than ${MIN_STABLE_RECORDS}: too few to rate`} />
       </>
     );
@@ -246,7 +246,7 @@ function changeText(summary: AreaSummary): string {
 /** Numbers for the picked area, or a hint when nothing is picked. */
 export function AreaPanel({
   view,
-  measure,
+  labels,
   compare,
   period,
   area,
@@ -256,7 +256,7 @@ export function AreaPanel({
   onClose,
 }: {
   view: MapView;
-  measure: AreaMeasure;
+  labels: AreaMeasureLabels;
   compare: boolean;
   period: AreaPeriod;
   area: AreaShape | null;
@@ -265,7 +265,6 @@ export function AreaPanel({
   onShowPins: (area: AreaShape) => void;
   onClose: () => void;
 }) {
-  const labels = AREA_MEASURE_LABELS[measure];
   const unit = view === 'grid' ? 'cell' : 'neighborhood';
   if (!area) {
     return (
@@ -318,7 +317,7 @@ export function AreaPanel({
         ) : null}
       </dl>
 
-      {measure !== 'complaints' && levelTotal > 0 && (
+      {levelTotal > 0 && (
         <div className="mt-lg">
           <h3 className="font-label text-label-sm text-muted-foreground">Activity level</h3>
           <ul className="mt-1.5 space-y-1.5">
@@ -388,7 +387,7 @@ function ValueBar({ value, max, color }: { value: number; max: number; color: st
 /** The same numbers as the map, as a table, for keyboards, screen readers and anyone who'd rather read than look. */
 export function AreaTable({
   view,
-  measure,
+  labels,
   compare,
   period,
   shapes,
@@ -396,7 +395,7 @@ export function AreaTable({
   onSelect,
 }: {
   view: MapView;
-  measure: AreaMeasure;
+  labels: AreaMeasureLabels;
   compare: boolean;
   period: AreaPeriod;
   shapes: AreaShape[];
@@ -404,7 +403,6 @@ export function AreaTable({
   onSelect: (key: string) => void;
 }) {
   const [showAll, setShowAll] = useState(false);
-  const labels = AREA_MEASURE_LABELS[measure];
   const rows = useMemo(() => {
     const withRecords = shapes.filter(shape => shape.now > 0 || (compare && shape.before > 0));
     if (view === 'neighborhoods' && !compare) {

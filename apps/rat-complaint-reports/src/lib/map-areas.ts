@@ -1,6 +1,5 @@
 import { addDays } from './pestec-timing';
-import { hasValidCoordinates } from './map-filters';
-import { hasRats } from './pest-details';
+import { DEFAULT_MAP_FILTERS, hasValidCoordinates } from './map-filters';
 import { SF_NEIGHBORHOODS } from './sf-neighborhoods';
 import type { MapLayer, MapRange, MapRecord } from './activity-map.types';
 
@@ -18,19 +17,36 @@ export const AREA_MEASURES = ['areas', 'complaints', 'requests'] as const satisf
 export type AreaMeasure = (typeof AREA_MEASURES)[number];
 export const DEFAULT_AREA_MEASURE: AreaMeasure = 'areas';
 
-export const AREA_MEASURE_LABELS: Record<AreaMeasure, { option: string; plural: string; one: string }> = {
-  areas: { option: 'Rat activity', plural: 'rat activity records', one: 'rat activity record' },
+export type AreaMeasureLabels = { option: string; plural: string; one: string };
+const AREA_MEASURE_LABELS: Record<AreaMeasure, AreaMeasureLabels> = {
+  areas: { option: 'Activity', plural: 'activity records', one: 'activity record' },
   complaints: { option: 'Complaints', plural: 'complaints', one: 'complaint' },
   requests: { option: 'Baiting requests', plural: 'baiting requests', one: 'baiting request' },
 };
 
-/**
- * The records an area view counts. Activity counts only when rats or their signs were found, and with a `level` filter,
- * only when the rats were at that level. The filter itself also lets in a matching mosquito level.
- */
-export function recordsForMeasure(records: MapRecord[], measure: AreaMeasure, level = ''): MapRecord[] {
-  return records.filter(record => record.kind === measure
-    && (record.kind !== 'areas' || (!record.noActivityObserved && hasRats(record.pests, record.signsObserved) && (!level || record.activityLevel === level))));
+const PEST_WORDS: Record<string, string> = { Rats: 'rat', Mosquitoes: 'mosquito', Cockroaches: 'cockroach' };
+
+/** What to call the records an area view counts. Activity takes the name of the picked pest. */
+export function areaMeasureLabels(measure: AreaMeasure, pest: string): AreaMeasureLabels {
+  const labels = AREA_MEASURE_LABELS[measure];
+  const word = measure === 'areas' && PEST_WORDS[pest];
+  return word ? { ...labels, plural: `${word} ${labels.plural}`, one: `${word} ${labels.one}` } : labels;
+}
+
+/** The records an area view counts, out of those that match the filters. A visit that found nothing isn't activity. */
+export function recordsForMeasure(records: MapRecord[], measure: AreaMeasure): MapRecord[] {
+  return records.filter(record => record.kind === measure && !(record.kind === 'areas' && record.noActivityObserved));
+}
+
+/** How many days a view opens with. One month is too few records for an area to say much, but plenty of pins. */
+export const defaultRangeFor = (view: MapView): MapRange => (view === 'pins' ? DEFAULT_MAP_FILTERS.range : '90');
+
+/** The range to save in the address. Without one, each view opens with its own, so only a range someone picked is saved. */
+export function rangeForLink({ view, nextView, range, nextRange, inLink }: {
+  view: MapView; nextView: MapView; range: MapRange; nextRange: MapRange; inLink: MapRange | undefined;
+}): MapRange | undefined {
+  if (nextView === view && nextRange === range) return inLink;
+  return nextRange === defaultRangeFor(nextView) ? undefined : nextRange;
 }
 
 /**
@@ -187,13 +203,18 @@ export function previousWindow(today: string, range: MapRange): { from: string; 
   return { from: addDays(today, -(2 * days - 1)), to: addDays(today, -days) };
 }
 
-/** Lower bounds of the five color classes for a cell count. Fixed per range so a color keeps its meaning. */
+/**
+ * Lower bounds of the five color classes for a cell count. Fixed per range so a color keeps its meaning.
+ * Set from a year of public 311 cases about rodents and insects (DataSF vw6y-z8j6, "infestation_rodent_insect", 845 cases
+ * to Dec 2026), because the app had no real records yet. Most cells hold one case, and 2 to 10 cells reach the two darkest
+ * colors. `all` had no data to go by. Check them against real records once there are a few months of those.
+ */
 const CELL_BREAKS: Record<MapRange, number[]> = {
-  '30': [1, 2, 3, 5, 8],
-  '90': [1, 3, 6, 11, 21],
-  '180': [1, 4, 9, 17, 31],
-  '365': [1, 6, 16, 31, 61],
-  all: [1, 11, 26, 51, 101],
+  '30': [1, 2, 3, 4, 6],
+  '90': [1, 2, 3, 5, 8],
+  '180': [1, 2, 4, 7, 12],
+  '365': [1, 3, 6, 11, 20],
+  all: [1, 4, 8, 16, 30],
 };
 
 export function cellBreaks(range: MapRange): number[] {
@@ -276,15 +297,25 @@ function weekIndex(today: string, day: string): number {
   return WEEKS - 1 - weeksAgo;
 }
 
+const LEVELS = ['High', 'Moderate', 'Low'] as const;
+
+/** The level a record counts under: the picked one, else the picked pest's own, else the worse of its rats and mosquitoes. */
+function levelOf(record: MapRecord, pest: string, level: string): keyof LevelCounts | undefined {
+  if (!('activityLevel' in record)) return undefined;
+  const mosquitoes = record.kind === 'areas' ? record.mosquitoLevel : '';
+  const found = level ? [level] : pest === 'Mosquitoes' ? [mosquitoes] : pest === 'Rats' ? [record.activityLevel] : [record.activityLevel, mosquitoes];
+  return LEVELS.find(item => found.includes(item));
+}
+
 /**
  * Counts records by grid cell or neighborhood for the range and the window before it.
- * `records` should already match the sign, level and technician filters, for all dates.
+ * `records` should already match the pest, level and technician filters, for all dates.
  */
 export function summarizeAreas(
   records: MapRecord[],
-  options: { today: string; range: MapRange; by: 'grid' | 'neighborhoods' },
+  options: { today: string; range: MapRange; by: 'grid' | 'neighborhoods'; pest?: string; level?: string },
 ): AreaSummary[] {
-  const { today, range, by } = options;
+  const { today, range, by, pest = '', level = '' } = options;
   const days = rangeDays(range);
   const from = days ? addDays(today, -(days - 1)) : null;
   const before = previousWindow(today, range);
@@ -324,9 +355,8 @@ export function summarizeAreas(
     }
     if (isNow) {
       item.now += 1;
-      if ('activityLevel' in record && (record.activityLevel === 'Low' || record.activityLevel === 'Moderate' || record.activityLevel === 'High')) {
-        item.levels[record.activityLevel] += 1;
-      }
+      const found = levelOf(record, pest, level);
+      if (found) item.levels[found] += 1;
     }
     // The name comes from this period. One with records only in the period before is named by those.
     const [places, streets] = isNow ? [item.places, item.streets] : isBefore ? [item.placesBefore, item.streetsBefore] : [];

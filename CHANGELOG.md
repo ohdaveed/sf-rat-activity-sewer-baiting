@@ -1,6 +1,14 @@
 # Changelog
 
 ## 2026-12-28
+- **Activity map: the filters work the same in every view, and the Grid is easier to read** (David asked). Not live until the staff app is published.
+  - **Pest works on the Grid and Neighborhoods.** They counted only rat activity, so Mosquitoes and Cockroaches showed almost nothing. **Count** now says **Activity** in place of **Rat activity**: all pests, or the one you pick.
+  - **Rats keeps rat and mouse complaints nobody has visited yet.** They used to drop off the map until someone logged activity. Pins and the Grid now keep the same complaints.
+  - **Cockroaches have no activity level**, so that filter turns off for them. Before, picking a level hid everything.
+  - **Needs action** is a new button on Pins. It shows only work still to do, from any date: open complaints, activity that still needs a request or a treatment failure notice, and requests to send or follow up.
+  - **Grid and Neighborhoods open with the last 90 days.** Pins still open with 30. A range you pick stays when you change the view.
+  - **Darker Grid colors start at lower counts.** Over 12 months, almost every cell used to be the palest color. The new steps come from a year of public 311 cases, because the app has no real records yet.
+  - The tip about solid and faded pins was wrong and now says what they mean.
 - **PUR Log: the "to do" number beside the title counts every report still to do in PUR.** It counted only the 50 reports on the page, or only the ones that matched a search. Now it stays the same on every page and with any search or filter. It leaves out demo and test records while they are hidden. Not live until the staff app is published.
 - **A location's page on a phone shows its map below the address again** (David asked). A style change on 2026-12-27 had put the map first, so the address was pushed down the screen. On a computer the map stays to the left of the address. Not live until the staff app is published.
 - **Locations show four types: Private property, City-owned property, Street/Sidewalk and Tree well** (David asked). They replace **Property** and **Public street** on the Locations list, a location's page, **Edit location**, Log activity and Review. Not live until the staff app is published.

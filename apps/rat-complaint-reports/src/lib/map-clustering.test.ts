@@ -16,6 +16,7 @@ function makePoint(id: string, lat: number, lng: number, dateDay = '2026-12-20')
     latitude: lat,
     longitude: lng,
     status: 'Open',
+    complaintType: '',
     locationType: 'Business',
     technicianId: 'u1',
     technicianName: 'Alex',
