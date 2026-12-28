@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-28
+- **A location's page on a phone shows its map below the address again** (David asked). A style change on 2026-12-27 had put the map first, so the address was pushed down the screen. On a computer the map stays to the left of the address. Not live until the staff app is published.
 - **Locations show four types: Private property, City-owned property, Street/Sidewalk and Tree well** (David asked). They replace **Property** and **Public street** on the Locations list, a location's page, **Edit location**, Log activity and Review. Not live until the staff app is published.
   - **Locations list:** one filter button for each type, with its count. Older links with `kind=property` or `kind=street` still open.
   - **New locations get a type by themselves.** A catch basin or PG&E vault is Street/Sidewalk. A burrow on the street is a Tree well. An address is Private property, unless the pin or the complaint says Park or City Owned Property.
