@@ -5,8 +5,8 @@ import { APP_ID } from './app-id';
 import { loadReviewSpots } from './activity-spots.server';
 import { sfToday } from './complaint-status.server';
 import {
-  addressKey, appLocationId, autoPlace, cleanLocationId, feetBetween, hasAddress, inspectionKey, isAppLocationId, isDrain, kindForPin, kindFromStored, likelyLocation, matchComplaint, movedAway, nearbyLocations, NEARBY_FEET, offersNewLocation, sameAddress, storedKind, tidyAddress, visitsByDay,
-  type LocationKind, type LocationListItem, type LocationSummary,
+  addressKey, appLocationId, autoPlace, cleanLocationId, feetBetween, hasAddress, inspectionKey, isAppLocationId, isDrain, kindFromStored, kindOfType, likelyLocation, matchComplaint, movedAway, nearbyLocations, NEARBY_FEET, offersNewLocation, plainType, propertyType, sameAddress, storedType, streetType, tidyAddress, typeForPin, typeFromStored, visitsByDay,
+  type LocationKind, type LocationListItem, type LocationSummary, type LocationType,
 } from './locations';
 import { loadPestecResponses } from './pestec-staff.server';
 import { sfDayOf } from './pestec-timing';
@@ -22,17 +22,20 @@ const text = (value: unknown) => (value === null || value === undefined ? '' : v
 const num = (value: unknown) => (value === null || value === undefined || value === '' || !Number.isFinite(Number(value)) ? null : Number(value));
 const firstId = (value: string | string[] | null | undefined) => [value ?? []].flat()[0] ?? '';
 
-/** The option name to save for a kind, read from what the table's records use now (see storedKind). */
-const kindToSave = async (kind: LocationKind) => {
+/** The option name to save for a type, read from what the table's records use now (see storedType). */
+const optionToSave = async (type: LocationType) => {
   const { rows } = await zite.sql({ query: 'SELECT kind, COUNT(*) AS count FROM "Locations" GROUP BY kind' });
-  return storedKind(kind, rows);
+  return storedType(type, rows);
 };
+
+const kindAndType = (type: LocationType) => ({ kind: kindOfType(type), type });
 
 export const toLocationSummary = (record: LocationsRecordType): LocationSummary => ({
   id: record.id,
   locationId: record.locationId ?? '',
   legacyId: record.legacyId ?? '',
   kind: kindFromStored(record.kind),
+  type: typeFromStored(record.kind),
   // Older records hold the address in capitals, as the complaint PDF printed it.
   address: tidyAddress(record.address ?? ''),
   crossStreet: record.crossStreet ?? '',
@@ -50,7 +53,7 @@ export async function loadLocations(): Promise<LocationSummary[]> {
     params: [afterId],
   })).rows as Array<Record<string, unknown>>);
   return rows.map(row => ({
-    id: text(row.id), locationId: text(row.locationId), legacyId: text(row.legacyId), kind: kindFromStored(row.kind), address: tidyAddress(text(row.address)), crossStreet: text(row.crossStreet),
+    id: text(row.id), locationId: text(row.locationId), legacyId: text(row.legacyId), kind: kindFromStored(row.kind), type: typeFromStored(row.kind), address: tidyAddress(text(row.address)), crossStreet: text(row.crossStreet),
     zipCode: text(row.zipCode), blockLot: text(row.blockLot), latitude: num(row.latitude), longitude: num(row.longitude),
   })).sort((a, b) => a.address.localeCompare(b.address) || a.id.localeCompare(b.id));
 }
@@ -121,6 +124,8 @@ export type NewLocation = {
   /** Makes a retry return the same location instead of a second one. */
   key: string;
   kind: LocationKind;
+  /** Left out by a phone draft from before there were four types. */
+  type?: LocationType;
   address: string;
   crossStreet?: string;
   zipCode?: string;
@@ -136,11 +141,12 @@ export async function createLocation(input: NewLocation, user: User, pdfId = '')
   const [existing] = (await zite.locations.findAll({ filters: { submissionKey: input.key }, limit: 1 })).records;
   const number = isAppLocationId(pdfId) ? '' : cleanLocationId(pdfId);
   if (!existing && number && (await holdersOf(number)).length) throw new ZiteError('CONFLICT', idTaken(number));
-  const created = existing ?? (await zite.locations.bulkCreate({
+  const type = input.type ?? plainType(input.kind);
+  const save = async (as: LocationType) => (await zite.locations.bulkCreate({
     records: [{
       locationId: null,
       legacyId: number || null,
-      kind: await kindToSave(input.kind),
+      kind: await optionToSave(as),
       address: tidyAddress(input.address),
       crossStreet: input.crossStreet?.trim() || null,
       zipCode: input.zipCode?.trim() || null,
@@ -153,6 +159,13 @@ export async function createLocation(input: NewLocation, user: User, pdfId = '')
     }],
     matchOn: ['submissionKey'],
   })).records[0];
+  const created = existing ?? await save(type).catch(error => {
+    // Zite refuses an option name it doesn't have. The names are edited by hand, and until a record uses "Treewell"
+    // or "City Owned Property" the app can't see a new name for it. Save the plain type instead, so a pin is never lost.
+    if (type === plainType(kindOfType(type))) throw error;
+    console.error(`A location could not be saved as ${type}, so it is saved as ${plainType(kindOfType(type))}.`, error);
+    return save(plainType(kindOfType(type)));
+  });
   if (!created) throw new ZiteError('CONFLICT', 'The location could not be saved. Try again.');
   if (existing?.mergedIntoId) return requireLocation(existing.id);
 
@@ -200,7 +213,7 @@ type ActivityPlace = {
 async function placeWithoutChoice(input: ActivityPlace): Promise<Pick<ActivityPlace, 'locationRecordId' | 'newLocation'>> {
   if (input.noActivityObserved) return {};
   const pin = { location: input.location, latitude: input.latitude ?? null, longitude: input.longitude ?? null, treatmentPoint: input.treatmentPoint ?? '', locationType: input.locationType ?? '' };
-  const newLocation = { key: input.submissionKey, kind: kindForPin(pin), address: pin.location, crossStreet: input.crossStreet, zipCode: input.zipCode, latitude: pin.latitude, longitude: pin.longitude };
+  const newLocation = { key: input.submissionKey, ...kindAndType(typeForPin(pin)), address: pin.location, crossStreet: input.crossStreet, zipCode: input.zipCode, latitude: pin.latitude, longitude: pin.longitude };
   try {
     // An earlier try may have made the location and then stopped. Use that one.
     if ((await zite.locations.findAll({ filters: { submissionKey: input.submissionKey }, limit: 1 })).records.length) return { newLocation };
@@ -332,8 +345,8 @@ export async function locationForEditedRequest(
   const locations = await loadLocations();
   const known = (request.sourceType ? null : likelyLocation(place, nearbyLocations(place, locations))) ?? streetSpotAt({ latitude, longitude }, locations)?.id;
   if (known) return known;
-  const kind = request.sourceType ? 'Street spot' : kindForPin({ location: place.location, locationType: '', treatmentPoint: '' });
-  return (await createLocation({ key: `request:${request.id}:${placeKey(place)}`, kind, address: place.location, crossStreet: place.crossStreet, zipCode: place.zipCode, latitude, longitude }, user)).id;
+  const type = request.sourceType ? streetType(request.sourceType) : typeForPin({ location: place.location, locationType: '', treatmentPoint: '' });
+  return (await createLocation({ key: `request:${request.id}:${placeKey(place)}`, ...kindAndType(type), address: place.location, crossStreet: place.crossStreet, zipCode: place.zipCode, latitude, longitude }, user)).id;
 }
 
 /** Files activity under a location, or moves it there. Activity already on a request stays where it is. */
@@ -412,7 +425,7 @@ export async function createLocationForComplaint(complaint: ComplaintsRecordType
   const taken = complaint.locationId ? (await holdersOf(complaint.locationId)).length > 0 : false;
   const location = await createLocation({
     key: `complaint-location:${complaint.id}:${addressKey(address)}`,
-    kind: 'Property',
+    ...kindAndType(propertyType(complaint.locationType ?? '')),
     address,
     crossStreet: complaint.crossStreet ?? '',
     zipCode: complaint.zipCode ?? '',
@@ -513,7 +526,10 @@ export async function saveInspectionNumber(id: string, externalNumber: string, u
 }
 
 export type LocationEdit = {
-  id: string; kind: LocationKind; address: string; crossStreet?: string; zipCode?: string; blockLot?: string;
+  id: string; kind: LocationKind;
+  /** Left out by a page that was open since before there were four types. */
+  type?: LocationType;
+  address: string; crossStreet?: string; zipCode?: string; blockLot?: string;
   latitude: number | null; longitude: number | null; nearbyIds: string[]; otherNearbyAddresses?: string;
 };
 
@@ -523,8 +539,11 @@ export async function updateLocationRecord(input: LocationEdit, user: { id: stri
   if (record.id !== input.id) throw new ZiteError('CONFLICT', `Nothing was saved. This location was merged into ${record.locationId || record.address} while you were editing. Close editing and check that one.`);
   if (record.archived) throw new ZiteError('CONFLICT', 'This location is archived, so it can’t be changed. A supervisor can restore it first.');
   if (!(await canEditLocation(record, user))) throw new ZiteError('FORBIDDEN', 'Only someone who added or visited this location, or a supervisor, can change it.');
-  // The option's own name stays unless the kind really changed, so "Treewell" is not rewritten as "Street/Sidewalk".
-  const kind = kindFromStored(record.kind) === input.kind && record.kind ? record.kind : await kindToSave(input.kind);
+  const saved = typeFromStored(record.kind);
+  const type = input.type ?? (kindOfType(saved) === input.kind ? saved : plainType(input.kind));
+  const onStreet = kindOfType(type) === 'Street spot';
+  // The option's own name stays unless the type really changed.
+  const kind = record.kind && saved === type ? record.kind : await optionToSave(type);
   await zite.locations.update({
     id: record.id,
     record: {
@@ -535,8 +554,8 @@ export async function updateLocationRecord(input: LocationEdit, user: { id: stri
       blockLot: input.blockLot?.trim() || null,
       latitude: input.latitude,
       longitude: input.longitude,
-      nearbyLocations: input.kind === 'Street spot' ? input.nearbyIds.filter(id => id !== record.id) : [],
-      otherNearbyAddresses: input.kind === 'Street spot' ? input.otherNearbyAddresses?.trim() || null : null,
+      nearbyLocations: onStreet ? input.nearbyIds.filter(id => id !== record.id) : [],
+      otherNearbyAddresses: onStreet ? input.otherNearbyAddresses?.trim() || null : null,
     },
   });
 }

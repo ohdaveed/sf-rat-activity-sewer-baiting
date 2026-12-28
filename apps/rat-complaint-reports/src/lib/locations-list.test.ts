@@ -4,15 +4,15 @@ import type { LocationListItem } from './locations';
 import { demoWord, filterCounts, filterLocations, locationIds, rowSummary, searchLocations, showingText } from './locations-list';
 
 const row = (id: string, over: Partial<LocationListItem> = {}): LocationListItem => ({
-  id, locationId: `L-10${id}`, legacyId: '', kind: 'Property', address: `${id} Main St`, crossStreet: '', zipCode: '94105', blockLot: '', latitude: 37.79, longitude: -122.39,
+  id, locationId: `L-10${id}`, legacyId: '', kind: 'Property', type: 'Private property', address: `${id} Main St`, crossStreet: '', zipCode: '94105', blockLot: '', latitude: 37.79, longitude: -122.39,
   complaints: 0, openComplaints: 0, inspections: 0, requests: 0, unsent: 0, lastInspected: '', ...over,
 });
 
 const list = [
   row('01', { locationId: '123951', address: '884 47th Ave', blockLot: '1689/029', complaints: 1, openComplaints: 1 }),
-  row('02', { address: '1870 Washington Street', complaints: 2 }),
-  row('11', { kind: 'Street spot', address: 'TEST 1 catch basin, please ignore', inspections: 2 }),
-  row('22', { kind: 'Street spot', address: 'DEMO 5 - Haight St and Fillmore St', inspections: 2, requests: 1, unsent: 1 }),
+  row('02', { type: 'City-owned property', address: '1870 Washington Street', complaints: 2 }),
+  row('11', { kind: 'Street spot', type: 'Tree well', address: 'TEST 1 catch basin, please ignore', inspections: 2 }),
+  row('22', { kind: 'Street spot', type: 'Street/Sidewalk', address: 'DEMO 5 - Haight St and Fillmore St', inspections: 2, requests: 1, unsent: 1 }),
   row('24', { address: '634 Edna Street', inspections: 2, requests: 1, unsent: 2 }),
 ];
 const ids = (rows: readonly LocationListItem[]) => rows.map(item => item.id);
@@ -71,8 +71,10 @@ describe('searchLocations', () => {
 
 describe('filterLocations', () => {
   it('keeps one type of location', () => {
-    assert.deepEqual(ids(filterLocations(list, { search: '', kind: 'property' })), ['01', '02', '24']);
-    assert.deepEqual(ids(filterLocations(list, { search: '', kind: 'street' })), ['11', '22']);
+    assert.deepEqual(ids(filterLocations(list, { search: '', kind: 'property' })), ['01', '24']);
+    assert.deepEqual(ids(filterLocations(list, { search: '', kind: 'street' })), ['22']);
+    assert.deepEqual(ids(filterLocations(list, { search: '', kind: 'city' })), ['02']);
+    assert.deepEqual(ids(filterLocations(list, { search: '', kind: 'treewell' })), ['11']);
   });
   it('keeps locations with activity to review or with an open complaint', () => {
     assert.deepEqual(ids(filterLocations(list, { search: '', toReview: true })), ['22', '24']);
@@ -91,9 +93,9 @@ describe('filterLocations', () => {
 
 describe('filterCounts', () => {
   it('counts what each button would show', () => {
-    assert.deepEqual(filterCounts(list), { all: 5, property: 3, street: 2, toReview: 2, openComplaints: 1 });
-    assert.deepEqual(filterCounts(searchLocations(list, { search: '', hideDemo: true })), { all: 3, property: 3, street: 0, toReview: 1, openComplaints: 1 });
-    assert.deepEqual(filterCounts([]), { all: 0, property: 0, street: 0, toReview: 0, openComplaints: 0 });
+    assert.deepEqual(filterCounts(list), { all: 5, property: 2, city: 1, street: 1, treewell: 1, toReview: 2, openComplaints: 1 });
+    assert.deepEqual(filterCounts(searchLocations(list, { search: '', hideDemo: true })), { all: 3, property: 2, city: 1, street: 0, treewell: 0, toReview: 1, openComplaints: 1 });
+    assert.deepEqual(filterCounts([]), { all: 0, property: 0, city: 0, street: 0, treewell: 0, toReview: 0, openComplaints: 0 });
   });
 });
 

@@ -40,7 +40,7 @@ describe('isDemoText', () => {
 });
 
 const place = (id: string, over: Partial<LocationSummary> = {}): LocationSummary => ({
-  id, locationId: id.toUpperCase(), legacyId: '', kind: 'Property', address: '100 Main St', crossStreet: '', zipCode: '94105', blockLot: '', latitude: 37.79, longitude: -122.39, ...over,
+  id, locationId: id.toUpperCase(), legacyId: '', kind: 'Property', type: 'Private property', address: '100 Main St', crossStreet: '', zipCode: '94105', blockLot: '', latitude: 37.79, longitude: -122.39, ...over,
 });
 // About 36 feet of latitude.
 const STEP = 0.0001;
