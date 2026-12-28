@@ -1,5 +1,5 @@
 import { ZiteError } from 'zitejs/start';
-import { zite, type LocationsRecordType, type SewerBaitingRequestsRecordType } from 'zitejs/db';
+import { recordSerial, zite, type LocationsRecordType, type SewerBaitingRequestsRecordType } from './db.server';
 import { mergeSpots, requestFindings, waitsForReview, type ReviewSpot } from './activity-groups';
 import { loadReviewSpots } from './activity-spots.server';
 import { sfToday } from './complaint-status.server';
@@ -99,10 +99,10 @@ async function ensureBatch(submissionKey: string, userId: string) {
   const batch = found ?? (await zite.requestBatches.bulkCreate({ records: [{ sentBy: [userId], submissionKey }], matchOn: ['submissionKey'] })).records[0];
   if (!batch) throw new ZiteError('CONFLICT', 'The batch could not be saved. Try again.');
   if (batch.batchNumber) return { id: batch.id, number: batch.batchNumber };
-  const { rows } = await zite.sql({ query: `SELECT autonumber_id, created_at FROM "RequestBatches" WHERE id = $1`, params: [batch.id] });
-  if (!rows[0]) throw new Error('Batch not found when numbering it');
-  const year = sfDayOf(String(rows[0].created_at ?? new Date().toISOString())).slice(0, 4);
-  const number = `BATCH-${year}-${String(rows[0].autonumber_id).padStart(4, '0')}`;
+  const row = await recordSerial('requestBatches', batch.id);
+  if (!row) throw new Error('Batch not found when numbering it');
+  const year = sfDayOf(row.createdAt ?? new Date().toISOString()).slice(0, 4);
+  const number = `BATCH-${year}-${String(row.serial).padStart(4, '0')}`;
   await zite.requestBatches.update({ id: batch.id, record: { batchNumber: number } });
   return { id: batch.id, number };
 }

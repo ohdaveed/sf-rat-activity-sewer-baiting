@@ -14,7 +14,7 @@ Branch `feat/source-baiting-requests`, from `main` at `1b0d49b`. The go-live pla
 
 ## Global Constraints
 
-- Zite is the source of truth and its database is live. Adding fields, copying code to Zite (including for a preview), creating test records, merging and publishing each need a separate yes from David.
+- Zite is the source of truth and its database is live. Adding fields, copying unmerged code to Zite (including for a preview), creating test records, merging and publishing each need a separate yes from David. Merged code is copied automatically.
 - Use the words in `CONTEXT.md`: Activity, Visit, Baiting Request. Never "inspection" for a visit.
 - Stored `Burrow` is always shown with `treatmentPointLabel` ("Tree well burrow").
 - Only supervisors can create these requests. The server reads activity from the database and never trusts signs or levels from the browser.

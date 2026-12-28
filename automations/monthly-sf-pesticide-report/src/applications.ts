@@ -1,4 +1,4 @@
-import { zite } from 'zitejs/db';
+import { zite } from '../../../apps/rat-complaint-reports/src/lib/db.server';
 import type { ReportedApplication } from '../../../apps/rat-complaint-reports/src/lib/pesticide-report-email';
 
 const PAGE = 1000;

@@ -8,9 +8,9 @@ import { Input } from '@project/components/ui/input';
 import { Label } from '@project/components/ui/label';
 import { cn } from '@project/components/lib/utils';
 import { formatDay } from '../lib/dates';
-import { duplicateLocationIds, kindLabel, LOCATION_KIND_LABELS, type LocationListItem } from '../lib/locations';
+import { duplicateLocationIds, type LocationListItem } from '../lib/locations';
 import { listLocations } from '../lib/locations.functions';
-import { demoWord, filterCounts, filterLocations, locationIds, rowSummary, searchLocations, showingText, type KindFilter, type LocationFilters } from '../lib/locations-list';
+import { demoWord, filterCounts, filterLocations, locationIds, rowSummary, searchLocations, showingText, KIND_FILTERS, TYPE_OF_FILTER, type KindFilter, type LocationFilters } from '../lib/locations-list';
 import { useSearchText } from '../lib/use-search-text';
 import { getMyAccess } from '../lib/reports.functions';
 import { fieldInputClass } from './field-controls';
@@ -28,7 +28,7 @@ const pillClass = (on: boolean) => cn(
   on ? 'border-primary bg-secondary font-semibold text-secondary-foreground' : 'border-input bg-surface text-foreground hover:bg-muted',
 );
 
-/** Every property and public street location, with the ones that have unsent activity first. */
+/** Every saved location, with the ones that have unsent activity first. */
 export function LocationsList({ query, onQueryChange, filters, onFiltersChange }: {
   query: string;
   onQueryChange: (query: string | undefined) => void;
@@ -54,15 +54,14 @@ export function LocationsList({ query, onQueryChange, filters, onFiltersChange }
   const change = (next: Partial<ListFilters>) => { onFiltersChange({ ...filters, ...next }); setShown(PAGE); };
   const kinds: Array<{ id: KindFilter | undefined; label: string; count: number }> = [
     { id: undefined, label: 'All', count: counts.all },
-    { id: 'property', label: LOCATION_KIND_LABELS.Property, count: counts.property },
-    { id: 'street', label: LOCATION_KIND_LABELS['Street spot'], count: counts.street },
+    ...KIND_FILTERS.map(id => ({ id, label: TYPE_OF_FILTER[id], count: counts[id] })),
   ];
 
   return (
     <div className="mx-auto w-full max-w-[920px]">
       <header className="mb-lg">
         <h1 className="font-headline text-headline-md tracking-tight sm:text-headline-lg">Locations</h1>
-        <p className="mt-xs font-body text-body-sm text-muted-foreground">Properties and public street locations, with their complaints, visits and baiting requests. New ones are added when activity is logged.</p>
+        <p className="mt-xs font-body text-body-sm text-muted-foreground">Properties, streets, sidewalks and tree wells, with their complaints, visits and baiting requests. New ones are added when activity is logged.</p>
       </header>
       {duplicates.length > 0 && (
         <div role="status" className="mb-lg rounded-lg bg-warning p-lg font-body text-body-sm text-warning-foreground">
@@ -154,7 +153,7 @@ function LocationRow({ location }: { location: LocationListItem }) {
             {legacyId && <span className="font-mono text-mono-sm tabular-nums">Legacy ID {legacyId}</span>}
             {!appId && !legacyId && <span>No ID</span>}
             <span aria-hidden="true">·</span>
-            <span>{kindLabel(location.kind)}</span>
+            <span>{location.type}</span>
             {/* On a phone the count sits in this line, so the name keeps the row's full width. */}
             {location.unsent > 0 && <span aria-hidden="true" className="sm:hidden">·</span>}
             {location.unsent > 0 && <span className={cn(toReviewClass, 'font-label text-label-md tabular-nums sm:hidden')}>{location.unsent} to review</span>}

@@ -1,4 +1,4 @@
-import { zite } from 'zitejs/db';
+import { zite } from './db.server';
 import { needsResend } from './baiting-logic';
 import { pestecLateWord, pestecTiming } from './pestec-timing';
 import type { QueuePestecState, QueuePestecSummary } from './reports.types';

@@ -1,5 +1,5 @@
 import { ZiteError } from 'zitejs/start';
-import { zite, type ComplaintsRecordType } from 'zitejs/db';
+import { zite, type ComplaintsRecordType } from './db.server';
 
 // Who may do what (spec section 2). Supervisors are listed by email in the Supervisors table;
 // the match ignores case and spaces. Every check runs on the server: hiding a button is not a control.

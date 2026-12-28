@@ -1,4 +1,4 @@
-import { zite } from 'zitejs/db';
+import { zite } from './db.server';
 import { PAGE_SIZE, readAllPages, uuidsOnly } from './sql-pages';
 import type { SupportLink } from './source-request';
 import { isTestSending } from './test-sends.server';

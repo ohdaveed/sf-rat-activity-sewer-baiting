@@ -1,12 +1,12 @@
 import { z } from 'zod';
 import { isOurUpload, NOT_OUR_UPLOAD } from './attachments';
 import { signedInFn, ZiteError } from 'zitejs/start';
-import { zite } from 'zitejs/db';
+import { zite } from './db.server';
 import { complaintAccess, isSupervisor, loadVisibleComplaint, requireSupervisor } from './access.server';
 import { canChangeTreatment } from './activity-groups';
 import { loadReviewSpots } from './activity-spots.server';
 import { ACTIVITY_SIGNS } from './case-file-logic';
-import { LOCATION_KINDS, TREATMENT_POINTS } from './locations';
+import { LOCATION_KINDS, SAVED_LOCATION_TYPES, TREATMENT_POINTS } from './locations';
 import { newLocationSchema } from './locations.schema';
 import {
   assignActivityToLocation, createLocationForComplaint, linkComplaintToLocation, listLocationsWithCounts, loadLocationPage, loadLocations,
@@ -35,6 +35,7 @@ export const updateLocation = signedInFn({ method: 'POST', description: 'Correct
   .validator(z.object({
     id,
     kind: z.enum(LOCATION_KINDS),
+    type: z.enum(SAVED_LOCATION_TYPES).optional(),
     address: z.string().trim().min(1, 'Enter an address or describe the spot.').max(300),
     crossStreet: z.string().max(200).optional(),
     zipCode: z.string().max(20).optional(),

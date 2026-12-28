@@ -78,9 +78,13 @@ Each app folder has an `OVERVIEW.md` with its screens and how it works.
 
 ## Working with Zite
 
-- **GitHub and Zite don't sync on their own.** Copy changes made in Zite into this repo as a pull request, and copy merged changes into Zite.
+- **Merges copy to Zite on their own.** After a merge to `main` passes its tests, GitHub copies the changed files into Zite (`.github/workflows/copy-to-zite.yml`). It never publishes.
+- **Changes made in Zite do not come back on their own.** Bring them here as a pull request. Until that is merged, the copy stops and names the files, so it never overwrites an edit made in Zite. The merge starts it again.
+- **When the copy stops,** the **Copy to Zite** run in the Actions tab turns red and says why. Fix the cause, then use **Re-run jobs** on the newest run.
+- **Not copied:** database tables and fields, integrations, secrets, the `zite.*` and `.zite/` files, and the old `apps/sf-rat-activity-survey`. Add new tables or fields in Zite before merging code that uses them.
+- **Setup:** the repository secret `ZITE_API_KEY` holds a key from Zite's [Developer settings](https://app.zite.com/home/settings/developer). The key can do anything in Zite that the person who made it can, so keep it only there.
 - **Publishing is a separate step.** Apps go live only when someone presses Publish in Zite.
-- **Tests:** GitHub runs the unit tests, the type check and a `vite build` of each app on every pull request and every merge to `main` (`.github/workflows/test.yml`). The build only checks that each app bundles. Nothing is uploaded or published.
+- **Tests:** GitHub runs the unit tests, the tests of the copy script, the type check and a `vite build` of each app on every pull request and every merge to `main` (`.github/workflows/test.yml`). The build only checks that each app bundles. Nothing is uploaded or published.
 - **Integrations:** Google Maps (address search and maps), Zite email (no-reply sender), and Gemini (reads redacted complaint PDFs). GitHub and Notion are used by the `github-notices-to-notion-2` automation, which lists pull request and issue activity on the Notion "GitHub Notices" page. Anthropic is also connected in Zite, but no app code uses it.
 - **Secrets** are set in Zite under workspace Secrets, never in code or in this repo:
   - `ZITE_PESTEC_LINK_SECRET` signs the Pestec form links (needed for the email buttons to work).

@@ -1,6 +1,29 @@
 # Changelog
 
+## 2026-12-28
+- **Locations show four types: Private property, City-owned property, Street/Sidewalk and Tree well** (David asked). They replace **Property** and **Public street** on the Locations list, a location's page, **Edit location**, Log activity and Review. Not live until the staff app is published.
+  - **Locations list:** one filter button for each type, with its count. Older links with `kind=property` or `kind=street` still open.
+  - **New locations get a type by themselves.** A catch basin or PG&E vault is Street/Sidewalk. A burrow on the street is a Tree well. An address is Private property, unless the pin or the complaint says Park or City Owned Property.
+  - **Edit location** can change the type. Moving between Street/Sidewalk and Tree well keeps the nearby addresses.
+  - No saved location changed its type. Pins waiting on a phone still send.
+  - If a type's name is changed in the database before any location uses it, a new location is still saved, as Street/Sidewalk or Private property.
+  - **Database files** (`.zite/db.ts`, `zite.schema.json`): two choice names that were typed wrong in the database, "City Owned Propert" and "Treewell " with a space, are now right in both.
+
 ## 2026-12-27
+- **Small style fixes on phones.** Not live until the staff app is published.
+  - **Review:** the tab names are 14px on phones, the same as on a computer. They were 12px. On narrow phones a long name wraps to a second line, and both tabs in a row stay the same height.
+  - **Pestec results:** on the smallest phones (under 360px wide), "12 months" fits inside its button.
+- **A switch that moves both apps to the "Archive" tables. It is off, so nothing changes yet.**
+  - On 2026-12-26 new tables were imported into the database and later named "Archive ...". David chose to build those up and move the apps to them.
+  - The apps and both scheduled emails now reach the database through one file, `apps/rat-complaint-reports/src/lib/db.server.ts`. It has one setting, `USE_ARCHIVE_TABLES`. While it is `false` the code reads and saves exactly as before.
+  - When it is `true`, every read and save goes to the matching Archive table. The rest of the code keeps the old table and field names, and the file translates them. `archive-tables.ts` holds the list of tables, fields and links.
+  - 37 imported fields were the wrong kind for the app (for example a rating where the app saves a number). Each has a second field beside it named "... (app)", and the switch uses that one.
+  - A copied record keeps its first creation time in "First Created At", so lists sort the same way.
+  - Old record ids still work after the switch: an emailed Pestec link or a saved draft with an old id opens the copy.
+  - New Location IDs, request numbers and batch numbers carry on from the highest number in use.
+  - Checked against the live database without saving anything: the data for 33 screens and emails loaded from the old tables and from the Archive tables. The only differences were the mock rows from the import, the file addresses of copied photos, the order of records made at the same instant, and the preview number of treatment failure notices that are not sent yet.
+  - **Before turning it on:** run the record copy once more, set `USE_ARCHIVE_TABLES` to `true`, and publish both apps and both scheduled emails together. To go back, set it to `false` and publish again. Records saved in between stay in the Archive tables.
+  - **Still open:** the import's mock rows are still in the Archive tables and show in lists once the switch is on. The old tables are not renamed or removed.
 - **New look for tabs, buttons, cards and forms in both apps** (#204, #206, #207). The colors are the same SF.gov colors. The styling follows the new Stitch design files (see the last entry for this day).
   - **Both apps:** buttons and text boxes are 44px tall unless a screen asks for less, and outline buttons turn gray, not yellow, when you point at them. Card headings use the same font as the text. Status pills are a little bigger.
   - **Tabs and switches:** the chosen tab is solid blue. On Review, **Needs a location** has a yellow dot and **Treatment failures** a red one.
@@ -15,7 +38,8 @@
   - **Complaints on a phone:** the Pestec status on a card is plain text, so a tap anywhere on the card's text opens the complaint. The status used to be a small button of its own. The table on a computer still explains each status when you select it.
   - **Screen readers and keyboards:** the file picker on **New complaint** has a name. The two import screens and the batch upload no longer have an extra stop with no name beside their buttons. The Area history map is announced as a map.
 - **GitHub activity is listed in Notion again** (#188, #205). A background automation, `github-notices-to-notion-2`, adds a line to the Notion "GitHub Notices" page for pull requests, reviews, issues and comments, with who did it, when and a link. It never copies the comment text. It skips pushes to an open pull request, label changes and assignments. The first version was removed from Zite on Dec 25, so nothing was recorded until this one was made and published.
-- Everything above is live. Both apps were checked in Zite on the evening of Dec 27 and had nothing left to publish.
+- The app changes from #202 to #209 are live. Both apps were checked in Zite on the evening of Dec 27 and had nothing left to publish.
+- **Merges now copy to Zite on their own.** After a merge passes its tests, GitHub copies the changed files into Zite. It never publishes, and it stops and names the files when Zite has edits that GitHub lacks. It needs the `ZITE_API_KEY` secret (README, "Working with Zite").
 - Repo tooling only, no app change:
   - `DESIGN.md` lists its colors, type, spacing, corners and motion as tokens too. The Stitch design files and screen mockups are in `.stitch/` (#200, #203).
   - `npm run test:affected` runs only the tests your changes touch, and a commit hook does the same, when CodeGraph and Bun are installed (#200).

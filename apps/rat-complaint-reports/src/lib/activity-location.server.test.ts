@@ -1,10 +1,12 @@
 /// <reference types="bun-types/test" />
-import { beforeEach, describe, expect, it, mock } from 'bun:test';
+import { beforeEach, describe, expect, it, mock, spyOn } from 'bun:test';
 
 // Runs the real rules for a pin that arrives without a location, against pretend rows.
 type Row = Record<string, unknown>;
 let locations: Row[] = [];
 let listFails = false;
+/** Option names the database no longer has. */
+let refused: string[] = [];
 class ZiteError extends Error { constructor(public code: string, message: string) { super(message); } }
 mock.module('zitejs/start', () => ({ ZiteError }));
 mock.module('zitejs/email', () => ({ Email: { send: async () => ({ success: true }) } }));
@@ -17,7 +19,7 @@ mock.module('zitejs/db', () => ({ zite: {
   locations: {
     findOne: async ({ id }: { id: string }) => locations.find(row => row.id === id),
     findAll: async ({ filters }: { filters: Row }) => ({ records: locations.filter(row => row.submissionKey === filters.submissionKey) }),
-    bulkCreate: async ({ records }: { records: Row[] }) => { const made = { ...records[0], id: 'made' }; locations.push(made); return { records: [made] }; },
+    bulkCreate: async ({ records }: { records: Row[] }) => { if (refused.includes(String(records[0]!.kind))) throw new Error('Invalid option'); const made = { ...records[0], id: 'made' }; locations.push(made); return { records: [made] }; },
     update: async () => ({}),
   },
 } }));
@@ -29,6 +31,7 @@ const file = (extra: Row = {}, complaint?: Row) => locationForActivity({ ...pin,
 
 beforeEach(() => {
   listFails = false;
+  refused = [];
   locations = [{ id: 'loc1', locationId: '123951', kind: 'Property', address: '100 Main Street', latitude: 37.7901, longitude: -122.39 }];
 });
 
@@ -50,6 +53,32 @@ describe('a pin that arrives without a location', () => {
     expect(await file({ treatmentPoint: 'Catch basin' })).toMatchObject({ id: 'made', kind: 'Street/Sidewalk', address: '100 Main St' });
     expect((await file({ treatmentPoint: 'Catch basin' }))?.id).toBe('made');
     expect(locations).toHaveLength(1);
+  });
+  it('saves a burrow on the street as a tree well, and a drain as Street/Sidewalk', async () => {
+    locations = [];
+    expect(await file({ location: 'Mission St', treatmentPoint: 'Burrow' })).toMatchObject({ kind: 'Treewell' });
+    locations = [];
+    expect(await file({ location: 'Mission St', treatmentPoint: 'Catch basin' })).toMatchObject({ kind: 'Street/Sidewalk' });
+  });
+  it('takes the type a phone sends, and a draft from before there were types', async () => {
+    const sent = { key: 'pin-new-1', kind: 'Property', address: '5 Elm St' };
+    locations = [];
+    expect(await file({ newLocation: { ...sent, type: 'City-owned property' } })).toMatchObject({ kind: 'City Owned Property' });
+    locations = [];
+    expect(await file({ newLocation: sent })).toMatchObject({ kind: 'Private Property' });
+    locations = [];
+    expect(await file({ newLocation: { ...sent, kind: 'Street spot' } })).toMatchObject({ kind: 'Street/Sidewalk' });
+  });
+  it('still saves the location when the database no longer has the name for a tree well', async () => {
+    const quiet = spyOn(console, 'error').mockImplementation(() => {});
+    locations = [];
+    refused = ['Treewell'];
+    expect(await file({ location: 'Mission St', treatmentPoint: 'Burrow' })).toMatchObject({ kind: 'Street/Sidewalk' });
+    expect(locations).toHaveLength(1);
+    locations = [];
+    refused = ['Treewell', 'Street/Sidewalk'];
+    await expect(file({ location: 'Mission St', treatmentPoint: 'Burrow' })).rejects.toThrow('Invalid option');
+    quiet.mockRestore();
   });
   it('does not make a location from coordinates alone', async () => {
     locations = [];

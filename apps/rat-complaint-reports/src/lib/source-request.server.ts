@@ -1,9 +1,9 @@
 import { ZiteError } from 'zitejs/start';
-import { zite, type LocationsRecordType, type SewerBaitingRequestsRecordType } from 'zitejs/db';
+import { zite, type LocationsRecordType, type SewerBaitingRequestsRecordType } from './db.server';
 import { mergeSpots, type ReviewSpot } from './activity-groups';
 import { requestsAt, reviewLocation, saveRequest, takenEarlier, type RequestPlan } from './activity-review.server';
 import { loadReviewSpots } from './activity-spots.server';
-import { needsTreatment } from './locations';
+import { needsTreatment, streetType } from './locations';
 import { isOtherPestsOnly } from './pest-details';
 import { createLocation, loadLocations, resolveLocation, toLocationSummary } from './locations.server';
 import { ensureRequestNumber, NO_RATS_PROBLEM, sendRequestToPestec } from './reports.server';
@@ -74,7 +74,7 @@ async function createRequest(input: SourceRequestInput, user: { id: string; emai
   const existing = await locationOf(source);
   if (existing) await checkOtherRequests(existing, input.confirmOpen);
   // Nothing is saved before this point, so a refused request leaves no empty location behind.
-  const location = existing ?? await createLocation({ key: `source:${input.submissionKey}`, kind: 'Street spot', ...place }, user);
+  const location = existing ?? await createLocation({ key: `source:${input.submissionKey}`, kind: 'Street spot', type: streetType(placed?.type ?? ''), ...place }, user);
 
   const newSpots = logged ? [logged] : [];
   const atSource = mergeSpots(newSpots);

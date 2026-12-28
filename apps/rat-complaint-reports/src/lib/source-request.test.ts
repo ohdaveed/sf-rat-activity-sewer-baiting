@@ -10,7 +10,7 @@ const area = (id: string, over: Partial<MapActivityAreaItem> = {}) => ({
   id, kind: 'areas', dateDay: '2026-12-20', ...center, state: 'unsent', noActivityObserved: false, otherPestsOnly: false, treatmentPoint: '', ...over,
 }) as MapActivityAreaItem;
 const place = (id: string, over: Partial<LocationSummary> = {}): LocationSummary => ({
-  id, locationId: id, legacyId: '', kind: 'Property', address: '100 Main St', crossStreet: '', zipCode: '94105', blockLot: '', ...center, ...over,
+  id, locationId: id, legacyId: '', kind: 'Property', type: 'Private property', address: '100 Main St', crossStreet: '', zipCode: '94105', blockLot: '', ...center, ...over,
 });
 const bait = (dateDay: string, over: Partial<MapPestecLocationItem> = {}) => ({
   id: dateDay, kind: 'pestec', dateDay, treated: 'Baited', ...center, ...over,

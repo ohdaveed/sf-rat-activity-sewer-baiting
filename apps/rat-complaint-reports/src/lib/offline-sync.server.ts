@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { zite, type SewerBaitingRequestsRecordType } from 'zitejs/db';
+import { zite, type SewerBaitingRequestsRecordType } from './db.server';
 
 /** Shared validation for client-generated idempotency keys on offline-capable mutations. */
 export const submissionKeySchema = z.string().trim().min(8).max(120);

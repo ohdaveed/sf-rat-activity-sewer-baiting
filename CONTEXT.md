@@ -33,7 +33,7 @@ A public catch basin with treatment failures on 2 or more days in 12 months. It 
 _Avoid_: Hot spot, chronic site
 
 **Complaint**:
-A report from the public about rodents at a property or public street location. It is finished when the technician finishes the inspection, whether or not a baiting request is still open.
+A report from the public about rodents at a property or on a street. It is finished when the technician finishes the inspection, whether or not a baiting request is still open.
 
 **Pin**:
 The marker that shows a point on the map.
@@ -44,16 +44,24 @@ A fixed six-sided piece of the Activity Map, about 3 blocks across, used to coun
 _Avoid_: Hot spot, hex, zone
 
 **Location**:
-One saved property or one saved public street location, with its own Location ID. Complaints, visits and baiting requests are filed under it.
+One saved property or one saved spot on a street, with its own Location ID. Complaints, visits and baiting requests are filed under it. Every location has one of four types: Private property, City-owned property, Street/Sidewalk or Tree well.
 _Avoid_: Place
 
-**Property**:
-A location with a street address: a home, an apartment building (one location for the whole building), a business, a park or a city-owned building.
-_Avoid_: Private property, because parks and city-owned buildings are properties too
+**Private Property**:
+A location with a street address that the city does not own: a home, an apartment building (one location for the whole building) or a business.
+_Avoid_: Property alone on screen, because a city-owned property is one too
 
-**Public Street**:
-A location on a street or sidewalk with no building of its own: a catch basin, a sewer manhole, a tree well, a stretch of sidewalk. It can be linked to the addresses near it. The database's name for this kind has changed ("Street spot", then "Street/Sidewalk", with "Treewell" beside it), so the app goes by meaning, not by the exact name.
-_Avoid_: Street spot or Street/Sidewalk on screen. Public property, which would also mean a park or a city-owned building
+**City-owned Property**:
+A location with a street address or a name that the city owns, such as a library. A park counts as one.
+_Avoid_: Public property, which could also mean the street
+
+**Street/Sidewalk**:
+A location on a street or sidewalk with no building of its own: a catch basin, a sewer manhole, a stretch of sidewalk. It can be linked to the addresses near it.
+_Avoid_: Public street, street spot
+
+**Tree Well**:
+A location that is a street tree well. Like Street/Sidewalk, it has no building of its own and can be linked to the addresses near it. The database's names for the four types are edited by hand ("Treewell", "City Owned Property"), so the app goes by meaning, not by the exact name.
+_Avoid_: Treewell, tree pit
 
 **Location ID**:
 The number the app gives a location when it is made: L- and a number, such as L-1027. Nobody types it and it never changes or gets reused.

@@ -177,11 +177,12 @@ export function PestecDashboardLoading() {
 
 function RangePicker({ value, onChange }: { value: DashboardRange; onChange: (range: DashboardRange) => void }) {
   return (
-    <div role="group" aria-label="Period" className="grid w-full shrink-0 grid-cols-4 gap-xs rounded-lg border border-border bg-surface p-xs sm:w-auto">
+    // Under 360px four equal columns are too narrow for "12 months", so each column fits its own words.
+    <div role="group" aria-label="Period" className="grid w-full shrink-0 grid-cols-[repeat(4,auto)] gap-xs rounded-lg border border-border bg-surface p-xs min-[360px]:grid-cols-4 sm:w-auto">
       {([30, 90, 180, 365] as DashboardRange[]).map(option => (
         <button
           key={option} type="button" aria-pressed={value === option} onClick={() => onChange(option)}
-          className={`min-h-tap whitespace-nowrap rounded px-sm font-label text-label-md tabular-nums transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-md ${value === option ? 'bg-primary text-on-primary' : 'text-foreground hover:bg-muted'}`}
+          className={`min-h-tap whitespace-nowrap rounded px-xs font-label text-label-md tabular-nums transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring min-[360px]:px-sm sm:px-md ${value === option ? 'bg-primary text-on-primary' : 'text-foreground hover:bg-muted'}`}
         >{RANGE_LABELS[option]}</button>
       ))}
     </div>

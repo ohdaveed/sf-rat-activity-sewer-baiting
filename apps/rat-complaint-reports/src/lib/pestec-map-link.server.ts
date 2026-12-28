@@ -1,4 +1,4 @@
-import { zite } from 'zitejs/db';
+import { zite } from './db.server';
 import { ZiteError } from 'zitejs/start';
 import { buildMapLinkUrl, MAP_LINK_LABEL, signMapLink } from './pestec-link.server';
 import { PESTEC_FORM_URL } from './reports.server';
