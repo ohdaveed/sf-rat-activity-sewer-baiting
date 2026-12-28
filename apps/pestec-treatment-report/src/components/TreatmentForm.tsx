@@ -392,7 +392,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
           onLocating={on => setLocatingCards(current => [...current.filter(key => key !== row.key), ...(on ? [row.key] : [])])} onChange={patch => setLocation(row.key, patch)} onRemove={state.locations.length > 1 ? () => removeLocation(row, index) : undefined} />
       ))}
       {state.locations.length < MAX_LOCATIONS && (
-        <Button type="button" variant="outline" className="h-12 w-full border-dashed" onClick={addLocation}><Plus className="mr-2 h-4 w-4" />Add another burrow, catch basin or PG&amp;E vault</Button>
+        <Button type="button" variant="outline" className="h-auto min-h-12 w-full whitespace-normal border-dashed" onClick={addLocation}><Plus className="mr-2 h-4 w-4 shrink-0" />Add another burrow, catch basin or PG&amp;E vault</Button>
       )}
 
       <section className="rounded-2xl border bg-card p-4 shadow-sm sm:p-6">
