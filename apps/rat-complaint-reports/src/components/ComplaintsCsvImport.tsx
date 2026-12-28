@@ -42,6 +42,7 @@ import {
   importComplaintsBatch,
   saveGeocodedBatch,
 } from '../lib/complaints-csv.functions';
+import { Checkbox } from '@project/components/ui/checkbox';
 
 const IMPORT_BATCH_SIZE = 40;
 const GEOCODE_BATCH_SIZE = 15;
@@ -650,11 +651,9 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
 
             {validation.otherReadyCount > 0 && !importProgress && (
               <label className="mt-4 flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border bg-background px-3.5 py-2 text-sm">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={rodentOnly}
-                  onChange={event => setRodentOnly(event.target.checked)}
-                  className="h-4 w-4"
+                  onCheckedChange={next => setRodentOnly(next === true)}
                 />
                 <span>
                   Import rodent complaints only (Rats / Mice: <strong>{validation.rodentReadyCount}</strong> rows; skips{' '}

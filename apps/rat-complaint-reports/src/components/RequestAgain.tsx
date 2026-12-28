@@ -12,6 +12,7 @@ import { leftOutText, MAX_MESSAGE, requestAgainSchema, WHATS_DIFFERENT } from '.
 import { SENT_NOT_SAVED } from '../lib/baiting-logic';
 import { sendRequestAgain } from '../lib/source-request.functions';
 import { Field, fieldTextareaClass } from './field-controls';
+import { Checkbox } from '@project/components/ui/checkbox';
 
 const optionClass = 'flex min-h-12 cursor-pointer items-center gap-3 px-3 py-2 text-sm focus-within:ring-2 focus-within:ring-ring';
 const linkClass = 'inline-flex min-h-11 items-center font-mono font-semibold text-link underline underline-offset-2';
@@ -111,7 +112,7 @@ function AskAgainForm({ detail, askAgain, onSending, onDone }: { detail: Baiting
           <div className="divide-y rounded-lg border bg-background">
             {places.map(place => (
               <label key={place.id} className={optionClass}>
-                <input type="checkbox" className="h-5 w-5 shrink-0 accent-primary" checked={placeIds.includes(place.id)} onChange={event => setPlaceIds(current => (event.target.checked ? [...current, place.id] : current.filter(item => item !== place.id)))} />
+                <Checkbox checked={placeIds.includes(place.id)} onCheckedChange={next => setPlaceIds(current => (next === true ? [...current, place.id] : current.filter(item => item !== place.id)))} />
                 <span className="min-w-0">
                   <span className="block break-words font-medium">{place.label}</span>
                   {!place.sure && <span className="block text-xs text-muted-foreground">Pestec’s report doesn’t clearly match this location. Check before you send it again.</span>}
@@ -139,7 +140,7 @@ function AskAgainForm({ detail, askAgain, onSending, onDone }: { detail: Baiting
       {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
       {needsConfirm && (
         <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium">
-          <input type="checkbox" className="h-5 w-5 shrink-0 accent-primary" checked={confirmOpen} onChange={event => setConfirmOpen(event.target.checked)} />
+          <Checkbox checked={confirmOpen} onCheckedChange={next => setConfirmOpen(next === true)} />
           Send another anyway
         </label>
       )}

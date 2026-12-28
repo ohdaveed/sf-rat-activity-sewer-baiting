@@ -62,8 +62,8 @@ function PinRow({ spot, match, startOpen }: { spot: ReviewSpot; match: NearbyLoc
           {option && <p className="mt-xs break-words tabular-nums">Closest location: <span className="font-medium">{option.title}</span> · {option.detail}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-sm">
-          {match && <Button type="button" className="min-h-tap rounded font-label text-label-md" disabled={accept.isPending} aria-label={`File under ${match.locationId}: ${spot.location}`} onClick={() => accept.mutate()}>{accept.isPending ? 'Saving…' : <span className="tabular-nums">File under <span className="font-mono text-mono-sm">{match.locationId}</span></span>}</Button>}
-          <Button type="button" variant={match ? 'outline' : 'default'} className="min-h-tap rounded font-label text-label-md" aria-expanded={open} aria-controls={open ? panelId : undefined} aria-label={`${match ? 'Choose another location' : 'Choose a location'} for ${spot.location}`} onClick={() => setOpen(current => !current)}>
+          {match && <Button type="button" className="min-h-tap font-label text-label-md" disabled={accept.isPending} aria-label={`File under ${match.locationId}: ${spot.location}`} onClick={() => accept.mutate()}>{accept.isPending ? 'Saving…' : <span className="tabular-nums">File under <span className="font-mono text-mono-sm">{match.locationId}</span></span>}</Button>}
+          <Button type="button" variant={match ? 'outline' : 'default'} className="min-h-tap font-label text-label-md" aria-expanded={open} aria-controls={open ? panelId : undefined} aria-label={`${match ? 'Choose another location' : 'Choose a location'} for ${spot.location}`} onClick={() => setOpen(current => !current)}>
             {match ? 'Choose another' : 'Choose a location'}<ChevronDown className={`ml-1 h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
           </Button>
         </div>

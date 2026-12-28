@@ -74,6 +74,7 @@ import { NEAR_ME_ZOOM, findPhone, nearMeHint, opensNearPhone, type NearMePlace, 
 import { AreaControls, AreaLegend, AreaPanel, AreaTable, ViewPicker, useAreaPolygons, useAreaShapes, type AreaShape, type AreaViewState } from './ActivityAreas';
 import type { ActivityMapPayload, MapFilterState, MapLayer, MapRange, MapRecord } from '../lib/activity-map.types';
 import { LevelText } from './LevelText';
+import { filterChipClass, segmentClass, segmentGroupClass } from '@project/components/lib/choice-styles';
 
 const SF_CENTER = { lat: 37.7749, lng: -122.4194 };
 const SF_DEFAULT_ZOOM = 12;
@@ -108,7 +109,6 @@ type NearMe = { state: 'off' | 'finding' | 'found' } | { state: 'failed'; proble
 type GoogleMapInstance = google.maps.Map;
 type GoogleMarkerInstance = google.maps.Marker;
 
-const toggleClass = (on: boolean) => `inline-flex min-h-tap cursor-pointer items-center gap-sm rounded border px-md py-1.5 font-label text-label-md transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${on ? 'border-primary bg-secondary text-secondary-foreground' : 'border-border bg-surface text-muted-foreground hover:bg-muted/60'}`;
 
 /** Which complaints a pest or level filter keeps. */
 function complaintsNote(pest: string, level: string) {
@@ -622,7 +622,7 @@ export function ActivityMapView({
     (pest === 'Mosquitoes' || pest === 'Cockroaches') && shows('requests') && 'Baiting requests are only for rats and mice, so none match this pest.',
   ].filter((note): note is string => Boolean(note));
   const resetButton = hasFiltersActive && (
-    <Button type="button" variant="ghost" size="sm" onClick={resetFilters} className="ml-auto min-h-tap gap-1.5 rounded font-label text-label-md text-link hover:text-link">
+    <Button type="button" variant="ghost" size="sm" onClick={resetFilters} className="ml-auto min-h-tap gap-1.5 font-label text-label-md text-link hover:text-link">
       <RotateCcw className="h-4 w-4" aria-hidden="true" />
       Reset filters
     </Button>
@@ -638,10 +638,10 @@ export function ActivityMapView({
   const rangePicker = <RangePicker value={filters.range} onChange={range => onFiltersChange({ ...filters, range })} />;
   const isSupervisor = Boolean(access.data?.isSupervisor);
   const requestButton = isSupervisor && (
-    <Button type="button" className="pointer-events-auto min-h-tap rounded font-label text-label-md sm:shadow-md" onClick={requestAtCenter}><Target className="h-4 w-4" aria-hidden="true" />Request baiting at map center</Button>
+    <Button type="button" className="pointer-events-auto min-h-tap font-label text-label-md sm:shadow-md" onClick={requestAtCenter}><Target className="h-4 w-4" aria-hidden="true" />Request baiting at map center</Button>
   );
   const historyButton = isSupervisor && (
-    <Button asChild variant="outline" className="min-h-tap rounded bg-surface font-label text-label-md">
+    <Button asChild variant="outline" className="min-h-tap bg-surface font-label text-label-md">
       <Link to="/map/history"><History className="h-4 w-4" aria-hidden="true" />Area history</Link>
     </Button>
   );
@@ -752,7 +752,7 @@ export function ActivityMapView({
             {rangePicker}
           </div>
         ) : (
-          <Button type="button" variant="outline" aria-expanded={filtersOpen} aria-controls="map-filter-panel" onClick={() => setFiltersOpen(open => !open)} className="min-h-tap shrink-0 rounded px-md font-label text-label-md tabular-nums">
+          <Button type="button" variant="outline" aria-expanded={filtersOpen} aria-controls="map-filter-panel" onClick={() => setFiltersOpen(open => !open)} className="min-h-tap shrink-0 px-md font-label text-label-md tabular-nums">
             Filters{foldedFilterCount > 0 && ` (${foldedFilterCount})`}
             <ChevronDown className={filtersOpen ? 'rotate-180' : ''} aria-hidden="true" />
           </Button>
@@ -783,11 +783,7 @@ export function ActivityMapView({
                 type="button"
                 aria-pressed={active}
                 onClick={() => toggleLayer(layer)}
-                className={`inline-flex min-h-tap cursor-pointer items-center gap-sm rounded border px-md py-1.5 font-label text-label-md transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
-                  active
-                    ? 'border-primary bg-secondary text-secondary-foreground'
-                    : 'border-border bg-surface text-muted-foreground hover:bg-muted/60'
-                }`}
+                className={filterChipClass(active)}
               >
                 <PinGlyph layer={layer} fill={LAYER_META[layer].legendFill} muted={!active} />
                 <span>{LAYER_META[layer].plural}</span>
@@ -798,7 +794,7 @@ export function ActivityMapView({
             );
           })}
           <span className="inline-flex items-center gap-1">
-            <button type="button" aria-pressed={filters.needsAction} onClick={toggleNeedsAction} className={toggleClass(filters.needsAction)}>
+            <button type="button" aria-pressed={filters.needsAction} onClick={toggleNeedsAction} className={filterChipClass(filters.needsAction)}>
               <ListTodo className="h-4 w-4 shrink-0" aria-hidden="true" />
               Needs action
             </button>
@@ -809,7 +805,7 @@ export function ActivityMapView({
             />
           </span>
           <span className="inline-flex items-center gap-1">
-            <button type="button" aria-pressed={filters.repeats} onClick={toggleRepeats} className={toggleClass(filters.repeats)}>
+            <button type="button" aria-pressed={filters.repeats} onClick={toggleRepeats} className={filterChipClass(filters.repeats)}>
               <PestGlyph pest="Mosquitoes" count={2} />
               Only repeat catch basins
             </button>
@@ -1009,7 +1005,7 @@ export function ActivityMapLoading() {
 
 function RangePicker({ value, onChange }: { value: MapRange; onChange: (range: MapRange) => void }) {
   return (
-    <div role="group" aria-label="Date range" className="grid shrink-0 grid-cols-5 gap-xs rounded border border-border bg-surface p-xs">
+    <div role="group" aria-label="Date range" className={`grid shrink-0 grid-cols-5 ${segmentGroupClass}`}>
       {MAP_RANGES.map(option => {
         const active = option === value;
         return (
@@ -1018,9 +1014,7 @@ function RangePicker({ value, onChange }: { value: MapRange; onChange: (range: M
               type="button"
               aria-pressed={active}
               onClick={() => onChange(option)}
-              className={`min-h-tap cursor-pointer rounded px-sm font-label text-label-md transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-md ${
-                active ? 'bg-primary text-on-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-              }`}
+              className={segmentClass(active)}
             >
               <span className="lg:hidden">{RANGE_LABELS[option].short}</span>
               <span className="hidden lg:inline">{RANGE_LABELS[option].full}</span>
@@ -1305,7 +1299,7 @@ function SelectionSheet({
       {!focused && (
         <div className="border-t bg-muted/40 px-lg py-sm">
           {access.data?.isSupervisor && (
-            <Button asChild variant="outline" className="mb-1 min-h-tap w-full rounded bg-surface font-label text-label-md">
+            <Button asChild variant="outline" className="mb-1 min-h-tap w-full bg-surface font-label text-label-md">
               <Link to="/map/request" search={{ lat: stack.latitude, lng: stack.longitude }}><Target className="h-4 w-4" aria-hidden="true" />Request baiting here</Link>
             </Button>
           )}
@@ -1396,17 +1390,17 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
       {subLocation && <p className="text-xs text-muted-foreground">{subLocation}</p>}
 
       {needsRequest && access.data?.isSupervisor && (
-        <Button asChild className="min-h-tap w-full rounded font-label text-label-md">
+        <Button asChild className="min-h-tap w-full font-label text-label-md">
           <Link to="/review" search={{ area: record.id }}>Check and send<ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" /></Link>
         </Button>
       )}
       {canBeSource && access.data?.isSupervisor && (
-        <Button asChild variant="outline" className="min-h-tap w-full rounded font-label text-label-md">
+        <Button asChild variant="outline" className="min-h-tap w-full font-label text-label-md">
           <Link to="/map/request" search={{ area: record.id, lat, lng }}><Target className="h-4 w-4" aria-hidden="true" />Request baiting here</Link>
         </Button>
       )}
       {record.kind === 'areas' && record.failureStatus === 'Waiting' && access.data?.isSupervisor && (
-        <Button asChild className="min-h-tap w-full rounded font-label text-label-md">
+        <Button asChild className="min-h-tap w-full font-label text-label-md">
           <Link to="/review" hash="treatment-failures">Go to Treatment failures<ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" /></Link>
         </Button>
       )}
@@ -1495,12 +1489,12 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
 
       <div className="flex flex-wrap items-center gap-sm pt-1">
         {access.data?.isSupervisor && (
-          <Button asChild variant="outline" className="min-h-tap w-full rounded font-label text-label-md">
+          <Button asChild variant="outline" className="min-h-tap w-full font-label text-label-md">
             <Link to="/map/history" search={{ lat, lng }}><History className="h-4 w-4" aria-hidden="true" />Area history here</Link>
           </Button>
         )}
         {record.kind === 'areas' && record.requestId && (
-          <Button asChild variant="outline" className="min-h-tap w-full rounded font-label text-label-md">
+          <Button asChild variant="outline" className="min-h-tap w-full font-label text-label-md">
             <Link to="/baiting-requests/$id" params={{ id: record.requestId }}>Open {record.requestNumber || 'baiting request'}</Link>
           </Button>
         )}

@@ -12,7 +12,7 @@ const TabsList = React.forwardRef<
   <TabsPrimitive.List
     ref={ref}
     className={cn(
-      'inline-flex h-auto items-center justify-center gap-xs rounded-lg border border-border bg-surface p-xs text-muted-foreground',
+      'flex h-auto w-full items-stretch border-b border-border bg-surface text-muted-foreground',
       className,
     )}
     {...props}
@@ -27,7 +27,8 @@ const TabsTrigger = React.forwardRef<
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      'group inline-flex min-h-tap items-center justify-center gap-xs whitespace-nowrap rounded px-md font-label text-label-md text-foreground tabular-nums ring-offset-background transition-colors duration-state-change ease-state-change hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-primary data-[state=active]:text-on-primary data-[state=active]:hover:bg-primary',
+      // The bar under the open tab is drawn in the tab, so nothing moves when it changes.
+      'group relative inline-flex min-h-12 items-center justify-center gap-xs whitespace-nowrap px-md font-label text-label-md text-muted-foreground tabular-nums transition-colors duration-state-change ease-state-change after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:rounded-t-full hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 data-[state=active]:text-primary data-[state=active]:after:bg-primary forced-colors:data-[state=active]:after:bg-[Highlight]',
       className,
     )}
     {...props}

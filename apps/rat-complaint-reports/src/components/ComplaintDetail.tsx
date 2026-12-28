@@ -219,7 +219,7 @@ export function ComplaintDetail({
                 <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
                 {pendingActivity.length} offline {pendingActivity.length === 1 ? 'report' : 'reports'} waiting to sync
               </p>
-              <Button type="button" variant="outline" className="min-h-tap rounded bg-surface font-label text-label-md text-foreground" onClick={() => setDrawerOpen(true)}>
+              <Button type="button" variant="outline" className="min-h-tap bg-surface font-label text-label-md text-foreground" onClick={() => setDrawerOpen(true)}>
                 View Pending Sync
               </Button>
             </div>
@@ -387,7 +387,7 @@ export function ComplaintDetail({
               <Badge tone={item.status === 'failed' ? 'danger' : item.status === 'syncing' ? 'plain' : 'caution'}>
                 {item.status === 'failed' ? 'Didn’t sync' : item.status === 'syncing' ? 'Syncing' : waitingLabel(item)}
               </Badge>
-              <Button type="button" variant="ghost" className="min-h-tap rounded px-2 font-label text-label-sm text-link underline" onClick={() => setDrawerOpen(true)}>
+              <Button type="button" variant="ghost" className="min-h-tap px-2 font-label text-label-sm text-link underline" onClick={() => setDrawerOpen(true)}>
                 Pending Sync
               </Button>
             </div>
@@ -480,11 +480,11 @@ export function ComplaintDetail({
         <ReportedDetails text={complaint.complaintDetails} />
         <div className="mt-4 flex flex-wrap gap-2">
           {directions
-            ? <Button asChild variant="outline" className="min-h-tap flex-1 rounded font-label text-label-md sm:flex-none"><a href={directions} onClick={directionsFromHere} target="_blank" rel="noreferrer"><Navigation className="h-4 w-4" aria-hidden="true" />Directions</a></Button>
-            : <PlainTooltip label="Add an address to get directions" wrapDisabled><Button variant="outline" className="min-h-tap flex-1 rounded font-label text-label-md sm:flex-none" disabled><Navigation className="h-4 w-4" aria-hidden="true" />No address</Button></PlainTooltip>}
+            ? <Button asChild variant="outline" className="min-h-tap flex-1 font-label text-label-md sm:flex-none"><a href={directions} onClick={directionsFromHere} target="_blank" rel="noreferrer"><Navigation className="h-4 w-4" aria-hidden="true" />Directions</a></Button>
+            : <PlainTooltip label="Add an address to get directions" wrapDisabled><Button variant="outline" className="min-h-tap flex-1 font-label text-label-md sm:flex-none" disabled><Navigation className="h-4 w-4" aria-hidden="true" />No address</Button></PlainTooltip>}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" className="min-h-tap rounded font-label text-label-md sm:hidden" disabled={printing}>
+              <Button variant="outline" className="min-h-tap font-label text-label-md sm:hidden" disabled={printing}>
                 {printing ? <Loader2 className="animate-spin" aria-hidden="true" /> : <MoreHorizontal aria-hidden="true" />}
                 {printing ? 'Building PDF...' : 'More'}
               </Button>
@@ -494,19 +494,19 @@ export function ComplaintDetail({
               {access.canEdit && <DropdownMenuItem className="min-h-tap px-3 font-label text-label-md focus:bg-muted focus:text-foreground" onSelect={onEdit}><Pencil aria-hidden="true" />Edit</DropdownMenuItem>}
             </DropdownMenuContent>
           </DropdownMenu>
-          <Button variant="outline" className="hidden min-h-tap rounded font-label text-label-md sm:inline-flex" onClick={() => void printForm()} disabled={printing}>
+          <Button variant="outline" className="hidden min-h-tap font-label text-label-md sm:inline-flex" onClick={() => void printForm()} disabled={printing}>
             {printing ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Printer className="h-4 w-4" aria-hidden="true" />}
             {printing ? 'Building PDF...' : 'Print form'}
           </Button>
           {access.canEdit && (
-            <Button variant="outline" className="hidden min-h-tap rounded font-label text-label-md sm:inline-flex" onClick={onEdit}>
+            <Button variant="outline" className="hidden min-h-tap font-label text-label-md sm:inline-flex" onClick={onEdit}>
               <Pencil className="h-4 w-4" aria-hidden="true" />
               Edit
             </Button>
           )}
           {/* On phones the fixed bottom bar carries Log activity, so the header keeps one full-width button. */}
           <PlainTooltip label="Restore complaint to log activity" disabled={!archived} wrapDisabled>
-            <Button className="hidden min-h-tap rounded font-label text-label-md sm:inline-flex" onClick={onInspect} disabled={archived}><ClipboardList className="h-4 w-4" aria-hidden="true" />Log activity</Button>
+            <Button className="hidden min-h-tap font-label text-label-md sm:inline-flex" onClick={onInspect} disabled={archived}><ClipboardList className="h-4 w-4" aria-hidden="true" />Log activity</Button>
           </PlainTooltip>
         </div>
       </section>
@@ -541,7 +541,7 @@ export function ComplaintDetail({
       {/* Phones: keep the main action in reach. Sits above the layout's bottom nav when there is one. */}
       <div ref={bar} className="fixed inset-x-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-surface/95 px-4 pt-3 backdrop-blur supports-[backdrop-filter]:bg-surface/85 sm:hidden" style={{ paddingBottom: 'calc(0.75rem + max(0px, env(safe-area-inset-bottom) - var(--bottom-nav-h, 0px)))' }}>
         <PlainTooltip label="Restore complaint to log activity" disabled={!archived} wrapDisabled>
-          <Button className="min-h-tap w-full rounded font-label text-label-md" onClick={onInspect} disabled={archived}><ClipboardList className="h-4 w-4" aria-hidden="true" />Log activity</Button>
+          <Button className="min-h-tap w-full font-label text-label-md" onClick={onInspect} disabled={archived}><ClipboardList className="h-4 w-4" aria-hidden="true" />Log activity</Button>
         </PlainTooltip>
       </div>
 

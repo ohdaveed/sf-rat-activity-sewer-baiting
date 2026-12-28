@@ -13,8 +13,8 @@ Branch `feat/stitch-design`, from `main` at `1c063d7`. David asked for all of #2
 ## Tasks
 
 - [x] Sync `.stitch/` from the live project
-- [ ] Shared parts: button, tabs, checkbox, radio, switch, dialog, toasts, select, progress, table, filter chip
-- [ ] Remove the corner classes on pages that would undo the new button shape
+- [x] Shared parts: button, tabs, checkbox, radio, switch, dialog, toasts, select, progress, table, filter chip
+- [x] Remove the corner classes on pages that would undo the new button shape
 - [ ] PUR Log: technician and date filters, and entered progress
 - [ ] PUR Log: table view with copy and bulk mark
 - [ ] PUR Log: monthly summary

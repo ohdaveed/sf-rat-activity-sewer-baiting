@@ -34,6 +34,8 @@ import { RichTooltip } from './RichTooltip';
 import { SignLevelList } from './SignLevelList';
 import { Field, MultiChips, ToggleRow, fieldInputClass, fieldTextareaClass, nativeSelectClass } from './field-controls';
 import { scrollBehavior } from '../lib/motion';
+import { segmentClass, segmentGroupClass } from '@project/components/lib/choice-styles';
+import { PickedCheck } from '@project/components/ui/picked-check';
 
 const localDate = (date?: Date) => date
   ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
@@ -386,25 +388,23 @@ export function BaitingRequestForm({
       >
         {/* Question 1 */}
         <Question number="1" title="Location" required>
-          <div className="inline-flex rounded-md border bg-muted p-1" role="group" aria-label="Location format">
+          <div className={`inline-flex ${segmentGroupClass}`} role="group" aria-label="Location format">
             <button
               type="button"
               aria-pressed={locationMode === 'address'}
               onClick={() => setLocationMode('address')}
-              className={`min-h-10 cursor-pointer rounded px-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                locationMode === 'address' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-              }`}
+              className={segmentClass(locationMode === 'address')}
             >
+              <PickedCheck on={locationMode === 'address'} className="hidden sm:block" />
               Street address
             </button>
             <button
               type="button"
               aria-pressed={locationMode === 'intersection'}
               onClick={() => setLocationMode('intersection')}
-              className={`min-h-10 cursor-pointer rounded px-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                locationMode === 'intersection' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-              }`}
+              className={segmentClass(locationMode === 'intersection')}
             >
+              <PickedCheck on={locationMode === 'intersection'} className="hidden sm:block" />
               Intersection
             </button>
           </div>

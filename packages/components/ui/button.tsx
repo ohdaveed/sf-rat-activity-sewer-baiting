@@ -5,7 +5,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '../lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-sm whitespace-nowrap rounded font-label text-label-lg transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
+  'inline-flex items-center justify-center gap-sm whitespace-nowrap rounded-full font-label text-label-lg transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
@@ -14,16 +14,16 @@ const buttonVariants = cva(
         destructive:
           'bg-destructive text-on-destructive hover:opacity-90',
         outline:
-          'border border-input bg-surface text-foreground hover:bg-muted',
+          'border border-input bg-surface text-primary hover:bg-primary/[0.08]',
         secondary:
-          'border border-border bg-secondary text-on-secondary hover:bg-brand-soft',
-        ghost: 'hover:bg-muted hover:text-foreground',
+          'bg-secondary text-on-secondary hover:bg-brand-soft',
+        ghost: 'text-primary hover:bg-primary/[0.08]',
         link: 'text-link underline underline-offset-4',
       },
       size: {
         default: 'min-h-tap px-lg py-sm',
-        sm: 'min-h-9 rounded px-md font-label text-label-md',
-        lg: 'min-h-12 rounded px-xl',
+        sm: 'min-h-9 px-md font-label text-label-md',
+        lg: 'min-h-12 px-xl',
         icon: 'min-h-tap w-tap',
       },
     },

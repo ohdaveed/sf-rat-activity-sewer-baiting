@@ -57,7 +57,6 @@ const LIST_WAIT_MS = 8_000;
 const emptyDraft = (): ActivityDraft => ({ groupKey: generateSubmissionKey(), pins: [] });
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 /** Tall enough to tap: the stock toast button is 24px high. */
-const UNDO_BUTTON = '!h-11 !px-4 !text-sm !bg-primary !text-primary-foreground';
 const timeOf = (iso: string) => new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles' }).format(new Date(iso));
 /** When the pin was seen, for its header: the time it was dropped, or the earlier day for a backdated one. */
 function seenLabel(pin: DraftPin) {
@@ -207,7 +206,6 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
     };
     const id = toast(`Pin ${index + 1} removed.`, {
       duration: 10_000,
-      classNames: { actionButton: UNDO_BUTTON },
       onAutoClose: letGo,
       onDismiss: letGo,
       action: {
@@ -364,7 +362,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
 
   return (
     <div className="mx-auto w-full max-w-[1440px] pb-2xl">
-      <Button type="button" variant="ghost" className="-ml-3 mb-sm min-h-tap rounded font-label text-label-md" onClick={onCancel}>
+      <Button type="button" variant="ghost" className="-ml-3 mb-sm min-h-tap font-label text-label-md" onClick={onCancel}>
         <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />{backLabel}
       </Button>
       <header className="mb-lg">
@@ -384,7 +382,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
       <div className="lg:grid lg:grid-cols-12 lg:items-start lg:gap-lg">
         <div className="lg:col-span-5">
           <section aria-label="Add a pin" className="space-y-md rounded-lg border bg-surface p-lg sm:p-xl">
-            <Button type="button" className="h-14 w-full rounded font-label text-label-lg" onClick={() => void useMyLocation()} disabled={locating || sending}>
+            <Button type="button" className="h-14 w-full font-label text-label-lg" onClick={() => void useMyLocation()} disabled={locating || sending}>
               {locating ? <Loader2 className="mr-2 h-5 w-5 animate-spin" aria-hidden="true" /> : <Crosshair className="mr-2 h-5 w-5" aria-hidden="true" />}
               {locating ? 'Finding you…' : 'Use my location'}
             </Button>
@@ -449,7 +447,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
             <div className="flex flex-wrap items-center justify-between gap-md rounded-lg border bg-surface p-lg">
               <p className="font-body text-body-sm text-muted-foreground">Checked this complaint and found nothing?</p>
               <AlertDialog>
-                <AlertDialogTrigger asChild><Button type="button" variant="outline" className="min-h-tap rounded font-label text-label-md" disabled={sending}>No activity found</Button></AlertDialogTrigger>
+                <AlertDialogTrigger asChild><Button type="button" variant="outline" className="min-h-tap font-label text-label-md" disabled={sending}>No activity found</Button></AlertDialogTrigger>
                 <AlertDialogContent>
                   <AlertDialogHeader>
                     <AlertDialogTitle>Record that no activity was found?</AlertDialogTitle>
@@ -484,7 +482,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
               )}
             </div>
             {/* Never disabled for a missing answer: a tap takes the technician to it, and a disabled button can't say why. */}
-            <Button type="button" variant={firstWrong ? 'outline' : 'default'} className={`min-h-tap w-full rounded font-label text-label-lg tabular-nums sm:w-auto sm:shrink-0 sm:px-xl ${firstWrong ? 'border-primary text-primary' : ''}`} aria-describedby={firstWrong && !sending ? 'send-needs' : undefined} onClick={() => void send()} disabled={sending}>
+            <Button type="button" variant={firstWrong ? 'outline' : 'default'} className={`min-h-tap w-full font-label text-label-lg tabular-nums sm:w-auto sm:shrink-0 sm:px-xl ${firstWrong ? 'border-primary text-primary' : ''}`} aria-describedby={firstWrong && !sending ? 'send-needs' : undefined} onClick={() => void send()} disabled={sending}>
               {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="mr-2 h-4 w-4" aria-hidden="true" />}
               {sending ? 'Sending…' : `Send ${plural(pins.length, 'pin')}`}
             </Button>
@@ -558,7 +556,7 @@ function PinCard({ pin, number, open, locked, problem, place, listLoaded, pins, 
           <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
         </button>
         <PlainTooltip label={!onRemove ? 'Cannot remove while sending' : 'Remove pin'} wrapDisabled={!onRemove}>
-          <Button type="button" variant="ghost" size="icon" className="min-h-tap w-tap shrink-0 rounded text-muted-foreground" onClick={onRemove} disabled={!onRemove} aria-label={`Remove pin ${number}`}>
+          <Button type="button" variant="ghost" size="icon" className="min-h-tap w-tap shrink-0 text-muted-foreground" onClick={onRemove} disabled={!onRemove} aria-label={`Remove pin ${number}`}>
             <Trash2 className="h-4 w-4" aria-hidden="true" />
           </Button>
         </PlainTooltip>
@@ -697,7 +695,7 @@ function WhenSeen({ pin, id, onChange }: { pin: DraftPin; id: (name: string) => 
       {unsure && (
         <div role="status" className="flex flex-wrap items-center justify-between gap-sm rounded-lg bg-warning p-md font-body text-body-sm text-warning-foreground">
           <span className="min-w-0 flex-1 basis-48">The app can’t tell that you are at this pin. Did you see the mosquitoes just now?</span>
-          <Button type="button" variant="outline" className="min-h-tap rounded bg-background font-label text-label-md text-foreground" onClick={() => onChange({ seenNow: true })}>Seen just now</Button>
+          <Button type="button" variant="outline" className="min-h-tap bg-background font-label text-label-md text-foreground" onClick={() => onChange({ seenNow: true })}>Seen just now</Button>
         </div>
       )}
     </Field>
@@ -744,7 +742,7 @@ function PhotoRow({ name, src, blob, onRemove }: { name: string; src?: string; b
       </span>
       <span className={shown ? 'sr-only' : 'min-w-0 flex-1 truncate'}>{name}</span>
       <PlainTooltip label="Remove photo">
-        <Button type="button" variant="ghost" size="icon" className="min-h-tap w-tap shrink-0 rounded" onClick={onRemove} aria-label={`Remove ${name}`}><X className="h-4 w-4" aria-hidden="true" /></Button>
+        <Button type="button" variant="ghost" size="icon" className="min-h-tap w-tap shrink-0" onClick={onRemove} aria-label={`Remove ${name}`}><X className="h-4 w-4" aria-hidden="true" /></Button>
       </PlainTooltip>
     </li>
   );

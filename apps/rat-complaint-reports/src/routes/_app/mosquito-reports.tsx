@@ -96,7 +96,7 @@ function MosquitoReportsPage() {
         <p className="font-body text-body-sm text-muted-foreground">Mosquito reports and the pesticide applied. Enter the pesticide in the state Pesticide Use Report (PUR) yourself, then mark it here. This app sends nothing to the state.</p>
       </header>
       {report ? (
-        <Button asChild variant="outline" className="min-h-tap rounded font-label text-label-md"><Link to="/mosquito-reports" search={{}}>Show all mosquito reports</Link></Button>
+        <Button asChild variant="outline" className="min-h-tap font-label text-label-md"><Link to="/mosquito-reports" search={{}}>Show all mosquito reports</Link></Button>
       ) : (
         <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface p-sm">
           <SearchBar
@@ -107,7 +107,7 @@ function MosquitoReportsPage() {
             placeholder="Location, complaint or product"
             containerClassName="w-full max-w-xl sm:w-auto sm:flex-1"
           />
-          <Button type="button" variant={purToDo ? 'secondary' : 'outline'} aria-pressed={purToDo} className={`min-h-tap rounded border font-label text-label-md hover:bg-secondary hover:text-on-secondary ${purToDo ? 'border-primary' : ''}`} onClick={() => { setPage(0); void navigate({ search: { pur: purToDo ? undefined : 'todo', q: search.trim() || undefined }, replace: true }); }}>{purToDo && <Check className="mr-1 h-4 w-4" aria-hidden="true" />}To do in PUR</Button>
+          <Button type="button" variant={purToDo ? 'secondary' : 'outline'} aria-pressed={purToDo} className={`min-h-tap border font-label text-label-md hover:bg-secondary hover:text-on-secondary ${purToDo ? 'border-primary' : ''}`} onClick={() => { setPage(0); void navigate({ search: { pur: purToDo ? undefined : 'todo', q: search.trim() || undefined }, replace: true }); }}>{purToDo && <Check className="mr-1 h-4 w-4" aria-hidden="true" />}To do in PUR</Button>
         </div>
       )}
       {!report && <HideDemoSwitch hide={hideDemo} count={demoTotal} onChange={next => { setHideDemo(next); setPage(0); }} />}
@@ -118,7 +118,7 @@ function MosquitoReportsPage() {
         ) : !data ? (
           <section role="alert" className="rounded-lg border border-border bg-surface p-6 text-center">
             <p className="font-semibold">Mosquito reports didn’t load.</p>
-            <Button variant="outline" className="mt-3 min-h-tap rounded font-label text-label-md" onClick={() => void reports.refetch()}>Try again</Button>
+            <Button variant="outline" className="mt-3 min-h-tap font-label text-label-md" onClick={() => void reports.refetch()}>Try again</Button>
           </section>
         ) : data.records.length ? (
           <>
@@ -127,8 +127,8 @@ function MosquitoReportsPage() {
               <p className="font-label text-label-sm tabular-nums text-muted-foreground">{page * data.pageSize + 1}–{page * data.pageSize + data.records.length} of {data.total}</p>
               {data.total > data.pageSize && (
                 <div className="flex gap-2">
-                  <Button type="button" variant="outline" className="min-h-tap rounded font-label text-label-md" disabled={page === 0 || reports.isFetching} onClick={() => setPage(value => value - 1)}><ChevronLeft className="mr-1 h-4 w-4" aria-hidden="true" />Previous</Button>
-                  <Button type="button" variant="outline" className="min-h-tap rounded font-label text-label-md" disabled={(page + 1) * data.pageSize >= data.total || reports.isFetching} onClick={() => setPage(value => value + 1)}>Next<ChevronRight className="ml-1 h-4 w-4" aria-hidden="true" /></Button>
+                  <Button type="button" variant="outline" className="min-h-tap font-label text-label-md" disabled={page === 0 || reports.isFetching} onClick={() => setPage(value => value - 1)}><ChevronLeft className="mr-1 h-4 w-4" aria-hidden="true" />Previous</Button>
+                  <Button type="button" variant="outline" className="min-h-tap font-label text-label-md" disabled={(page + 1) * data.pageSize >= data.total || reports.isFetching} onClick={() => setPage(value => value + 1)}>Next<ChevronRight className="ml-1 h-4 w-4" aria-hidden="true" /></Button>
                 </div>
               )}
             </div>
@@ -136,7 +136,7 @@ function MosquitoReportsPage() {
         ) : (
           <div className="rounded-lg border border-dashed border-border bg-surface p-8 text-center font-body text-body-sm text-muted-foreground">
             <p>{emptyText}</p>
-            {!report && (purToDo || query) && <Button type="button" variant="outline" className="mt-3 min-h-tap rounded font-label text-label-md" onClick={showAll}>Show all reports</Button>}
+            {!report && (purToDo || query) && <Button type="button" variant="outline" className="mt-3 min-h-tap font-label text-label-md" onClick={showAll}>Show all reports</Button>}
           </div>
         )}
       </div>

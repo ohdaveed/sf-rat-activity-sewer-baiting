@@ -103,7 +103,7 @@ function DeleteRequestMenu({ requestNumber, testReports, pending, onDelete }: { 
       <DropdownMenu>
         <PlainTooltip label="More actions">
           <DropdownMenuTrigger asChild>
-            <Button ref={trigger} type="button" variant="outline" size="icon" className="min-h-tap w-tap rounded" aria-label="More actions" disabled={pending}>
+            <Button ref={trigger} type="button" variant="outline" size="icon" className="min-h-tap w-tap" aria-label="More actions" disabled={pending}>
               <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
             </Button>
           </DropdownMenuTrigger>
@@ -260,7 +260,7 @@ export function BaitingRequestDetailView({
         <BackLink record={`/baiting-requests/${detail.id}`} fallback={REQUESTS} />
         {detail.canManage && (
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" variant="outline" className="min-h-tap cursor-pointer rounded font-label text-label-md" onClick={() => setEditing(true)}>
+            <Button type="button" variant="outline" className="min-h-tap cursor-pointer font-label text-label-md" onClick={() => setEditing(true)}>
               <Pencil className="mr-1.5 h-4 w-4" aria-hidden="true" />
               Edit
             </Button>
@@ -326,7 +326,7 @@ export function BaitingRequestDetailView({
           {detail.canSend && (
             <Button
               type="button"
-              className="min-h-tap shrink-0 cursor-pointer rounded font-label text-label-md"
+              className="min-h-tap shrink-0 cursor-pointer font-label text-label-md"
               disabled={sendMutation.isPending}
               onClick={() => sendMutation.mutate()}
             >
@@ -484,7 +484,7 @@ export function BaitingRequestDetailView({
             {showSendAction && (
               <Button
                 type="button"
-                className="min-h-tap w-full cursor-pointer rounded font-label text-label-md"
+                className="min-h-tap w-full cursor-pointer font-label text-label-md"
                 disabled={sendMutation.isPending}
                 onClick={() => sendMutation.mutate()}
               >
@@ -496,7 +496,7 @@ export function BaitingRequestDetailView({
             {canOpenForm && (
               <div className="space-y-1.5">
                 <div className="flex items-center gap-1.5">
-                  <Button type="button" variant="outline" className="min-h-tap flex-1 cursor-pointer rounded font-label text-label-md" disabled={openForm.isPending} onClick={startForm}>
+                  <Button type="button" variant="outline" className="min-h-tap flex-1 cursor-pointer font-label text-label-md" disabled={openForm.isPending} onClick={startForm}>
                     <ExternalLink className="mr-2 h-4 w-4" aria-hidden="true" />
                     {openForm.isPending ? 'Opening...' : 'Open Pestec’s report form'}
                   </Button>
