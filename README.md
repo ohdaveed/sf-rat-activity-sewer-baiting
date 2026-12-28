@@ -64,12 +64,13 @@ apps/
   rat-complaint-reports/     Staff app (React, TanStack Router, Tailwind)
   pestec-treatment-report/   Pestec's no-sign-in form
   sf-rat-activity-survey/    Older code, no live app
-automations/                 Scheduled emails: monthly pesticide report, weekday waiting summary
+automations/                 Scheduled emails (monthly pesticide report, weekday waiting summary) and GitHub notices to Notion
 packages/components/         Shared UI components (shadcn/ui)
 context/                     What Zite's agent reads: overview, working rules, glossary, specification
 zite.schema.json             Database tables and fields
 zite.config.json             Workspace settings, integrations and secret names
 DESIGN.md                    Look and feel (SF.gov colors, type, tap targets)
+.stitch/                     Stitch design files and screen mockups, for reference only
 CHANGELOG.md                 What changed, day by day
 ```
 

@@ -205,6 +205,9 @@ yellow. The closest pair, 1–25% beside 26–50%, still measures 13 (8 is the l
 | `text-3xl` / `headline-lg` | 28 / 34 | Page title on desktop and tablet (`h1`) |
 | `text-4xl` / `display-lg` | 32 / 38 | Rare: empty-state or sign-in headline |
 
+A new named size (`text-label-lg` and so on) also goes in `TEXT_SIZES` in `packages/components/lib/utils.ts`.
+Without it, `cn` takes the size for a text color and can drop the real one. A test checks the list.
+
 Line length for reading text: 60–75 characters (`max-w-prose` or `max-w-2xl`).
 
 Icons: lucide-react
@@ -289,8 +292,9 @@ spacing:
 
 ## Shape and depth
 
-- `--radius` 4px: buttons, inputs, cards (`rounded`, `rounded-md`, `rounded-lg`, `rounded-xl`).
-- `--radius-lg` 8px: sheets, dialogs, the map frame (`rounded-2xl`, `rounded-3xl`).
+- `--radius` 4px: buttons, inputs, the shared `Card` (`rounded`, `rounded-sm`, `rounded-md`).
+- `--radius-lg` 8px: page sections, tab bars, sheets, dialogs, the map frame (`rounded-lg`, `rounded-xl`,
+  `rounded-2xl`, `rounded-3xl`).
 - `rounded-full` only for badges, pills and avatars.
 - Flat surfaces, separated by a 1px `border`. Two shadows: hairline `shadow` for cards,
   `shadow-md` (0 4px 12px) for menus, popovers and sticky bars.
@@ -329,10 +333,10 @@ motion:
 ## Components
 
 - **Buttons**: primary (blue fill, white text), secondary (light-blue wash, navy text), quiet
-  (text only, underlined on hover), destructive (red fill). 44px tall on phones, 16px text,
-  weight 500. Hover darkens to `#1B519E`; focus shows a 2px `ring` with 2px offset (white in the
-  navy header, where blue can't be seen); disabled is
-  50% opacity and not clickable. A button stays disabled while its own request runs.
+  (text only, gray wash on hover), destructive (red fill). The shared `Button` is at least 44px tall with
+  16px text, weight 500; `size="sm"` is 36px. Hover darkens a primary button to `#1B519E` and gives
+  an outline button a gray wash; focus shows a 2px `ring` with 2px offset (white in the navy
+  header, where blue can't be seen); disabled is 50% opacity and not clickable. A button stays disabled while its own request runs.
 - **Links**: `link` color, underlined. SF.gov "link row" for lists of destinations: full-width row,
   blue text, arrow at the right, 44px+ tall.
 - **Inputs**: white, 1px `input` border, 44px tall, 16px text, label above (`.field-label`), help
@@ -344,6 +348,10 @@ motion:
   badge with `bg-*` or `text-*` classes on the page.
 - **Banners**: soft background + matching text (`warning`, `success-soft`, `destructive-soft`,
   `secondary`), icon at the left, one sentence on what to do.
+- **Tabs**: white bar with a 1px `border`, each tab at least 44px tall; the chosen tab is solid `primary` with
+  white text. Don't put a button inside a tab: a tab is already a button.
+- **Explanations**: `RichTooltip` for a term that needs a sentence or two (an info button that opens on tap),
+  `PlainTooltip` for the name of an icon-only button. Both are in the staff app's `src/components/`.
 - **Header**: SF.gov navy (`brand`) bar with the white City and County of San Francisco seal
   (`src/assets/sf-seal-white.webp`, 96px render of sf.gov's 2026 seal, shown at 36–40px), app name
   and section in white. Desktop nav: its own row under the title, active item `brand-soft`,
@@ -362,5 +370,4 @@ motion:
 
 ## Not built yet (the tokens alone don't change these)
 
-1. shadcn `Button` and `Input` still default to 36px (`h-9`), so pages set `h-11`. Shared outline and
-   ghost buttons also turn yellow on hover.
+1. The shared `Select` and date picker still default to 36px (`h-9`), so pages set `min-h-tap` or `h-11`.

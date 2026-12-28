@@ -1,10 +1,25 @@
 # Changelog
 
 ## 2026-12-27
-- **Fixes from the browser check of the staff app.** Not live until the staff app is published.
+- **New look for tabs, buttons, cards and forms in both apps** (#204, #206, #207). The colors are the same SF.gov colors. The styling follows the new Stitch design files (see the last entry for this day).
+  - **Both apps:** buttons and text boxes are 44px tall unless a screen asks for less, and outline buttons turn gray, not yellow, when you point at them. Card headings use the same font as the text. Status pills are a little bigger.
+  - **Tabs and switches:** the chosen tab is solid blue. On Review, **Needs a location** has a yellow dot and **Treatment failures** a red one.
+  - **Log activity** on a computer puts the map on the left and the pins on the right. The Send button sits at the right of the bottom bar.
+  - **New complaint** on a phone keeps **Cancel** and **Save complaint** in a bar at the bottom of the typed form.
+  - **Activity map** on a phone shows its three numbers side by side. **A location's page** puts the map beside the details on tablets and computers. **PUR Log** shows a "to do" count beside its heading.
+  - **Pestec results:** four more tabs (Not finished, To review, Mosquitoes and Bait used) have a line that says what the list holds.
+- **Short explanations across the staff app** (#202). A small **i** button beside a term opens one or two sentences about it, on a phone too. Examples are **Needs Pin**, **Busy grid cells**, PUR tracking and the Pestec results charts. Buttons that are only a picture show their name when you point at them or reach them with the keyboard. The **Test mode** pill in the header now says what test mode does and links to Settings, instead of going straight there.
+- **White text is back on blue buttons** (#208). After the styling change, many blue buttons had black text, such as **Log activity**, **Use my location** and **New complaint**. That was too hard to read. On the Pestec form, the long "Add another burrow, catch basin or PG&E vault" button wraps on a phone.
+- **Fixes from the browser check of the staff app** (#209).
   - **Pestec results:** the page no longer logs an error when it opens. The red "late" count on the **Awaiting Pestec** tab was a button inside the tab's own button. It is plain text now. The tip it opened is gone: it said 10 days, and the rule is 14. The line under the tab already explains **Overdue** and **Not confirmed** with the right numbers.
   - **Complaints on a phone:** the Pestec status on a card is plain text, so a tap anywhere on the card's text opens the complaint. The status used to be a small button of its own. The table on a computer still explains each status when you select it.
   - **Screen readers and keyboards:** the file picker on **New complaint** has a name. The two import screens and the batch upload no longer have an extra stop with no name beside their buttons. The Area history map is announced as a map.
+- **GitHub activity is listed in Notion again** (#188, #205). A background automation, `github-notices-to-notion-2`, adds a line to the Notion "GitHub Notices" page for pull requests, reviews, issues and comments, with who did it, when and a link. It never copies the comment text. It skips pushes to an open pull request, label changes and assignments. The first version was removed from Zite on Dec 25, so nothing was recorded until this one was made and published.
+- Everything above is live. Both apps were checked in Zite on the evening of Dec 27 and had nothing left to publish.
+- Repo tooling only, no app change:
+  - `DESIGN.md` lists its colors, type, spacing, corners and motion as tokens too. The Stitch design files and screen mockups are in `.stitch/` (#200, #203).
+  - `npm run test:affected` runs only the tests your changes touch, and a commit hook does the same, when CodeGraph and Bun are installed (#200).
+  - The setup file for cloud coding agents installs the same Bun version as the GitHub checks (#128).
 
 ## 2026-12-26
 - **Two more changes from the Zite editor**, copied here so GitHub matches Zite. Nothing on screen looks different.
