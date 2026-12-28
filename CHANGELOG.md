@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-27
+- **Merges now copy to Zite on their own.** After a merge passes its tests, GitHub copies the changed files into Zite. It never publishes, and it stops and names the files when Zite has edits that GitHub lacks. It needs the `ZITE_API_KEY` secret (README, "Working with Zite").
 - **Fixes from the browser check of the staff app.** Not live until the staff app is published.
   - **Pestec results:** the page no longer logs an error when it opens. The red "late" count on the **Awaiting Pestec** tab was a button inside the tab's own button. It is plain text now. The tip it opened is gone: it said 10 days, and the rule is 14. The line under the tab already explains **Overdue** and **Not confirmed** with the right numbers.
   - **Complaints on a phone:** the Pestec status on a card is plain text, so a tap anywhere on the card's text opens the complaint. The status used to be a small button of its own. The table on a computer still explains each status when you select it.

@@ -4,10 +4,10 @@ Rules from David, the workspace owner, for anyone or any agent changing these ap
 
 ## Approvals
 
-- **Each of these needs its own yes from David, asked for at the time:** merging a pull request, copying code into Zite (even for a preview), publishing an app or automation, adding or changing database fields, creating test records, and deleting any record.
+- **Each of these needs its own yes from David, asked for at the time:** merging a pull request, copying code into Zite before it is merged (even for a preview), publishing an app or automation, adding or changing database fields, creating test records, and deleting any record.
 - A yes for one step is not a yes for the next. Merging does not publish. Publishing one app does not publish the others: each app and each automation is published on its own.
 - **The database is live.** There is one database, not a test copy. Until go-live the records in it are demo and test data, and deleting any of them still needs David's yes.
-- **Zite and GitHub do not sync on their own.** Every change made in Zite must also reach GitHub (`ohdaveed/sf-rat-activity-sewer-baiting`) as a pull request, and merged changes are copied into Zite. If you change something in Zite and cannot open the pull request, say so.
+- **Merged code is copied into Zite automatically, and is not published. Zite changes do not reach GitHub on their own.** Every change made in Zite must also reach GitHub (`ohdaveed/sf-rat-activity-sewer-baiting`) as a pull request. Until it is merged there, the automatic copy stops. If you change something in Zite and cannot open the pull request, say so.
 - To see what is live, check Zite. Being in the code, or merged on GitHub, does not mean it is published.
 
 ## Privacy
