@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Loader } from '@googlemaps/js-api-loader';
-import { MapPin, Search } from 'lucide-react';
+import { MapPin } from 'lucide-react';
 import { toast } from 'sonner';
-import { Input } from '@project/components/ui/input';
+import { SearchBar } from '@project/components/ui/search-bar';
 import { isInSf, OUTSIDE_SF } from '../lib/sf-bounds';
 import { MAP_COLORS } from '../lib/map-pins';
 import { findPhone, PICKER_BLOCK_ZOOM, pickerAutoTarget, type NearMePlace } from '../lib/map-start';
@@ -319,10 +319,7 @@ export function LocationPicker({ value, onChange, pins, onPinAdd, onPinMove, onP
 
   return (
     <div className="space-y-2">
-      <label className="relative block">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input ref={searchElement} className="h-11 pl-9" placeholder="Search a San Francisco address" aria-label="Search a map address" />
-      </label>
+      <SearchBar ref={searchElement} placeholder="Search a San Francisco address" aria-label="Search a map address" />
       <div className="relative h-64 overflow-hidden rounded-xl border bg-muted sm:h-72">
         <div ref={mapElement} className="h-full w-full" />
         {loading && <div className="absolute inset-0 grid place-items-center bg-background/75 text-sm text-muted-foreground">Loading map…</div>}

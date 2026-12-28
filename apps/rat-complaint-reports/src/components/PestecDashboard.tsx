@@ -3,10 +3,10 @@ import { ClientOnly, Link } from '@tanstack/react-router';
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
-import { Input } from '@project/components/ui/input';
+import { SearchBar } from '@project/components/ui/search-bar';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@project/components/ui/tabs';
-import { ArrowDown, ArrowUp, ArrowUpDown, BarChart3, Bug, ClipboardList, Download, Search, Truck } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, BarChart3, Bug, ClipboardList, Download, Truck } from 'lucide-react';
 import { ReviewNote, VisitReviewActions } from './VisitReview';
 import { PestecCsvImportDialog } from './PestecCsvImport';
 import { RichTooltip } from './RichTooltip';
@@ -427,11 +427,13 @@ function WorkList<T>({ rows, columns, rowKey, card, searchText, searchHint, empt
   return (
     <div className="rounded-lg border border-border bg-surface shadow-sm">
       <div className="flex flex-col gap-2 border-b border-border p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
-        <label className="relative block sm:w-80">
-          <span className="sr-only">Search this list</span>
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={term} onChange={event => { setTerm(event.target.value); setExtra(0); }} placeholder={searchHint} className="min-h-tap rounded bg-surface pl-9 font-body text-body-md sm:text-body-sm" />
-        </label>
+        <SearchBar
+          value={term}
+          onValueChange={next => { setTerm(next); setExtra(0); }}
+          placeholder={searchHint}
+          aria-label="Search this list"
+          containerClassName="sm:w-80"
+        />
         <div className="flex items-center justify-between gap-3">
           <span role="status" className="font-label text-label-sm tabular-nums text-muted-foreground">{filtered.length === rows.length ? plural(rows.length, 'row') : `${filtered.length} of ${rows.length} rows`}</span>
           <Button variant="outline" className="min-h-tap rounded font-label text-label-md" onClick={() => downloadCsv(csvName, columns, filtered)} disabled={!filtered.length}><Download className="mr-2 h-4 w-4" />CSV</Button>
