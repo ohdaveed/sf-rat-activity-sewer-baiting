@@ -41,7 +41,7 @@
           <a
             href="../settings-mobile/SettingsMobile.html"
             aria-label="Settings"
-            class="inline-flex items-center justify-center min-h-tap w-tap rounded text-on-brand hover:bg-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand shrink-0"
+            class="inline-flex items-center justify-center min-h-tap w-tap rounded-full text-on-brand hover:bg-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand shrink-0"
           >
             <i data-lucide="settings-2" class="w-5 h-5" aria-hidden="true"></i>
           </a>
@@ -66,7 +66,7 @@
             data-component-variant="secondary"
             type="button"
             aria-label="CSV import and export options"
-            class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded bg-surface text-foreground border border-input hover:bg-muted transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded-full bg-surface text-foreground border border-input hover:bg-muted transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             <span data-design-text-token="label-md" class="font-label text-label-md">CSV</span>
             <i data-lucide="chevron-down" class="w-4 h-4 text-muted-foreground" aria-hidden="true"></i>
@@ -78,7 +78,7 @@
             data-component-id="button-with-icon"
             data-component-type="button"
             data-component-variant="with-icon"
-            class="inline-flex items-center justify-center gap-xs min-h-tap px-lg rounded bg-primary text-on-primary hover:bg-link transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            class="inline-flex items-center justify-center gap-xs min-h-tap px-lg rounded-full bg-primary text-on-primary hover:bg-link transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             <i data-lucide="plus" class="w-4 h-4" aria-hidden="true"></i>
             <span data-design-text-token="label-lg" class="font-label text-label-lg">New</span>
@@ -88,14 +88,15 @@
 
       <!-- Segmented Control: Mine/All & Show on map link -->
       <div class="flex items-center justify-between gap-sm">
-        <div role="group" aria-label="Whose complaints" class="inline-flex rounded bg-muted border border-border p-xs">
+        <div role="group" aria-label="Whose complaints" class="inline-flex rounded-full border border-input bg-surface overflow-hidden divide-x divide-input">
           <button
             type="button"
             data-toggle-group="who"
             data-toggle-value="mine"
             aria-pressed="true"
-            class="min-h-tap px-lg rounded font-label text-label-md bg-surface text-foreground shadow-sm transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            class="inline-flex items-center justify-center gap-xs min-h-tap px-lg font-label text-label-md bg-secondary text-on-secondary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           >
+            <i data-lucide="check" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
             <span data-design-text-token="label-md">Mine</span>
           </button>
           <button
@@ -103,13 +104,13 @@
             data-toggle-group="who"
             data-toggle-value="all"
             aria-pressed="false"
-            class="min-h-tap px-lg rounded font-label text-label-md text-muted-foreground hover:text-foreground transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            class="inline-flex items-center justify-center gap-xs min-h-tap px-lg font-label text-label-md bg-surface text-foreground hover:bg-muted/60 transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           >
             <span data-design-text-token="label-md">All</span>
           </button>
         </div>
 
-        <a href="#map" class="inline-flex items-center gap-xs min-h-tap px-md rounded border border-input bg-surface text-link hover:bg-muted font-label text-label-md transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <a href="#map" class="inline-flex items-center gap-xs min-h-tap px-md rounded-full border border-input bg-surface text-link hover:bg-muted font-label text-label-md transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <i data-lucide="map" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
           <span data-design-text-token="label-md" class="underline underline-offset-2">Show on map</span>
         </a>
@@ -132,7 +133,7 @@
               type="search"
               placeholder="Search ID, address, ZIP..."
               aria-label="Search complaints"
-              class="min-h-tap w-full rounded border border-input bg-surface pl-2xl pr-md font-body text-body-md text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-ring"
+              class="min-h-tap w-full rounded border border-input bg-surface pl-2xl pr-md font-body text-body-md text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
             >
           </label>
 
@@ -141,7 +142,7 @@
             id="filters-toggle-btn"
             aria-expanded="false"
             aria-controls="queue-filters-panel"
-            class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded border border-input bg-surface text-foreground hover:bg-muted transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0"
+            class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0"
           >
             <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums">Filters (1)</span>
             <i data-lucide="chevron-down" class="w-4 h-4 text-muted-foreground" aria-hidden="true"></i>
@@ -153,26 +154,36 @@
           <div class="grid grid-cols-2 gap-sm">
             <label class="flex flex-col gap-xs">
               <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">Status</span>
-              <select class="min-h-tap rounded border border-input bg-surface px-md font-body text-body-md text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
-                <option>Active</option>
-                <option>Needs attention</option>
-                <option>Open</option>
-                <option>Request Sent</option>
-                <option>Closed</option>
-              </select>
+              <span class="relative flex items-center">
+                <select class="w-full min-h-tap appearance-none rounded border border-input bg-surface pl-md pr-10 font-body text-body-md text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary">
+                  <option>Active</option>
+                  <option>Needs attention</option>
+                  <option>Open</option>
+                  <option>Request Sent</option>
+                  <option>Closed</option>
+                </select>
+                <span aria-hidden="true" class="absolute right-md text-muted-foreground pointer-events-none flex items-center">
+                  <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                </span>
+              </span>
             </label>
             <label class="flex flex-col gap-xs">
               <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">Date received</span>
-              <select class="min-h-tap rounded border border-input bg-surface px-md font-body text-body-md text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
-                <option>All dates</option>
-                <option>Last 7 days</option>
-                <option>Last 30 days</option>
-              </select>
+              <span class="relative flex items-center">
+                <select class="w-full min-h-tap appearance-none rounded border border-input bg-surface pl-md pr-10 font-body text-body-md text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary">
+                  <option>All dates</option>
+                  <option>Last 7 days</option>
+                  <option>Last 30 days</option>
+                </select>
+                <span aria-hidden="true" class="absolute right-md text-muted-foreground pointer-events-none flex items-center">
+                  <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                </span>
+              </span>
             </label>
           </div>
           <button
             type="button"
-            class="inline-flex items-center justify-center gap-xs min-h-tap rounded border border-primary bg-secondary text-on-secondary px-md font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            class="inline-flex items-center justify-center gap-xs min-h-tap rounded-full border border-primary bg-secondary text-on-secondary px-md font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <i data-lucide="map-pin" class="w-4 h-4" aria-hidden="true"></i>
             <span data-design-text-token="label-md">Needs Pin only</span>
@@ -205,8 +216,13 @@
         <ul class="divide-y divide-border">
           <!-- Row 1: Open -->
           <li class="flex items-stretch hover:bg-muted transition-colors duration-state-change ease-state-change">
-            <label class="flex w-tap shrink-0 cursor-pointer items-center justify-center pl-sm">
-              <input type="checkbox" class="row-checkbox w-5 h-5 rounded border-input text-primary focus:ring-ring" aria-label="Select complaint HHVC-20261225-D1331C">
+            <label class="group relative flex min-h-tap w-tap shrink-0 cursor-pointer items-center justify-center pl-sm select-none">
+              <input type="checkbox" class="row-checkbox peer sr-only" aria-label="Select complaint">
+              <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+                <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                  <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+                </span>
+              </span>
             </label>
             <a href="#complaint-detail" class="flex-1 min-w-0 py-md pr-lg pl-xs flex flex-col gap-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <div class="flex items-center justify-between gap-sm">
@@ -230,8 +246,13 @@
 
           <!-- Row 2: Open -->
           <li class="flex items-stretch hover:bg-muted transition-colors duration-state-change ease-state-change">
-            <label class="flex w-tap shrink-0 cursor-pointer items-center justify-center pl-sm">
-              <input type="checkbox" class="row-checkbox w-5 h-5 rounded border-input text-primary focus:ring-ring" aria-label="Select complaint DEMO-20261224-YC032">
+            <label class="group relative flex min-h-tap w-tap shrink-0 cursor-pointer items-center justify-center pl-sm select-none">
+              <input type="checkbox" class="row-checkbox peer sr-only" aria-label="Select complaint">
+              <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+                <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                  <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+                </span>
+              </span>
             </label>
             <a href="#complaint-detail" class="flex-1 min-w-0 py-md pr-lg pl-xs flex flex-col gap-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <div class="flex items-center justify-between gap-sm">
@@ -254,8 +275,13 @@
 
           <!-- Row 3: Open + No pin -->
           <li class="flex items-stretch hover:bg-muted transition-colors duration-state-change ease-state-change">
-            <label class="flex w-tap shrink-0 cursor-pointer items-center justify-center pl-sm">
-              <input type="checkbox" class="row-checkbox w-5 h-5 rounded border-input text-primary focus:ring-ring" aria-label="Select complaint DEMO-20261226-C06">
+            <label class="group relative flex min-h-tap w-tap shrink-0 cursor-pointer items-center justify-center pl-sm select-none">
+              <input type="checkbox" class="row-checkbox peer sr-only" aria-label="Select complaint">
+              <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+                <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                  <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+                </span>
+              </span>
             </label>
             <a href="#complaint-detail" class="flex-1 min-w-0 py-md pr-lg pl-xs flex flex-col gap-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <div class="flex items-center justify-between gap-sm">
@@ -285,8 +311,13 @@
 
           <!-- Row 4: Activity logged -->
           <li class="flex items-stretch hover:bg-muted transition-colors duration-state-change ease-state-change">
-            <label class="flex w-tap shrink-0 cursor-pointer items-center justify-center pl-sm">
-              <input type="checkbox" class="row-checkbox w-5 h-5 rounded border-input text-primary focus:ring-ring" aria-label="Select complaint DEMO-20261224-YC060">
+            <label class="group relative flex min-h-tap w-tap shrink-0 cursor-pointer items-center justify-center pl-sm select-none">
+              <input type="checkbox" class="row-checkbox peer sr-only" aria-label="Select complaint">
+              <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+                <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                  <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+                </span>
+              </span>
             </label>
             <a href="#complaint-detail" class="flex-1 min-w-0 py-md pr-lg pl-xs flex flex-col gap-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <div class="flex items-center justify-between gap-sm">
@@ -309,8 +340,13 @@
 
           <!-- Row 5: Activity logged -->
           <li class="flex items-stretch hover:bg-muted transition-colors duration-state-change ease-state-change">
-            <label class="flex w-tap shrink-0 cursor-pointer items-center justify-center pl-sm">
-              <input type="checkbox" class="row-checkbox w-5 h-5 rounded border-input text-primary focus:ring-ring" aria-label="Select complaint DEMO-20261224-YC053">
+            <label class="group relative flex min-h-tap w-tap shrink-0 cursor-pointer items-center justify-center pl-sm select-none">
+              <input type="checkbox" class="row-checkbox peer sr-only" aria-label="Select complaint">
+              <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+                <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                  <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+                </span>
+              </span>
             </label>
             <a href="#complaint-detail" class="flex-1 min-w-0 py-md pr-lg pl-xs flex flex-col gap-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <div class="flex items-center justify-between gap-sm">
@@ -339,7 +375,7 @@
           </span>
           <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-foreground">No matching complaints</h2>
           <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground max-w-prose">Try clearing your search or changing the status filter.</p>
-          <button type="button" id="queue-reset-filters-btn" class="inline-flex items-center justify-center min-h-tap px-lg rounded bg-secondary text-on-secondary border border-border hover:bg-brand-soft font-label text-label-md">
+          <button type="button" id="queue-reset-filters-btn" class="inline-flex items-center justify-center min-h-tap px-lg rounded-full bg-secondary text-on-secondary border border-border hover:bg-brand-soft font-label text-label-md">
             <span data-design-text-token="label-md">Reset filters</span>
           </button>
         </div>
@@ -357,7 +393,7 @@
           <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground tabular-nums">Page 1 of 5 · 1–5 of 25</span>
           <button
             type="button"
-            class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded border border-input bg-surface text-foreground hover:bg-muted transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <span data-design-text-token="label-md" class="font-label text-label-md">Next</span>
             <i data-lucide="chevron-right" class="w-4 h-4" aria-hidden="true"></i>
@@ -367,11 +403,12 @@
     </main>
 
     <!-- More Menu Backdrop & Drawer -->
-    <div id="mobile-more-backdrop" hidden class="fixed inset-0 z-20 bg-foreground/20" aria-hidden="true"></div>
-    <div id="mobile-more-drawer" hidden role="dialog" aria-label="More pages" class="fixed inset-x-0 bottom-16 z-30 border-t border-border bg-surface shadow-lg">
-      <div class="flex items-center justify-between px-lg py-sm border-b border-border">
+    <div id="mobile-more-backdrop" hidden class="fixed inset-0 z-20 bg-foreground/30" aria-hidden="true"></div>
+    <div id="mobile-more-drawer" hidden role="dialog" aria-label="More pages" class="fixed inset-x-0 bottom-20 z-30 rounded-t-[28px] border-t border-x border-border bg-surface shadow-md overflow-hidden">
+      <div class="flex justify-center pt-sm pb-xs" aria-hidden="true"><span class="w-8 h-1 rounded-full bg-muted-foreground/40"></span></div>
+      <div class="flex items-center justify-between px-lg pb-sm border-b border-border">
         <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">More</span>
-        <button type="button" id="mobile-more-close" aria-label="Close menu" class="inline-flex items-center justify-center min-h-tap w-tap rounded text-muted-foreground hover:bg-muted hover:text-foreground">
+        <button type="button" id="mobile-more-close" aria-label="Close menu" class="inline-flex items-center justify-center min-h-tap w-tap rounded-full text-muted-foreground hover:bg-muted hover:text-foreground">
           <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
         </button>
       </div>
@@ -418,48 +455,48 @@
       </ul>
     </div>
 
-    <!-- Mobile Bottom Navigation -->
-    <nav aria-label="Mobile" class="fixed inset-x-0 bottom-0 z-30 bg-surface border-t border-border">
-      <ul class="grid grid-cols-5 h-16">
+    <!-- Mobile Bottom Navigation (M3 Navigation Bar) -->
+    <nav aria-label="Mobile navigation" class="fixed inset-x-0 bottom-0 z-30 bg-surface border-t border-border">
+      <ul class="grid grid-cols-5 h-20">
         <li class="flex">
-          <a href="../activity-queue/ActivityQueue.html" aria-current="page" class="flex flex-1 flex-col items-center justify-center gap-xs text-primary">
-            <span class="grid h-7 w-tap place-items-center rounded-full bg-secondary">
+          <a href="../activity-queue/ActivityQueue.html" aria-current="page" class="group flex flex-1 flex-col items-center justify-center gap-xs pt-md pb-md min-h-tap text-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="relative inline-flex items-center justify-center w-16 h-8 rounded-full bg-secondary text-on-secondary transition-colors duration-state-change ease-state-change">
               <i data-lucide="clipboard-list" class="w-5 h-5" aria-hidden="true"></i>
             </span>
-            <span data-design-text-token="label-sm" class="font-label text-label-sm">Complaints</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm font-medium text-primary">Complaints</span>
           </a>
         </li>
         <li class="flex">
-          <a href="../map/Map.html" class="flex flex-1 flex-col items-center justify-center gap-xs text-muted-foreground hover:text-foreground">
-            <span class="grid h-7 w-tap place-items-center rounded-full">
+          <a href="../map/Map.html" class="group flex flex-1 flex-col items-center justify-center gap-xs pt-md pb-md min-h-tap text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="relative inline-flex items-center justify-center w-16 h-8 rounded-full group-hover:bg-muted/60 transition-colors duration-state-change ease-state-change">
               <i data-lucide="map" class="w-5 h-5" aria-hidden="true"></i>
             </span>
             <span data-design-text-token="label-sm" class="font-label text-label-sm">Map</span>
           </a>
         </li>
         <li class="flex">
-          <a href="../log-activity/LogActivity.html" class="flex flex-1 flex-col items-center justify-center gap-xs text-muted-foreground hover:text-foreground">
-            <span class="grid h-7 w-tap place-items-center rounded-full">
+          <a href="../log-activity/LogActivity.html" class="group flex flex-1 flex-col items-center justify-center gap-xs pt-md pb-md min-h-tap text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="relative inline-flex items-center justify-center w-16 h-8 rounded-full group-hover:bg-muted/60 transition-colors duration-state-change ease-state-change">
               <i data-lucide="plus-circle" class="w-5 h-5" aria-hidden="true"></i>
             </span>
             <span data-design-text-token="label-sm" class="font-label text-label-sm">Log</span>
           </a>
         </li>
         <li class="flex">
-          <a href="../baiting-requests-mobile/BaitingRequestsMobile.html" class="flex flex-1 flex-col items-center justify-center gap-xs text-muted-foreground hover:text-foreground">
-            <span class="grid h-7 w-tap place-items-center rounded-full">
+          <a href="../baiting-requests-mobile/BaitingRequestsMobile.html" class="group flex flex-1 flex-col items-center justify-center gap-xs pt-md pb-md min-h-tap text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="relative inline-flex items-center justify-center w-16 h-8 rounded-full group-hover:bg-muted/60 transition-colors duration-state-change ease-state-change">
               <i data-lucide="send" class="w-5 h-5" aria-hidden="true"></i>
             </span>
             <span data-design-text-token="label-sm" class="font-label text-label-sm">Requests</span>
           </a>
         </li>
         <li class="flex">
-          <button type="button" id="mobile-more-toggle" aria-expanded="false" aria-controls="mobile-more-drawer" class="relative flex flex-1 flex-col items-center justify-center gap-xs text-muted-foreground hover:text-foreground">
-            <span class="grid h-7 w-tap place-items-center rounded-full">
+          <button type="button" id="mobile-more-toggle" aria-expanded="false" aria-controls="mobile-more-drawer" class="group flex flex-1 flex-col items-center justify-center gap-xs pt-md pb-md min-h-tap text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="relative inline-flex items-center justify-center w-16 h-8 rounded-full group-hover:bg-muted/60 transition-colors duration-state-change ease-state-change">
               <i data-lucide="more-horizontal" class="w-5 h-5" aria-hidden="true"></i>
+              <span aria-hidden="true" class="absolute top-1 right-4 w-2 h-2 rounded-full bg-pill-danger"></span>
             </span>
             <span data-design-text-token="label-sm" class="font-label text-label-sm">More</span>
-            <span aria-hidden="true" class="absolute top-2 right-5 w-2 h-2 rounded-full bg-pill-danger"></span>
           </button>
         </li>
       </ul>

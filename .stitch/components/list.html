@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lists &amp; Data Tables — SF.gov for Field Work</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+</head>
+<body class="bg-background text-foreground font-body p-2xl max-w-5xl mx-auto">
+
+  <header class="mb-2xl border-b border-border pb-lg">
+    <h1 class="font-headline text-headline-lg text-foreground mb-sm">Lists &amp; Data Tables</h1>
+    <p class="font-body text-body-md text-muted-foreground max-w-prose">
+      Material Design 3 Lists and Data Tables organize field locations, complaints, and treatment logs with consistent row heights, leading containers, tabular numbers, and hover/selection state layers.
+    </p>
+  </header>
+
+  <!-- M3 Lists -->
+  <section class="mb-2xl">
+    <h2 class="font-headline text-headline-md text-foreground mb-xs">Two-line &amp; Three-line Lists</h2>
+    <p class="font-body text-body-sm text-muted-foreground mb-lg">
+      Use `min-h-[72px]` (two-line) or `min-h-[88px]` (three-line) rows inside a `rounded-lg border border-border bg-surface divide-y divide-border` container with `hover:bg-primary/[0.08]`.
+    </p>
+
+    <div class="grid gap-xl md:grid-cols-2">
+      <!-- COMPONENT: list-two-line -->
+      <ul
+        data-component-id="list-two-line"
+        data-component-type="list"
+        data-component-variant="two-line"
+        class="divide-y divide-border rounded-lg border border-border bg-surface overflow-hidden"
+      >
+        <li>
+          <a href="#loc-1" class="flex min-h-[72px] items-center gap-md px-md py-sm transition-colors duration-state-change ease-state-change hover:bg-primary/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-secondary text-on-secondary shrink-0">
+              <i data-lucide="building-2" class="w-5 h-5" aria-hidden="true"></i>
+            </span>
+            <span class="min-w-0 flex-1 flex flex-col gap-xs">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-foreground truncate">2415 Mission St</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground truncate tabular-nums">LOC-1042 · Property · 4 visits</span>
+            </span>
+            <i data-lucide="chevron-right" class="w-5 h-5 text-muted-foreground shrink-0" aria-hidden="true"></i>
+          </a>
+        </li>
+        <li>
+          <a href="#loc-2" class="flex min-h-[72px] items-center gap-md px-md py-sm transition-colors duration-state-change ease-state-change hover:bg-primary/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-muted text-foreground shrink-0">
+              <i data-lucide="map-pin" class="w-5 h-5" aria-hidden="true"></i>
+            </span>
+            <span class="min-w-0 flex-1 flex flex-col gap-xs">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-foreground truncate">16th St &amp; Mission St</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground truncate tabular-nums">LOC-1039 · Street spot · 6 visits</span>
+            </span>
+            <i data-lucide="chevron-right" class="w-5 h-5 text-muted-foreground shrink-0" aria-hidden="true"></i>
+          </a>
+        </li>
+      </ul>
+
+      <!-- COMPONENT: list-three-line -->
+      <ul
+        data-component-id="list-three-line"
+        data-component-type="list"
+        data-component-variant="three-line"
+        class="divide-y divide-border rounded-lg border border-border bg-surface overflow-hidden"
+      >
+        <li>
+          <a href="#loc-3" class="flex min-h-[88px] items-center gap-md px-md py-md transition-colors duration-state-change ease-state-change hover:bg-primary/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-secondary text-on-secondary shrink-0">
+              <i data-lucide="building-2" class="w-5 h-5" aria-hidden="true"></i>
+            </span>
+            <span class="min-w-0 flex-1 flex flex-col gap-xs">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-foreground">742 Treat Ave</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-muted-foreground tabular-nums">LOC-1034 · Legacy ID 3902 · Property</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground tabular-nums">0 open complaints · 3 visits · Last inspected Dec 22</span>
+            </span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-foreground shrink-0 tabular-nums">1 to review</span>
+            <i data-lucide="chevron-right" class="w-5 h-5 text-muted-foreground shrink-0" aria-hidden="true"></i>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- M3 Data Table -->
+  <section>
+    <h2 class="font-headline text-headline-md text-foreground mb-xs">Data Table</h2>
+    <p class="font-body text-body-sm text-muted-foreground mb-lg">
+      56px (`h-14`) header row with `bg-muted/60`, sortable column triggers, `min-h-[52px]` rows, `hover:bg-primary/[0.04]` hover state, and `bg-secondary/40` selected state.
+    </p>
+
+    <!-- COMPONENT: data-table -->
+    <div
+      data-component-id="data-table"
+      data-component-type="data-table"
+      data-component-variant="standard"
+      class="rounded-lg border border-border bg-surface overflow-x-auto"
+    >
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="h-14 border-b border-border bg-muted/60 text-muted-foreground">
+            <th scope="col" class="w-12 pl-md pr-xs">
+              <label class="group relative inline-flex min-h-tap min-w-tap cursor-pointer items-center justify-center select-none">
+                <input type="checkbox" class="peer sr-only" aria-label="Select all rows">
+                <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+                  <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                    <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+                  </span>
+                </span>
+              </label>
+            </th>
+            <th scope="col" class="px-md font-label text-label-sm">
+              <button type="button" class="inline-flex items-center gap-xs font-label text-label-sm text-foreground">
+                <span>Complaint</span>
+                <i data-lucide="arrow-down" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              </button>
+            </th>
+            <th scope="col" class="px-md font-label text-label-sm">Location</th>
+            <th scope="col" class="px-md font-label text-label-sm">Received</th>
+            <th scope="col" class="px-md font-label text-label-sm text-right">Status</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-border bg-surface">
+          <tr class="min-h-[52px] bg-secondary/40 transition-colors duration-state-change ease-state-change">
+            <td class="pl-md pr-xs py-sm">
+              <label class="group relative inline-flex min-h-tap min-w-tap cursor-pointer items-center justify-center select-none">
+                <input type="checkbox" checked class="peer sr-only" aria-label="Select COMP-2026-1482">
+                <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+                  <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                    <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+                  </span>
+                </span>
+              </label>
+            </td>
+            <td class="px-md py-sm font-mono text-mono-sm text-link tabular-nums">COMP-2026-1482</td>
+            <td class="px-md py-sm font-body text-body-sm text-foreground">2415 Mission St</td>
+            <td class="px-md py-sm font-body text-body-sm text-muted-foreground tabular-nums">Dec 26</td>
+            <td class="px-md py-sm text-right font-label text-label-sm text-foreground">Active</td>
+          </tr>
+          <tr class="min-h-[52px] transition-colors duration-state-change ease-state-change hover:bg-primary/[0.04]">
+            <td class="pl-md pr-xs py-sm">
+              <label class="group relative inline-flex min-h-tap min-w-tap cursor-pointer items-center justify-center select-none">
+                <input type="checkbox" class="peer sr-only" aria-label="Select COMP-2026-1479">
+                <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+                  <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                    <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+                  </span>
+                </span>
+              </label>
+            </td>
+            <td class="px-md py-sm font-mono text-mono-sm text-link tabular-nums">COMP-2026-1479</td>
+            <td class="px-md py-sm font-body text-body-sm text-foreground">16th St &amp; Mission St</td>
+            <td class="px-md py-sm font-body text-body-sm text-muted-foreground tabular-nums">Dec 25</td>
+            <td class="px-md py-sm text-right font-label text-label-sm text-muted-foreground">Inspected</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</body>
+</html>

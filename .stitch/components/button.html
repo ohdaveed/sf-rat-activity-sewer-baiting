@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Button — SF.gov for Field Work</title>
+  <title>All Buttons — SF.gov for Field Work</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config" src="../tailwind.config.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@600&display=swap" rel="stylesheet">
@@ -15,78 +15,85 @@
 <body class="bg-background text-foreground font-body p-2xl max-w-5xl mx-auto">
 
   <header class="mb-2xl border-b border-border pb-lg">
-    <h1 class="font-headline text-headline-lg text-foreground mb-sm">Button</h1>
+    <h1 class="font-headline text-headline-lg text-foreground mb-sm">All buttons (Material Design 3)</h1>
     <p class="font-body text-body-md text-muted-foreground max-w-prose">
-      Field-ready buttons with a minimum 44px tap target, 4px corners, 16px label text (weight 500), and high-contrast focus rings for keyboard and outdoor use.
+      Material Design 3 button hierarchy adapted for SF.gov outdoor field work: pill-shaped common buttons across five emphasis levels, 44px+ icon buttons, connected segmented buttons, and Floating Action Buttons (FABs) with high-contrast focus rings.
     </p>
   </header>
 
+  <!-- 1. Common buttons -->
   <section class="mb-2xl">
-    <h2 class="font-headline text-headline-md text-foreground mb-xs">primary</h2>
-    <p class="font-body text-body-sm text-muted-foreground mb-lg">
-      Single primary action per view or sticky form bar (e.g., Save treatment, Send to Pestec). Hover darkens to link blue (#1B519E); disabled uses 50% opacity.
+    <h2 class="font-headline text-headline-sm text-foreground mb-xs">Common buttons</h2>
+    <p class="font-body text-body-sm text-muted-foreground mb-lg max-w-prose">
+      Five Material Design 3 emphasis levels (Filled, Filled tonal, Elevated, Outlined, Text) plus Destructive, using full-pill corners (<code class="font-mono text-mono-sm">rounded-full</code>) and a 44px+ touch target (<code class="font-mono text-mono-sm">min-h-tap</code>).
     </p>
-    <div class="flex flex-wrap items-center gap-lg bg-surface border border-border rounded p-xl">
+    <div class="flex flex-wrap items-center gap-xl bg-surface border border-border rounded p-xl">
       <div class="flex flex-col items-center gap-xs">
-        <span class="font-label text-label-sm text-muted-foreground">Default</span>
-        <!-- COMPONENT: button-primary -->
+        <span class="font-label text-label-sm text-muted-foreground">Filled (Primary)</span>
+        <!-- COMPONENT: button-filled -->
         <button
-          data-component-id="button-primary"
+          data-component-id="button-filled"
           data-component-type="button"
-          data-component-variant="primary"
+          data-component-variant="filled"
           type="button"
-          class="inline-flex items-center justify-center min-h-tap px-lg rounded bg-primary text-on-primary hover:bg-link transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none"
+          class="inline-flex items-center justify-center gap-sm min-h-tap px-xl rounded-full bg-primary text-on-primary hover:bg-link transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none"
         >
           <span data-design-text-token="label-lg" class="font-label text-label-lg">Save treatment</span>
         </button>
       </div>
 
       <div class="flex flex-col items-center gap-xs">
-        <span class="font-label text-label-sm text-muted-foreground">Disabled</span>
-        <!-- COMPONENT: button-primary-disabled -->
+        <span class="font-label text-label-sm text-muted-foreground">Filled tonal</span>
+        <!-- COMPONENT: button-tonal -->
         <button
-          data-component-id="button-primary-disabled"
+          data-component-id="button-tonal"
           data-component-type="button"
-          data-component-variant="primary"
+          data-component-variant="tonal"
           type="button"
-          disabled
-          class="inline-flex items-center justify-center min-h-tap px-lg rounded bg-primary text-on-primary hover:bg-link transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none"
-        >
-          <span data-design-text-token="label-lg" class="font-label text-label-lg">Saving...</span>
-        </button>
-      </div>
-    </div>
-  </section>
-
-  <section class="mb-2xl">
-    <h2 class="font-headline text-headline-md text-foreground mb-xs">secondary, tertiary &amp; destructive</h2>
-    <p class="font-body text-body-sm text-muted-foreground mb-lg">
-      Secondary uses the SF.gov light-blue wash with navy text; tertiary (quiet) is underlined text only; destructive is reserved for errors, delete, or archive actions.
-    </p>
-    <div class="flex flex-wrap items-center gap-lg bg-surface border border-border rounded p-xl">
-      <div class="flex flex-col items-center gap-xs">
-        <span class="font-label text-label-sm text-muted-foreground">Secondary</span>
-        <!-- COMPONENT: button-secondary -->
-        <button
-          data-component-id="button-secondary"
-          data-component-type="button"
-          data-component-variant="secondary"
-          type="button"
-          class="inline-flex items-center justify-center min-h-tap px-lg rounded bg-secondary text-on-secondary border border-border hover:bg-brand-soft transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none"
+          class="inline-flex items-center justify-center gap-sm min-h-tap px-xl rounded-full bg-secondary text-on-secondary hover:bg-brand-soft transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none"
         >
           <span data-design-text-token="label-lg" class="font-label text-label-lg">View on map</span>
         </button>
       </div>
 
       <div class="flex flex-col items-center gap-xs">
-        <span class="font-label text-label-sm text-muted-foreground">Tertiary (Quiet)</span>
-        <!-- COMPONENT: button-tertiary -->
+        <span class="font-label text-label-sm text-muted-foreground">Elevated</span>
+        <!-- COMPONENT: button-elevated -->
         <button
-          data-component-id="button-tertiary"
+          data-component-id="button-elevated"
           data-component-type="button"
-          data-component-variant="tertiary"
+          data-component-variant="elevated"
           type="button"
-          class="inline-flex items-center justify-center min-h-tap px-md rounded text-link underline underline-offset-4 transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none"
+          class="inline-flex items-center justify-center gap-sm min-h-tap px-xl rounded-full bg-surface text-primary border border-border shadow-sm hover:bg-primary/[0.08] transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none"
+        >
+          <i data-lucide="locate-fixed" class="w-4 h-4" aria-hidden="true"></i>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Recenter</span>
+        </button>
+      </div>
+
+      <div class="flex flex-col items-center gap-xs">
+        <span class="font-label text-label-sm text-muted-foreground">Outlined</span>
+        <!-- COMPONENT: button-outlined -->
+        <button
+          data-component-id="button-outlined"
+          data-component-type="button"
+          data-component-variant="outlined"
+          type="button"
+          class="inline-flex items-center justify-center gap-sm min-h-tap px-xl rounded-full bg-surface text-primary border border-input hover:bg-primary/[0.08] transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none"
+        >
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Export CSV</span>
+        </button>
+      </div>
+
+      <div class="flex flex-col items-center gap-xs">
+        <span class="font-label text-label-sm text-muted-foreground">Text</span>
+        <!-- COMPONENT: button-text -->
+        <button
+          data-component-id="button-text"
+          data-component-type="button"
+          data-component-variant="text"
+          type="button"
+          class="inline-flex items-center justify-center gap-sm min-h-tap px-lg rounded-full text-primary hover:bg-primary/[0.08] transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none"
         >
           <span data-design-text-token="label-lg" class="font-label text-label-lg">Cancel</span>
         </button>
@@ -100,32 +107,9 @@
           data-component-type="button"
           data-component-variant="destructive"
           type="button"
-          class="inline-flex items-center justify-center min-h-tap px-lg rounded bg-destructive text-on-destructive hover:opacity-90 transition-opacity duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none"
+          class="inline-flex items-center justify-center gap-sm min-h-tap px-xl rounded-full bg-destructive text-on-destructive hover:opacity-90 transition-opacity duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none"
         >
           <span data-design-text-token="label-lg" class="font-label text-label-lg">Archive record</span>
-        </button>
-      </div>
-    </div>
-  </section>
-
-  <section class="mb-2xl">
-    <h2 class="font-headline text-headline-md text-foreground mb-xs">icon &amp; with-icon</h2>
-    <p class="font-body text-body-sm text-muted-foreground mb-lg">
-      Icon-only buttons maintain a 44x44px tap target and require an aria-label. Leading icons in text buttons use aria-hidden="true" and inherit text color.
-    </p>
-    <div class="flex flex-wrap items-center gap-lg bg-surface border border-border rounded p-xl">
-      <div class="flex flex-col items-center gap-xs">
-        <span class="font-label text-label-sm text-muted-foreground">Icon only</span>
-        <!-- COMPONENT: button-icon -->
-        <button
-          data-component-id="button-icon"
-          data-component-type="button"
-          data-component-variant="icon"
-          type="button"
-          aria-label="Close dialog"
-          class="inline-flex items-center justify-center min-h-tap w-tap rounded bg-surface text-foreground border border-border hover:bg-muted transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none"
-        >
-          <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
         </button>
       </div>
 
@@ -137,10 +121,186 @@
           data-component-type="button"
           data-component-variant="with-icon"
           type="button"
-          class="inline-flex items-center justify-center gap-sm min-h-tap px-lg rounded bg-primary text-on-primary hover:bg-link transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none"
+          class="inline-flex items-center justify-center gap-sm min-h-tap px-xl rounded-full bg-primary text-on-primary hover:bg-link transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none"
         >
           <i data-lucide="plus" class="w-4 h-4" aria-hidden="true"></i>
-          <span data-design-text-token="label-lg" class="font-label text-label-lg">Log inspection</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">New complaint</span>
+        </button>
+      </div>
+
+      <div class="flex flex-col items-center gap-xs">
+        <span class="font-label text-label-sm text-muted-foreground">Disabled</span>
+        <!-- COMPONENT: button-filled-disabled -->
+        <button
+          data-component-id="button-filled-disabled"
+          data-component-type="button"
+          data-component-variant="filled"
+          type="button"
+          disabled
+          class="inline-flex items-center justify-center gap-sm min-h-tap px-xl rounded-full bg-primary text-on-primary hover:bg-link transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none"
+        >
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Saving...</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Icon buttons -->
+  <section class="mb-2xl">
+    <h2 class="font-headline text-headline-sm text-foreground mb-xs">Icon buttons</h2>
+    <p class="font-body text-body-sm text-muted-foreground mb-lg max-w-prose">
+      Four icon button styles (Standard, Filled, Filled tonal, Outlined) with circular state layers and a 44×44px (<code class="font-mono text-mono-sm">min-h-tap min-w-tap</code>) touch target.
+    </p>
+    <div class="flex flex-wrap items-center gap-xl bg-surface border border-border rounded p-xl">
+      <div class="flex flex-col items-center gap-xs">
+        <span class="font-label text-label-sm text-muted-foreground">Standard</span>
+        <!-- COMPONENT: button-icon-standard -->
+        <button
+          data-component-id="button-icon-standard"
+          data-component-type="button"
+          data-component-variant="icon-standard"
+          type="button"
+          aria-label="Close panel"
+          class="inline-flex items-center justify-center min-h-tap min-w-tap rounded-full text-muted-foreground hover:bg-foreground/[0.08] hover:text-foreground transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 disabled:pointer-events-none"
+        >
+          <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div class="flex flex-col items-center gap-xs">
+        <span class="font-label text-label-sm text-muted-foreground">Filled</span>
+        <!-- COMPONENT: button-icon-filled -->
+        <button
+          data-component-id="button-icon-filled"
+          data-component-type="button"
+          data-component-variant="icon-filled"
+          type="button"
+          aria-label="Add pin"
+          class="inline-flex items-center justify-center min-h-tap min-w-tap rounded-full bg-primary text-on-primary hover:bg-link transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none"
+        >
+          <i data-lucide="plus" class="w-5 h-5" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div class="flex flex-col items-center gap-xs">
+        <span class="font-label text-label-sm text-muted-foreground">Filled tonal</span>
+        <!-- COMPONENT: button-icon-tonal -->
+        <button
+          data-component-id="button-icon-tonal"
+          data-component-type="button"
+          data-component-variant="icon-tonal"
+          type="button"
+          aria-label="Filter results"
+          class="inline-flex items-center justify-center min-h-tap min-w-tap rounded-full bg-secondary text-on-secondary hover:bg-brand-soft transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none"
+        >
+          <i data-lucide="sliders-horizontal" class="w-5 h-5" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div class="flex flex-col items-center gap-xs">
+        <span class="font-label text-label-sm text-muted-foreground">Outlined</span>
+        <!-- COMPONENT: button-icon-outlined -->
+        <button
+          data-component-id="button-icon-outlined"
+          data-component-type="button"
+          data-component-variant="icon-outlined"
+          type="button"
+          aria-label="More options"
+          class="inline-flex items-center justify-center min-h-tap min-w-tap rounded-full bg-surface text-foreground border border-input hover:bg-foreground/[0.08] transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none"
+        >
+          <i data-lucide="more-vertical" class="w-5 h-5" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Segmented buttons -->
+  <section class="mb-2xl">
+    <h2 class="font-headline text-headline-sm text-foreground mb-xs">Segmented buttons</h2>
+    <p class="font-body text-body-sm text-muted-foreground mb-lg max-w-prose">
+      Connected pill container (<code class="font-mono text-mono-sm">rounded-full border border-input divide-x divide-input</code>) for switching between 2–5 mutually exclusive views or time ranges, with a leading checkmark on the active segment.
+    </p>
+    <div class="flex flex-wrap items-center gap-xl bg-surface border border-border rounded p-xl">
+      <!-- COMPONENT: button-segmented -->
+      <div
+        data-component-id="button-segmented"
+        data-component-type="button"
+        data-component-variant="segmented"
+        role="group"
+        aria-label="Complaint ownership"
+        class="inline-flex rounded-full border border-input bg-surface overflow-hidden divide-x divide-input"
+      >
+        <button
+          type="button"
+          aria-pressed="true"
+          class="inline-flex items-center justify-center gap-xs min-h-tap px-lg bg-secondary text-on-secondary font-label text-label-md transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        >
+          <i data-lucide="check" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span>Mine</span>
+        </button>
+        <button
+          type="button"
+          aria-pressed="false"
+          class="inline-flex items-center justify-center gap-xs min-h-tap px-lg bg-surface text-foreground hover:bg-muted/60 font-label text-label-md transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        >
+          <span>All</span>
+        </button>
+      </div>
+
+      <div
+        role="group"
+        aria-label="Date range"
+        class="inline-flex rounded-full border border-input bg-surface overflow-hidden divide-x divide-input"
+      >
+        <button
+          type="button"
+          aria-pressed="true"
+          class="inline-flex items-center justify-center gap-xs min-h-tap px-md bg-secondary text-on-secondary font-label text-label-md transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        >
+          <i data-lucide="check" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span>30d</span>
+        </button>
+        <button type="button" aria-pressed="false" class="inline-flex items-center justify-center min-h-tap px-md bg-surface text-foreground hover:bg-muted/60 font-label text-label-md transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">90d</button>
+        <button type="button" aria-pressed="false" class="inline-flex items-center justify-center min-h-tap px-md bg-surface text-foreground hover:bg-muted/60 font-label text-label-md transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">180d</button>
+        <button type="button" aria-pressed="false" class="inline-flex items-center justify-center min-h-tap px-md bg-surface text-foreground hover:bg-muted/60 font-label text-label-md transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">All</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Floating Action Button (FAB) -->
+  <section class="mb-2xl">
+    <h2 class="font-headline text-headline-sm text-foreground mb-xs">Floating action buttons (FAB)</h2>
+    <p class="font-body text-body-sm text-muted-foreground mb-lg max-w-prose">
+      16px rounded (<code class="font-mono text-mono-sm">rounded-2xl</code>) elevated container for the single most important screen action on mobile or map overlays.
+    </p>
+    <div class="flex flex-wrap items-center gap-xl bg-surface border border-border rounded p-xl">
+      <div class="flex flex-col items-center gap-xs">
+        <span class="font-label text-label-sm text-muted-foreground">Standard FAB</span>
+        <!-- COMPONENT: button-fab -->
+        <button
+          data-component-id="button-fab"
+          data-component-type="button"
+          data-component-variant="fab"
+          type="button"
+          aria-label="New complaint"
+          class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-secondary text-on-secondary shadow-md hover:bg-brand-soft transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        >
+          <i data-lucide="plus" class="w-6 h-6" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div class="flex flex-col items-center gap-xs">
+        <span class="font-label text-label-sm text-muted-foreground">Extended FAB</span>
+        <!-- COMPONENT: button-fab-extended -->
+        <button
+          data-component-id="button-fab-extended"
+          data-component-type="button"
+          data-component-variant="fab-extended"
+          type="button"
+          class="inline-flex items-center justify-center gap-sm h-14 px-lg rounded-2xl bg-primary text-on-primary shadow-md hover:bg-link transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        >
+          <i data-lucide="plus" class="w-5 h-5" aria-hidden="true"></i>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Log activity</span>
         </button>
       </div>
     </div>

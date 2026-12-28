@@ -44,7 +44,7 @@
           <a
             href="../settings-mobile/SettingsMobile.html"
             aria-label="Settings"
-            class="inline-flex items-center justify-center min-h-tap w-tap rounded text-on-brand hover:bg-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand shrink-0"
+            class="inline-flex items-center justify-center min-h-tap w-tap rounded-full text-on-brand hover:bg-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand shrink-0"
           >
             <i data-lucide="settings-2" class="w-5 h-5" aria-hidden="true"></i>
           </a>
@@ -92,7 +92,7 @@
           data-component-type="button"
           data-component-variant="with-icon"
           type="button"
-          class="inline-flex items-center justify-center gap-sm min-h-tap w-full px-lg py-md rounded bg-primary text-on-primary hover:bg-link transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          class="inline-flex items-center justify-center gap-sm min-h-tap w-full px-lg py-md rounded-full bg-primary text-on-primary hover:bg-link transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           <i data-lucide="crosshair" class="w-5 h-5" aria-hidden="true"></i>
           <span data-design-text-token="label-lg" class="font-label text-label-lg">Use my location</span>
@@ -105,7 +105,7 @@
           <input
             type="search"
             placeholder="Search a San Francisco address"
-            class="min-h-tap w-full rounded border border-input bg-surface pl-10 pr-md font-body text-body-md text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+            class="min-h-tap w-full rounded border border-input bg-surface pl-10 pr-md font-body text-body-md text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
           >
         </label>
 
@@ -199,7 +199,7 @@
               <button
                 type="button"
                 aria-label="Remove pin 1"
-                class="inline-flex items-center justify-center min-h-tap w-tap shrink-0 rounded text-muted-foreground hover:text-destructive hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                class="inline-flex items-center justify-center min-h-tap w-tap shrink-0 rounded-full text-muted-foreground hover:text-destructive hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <i data-lucide="trash-2" class="w-4 h-4" aria-hidden="true"></i>
               </button>
@@ -210,19 +210,43 @@
               <fieldset class="flex flex-col gap-xs">
                 <legend data-design-text-token="label-md" class="font-label text-label-md text-foreground">What did you see?</legend>
                 <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">Choose all that apply.</p>
-                <div class="grid grid-cols-2 gap-sm pt-xs">
-                  <button type="button" aria-pressed="true" class="min-h-tap rounded border border-primary bg-secondary text-on-secondary px-md font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                    <span data-design-text-token="label-md">Rats</span>
-                  </button>
-                  <button type="button" aria-pressed="false" class="min-h-tap rounded border border-input bg-surface text-foreground hover:bg-muted px-md font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                    <span data-design-text-token="label-md">Mosquitoes</span>
-                  </button>
-                  <button type="button" aria-pressed="false" class="min-h-tap rounded border border-input bg-surface text-foreground hover:bg-muted px-md font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                    <span data-design-text-token="label-md">Cockroaches</span>
-                  </button>
-                  <button type="button" aria-pressed="false" class="min-h-tap rounded border border-input bg-surface text-foreground hover:bg-muted px-md font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                    <span data-design-text-token="label-md">Other</span>
-                  </button>
+                <div class="grid grid-cols-2 gap-x-md gap-y-xs pt-xs">
+                  <label class="group relative inline-flex items-center gap-xs min-h-tap pr-sm cursor-pointer select-none">
+                    <input type="checkbox" name="mobile-pests-seen" value="rats" checked class="peer sr-only">
+                    <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+                      <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                        <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+                      </span>
+                    </span>
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Rats</span>
+                  </label>
+                  <label class="group relative inline-flex items-center gap-xs min-h-tap pr-sm cursor-pointer select-none">
+                    <input type="checkbox" name="mobile-pests-seen" value="mosquitoes" class="peer sr-only">
+                    <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+                      <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                        <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+                      </span>
+                    </span>
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Mosquitoes</span>
+                  </label>
+                  <label class="group relative inline-flex items-center gap-xs min-h-tap pr-sm cursor-pointer select-none">
+                    <input type="checkbox" name="mobile-pests-seen" value="cockroaches" class="peer sr-only">
+                    <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+                      <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                        <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+                      </span>
+                    </span>
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Cockroaches</span>
+                  </label>
+                  <label class="group relative inline-flex items-center gap-xs min-h-tap pr-sm cursor-pointer select-none">
+                    <input type="checkbox" name="mobile-pests-seen" value="other" class="peer sr-only">
+                    <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+                      <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                        <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+                      </span>
+                    </span>
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Other</span>
+                  </label>
                 </div>
               </fieldset>
 
@@ -238,7 +262,7 @@
                     id="toggle-date-btn"
                     aria-expanded="false"
                     aria-controls="date-seen-picker"
-                    class="min-h-[32px] px-sm rounded font-label text-label-md text-link hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0"
+                    class="min-h-tap px-sm rounded font-label text-label-md text-link hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0"
                   >
                     <span data-design-text-token="label-md">Change</span>
                   </button>
@@ -249,7 +273,7 @@
                     type="date"
                     value="2026-12-26"
                     aria-label="Date seen"
-                    class="min-h-tap w-44 rounded border border-input bg-surface px-md font-body text-body-md text-foreground tabular-nums focus:outline-none focus:ring-2 focus:ring-ring"
+                    class="min-h-tap w-44 rounded border border-input bg-surface px-md font-body text-body-md text-foreground tabular-nums focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
                   >
                 </div>
               </div>
@@ -280,53 +304,93 @@
                 <!-- What should Pestec treat here? -->
                 <fieldset class="flex flex-col gap-xs">
                   <legend data-design-text-token="label-md" class="font-label text-label-md text-foreground">What should Pestec treat here?</legend>
-                  <div class="grid grid-cols-2 gap-sm pt-xs">
-                    <button type="button" aria-pressed="true" class="min-h-tap rounded border border-primary bg-secondary text-on-secondary px-md font-label text-label-md">
-                      <span data-design-text-token="label-md">Catch basin</span>
-                    </button>
-                    <button type="button" aria-pressed="false" class="min-h-tap rounded border border-input bg-surface text-foreground hover:bg-muted px-md font-label text-label-md">
-                      <span data-design-text-token="label-md">Burrow</span>
-                    </button>
-                    <button type="button" aria-pressed="false" class="col-span-2 min-h-tap rounded border border-input bg-surface text-foreground hover:bg-muted px-md font-label text-label-md">
-                      <span data-design-text-token="label-md">Nothing to treat</span>
-                    </button>
+                  <div class="flex flex-col gap-xs pt-xs">
+                    <label class="group relative inline-flex items-center gap-xs min-h-tap pr-sm cursor-pointer select-none">
+                      <input type="radio" name="mobile-treat-target" value="catch-basin" checked class="peer sr-only">
+                      <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span>span]:scale-100">
+                        <span class="inline-flex items-center justify-center w-5 h-5 rounded-full border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                          <span class="w-2.5 h-2.5 rounded-full bg-primary scale-0 transition-transform duration-state-change ease-state-change"></span>
+                        </span>
+                      </span>
+                      <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Catch basin</span>
+                    </label>
+                    <label class="group relative inline-flex items-center gap-xs min-h-tap pr-sm cursor-pointer select-none">
+                      <input type="radio" name="mobile-treat-target" value="burrow" class="peer sr-only">
+                      <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span>span]:scale-100">
+                        <span class="inline-flex items-center justify-center w-5 h-5 rounded-full border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                          <span class="w-2.5 h-2.5 rounded-full bg-primary scale-0 transition-transform duration-state-change ease-state-change"></span>
+                        </span>
+                      </span>
+                      <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Burrow</span>
+                    </label>
+                    <label class="group relative inline-flex items-center gap-xs min-h-tap pr-sm cursor-pointer select-none">
+                      <input type="radio" name="mobile-treat-target" value="none" class="peer sr-only">
+                      <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span>span]:scale-100">
+                        <span class="inline-flex items-center justify-center w-5 h-5 rounded-full border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                          <span class="w-2.5 h-2.5 rounded-full bg-primary scale-0 transition-transform duration-state-change ease-state-change"></span>
+                        </span>
+                      </span>
+                      <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Nothing to treat</span>
+                    </label>
                   </div>
                 </fieldset>
 
                 <!-- Where exactly? -->
-                <div class="flex flex-col gap-xs">
-                  <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Where exactly?</span>
+                <fieldset class="flex flex-col gap-xs">
+                  <legend data-design-text-token="label-md" class="font-label text-label-md text-foreground">Where exactly?</legend>
                   <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">Pestec sees this. Choose corner or side of street.</p>
-                  <div class="grid grid-cols-2 gap-sm pt-xs">
-                    <button type="button" aria-pressed="true" class="min-h-tap rounded border border-primary bg-secondary text-on-secondary px-md font-label text-label-md">
-                      <span data-design-text-token="label-md">North side</span>
-                    </button>
-                    <button type="button" aria-pressed="false" class="min-h-tap rounded border border-input bg-surface text-foreground hover:bg-muted px-md font-label text-label-md">
-                      <span data-design-text-token="label-md">South side</span>
-                    </button>
+                  <div class="flex flex-wrap items-center gap-x-lg gap-y-xs pt-xs">
+                    <label class="group relative inline-flex items-center gap-xs min-h-tap pr-sm cursor-pointer select-none">
+                      <input type="radio" name="mobile-street-side" value="north" checked class="peer sr-only">
+                      <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span>span]:scale-100">
+                        <span class="inline-flex items-center justify-center w-5 h-5 rounded-full border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                          <span class="w-2.5 h-2.5 rounded-full bg-primary scale-0 transition-transform duration-state-change ease-state-change"></span>
+                        </span>
+                      </span>
+                      <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">North side</span>
+                    </label>
+                    <label class="group relative inline-flex items-center gap-xs min-h-tap pr-sm cursor-pointer select-none">
+                      <input type="radio" name="mobile-street-side" value="south" class="peer sr-only">
+                      <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span>span]:scale-100">
+                        <span class="inline-flex items-center justify-center w-5 h-5 rounded-full border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                          <span class="w-2.5 h-2.5 rounded-full bg-primary scale-0 transition-transform duration-state-change ease-state-change"></span>
+                        </span>
+                      </span>
+                      <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">South side</span>
+                    </label>
                   </div>
                   <input
                     type="text"
                     value="In front of catch basin near 7th St"
                     aria-label="Describe the spot"
-                    class="min-h-tap w-full rounded border border-input bg-surface px-md font-body text-body-md text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                    class="min-h-tap w-full rounded border border-input bg-surface px-md font-body text-body-md text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
                   >
-                </div>
+                </fieldset>
               </section>
 
               <!-- Location Choice -->
               <fieldset class="flex flex-col gap-xs">
                 <legend data-design-text-token="label-md" class="font-label text-label-md text-foreground">Location</legend>
                 <div class="flex flex-col gap-xs pt-xs">
-                  <label class="flex items-center gap-md rounded border border-primary bg-secondary p-md cursor-pointer min-h-tap">
-                    <input type="radio" name="pin-1-place" checked class="h-4 w-4 text-primary border-input focus:ring-ring shrink-0">
+                  <label class="group flex items-center gap-sm rounded border border-border bg-background px-sm py-sm cursor-pointer min-h-tap hover:bg-muted/60 has-[:checked]:border-primary has-[:checked]:bg-secondary transition-colors duration-state-change ease-state-change">
+                    <input type="radio" name="pin-1-place" checked class="peer sr-only">
+                    <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span>span]:scale-100">
+                      <span class="inline-flex items-center justify-center w-5 h-5 rounded-full border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                        <span class="w-2.5 h-2.5 rounded-full bg-primary scale-0 transition-transform duration-state-change ease-state-change"></span>
+                      </span>
+                    </span>
                     <span class="min-w-0 flex-1">
-                      <span data-design-text-token="label-md" class="block font-label text-label-md text-on-secondary">642 Stevenson St</span>
+                      <span data-design-text-token="label-md" class="block font-label text-label-md text-foreground">642 Stevenson St</span>
                       <span data-design-text-token="body-sm" class="block font-body text-body-sm text-muted-foreground tabular-nums">Complaint location · 12 ft away</span>
                     </span>
                   </label>
-                  <label class="flex items-center gap-md rounded border border-input bg-surface p-md cursor-pointer min-h-tap hover:bg-muted">
-                    <input type="radio" name="pin-1-place" class="h-4 w-4 text-primary border-input focus:ring-ring shrink-0">
+                  <label class="group flex items-center gap-sm rounded border border-border bg-background px-sm py-sm cursor-pointer min-h-tap hover:bg-muted/60 has-[:checked]:border-primary has-[:checked]:bg-secondary transition-colors duration-state-change ease-state-change">
+                    <input type="radio" name="pin-1-place" class="peer sr-only">
+                    <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span>span]:scale-100">
+                      <span class="inline-flex items-center justify-center w-5 h-5 rounded-full border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                        <span class="w-2.5 h-2.5 rounded-full bg-primary scale-0 transition-transform duration-state-change ease-state-change"></span>
+                      </span>
+                    </span>
                     <span class="min-w-0 flex-1">
                       <span data-design-text-token="label-md" class="block font-label text-label-md text-foreground">Stevenson St &amp; 7th St</span>
                       <span data-design-text-token="body-sm" class="block font-body text-body-sm text-muted-foreground tabular-nums">Catch basin MH-1094 · 45 ft away</span>
@@ -395,7 +459,7 @@
               <button
                 type="button"
                 aria-label="Remove pin 2"
-                class="inline-flex items-center justify-center min-h-tap w-tap shrink-0 rounded text-muted-foreground hover:text-destructive hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                class="inline-flex items-center justify-center min-h-tap w-tap shrink-0 rounded-full text-muted-foreground hover:text-destructive hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <i data-lucide="trash-2" class="w-4 h-4" aria-hidden="true"></i>
               </button>
@@ -425,7 +489,7 @@
           data-component-type="button"
           data-component-variant="with-icon"
           type="button"
-          class="inline-flex items-center justify-center gap-sm min-h-tap w-full px-lg py-md rounded bg-primary text-on-primary hover:bg-link transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          class="inline-flex items-center justify-center gap-sm min-h-tap w-full px-lg py-md rounded-full bg-primary text-on-primary hover:bg-link transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           <i data-lucide="send" class="w-4 h-4" aria-hidden="true"></i>
           <span data-design-text-token="label-lg" class="font-label text-label-lg tabular-nums">Send 2 pins</span>

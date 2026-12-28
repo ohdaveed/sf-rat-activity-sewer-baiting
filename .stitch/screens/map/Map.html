@@ -40,7 +40,7 @@
           <a
             href="../settings-mobile/SettingsMobile.html"
             aria-label="Settings"
-            class="inline-flex items-center justify-center min-h-tap w-tap rounded text-on-brand hover:bg-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand shrink-0"
+            class="inline-flex items-center justify-center min-h-tap w-tap rounded-full text-on-brand hover:bg-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand shrink-0"
           >
             <i data-lucide="settings-2" class="w-5 h-5" aria-hidden="true"></i>
           </a>
@@ -70,31 +70,37 @@
         </button>
       </div>
 
-      <!-- Map View Switcher: Pins / Grid / Neighborhoods -->
-      <div role="group" aria-label="Map view" class="grid grid-cols-[1fr_1fr_1.6fr] rounded bg-muted border border-border p-xs">
+      <!-- Map View Switcher (Material Design 3 Primary Tabs): Pins / Grid / Neighborhoods -->
+      <div role="tablist" aria-label="Map view" class="grid grid-cols-3 border-b border-border bg-surface">
         <button
           type="button"
+          role="tab"
+          aria-selected="false"
           data-map-view="pins"
-          aria-pressed="false"
-          class="min-h-tap px-sm rounded font-label text-label-md text-muted-foreground hover:text-foreground transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          class="relative inline-flex items-center justify-center min-h-[48px] px-sm text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         >
           <span data-design-text-token="label-md">Pins</span>
+          <span aria-hidden="true" data-tab-indicator hidden class="pointer-events-none absolute inset-x-sm bottom-0 h-[3px] rounded-t-full bg-primary"></span>
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected="true"
           data-map-view="grid"
-          aria-pressed="true"
-          class="min-h-tap px-sm rounded font-label text-label-md bg-surface text-foreground shadow-sm transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          class="relative inline-flex items-center justify-center min-h-[48px] px-sm text-primary hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         >
           <span data-design-text-token="label-md">Grid</span>
+          <span aria-hidden="true" data-tab-indicator class="pointer-events-none absolute inset-x-sm bottom-0 h-[3px] rounded-t-full bg-primary"></span>
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected="false"
           data-map-view="neighborhoods"
-          aria-pressed="false"
-          class="min-h-tap px-sm rounded font-label text-label-md text-muted-foreground hover:text-foreground transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          class="relative inline-flex items-center justify-center min-h-[48px] px-sm text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         >
           <span data-design-text-token="label-md">Neighborhoods</span>
+          <span aria-hidden="true" data-tab-indicator hidden class="pointer-events-none absolute inset-x-sm bottom-0 h-[3px] rounded-t-full bg-primary"></span>
         </button>
       </div>
 
@@ -154,20 +160,35 @@
         </div>
 
         <div class="flex flex-col border-t border-border pt-sm">
-          <label class="min-h-tap flex items-center gap-md cursor-pointer">
-            <input type="checkbox" checked class="w-5 h-5 rounded border-input text-primary focus:ring-ring">
+          <label class="group min-h-tap flex items-center gap-sm cursor-pointer select-none">
+            <input type="checkbox" checked class="peer sr-only">
+            <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+              <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+              </span>
+            </span>
             <span aria-hidden="true" class="w-3 h-3 rounded-full bg-primary shrink-0"></span>
             <span data-design-text-token="body-md" class="flex-1 font-body text-body-md text-foreground">Complaints</span>
             <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground tabular-nums">4</span>
           </label>
-          <label class="min-h-tap flex items-center gap-md cursor-pointer">
-            <input type="checkbox" checked class="w-5 h-5 rounded border-input text-primary focus:ring-ring">
+          <label class="group min-h-tap flex items-center gap-sm cursor-pointer select-none">
+            <input type="checkbox" checked class="peer sr-only">
+            <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+              <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+              </span>
+            </span>
             <span aria-hidden="true" class="w-3 h-3 rounded-full bg-pill-caution shrink-0"></span>
             <span data-design-text-token="body-md" class="flex-1 font-body text-body-md text-foreground">Activity</span>
             <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground tabular-nums">7</span>
           </label>
-          <label class="min-h-tap flex items-center gap-md cursor-pointer">
-            <input type="checkbox" checked class="w-5 h-5 rounded border-input text-primary focus:ring-ring">
+          <label class="group min-h-tap flex items-center gap-sm cursor-pointer select-none">
+            <input type="checkbox" checked class="peer sr-only">
+            <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+              <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+              </span>
+            </span>
             <span aria-hidden="true" class="w-3 h-3 rounded-full bg-success shrink-0"></span>
             <span data-design-text-token="body-md" class="flex-1 font-body text-body-md text-foreground">Baiting requests</span>
             <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground tabular-nums">1</span>
@@ -315,14 +336,14 @@
         <div class="pointer-events-none absolute top-3 left-3 right-3 flex items-center gap-sm">
           <button
             type="button"
-            class="pointer-events-auto inline-flex items-center gap-xs min-h-tap px-md rounded border border-input bg-surface text-foreground shadow-sm hover:bg-muted transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            class="pointer-events-auto inline-flex items-center gap-xs min-h-tap px-md rounded-full border border-input bg-surface text-foreground shadow-sm hover:bg-muted transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <i data-lucide="locate-fixed" class="w-4 h-4 text-primary" aria-hidden="true"></i>
             <span id="map-fit-label" data-design-text-token="label-md" class="font-label text-label-md">Fit cells</span>
           </button>
           <button
             type="button"
-            class="pointer-events-auto inline-flex items-center gap-xs min-h-tap px-md rounded border border-input bg-surface text-foreground shadow-sm hover:bg-muted transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            class="pointer-events-auto inline-flex items-center gap-xs min-h-tap px-md rounded-full border border-input bg-surface text-foreground shadow-sm hover:bg-muted transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <i data-lucide="locate" class="w-4 h-4 text-primary" aria-hidden="true"></i>
             <span data-design-text-token="label-md" class="font-label text-label-md">Near me</span>
@@ -348,7 +369,7 @@
         <button
           type="button"
           aria-label="Show my location"
-          class="absolute right-3 bottom-3 inline-flex items-center justify-center w-tap min-h-tap rounded border border-input bg-surface text-foreground shadow-sm hover:bg-muted transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          class="absolute right-3 bottom-3 inline-flex items-center justify-center w-tap min-h-tap rounded-full border border-input bg-surface text-foreground shadow-sm hover:bg-muted transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <i data-lucide="crosshair" class="w-5 h-5" aria-hidden="true"></i>
         </button>
@@ -361,12 +382,12 @@
               <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-foreground truncate">315 Turk St</h2>
               <span data-design-text-token="body-sm" class="block font-body text-body-sm text-muted-foreground">Catch basin MH-1094 · Request Sent</span>
             </div>
-            <button type="button" id="pin-sheet-close" aria-label="Close pin details" class="inline-flex items-center justify-center w-tap min-h-tap rounded text-muted-foreground hover:bg-muted hover:text-foreground shrink-0">
+            <button type="button" id="pin-sheet-close" aria-label="Close pin details" class="inline-flex items-center justify-center w-tap min-h-tap rounded-full text-muted-foreground hover:bg-muted hover:text-foreground shrink-0">
               <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
             </button>
           </div>
           <div class="flex items-center gap-sm">
-            <a href="#complaint-detail" class="inline-flex flex-1 items-center justify-center gap-xs min-h-tap px-lg rounded bg-primary text-on-primary hover:bg-link font-label text-label-lg">
+            <a href="#complaint-detail" class="inline-flex flex-1 items-center justify-center gap-xs min-h-tap px-lg rounded-full bg-primary text-on-primary hover:bg-link font-label text-label-lg">
               <span data-design-text-token="label-lg">Open complaint</span>
               <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
             </a>
@@ -448,11 +469,12 @@
     </main>
 
     <!-- More Menu Backdrop & Drawer -->
-    <div id="mobile-more-backdrop" hidden class="fixed inset-0 z-20 bg-foreground/20" aria-hidden="true"></div>
-    <div id="mobile-more-drawer" hidden role="dialog" aria-label="More pages" class="fixed inset-x-0 bottom-16 z-30 border-t border-border bg-surface shadow-lg">
-      <div class="flex items-center justify-between px-lg py-sm border-b border-border">
+    <div id="mobile-more-backdrop" hidden class="fixed inset-0 z-20 bg-foreground/30" aria-hidden="true"></div>
+    <div id="mobile-more-drawer" hidden role="dialog" aria-label="More pages" class="fixed inset-x-0 bottom-20 z-30 rounded-t-[28px] border-t border-x border-border bg-surface shadow-md overflow-hidden">
+      <div class="flex justify-center pt-sm pb-xs" aria-hidden="true"><span class="w-8 h-1 rounded-full bg-muted-foreground/40"></span></div>
+      <div class="flex items-center justify-between px-lg pb-sm border-b border-border">
         <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">More</span>
-        <button type="button" id="mobile-more-close" aria-label="Close menu" class="inline-flex items-center justify-center min-h-tap w-tap rounded text-muted-foreground hover:bg-muted hover:text-foreground">
+        <button type="button" id="mobile-more-close" aria-label="Close menu" class="inline-flex items-center justify-center min-h-tap w-tap rounded-full text-muted-foreground hover:bg-muted hover:text-foreground">
           <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
         </button>
       </div>
@@ -499,48 +521,48 @@
       </ul>
     </div>
 
-    <!-- Mobile Bottom Navigation -->
-    <nav aria-label="Mobile" class="fixed inset-x-0 bottom-0 z-30 bg-surface border-t border-border">
-      <ul class="grid grid-cols-5 h-16">
+    <!-- Mobile Bottom Navigation (M3 Navigation Bar) -->
+    <nav aria-label="Mobile navigation" class="fixed inset-x-0 bottom-0 z-30 bg-surface border-t border-border">
+      <ul class="grid grid-cols-5 h-20">
         <li class="flex">
-          <a href="../activity-queue/ActivityQueue.html" class="flex flex-1 flex-col items-center justify-center gap-xs text-muted-foreground hover:text-foreground">
-            <span class="grid h-7 w-tap place-items-center rounded-full">
+          <a href="../activity-queue/ActivityQueue.html" class="group flex flex-1 flex-col items-center justify-center gap-xs pt-md pb-md min-h-tap text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="relative inline-flex items-center justify-center w-16 h-8 rounded-full group-hover:bg-muted/60 transition-colors duration-state-change ease-state-change">
               <i data-lucide="clipboard-list" class="w-5 h-5" aria-hidden="true"></i>
             </span>
             <span data-design-text-token="label-sm" class="font-label text-label-sm">Complaints</span>
           </a>
         </li>
         <li class="flex">
-          <a href="../map/Map.html" aria-current="page" class="flex flex-1 flex-col items-center justify-center gap-xs text-primary">
-            <span class="grid h-7 w-tap place-items-center rounded-full bg-secondary">
+          <a href="../map/Map.html" aria-current="page" class="group flex flex-1 flex-col items-center justify-center gap-xs pt-md pb-md min-h-tap text-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="relative inline-flex items-center justify-center w-16 h-8 rounded-full bg-secondary text-on-secondary transition-colors duration-state-change ease-state-change">
               <i data-lucide="map" class="w-5 h-5" aria-hidden="true"></i>
             </span>
-            <span data-design-text-token="label-sm" class="font-label text-label-sm">Map</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm font-medium text-primary">Map</span>
           </a>
         </li>
         <li class="flex">
-          <a href="../log-activity/LogActivity.html" class="flex flex-1 flex-col items-center justify-center gap-xs text-muted-foreground hover:text-foreground">
-            <span class="grid h-7 w-tap place-items-center rounded-full">
+          <a href="../log-activity/LogActivity.html" class="group flex flex-1 flex-col items-center justify-center gap-xs pt-md pb-md min-h-tap text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="relative inline-flex items-center justify-center w-16 h-8 rounded-full group-hover:bg-muted/60 transition-colors duration-state-change ease-state-change">
               <i data-lucide="plus-circle" class="w-5 h-5" aria-hidden="true"></i>
             </span>
             <span data-design-text-token="label-sm" class="font-label text-label-sm">Log</span>
           </a>
         </li>
         <li class="flex">
-          <a href="../baiting-requests-mobile/BaitingRequestsMobile.html" class="flex flex-1 flex-col items-center justify-center gap-xs text-muted-foreground hover:text-foreground">
-            <span class="grid h-7 w-tap place-items-center rounded-full">
+          <a href="../baiting-requests-mobile/BaitingRequestsMobile.html" class="group flex flex-1 flex-col items-center justify-center gap-xs pt-md pb-md min-h-tap text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="relative inline-flex items-center justify-center w-16 h-8 rounded-full group-hover:bg-muted/60 transition-colors duration-state-change ease-state-change">
               <i data-lucide="send" class="w-5 h-5" aria-hidden="true"></i>
             </span>
             <span data-design-text-token="label-sm" class="font-label text-label-sm">Requests</span>
           </a>
         </li>
         <li class="flex">
-          <button type="button" id="mobile-more-toggle" aria-expanded="false" aria-controls="mobile-more-drawer" class="relative flex flex-1 flex-col items-center justify-center gap-xs text-muted-foreground hover:text-foreground">
-            <span class="grid h-7 w-tap place-items-center rounded-full">
+          <button type="button" id="mobile-more-toggle" aria-expanded="false" aria-controls="mobile-more-drawer" class="group flex flex-1 flex-col items-center justify-center gap-xs pt-md pb-md min-h-tap text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="relative inline-flex items-center justify-center w-16 h-8 rounded-full group-hover:bg-muted/60 transition-colors duration-state-change ease-state-change">
               <i data-lucide="more-horizontal" class="w-5 h-5" aria-hidden="true"></i>
+              <span aria-hidden="true" class="absolute top-1 right-4 w-2 h-2 rounded-full bg-pill-danger"></span>
             </span>
             <span data-design-text-token="label-sm" class="font-label text-label-sm">More</span>
-            <span aria-hidden="true" class="absolute top-2 right-5 w-2 h-2 rounded-full bg-pill-danger"></span>
           </button>
         </li>
       </ul>
@@ -568,32 +590,43 @@
       const keyGrid = document.getElementById('map-key-grid');
       const keyPins = document.getElementById('map-key-pins');
       const fitLabel = document.getElementById('map-fit-label');
-      document.querySelectorAll('[data-map-view]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const view = btn.getAttribute('data-map-view');
-          document.querySelectorAll('[data-map-view]').forEach(other => {
-            const active = other === btn;
-            other.setAttribute('aria-pressed', String(active));
-            other.classList.toggle('bg-surface', active);
-            other.classList.toggle('text-foreground', active);
-            other.classList.toggle('shadow-sm', active);
-            other.classList.toggle('text-muted-foreground', !active);
-          });
-          const showGrid = view === 'grid' || view === 'neighborhoods';
-          if (gridOverlay && pinsLayer) {
-            gridOverlay.hidden = !showGrid;
-            pinsLayer.hidden = showGrid;
-          }
-          if (legendPins) {
-            legendPins.hidden = showGrid;
-          }
-          if (fitLabel) {
-            fitLabel.textContent = showGrid ? 'Fit cells' : 'Fit pins';
-          }
-          if (keyGrid && keyPins) {
-            keyGrid.hidden = !showGrid;
-            keyPins.hidden = showGrid;
-          }
+      const mapViewTabs = Array.from(document.querySelectorAll('[data-map-view]'));
+      function activateMapView(btn) {
+        const view = btn.getAttribute('data-map-view');
+        mapViewTabs.forEach(other => {
+          const active = other === btn;
+          other.setAttribute('aria-selected', String(active));
+          other.classList.toggle('text-primary', active);
+          other.classList.toggle('text-muted-foreground', !active);
+          other.classList.toggle('hover:text-foreground', !active);
+          const ind = other.querySelector('[data-tab-indicator]');
+          if (ind) ind.hidden = !active;
+        });
+        const showGrid = view === 'grid' || view === 'neighborhoods';
+        if (gridOverlay && pinsLayer) {
+          gridOverlay.hidden = !showGrid;
+          pinsLayer.hidden = showGrid;
+        }
+        if (legendPins) {
+          legendPins.hidden = showGrid;
+        }
+        if (fitLabel) {
+          fitLabel.textContent = showGrid ? 'Fit cells' : 'Fit pins';
+        }
+        if (keyGrid && keyPins) {
+          keyGrid.hidden = !showGrid;
+          keyPins.hidden = showGrid;
+        }
+      }
+      mapViewTabs.forEach((btn, idx) => {
+        btn.addEventListener('click', () => activateMapView(btn));
+        btn.addEventListener('keydown', (e) => {
+          if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+          e.preventDefault();
+          const delta = e.key === 'ArrowRight' ? 1 : -1;
+          const next = mapViewTabs[(idx + delta + mapViewTabs.length) % mapViewTabs.length];
+          activateMapView(next);
+          next.focus();
         });
       });
 
