@@ -24,12 +24,15 @@ export async function loadMosquitoReports(data: MosquitoReportQuery, user: { id:
   // Archived complaints take their activity with them, as on the map and in Review. Pesticide records
   // stay for everyone, because any staff member can enter them in PUR. The archived Complaint ID stays hidden:
   // only a supervisor or whoever logged the activity can find it by that ID.
-  const supervisor = await isSupervisor(user.email);
+  const [supervisor, toDoIds] = await Promise.all([isSupervisor(user.email), activitiesWithPurToDo().then(ids => JSON.stringify(ids))]);
   const seesArchivedId = supervisor ? 'true' : `a."addedBy"->>0 = $2`;
   const params = supervisor ? [search] : [search, user.id];
   // One report, opened from its email.
   const only = data.report ? `AND a.id = $${params.push(data.report)}::uuid` : '';
-  const purToDo = data.purToDo ? `AND a.id = ANY(ARRAY(SELECT jsonb_array_elements_text($${params.push(JSON.stringify(await activitiesWithPurToDo()))}::jsonb)::uuid))` : '';
+  const isToDo = (param: number) => `a.id = ANY(ARRAY(SELECT jsonb_array_elements_text($${param}::jsonb)::uuid))`;
+  const purToDo = data.purToDo ? `AND ${isToDo(params.push(toDoIds))}` : '';
+  // The count always needs the reports to do. The page query gets them only with the filter on: a value it doesn't use is an error.
+  const countParams = data.purToDo ? params : [...params, toDoIds];
   // A report opened from its email is shown whatever it is named.
   const hideDemo = data.hideDemo && !data.report ? `AND NOT ${IS_DEMO_SQL}` : '';
   // Everything this person can see. The demo count comes from it, so the switch stays put while they search.
@@ -39,6 +42,8 @@ export async function loadMosquitoReports(data: MosquitoReportQuery, user: { id:
   const filters = `true ${only} ${purToDo} ${hideDemo}
     AND ($1 = '' OR ${['a.location', 'a."standingWaterSource"', PESTICIDE_LINE_SQL, 'a.details'].map(has).join(' OR ')}
       OR EXISTS (SELECT 1 FROM "ActivityAreasComplaints" ac JOIN "Complaints" c ON c.id = ac."complaintsId" WHERE ac."activityAreasId" = a.id AND (${seesArchivedId} OR NOT COALESCE(c."archived", false)) AND ${has('c."complaintId"')}))`;
+  // Leaves out the search and the filter, so the number beside the title is always all that is left to do.
+  const toDo = `${isToDo(countParams.length)}${data.hideDemo ? ` AND NOT ${IS_DEMO_SQL}` : ''}`;
   const [page, count] = await Promise.all([
     zite.sql({
       query: `
@@ -58,7 +63,7 @@ export async function loadMosquitoReports(data: MosquitoReportQuery, user: { id:
         LIMIT ${PAGE_SIZE} OFFSET ${data.page * PAGE_SIZE}`,
       params,
     }),
-    zite.sql({ query: `SELECT COUNT(*) FILTER (WHERE ${filters}) AS total, COUNT(*) FILTER (WHERE ${IS_DEMO_SQL}) AS "demoTotal" FROM "ActivityAreas" a WHERE ${visible}`, params }),
+    zite.sql({ query: `SELECT COUNT(*) FILTER (WHERE ${filters}) AS total, COUNT(*) FILTER (WHERE ${IS_DEMO_SQL}) AS "demoTotal", COUNT(*) FILTER (WHERE ${toDo}) AS "toDoTotal" FROM "ActivityAreas" a WHERE ${visible}`, params: countParams }),
   ]);
   const ids = page.rows.map(row => text(row.id));
   const applied = ids.length ? await zite.sql({
@@ -79,6 +84,8 @@ export async function loadMosquitoReports(data: MosquitoReportQuery, user: { id:
     pageSize: PAGE_SIZE,
     /** Reports named DEMO or TEST, hidden or not. */
     demoTotal: Number(count.rows[0]?.demoTotal ?? 0),
+    /** Every report still to do in PUR, whatever the page, search or filter. Leaves out DEMO and TEST only while they are hidden. */
+    toDoTotal: Number(count.rows[0]?.toDoTotal ?? 0),
     records: page.rows.map(row => ({
       id: text(row.id),
       location: text(row.location),
