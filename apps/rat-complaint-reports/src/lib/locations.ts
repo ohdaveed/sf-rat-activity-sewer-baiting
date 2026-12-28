@@ -6,40 +6,51 @@ import { pestecLateWord, pestecTiming } from './pestec-timing';
 /** Existing locations this close to a pin are offered before a new one is made. */
 export const NEARBY_FEET = 500;
 
+/**
+ * How the app treats a location. A Property holds complaints. A 'Street spot' has no building of its own, so it
+ * links to nearby addresses. Staff never see these two words: they see the type below. The words stay as they
+ * are because drafts saved on a phone hold them.
+ */
 export const LOCATION_KINDS = ['Property', 'Street spot'] as const;
 export type LocationKind = (typeof LOCATION_KINDS)[number];
+
+/** The four types staff see and choose from, on every screen. Each one is a Property or a street spot. */
+export const SAVED_LOCATION_TYPES = ['Private property', 'City-owned property', 'Street/Sidewalk', 'Tree well'] as const;
+export type LocationType = (typeof SAVED_LOCATION_TYPES)[number];
+export const kindOfType = (type: LocationType): LocationKind => (type === 'Street/Sidewalk' || type === 'Tree well' ? 'Street spot' : 'Property');
+/** The type of a location when only its kind is known, such as one in a draft saved before there were four types. */
+export const plainType = (kind: LocationKind): LocationType => (kind === 'Street spot' ? 'Street/Sidewalk' : 'Private property');
+/** The type inside a sentence: "New tree well, same as another pin". */
+export const typeNoun = (type: LocationType) => (type === 'Street/Sidewalk' ? 'street or sidewalk location' : type.toLowerCase());
+
 /**
- * The database's Kind option and the app's kind are not the same thing. The app has two kinds and keeps
- * 'Street spot' as its own name for one of them, so drafts saved on a phone still send. The database's option
- * names are edited by hand: on 2026-12-26 "Street spot" became "Street/Sidewalk", "Property" became
- * "Private Property", and "City Owned Property" and "Treewell" were added. The app can only see an option's
- * name, never its id, so it sorts names by meaning: anything on the street, the sidewalk or a tree well is a
- * street location, and everything else, an empty kind included, is a Property.
+ * The database's Kind option holds the type, under names that are edited by hand: on 2026-12-26 "Street spot"
+ * became "Street/Sidewalk", "Property" became "Private Property", and "City Owned Property" and "Treewell" were
+ * added. The app can only see an option's name, never its id, so it goes by meaning. A name it doesn't know, or
+ * none, is a private property.
  */
-export const kindFromStored = (value: unknown): LocationKind =>
-  (/street|sidewalk|treewell/.test(typeof value === 'string' ? value.toLowerCase().replace(/[^a-z]/g, '') : '') ? 'Street spot' : 'Property');
-/** The option names the app saves when the table gives it nothing to go on. */
-export const STORED_KIND_DEFAULTS: Record<LocationKind, string> = { Property: 'Private Property', 'Street spot': 'Street/Sidewalk' };
-/**
- * The option name to save for a kind, picked from the names the table's own records use, so a renamed
- * option keeps working: the usual name when records use it, else the most used name of that kind.
- */
-export function storedKind(kind: LocationKind, inUse: { kind?: unknown; count?: unknown }[] = []): string {
-  const names = inUse
-    .filter(row => typeof row.kind === 'string' && row.kind.trim() && kindFromStored(row.kind) === kind)
-    .map(row => ({ name: row.kind as string, count: Number(row.count) || 1 }));
-  if (names.some(row => row.name === STORED_KIND_DEFAULTS[kind])) return STORED_KIND_DEFAULTS[kind];
-  return names.sort((a, b) => b.count - a.count)[0]?.name ?? STORED_KIND_DEFAULTS[kind];
+export function typeFromStored(value: unknown): LocationType {
+  const name = typeof value === 'string' ? value.toLowerCase().replace(/[^a-z]/g, '') : '';
+  if (name.includes('treewell')) return 'Tree well';
+  if (/street|sidewalk/.test(name)) return 'Street/Sidewalk';
+  return /city|publicowned|publicproperty/.test(name) ? 'City-owned property' : 'Private property';
 }
+export const kindFromStored = (value: unknown): LocationKind => kindOfType(typeFromStored(value));
+/** The option names the app saves when the table gives it nothing to go on. */
+export const STORED_TYPE_DEFAULTS: Record<LocationType, string> = {
+  'Private property': 'Private Property', 'City-owned property': 'City Owned Property', 'Street/Sidewalk': 'Street/Sidewalk', 'Tree well': 'Treewell',
+};
 /**
- * The words staff see for each kind. 'Street spot' is the app's own name for the kind and never shows.
- * A public street location is on a street or sidewalk: a catch basin, a manhole, a tree well. Parks and
- * city-owned buildings have an address and are saved as a Property.
+ * The option name to save for a type, picked from the names the table's own records use, so a renamed
+ * option keeps working: the usual name when records use it, else the most used name of that type.
  */
-export const LOCATION_KIND_LABELS: Record<LocationKind, string> = { Property: 'Property', 'Street spot': 'Public street' };
-export const kindLabel = (kind: LocationKind) => LOCATION_KIND_LABELS[kind];
-/** The kind as a noun in a sentence: "property" or "public street location". */
-export const kindNoun = (kind: LocationKind) => (kind === 'Street spot' ? 'public street location' : 'property');
+export function storedType(type: LocationType, inUse: { kind?: unknown; count?: unknown }[] = []): string {
+  const names = inUse
+    .filter(row => typeof row.kind === 'string' && row.kind.trim() && typeFromStored(row.kind) === type)
+    .map(row => ({ name: row.kind as string, count: Number(row.count) || 1 }));
+  if (names.some(row => row.name === STORED_TYPE_DEFAULTS[type])) return STORED_TYPE_DEFAULTS[type];
+  return names.sort((a, b) => b.count - a.count)[0]?.name ?? STORED_TYPE_DEFAULTS[type];
+}
 
 /** Where Pestec should treat. "None" means the pin has nothing to treat; '' means nobody has said yet. */
 export const TREATMENT_POINTS = ['Burrow', 'Catch basin', 'Sewer manhole', 'None'] as const;
@@ -60,6 +71,7 @@ export type LocationSummary = {
   /** The Location ID printed on a complaint from the older system, when the location came from one. Complaints find their location by it. */
   legacyId: string;
   kind: LocationKind;
+  type: LocationType;
   address: string;
   crossStreet: string;
   zipCode: string;
@@ -214,12 +226,21 @@ export function matchComplaint(complaint: ComplaintPlace, locations: readonly Lo
 export const offersNewLocation = (address: string, location: { address: string } | null) =>
   Boolean(address.trim()) && !(location && sameAddress(location.address, address));
 
-/** A new location for this pin is a street spot unless it has a street number and isn't a drain or vault. */
-export function kindForPin(pin: { location: string; locationType: string; treatmentPoint: string }): LocationKind {
-  if (pin.treatmentPoint === 'Catch basin' || pin.treatmentPoint === 'Sewer manhole') return 'Street spot';
-  if (pin.locationType === 'Street / Sidewalk') return 'Street spot';
-  return /^\s*\d+[A-Z]?\s+\S/i.test(pin.location) || ['Business', 'Park', 'City Owned Property'].includes(pin.locationType) ? 'Property' : 'Street spot';
+/** The type of a property, from the location type on a complaint or pin. Parks count as city-owned. */
+export const propertyType = (locationType: string): LocationType => (['Park', 'City Owned Property'].includes(locationType) ? 'City-owned property' : 'Private property');
+
+/** The type of a location on the street. Pestec only treats burrows in tree wells, so a burrow there is a tree well. */
+export const streetType = (treatmentPoint: string): LocationType => (treatmentPoint === 'Burrow' ? 'Tree well' : 'Street/Sidewalk');
+
+/** The type of a new location for this pin. It is on the street unless it has a street number and isn't a drain or vault. */
+export function typeForPin(pin: { location: string; locationType: string; treatmentPoint: string }): LocationType {
+  if (isDrain(pin.treatmentPoint)) return 'Street/Sidewalk';
+  const property = pin.locationType !== 'Street / Sidewalk'
+    && (/^\s*\d+[A-Z]?\s+\S/i.test(pin.location) || ['Business', 'Park', 'City Owned Property'].includes(pin.locationType));
+  if (property) return propertyType(pin.locationType);
+  return streetType(pin.treatmentPoint);
 }
+export const kindForPin = (pin: Parameters<typeof typeForPin>[0]): LocationKind => kindOfType(typeForPin(pin));
 
 /** The nearby location a pin most likely means, or null when staff should choose. */
 export function likelyLocation(pin: Point & { location: string }, nearby: readonly NearbyLocation[], preferredId = ''): string | null {

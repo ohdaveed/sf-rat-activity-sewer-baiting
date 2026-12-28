@@ -64,13 +64,28 @@ describe('editing a location after the database\'s kind names changed', () => {
     expect(row('locations', 'basin')).toMatchObject({ kind: 'Street/Sidewalk', address: 'Main St at 1st St', nearbyLocations: ['main'], otherNearbyAddresses: '102 Main St' });
   });
 
-  it('leaves an option the app does not offer as it is, when the kind did not change', async () => {
+  it('leaves the option as it is when a page from before the four types saves the same kind', async () => {
     tables.locations!.push({ ...basin, kind: 'Treewell ' });
     row('locations', 'main').kind = 'City Owned Property';
     await updateLocationRecord({ id: 'basin', kind: 'Street spot', address: 'Main St', ...HERE, nearbyIds: [] }, supervisor);
     await updateLocationRecord({ id: 'main', kind: 'Property', address: '101 Main St', ...HERE, nearbyIds: [] }, supervisor);
     expect(row('locations', 'basin').kind).toBe('Treewell ');
     expect(row('locations', 'main').kind).toBe('City Owned Property');
+  });
+
+  it('changes the type inside the same kind, and keeps the nearby addresses', async () => {
+    tables.locations!.push({ ...basin });
+    row('locations', 'main').kind = 'Private Property';
+    await updateLocationRecord({ id: 'basin', kind: 'Street spot', type: 'Tree well', address: 'Main St', ...HERE, nearbyIds: ['main'] }, supervisor);
+    await updateLocationRecord({ id: 'main', kind: 'Property', type: 'City-owned property', address: '101 Main St', ...HERE, nearbyIds: [] }, supervisor);
+    expect(row('locations', 'basin')).toMatchObject({ kind: 'Treewell', nearbyLocations: ['main'] });
+    expect(row('locations', 'main').kind).toBe('City Owned Property');
+  });
+
+  it('leaves the stored name alone when the type did not change', async () => {
+    tables.locations!.push({ ...basin, kind: 'Treewell ' });
+    await updateLocationRecord({ id: 'basin', kind: 'Street spot', type: 'Tree well', address: 'Main St', ...HERE, nearbyIds: [] }, supervisor);
+    expect(row('locations', 'basin').kind).toBe('Treewell ');
   });
 
   it('saves the name the table uses when a property is changed to a street location', async () => {

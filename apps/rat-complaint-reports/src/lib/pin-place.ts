@@ -1,10 +1,10 @@
 import type { DraftPin } from './activity-draft';
-import { feetBetween, gpsTitle, hasAddress, isDrain, kindForPin, likelyLocation, nearbyLocations, NEARBY_FEET, sameAddress, type LocationKind, type LocationSummary, type NearbyLocation } from './locations';
+import { feetBetween, gpsTitle, hasAddress, isDrain, kindOfType, likelyLocation, nearbyLocations, NEARBY_FEET, sameAddress, typeForPin, type LocationKind, type LocationSummary, type LocationType, type NearbyLocation } from './locations';
 
 // Which location each pin in a logging session goes under.
 
 /** A location to be made when the pins are sent. Pins that share a key share the location. */
-export type NewPlace = { key: string; kind: LocationKind; address: string; crossStreet?: string; zipCode?: string; latitude: number; longitude: number };
+export type NewPlace = { key: string; kind: LocationKind; type?: LocationType; address: string; crossStreet?: string; zipCode?: string; latitude: number; longitude: number };
 
 /** 'id:…' an existing location, 'new:…' one to make, 'later' it is filed after sending (only when the list of locations couldn't load, or the pin has no address), '' the technician still has to choose. */
 export type PlaceChoice = string;
@@ -15,10 +15,13 @@ export const pinTitle = (pin: Pick<DraftPin, 'location' | 'latitude' | 'longitud
 /** What to treat only counts while rats are picked. Otherwise that question is hidden. */
 const pointOf = (pin: DraftPin) => (pin.pests.includes('Rats') ? pin.treatmentPoint : '');
 
-const placeFromPin = (pin: DraftPin): NewPlace => ({
-  key: pin.id, kind: kindForPin({ ...pin, treatmentPoint: pointOf(pin) }), address: pinTitle(pin), crossStreet: pin.crossStreet || undefined, zipCode: pin.zipCode || undefined,
-  latitude: pin.latitude, longitude: pin.longitude,
-});
+const placeFromPin = (pin: DraftPin): NewPlace => {
+  const type = typeForPin({ ...pin, treatmentPoint: pointOf(pin) });
+  return {
+    key: pin.id, kind: kindOfType(type), type, address: pinTitle(pin), crossStreet: pin.crossStreet || undefined, zipCode: pin.zipCode || undefined,
+    latitude: pin.latitude, longitude: pin.longitude,
+  };
+};
 
 /** The new location behind a key: from the pin it started with, which may have moved, or as saved once that pin was sent. Null while that pin has no address. */
 export function newPlace(key: string, pins: readonly DraftPin[], places: Readonly<Record<string, NewPlace>> = {}): NewPlace | null {

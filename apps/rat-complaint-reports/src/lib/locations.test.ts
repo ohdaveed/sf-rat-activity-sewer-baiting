@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   addressKey, appLocationId, batchProblem, duplicateLocationIds, groupByDate, inspectionKey, isAppLocationId, isRequestOpen, kindForPin, likelyLocation,
-  kindFromStored, kindLabel, kindNoun, legacyIdOf, LOCATION_KINDS, locationPestecState, matchComplaint, nearbyLocations, offersNewLocation, sameAddress, storedKind, tidyAddress, TREATMENT_POINTS, treatmentPointLabel, treatmentPointText, visitsByDay, type LocationSummary,
+  kindFromStored, kindOfType, legacyIdOf, LOCATION_KINDS, locationPestecState, matchComplaint, nearbyLocations, offersNewLocation, plainType, sameAddress, SAVED_LOCATION_TYPES, storedType, tidyAddress, typeForPin, typeFromStored, typeNoun, TREATMENT_POINTS, treatmentPointLabel, treatmentPointText, visitsByDay, type LocationSummary,
 } from './locations';
 
 const place = (id: string, over: Partial<LocationSummary> = {}): LocationSummary => ({
-  id, locationId: id.toUpperCase(), legacyId: '', kind: 'Property', address: '100 Main St', crossStreet: '', zipCode: '94105', blockLot: '', latitude: 37.79, longitude: -122.39, ...over,
+  id, locationId: id.toUpperCase(), legacyId: '', kind: 'Property', type: 'Private property', address: '100 Main St', crossStreet: '', zipCode: '94105', blockLot: '', latitude: 37.79, longitude: -122.39, ...over,
 });
 
 describe('location IDs', () => {
@@ -179,36 +179,50 @@ describe('duplicate Location IDs', () => {
   });
 });
 
-describe('the words for a kind of location', () => {
-  it('shows a street spot as Public street and leaves Property alone', () => {
-    assert.deepEqual(LOCATION_KINDS.map(kindLabel), ['Property', 'Public street']);
-    assert.deepEqual(LOCATION_KINDS.map(kindNoun), ['property', 'public street location']);
+describe('the four types of location', () => {
+  it('sorts each type into a property or a street spot', () => {
+    assert.deepEqual(SAVED_LOCATION_TYPES.map(kindOfType), ['Property', 'Property', 'Street spot', 'Street spot']);
+    assert.deepEqual(LOCATION_KINDS.map(plainType), ['Private property', 'Street/Sidewalk']);
+    assert.deepEqual(SAVED_LOCATION_TYPES.map(typeNoun), ['private property', 'city-owned property', 'street or sidewalk location', 'tree well']);
   });
 
-  it('reads every name the database has used for a street location as the same kind', () => {
-    for (const name of ['Street/Sidewalk', 'Street spot', 'Treewell ', 'Tree well', 'street / sidewalk']) assert.equal(kindFromStored(name), 'Street spot', name);
-  });
-
-  it('reads the property names, an empty kind and an unknown one as a Property', () => {
-    for (const name of ['Property', 'Private Property', 'City Owned Propert', 'City Owned Property', 'Park', '', null, undefined]) assert.equal(kindFromStored(name), 'Property', String(name));
+  it('reads every name the database has used', () => {
+    const names = {
+      'Private property': ['Property', 'Private Property', 'Park', '', null, undefined],
+      'City-owned property': ['City Owned Propert', 'City Owned Property', 'City-owned property'],
+      'Street/Sidewalk': ['Street/Sidewalk', 'Street spot', 'street / sidewalk', 'Public street'],
+      'Tree well': ['Treewell ', 'Treewell', 'Tree well', 'Street tree well'],
+    };
+    for (const [type, stored] of Object.entries(names)) for (const name of stored) assert.equal(typeFromStored(name), type, String(name));
+    assert.equal(kindFromStored('Treewell'), 'Street spot');
+    assert.equal(kindFromStored('City Owned Property'), 'Property');
   });
 
   it('saves the usual option name when the table uses it or has nothing to go on', () => {
-    assert.equal(storedKind('Street spot'), 'Street/Sidewalk');
-    assert.equal(storedKind('Property'), 'Private Property');
-    const inUse = [{ kind: 'Private Property', count: 10 }, { kind: 'Street/Sidewalk', count: 2 }, { kind: 'Treewell ', count: 9 }];
-    assert.equal(storedKind('Street spot', inUse), 'Street/Sidewalk');
-    assert.equal(storedKind('Property', inUse), 'Private Property');
+    assert.deepEqual(SAVED_LOCATION_TYPES.map(type => storedType(type)), ['Private Property', 'City Owned Property', 'Street/Sidewalk', 'Treewell']);
+    const inUse = [{ kind: 'Private Property', count: 10 }, { kind: 'Private lot', count: 12 }, { kind: 'Street/Sidewalk', count: 2 }];
+    assert.equal(storedType('Private property', inUse), 'Private Property');
+    assert.equal(storedType('Tree well', inUse), 'Treewell');
   });
 
   it('follows a renamed option by saving the name the table\'s records use most', () => {
-    const inUse = [{ kind: 'Private Lot', count: '10' }, { kind: 'City Owned Property', count: '3' }, { kind: 'Sidewalk or street', count: '20' }, { kind: null, count: '4' }];
-    assert.equal(storedKind('Property', inUse), 'Private Lot');
-    assert.equal(storedKind('Street spot', inUse), 'Sidewalk or street');
+    const inUse = [{ kind: 'Private Lot', count: '10' }, { kind: 'City property', count: '3' }, { kind: 'Sidewalk or street', count: '20' }, { kind: 'Tree wells', count: '1' }, { kind: null, count: '4' }];
+    assert.deepEqual(SAVED_LOCATION_TYPES.map(type => storedType(type, inUse)), ['Private Lot', 'City property', 'Sidewalk or street', 'Tree wells']);
   });
 
-  it('reads back what it saves as the same kind', () => {
-    assert.deepEqual(LOCATION_KINDS.map(kind => kindFromStored(storedKind(kind))), [...LOCATION_KINDS]);
+  it('reads back what it saves as the same type', () => {
+    assert.deepEqual(SAVED_LOCATION_TYPES.map(type => typeFromStored(storedType(type))), [...SAVED_LOCATION_TYPES]);
+  });
+
+  it('picks the type of a new location from its pin', () => {
+    const type = (location: string, locationType: string, treatmentPoint = '') => typeForPin({ location, locationType, treatmentPoint });
+    assert.equal(type('100 Main St', 'Residential', 'Burrow'), 'Private property');
+    assert.equal(type('100 Main St', 'City Owned Property'), 'City-owned property');
+    assert.equal(type('Dolores Park', 'Park', 'Burrow'), 'City-owned property');
+    assert.equal(type('24th St', 'Residential', 'Burrow'), 'Tree well');
+    assert.equal(type('100 Main St', 'Street / Sidewalk', 'Burrow'), 'Tree well');
+    assert.equal(type('100 Main St', 'City Owned Property', 'Catch basin'), 'Street/Sidewalk');
+    assert.equal(type('24th St', '', 'Sewer manhole'), 'Street/Sidewalk');
   });
 });
 

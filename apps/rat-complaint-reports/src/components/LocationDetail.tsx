@@ -12,7 +12,7 @@ import { Textarea } from '@project/components/ui/textarea';
 import { canChangeTreatment, highestLevel } from '../lib/activity-groups';
 import { activityRow, sfTime, sfTimeOn } from '../lib/activity-row';
 import { formatDay } from '../lib/dates';
-import { kindLabel, LOCATION_KIND_LABELS, LOCATION_KINDS, locationPestecState, treatmentPointLabel, type LocationSummary, type TreatmentPoint } from '../lib/locations';
+import { kindOfType, locationPestecState, SAVED_LOCATION_TYPES, treatmentPointLabel, type LocationSummary, type TreatmentPoint } from '../lib/locations';
 import { archiveLocation, getLocation, mergeLocation, setInspectionNumber, setTreatmentPoint, updateLocation } from '../lib/locations.functions';
 import { locationIds } from '../lib/locations-list';
 import { isMissingRecord } from '../lib/missing-record';
@@ -34,7 +34,7 @@ import { ChoiceChips, Field, fieldInputClass, fieldTextareaClass } from './field
 type Details = Awaited<ReturnType<typeof getLocation>>;
 const message = (error: unknown, fallback: string) => (error instanceof Error ? error.message : fallback);
 
-/** Everything known about one property or public street location. */
+/** Everything known about one location. */
 export function LocationDetail({ id }: { id: string }) {
   const queryClient = useQueryClient();
   const details = useQuery({ queryKey: ['locations', 'detail', id], queryFn: () => getLocation({ data: { id } }), staleTime: 30_000, retry: (count, error) => !isMissingRecord(error) && count < 2 });
@@ -72,7 +72,7 @@ export function LocationDetail({ id }: { id: string }) {
                 {data.archived && <span>{ids.appId || ids.legacyId ? '· ' : ''}Archived</span>}
               </p>
               <h1 className="mt-1 break-words font-headline text-headline-md tracking-tight sm:text-headline-lg">{location.address || 'No address'}</h1>
-              <p className="mt-1 font-body text-body-sm tabular-nums text-muted-foreground">{[kindLabel(location.kind), location.crossStreet ? `near ${location.crossStreet}` : '', location.zipCode, location.blockLot ? `block/lot ${location.blockLot}` : ''].filter(Boolean).join(' · ')}</p>
+              <p className="mt-1 font-body text-body-sm tabular-nums text-muted-foreground">{[location.type, location.crossStreet ? `near ${location.crossStreet}` : '', location.zipCode, location.blockLot ? `block/lot ${location.blockLot}` : ''].filter(Boolean).join(' · ')}</p>
               {pinned
                 ? (
                   <p className="mt-sm flex flex-wrap items-center gap-md font-label text-label-md">
@@ -113,7 +113,7 @@ export function LocationDetail({ id }: { id: string }) {
         </Section>
       )}
       {location.kind === 'Property' && data.linked.length > 0 && (
-        <Section title="Public street locations nearby">
+        <Section title="Street locations nearby">
           <ul className="divide-y rounded-lg border bg-surface">{data.linked.map(item => <li key={item.id}><LocationLink location={item} /></li>)}</ul>
         </Section>
       )}
@@ -127,7 +127,7 @@ export function LocationDetail({ id }: { id: string }) {
                 {`Related complaints (${data.related.length + data.complaints.length})`}
                 <RichTooltip
                   title="Related complaints"
-                  description="Complaints logged at linked property addresses within 500 feet of this street spot."
+                  description="Complaints logged at linked property addresses within 500 feet of this location."
                   label="About related complaints"
                 />
               </span>
@@ -284,24 +284,25 @@ function EditLocation({ data, onSaved }: { data: Details; onSaved: () => Promise
   const [form, setForm] = useState(() => ({
     // Kept from when the form opened. After a merge, `data` is the other location, and these answers aren't about it.
     id: data.location.id,
-    kind: data.location.kind, address: data.location.address, crossStreet: data.location.crossStreet, zipCode: data.location.zipCode, blockLot: data.location.blockLot,
+    type: data.location.type, address: data.location.address, crossStreet: data.location.crossStreet, zipCode: data.location.zipCode, blockLot: data.location.blockLot,
     latitude: data.location.latitude, longitude: data.location.longitude, nearbyIds: data.location.kind === 'Street spot' ? data.linked.map(item => item.id) : [], otherNearbyAddresses: data.otherNearbyAddresses,
   }));
   const [saving, setSaving] = useState(false);
   const change = (next: Partial<typeof form>) => setForm(current => ({ ...current, ...next }));
+  const onStreet = kindOfType(form.type) === 'Street spot';
   const candidates = [...data.linked.filter(item => item.kind === 'Property'), ...data.suggested];
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
     setSaving(true);
     try {
-      await updateLocation({ data: form });
+      await updateLocation({ data: { ...form, kind: kindOfType(form.type) } });
       await onSaved();
       toast.success('Location saved.');
     } catch (error) { toast.error(message(error, 'Could not save this location.')); } finally { setSaving(false); }
   };
   return (
     <form onSubmit={event => void save(event)} className="space-y-4 rounded-lg border bg-surface p-lg sm:p-xl" aria-label="Edit location">
-      <Field label="Type"><ChoiceChips name="Type" options={LOCATION_KINDS} labels={LOCATION_KIND_LABELS} value={form.kind} onChange={kind => change({ kind })} /></Field>
+      <Field label="Type"><ChoiceChips name="Type" options={SAVED_LOCATION_TYPES} value={form.type} onChange={type => change({ type })} /></Field>
       <LocationPicker value={form} hint="Tap the map or drag the pin to correct it." onChange={point => change({ latitude: point.latitude, longitude: point.longitude, address: point.address || form.address, crossStreet: point.crossStreet || form.crossStreet, zipCode: point.zipCode || form.zipCode })} />
       <Field label="Address" htmlFor="edit-address"><Input id="edit-address" required className={fieldInputClass} maxLength={300} value={form.address} onChange={event => change({ address: event.target.value })} /></Field>
       <div className="grid gap-4 sm:grid-cols-3">
@@ -309,7 +310,7 @@ function EditLocation({ data, onSaved }: { data: Details; onSaved: () => Promise
         <Field label="ZIP code" htmlFor="edit-zip"><Input id="edit-zip" className={fieldInputClass} maxLength={20} value={form.zipCode} onChange={event => change({ zipCode: event.target.value })} /></Field>
         <Field label="Block/lot" htmlFor="edit-lot"><Input id="edit-lot" className={fieldInputClass} maxLength={60} value={form.blockLot} onChange={event => change({ blockLot: event.target.value })} /></Field>
       </div>
-      {form.kind === 'Street spot' && (
+      {onStreet && (
         <>
           <fieldset>
             <legend className="mb-1.5 text-sm font-semibold">Nearby addresses</legend>

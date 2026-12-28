@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Button } from '@project/components/ui/button';
 import type { ReviewSpot } from '../lib/activity-groups';
-import { kindForPin, kindLabel, nearbyLocations, type LocationSummary } from '../lib/locations';
+import { kindOfType, nearbyLocations, typeForPin, type LocationSummary } from '../lib/locations';
 import { assignActivityLocation, listLocationChoices } from '../lib/locations.functions';
 import { retryOnlyWithSignal } from '../lib/offline-loads';
 import { generateSubmissionKey } from '../lib/offline-queue';
@@ -15,7 +15,7 @@ const feet = (value: number) => (value < 20 ? 'right here' : `${Math.round(value
 export const nearbyOption = (location: LocationSummary & { feet: number }): LocationOption => ({
   value: `id:${location.id}`,
   title: location.address || 'No address',
-  detail: [location.locationId, kindLabel(location.kind), feet(location.feet)].filter(Boolean).join(' · '),
+  detail: [location.locationId, location.type, feet(location.feet)].filter(Boolean).join(' · '),
 });
 
 export const locationChoicesQuery = { queryKey: ['locations', 'choices'], queryFn: () => listLocationChoices(), staleTime: 60_000, retry: retryOnlyWithSignal };
@@ -49,10 +49,10 @@ export function AssignLocation({ spot, onDone }: { spot: ReviewSpot; onDone?: ()
   const [saving, setSaving] = useState(false);
   const [newKey] = useState(generateSubmissionKey);
   const nearby = nearbyLocations(spot, choices.data ?? []).filter(location => location.id !== spot.locationRecordId);
-  const kind = kindForPin({ location: spot.location, locationType: '', treatmentPoint: spot.treatmentPoint });
+  const type = typeForPin({ location: spot.location, locationType: '', treatmentPoint: spot.treatmentPoint });
   const options = [
     ...nearby.slice(0, 8).map(nearbyOption),
-    { value: 'new', title: `New location: ${spot.location}`, detail: kind },
+    { value: 'new', title: `New location: ${spot.location}`, detail: type },
   ];
   const save = async () => {
     setSaving(true);
@@ -60,7 +60,7 @@ export function AssignLocation({ spot, onDone }: { spot: ReviewSpot; onDone?: ()
       await assignActivityLocation({ data: {
         activityIds: [spot.id],
         ...(value === 'new'
-          ? { newLocation: { key: newKey, kind, address: spot.location, crossStreet: spot.crossStreet || undefined, zipCode: spot.zipCode || undefined, latitude: spot.latitude, longitude: spot.longitude } }
+          ? { newLocation: { key: newKey, kind: kindOfType(type), type, address: spot.location, crossStreet: spot.crossStreet || undefined, zipCode: spot.zipCode || undefined, latitude: spot.latitude, longitude: spot.longitude } }
           : { locationRecordId: value.slice(3) }),
       } });
       await Promise.all(['review', 'locations', 'activityMap', 'complaints'].map(name => queryClient.invalidateQueries({ queryKey: [name] })));

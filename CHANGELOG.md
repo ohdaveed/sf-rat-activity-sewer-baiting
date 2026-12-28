@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-28
+- **Locations show four types: Private property, City-owned property, Street/Sidewalk and Tree well** (David asked). They replace **Property** and **Public street** on the Locations list, a location's page, **Edit location**, Log activity and Review. Not live until the staff app is published.
+  - **Locations list:** one filter button for each type, with its count. Older links with `kind=property` or `kind=street` still open.
+  - **New locations get a type by themselves.** A catch basin or PG&E vault is Street/Sidewalk. A burrow on the street is a Tree well. An address is Private property, unless the pin or the complaint says Park or City Owned Property.
+  - **Edit location** can change the type. Moving between Street/Sidewalk and Tree well keeps the nearby addresses.
+  - No saved location changed its type. Pins waiting on a phone still send.
+  - If a type's name is changed in the database before any location uses it, a new location is still saved, as Street/Sidewalk or Private property.
+  - **Database files** (`.zite/db.ts`, `zite.schema.json`): two choice names that were typed wrong in the database, "City Owned Propert" and "Treewell " with a space, are now right in both.
+
 ## 2026-12-27
 - **Fixes from the browser check of the staff app.** Not live until the staff app is published.
   - **Pestec results:** the page no longer logs an error when it opens. The red "late" count on the **Awaiting Pestec** tab was a button inside the tab's own button. It is plain text now. The tip it opened is gone: it said 10 days, and the rule is 14. The line under the tab already explains **Overdue** and **Not confirmed** with the right numbers.

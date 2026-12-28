@@ -1,12 +1,13 @@
-import { isAppLocationId, legacyIdOf, type LocationListItem } from './locations';
+import { isAppLocationId, legacyIdOf, type LocationListItem, type LocationType } from './locations';
 import { isDemoText } from './review-board';
 
 // Rules for the Locations list that need no server: what a row says, and which rows a search or filter keeps.
 // The server sends every location, so these counts and filters cover the whole list, not one page of it.
 
-export const KIND_FILTERS = ['property', 'street'] as const;
+/** The type filters, by the word each one has in the page address. "property" and "street" are the words older links use. */
+export const KIND_FILTERS = ['property', 'city', 'street', 'treewell'] as const;
 export type KindFilter = (typeof KIND_FILTERS)[number];
-const KIND_OF: Record<KindFilter, LocationListItem['kind']> = { property: 'Property', street: 'Street spot' };
+export const TYPE_OF_FILTER: Record<KindFilter, LocationType> = { property: 'Private property', city: 'City-owned property', street: 'Street/Sidewalk', treewell: 'Tree well' };
 
 export type LocationFilters = {
   search: string;
@@ -58,10 +59,10 @@ export function searchLocations<T extends LocationListItem>(locations: readonly 
 
 /** How many of these locations each filter button would show. */
 export function filterCounts(locations: readonly LocationListItem[]) {
+  const ofType = (filter: KindFilter) => locations.filter(location => location.type === TYPE_OF_FILTER[filter]).length;
   return {
     all: locations.length,
-    property: locations.filter(location => location.kind === 'Property').length,
-    street: locations.filter(location => location.kind === 'Street spot').length,
+    property: ofType('property'), city: ofType('city'), street: ofType('street'), treewell: ofType('treewell'),
     toReview: locations.filter(location => location.unsent > 0).length,
     openComplaints: locations.filter(location => location.openComplaints > 0).length,
   };
@@ -70,7 +71,7 @@ export function filterCounts(locations: readonly LocationListItem[]) {
 /** The rows to list. Every filter that is on has to match. */
 export function filterLocations<T extends LocationListItem>(locations: readonly T[], filters: LocationFilters): T[] {
   return searchLocations(locations, filters).filter(location =>
-    (!filters.kind || location.kind === KIND_OF[filters.kind])
+    (!filters.kind || location.type === TYPE_OF_FILTER[filters.kind])
     && (!filters.toReview || location.unsent > 0)
     && (!filters.openComplaints || location.openComplaints > 0));
 }
