@@ -1,5 +1,5 @@
 import { ZiteError } from 'zitejs/start';
-import { zite, type SewerBaitingRequestsRecordType } from 'zitejs/db';
+import { zite, type SewerBaitingRequestsRecordType } from './db.server';
 import { saveRequest } from './activity-review.server';
 import { loadReviewSpots } from './activity-spots.server';
 import type { BaitingRequestDetail } from './baiting.types';

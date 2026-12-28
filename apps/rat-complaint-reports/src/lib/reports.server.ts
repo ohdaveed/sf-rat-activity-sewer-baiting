@@ -2,7 +2,7 @@ import { ZiteError } from 'zitejs/start';
 import { isEmailTestMode, sendOutgoingEmail } from './outgoing-email.server';
 import { activityRow, placeAddress } from './activity-row';
 import { parseSignLevels, signLabels } from './sign-levels';
-import { zite, type ComplaintsRecordType, type ActivityAreasRecordType, type SewerBaitingRequestsRecordType, type ComplaintNotesRecordType } from 'zitejs/db';
+import { recordSerial, zite, type ComplaintsRecordType, type ActivityAreasRecordType, type SewerBaitingRequestsRecordType, type ComplaintNotesRecordType } from './db.server';
 import type { ComplaintSummary } from './reports.types';
 import { buildPestecLinkUrl, signPestecLink } from './pestec-link.server';
 import { PESTEC_LINK_DAYS, PESTEC_RESPONSE_TARGET_DAYS, sfDayOf, wasSentBefore } from './pestec-timing';
@@ -197,12 +197,11 @@ export async function pestecAddresses() {
 /** Gives a request its readable number (SBR-year-sequence) the first time it is needed. */
 export async function ensureRequestNumber(request: SewerBaitingRequestsRecordType) {
   if (request.requestNumber?.trim()) return request.requestNumber.trim();
-  const { rows } = await zite.sql({ query: `SELECT autonumber_id, created_at FROM "SewerBaitingRequests" WHERE id = $1`, params: [request.id] });
-  const row = rows[0];
+  const row = await recordSerial('sewerBaitingRequests', request.id);
   if (!row) throw new Error('Baiting request not found when numbering it');
   // The year in San Francisco, so a request made on the evening of Dec 31 keeps that year.
-  const year = sfDayOf(String(row.created_at ?? new Date().toISOString())).slice(0, 4);
-  const number = `SBR-${year}-${String(row.autonumber_id).padStart(5, '0')}`;
+  const year = sfDayOf(row.createdAt ?? new Date().toISOString()).slice(0, 4);
+  const number = `SBR-${year}-${String(row.serial).padStart(5, '0')}`;
   await zite.sewerBaitingRequests.update({ id: request.id, record: { requestNumber: number } });
   return number;
 }

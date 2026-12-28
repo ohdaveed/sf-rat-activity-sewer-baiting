@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { signedInFn, ZiteError } from 'zitejs/start';
-import { zite } from 'zitejs/db';
+import { zite } from './db.server';
 import { DPH_CONTACT_TYPES, REMOVABLE_CONTACT_TYPES } from './pestec-staff.server';
 import { isEmailTestMode } from './outgoing-email.server';
 import { requireSupervisor } from './access.server';

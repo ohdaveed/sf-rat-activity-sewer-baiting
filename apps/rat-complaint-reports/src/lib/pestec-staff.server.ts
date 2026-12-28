@@ -1,4 +1,4 @@
-import { zite, type PestecTreatmentLocationsRecordType, type PestecTreatmentVisitsRecordType } from 'zitejs/db';
+import { zite, type PestecTreatmentLocationsRecordType, type PestecTreatmentVisitsRecordType } from './db.server';
 import type { AttachmentRef, PestecVisitView } from './reports.types';
 import { rowHasMosquitoes, shownReviewNote } from './visit-review';
 

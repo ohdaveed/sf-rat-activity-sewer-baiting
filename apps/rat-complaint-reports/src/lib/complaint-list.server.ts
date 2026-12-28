@@ -1,4 +1,4 @@
-import { zite } from 'zitejs/db';
+import { zite } from './db.server';
 import { loadQueuePestecSummaries } from './queue-pestec.server';
 import { sfToday } from './complaint-status.server';
 import type { QueueMapComplaint } from './queue-map';

@@ -4,7 +4,7 @@ import { supportByActivity } from './source-request';
 import { loadSupportLinks } from './support-links.server';
 import { z } from 'zod';
 import { signedInFn, ZiteError } from 'zitejs/start';
-import { zite, type ActivityAreasRecordType, type ComplaintsRecordType, type SewerBaitingRequestsRecordType } from 'zitejs/db';
+import { zite, type ActivityAreasRecordType, type ComplaintsRecordType, type SewerBaitingRequestsRecordType } from './db.server';
 import { LIFE_STAGES, PESTICIDE_UNITS, REPORT_TYPES, STANDING_WATER } from './pest-details';
 import { pesticideLines } from './pesticide.server';
 import { openTestReportForm, sendRequestToPestec, toActivityView, toComplaintSummary, toNoteView, toRequestView } from './reports.server';

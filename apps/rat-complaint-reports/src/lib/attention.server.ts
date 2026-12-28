@@ -1,4 +1,4 @@
-import { zite } from 'zitejs/db';
+import { zite } from './db.server';
 import { loadReviewSpots } from './activity-spots.server';
 import { countRequests, countToReview, type RequestCounts, type CountedRequest, type WaitingCounts } from './attention';
 import { loadStillMissed } from './missed-places.server';

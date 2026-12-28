@@ -1,4 +1,4 @@
-import { zite } from 'zitejs/db';
+import { zite } from './db.server';
 import { Email } from 'zitejs/email';
 import { COLORS, FONT } from './email-layout';
 

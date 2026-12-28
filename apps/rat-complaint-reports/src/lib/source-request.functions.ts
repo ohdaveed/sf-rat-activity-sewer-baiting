@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { isOurUpload, NOT_OUR_UPLOAD } from './attachments';
 import { signedInFn } from 'zitejs/start';
-import { zite } from 'zitejs/db';
+import { zite } from './db.server';
 import { loadVisibleComplaint, requireSupervisor } from './access.server';
 import { loadReviewSpots } from './activity-spots.server';
 import { submissionKeySchema } from './offline-sync.server';
