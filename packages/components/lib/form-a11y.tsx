@@ -1,7 +1,7 @@
 import { Children, Fragment, cloneElement, createContext, isValidElement, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
 
 /** What a question's hint and error say, for the control that answers it. */
-export type FieldDescription = { 'aria-describedby'?: string; 'aria-invalid'?: true };
+export type FieldDescription = { 'aria-describedby'?: string; 'aria-invalid'?: true; 'aria-required'?: true };
 
 /** Lets a group of choices inside a Field point to that Field's hint and error. */
 export const FieldDescriptionContext = createContext<FieldDescription>({});

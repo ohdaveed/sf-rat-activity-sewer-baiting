@@ -292,7 +292,7 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
           <section aria-labelledby="check-send" className="space-y-4">
             <h2 id="check-send" className="text-lg font-semibold">Check and send</h2>
             {photos.length > 0 && <PhotoChoice photos={photos} chosen={chosenPhotos} max={MAX_PHOTOS} onChange={setPhotoUrls} />}
-            <Field label="Message to Pestec (optional)" htmlFor="source-message" hint="Pestec sees this. Leave out names and contact details."><Textarea id="source-message" rows={3} maxLength={5000} className={fieldTextareaClass} value={message} onChange={event => setMessage(event.target.value)} /></Field>
+            <Field label="Message to Pestec (optional)" htmlFor="source-message" hint="Pestec sees this. Leave out names and contact details." count={{ current: message.length, max: 5000 }}><Textarea id="source-message" rows={3} maxLength={5000} className={fieldTextareaClass} value={message} onChange={event => setMessage(event.target.value)} /></Field>
             {details.data && logDetails.length > 0 && (
               <div className="rounded-lg border p-3 text-sm">
                 <p className="font-semibold">Pestec also gets this from the technician</p>

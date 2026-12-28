@@ -6,6 +6,7 @@ import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Label } from '@project/components/ui/label';
+import { TextField } from '@project/components/ui/text-field';
 import { addPestecRecipient, getMyAccess, listPestecRecipients, removePestecRecipient } from '../lib/reports.functions';
 import { getMyWorkPhone, saveMyWorkPhone } from '../lib/baiting.functions';
 import { FlaskConical, Lock, Mail, Phone, Plus, Trash2 } from 'lucide-react';
@@ -67,8 +68,7 @@ export function SettingsPanel() {
           }}
           className="flex flex-col gap-3 sm:flex-row sm:items-end"
         >
-          <div className="min-w-0 flex-1 space-y-2 sm:max-w-xs">
-            <Label htmlFor="myWorkPhone" className="font-label text-label-md">Work phone</Label>
+          <TextField label="Work phone" htmlFor="myWorkPhone" className="min-w-0 flex-1 sm:max-w-xs">
             <Input
               id="myWorkPhone"
               type="tel"
@@ -78,7 +78,7 @@ export function SettingsPanel() {
               onChange={event => setWorkPhone(event.target.value)}
               placeholder="e.g. (415) 555-0100"
             />
-          </div>
+          </TextField>
           <Button type="submit" className="min-h-tap cursor-pointer rounded font-label text-label-md" disabled={savePhone.isPending}>
             {savePhone.isPending ? 'Saving...' : 'Save work phone'}
           </Button>
