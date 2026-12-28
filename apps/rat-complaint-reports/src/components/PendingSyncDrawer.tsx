@@ -496,7 +496,7 @@ export function OfflineStatusBanner() {
         : `${counts.total} offline ${itemNoun} ready to sync now.`;
 
   return (
-    <div role="status" aria-live="polite" className={surfaceClass}>
+    <div role="status" className={surfaceClass}>
       <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-8">
         <p className="flex min-w-0 flex-1 items-center gap-2 font-body text-body-sm font-medium tabular-nums">
           {!isOnline ? (
@@ -724,7 +724,7 @@ function QueueItemCard({
         <div role="alert" className="mt-3 rounded-lg bg-destructive-soft px-3 py-2 font-body text-body-sm text-destructive">
           <p className="font-label text-label-md">{item.lastError}</p>
           {item.attemptCount > 0 && (
-            <p className="mt-0.5 font-body text-body-sm text-destructive/85 tabular-nums">
+            <p className="mt-0.5 font-body text-body-sm text-destructive tabular-nums">
               Attempted {item.attemptCount} {item.attemptCount === 1 ? 'time' : 'times'}
             </p>
           )}
