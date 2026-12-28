@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { newPin, pinPayload, readActivityDraft, type DraftPin } from './activity-draft';
 import type { LocationSummary } from './locations';
-import { newPlace, placeHint, placePayload, placePins } from './pin-place';
+import { newPlace, placeHint, placePayload, placePins, placeForComplaint } from './pin-place';
 
 const pin = (id: string, over: Partial<DraftPin> = {}): DraftPin => ({ ...newPin(id, { latitude: 37.79, longitude: -122.39 }, new Date('2026-12-22T18:00:00Z')), location: '100 Main St', ...over });
 const known: LocationSummary = { id: 'loc1', locationId: 'L-1001', legacyId: '123951', kind: 'Property', type: 'Private property', address: '100 Main Street', crossStreet: '', zipCode: '', blockLot: '', latitude: 37.7901, longitude: -122.39 };
@@ -113,5 +113,34 @@ describe('the line under a pin’s location', () => {
     assert.equal(hint(pin('pin-one-1', { location: '5 Elm St', place: 'id:loc1' }), [known]), '');
     assert.equal(hint(pin('pin-one-1', { location: '5 Elm St', place: 'new:pin-one-1' }), [known]), '');
     assert.equal(hint(pin('pin-one-1'), undefined), '');
+  });
+});
+
+describe('activity logged from a complaint', () => {
+  const here = { latitude: 37.79, longitude: -122.39 };
+  const linked = { locationRecordId: 'rec-home', ...here };
+  const saw = (over: Partial<DraftPin> = {}) => pin('pin-from-complaint', { location: '9 Sample Street', pests: ['Rats'], ...over });
+  const other: LocationSummary = { ...known, id: 'rec-other', address: '500 Example Avenue' };
+  const place = (item: DraftPin, list: Parameters<typeof placeForComplaint>[1], complaint: Parameters<typeof placeForComplaint>[2]) => placeForComplaint([item], list, complaint).get(item.id)!;
+  it('goes to the complaint’s location without asking, even when others are close by or the list hasn’t loaded', () => {
+    for (const list of [[other], [], undefined]) {
+      const { choice, settled } = place(saw(), list, linked);
+      assert.deepEqual([choice, settled], ['id:rec-home', true]);
+    }
+  });
+  it('still asks about a catch basin, which is its own location', () => {
+    const { choice, settled } = place(saw({ treatmentPoint: 'Catch basin' }), [other], linked);
+    assert.deepEqual([choice, settled], ['', false]);
+  });
+  it('still asks when the complaint has no location and none nearby has its address', () => {
+    const { choice, settled } = place(saw(), [other], { ...linked, locationRecordId: '' });
+    assert.deepEqual([choice, settled], ['', false]);
+  });
+  it('makes the complaint’s address a new location when nothing is close by', () => {
+    const { choice, settled } = place(saw(), [], { ...linked, locationRecordId: '' });
+    assert.deepEqual([choice, settled], ['new:pin-from-complaint', true]);
+  });
+  it('leaves a pin somewhere else to the usual rules', () => {
+    assert.equal(place(saw({ latitude: 37.75 }), [], linked).settled, false);
   });
 });

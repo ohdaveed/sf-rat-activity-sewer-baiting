@@ -1,6 +1,10 @@
 # Changelog
 
 ## 2026-12-28
+- **Log activity on a complaint starts with the complaint's location filled in** (David asked). The map and the pin step are gone from that page. Not live until the staff app is published.
+  - The address, cross street, ZIP, type and map pin come from the complaint, and the activity goes to the complaint's location. **Add another entry here** starts a second one at the same address.
+  - Staff still choose a location for a catch basin or PG&E vault, and when the complaint isn't linked to a location and none nearby has its address.
+  - A complaint marked Needs Pin still opens the map, because it has no spot to fill in.
 - **The PUR Log is easier to work through, and the apps have the new Stitch look** (David asked). Not live until the apps are published.
   - **PUR Log:** filter by technician and by when the pesticide was applied, and search by EPA registration number. A bar shows how many reports are entered in PUR.
   - **On a computer** the PUR Log is a table. Pick several reports to copy them into a spreadsheet or mark them all entered, with one Undo. **Cards** brings the old layout back. Phones and tablets keep the cards, which now have **Copy summary**.

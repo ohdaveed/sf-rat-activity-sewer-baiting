@@ -90,6 +90,22 @@ export function newPin(id: string, point: { latitude: number; longitude: number 
 
 export { pinTitle };
 
+export type ComplaintSpot = { address: string; crossStreet: string; zipCode: string; locationType: string; latitude: number | null; longitude: number | null };
+
+/** A pin at the complaint's own spot, with its address filled in. Null when the complaint has no pin yet. */
+export function complaintPin(id: string, complaint: ComplaintSpot, now: Date): DraftPin | null {
+  const { latitude, longitude } = complaint;
+  if (latitude === null || longitude === null) return null;
+  return {
+    ...newPin(id, { latitude, longitude }, now),
+    location: complaint.address, crossStreet: complaint.crossStreet, zipCode: complaint.zipCode, locationType: complaint.locationType,
+  };
+}
+
+/** Nothing has been answered since the app filled the pin in. A cross street found after that isn't an answer. */
+export const isUnanswered = (pin: DraftPin, filled: DraftPin | null) =>
+  filled !== null && JSON.stringify({ ...pin, crossStreet: '' }) === JSON.stringify({ ...filled, crossStreet: '' });
+
 /** The pin has rats at a place Pestec should treat, so Pestec needs to find it. */
 export const isToTreat = (pin: DraftPin) => pin.pests.includes('Rats') && needsTreatment(pin.treatmentPoint);
 /** Pestec's monthly catch basin treatment didn't work here. */
