@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
+import { Card } from '@project/components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -300,7 +301,7 @@ export function PestecCsvImportDialog() {
           )}
 
           {contextQuery.data && !headers.length && (
-            <div className="rounded-xl border bg-card p-6 text-center">
+            <Card className="p-6 text-center">
               <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-secondary text-primary">
                 <FileSpreadsheet className="h-5 w-5" aria-hidden="true" />
               </div>
@@ -336,7 +337,7 @@ export function PestecCsvImportDialog() {
                   {parseError}
                 </p>
               )}
-            </div>
+            </Card>
           )}
 
           {contextQuery.data && headers.length > 0 && validation && (

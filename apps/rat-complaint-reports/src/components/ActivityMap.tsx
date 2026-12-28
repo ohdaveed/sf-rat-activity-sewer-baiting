@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
+import { Card } from '@project/components/ui/card';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { treatmentPointLabel } from '../lib/locations';
 import { formatDay } from '../lib/dates';
@@ -900,23 +901,23 @@ export function ActivityMapView({
 
           {mapReady && !mapError && areaMode && areaTotals.now === 0 && !(compare && areaTotals.before > 0) && (
             <div className="pointer-events-none absolute inset-x-4 bottom-4 flex justify-center">
-              <div className="pointer-events-auto flex items-center gap-2 rounded-lg border bg-card/95 px-4 py-2.5 text-sm text-muted-foreground shadow-md">
+              <Card variant="elevated" className="pointer-events-auto flex items-center gap-2 bg-card/95 px-4 py-2.5 text-sm text-muted-foreground">
                 <MapPin className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                 <span>No {measureLabels.plural} match these filters, {period.now}.</span>
-              </div>
+              </Card>
             </div>
           )}
 
           {mapReady && !mapError && !areaMode && filtered.visibleMapped.length === 0 && (
             <div className="pointer-events-none absolute inset-x-4 bottom-4 flex justify-center">
-              <div className="pointer-events-auto flex items-center gap-2 rounded-lg border bg-card/95 px-4 py-2.5 text-sm text-muted-foreground shadow-md">
+              <Card variant="elevated" className="pointer-events-auto flex items-center gap-2 bg-card/95 px-4 py-2.5 text-sm text-muted-foreground">
                 <MapPin className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                 <span>
                   {filters.layers.length === 0
                     ? (wide ? 'Select at least one layer above to display pins.' : 'Open Filters and select at least one layer.')
                     : 'No mapped records match these filters.'}
                 </span>
-              </div>
+              </Card>
             </div>
           )}
 

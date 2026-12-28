@@ -1,4 +1,5 @@
 import { Button } from '@project/components/ui/button';
+import { Card } from '@project/components/ui/card';
 import { Link } from '@tanstack/react-router';
 import { isMissingRecord } from '../lib/missing-record';
 
@@ -13,13 +14,13 @@ export function RecordProblem({ kind, error, onRetry }: { kind: keyof typeof LIS
   const missing = isMissingRecord(error);
   const list = LISTS[kind];
   return (
-    <div role="alert" className="mx-auto max-w-3xl rounded-lg border bg-card p-8 text-center">
+    <Card role="alert" className="mx-auto max-w-3xl p-8 text-center">
       <h1 className="text-xl font-semibold">{missing ? `We couldn’t find this ${kind}` : `This ${kind} didn’t load`}</h1>
       <p className="mt-1 text-sm text-muted-foreground">{missing ? 'It may have been archived or deleted, or the link may be wrong.' : 'Check your connection and try again.'}</p>
       <div className="mt-5 flex flex-wrap justify-center gap-3">
         {!missing && <Button className="h-11" onClick={onRetry}>Try again</Button>}
         <Button asChild variant={missing ? 'default' : 'outline'} className="h-11"><Link to={list.to}>{list.label}</Link></Button>
       </div>
-    </div>
+    </Card>
   );
 }

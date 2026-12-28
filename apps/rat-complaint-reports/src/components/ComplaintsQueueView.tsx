@@ -530,7 +530,7 @@ export function ReportsPage({
                 : <EmptyState title="No active complaints" body="New complaints show up here until they are closed." action={<Button className="mt-5 min-h-tap rounded font-label text-label-md" onClick={onNew}><Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />New complaint</Button>} />
         ) : (
           <div className="overflow-x-auto">
-            <table className="hidden w-full min-w-[920px] text-left font-body text-body-sm lg:table">
+            <table className="hidden w-full min-w-[860px] text-left font-body text-body-sm lg:table">
               <caption className="sr-only">
                 Complaints list showing {total} matching complaint{total === 1 ? '' : 's'}
               </caption>

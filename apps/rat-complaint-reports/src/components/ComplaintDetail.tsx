@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useToastClearance } from '@project/components/hooks/use-toast-clearance';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@project/components/ui/alert-dialog';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
@@ -59,6 +60,7 @@ export function ComplaintDetail({
   onInspect: () => void;
   onArchived: () => void;
 }) {
+  const bar = useToastClearance();
   const queryClient = useQueryClient();
   const { isOnline, saveNote, pendingForComplaint, savesToDevice, setDrawerOpen } = useOfflineSync();
   const [note, setNote] = useState('');
@@ -211,7 +213,7 @@ export function ComplaintDetail({
       <section className="space-y-3 sm:space-y-4" aria-labelledby="technician-activity">
         <h2 id="technician-activity" className="font-headline text-headline-sm">Technician activity</h2>
         {pendingActivity.length > 0 && (
-          <div role="status" aria-live="polite" className="space-y-2 rounded-lg border border-border bg-warning/55 p-4">
+          <div role="status" className="space-y-2 rounded-lg border border-border bg-warning/55 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="inline-flex items-center gap-2 font-label text-label-md text-warning-foreground tabular-nums">
                 <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -434,7 +436,7 @@ export function ComplaintDetail({
   );
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4 pb-28 sm:space-y-6 sm:pb-12">
+    <div className="mx-auto max-w-6xl space-y-4 sm:space-y-6 sm:pb-12">
       <div className="flex items-center justify-between gap-3">
         <BackLink record={`/complaints/${id}`} fallback={COMPLAINTS} />
         {/* Only supervisors archive or restore (spec section 2); the server checks too. */}
@@ -537,7 +539,7 @@ export function ComplaintDetail({
       )}
 
       {/* Phones: keep the main action in reach. Sits above the layout's bottom nav when there is one. */}
-      <div className="fixed inset-x-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-surface/95 px-4 pt-3 backdrop-blur supports-[backdrop-filter]:bg-surface/85 sm:hidden" style={{ paddingBottom: 'calc(0.75rem + max(0px, env(safe-area-inset-bottom) - var(--bottom-nav-h, 0px)))' }}>
+      <div ref={bar} className="fixed inset-x-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-surface/95 px-4 pt-3 backdrop-blur supports-[backdrop-filter]:bg-surface/85 sm:hidden" style={{ paddingBottom: 'calc(0.75rem + max(0px, env(safe-area-inset-bottom) - var(--bottom-nav-h, 0px)))' }}>
         <PlainTooltip label="Restore complaint to log activity" disabled={!archived} wrapDisabled>
           <Button className="min-h-tap w-full rounded font-label text-label-md" onClick={onInspect} disabled={archived}><ClipboardList className="h-4 w-4" aria-hidden="true" />Log activity</Button>
         </PlainTooltip>

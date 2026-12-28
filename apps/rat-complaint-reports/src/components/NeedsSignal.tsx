@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Link, useRouter } from '@tanstack/react-router';
 import { WifiOff } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
+import { Card } from '@project/components/ui/card';
 
 /** Shown in place of a page that couldn't load without signal. It loads by itself when signal returns. */
 export function NeedsSignal() {
@@ -13,7 +14,7 @@ export function NeedsSignal() {
   }, [router]);
 
   return (
-    <div role="alert" className="mx-auto max-w-xl rounded-2xl border bg-card p-8 text-center">
+    <Card role="alert" className="mx-auto max-w-xl p-8 text-center">
       <WifiOff className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden="true" />
       <h1 className="mt-3 text-xl font-semibold">This page needs a signal</h1>
       <p className="mt-1 text-sm text-muted-foreground">You can still log activity. Anything you saved is still on this device.</p>
@@ -21,6 +22,6 @@ export function NeedsSignal() {
         <Button asChild className="h-11"><Link to="/log">Log activity</Link></Button>
         <Button variant="outline" className="h-11" onClick={() => void router.invalidate()}>Try again</Button>
       </div>
-    </div>
+    </Card>
   );
 }
