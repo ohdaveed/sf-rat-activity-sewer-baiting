@@ -310,7 +310,7 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
         )}
       </div>
 
-      <div className="fixed inset-x-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-card px-4 py-3">
+      <div className="fixed left-[var(--nav-rail-w,0px)] right-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-card px-4 py-3">
         <div className="mx-auto max-w-3xl space-y-2">
           {(error || (showProblem && problem)) && <p role="alert" className="text-sm font-medium text-destructive">{showProblem && problem ? problem : error}</p>}
           {needsConfirm && <ToggleRow id="confirm-open" label="Send another request here" checked={confirmOpen} onChange={setConfirmOpen} />}

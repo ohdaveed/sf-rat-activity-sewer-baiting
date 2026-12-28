@@ -45,7 +45,7 @@ Two apps and two scheduled emails for San Francisco Department of Public Health 
 ====================================================================
 3. NAVIGATION
 ====================================================================
-Computer: a row of pages under the navy header.
+Computer, and a tablet held sideways (1024px and wider): a rail of pages down the left side.
 - Complaints (home page; "New complaint" and "Import CSV" are here)
 - Map
 - Log activity
@@ -53,17 +53,16 @@ Computer: a row of pages under the navy header.
 - Locations
 - Requests
 - Pestec results
-- PUR Log
-- Email samples
+- More: PUR Log, Email samples
 - Settings is an icon at the top right.
 
-Phone: a bottom bar.
+Phone, and a tablet held upright (under 1024px): a bottom bar.
 - Complaints
 - Map
 - Log
 - Requests
 - More: Review (supervisors), Locations, Pestec results, PUR Log, Email samples
-- Settings is in the header. The bar hides on the new complaint and log activity pages, which have their own Send bar.
+- Settings is in the header. On phones the bar hides on the new complaint page and on a complaint's log activity page, which have their own Send bar.
 
 Also in the header: a Pending Sync button when items saved without signal are waiting, and a Test mode pill while emails cannot reach Pestec.
 

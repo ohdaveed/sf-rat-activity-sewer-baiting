@@ -182,7 +182,7 @@ export function TreatmentFailures({ hideDemo = false }: { hideDemo?: boolean }) 
       )}
 
       {((filter === 'waiting' && chosen.length > 0) || busy) && (
-        <div className="fixed inset-x-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-surface px-lg py-md shadow-md">
+        <div className="fixed left-[var(--nav-rail-w,0px)] right-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-surface px-lg py-md shadow-md">
           <div className="mx-auto flex max-w-6xl items-center gap-md">
             {progress ? (
               <>

@@ -1,6 +1,11 @@
 # Changelog
 
 ## 2026-12-28
+- **New main navigation, following Material 3** (David asked). Not live until the staff app is published.
+  - **Computers and tablets held sideways** (1024px and wider): a rail of pages down the left side replaces the tabs under the header. PUR Log and Email samples are under **More**.
+  - **Tablets held upright and phones held sideways** use the same bottom bar as phones. Review, Locations and Pestec results are under **More** there.
+  - Phones held upright look the same as before.
+  - Messages no longer cover the bottom bar, and the Send bar on Log activity no longer covers the footer.
 - **The Activity map and Review count requests waiting to send the same way** (David asked). Both leave out test-sent requests that are already treated, and closed ones. Not live until the staff app is published.
   - **Activity map:** the Baiting requests card uses the same rule as Needs action. The card still follows the date range, and Needs action shows every date. With nothing left to send it says "None waiting to send to Pestec", because a test send never went to Pestec.
   - **Review:** "Requests not sent yet" uses the rule too, and opens the Requests list with the new **Waiting to send** choice under Delivery status, so the list and the number match.

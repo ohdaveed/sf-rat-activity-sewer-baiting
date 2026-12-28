@@ -6,6 +6,33 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Page frame sizes. They live on :root because messages (the toaster) are drawn outside the page shell.
+ * --bottom-nav-h: how much the bottom nav covers. Bars at the bottom of the screen sit at bottom-[var(--bottom-nav-h,0px)].
+ * --nav-rail-w: the left rail from 1024px. Fixed bars start at left-[var(--nav-rail-w,0px)].
+ * data-bottom-nav is set in routes/_app.tsx: "all", or "tablet" where phones hide the nav.
+ */
+:root {
+  --bottom-nav-h: 0px;
+  --nav-rail-w: 0px;
+}
+@media (max-width: 1023.98px) {
+  :root:has([data-bottom-nav='all']) {
+    --bottom-nav-h: calc(4rem + env(safe-area-inset-bottom));
+  }
+}
+@media (min-width: 640px) and (max-width: 1023.98px) {
+  :root:has([data-bottom-nav='tablet']) {
+    --bottom-nav-h: calc(4rem + env(safe-area-inset-bottom));
+  }
+}
+@media (min-width: 1024px) {
+  :root {
+    --app-bar-h: 4rem;
+    --nav-rail-w: 6rem;
+  }
+}
+
 @layer base {
   :root {
 

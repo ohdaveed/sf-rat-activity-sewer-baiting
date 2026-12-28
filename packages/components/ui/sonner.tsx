@@ -1,6 +1,8 @@
 import { useTheme } from 'next-themes';
 import { Toaster as Sonner } from 'sonner';
 
+const ABOVE_BARS = 'calc(max(var(--toast-clearance, 0px), var(--bottom-nav-h, 0px)) + 16px)';
+
 type ToasterProps = React.ComponentProps<typeof Sonner>;
 
 const Toaster = ({ ...props }: ToasterProps) => {
@@ -9,8 +11,10 @@ const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
       theme={theme as ToasterProps['theme']}
-      // On a phone, messages sit above a Send bar when a page has one (see hooks/use-toast-clearance).
-      mobileOffset={{ bottom: 'calc(var(--toast-clearance, 0px) + 16px)' }}
+      // Messages sit above a Send bar (see hooks/use-toast-clearance) or the bottom nav when a page has one.
+      // Sonner uses `mobileOffset` up to 600px and `offset` above that.
+      offset={{ bottom: `max(24px, ${ABOVE_BARS})` }}
+      mobileOffset={{ bottom: ABOVE_BARS }}
       className="toaster group"
       toastOptions={{
         classNames: {
