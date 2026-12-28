@@ -85,7 +85,7 @@ function editProblem(item: ReviewLocation, edits: Edits): string {
   return isCount(details.treeWells) && isCount(details.catchBasins) ? '' : 'Counts must be whole numbers.';
 }
 
-const tabClass = 'h-auto whitespace-normal px-sm py-sm font-label text-label-sm tabular-nums sm:px-md sm:text-label-md';
+const tabClass = 'h-auto whitespace-normal px-sm py-sm sm:px-md';
 const panelClass = 'mt-0 data-[state=inactive]:hidden';
 const emptyClass = 'rounded-lg border border-dashed bg-surface p-2xl text-center font-body text-body-sm text-muted-foreground';
 
@@ -179,7 +179,7 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
       <HideDemoSwitch hide={hideDemo} count={demoCount} className="mb-3" onChange={next => { setHideDemo(next); setSelected([]); }} />
 
       <Tabs value={current} onValueChange={value => onTab(value as ReviewTab)}>
-        <TabsList aria-label="What to review" className="mb-4 grid w-full grid-cols-2 sm:grid-cols-4">
+        <TabsList aria-label="What to review" className="mb-4 grid w-full grid-cols-2 items-stretch sm:grid-cols-4">
           {tabs.map(item => (
             <TabsTrigger key={item.id} value={item.id} className={tabClass}>
               {item.id === 'location' && (
