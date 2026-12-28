@@ -8,7 +8,7 @@ Before the first task in a new chat, read the project's Notion page to see where
 
 ## Working rules & approvals
 
-Read `context/working-rules.md` before changing app code, data, or PR state. Merging a PR, copying unmerged code into Zite, publishing an app/automation, changing database fields, or creating/deleting records each require a separate explicit yes from David. Merged code is copied into Zite automatically and is not published.
+Read `context/working-rules.md` before changing app code, data, or PR state. Merging a PR, copying unmerged code into Zite, publishing an app/automation, changing database fields, or creating/deleting records each require a separate explicit yes from David. Merged code does not reach Zite on its own: it is copied by hand when David asks, and copying does not publish.
 
 ## UI & navigation invariants (`apps/rat-complaint-reports`)
 

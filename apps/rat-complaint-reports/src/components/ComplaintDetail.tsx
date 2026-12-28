@@ -213,7 +213,7 @@ export function ComplaintDetail({
       <section className="space-y-3 sm:space-y-4" aria-labelledby="technician-activity">
         <h2 id="technician-activity" className="font-headline text-headline-sm">Technician activity</h2>
         {pendingActivity.length > 0 && (
-          <div role="status" aria-live="polite" className="space-y-2 rounded-lg border border-border bg-warning/55 p-4">
+          <div role="status" className="space-y-2 rounded-lg border border-border bg-warning/55 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="inline-flex items-center gap-2 font-label text-label-md text-warning-foreground tabular-nums">
                 <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
