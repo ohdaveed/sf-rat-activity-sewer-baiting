@@ -1,5 +1,5 @@
 import { ZiteError } from 'zitejs/start';
-import { zite, type ActivityAreasRecordType, type ComplaintsRecordType, type LocationsRecordType, type SewerBaitingRequestsRecordType } from 'zitejs/db';
+import { recordSerial, zite, type ActivityAreasRecordType, type ComplaintsRecordType, type LocationsRecordType, type SewerBaitingRequestsRecordType } from './db.server';
 import { complaintAccess } from './access.server';
 import { APP_ID } from './app-id';
 import { loadReviewSpots } from './activity-spots.server';
@@ -163,9 +163,9 @@ export async function createLocation(input: NewLocation, user: User, pdfId = '')
   if (numbered && !lostLegacyId) return created;
   let locationId = created.locationId ?? '';
   if (!numbered) {
-    const { rows } = await zite.sql({ query: `SELECT autonumber_id FROM "Locations" WHERE id = $1`, params: [created.id] });
-    if (!rows[0]) throw new Error('Location not found when numbering it');
-    locationId = appLocationId(Number(rows[0].autonumber_id));
+    const counted = await recordSerial('locations', created.id);
+    if (!counted) throw new Error('Location not found when numbering it');
+    locationId = appLocationId(counted.serial);
   }
   await zite.locations.update({ id: created.id, record: lostLegacyId ? { locationId, legacyId: null } : { locationId } });
   return { ...created, locationId, legacyId: lostLegacyId ? undefined : created.legacyId };

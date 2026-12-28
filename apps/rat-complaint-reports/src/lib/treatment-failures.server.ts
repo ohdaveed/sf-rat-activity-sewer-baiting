@@ -1,4 +1,4 @@
-import { zite } from 'zitejs/db';
+import { zite } from './db.server';
 import { ZiteError } from 'zitejs/start';
 import { stringList } from './activity-map.server';
 import { MOSQUITO_LARVAE_CATCH_BASIN_TAG } from './baiting-logic';

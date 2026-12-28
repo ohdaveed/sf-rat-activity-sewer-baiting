@@ -1,5 +1,5 @@
 import { ZiteError } from 'zitejs/start';
-import { zite } from 'zitejs/db';
+import { zite } from './db.server';
 import { isSupervisor } from './access.server';
 import { APP_ID } from './app-id';
 import { FIRST_COMPLAINT_SQL } from './sql-pages';

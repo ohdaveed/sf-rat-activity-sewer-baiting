@@ -1,4 +1,4 @@
-import { zite } from 'zitejs/db';
+import { zite } from './db.server';
 import { isSupervisor } from './access.server';
 import { stringList } from './activity-map.server';
 import { staffPestDetails } from './baiting-logic';

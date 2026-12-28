@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { signedInFn, ZiteError } from 'zitejs/start';
-import { zite } from 'zitejs/db';
+import { zite } from './db.server';
 import { checkAreaEdit, withEditHistory } from './activity-area-save.server';
 import { complaintAccess, loadVisibleComplaint } from './access.server';
 import { autoLinkComplaint, saveAreaAtItsPlace } from './locations.server';

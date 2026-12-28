@@ -1,4 +1,4 @@
-import { zite, type SewerBaitingRequestsRecordType } from 'zitejs/db';
+import { zite, type SewerBaitingRequestsRecordType } from './db.server';
 import { requireSupervisor } from './access.server';
 import { loadPestecStatus } from './pestec-status.server';
 import { emptyLocation, mosquitoFound, type Submission } from '../../../pestec-treatment-report/src/lib/pestec-form';

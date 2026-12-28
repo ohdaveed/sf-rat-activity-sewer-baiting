@@ -1,5 +1,5 @@
 import { ZiteError } from 'zitejs/start';
-import { zite } from 'zitejs/db';
+import { zite } from './db.server';
 import type { ReviewSpot } from './activity-groups';
 import { loadReviewSpots } from './activity-spots.server';
 import { canCoverTogether } from './source-request';
