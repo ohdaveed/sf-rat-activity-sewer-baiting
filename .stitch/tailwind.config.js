@@ -53,12 +53,11 @@ globalThis.tailwind.config = {
       },
       borderRadius: {
         'DEFAULT': '4px',
-        'sm': '2px',
+        'sm': '4px',
         'md': '4px',
-        'lg': '4px',
-        'xl': '4px',
+        'lg': '8px',
+        'xl': '8px',
         '2xl': '8px',
-        '3xl': '8px',
         'full': '9999px',
       },
       spacing: {
@@ -71,8 +70,8 @@ globalThis.tailwind.config = {
         'tap': '44px',
       },
       fontFamily: {
-        'display': ['"Roboto Slab"', 'serif'],
-        'headline': ['"Roboto Slab"', 'serif'],
+        'display': ['"Roboto Slab"', 'sans-serif'],
+        'headline': ['"Roboto Slab"', 'sans-serif'],
         'body': ['"Roboto Flex"', 'sans-serif'],
         'label': ['"Roboto Flex"', 'sans-serif'],
         'mono': ['"Roboto Mono"', 'monospace'],

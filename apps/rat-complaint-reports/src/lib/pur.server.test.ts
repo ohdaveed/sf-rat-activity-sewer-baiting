@@ -18,7 +18,7 @@ mock.module('zitejs/db', () => ({ zite: { sql: async ({ query, params = [] }: { 
   findAll: async ({ filters }: { filters: { id?: { in: string[] } } }) => ({ records: rows.filter(row => filters.id?.in.includes(row.id)) }),
   update: async ({ id, record }: { id: string; record: Row }) => { if (id === failOn) throw new Error('down'); Object.assign(rows.find(row => row.id === id)!, record); },
 } } }));
-const { activitiesWithPurToDo, correctApplication, savePesticides, savePurMark } = await import('./pesticide.server');
+const { activitiesByPur, correctApplication, savePesticides, savePurMark } = await import('./pesticide.server');
 
 const applied = (row: Row) => ({ product: row.product, registration: row.registrationNumber, amount: row.amount, unit: row.unit, mistake: row.enteredByMistake, purHistory: readPurHistory(row.purHistory), appliedAt: row.appliedAt });
 const tasks = () => rows.map(row => purTask(applied(row)).task);
@@ -56,19 +56,33 @@ describe('marking pesticide as added to PUR', () => {
   });
   it('lists activities with anything still to add, change or remove', async () => {
     correct(1, { enteredByMistake: true });
-    expect(await activitiesWithPurToDo()).toEqual(['activity p1']);
+    expect((await activitiesByPur()).toDo).toEqual(['activity p1']);
     const at = (await save()).at!;
-    expect(await activitiesWithPurToDo()).toEqual([]);
+    // The one entered by mistake never went in PUR, so it isn't counted as entered.
+    expect(await activitiesByPur()).toEqual({ toDo: [], entered: ['activity p1'] });
     correct(0, { amount: 4 });
-    expect(await activitiesWithPurToDo()).toEqual(['activity p1']);
+    expect((await activitiesByPur()).toDo).toEqual(['activity p1']);
     await save();
     await save(last()!.at);
-    expect(await activitiesWithPurToDo()).toEqual(['activity p1']);
+    expect((await activitiesByPur()).toDo).toEqual(['activity p1']);
     expect(last()!.at).toBe(at);
+  });
+  it('says which records saved when one fails partway, so Undo takes back exactly those', async () => {
+    failOn = 'p2';
+    const first = await save();
+    expect(first).toEqual({ at: expect.any(String), saved: ['p1'], incomplete: true });
+    expect(tasks()).toEqual(['none', 'add']);
+    await save(first.at!, 'Nader', ids().filter(item => first.saved.includes(item.id)));
+    expect(tasks()).toEqual(['add', 'add']);
+  });
+  it('fails outright when nothing saved', async () => {
+    failOn = 'p1';
+    await expect(save()).rejects.toThrow('down');
+    expect(tasks()).toEqual(['add', 'add']);
   });
   it('keeps the first name when marked twice', async () => {
     await save();
-    expect(await save(undefined, 'Someone else')).toEqual({ at: null });
+    expect(await save(undefined, 'Someone else')).toEqual({ at: null, saved: [], incomplete: false });
     expect(last()!.by).toBe('Nader');
   });
   it('asks for a change after a correction, and still does after an accidental mark is undone', async () => {
@@ -119,7 +133,7 @@ describe('marking pesticide as added to PUR', () => {
   });
   it('finishes on a second try when the first stopped halfway', async () => {
     failOn = 'p2';
-    await expect(save()).rejects.toThrow('down');
+    expect(await save()).toMatchObject({ saved: ['p1'], incomplete: true });
     expect(tasks()).toEqual(['none', 'add']);
     failOn = '';
     await save();
@@ -157,7 +171,7 @@ describe('correcting when pesticide was applied', () => {
     await change(fixed);
     await correctApplication({ id: 'p2', seen: 0, appliedAt: fixed, code: 'Wrong date or time', note: '' }, tech);
     expect(tasks()).toEqual(['change', 'change']);
-    expect(await activitiesWithPurToDo()).toEqual(['activity p1', 'activity p2']);
+    expect((await activitiesByPur()).toDo).toEqual(['activity p1', 'activity p2']);
     expect(texts()[0]).toBe('Change when Product p1 (1-2-AA), 1 oz was applied: from Dec 1, 2026, 10:00 AM to Nov 30, 2026, 9:15 AM');
     correct(0, { amount: 3 });
     expect(texts()[0]).toBe('Change Product p1 (1-2-AA), 1 oz, applied Dec 1, 2026, 10:00 AM to Product p1 (1-2-AA), 3 oz, applied Nov 30, 2026, 9:15 AM');
@@ -176,7 +190,7 @@ describe('reading and saving pesticide records', () => {
   it('opens a record whose history can no longer be read, and never writes over what it said', async () => {
     Object.assign(rows[0]!, { corrections: '[{"was":"1 oz', purHistory: '[{"inPur":', appliedBy: ['u1'], appliedAt: '2026-12-01T18:00:00.000Z' });
     expect(readCorrections(rows[0]!.corrections)).toHaveLength(1);
-    expect(await activitiesWithPurToDo()).toEqual(['activity p1', 'activity p2']);
+    expect((await activitiesByPur()).toDo).toEqual(['activity p1', 'activity p2']);
     await correctApplication({ id: 'p1', seen: 1, applied: { product: 'Product p1', registration: '1-2-AA', amount: 2, unit: 'oz' }, code: 'Wrong amount', note: '' }, { id: 'u1', email: 'tech@sfdph.org' });
     expect(readCorrections(rows[0]!.corrections)).toHaveLength(2);
     expect(rows[0]!.corrections).toContain('1 oz');
@@ -186,7 +200,7 @@ describe('reading and saving pesticide records', () => {
   });
   it('checks every record for PUR, a page at a time', async () => {
     rows = Array.from({ length: 3_200 }, (_, index) => ({ ...rows[0], id: `p${index}`, activityId: `activity ${index}` }));
-    expect(await activitiesWithPurToDo()).toHaveLength(3_200);
+    expect((await activitiesByPur()).toDo).toHaveLength(3_200);
   });
   it("uses the activity's ZIP when the phone sent none, as the state report needs one", async () => {
     const used = [{ product: 'FourStar Briquet', registration: '83362-3-AA', amount: 1, unit: 'Briquets' }];
@@ -195,4 +209,11 @@ describe('reading and saving pesticide records', () => {
     await savePesticides('a1', used, { ...input, zipCode: '94103' }, '2026-12-01T18:00:00.000Z', 'u1');
     expect(rows.slice(2).map(row => row.zipCode)).toEqual(['94110', '94103']);
   });
+});
+
+it('takes back a mark made on several reports at once', async () => {
+  const at = (await save()).at!;
+  expect((await activitiesByPur()).entered).toEqual(['activity p1', 'activity p2']);
+  await save(at);
+  expect(await activitiesByPur()).toEqual({ toDo: ['activity p1', 'activity p2'], entered: [] });
 });

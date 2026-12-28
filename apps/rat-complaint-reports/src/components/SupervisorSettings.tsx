@@ -44,7 +44,7 @@ export function SupervisorSettings({ canEdit }: { canEdit: boolean }) {
       {canEdit && (
         <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="min-w-0 flex-1 space-y-2"><Label htmlFor="supervisorEmail" className="font-label text-label-md">Email address (@sfdph.org)</Label><Input id="supervisorEmail" type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="e.g. name@example.com" autoComplete="off" aria-invalid={Boolean(error)} aria-describedby={error ? 'supervisor-error' : undefined} className="min-h-tap rounded bg-surface font-body text-body-md placeholder:text-muted-foreground/80 sm:text-body-sm" />{error && <p id="supervisor-error" className="font-label text-label-sm text-destructive">{error}</p>}</div>
-          <Button type="submit" className="min-h-tap rounded font-label text-label-md" disabled={add.isPending}><Plus className="mr-2 h-4 w-4" />{add.isPending ? 'Saving…' : 'Add supervisor'}</Button>
+          <Button type="submit" className="min-h-tap font-label text-label-md" disabled={add.isPending}><Plus className="mr-2 h-4 w-4" />{add.isPending ? 'Saving…' : 'Add supervisor'}</Button>
         </form>
       )}
       {supervisors.isPending ? <div className="mt-5 h-12 animate-pulse rounded-lg bg-muted" />
@@ -61,7 +61,7 @@ export function SupervisorSettings({ canEdit }: { canEdit: boolean }) {
                       : (
                         <AlertDialog>
                           <PlainTooltip label="Remove supervisor">
-                            <AlertDialogTrigger asChild><Button variant="ghost" size="icon" className="min-h-tap w-tap shrink-0 rounded" aria-label={`Remove ${item.email}`} disabled={remove.isPending}><Trash2 className="h-4 w-4" /></Button></AlertDialogTrigger>
+                            <AlertDialogTrigger asChild><Button variant="ghost" size="icon" className="min-h-tap w-tap shrink-0" aria-label={`Remove ${item.email}`} disabled={remove.isPending}><Trash2 className="h-4 w-4" /></Button></AlertDialogTrigger>
                           </PlainTooltip>
                           <AlertDialogContent>
                             <AlertDialogHeader><AlertDialogTitle>Remove this supervisor?</AlertDialogTitle><AlertDialogDescription>{item.email} keeps their technician access but can no longer archive complaints or change Settings.</AlertDialogDescription></AlertDialogHeader>

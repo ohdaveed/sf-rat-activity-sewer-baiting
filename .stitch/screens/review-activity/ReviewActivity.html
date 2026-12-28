@@ -40,58 +40,67 @@
           <a
             href="../settings/Settings.html"
             aria-label="Settings"
-            class="inline-flex items-center justify-center min-h-tap w-tap rounded text-on-brand hover:bg-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand shrink-0"
+            class="inline-flex items-center justify-center min-h-tap w-tap rounded-full text-on-brand hover:bg-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand shrink-0"
           >
             <i data-lucide="settings-2" class="w-5 h-5" aria-hidden="true"></i>
           </a>
         </div>
       </div>
 
-      <nav aria-label="Primary" class="mx-auto flex max-w-[1440px] flex-wrap items-center gap-xs px-xl pb-md">
-        <a href="../complaint-list/ComplaintList.html" class="inline-flex items-center gap-sm min-h-tap px-md rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
-          <i data-lucide="clipboard-list" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
-          <span data-design-text-token="label-md">Complaints</span>
-        </a>
-        <a href="../map-desktop/MapDesktop.html" class="inline-flex items-center gap-sm min-h-tap px-md rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
-          <i data-lucide="map" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
-          <span data-design-text-token="label-md">Map</span>
-        </a>
-        <a href="../log-activity-desktop/LogActivityDesktop.html" class="inline-flex items-center gap-sm min-h-tap px-md rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
-          <i data-lucide="plus-circle" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
-          <span data-design-text-token="label-md">Log activity</span>
-        </a>
-        <a href="../review-activity/ReviewActivity.html" aria-current="page" class="inline-flex items-center gap-sm min-h-tap px-md rounded bg-brand-soft text-on-brand-soft font-label text-label-md whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
-          <i data-lucide="list-checks" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
-          <span data-design-text-token="label-md">Review</span>
-          <span class="inline-flex items-center rounded-full bg-warning text-on-warning px-sm py-xs font-label text-label-sm tabular-nums">
-            <span data-design-text-token="label-sm">81</span>
-          </span>
-        </a>
-        <a href="../locations/Locations.html" class="inline-flex items-center gap-sm min-h-tap px-md rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
-          <i data-lucide="map-pin" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
-          <span data-design-text-token="label-md">Locations</span>
-        </a>
-        <a href="../baiting-requests/BaitingRequests.html" class="inline-flex items-center gap-sm min-h-tap px-md rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
-          <i data-lucide="send" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
-          <span data-design-text-token="label-md">Requests</span>
-        </a>
-        <a href="../pestec-results/PestecResults.html" class="inline-flex items-center gap-sm min-h-tap px-md rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
-          <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
-          <span data-design-text-token="label-md">Pestec results</span>
-        </a>
-        <a href="../pur-log/PurLog.html" class="inline-flex items-center gap-sm min-h-tap px-md rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
-          <i data-lucide="bug" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
-          <span data-design-text-token="label-md">PUR Log</span>
-        </a>
-        <a href="../email-samples/EmailSamples.html" class="inline-flex items-center gap-sm min-h-tap px-md rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
-          <i data-lucide="mail" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
-          <span data-design-text-token="label-md">Email samples</span>
-        </a>
-      </nav>
     </header>
 
-    <!-- Main Content -->
-    <main id="main-content" class="mx-auto w-full max-w-[1440px] flex-1 flex flex-col gap-md px-xl py-lg">
+    <div class="flex flex-1 min-h-0">
+      <!-- M3 Standard Navigation Drawer (Desktop) -->
+      <aside aria-label="Desktop navigation" class="w-60 shrink-0 border-r border-border bg-surface">
+        <nav aria-label="Primary" class="sticky top-[73px] flex flex-col gap-xs p-md">
+          <span data-design-text-token="label-sm" class="px-md pt-xs pb-xs font-label text-label-sm text-muted-foreground">Field work</span>
+          <a href="../complaint-list/ComplaintList.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="clipboard-list" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Complaints</span>
+          </a>
+          <a href="../map-desktop/MapDesktop.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="map" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Map</span>
+          </a>
+          <a href="../log-activity-desktop/LogActivityDesktop.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="plus-circle" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Log activity</span>
+          </a>
+          <a href="../review-activity/ReviewActivity.html" aria-current="page" class="flex items-center justify-between gap-sm min-h-[48px] px-md rounded-full bg-secondary text-on-secondary font-medium font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="flex items-center gap-sm">
+              <i data-lucide="list-checks" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+              <span data-design-text-token="label-md">Review</span>
+            </span>
+            <span class="inline-flex items-center rounded-full bg-warning text-on-warning px-sm py-xs font-label text-label-sm tabular-nums">81</span>
+          </a>
+          <a href="../baiting-requests/BaitingRequests.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="send" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Requests</span>
+          </a>
+
+          <hr class="border-border my-xs mx-sm">
+          <span data-design-text-token="label-sm" class="px-md pt-xs pb-xs font-label text-label-sm text-muted-foreground">Records &amp; admin</span>
+          <a href="../locations/Locations.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="map-pin" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Locations</span>
+          </a>
+          <a href="../pestec-results/PestecResults.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="bar-chart-3" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Pestec results</span>
+          </a>
+          <a href="../pur-log/PurLog.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="bug" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">PUR Log</span>
+          </a>
+          <a href="../email-samples/EmailSamples.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="mail" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Email samples</span>
+          </a>
+        </nav>
+      </aside>
+
+      <!-- Main Content -->
+      <main id="main-content" class="flex-1 min-w-0 flex flex-col gap-md px-xl py-lg">
       <!-- Page Title & Secondary Controls -->
       <div class="flex flex-wrap items-center justify-between gap-md">
         <div class="flex flex-wrap items-center gap-md">
@@ -100,7 +109,7 @@
             type="button"
             id="demo-filter-btn"
             aria-pressed="false"
-            class="inline-flex items-center gap-xs min-h-[36px] px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-sm transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            class="inline-flex items-center gap-xs min-h-[36px] px-md rounded-lg border border-input bg-surface text-foreground hover:bg-foreground/[0.08] font-label text-label-sm transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <i data-lucide="eye-off" class="w-4 h-4 text-muted-foreground" aria-hidden="true"></i>
             <span data-design-text-token="label-sm" class="tabular-nums">Hide 145 demo records</span>
@@ -112,52 +121,68 @@
           data-component-type="button"
           data-component-variant="secondary"
           href="#map"
-          class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded bg-surface text-foreground border border-input hover:bg-muted transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded-full bg-surface text-foreground border border-input hover:bg-muted transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           <i data-lucide="map" class="w-4 h-4 text-muted-foreground" aria-hidden="true"></i>
           <span data-design-text-token="label-md" class="font-label text-label-md">Map</span>
         </a>
       </div>
 
-      <!-- 4-Tab Review Queue Bar -->
-      <div role="tablist" aria-label="Review queues" class="grid grid-cols-4 gap-xs rounded-lg border border-border bg-surface p-xs">
+      <!-- Review Queue Progress (Material Design 3 Linear Progress) -->
+      <div class="flex flex-col gap-xs">
+        <div class="flex items-center justify-between gap-md">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">Review queue progress</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-foreground tabular-nums">14 of 95 reviewed · 81 remaining</span>
+        </div>
+        <div role="progressbar" aria-label="Review queue progress" aria-valuenow="15" aria-valuemin="0" aria-valuemax="100" class="relative h-1 w-full rounded-full bg-secondary overflow-hidden">
+          <div class="h-full rounded-full bg-primary transition-all duration-state-change ease-state-change" style="width: 15%"></div>
+          <span aria-hidden="true" class="absolute right-0 top-0 h-1 w-1 rounded-full bg-primary"></span>
+        </div>
+      </div>
+
+      <!-- 4-Tab Review Queue Bar (Material Design 3 Primary Tabs) -->
+      <div role="tablist" aria-label="Review queues" class="grid grid-cols-4 border-b border-border bg-surface">
         <button
           type="button"
           role="tab"
           aria-selected="true"
           data-review-tab="ready"
-          class="min-h-tap px-md rounded bg-primary text-on-primary font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring tabular-nums"
+          class="relative inline-flex items-center justify-center min-h-[48px] px-md text-primary hover:bg-muted/60 font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring tabular-nums whitespace-nowrap"
         >
           <span data-design-text-token="label-md">Ready to send (5)</span>
+          <span aria-hidden="true" data-tab-indicator class="pointer-events-none absolute inset-x-md bottom-0 h-[3px] rounded-t-full bg-primary"></span>
         </button>
         <button
           type="button"
           role="tab"
           aria-selected="false"
           data-review-tab="needs-location"
-          class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded text-foreground hover:bg-muted font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring tabular-nums"
+          class="relative inline-flex items-center justify-center gap-xs min-h-[48px] px-md text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring tabular-nums whitespace-nowrap"
         >
-          <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring"></span>
+          <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring shrink-0"></span>
           <span data-design-text-token="label-md">Needs a location (4)</span>
+          <span aria-hidden="true" data-tab-indicator hidden class="pointer-events-none absolute inset-x-md bottom-0 h-[3px] rounded-t-full bg-primary"></span>
         </button>
         <button
           type="button"
           role="tab"
           aria-selected="false"
           data-review-tab="failures"
-          class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded text-foreground hover:bg-muted font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring tabular-nums"
+          class="relative inline-flex items-center justify-center gap-xs min-h-[48px] px-md text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring tabular-nums whitespace-nowrap"
         >
-          <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-danger"></span>
+          <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-danger shrink-0"></span>
           <span data-design-text-token="label-md">Treatment failures (71)</span>
+          <span aria-hidden="true" data-tab-indicator hidden class="pointer-events-none absolute inset-x-md bottom-0 h-[3px] rounded-t-full bg-primary"></span>
         </button>
         <button
           type="button"
           role="tab"
           aria-selected="false"
           data-review-tab="repeats"
-          class="min-h-tap px-md rounded text-foreground hover:bg-muted font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring tabular-nums"
+          class="relative inline-flex items-center justify-center min-h-[48px] px-md text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring tabular-nums whitespace-nowrap"
         >
           <span data-design-text-token="label-md">Repeat catch basins (9)</span>
+          <span aria-hidden="true" data-tab-indicator hidden class="pointer-events-none absolute inset-x-md bottom-0 h-[3px] rounded-t-full bg-primary"></span>
         </button>
       </div>
 
@@ -165,8 +190,13 @@
       <!-- Bulk Selection & Primary Send Bar -->
       <div class="flex flex-wrap items-center justify-between gap-md rounded-lg border border-border bg-surface px-lg py-sm">
         <div class="flex flex-wrap items-center gap-md">
-          <label class="inline-flex items-center gap-sm min-h-tap cursor-pointer pr-sm">
-            <input type="checkbox" id="select-all-checkbox" class="h-4 w-4 rounded border-input text-primary focus:ring-ring">
+          <label class="group relative inline-flex items-center gap-xs min-h-tap cursor-pointer select-none pr-sm">
+            <input type="checkbox" id="select-all-checkbox" class="peer sr-only">
+            <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+                <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                  <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+                </span>
+              </span>
             <span data-design-text-token="label-md" class="font-label text-label-md text-foreground tabular-nums">Select all (5)</span>
           </label>
           <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">Tick the locations to send. Pestec gets one email for each.</span>
@@ -175,7 +205,7 @@
         <button
           type="button"
           id="send-pestec-btn"
-          class="inline-flex items-center justify-center gap-sm min-h-tap px-lg rounded bg-primary text-on-primary hover:bg-link font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 tabular-nums"
+          class="inline-flex items-center justify-center gap-sm min-h-tap px-lg rounded-full bg-primary text-on-primary hover:bg-link font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 tabular-nums"
         >
           <i data-lucide="send" class="w-4 h-4" aria-hidden="true"></i>
           <span id="send-pestec-label" data-design-text-token="label-md">Send selected to Pestec (2)</span>
@@ -188,8 +218,13 @@
         <li class="rounded-lg border border-primary bg-surface px-lg py-md transition-colors duration-state-change">
           <div class="flex items-start justify-between gap-lg">
             <div class="flex items-start gap-md min-w-0 flex-1">
-              <label class="inline-flex items-center justify-center min-h-tap w-tap -ml-2 cursor-pointer shrink-0">
-                <input type="checkbox" checked class="review-row-checkbox h-4 w-4 rounded border-input text-primary focus:ring-ring" aria-label="Select DEMO 59 - Noriega St and 46th Ave">
+              <label class="group relative inline-flex items-center justify-center min-h-tap min-w-tap -ml-2 cursor-pointer shrink-0 select-none">
+                <input type="checkbox" checked class="review-row-checkbox peer sr-only" aria-label="Select DEMO 59 - Noriega St and 46th Ave">
+                <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+                <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                  <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+                </span>
+              </span>
               </label>
               <div class="min-w-0 flex-1 flex flex-col gap-xs">
                 <div class="flex flex-wrap items-baseline gap-x-md gap-y-xs">
@@ -225,7 +260,7 @@
                 <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-danger shrink-0"></span>
                 <span data-design-text-token="label-md" class="font-label text-label-md text-pill-foreground">High</span>
               </span>
-              <a href="#edit-l1030" class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <a href="#edit-l1030" class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <i data-lucide="pencil" class="w-4 h-4 text-muted-foreground" aria-hidden="true"></i>
                 <span data-design-text-token="label-md">Edit</span>
               </a>
@@ -237,8 +272,13 @@
         <li class="rounded-lg border border-primary bg-surface px-lg py-md transition-colors duration-state-change">
           <div class="flex items-start justify-between gap-lg">
             <div class="flex items-start gap-md min-w-0 flex-1">
-              <label class="inline-flex items-center justify-center min-h-tap w-tap -ml-2 cursor-pointer shrink-0">
-                <input type="checkbox" checked class="review-row-checkbox h-4 w-4 rounded border-input text-primary focus:ring-ring" aria-label="Select DEMO 22 - Balboa St and 37th Ave">
+              <label class="group relative inline-flex items-center justify-center min-h-tap min-w-tap -ml-2 cursor-pointer shrink-0 select-none">
+                <input type="checkbox" checked class="review-row-checkbox peer sr-only" aria-label="Select DEMO 22 - Balboa St and 37th Ave">
+                <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+                <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                  <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+                </span>
+              </span>
               </label>
               <div class="min-w-0 flex-1 flex flex-col gap-xs">
                 <div class="flex flex-wrap items-baseline gap-x-md gap-y-xs">
@@ -274,7 +314,7 @@
                 <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-danger shrink-0"></span>
                 <span data-design-text-token="label-md" class="font-label text-label-md text-pill-foreground">High</span>
               </span>
-              <a href="#edit-l1031" class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <a href="#edit-l1031" class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <i data-lucide="pencil" class="w-4 h-4 text-muted-foreground" aria-hidden="true"></i>
                 <span data-design-text-token="label-md">Edit</span>
               </a>
@@ -286,8 +326,13 @@
         <li class="rounded-lg border border-border bg-surface px-lg py-md transition-colors duration-state-change">
           <div class="flex items-start justify-between gap-lg">
             <div class="flex items-start gap-md min-w-0 flex-1">
-              <label class="inline-flex items-center justify-center min-h-tap w-tap -ml-2 cursor-pointer shrink-0">
-                <input type="checkbox" class="review-row-checkbox h-4 w-4 rounded border-input text-primary focus:ring-ring" aria-label="Select 642 Stevenson St">
+              <label class="group relative inline-flex items-center justify-center min-h-tap min-w-tap -ml-2 cursor-pointer shrink-0 select-none">
+                <input type="checkbox" class="review-row-checkbox peer sr-only" aria-label="Select 642 Stevenson St">
+                <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+                <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                  <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+                </span>
+              </span>
               </label>
               <div class="min-w-0 flex-1 flex flex-col gap-xs">
                 <div class="flex flex-wrap items-baseline gap-x-md gap-y-xs">
@@ -323,7 +368,7 @@
                 <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-danger shrink-0"></span>
                 <span data-design-text-token="label-md" class="font-label text-label-md text-pill-foreground">High</span>
               </span>
-              <a href="#edit-l1044" class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <a href="#edit-l1044" class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <i data-lucide="pencil" class="w-4 h-4 text-muted-foreground" aria-hidden="true"></i>
                 <span data-design-text-token="label-md">Edit</span>
               </a>
@@ -335,8 +380,13 @@
         <li class="rounded-lg border border-border bg-surface px-lg py-md transition-colors duration-state-change">
           <div class="flex items-start justify-between gap-lg">
             <div class="flex items-start gap-md min-w-0 flex-1">
-              <label class="inline-flex items-center justify-center min-h-tap w-tap -ml-2 cursor-pointer shrink-0">
-                <input type="checkbox" class="review-row-checkbox h-4 w-4 rounded border-input text-primary focus:ring-ring" aria-label="Select 315 Turk St">
+              <label class="group relative inline-flex items-center justify-center min-h-tap min-w-tap -ml-2 cursor-pointer shrink-0 select-none">
+                <input type="checkbox" class="review-row-checkbox peer sr-only" aria-label="Select 315 Turk St">
+                <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+                <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                  <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+                </span>
+              </span>
               </label>
               <div class="min-w-0 flex-1 flex flex-col gap-xs">
                 <div class="flex flex-wrap items-baseline gap-x-md gap-y-xs">
@@ -372,7 +422,7 @@
                 <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring shrink-0"></span>
                 <span data-design-text-token="label-md" class="font-label text-label-md text-pill-foreground">Medium</span>
               </span>
-              <a href="#edit-l1049" class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <a href="#edit-l1049" class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <i data-lucide="pencil" class="w-4 h-4 text-muted-foreground" aria-hidden="true"></i>
                 <span data-design-text-token="label-md">Edit</span>
               </a>
@@ -384,8 +434,13 @@
         <li class="rounded-lg border border-border bg-surface px-lg py-md transition-colors duration-state-change">
           <div class="flex items-start justify-between gap-lg">
             <div class="flex items-start gap-md min-w-0 flex-1">
-              <label class="inline-flex items-center justify-center min-h-tap w-tap -ml-2 cursor-pointer shrink-0">
-                <input type="checkbox" class="review-row-checkbox h-4 w-4 rounded border-input text-primary focus:ring-ring" aria-label="Select 2480 Mission St">
+              <label class="group relative inline-flex items-center justify-center min-h-tap min-w-tap -ml-2 cursor-pointer shrink-0 select-none">
+                <input type="checkbox" class="review-row-checkbox peer sr-only" aria-label="Select 2480 Mission St">
+                <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+                <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                  <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+                </span>
+              </span>
               </label>
               <div class="min-w-0 flex-1 flex flex-col gap-xs">
                 <div class="flex flex-wrap items-baseline gap-x-md gap-y-xs">
@@ -421,7 +476,7 @@
                 <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring shrink-0"></span>
                 <span data-design-text-token="label-md" class="font-label text-label-md text-pill-foreground">Medium</span>
               </span>
-              <a href="#edit-l1052" class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <a href="#edit-l1052" class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <i data-lucide="pencil" class="w-4 h-4 text-muted-foreground" aria-hidden="true"></i>
                 <span data-design-text-token="label-md">Edit</span>
               </a>
@@ -468,7 +523,7 @@
                   <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring shrink-0"></span>
                   <span data-design-text-token="label-md" class="font-label text-label-md text-pill-foreground">No pin</span>
                 </span>
-                <a href="#assign-loc-1" class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded bg-primary text-on-primary hover:bg-link font-label text-label-md transition-colors duration-state-change">
+                <a href="#assign-loc-1" class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded-full bg-primary text-on-primary hover:bg-link font-label text-label-md transition-colors duration-state-change">
                   <i data-lucide="map-pin" class="w-4 h-4" aria-hidden="true"></i>
                   <span data-design-text-token="label-md">Assign location</span>
                 </a>
@@ -490,7 +545,7 @@
                   <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring shrink-0"></span>
                   <span data-design-text-token="label-md" class="font-label text-label-md text-pill-foreground">No pin</span>
                 </span>
-                <a href="#assign-loc-2" class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded bg-primary text-on-primary hover:bg-link font-label text-label-md transition-colors duration-state-change">
+                <a href="#assign-loc-2" class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded-full bg-primary text-on-primary hover:bg-link font-label text-label-md transition-colors duration-state-change">
                   <i data-lucide="map-pin" class="w-4 h-4" aria-hidden="true"></i>
                   <span data-design-text-token="label-md">Assign location</span>
                 </a>
@@ -525,7 +580,7 @@
                   <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-danger shrink-0"></span>
                   <span data-design-text-token="label-md" class="font-label text-label-md text-pill-foreground">Unable to treat</span>
                 </span>
-                <a href="#retry-2041" class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md transition-colors duration-state-change">
+                <a href="#retry-2041" class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md transition-colors duration-state-change">
                   <span data-design-text-token="label-md">Re-queue</span>
                 </a>
               </div>
@@ -546,7 +601,7 @@
                   <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-danger shrink-0"></span>
                   <span data-design-text-token="label-md" class="font-label text-label-md text-pill-foreground">Unable to treat</span>
                 </span>
-                <a href="#retry-0884" class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md transition-colors duration-state-change">
+                <a href="#retry-0884" class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md transition-colors duration-state-change">
                   <span data-design-text-token="label-md">Re-queue</span>
                 </a>
               </div>
@@ -577,7 +632,7 @@
               </div>
               <div class="flex items-center gap-sm shrink-0">
                 <span data-design-text-token="label-sm" class="font-label text-label-sm text-foreground whitespace-nowrap tabular-nums">4x in 90d</span>
-                <a href="#history-1142" class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md transition-colors duration-state-change">
+                <a href="#history-1142" class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md transition-colors duration-state-change">
                   <span data-design-text-token="label-md">Area history</span>
                 </a>
               </div>
@@ -585,7 +640,8 @@
           </li>
         </ul>
       </div>
-    </main>
+          </main>
+    </div>
 
     <!-- Desktop Footer -->
     <footer class="border-t border-border bg-surface">
@@ -651,20 +707,29 @@
         'repeats': document.getElementById('tab-panel-repeats')
       };
 
-      tabButtons.forEach(btn => {
+      tabButtons.forEach((btn, idx) => {
         btn.addEventListener('click', () => {
           const target = btn.getAttribute('data-review-tab');
           tabButtons.forEach(other => {
             const active = other === btn;
             other.setAttribute('aria-selected', String(active));
-            other.classList.toggle('bg-primary', active);
-            other.classList.toggle('text-on-primary', active);
-            other.classList.toggle('text-foreground', !active);
-            other.classList.toggle('hover:bg-muted', !active);
+            other.classList.toggle('text-primary', active);
+            other.classList.toggle('text-muted-foreground', !active);
+            other.classList.toggle('hover:text-foreground', !active);
+            const ind = other.querySelector('[data-tab-indicator]');
+            if (ind) ind.hidden = !active;
           });
           Object.keys(panels).forEach(key => {
             if (panels[key]) panels[key].hidden = key !== target;
           });
+        });
+        btn.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+            e.preventDefault();
+            const next = e.key === 'ArrowRight' ? (idx + 1) % tabButtons.length : (idx - 1 + tabButtons.length) % tabButtons.length;
+            tabButtons[next].focus();
+            tabButtons[next].click();
+          }
         });
       });
     })();

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dialogs &amp; Bottom Sheets — SF.gov for Field Work</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+</head>
+<body class="bg-background text-foreground font-body p-2xl max-w-5xl mx-auto">
+
+  <header class="mb-2xl border-b border-border pb-lg">
+    <h1 class="font-headline text-headline-lg text-foreground mb-sm">Dialogs &amp; Bottom Sheets</h1>
+    <p class="font-body text-body-md text-muted-foreground max-w-prose">
+      Material Design 3 Basic Dialogs and Modal Bottom Sheets with 28px corners, translucent scrims, centered 32px × 4px drag handles on sheets, and right-aligned pill action buttons.
+    </p>
+  </header>
+
+  <section class="mb-2xl">
+    <h2 class="font-headline text-headline-md text-foreground mb-xs">Basic &amp; Confirmation Dialogs</h2>
+    <p class="font-body text-body-sm text-muted-foreground mb-lg">
+      Extra-large 28px rounded container (`rounded-[28px]`) over a 30% scrim (`bg-foreground/30`), with a `headline-sm` title, `body-md` supporting copy, and 44px+ pill actions.
+    </p>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-xl bg-muted/60 border border-border rounded-lg p-xl">
+      <!-- COMPONENT: dialog-basic -->
+      <div
+        data-component-id="dialog-basic"
+        data-component-type="dialog"
+        data-component-variant="basic"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="dialog-basic-title"
+        class="w-full max-w-sm rounded-[28px] border border-border bg-surface p-xl shadow-md flex flex-col gap-md"
+      >
+        <h3 id="dialog-basic-title" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-foreground">Send baiting request?</h3>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-muted-foreground text-pretty">
+          This emails Pestec with 3 treatment points at 2415 Mission St and marks the request as Sent.
+        </p>
+        <div class="flex items-center justify-end gap-sm pt-sm">
+          <button type="button" class="inline-flex items-center justify-center min-h-tap px-lg rounded-full text-primary hover:bg-primary/[0.08] font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <span data-design-text-token="label-md">Cancel</span>
+          </button>
+          <button type="button" class="inline-flex items-center justify-center min-h-tap px-lg rounded-full bg-primary text-on-primary hover:bg-link font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+            <span data-design-text-token="label-md">Send to Pestec</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- COMPONENT: dialog-destructive -->
+      <div
+        data-component-id="dialog-destructive"
+        data-component-type="dialog"
+        data-component-variant="destructive"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="dialog-destructive-title"
+        class="w-full max-w-sm rounded-[28px] border border-border bg-surface p-xl shadow-md flex flex-col gap-md"
+      >
+        <h3 id="dialog-destructive-title" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-foreground">Delete unsent request?</h3>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-muted-foreground text-pretty">
+          DEMO-SBR-105 has not been sent to Pestec. Removing it keeps the underlying field activity intact.
+        </p>
+        <div class="flex items-center justify-end gap-sm pt-sm">
+          <button type="button" class="inline-flex items-center justify-center min-h-tap px-lg rounded-full text-primary hover:bg-primary/[0.08] font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <span data-design-text-token="label-md">Keep</span>
+          </button>
+          <button type="button" class="inline-flex items-center justify-center min-h-tap px-lg rounded-full bg-destructive text-on-destructive hover:opacity-90 font-label text-label-md transition-opacity duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+            <span data-design-text-token="label-md">Delete</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="mb-2xl">
+    <h2 class="font-headline text-headline-md text-foreground mb-xs">Modal Bottom Sheet</h2>
+    <p class="font-body text-body-sm text-muted-foreground mb-lg">
+      Mobile sheet anchored above the bottom navigation bar (`bottom-20`) or viewport bottom, featuring a `28px` top radius (`rounded-t-[28px]`) and a centered `32px × 4px` drag handle.
+    </p>
+    <div class="bg-foreground/20 border border-border rounded-lg pt-2xl px-md pb-0 max-w-sm">
+      <!-- COMPONENT: bottom-sheet-modal -->
+      <div
+        data-component-id="bottom-sheet-modal"
+        data-component-type="bottom-sheet"
+        data-component-variant="modal"
+        role="dialog"
+        aria-label="More pages"
+        class="w-full rounded-t-[28px] border-t border-x border-border bg-surface shadow-md overflow-hidden"
+      >
+        <div class="flex justify-center pt-sm pb-xs" aria-hidden="true">
+          <span class="w-8 h-1 rounded-full bg-muted-foreground/40"></span>
+        </div>
+        <div class="flex items-center justify-between px-lg pb-sm border-b border-border">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">More</span>
+          <button type="button" aria-label="Close menu" class="inline-flex items-center justify-center min-h-tap min-w-tap rounded-full text-muted-foreground hover:bg-muted hover:text-foreground">
+            <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
+          </button>
+        </div>
+        <ul class="divide-y divide-border">
+          <li>
+            <a href="#" class="flex items-center justify-between gap-md min-h-tap px-lg py-sm text-foreground hover:bg-muted">
+              <span class="flex items-center gap-md">
+                <i data-lucide="clipboard-check" class="w-5 h-5 text-muted-foreground" aria-hidden="true"></i>
+                <span data-design-text-token="label-md" class="font-label text-label-md">Review</span>
+              </span>
+              <span class="inline-flex items-center rounded-full bg-warning px-sm py-xs font-label text-label-sm text-on-warning tabular-nums">81</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="flex items-center gap-md min-h-tap px-lg py-sm text-foreground hover:bg-muted">
+              <i data-lucide="map-pin" class="w-5 h-5 text-muted-foreground" aria-hidden="true"></i>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Locations</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="flex items-center gap-md min-h-tap px-lg py-sm text-foreground hover:bg-muted">
+              <i data-lucide="settings-2" class="w-5 h-5 text-muted-foreground" aria-hidden="true"></i>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Settings</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+</body>
+</html>

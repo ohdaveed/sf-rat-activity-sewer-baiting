@@ -19,6 +19,9 @@ import { useDemoMode } from './queue-pestec';
 import { repeatBasinsQuery } from './RepeatBasins';
 import { RichTooltip } from './RichTooltip';
 import { levelTone } from '../lib/status';
+import { segmentClass, segmentGroupClass } from '@project/components/lib/choice-styles';
+import { PickedCheck } from '@project/components/ui/picked-check';
+import { cn } from '@project/components/lib/utils';
 
 const OUTCOMES = {
   sent: ['success', 'Report sent to Pestec.'],
@@ -64,7 +67,7 @@ export function TreatmentFailures({ hideDemo = false }: { hideDemo?: boolean }) 
     return (
       <div role="alert" className="flex flex-wrap items-center justify-between gap-md rounded-lg border bg-surface p-lg font-body text-body-sm">
         Could not load treatment failures.
-        <Button type="button" variant="outline" className="min-h-tap rounded font-label text-label-md" onClick={() => void failures.refetch()}>Try again</Button>
+        <Button type="button" variant="outline" className="min-h-tap font-label text-label-md" onClick={() => void failures.refetch()}>Try again</Button>
       </div>
     );
   }
@@ -127,12 +130,12 @@ export function TreatmentFailures({ hideDemo = false }: { hideDemo?: boolean }) 
         <RichTooltip title="Notice vs new request" description="Alerts Pestec that larvae or pupae appeared after monthly treatment. It doesn’t ask them to treat again or open a baiting request." label="About treatment failures" />
       </div>
 
-      <div role="group" aria-label="Show" className="mb-3 grid grid-cols-3 gap-xs rounded-lg border border-border bg-surface p-xs sm:inline-grid">
+      <div role="group" aria-label="Show" className={`mb-3 grid grid-cols-3 sm:inline-grid ${segmentGroupClass}`}>
         {FILTERS.map(([id, label]) => (
           <button
             key={id} type="button" aria-pressed={filter === id} disabled={busy} onClick={() => setPicked(id)}
-            className={`min-h-tap whitespace-nowrap rounded px-sm font-label text-label-md tabular-nums transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 sm:px-md ${filter === id ? 'bg-primary text-on-primary' : 'bg-surface text-foreground hover:bg-muted'}`}
-          >{label} ({lists[id].length})</button>
+            className={cn(segmentClass(filter === id), 'disabled:opacity-50')}
+          ><PickedCheck on={filter === id} />{label} ({lists[id].length})</button>
         ))}
       </div>
 
@@ -189,10 +192,10 @@ export function TreatmentFailures({ hideDemo = false }: { hideDemo?: boolean }) 
             {progress ? (
               <>
                 <p role="status" className="flex min-w-0 flex-1 items-center gap-sm font-label text-label-md font-medium tabular-nums"><Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />Sending {Math.min(progress.done + 1, progress.total)} of {progress.total}…</p>
-                <Button type="button" variant="outline" className="min-h-tap rounded font-label text-label-md" onClick={() => { stopping.current = true; }}>Stop</Button>
+                <Button type="button" variant="outline" className="min-h-tap font-label text-label-md" onClick={() => { stopping.current = true; }}>Stop</Button>
               </>
             ) : (
-              <Button type="button" className="min-h-tap w-full rounded font-label text-label-lg tabular-nums" onClick={() => setConfirming(true)}>
+              <Button type="button" className="min-h-tap w-full font-label text-label-lg tabular-nums" onClick={() => setConfirming(true)}>
                 <Send className="mr-2 h-4 w-4" aria-hidden="true" />Send {plural(chosen.length, 'report')} to Pestec
               </Button>
             )}
@@ -287,12 +290,12 @@ function FailureRow({ item, mark, busy: bulkBusy, tick }: { item: TreatmentFailu
         </td>
         <td className={`${cell} lg:w-px lg:whitespace-nowrap`}>
           <div className="flex flex-wrap items-center gap-sm lg:flex-nowrap lg:justify-end">
-            {waiting && <Button type="button" className="min-h-tap rounded font-label text-label-md" disabled={busy || !item.stillFailure} onClick={() => send.mutate()}><Send className="mr-2 h-4 w-4" aria-hidden="true" />{send.isPending ? 'Sending…' : 'Send report'}</Button>}
-            {item.status === 'Sent' && <Button type="button" className="min-h-tap rounded font-label text-label-md" disabled={busy} onClick={() => setSettling('Resolved')}>Mark resolved</Button>}
+            {waiting && <Button type="button" className="min-h-tap font-label text-label-md" disabled={busy || !item.stillFailure} onClick={() => send.mutate()}><Send className="mr-2 h-4 w-4" aria-hidden="true" />{send.isPending ? 'Sending…' : 'Send report'}</Button>}
+            {item.status === 'Sent' && <Button type="button" className="min-h-tap font-label text-label-md" disabled={busy} onClick={() => setSettling('Resolved')}>Mark resolved</Button>}
             {hasMenu && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button type="button" variant="outline" className="min-h-tap rounded font-label text-label-md" aria-label={`More for ${item.location}`}>More<ChevronDown className="ml-1 h-4 w-4" aria-hidden="true" /></Button>
+                  <Button type="button" variant="outline" className="min-h-tap font-label text-label-md" aria-label={`More for ${item.location}`}>More<ChevronDown className="ml-1 h-4 w-4" aria-hidden="true" /></Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="min-w-48">
                   {item.technicianName && <><DropdownMenuLabel className="font-normal text-muted-foreground">Logged by {item.technicianName}</DropdownMenuLabel><DropdownMenuSeparator /></>}
@@ -311,8 +314,8 @@ function FailureRow({ item, mark, busy: bulkBusy, tick }: { item: TreatmentFailu
             <form className="max-w-2xl space-y-md rounded-lg bg-muted p-md" onSubmit={event => { event.preventDefault(); if (note.trim()) settle.mutate(); }}>
               <Field label={`${item.location}: ${settling === 'Resolved' ? 'how was it resolved?' : 'why isn’t it a failure?'}`} htmlFor={noteId}><Textarea id={noteId} className={fieldTextareaClass} rows={2} maxLength={1000} required autoFocus value={note} onChange={event => setNote(event.target.value)} /></Field>
               <div className="flex flex-wrap gap-sm">
-                <Button type="submit" className="min-h-tap rounded font-label text-label-md" disabled={busy || !note.trim()}>{settle.isPending ? 'Saving…' : settling === 'Resolved' ? 'Mark resolved' : 'Mark not a failure'}</Button>
-                <Button type="button" variant="outline" className="min-h-tap rounded font-label text-label-md" onClick={() => setSettling(null)}>Cancel</Button>
+                <Button type="submit" className="min-h-tap font-label text-label-md" disabled={busy || !note.trim()}>{settle.isPending ? 'Saving…' : settling === 'Resolved' ? 'Mark resolved' : 'Mark not a failure'}</Button>
+                <Button type="button" variant="outline" className="min-h-tap font-label text-label-md" onClick={() => setSettling(null)}>Cancel</Button>
               </div>
             </form>
           </td>

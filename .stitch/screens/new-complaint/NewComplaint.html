@@ -40,58 +40,67 @@
           <a
             href="../settings/Settings.html"
             aria-label="Settings"
-            class="inline-flex items-center justify-center min-h-tap w-tap rounded text-on-brand hover:bg-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand shrink-0"
+            class="inline-flex items-center justify-center min-h-tap w-tap rounded-full text-on-brand hover:bg-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand shrink-0"
           >
             <i data-lucide="settings-2" class="w-5 h-5" aria-hidden="true"></i>
           </a>
         </div>
       </div>
 
-      <nav aria-label="Primary" class="mx-auto flex max-w-[1440px] flex-wrap items-center gap-xs px-xl pb-md">
-        <a href="../complaint-list/ComplaintList.html" aria-current="page" class="inline-flex items-center gap-sm min-h-tap px-md rounded bg-brand-soft text-on-brand-soft font-label text-label-md whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
-          <i data-lucide="clipboard-list" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
-          <span data-design-text-token="label-md">Complaints</span>
-        </a>
-        <a href="../map-desktop/MapDesktop.html" class="inline-flex items-center gap-sm min-h-tap px-md rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
-          <i data-lucide="map" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
-          <span data-design-text-token="label-md">Map</span>
-        </a>
-        <a href="../log-activity-desktop/LogActivityDesktop.html" class="inline-flex items-center gap-sm min-h-tap px-md rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
-          <i data-lucide="plus-circle" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
-          <span data-design-text-token="label-md">Log activity</span>
-        </a>
-        <a href="../review-activity/ReviewActivity.html" class="inline-flex items-center gap-sm min-h-tap px-md rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
-          <i data-lucide="list-checks" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
-          <span data-design-text-token="label-md">Review</span>
-          <span class="inline-flex items-center rounded-full bg-warning text-on-warning px-sm py-xs font-label text-label-sm tabular-nums">
-            <span data-design-text-token="label-sm">81</span>
-          </span>
-        </a>
-        <a href="../locations/Locations.html" class="inline-flex items-center gap-sm min-h-tap px-md rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
-          <i data-lucide="map-pin" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
-          <span data-design-text-token="label-md">Locations</span>
-        </a>
-        <a href="../baiting-requests/BaitingRequests.html" class="inline-flex items-center gap-sm min-h-tap px-md rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
-          <i data-lucide="send" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
-          <span data-design-text-token="label-md">Requests</span>
-        </a>
-        <a href="../pestec-results/PestecResults.html" class="inline-flex items-center gap-sm min-h-tap px-md rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
-          <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
-          <span data-design-text-token="label-md">Pestec results</span>
-        </a>
-        <a href="../pur-log/PurLog.html" class="inline-flex items-center gap-sm min-h-tap px-md rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
-          <i data-lucide="bug" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
-          <span data-design-text-token="label-md">PUR Log</span>
-        </a>
-        <a href="../email-samples/EmailSamples.html" class="inline-flex items-center gap-sm min-h-tap px-md rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
-          <i data-lucide="mail" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
-          <span data-design-text-token="label-md">Email samples</span>
-        </a>
-      </nav>
     </header>
 
-    <!-- Main Content -->
-    <main id="main-content" class="mx-auto w-full max-w-[760px] flex-1 flex flex-col gap-lg px-xl py-lg">
+    <div class="flex flex-1 min-h-0">
+      <!-- M3 Standard Navigation Drawer (Desktop) -->
+      <aside aria-label="Desktop navigation" class="w-60 shrink-0 border-r border-border bg-surface">
+        <nav aria-label="Primary" class="sticky top-[73px] flex flex-col gap-xs p-md">
+          <span data-design-text-token="label-sm" class="px-md pt-xs pb-xs font-label text-label-sm text-muted-foreground">Field work</span>
+          <a href="../complaint-list/ComplaintList.html" aria-current="page" class="flex items-center gap-sm min-h-[48px] px-md rounded-full bg-secondary text-on-secondary font-medium font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="clipboard-list" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Complaints</span>
+          </a>
+          <a href="../map-desktop/MapDesktop.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="map" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Map</span>
+          </a>
+          <a href="../log-activity-desktop/LogActivityDesktop.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="plus-circle" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Log activity</span>
+          </a>
+          <a href="../review-activity/ReviewActivity.html" class="flex items-center justify-between gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="flex items-center gap-sm">
+              <i data-lucide="list-checks" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+              <span data-design-text-token="label-md">Review</span>
+            </span>
+            <span class="inline-flex items-center rounded-full bg-warning text-on-warning px-sm py-xs font-label text-label-sm tabular-nums">81</span>
+          </a>
+          <a href="../baiting-requests/BaitingRequests.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="send" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Requests</span>
+          </a>
+
+          <hr class="border-border my-xs mx-sm">
+          <span data-design-text-token="label-sm" class="px-md pt-xs pb-xs font-label text-label-sm text-muted-foreground">Records &amp; admin</span>
+          <a href="../locations/Locations.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="map-pin" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Locations</span>
+          </a>
+          <a href="../pestec-results/PestecResults.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="bar-chart-3" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Pestec results</span>
+          </a>
+          <a href="../pur-log/PurLog.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="bug" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">PUR Log</span>
+          </a>
+          <a href="../email-samples/EmailSamples.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="mail" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Email samples</span>
+          </a>
+        </nav>
+      </aside>
+
+      <!-- Main Content -->
+      <main id="main-content" class="mx-auto w-full max-w-[760px] flex-1 flex flex-col gap-lg px-xl py-lg">
       <!-- Back Link -->
       <div>
         <a href="../complaint-list/ComplaintList.html" class="inline-flex items-center gap-xs min-h-tap text-link hover:underline font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded">
@@ -122,12 +131,12 @@
               inputmode="numeric"
               required
               placeholder="For example 420151"
-              class="flex-1 min-w-[200px] min-h-tap px-md rounded border border-input bg-surface text-foreground placeholder:text-muted-foreground font-mono text-mono-sm focus:border-ring focus:ring-1 focus:ring-ring"
+              class="flex-1 min-w-[200px] min-h-tap px-md rounded border border-input bg-surface text-foreground placeholder:text-muted-foreground font-mono text-body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
             >
             <button
               id="generate-id-btn"
               type="button"
-              class="inline-flex items-center justify-center min-h-tap px-md rounded border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              class="inline-flex items-center justify-center min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span data-design-text-token="label-md">Generate ID</span>
             </button>
@@ -145,26 +154,53 @@
               type="date"
               required
               value="2026-12-26"
-              class="w-full min-h-tap px-md rounded border border-input bg-surface text-foreground font-body text-body-md focus:border-ring focus:ring-1 focus:ring-ring"
+              class="w-full min-h-tap px-md rounded border border-input bg-surface text-foreground font-body text-body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
             >
           </div>
 
-          <div class="flex flex-col gap-xs">
-            <label for="complaint-type" class="font-label text-label-md text-foreground">
+          <fieldset class="flex flex-col gap-xs sm:col-span-2">
+            <legend class="font-label text-label-md text-foreground">
               <span data-design-text-token="label-md">Type</span> <span class="text-destructive" aria-hidden="true">*</span>
-            </label>
-            <select
-              id="complaint-type"
-              required
-              class="w-full min-h-tap px-md rounded border border-input bg-surface text-foreground font-body text-body-md focus:border-ring focus:ring-1 focus:ring-ring"
-            >
-              <option value="">Select type…</option>
-              <option value="rats">Rats</option>
-              <option value="mice">Mice</option>
-              <option value="mosquitoes">Mosquitoes</option>
-              <option value="other">Other</option>
-            </select>
-          </div>
+            </legend>
+            <div class="flex flex-wrap items-center gap-x-lg gap-y-xs pt-xs">
+              <label class="group relative inline-flex items-center gap-xs min-h-tap pr-sm cursor-pointer select-none">
+                <input type="radio" name="complaint-type" value="rats" required checked class="peer sr-only">
+                <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span>span]:scale-100">
+                  <span class="inline-flex items-center justify-center w-5 h-5 rounded-full border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                    <span class="w-2.5 h-2.5 rounded-full bg-primary scale-0 transition-transform duration-state-change ease-state-change"></span>
+                  </span>
+                </span>
+                <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Rats</span>
+              </label>
+              <label class="group relative inline-flex items-center gap-xs min-h-tap pr-sm cursor-pointer select-none">
+                <input type="radio" name="complaint-type" value="mice" class="peer sr-only">
+                <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span>span]:scale-100">
+                  <span class="inline-flex items-center justify-center w-5 h-5 rounded-full border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                    <span class="w-2.5 h-2.5 rounded-full bg-primary scale-0 transition-transform duration-state-change ease-state-change"></span>
+                  </span>
+                </span>
+                <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Mice</span>
+              </label>
+              <label class="group relative inline-flex items-center gap-xs min-h-tap pr-sm cursor-pointer select-none">
+                <input type="radio" name="complaint-type" value="mosquitoes" class="peer sr-only">
+                <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span>span]:scale-100">
+                  <span class="inline-flex items-center justify-center w-5 h-5 rounded-full border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                    <span class="w-2.5 h-2.5 rounded-full bg-primary scale-0 transition-transform duration-state-change ease-state-change"></span>
+                  </span>
+                </span>
+                <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Mosquitoes</span>
+              </label>
+              <label class="group relative inline-flex items-center gap-xs min-h-tap pr-sm cursor-pointer select-none">
+                <input type="radio" name="complaint-type" value="other" class="peer sr-only">
+                <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span>span]:scale-100">
+                  <span class="inline-flex items-center justify-center w-5 h-5 rounded-full border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                    <span class="w-2.5 h-2.5 rounded-full bg-primary scale-0 transition-transform duration-state-change ease-state-change"></span>
+                  </span>
+                </span>
+                <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Other</span>
+              </label>
+            </div>
+          </fieldset>
         </div>
 
         <!-- Address + Use My Location -->
@@ -179,12 +215,12 @@
                 type="text"
                 required
                 placeholder="Street address or corner"
-                class="flex-1 min-w-[240px] min-h-tap px-md rounded border border-input bg-surface text-foreground placeholder:text-muted-foreground font-body text-body-md focus:border-ring focus:ring-1 focus:ring-ring"
+                class="flex-1 min-w-[240px] min-h-tap px-md rounded border border-input bg-surface text-foreground placeholder:text-muted-foreground font-body text-body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
               >
               <button
                 id="use-location-btn"
                 type="button"
-                class="inline-flex items-center gap-xs min-h-tap px-md rounded border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                class="inline-flex items-center gap-xs min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <i data-lucide="locate-fixed" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
                 <span data-design-text-token="label-md">Use my location</span>
@@ -203,7 +239,7 @@
             rows="4"
             required
             placeholder="Leave out names and phone numbers"
-            class="w-full px-md py-sm rounded border border-input bg-surface text-foreground placeholder:text-muted-foreground font-body text-body-md focus:border-ring focus:ring-1 focus:ring-ring"
+            class="w-full px-md py-sm rounded border border-input bg-surface text-foreground placeholder:text-muted-foreground font-body text-body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
           ></textarea>
         </div>
 
@@ -212,15 +248,20 @@
           <label for="assigned-to" class="font-label text-label-md text-foreground">
             <span data-design-text-token="label-md">Assigned to</span>
           </label>
-          <select
-            id="assigned-to"
-            class="w-full min-h-tap px-md rounded border border-input bg-surface text-foreground font-body text-body-md focus:border-ring focus:ring-1 focus:ring-ring"
-          >
-            <option value="me">Me</option>
-            <option value="sam">Sam Rivera</option>
-            <option value="lee">Lee Chan</option>
-            <option value="unassigned">Unassigned</option>
-          </select>
+          <div class="relative flex items-center">
+            <select
+              id="assigned-to"
+              class="w-full min-h-tap appearance-none pl-md pr-10 rounded border border-input bg-surface text-foreground font-body text-body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+            >
+              <option value="me">Me</option>
+              <option value="sam">Sam Rivera</option>
+              <option value="lee">Lee Chan</option>
+              <option value="unassigned">Unassigned</option>
+            </select>
+            <span aria-hidden="true" class="absolute right-md text-muted-foreground pointer-events-none flex items-center">
+              <i data-lucide="chevron-down" class="w-4 h-4"></i>
+            </span>
+          </div>
         </div>
 
         <!-- Business Details Disclosure -->
@@ -248,19 +289,20 @@
         <div class="flex flex-wrap items-center justify-end gap-sm pt-md border-t border-border">
           <a
             href="../complaint-list/ComplaintList.html"
-            class="inline-flex items-center justify-center min-h-tap px-lg rounded border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md transition-colors duration-state-change ease-state-change"
+            class="inline-flex items-center justify-center min-h-tap px-lg rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md transition-colors duration-state-change ease-state-change"
           >
             <span data-design-text-token="label-md">Cancel</span>
           </a>
           <button
             type="submit"
-            class="inline-flex items-center justify-center min-h-tap px-xl rounded bg-primary text-on-primary hover:bg-brand font-label text-label-md transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            class="inline-flex items-center justify-center min-h-tap px-xl rounded-full bg-primary text-on-primary hover:bg-brand font-label text-label-md transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <span data-design-text-token="label-md">Save complaint</span>
           </button>
         </div>
       </form>
-    </main>
+          </main>
+    </div>
   </div>
 
   <script>

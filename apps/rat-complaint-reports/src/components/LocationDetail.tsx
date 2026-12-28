@@ -86,17 +86,17 @@ export function LocationDetail({ id }: { id: string }) {
                 : <p className="mt-md rounded-lg border border-dashed bg-muted/30 p-lg font-body text-body-sm font-medium">No pin yet, so there is no map to show. Add one before sending a baiting request.</p>}
               {!data.canEdit && <p className="mt-sm font-body text-body-sm text-muted-foreground">{!data.archived ? 'To correct this location, ask a supervisor.' : data.isSupervisor ? 'To correct this location, restore it first.' : 'This location is archived. Ask a supervisor to restore it before correcting it.'}</p>}
               <div className="mt-lg flex flex-wrap gap-sm">
-                {data.canEdit && <Button variant="outline" className="min-h-tap rounded font-label text-label-md" aria-expanded={editing} onClick={() => setEditing(!editing)}><Pencil className="mr-2 h-4 w-4" aria-hidden="true" />{editing ? 'Close editing' : 'Edit location'}</Button>}
+                {data.canEdit && <Button variant="outline" className="min-h-tap font-label text-label-md" aria-expanded={editing} onClick={() => setEditing(!editing)}><Pencil className="mr-2 h-4 w-4" aria-hidden="true" />{editing ? 'Close editing' : 'Edit location'}</Button>}
                 {data.isSupervisor && !data.archived && (
                   <AlertDialog>
-                    <AlertDialogTrigger asChild><Button variant="ghost" className="min-h-tap rounded font-label text-label-md"><Archive className="mr-2 h-4 w-4" aria-hidden="true" />Archive</Button></AlertDialogTrigger>
+                    <AlertDialogTrigger asChild><Button variant="ghost" className="min-h-tap font-label text-label-md"><Archive className="mr-2 h-4 w-4" aria-hidden="true" />Archive</Button></AlertDialogTrigger>
                     <AlertDialogContent>
                       <AlertDialogHeader><AlertDialogTitle>Archive this location?</AlertDialogTitle><AlertDialogDescription>It leaves the Locations list and is no longer offered for new activity. Its history stays, and a supervisor can restore it from this page.</AlertDialogDescription></AlertDialogHeader>
                       <AlertDialogFooter><AlertDialogCancel className="min-h-tap rounded font-label text-label-md">Keep active</AlertDialogCancel><AlertDialogAction className="min-h-tap rounded font-label text-label-md" onClick={() => void setArchived(true)}>Archive location</AlertDialogAction></AlertDialogFooter>
                     </AlertDialogContent>
                   </AlertDialog>
                 )}
-                {data.isSupervisor && data.archived && <Button variant="outline" className="min-h-tap rounded font-label text-label-md" onClick={() => void setArchived(false)}><ArchiveRestore className="mr-2 h-4 w-4" aria-hidden="true" />Restore</Button>}
+                {data.isSupervisor && data.archived && <Button variant="outline" className="min-h-tap font-label text-label-md" onClick={() => void setArchived(false)}><ArchiveRestore className="mr-2 h-4 w-4" aria-hidden="true" />Restore</Button>}
               </div>
             </div>
           </div>
@@ -269,7 +269,7 @@ function Inspection({ inspection, user }: { inspection: Details['inspections'][n
       {!inspection.canNumber && inspection.externalNumber && <p className="mt-md font-body text-body-sm">Inspection number: <span className="font-mono text-mono-sm font-medium tabular-nums">{inspection.externalNumber}</span></p>}
       {inspection.canNumber && <div className="mt-md flex flex-wrap items-end gap-sm">
         <Field label="Inspection number (optional)" htmlFor={inputId} hint="From the inspections database."><Input id={inputId} className={fieldInputClass} maxLength={60} value={number} onChange={event => setNumber(event.target.value)} /></Field>
-        {number.trim() !== inspection.externalNumber && <Button className="min-h-tap rounded font-label text-label-md" onClick={() => void saveNumber()}>Save number</Button>}
+        {number.trim() !== inspection.externalNumber && <Button className="min-h-tap font-label text-label-md" onClick={() => void saveNumber()}>Save number</Button>}
       </div>}
       {movable.length > 0 && (
         <details className="mt-md rounded-lg border">
@@ -334,7 +334,7 @@ function EditLocation({ data, onSaved }: { data: Details; onSaved: () => Promise
           <Field label="Other nearby addresses" htmlFor="edit-other" hint="One per line. Pestec sees these. Leave out names and contact details."><Textarea id="edit-other" rows={3} className={fieldTextareaClass} maxLength={2000} value={form.otherNearbyAddresses} onChange={event => change({ otherNearbyAddresses: event.target.value })} /></Field>
         </>
       )}
-      <Button type="submit" className="min-h-tap rounded font-label text-label-md" disabled={saving}>{saving ? 'Saving…' : 'Save location'}</Button>
+      <Button type="submit" className="min-h-tap font-label text-label-md" disabled={saving}>{saving ? 'Saving…' : 'Save location'}</Button>
     </form>
   );
 }
@@ -359,7 +359,7 @@ function MergeLocation({ data, onMerged }: { data: Details; onMerged: () => Prom
         <LocationRadios name="merge" legend="Move everything here to" options={options} value={into} onChange={setInto} />
         <AlertDialog>
           <PlainTooltip label="Select a location above to merge" disabled={Boolean(target)} wrapDisabled>
-            <AlertDialogTrigger asChild><Button variant="outline" className="min-h-tap rounded font-label text-label-md" disabled={!target}>Merge</Button></AlertDialogTrigger>
+            <AlertDialogTrigger asChild><Button variant="outline" className="min-h-tap font-label text-label-md" disabled={!target}>Merge</Button></AlertDialogTrigger>
           </PlainTooltip>
           <AlertDialogContent>
             <AlertDialogHeader><AlertDialogTitle>Merge into {target?.title}?</AlertDialogTitle><AlertDialogDescription>All complaints, visits and requests at {data.location.address || data.location.locationId} move to that location. Links to {data.location.locationId} will open it. This can’t be undone.</AlertDialogDescription></AlertDialogHeader>

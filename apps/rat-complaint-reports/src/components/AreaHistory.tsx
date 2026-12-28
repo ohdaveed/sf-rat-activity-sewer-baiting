@@ -21,6 +21,9 @@ import { MAP_COLORS, PIN_SVG_PATHS, layerLabel, pestPinUrl, pinFillColor, pinPes
 import { getMyAccess } from '../lib/reports.functions';
 import { DELIVERY_BADGES, complaintStatusLabel, complaintStatusTone, levelTone, pestecBadge, treatedTone, type BadgeSpec } from '../lib/status';
 import { PestGlyph, PinGlyph, RecordGlyph, TreatmentVisitGlyph } from './ActivityMap';
+import { filterChipClass, segmentClass, segmentGroupClass } from '@project/components/lib/choice-styles';
+import { PickedCheck } from '@project/components/ui/picked-check';
+import { cn } from '@project/components/lib/utils';
 
 const SF_CENTER = { lat: 37.7749, lng: -122.4194 };
 const keyOf = (record: MapRecord) => `${record.kind}:${record.id}`;
@@ -307,15 +310,16 @@ function AreaHistoryView({ center, feet, show, sort, onChange }: Props) {
           containerClassName="flex-1"
           onFocus={event => event.currentTarget.select()}
         />
-        <div role="group" aria-label="Area size" className="grid grid-cols-3 rounded-lg border bg-card p-0.5 sm:p-1">
+        <div role="group" aria-label="Area size" className={`grid grid-cols-3 ${segmentGroupClass}`}>
           {AREA_RADII.map(radius => (
             <button
               key={radius.feet}
               type="button"
               aria-pressed={radius.feet === feet}
               onClick={() => onChange({ ...view, feet: radius.feet })}
-              className={`min-h-11 cursor-pointer rounded-md px-4 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${radius.feet === feet ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground'}`}
+              className={segmentClass(radius.feet === feet)}
             >
+              <PickedCheck on={radius.feet === feet} />
               {radius.label}
             </button>
           ))}
@@ -355,9 +359,7 @@ function AreaHistoryView({ center, feet, show, sort, onChange }: Props) {
                       type="button"
                       aria-pressed={active}
                       onClick={() => { setSelected(''); onChange({ ...view, show: toggleKind(show, kind) }); }}
-                      className={`inline-flex min-h-11 min-w-0 cursor-pointer items-center gap-1.5 rounded-md border px-2 py-1.5 text-left text-sm font-medium leading-tight transition min-[360px]:px-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
-                        active ? 'border-primary bg-secondary text-secondary-foreground' : 'border-border bg-card text-foreground hover:bg-muted/60'
-                      }`}
+                      className={cn(filterChipClass(active), 'min-w-0 gap-1.5 whitespace-normal px-2 py-1.5 text-left min-[360px]:px-2.5')}
                     >
                       <KindGlyph kind={kind} />
                       <span className="min-w-0">{AREA_KIND_LABELS[kind]}</span>

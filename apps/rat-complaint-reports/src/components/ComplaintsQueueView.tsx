@@ -50,6 +50,9 @@ import { complaintStatusLabel, complaintStatusTone } from '../lib/status';
 import { formatFullDay } from '../lib/dates';
 import { QueuePestecBadges } from './queue-pestec-badges';
 import type { ComplaintSummary, TeamMember } from '../lib/reports.types';
+import { filterChipClass, segmentClass, segmentGroupClass } from '@project/components/lib/choice-styles';
+import { PickedCheck } from '@project/components/ui/picked-check';
+import { cn } from '@project/components/lib/utils';
 
 export type QueueWho = 'mine' | 'all';
 export const STATUS_OPTIONS = ['Active', 'Needs attention', 'Open', 'Inspected', 'No Activity', 'Request Sent', 'Closed', 'Active and closed', 'Archived'] as const;
@@ -254,7 +257,7 @@ export function ReportsPage({
       {demoMode && (
         <div role="status" className="hidden flex-wrap items-center justify-between gap-3 rounded-lg border border-accent bg-accent/60 px-3.5 py-2.5 font-body text-body-sm text-accent-foreground sm:flex">
           <p className="flex items-start gap-2 font-label text-label-md"><FlaskConical className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />Test mode: baiting request emails go to a test address, not to Pestec.</p>
-          <Button asChild variant="outline" size="sm" className="min-h-tap rounded bg-surface font-label text-label-md"><Link to="/settings">Open Settings</Link></Button>
+          <Button asChild variant="outline" size="sm" className="min-h-tap bg-surface font-label text-label-md"><Link to="/settings">Open Settings</Link></Button>
         </div>
       )}
 
@@ -276,7 +279,7 @@ export function ReportsPage({
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" className="min-h-tap gap-1 rounded px-2.5 font-label text-label-md hover:bg-muted hover:text-foreground sm:gap-1.5 sm:px-3" aria-label="CSV import and export options">
+              <Button variant="outline" className="min-h-tap gap-1 px-2.5 font-label text-label-md hover:bg-muted hover:text-foreground sm:gap-1.5 sm:px-3" aria-label="CSV import and export options">
                 {exportingCsv && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                 <span>CSV</span>
                 <ChevronDown className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
@@ -298,7 +301,7 @@ export function ReportsPage({
             </DropdownMenuContent>
           </DropdownMenu>
 
-          <Button onClick={onNew} className="min-h-tap gap-1 rounded px-2.5 font-label text-label-md sm:gap-1.5 sm:px-3.5" aria-label="New complaint">
+          <Button onClick={onNew} className="min-h-tap gap-1 px-2.5 font-label text-label-md sm:gap-1.5 sm:px-3.5" aria-label="New complaint">
             <Plus className="h-4 w-4" aria-hidden="true" />
             <span className="sm:hidden">New</span>
             <span className="hidden sm:inline">New complaint</span>
@@ -321,7 +324,7 @@ export function ReportsPage({
           aria-expanded={filtersOpen}
           aria-controls="queue-filters"
           onClick={() => setFiltersOpen(open => !open)}
-          className="min-h-tap rounded px-3 font-label text-label-md tabular-nums hover:bg-muted hover:text-foreground sm:hidden"
+          className="min-h-tap px-3 font-label text-label-md tabular-nums hover:bg-muted hover:text-foreground sm:hidden"
         >
           Filters{foldedCount > 0 && ` (${foldedCount})`}
           <ChevronDown className={`ml-1.5 h-4 w-4 ${filtersOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
@@ -386,13 +389,9 @@ export function ReportsPage({
             type="button"
             aria-pressed={needsPinOnly}
             onClick={() => setNeedsPinOnly(!needsPinOnly)}
-            className={`inline-flex min-h-tap shrink-0 cursor-pointer items-center gap-1.5 rounded border px-md font-label text-label-md transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
-              needsPinOnly
-                ? 'border-primary bg-secondary text-on-secondary'
-                : 'border-input bg-surface text-foreground hover:bg-muted'
-            }`}
+            className={cn(filterChipClass(needsPinOnly), 'shrink-0')}
           >
-            <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            {needsPinOnly ? <PickedCheck on /> : <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />}
             <span>Needs Pin</span>
           </button>
           <RichTooltip
@@ -417,7 +416,7 @@ export function ReportsPage({
         <div className="flex flex-wrap items-center justify-between gap-md rounded-lg border border-border bg-surface px-lg py-md font-body text-body-sm">
           <p role="alert">Couldn’t check for requests with no complaint. Some may need attention.</p>
           {/* Not disabled while checking, so the keyboard keeps its place. */}
-          <Button type="button" variant="outline" className="min-h-tap rounded font-label text-label-md" aria-disabled={checkingCount} onClick={onCheckAgain}>{checkingCount ? 'Checking…' : 'Try again'}</Button>
+          <Button type="button" variant="outline" className="min-h-tap font-label text-label-md" aria-disabled={checkingCount} onClick={onCheckAgain}>{checkingCount ? 'Checking…' : 'Try again'}</Button>
         </div>
       )}
 
@@ -428,7 +427,7 @@ export function ReportsPage({
             <p className="font-label text-label-md tabular-nums">{withoutComplaintText(withoutComplaint)}</p>
             <p className="mt-0.5 font-body text-body-sm">Counted across all requests, whatever the filters. Look under Awaiting Pestec, Not finished and To review.</p>
           </div>
-          <Button asChild variant="outline" size="sm" className="min-h-tap rounded bg-surface font-label text-label-md"><Link to="/pestec">See Pestec results</Link></Button>
+          <Button asChild variant="outline" size="sm" className="min-h-tap bg-surface font-label text-label-md"><Link to="/pestec">See Pestec results</Link></Button>
         </div>
       )}
 
@@ -515,19 +514,19 @@ export function ReportsPage({
         )}
 
         {error ? (
-          <EmptyState title="Could not load complaints" body={error} action={<Button className="mt-5 min-h-tap rounded font-label text-label-md" variant="outline" onClick={() => window.location.reload()}>Try again</Button>} />
+          <EmptyState title="Could not load complaints" body={error} action={<Button className="mt-5 min-h-tap font-label text-label-md" variant="outline" onClick={() => window.location.reload()}>Try again</Button>} />
         ) : loading ? (
           <div className="space-y-2.5 p-3 sm:p-4">{[0, 1, 2].map(index => <Skeleton key={index} className="h-12 w-full rounded" />)}</div>
         ) : isMapView ? (
           mapView
         ) : reports.length === 0 ? (
           who === 'mine' && !hasFilters
-            ? <EmptyState title="No active complaints assigned to you" body="Complaints assigned to you show up here until they are closed." action={<Button className="mt-5 min-h-tap rounded font-label text-label-md" onClick={() => setWho('all')}>Show all complaints</Button>} />
+            ? <EmptyState title="No active complaints assigned to you" body="Complaints assigned to you show up here until they are closed." action={<Button className="mt-5 min-h-tap font-label text-label-md" onClick={() => setWho('all')}>Show all complaints</Button>} />
             : hasFilters
-              ? <EmptyState title="No matching complaints" body="Try changing the search, inspector, date range, or status filters." action={<div className="mt-5 flex flex-wrap justify-center gap-2"><Button className="min-h-tap rounded font-label text-label-md" variant="outline" onClick={resetControls}>Reset filters</Button>{status === 'Active' && search.trim() && <Button className="min-h-tap rounded font-label text-label-md" variant="outline" onClick={() => setStatus('Active and closed')}>Search closed complaints too</Button>}{who === 'mine' && <Button className="min-h-tap rounded font-label text-label-md" variant="outline" onClick={() => setWho('all')}>Show all complaints</Button>}</div>} />
+              ? <EmptyState title="No matching complaints" body="Try changing the search, inspector, date range, or status filters." action={<div className="mt-5 flex flex-wrap justify-center gap-2"><Button className="min-h-tap font-label text-label-md" variant="outline" onClick={resetControls}>Reset filters</Button>{status === 'Active' && search.trim() && <Button className="min-h-tap font-label text-label-md" variant="outline" onClick={() => setStatus('Active and closed')}>Search closed complaints too</Button>}{who === 'mine' && <Button className="min-h-tap font-label text-label-md" variant="outline" onClick={() => setWho('all')}>Show all complaints</Button>}</div>} />
               : who === 'mine'
-                ? <EmptyState title="No active complaints assigned to you" body="Yours are closed or archived." action={<Button className="mt-5 min-h-tap rounded font-label text-label-md" onClick={() => setWho('all')}>Show all complaints</Button>} />
-                : <EmptyState title="No active complaints" body="New complaints show up here until they are closed." action={<Button className="mt-5 min-h-tap rounded font-label text-label-md" onClick={onNew}><Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />New complaint</Button>} />
+                ? <EmptyState title="No active complaints assigned to you" body="Yours are closed or archived." action={<Button className="mt-5 min-h-tap font-label text-label-md" onClick={() => setWho('all')}>Show all complaints</Button>} />
+                : <EmptyState title="No active complaints" body="New complaints show up here until they are closed." action={<Button className="mt-5 min-h-tap font-label text-label-md" onClick={onNew}><Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />New complaint</Button>} />
         ) : (
           <div className="overflow-x-auto">
             <table className="hidden w-full min-w-[860px] text-left font-body text-body-sm lg:table">
@@ -697,16 +696,16 @@ export function ReportsPage({
         )}
         {total > pageSize && !isMapView && (
           <nav aria-label="Complaint pages" className="flex items-center justify-between gap-3 border-t border-border px-3 py-2.5 sm:px-4">
-            <Button variant="outline" className="min-h-tap rounded font-label text-label-md hover:bg-muted hover:text-foreground" onClick={() => setPage(page - 1)} disabled={page <= 0 || refreshing}><ChevronLeft className="mr-1 h-4 w-4" aria-hidden="true" />Previous</Button>
+            <Button variant="outline" className="min-h-tap font-label text-label-md hover:bg-muted hover:text-foreground" onClick={() => setPage(page - 1)} disabled={page <= 0 || refreshing}><ChevronLeft className="mr-1 h-4 w-4" aria-hidden="true" />Previous</Button>
             <p className="font-label text-label-sm text-muted-foreground tabular-nums">Page {page + 1} of {lastPage + 1} · {first}–{last} of {total}</p>
-            <Button variant="outline" className="min-h-tap rounded font-label text-label-md hover:bg-muted hover:text-foreground" onClick={() => setPage(page + 1)} disabled={page >= lastPage || refreshing}>Next<ChevronRight className="ml-1 h-4 w-4" aria-hidden="true" /></Button>
+            <Button variant="outline" className="min-h-tap font-label text-label-md hover:bg-muted hover:text-foreground" onClick={() => setPage(page + 1)} disabled={page >= lastPage || refreshing}>Next<ChevronRight className="ml-1 h-4 w-4" aria-hidden="true" /></Button>
           </nav>
         )}
       </section>
       {deliveryOff && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-accent/80 bg-accent/35 px-3.5 py-2.5 font-body text-body-sm text-accent-foreground">
           <p className="flex items-start gap-2.5"><Mail className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />Baiting requests can't be emailed to Pestec yet. Add a Pestec address in Settings to turn delivery on.</p>
-          <Button variant="outline" size="sm" className="min-h-tap rounded bg-surface font-label text-label-md" onClick={onSettings}>Open Settings</Button>
+          <Button variant="outline" size="sm" className="min-h-tap bg-surface font-label text-label-md" onClick={onSettings}>Open Settings</Button>
         </div>
       )}
     </div>
@@ -793,17 +792,16 @@ const VIEW_OPTIONS: Array<ToggleOption<'list' | 'map'>> = [{ value: 'list', labe
 /** Two options, so a segmented control rather than a menu. */
 function Toggle<T extends string>({ label, options, value, onChange }: { label: string; options: Array<ToggleOption<T>>; value: T; onChange: (value: T) => void }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex rounded border border-border bg-muted p-xs">
+    <div role="group" aria-label={label} className={`inline-flex ${segmentGroupClass}`}>
       {options.map(option => (
         <button
           key={option.value}
           type="button"
           aria-pressed={value === option.value}
           onClick={() => onChange(option.value)}
-          className={`min-h-tap min-w-[3.25rem] cursor-pointer rounded px-md font-label text-label-md transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
-            value === option.value ? 'bg-surface text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-          }`}
+          className={cn(segmentClass(value === option.value), 'min-w-[3.25rem]')}
         >
+          <PickedCheck on={value === option.value} />
           {option.label}
         </button>
       ))}

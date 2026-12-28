@@ -23,6 +23,9 @@ import {
   type MapView,
 } from '../lib/map-areas';
 import type { MapRange } from '../lib/activity-map.types';
+import { segmentClass, segmentGroupClass } from '@project/components/lib/choice-styles';
+import { PickedCheck } from '@project/components/ui/picked-check';
+import { Checkbox } from '@project/components/ui/checkbox';
 
 /** Light to dark for more records. One hue, so it reads the same with any color vision. */
 export const AREA_RAMP = ['#FBE3D6', '#F4B79A', '#E3825F', '#C55236', '#7F2A18'] as const;
@@ -42,7 +45,7 @@ const VIEW_LABELS: Record<MapView, string> = { grid: 'Grid', neighborhoods: 'Nei
 
 export function ViewPicker({ value, onChange }: { value: MapView; onChange: (view: MapView) => void }) {
   return (
-    <div role="group" aria-label="Show as" className="grid shrink-0 grid-cols-[1fr_auto_1fr] gap-xs rounded border border-border bg-muted p-xs sm:grid-cols-[auto_auto_auto]">
+    <div role="group" aria-label="Show as" className={`grid shrink-0 grid-cols-[1fr_auto_1fr] sm:grid-cols-[auto_auto_auto] ${segmentGroupClass}`}>
       {MAP_VIEWS.map(option => {
         const active = option === value;
         return (
@@ -51,10 +54,9 @@ export function ViewPicker({ value, onChange }: { value: MapView; onChange: (vie
             type="button"
             aria-pressed={active}
             onClick={() => onChange(option)}
-            className={`min-h-tap cursor-pointer rounded px-sm font-label text-label-md transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-md ${
-              active ? 'bg-surface text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-            }`}
+            className={segmentClass(active)}
           >
+            <PickedCheck on={active} />
             {VIEW_LABELS[option]}
           </button>
         );
@@ -91,13 +93,11 @@ export function AreaControls({
       </label>
       <div>
         <label className="inline-flex min-h-tap cursor-pointer items-center gap-sm font-label text-label-md text-foreground has-[:disabled]:cursor-not-allowed has-[:disabled]:text-muted-foreground">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={state.compare && !compareNote}
             disabled={Boolean(compareNote)}
-            onChange={event => onChange({ ...state, compare: event.target.checked })}
+            onCheckedChange={next => onChange({ ...state, compare: next === true })}
             aria-describedby={compareNote ? 'map-compare-note' : undefined}
-            className="h-5 w-5 cursor-pointer accent-primary disabled:cursor-not-allowed"
           />
           Compare with the period before
         </label>
@@ -293,7 +293,7 @@ export function AreaPanel({
               : `Neighborhood · ${(area.squareMiles ?? 0).toFixed(2)} sq mi`}
           </p>
         </div>
-        <Button type="button" variant="ghost" className="min-h-tap shrink-0 rounded px-md font-label text-label-md" onClick={onClose}>Close</Button>
+        <Button type="button" variant="ghost" className="min-h-tap shrink-0 px-md font-label text-label-md" onClick={onClose}>Close</Button>
       </div>
 
       <dl className="mt-md grid grid-cols-2 gap-md font-body text-body-sm">
@@ -357,16 +357,16 @@ export function AreaPanel({
       </div>
 
       <div className="mt-lg flex flex-wrap gap-sm">
-        <Button type="button" variant="outline" className="min-h-tap rounded font-label text-label-md" onClick={() => onShowPins(area)}>
+        <Button type="button" variant="outline" className="min-h-tap font-label text-label-md" onClick={() => onShowPins(area)}>
           <MapPin className="h-4 w-4" aria-hidden="true" />Show pins here
         </Button>
         {view === 'grid' && (
-          <Button asChild variant="outline" className="min-h-tap rounded font-label text-label-md">
+          <Button asChild variant="outline" className="min-h-tap font-label text-label-md">
             <Link to="/map/history" search={{ lat: area.center.lat, lng: area.center.lng }}><History className="h-4 w-4" aria-hidden="true" />Area history</Link>
           </Button>
         )}
         {view === 'grid' && isSupervisor && (
-          <Button asChild className="min-h-tap rounded font-label text-label-md">
+          <Button asChild className="min-h-tap font-label text-label-md">
             <Link to="/map/request" search={{ lat: area.center.lat, lng: area.center.lng }}><Target className="h-4 w-4" aria-hidden="true" />Request baiting here</Link>
           </Button>
         )}
@@ -489,7 +489,7 @@ export function AreaTable({
       )}
       {rows.length > 10 && (
         <div className="px-lg py-sm">
-          <Button type="button" variant="ghost" className="min-h-tap rounded font-label text-label-md tabular-nums text-link hover:text-link" onClick={() => setShowAll(all => !all)}>
+          <Button type="button" variant="ghost" className="min-h-tap font-label text-label-md tabular-nums text-link hover:text-link" onClick={() => setShowAll(all => !all)}>
             {showAll ? 'Show top 10 only' : `Show all ${rows.length.toLocaleString()} ${unit}`}
           </Button>
         </div>

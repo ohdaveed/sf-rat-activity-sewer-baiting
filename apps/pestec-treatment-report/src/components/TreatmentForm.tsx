@@ -64,7 +64,6 @@ const answersOf = (state: FormState) => {
   return checked.success ? JSON.stringify(checked.data) : '';
 };
 /** Tall enough to tap: the stock toast button is 24px high. */
-const UNDO_BUTTON = '!h-11 !px-4 !text-sm !bg-primary !text-primary-foreground';
 const photosAgain = (count: number) => toast.warning(`${count === 1 ? '1 photo was' : `${count} photos were`} not uploaded. Add ${count === 1 ? 'it' : 'them'} again before you send.`, { duration: 15_000 });
 
 /** DPH already has a different version, so nothing was saved and Pestec decides. */
@@ -218,7 +217,6 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
     setState(current => ({ ...current, locations: current.locations.filter(row => row.key !== card.key) }));
     const id = toast(`Card ${index + 1} removed.`, {
       duration: 10_000,
-      classNames: { actionButton: UNDO_BUTTON },
       action: {
         label: 'Undo',
         onClick: () => {

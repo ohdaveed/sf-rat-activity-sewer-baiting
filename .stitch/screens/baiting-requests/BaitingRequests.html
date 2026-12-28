@@ -40,58 +40,67 @@
           <a
             href="../settings/Settings.html"
             aria-label="Settings"
-            class="inline-flex items-center justify-center min-h-tap w-tap rounded text-on-brand hover:bg-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand shrink-0"
+            class="inline-flex items-center justify-center min-h-tap w-tap rounded-full text-on-brand hover:bg-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand shrink-0"
           >
             <i data-lucide="settings-2" class="w-5 h-5" aria-hidden="true"></i>
           </a>
         </div>
       </div>
 
-      <nav aria-label="Primary" class="mx-auto flex max-w-[1440px] flex-wrap items-center gap-xs px-xl pb-md">
-        <a href="../complaint-list/ComplaintList.html" class="inline-flex items-center gap-sm min-h-tap px-md rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
-          <i data-lucide="clipboard-list" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
-          <span data-design-text-token="label-md">Complaints</span>
-        </a>
-        <a href="../map-desktop/MapDesktop.html" class="inline-flex items-center gap-sm min-h-tap px-md rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
-          <i data-lucide="map" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
-          <span data-design-text-token="label-md">Map</span>
-        </a>
-        <a href="../log-activity-desktop/LogActivityDesktop.html" class="inline-flex items-center gap-sm min-h-tap px-md rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
-          <i data-lucide="plus-circle" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
-          <span data-design-text-token="label-md">Log activity</span>
-        </a>
-        <a href="../review-activity/ReviewActivity.html" class="inline-flex items-center gap-sm min-h-tap px-md rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
-          <i data-lucide="list-checks" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
-          <span data-design-text-token="label-md">Review</span>
-          <span class="inline-flex items-center rounded-full bg-warning text-on-warning px-sm py-xs font-label text-label-sm tabular-nums">
-            <span data-design-text-token="label-sm">81</span>
-          </span>
-        </a>
-        <a href="../locations/Locations.html" class="inline-flex items-center gap-sm min-h-tap px-md rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
-          <i data-lucide="map-pin" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
-          <span data-design-text-token="label-md">Locations</span>
-        </a>
-        <a href="../baiting-requests/BaitingRequests.html" aria-current="page" class="inline-flex items-center gap-sm min-h-tap px-md rounded bg-brand-soft text-on-brand-soft font-label text-label-md whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
-          <i data-lucide="send" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
-          <span data-design-text-token="label-md">Requests</span>
-        </a>
-        <a href="../pestec-results/PestecResults.html" class="inline-flex items-center gap-sm min-h-tap px-md rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
-          <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
-          <span data-design-text-token="label-md">Pestec results</span>
-        </a>
-        <a href="../pur-log/PurLog.html" class="inline-flex items-center gap-sm min-h-tap px-md rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
-          <i data-lucide="bug" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
-          <span data-design-text-token="label-md">PUR Log</span>
-        </a>
-        <a href="../email-samples/EmailSamples.html" class="inline-flex items-center gap-sm min-h-tap px-md rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
-          <i data-lucide="mail" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
-          <span data-design-text-token="label-md">Email samples</span>
-        </a>
-      </nav>
     </header>
 
-    <!-- Main Content -->
-    <main id="main-content" class="mx-auto w-full max-w-[1440px] flex-1 flex flex-col gap-md px-xl py-lg">
+    <div class="flex flex-1 min-h-0">
+      <!-- M3 Standard Navigation Drawer (Desktop) -->
+      <aside aria-label="Desktop navigation" class="w-60 shrink-0 border-r border-border bg-surface">
+        <nav aria-label="Primary" class="sticky top-[73px] flex flex-col gap-xs p-md">
+          <span data-design-text-token="label-sm" class="px-md pt-xs pb-xs font-label text-label-sm text-muted-foreground">Field work</span>
+          <a href="../complaint-list/ComplaintList.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="clipboard-list" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Complaints</span>
+          </a>
+          <a href="../map-desktop/MapDesktop.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="map" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Map</span>
+          </a>
+          <a href="../log-activity-desktop/LogActivityDesktop.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="plus-circle" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Log activity</span>
+          </a>
+          <a href="../review-activity/ReviewActivity.html" class="flex items-center justify-between gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="flex items-center gap-sm">
+              <i data-lucide="list-checks" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+              <span data-design-text-token="label-md">Review</span>
+            </span>
+            <span class="inline-flex items-center rounded-full bg-warning text-on-warning px-sm py-xs font-label text-label-sm tabular-nums">81</span>
+          </a>
+          <a href="../baiting-requests/BaitingRequests.html" aria-current="page" class="flex items-center gap-sm min-h-[48px] px-md rounded-full bg-secondary text-on-secondary font-medium font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="send" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Requests</span>
+          </a>
+
+          <hr class="border-border my-xs mx-sm">
+          <span data-design-text-token="label-sm" class="px-md pt-xs pb-xs font-label text-label-sm text-muted-foreground">Records &amp; admin</span>
+          <a href="../locations/Locations.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="map-pin" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Locations</span>
+          </a>
+          <a href="../pestec-results/PestecResults.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="bar-chart-3" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Pestec results</span>
+          </a>
+          <a href="../pur-log/PurLog.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="bug" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">PUR Log</span>
+          </a>
+          <a href="../email-samples/EmailSamples.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="mail" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Email samples</span>
+          </a>
+        </nav>
+      </aside>
+
+      <!-- Main Content -->
+      <main id="main-content" class="flex-1 min-w-0 flex flex-col gap-md px-xl py-lg">
       <!-- Page Title & Export -->
       <div class="flex flex-wrap items-end justify-between gap-md">
         <div class="flex flex-col gap-xs">
@@ -108,7 +117,7 @@
           data-component-type="button"
           data-component-variant="secondary"
           type="button"
-          class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded bg-surface text-foreground border border-input hover:bg-muted transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded-full bg-surface text-foreground border border-input hover:bg-muted transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           <i data-lucide="download" class="w-4 h-4 text-muted-foreground" aria-hidden="true"></i>
           <span data-design-text-token="label-md" class="font-label text-label-md">Export CSV</span>
@@ -120,7 +129,7 @@
         <div class="flex flex-wrap items-center gap-md">
           <!-- All | Mine -->
           <div role="group" aria-label="Assigned to" class="inline-flex rounded border border-border bg-muted p-xs shrink-0">
-            <button type="button" data-who-tab="all" aria-pressed="true" class="min-h-[36px] px-md rounded bg-primary text-on-primary font-label text-label-md transition-colors duration-state-change">
+            <button type="button" data-who-tab="all" aria-pressed="true" class="min-h-[36px] px-md rounded-full bg-primary text-on-primary font-label text-label-md transition-colors duration-state-change">
               <span data-design-text-token="label-md">All</span>
             </button>
             <button type="button" data-who-tab="mine" aria-pressed="false" class="min-h-[36px] px-md rounded text-foreground hover:bg-surface font-label text-label-md transition-colors duration-state-change">
@@ -133,31 +142,43 @@
             <span class="sr-only">Search location, ZIP, Complaint ID, or SBR #</span>
             <i data-lucide="search" class="w-4 h-4 text-muted-foreground pointer-events-none absolute left-md top-1/2 -translate-y-1/2" aria-hidden="true"></i>
             <input
+              id="requests-search-input"
               type="search"
               placeholder="Search location, ZIP, Complaint ID, or SBR #"
-              class="min-h-tap w-full rounded border border-input bg-surface pl-10 pr-md font-body text-body-md text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+              aria-describedby="requests-filter-error"
+              class="min-h-tap w-full rounded border border-input bg-surface pl-10 pr-md font-body text-body-md text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
             >
           </label>
 
           <!-- Primary Status Filters -->
           <label class="inline-flex items-center gap-xs shrink-0">
             <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">Delivery:</span>
-            <select class="min-h-tap rounded border border-input bg-surface pl-md pr-xl font-body text-body-md text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
-              <option>All</option>
-              <option>Not sent</option>
-              <option>Sent</option>
-              <option>Test send</option>
-            </select>
+            <span class="relative inline-flex items-center">
+              <select class="min-h-tap appearance-none rounded border border-input bg-surface pl-md pr-10 font-body text-body-md text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary">
+                <option>All</option>
+                <option>Not sent</option>
+                <option>Sent</option>
+                <option>Test send</option>
+              </select>
+              <span aria-hidden="true" class="absolute right-md text-muted-foreground pointer-events-none flex items-center">
+                <i data-lucide="chevron-down" class="w-4 h-4"></i>
+              </span>
+            </span>
           </label>
 
           <label class="inline-flex items-center gap-xs shrink-0">
             <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">Pestec:</span>
-            <select class="min-h-tap rounded border border-input bg-surface pl-md pr-xl font-body text-body-md text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
-              <option>All</option>
-              <option>Pending</option>
-              <option>Treated</option>
-              <option>Unable to treat</option>
-            </select>
+            <span class="relative inline-flex items-center">
+              <select class="min-h-tap appearance-none rounded border border-input bg-surface pl-md pr-10 font-body text-body-md text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary">
+                <option>All</option>
+                <option>Pending</option>
+                <option>Treated</option>
+                <option>Unable to treat</option>
+              </select>
+              <span aria-hidden="true" class="absolute right-md text-muted-foreground pointer-events-none flex items-center">
+                <i data-lucide="chevron-down" class="w-4 h-4"></i>
+              </span>
+            </span>
           </label>
 
           <!-- More Filters Toggle -->
@@ -166,50 +187,75 @@
             id="more-filters-btn"
             aria-expanded="false"
             aria-controls="more-filters-panel"
-            class="inline-flex items-center gap-xs min-h-tap px-md rounded border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0"
+            class="inline-flex items-center gap-xs min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0"
           >
             <i data-lucide="sliders-horizontal" class="w-4 h-4 text-muted-foreground" aria-hidden="true"></i>
             <span data-design-text-token="label-md">More filters</span>
           </button>
         </div>
 
+        <p id="requests-filter-error" hidden role="alert" class="flex items-center gap-xs text-destructive font-label text-label-sm">
+          <i data-lucide="alert-circle" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span data-design-text-token="label-sm">Enter at least 2 characters to search by location, ZIP, or ID.</span>
+        </p>
+
         <!-- Secondary Filters (collapsed by default) -->
         <div id="more-filters-panel" hidden class="grid grid-cols-4 gap-md border-t border-border pt-md">
           <label class="flex flex-col gap-xs">
             <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">Activity sign</span>
-            <select class="min-h-tap rounded border border-input bg-surface px-md font-body text-body-md text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
-              <option>All signs</option>
-              <option>Droppings</option>
-              <option>Burrows</option>
-              <option>Live rodent</option>
-            </select>
+            <span class="relative flex items-center">
+              <select class="w-full min-h-tap appearance-none rounded border border-input bg-surface pl-md pr-10 font-body text-body-md text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary">
+                <option>All signs</option>
+                <option>Droppings</option>
+                <option>Burrows</option>
+                <option>Live rodent</option>
+              </select>
+              <span aria-hidden="true" class="absolute right-md text-muted-foreground pointer-events-none flex items-center">
+                <i data-lucide="chevron-down" class="w-4 h-4"></i>
+              </span>
+            </span>
           </label>
           <label class="flex flex-col gap-xs">
             <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">Activity level</span>
-            <select class="min-h-tap rounded border border-input bg-surface px-md font-body text-body-md text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
-              <option>All levels</option>
-              <option>High</option>
-              <option>Moderate</option>
-              <option>Low</option>
-            </select>
+            <span class="relative flex items-center">
+              <select class="w-full min-h-tap appearance-none rounded border border-input bg-surface pl-md pr-10 font-body text-body-md text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary">
+                <option>All levels</option>
+                <option>High</option>
+                <option>Moderate</option>
+                <option>Low</option>
+              </select>
+              <span aria-hidden="true" class="absolute right-md text-muted-foreground pointer-events-none flex items-center">
+                <i data-lucide="chevron-down" class="w-4 h-4"></i>
+              </span>
+            </span>
           </label>
           <label class="flex flex-col gap-xs">
             <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">Requested by</span>
-            <select class="min-h-tap rounded border border-input bg-surface px-md font-body text-body-md text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
-              <option>All staff</option>
-              <option>David Arrizon</option>
-              <option>Elena Rostova</option>
-              <option>Marcus Vance</option>
-            </select>
+            <span class="relative flex items-center">
+              <select class="w-full min-h-tap appearance-none rounded border border-input bg-surface pl-md pr-10 font-body text-body-md text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary">
+                <option>All staff</option>
+                <option>David Arrizon</option>
+                <option>Elena Rostova</option>
+                <option>Marcus Vance</option>
+              </select>
+              <span aria-hidden="true" class="absolute right-md text-muted-foreground pointer-events-none flex items-center">
+                <i data-lucide="chevron-down" class="w-4 h-4"></i>
+              </span>
+            </span>
           </label>
           <label class="flex flex-col gap-xs">
             <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">Date observed</span>
-            <select class="min-h-tap rounded border border-input bg-surface px-md font-body text-body-md text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
-              <option>All dates</option>
-              <option>Last 7 days</option>
-              <option>Last 30 days</option>
-              <option>Last 90 days</option>
-            </select>
+            <span class="relative flex items-center">
+              <select class="w-full min-h-tap appearance-none rounded border border-input bg-surface pl-md pr-10 font-body text-body-md text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary">
+                <option>All dates</option>
+                <option>Last 7 days</option>
+                <option>Last 30 days</option>
+                <option>Last 90 days</option>
+              </select>
+              <span aria-hidden="true" class="absolute right-md text-muted-foreground pointer-events-none flex items-center">
+                <i data-lucide="chevron-down" class="w-4 h-4"></i>
+              </span>
+            </span>
           </label>
         </div>
       </section>
@@ -221,11 +267,16 @@
           <span data-design-text-token="label-lg" class="font-label text-label-lg text-foreground tabular-nums">57 requests</span>
           <label class="inline-flex items-center gap-sm">
             <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">Sort by</span>
-            <select class="min-h-tap rounded border border-input bg-surface pl-md pr-xl font-body text-body-md text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
-              <option>Date observed, newest first</option>
-              <option>Date observed, oldest first</option>
-              <option>Activity level, highest first</option>
-            </select>
+            <span class="relative inline-flex items-center">
+              <select class="min-h-tap appearance-none rounded border border-input bg-surface pl-md pr-10 font-body text-body-md text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary">
+                <option>Date observed, newest first</option>
+                <option>Date observed, oldest first</option>
+                <option>Activity level, highest first</option>
+              </select>
+              <span aria-hidden="true" class="absolute right-md text-muted-foreground pointer-events-none flex items-center">
+                <i data-lucide="chevron-down" class="w-4 h-4"></i>
+              </span>
+            </span>
           </label>
         </div>
 
@@ -253,7 +304,7 @@
                   <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring"></span>
                   <span data-design-text-token="label-sm" class="font-label text-label-sm text-pill-foreground">Not sent</span>
                 </span>
-                <a href="#sbr-105" class="inline-flex items-center justify-center min-h-tap px-md rounded border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md transition-colors duration-state-change">
+                <a href="#sbr-105" class="inline-flex items-center justify-center min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md transition-colors duration-state-change">
                   <span data-design-text-token="label-md">View</span>
                 </a>
               </div>
@@ -280,7 +331,7 @@
                 </span>
                 <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground whitespace-nowrap">Treated</span>
                 <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground whitespace-nowrap">Test send</span>
-                <a href="#sbr-15" class="inline-flex items-center justify-center min-h-tap px-md rounded border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md transition-colors duration-state-change">
+                <a href="#sbr-15" class="inline-flex items-center justify-center min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md transition-colors duration-state-change">
                   <span data-design-text-token="label-md">View</span>
                 </a>
               </div>
@@ -307,7 +358,7 @@
                 </span>
                 <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground whitespace-nowrap">Sent</span>
                 <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground whitespace-nowrap">Test send</span>
-                <a href="#sbr-14" class="inline-flex items-center justify-center min-h-tap px-md rounded border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md transition-colors duration-state-change">
+                <a href="#sbr-14" class="inline-flex items-center justify-center min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md transition-colors duration-state-change">
                   <span data-design-text-token="label-md">View</span>
                 </a>
               </div>
@@ -336,7 +387,7 @@
                   <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring"></span>
                   <span data-design-text-token="label-sm" class="font-label text-label-sm text-pill-foreground">Not sent</span>
                 </span>
-                <a href="#sbr-084" class="inline-flex items-center justify-center min-h-tap px-md rounded border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md transition-colors duration-state-change">
+                <a href="#sbr-084" class="inline-flex items-center justify-center min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md transition-colors duration-state-change">
                   <span data-design-text-token="label-md">View</span>
                 </a>
               </div>
@@ -362,7 +413,7 @@
                   <span data-design-text-token="label-sm" class="font-label text-label-sm text-pill-foreground">Moderate</span>
                 </span>
                 <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground whitespace-nowrap">Treated</span>
-                <a href="#sbr-081" class="inline-flex items-center justify-center min-h-tap px-md rounded border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md transition-colors duration-state-change">
+                <a href="#sbr-081" class="inline-flex items-center justify-center min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md transition-colors duration-state-change">
                   <span data-design-text-token="label-md">View</span>
                 </a>
               </div>
@@ -370,7 +421,8 @@
           </li>
         </ul>
       </section>
-    </main>
+          </main>
+    </div>
 
     <!-- Desktop Footer -->
     <footer class="border-t border-border bg-surface">
@@ -407,6 +459,18 @@
           });
         });
       });
+      const searchInput = document.getElementById('requests-search-input');
+      const filterError = document.getElementById('requests-filter-error');
+      if (searchInput && filterError) {
+        searchInput.addEventListener('input', () => {
+          const val = searchInput.value.trim();
+          const invalid = val.length === 1;
+          searchInput.setAttribute('aria-invalid', String(invalid));
+          searchInput.classList.toggle('border-destructive', invalid);
+          searchInput.classList.toggle('border-input', !invalid);
+          filterError.hidden = !invalid;
+        });
+      }
     })();
   </script>
 </body>

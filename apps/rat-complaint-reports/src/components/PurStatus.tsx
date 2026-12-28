@@ -23,14 +23,15 @@ export const MOSQUITO_RESULTS_ID = 'mosquito-results';
 export function usePur(items: Applied[], location: string) {
   const queryClient = useQueryClient();
   // Where focus goes once the button that had it is gone: the card's heading.
-  const place = useRef<HTMLHeadingElement>(null);
+  const place = useRef<HTMLHeadingElement & HTMLSpanElement>(null);
   const save = useMutation({
     mutationFn: (undo?: string) => markPur({ data: { records: items.map(item => ({ id: item.id, seen: item.corrections.length })), undo } }),
-    onSuccess: ({ at }, undo) => {
+    onSuccess: ({ at, incomplete }, undo) => {
+      if (incomplete) { toast.error('Only some of this report’s products saved. Try again.'); return; }
       // The report leaves the "To do in PUR" list once it's marked, so the message has its own Undo.
       if (undo) toast.success('PUR mark undone.');
       else if (!at) toast.info('Someone already marked this in PUR.');
-      else toast.success('PUR mark saved.', { duration: 10_000, classNames: { actionButton: '!min-h-tap !px-4 !font-label !text-label-md !bg-primary !text-on-primary' }, action: { label: 'Undo', onClick: () => save.mutate(at) } });
+      else toast.success('PUR mark saved.', { duration: 10_000, action: { label: 'Undo', onClick: () => save.mutate(at) } });
     },
     onError: error => toast.error(error instanceof Error ? error.message : 'That didn’t save. Try again.'),
     onSettled: async () => {
@@ -58,7 +59,7 @@ export function PurMarkButton({ pur, className }: { pur: Pur; className?: string
   if (!pur.due) return null;
   return (
     <span className={cn('inline-flex items-center gap-1.5', className)}>
-      <Button type="button" className="min-h-tap flex-1 rounded font-label text-label-md" disabled={pur.save.isPending} aria-label={`${pur.label}: ${pur.location}`} onClick={() => pur.save.mutate(undefined)}>{pur.save.isPending ? 'Saving…' : pur.label}</Button>
+      <Button type="button" className="min-h-tap flex-1 font-label text-label-md" disabled={pur.save.isPending} aria-label={`${pur.label}: ${pur.location}`} onClick={() => pur.save.mutate(undefined)}>{pur.save.isPending ? 'Saving…' : pur.label}</Button>
       <RichTooltip title="CDPR PUR tracking" description="Records that this pesticide use was entered in the state’s PUR site. Never edits the field report, and you can undo the mark." label="About CDPR PUR tracking" />
     </span>
   );

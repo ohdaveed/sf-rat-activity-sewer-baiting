@@ -1,9 +1,10 @@
 import { zite } from './db.server';
 import { isSupervisor } from './access.server';
 import { stringList } from './activity-map.server';
+import { appliedDays, type AppliedRange } from './pur-log';
 import { staffPestDetails } from './baiting-logic';
 import { readCorrections, readPurHistory } from './pesticide';
-import { activitiesWithPurToDo, PESTICIDE_LINE_SQL } from './pesticide.server';
+import { activitiesByPur, PESTICIDE_LINE_SQL } from './pesticide.server';
 
 const PAGE_SIZE = 50;
 /** The same rule as `isDemoText` in review-board.ts: the location starts with DEMO or TEST. */
@@ -15,7 +16,8 @@ const ALERT_MISSING_SQL = `(a."mosquitoAlertSentAt" IS NULL AND a.created_at >= 
 const text = (value: unknown) => (value == null ? '' : value instanceof Date ? value.toISOString() : String(value));
 const number = (value: unknown) => (value == null ? null : Number(value));
 
-export type MosquitoReportQuery = { page: number; query: string; report?: string; purToDo: boolean; hideDemo: boolean };
+/** `technician` is who logged the report. `applied` narrows by the day the pesticide was applied. */
+export type MosquitoReportQuery = { page: number; query: string; report?: string; purToDo: boolean; hideDemo: boolean; technician?: string; applied?: AppliedRange };
 
 /** One page of the PUR Log. */
 export async function loadMosquitoReports(data: MosquitoReportQuery, user: { id: string; email: string }) {
@@ -24,26 +26,41 @@ export async function loadMosquitoReports(data: MosquitoReportQuery, user: { id:
   // Archived complaints take their activity with them, as on the map and in Review. Pesticide records
   // stay for everyone, because any staff member can enter them in PUR. The archived Complaint ID stays hidden:
   // only a supervisor or whoever logged the activity can find it by that ID.
-  const [supervisor, toDoIds] = await Promise.all([isSupervisor(user.email), activitiesWithPurToDo().then(ids => JSON.stringify(ids))]);
+  const [supervisor, pur] = await Promise.all([isSupervisor(user.email), activitiesByPur()]);
+  const [toDoIds, enteredIds] = [JSON.stringify(pur.toDo), JSON.stringify(pur.entered)];
   const seesArchivedId = supervisor ? 'true' : `a."addedBy"->>0 = $2`;
   const params = supervisor ? [search] : [search, user.id];
   // One report, opened from its email.
   const only = data.report ? `AND a.id = $${params.push(data.report)}::uuid` : '';
-  const isToDo = (param: number) => `a.id = ANY(ARRAY(SELECT jsonb_array_elements_text($${param}::jsonb)::uuid))`;
-  const purToDo = data.purToDo ? `AND ${isToDo(params.push(toDoIds))}` : '';
+  const technician = data.technician ? `AND a."addedBy"->>0 = $${params.push(data.technician)}` : '';
+  const days = data.applied && appliedDays(data.applied);
+  const appliedDay = `(p."appliedAt" AT TIME ZONE 'America/Los_Angeles')::date`;
+  const inDays = days && [params.push(days.start), params.push(days.end)];
+  const within = (day: string) => inDays && `${day} >= $${inDays[0]}::date AND ${day} < $${inDays[1]}::date`;
+  // Keeps an entry made by mistake, because it may still have to come out of PUR. Activity logged with the older form has its
+  // one product on the activity itself, as in the monthly summary (pesticide-applications.server.ts).
+  const applied = inDays ? `AND (EXISTS (SELECT 1 FROM "ActivityAreasPesticideApplications" ap JOIN "PesticideApplications" p ON p.id = ap."pesticideApplicationsId"
+      WHERE ap."activityAreasId" = a.id AND ${within(appliedDay)})
+    OR (COALESCE(a."pesticideProduct", '') <> '' AND ${within(`(a."loggedAt" AT TIME ZONE 'America/Los_Angeles')::date`)}
+      AND NOT EXISTS (SELECT 1 FROM "ActivityAreasPesticideApplications" ap WHERE ap."activityAreasId" = a.id)))` : '';
+  const isIn = (param: number) => `a.id = ANY(ARRAY(SELECT jsonb_array_elements_text($${param}::jsonb)::uuid))`;
+  const purToDo = data.purToDo ? `AND ${isIn(params.push(toDoIds))}` : '';
   // The count always needs the reports to do. The page query gets them only with the filter on: a value it doesn't use is an error.
-  const countParams = data.purToDo ? params : [...params, toDoIds];
+  const countParams = data.purToDo ? [...params] : [...params, toDoIds];
+  const toDoParam = countParams.length;
+  const enteredParam = countParams.push(enteredIds);
   // A report opened from its email is shown whatever it is named.
   const hideDemo = data.hideDemo && !data.report ? `AND NOT ${IS_DEMO_SQL}` : '';
   // Everything this person can see. The demo count comes from it, so the switch stays put while they search.
   const visible = `a."mosquitoReportType" IS NOT NULL
     AND (EXISTS (SELECT 1 FROM "ActivityAreasPesticideApplications" ap WHERE ap."activityAreasId" = a.id)
       OR NOT EXISTS (SELECT 1 FROM "ActivityAreasComplaints" ac JOIN "Complaints" c ON c.id = ac."complaintsId" WHERE ac."activityAreasId" = a.id AND COALESCE(c."archived", false)))`;
-  const filters = `true ${only} ${purToDo} ${hideDemo}
+  const filters = `true ${only} ${purToDo} ${technician} ${applied} ${hideDemo}
     AND ($1 = '' OR ${['a.location', 'a."standingWaterSource"', PESTICIDE_LINE_SQL, 'a.details'].map(has).join(' OR ')}
+      OR EXISTS (SELECT 1 FROM "ActivityAreasPesticideApplications" ap JOIN "PesticideApplications" p ON p.id = ap."pesticideApplicationsId" WHERE ap."activityAreasId" = a.id AND ${has('p."registrationNumber"')})
       OR EXISTS (SELECT 1 FROM "ActivityAreasComplaints" ac JOIN "Complaints" c ON c.id = ac."complaintsId" WHERE ac."activityAreasId" = a.id AND (${seesArchivedId} OR NOT COALESCE(c."archived", false)) AND ${has('c."complaintId"')}))`;
   // Leaves out the search and the filter, so the number beside the title is always all that is left to do.
-  const toDo = `${isToDo(countParams.length)}${data.hideDemo ? ` AND NOT ${IS_DEMO_SQL}` : ''}`;
+  const counted = (param: number) => `${isIn(param)}${data.hideDemo ? ` AND NOT ${IS_DEMO_SQL}` : ''}`;
   const [page, count] = await Promise.all([
     zite.sql({
       query: `
@@ -63,17 +80,17 @@ export async function loadMosquitoReports(data: MosquitoReportQuery, user: { id:
         LIMIT ${PAGE_SIZE} OFFSET ${data.page * PAGE_SIZE}`,
       params,
     }),
-    zite.sql({ query: `SELECT COUNT(*) FILTER (WHERE ${filters}) AS total, COUNT(*) FILTER (WHERE ${IS_DEMO_SQL}) AS "demoTotal", COUNT(*) FILTER (WHERE ${toDo}) AS "toDoTotal" FROM "ActivityAreas" a WHERE ${visible}`, params: countParams }),
+    zite.sql({ query: `SELECT COUNT(*) FILTER (WHERE ${filters}) AS total, COUNT(*) FILTER (WHERE ${IS_DEMO_SQL}) AS "demoTotal", COUNT(*) FILTER (WHERE ${counted(toDoParam)}) AS "toDoTotal", COUNT(*) FILTER (WHERE ${counted(enteredParam)}) AS "enteredTotal" FROM "ActivityAreas" a WHERE ${visible}`, params: countParams }),
   ]);
   const ids = page.rows.map(row => text(row.id));
-  const applied = ids.length ? await zite.sql({
+  const applications = ids.length ? await zite.sql({
       query: `SELECT p.id::text AS id, ap."activityAreasId"::text AS "activityId", p.product, p."registrationNumber" AS registration, p.amount, p.unit,
           p."appliedAt" AS "appliedAt", p."appliedBy"->>0 AS "appliedBy", p."enteredByMistake" AS mistake, p.corrections, p."purHistory" AS "purHistory"
         FROM "PesticideApplications" p JOIN "ActivityAreasPesticideApplications" ap ON ap."pesticideApplicationsId" = p.id
         WHERE ap."activityAreasId" = ANY(ARRAY(SELECT jsonb_array_elements_text($1::jsonb)::uuid)) ORDER BY p."applicationKey"`,
       params: [JSON.stringify(ids)],
     }) : { rows: [] };
-  const pesticides = applied.rows.map(row => ({
+  const pesticides = applications.rows.map(row => ({
     id: text(row.id), activityId: text(row.activityId), product: text(row.product), registration: text(row.registration),
     amount: number(row.amount), unit: text(row.unit), appliedAt: text(row.appliedAt), mistake: row.mistake === true,
     corrections: readCorrections(row.corrections), canCorrect: supervisor || text(row.appliedBy) === user.id,
@@ -86,6 +103,8 @@ export async function loadMosquitoReports(data: MosquitoReportQuery, user: { id:
     demoTotal: Number(count.rows[0]?.demoTotal ?? 0),
     /** Every report still to do in PUR, whatever the page, search or filter. Leaves out DEMO and TEST only while they are hidden. */
     toDoTotal: Number(count.rows[0]?.toDoTotal ?? 0),
+    /** Every report whose pesticide PUR already holds, counted the same way. */
+    enteredTotal: Number(count.rows[0]?.enteredTotal ?? 0),
     records: page.rows.map(row => ({
       id: text(row.id),
       location: text(row.location),

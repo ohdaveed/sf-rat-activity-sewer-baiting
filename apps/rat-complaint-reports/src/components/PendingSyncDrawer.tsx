@@ -518,7 +518,7 @@ export function OfflineStatusBanner() {
               variant="outline"
               disabled={isSyncing}
               onClick={() => { if (needsSignIn) window.location.assign(loginHref(window.location.href)); else void syncNow(); }}
-              className="min-h-tap rounded border-current/25 bg-surface font-label text-label-md text-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className="min-h-tap border-current/25 bg-surface font-label text-label-md text-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
               <RefreshCw className={`mr-2 h-4 w-4 ${isSyncing ? 'animate-spin' : ''}`} aria-hidden="true" />
               {needsSignIn ? 'Sign in' : hasFailures ? 'Try all again' : 'Sync now'}
@@ -529,7 +529,7 @@ export function OfflineStatusBanner() {
             size="sm"
             variant="outline"
             onClick={() => setDrawerOpen(true)}
-            className="min-h-tap rounded border-current/25 bg-surface font-label text-label-md text-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className="min-h-tap border-current/25 bg-surface font-label text-label-md text-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             Open Pending Sync
           </Button>
@@ -608,7 +608,7 @@ export function PendingSyncDrawer() {
                 type="button"
                 disabled={!isOnline || isSyncing || counts.total === 0}
                 onClick={() => void syncNow()}
-                className="min-h-tap rounded px-4 font-label text-label-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                className="min-h-tap px-4 font-label text-label-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
                 {isSyncing ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
@@ -737,7 +737,7 @@ function QueueItemCard({
           variant="outline"
           disabled={!isOnline || isGlobalSyncing || isItemSyncing}
           onClick={onRetry}
-          className="min-h-tap flex-1 rounded font-label text-label-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="min-h-tap flex-1 font-label text-label-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           <RefreshCw className={`mr-2 h-4 w-4 ${isItemSyncing ? 'animate-spin' : ''}`} aria-hidden="true" />
           Try again
@@ -749,7 +749,7 @@ function QueueItemCard({
               type="button"
               variant="outline"
               disabled={isItemSyncing}
-              className="min-h-tap rounded px-3 font-label text-label-md text-destructive hover:bg-destructive-soft hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className="min-h-tap px-3 font-label text-label-md text-destructive hover:bg-destructive-soft hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
               <Trash2 className="mr-1.5 h-4 w-4" aria-hidden="true" />
               Remove

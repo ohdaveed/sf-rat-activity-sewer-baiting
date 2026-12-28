@@ -14,6 +14,8 @@ import { demoWord, filterCounts, filterLocations, locationIds, rowSummary, searc
 import { useSearchText } from '../lib/use-search-text';
 import { getMyAccess } from '../lib/reports.functions';
 import { HideDemoSwitch, useHideDemo } from './HideDemoSwitch';
+import { filterChipClass } from '@project/components/lib/choice-styles';
+import { PickedCheck } from '@project/components/ui/picked-check';
 
 const PAGE = 100;
 
@@ -21,11 +23,6 @@ type ListFilters = Pick<LocationFilters, 'kind' | 'toReview' | 'openComplaints'>
 
 // A count of what is waiting is text, not a pill: bold enough to find, in the row's own line on a phone.
 const toReviewClass = 'font-semibold text-foreground';
-
-const pillClass = (on: boolean) => cn(
-  'inline-flex min-h-tap items-center whitespace-nowrap rounded-full border px-lg font-label text-label-md tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-  on ? 'border-primary bg-secondary font-semibold text-secondary-foreground' : 'border-input bg-surface text-foreground hover:bg-muted',
-);
 
 /** Every saved location, with the ones that have unsent activity first. */
 export function LocationsList({ query, onQueryChange, filters, onFiltersChange }: {
@@ -91,17 +88,17 @@ export function LocationsList({ query, onQueryChange, filters, onFiltersChange }
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <div role="group" aria-label="Type of location" className="flex flex-wrap gap-2">
             {kinds.map(kind => (
-              <button key={kind.label} type="button" aria-pressed={filters.kind === kind.id} className={pillClass(filters.kind === kind.id)} onClick={() => change({ kind: kind.id })}>
-                {kind.label} <span className="ml-1.5 font-normal text-muted-foreground">{kind.count}</span>
+              <button key={kind.label} type="button" aria-pressed={filters.kind === kind.id} className={filterChipClass(filters.kind === kind.id)} onClick={() => change({ kind: kind.id })}>
+                <PickedCheck on={filters.kind === kind.id} />{kind.label} <span className="font-normal text-muted-foreground">{kind.count}</span>
               </button>
             ))}
           </div>
           <div role="group" aria-label="Show only" className="flex flex-wrap gap-2">
-            <button type="button" aria-pressed={Boolean(filters.toReview)} className={pillClass(Boolean(filters.toReview))} onClick={() => change({ toReview: !filters.toReview })}>
-              To review <span className="ml-1.5 font-normal text-muted-foreground">{counts.toReview}</span>
+            <button type="button" aria-pressed={Boolean(filters.toReview)} className={filterChipClass(Boolean(filters.toReview))} onClick={() => change({ toReview: !filters.toReview })}>
+              <PickedCheck on={Boolean(filters.toReview)} />To review <span className="font-normal text-muted-foreground">{counts.toReview}</span>
             </button>
-            <button type="button" aria-pressed={Boolean(filters.openComplaints)} className={pillClass(Boolean(filters.openComplaints))} onClick={() => change({ openComplaints: !filters.openComplaints })}>
-              Open complaints <span className="ml-1.5 font-normal text-muted-foreground">{counts.openComplaints}</span>
+            <button type="button" aria-pressed={Boolean(filters.openComplaints)} className={filterChipClass(Boolean(filters.openComplaints))} onClick={() => change({ openComplaints: !filters.openComplaints })}>
+              <PickedCheck on={Boolean(filters.openComplaints)} />Open complaints <span className="font-normal text-muted-foreground">{counts.openComplaints}</span>
             </button>
           </div>
         </div>
@@ -113,7 +110,7 @@ export function LocationsList({ query, onQueryChange, filters, onFiltersChange }
           : locations.isError ? (
             <div className="rounded-lg border bg-surface p-xl text-center">
               <p className="font-label text-label-lg font-semibold">Could not load the locations.</p>
-              <Button variant="outline" className="mt-lg min-h-tap rounded font-label text-label-md" onClick={() => void locations.refetch()}>Try again</Button>
+              <Button variant="outline" className="mt-lg min-h-tap font-label text-label-md" onClick={() => void locations.refetch()}>Try again</Button>
             </div>
           ) : (
             <>
@@ -121,14 +118,14 @@ export function LocationsList({ query, onQueryChange, filters, onFiltersChange }
               {found.length === 0 ? (
                 <div className="rounded-lg border border-dashed bg-surface p-2xl text-center font-body text-body-sm text-muted-foreground">
                   <p>{filtering ? 'No location matches. Try fewer words or filters.' : hiding ? 'Every location here is a demo or test record.' : 'No locations yet.'}</p>
-                  {filtering && <Button variant="outline" className="mt-lg min-h-tap rounded font-label text-label-md" onClick={() => { setSearch(''); change({ kind: undefined, toReview: false, openComplaints: false }); }}>Clear search and filters</Button>}
+                  {filtering && <Button variant="outline" className="mt-lg min-h-tap font-label text-label-md" onClick={() => { setSearch(''); change({ kind: undefined, toReview: false, openComplaints: false }); }}>Clear search and filters</Button>}
                 </div>
               ) : (
                 <>
                   <ul className="divide-y rounded-lg border bg-surface">
                     {found.slice(0, shown).map(location => <LocationRow key={location.id} location={location} />)}
                   </ul>
-                  {found.length > shown && <Button variant="outline" className="mt-md min-h-tap w-full rounded font-label text-label-md tabular-nums" onClick={() => setShown(shown + PAGE)}>Show more ({found.length - shown} left)</Button>}
+                  {found.length > shown && <Button variant="outline" className="mt-md min-h-tap w-full font-label text-label-md tabular-nums" onClick={() => setShown(shown + PAGE)}>Show more ({found.length - shown} left)</Button>}
                 </>
               )}
             </>

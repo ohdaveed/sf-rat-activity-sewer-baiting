@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Switch — SF.gov for Field Work</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono&display=swap" rel="stylesheet">
+</head>
+<body class="bg-background text-foreground font-body p-2xl max-w-5xl mx-auto">
+
+  <header class="mb-2xl border-b border-border pb-lg">
+    <h1 class="font-headline text-headline-lg text-foreground mb-sm">Switch (Material Design 3)</h1>
+    <p class="font-body text-body-md text-muted-foreground max-w-prose">
+      Material Design 3 Switch for toggling a single setting on or off immediately: 52×32px track, 24px white thumb with checkmark when on, 16px muted thumb with 2px <code class="font-mono text-mono-sm">input</code> border when off, and 44px+ touch target.
+    </p>
+  </header>
+
+  <section class="mb-2xl">
+    <h2 class="font-headline text-headline-sm text-foreground mb-xs">Settings switch</h2>
+    <div class="bg-surface border border-border rounded p-xl flex flex-col gap-lg">
+      <!-- COMPONENT: switch-on -->
+      <label
+        data-component-id="switch-on"
+        data-component-type="switch"
+        data-component-variant="on"
+        class="group inline-flex items-center justify-between gap-lg min-h-tap cursor-pointer select-none max-w-md"
+      >
+        <span data-design-text-token="label-lg" class="font-label text-label-lg text-foreground">Email test mode</span>
+        <span class="relative inline-flex items-center shrink-0">
+          <input type="checkbox" role="switch" checked class="peer sr-only">
+          <span class="relative inline-flex items-center w-[52px] h-8 rounded-full border-2 border-input bg-muted transition-colors duration-state-change ease-state-change peer-checked:border-primary peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 [&>span]:translate-x-1.5 [&>span]:w-4 [&>span]:h-4 [&>span]:bg-muted-foreground peer-checked:[&>span]:translate-x-6 peer-checked:[&>span]:w-6 peer-checked:[&>span]:h-6 peer-checked:[&>span]:bg-on-primary peer-checked:[&>span>svg]:scale-100">
+            <span class="inline-flex items-center justify-center rounded-full transition-all duration-state-change ease-state-change">
+              <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+            </span>
+          </span>
+        </span>
+      </label>
+
+      <!-- COMPONENT: switch-off -->
+      <label
+        data-component-id="switch-off"
+        data-component-type="switch"
+        data-component-variant="off"
+        class="group inline-flex items-center justify-between gap-lg min-h-tap cursor-pointer select-none max-w-md"
+      >
+        <span data-design-text-token="label-lg" class="font-label text-label-lg text-foreground">Auto-attach GPS coordinates</span>
+        <span class="relative inline-flex items-center shrink-0">
+          <input type="checkbox" role="switch" class="peer sr-only">
+          <span class="relative inline-flex items-center w-[52px] h-8 rounded-full border-2 border-input bg-muted transition-colors duration-state-change ease-state-change peer-checked:border-primary peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 [&>span]:translate-x-1.5 [&>span]:w-4 [&>span]:h-4 [&>span]:bg-muted-foreground peer-checked:[&>span]:translate-x-6 peer-checked:[&>span]:w-6 peer-checked:[&>span]:h-6 peer-checked:[&>span]:bg-on-primary peer-checked:[&>span>svg]:scale-100">
+            <span class="inline-flex items-center justify-center rounded-full transition-all duration-state-change ease-state-change">
+              <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+            </span>
+          </span>
+        </span>
+      </label>
+    </div>
+  </section>
+
+</body>
+</html>

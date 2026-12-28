@@ -5,6 +5,7 @@ import { AlertTriangle, ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronDown,
 import { toast } from 'sonner';
 import { useToastClearance } from '@project/components/hooks/use-toast-clearance';
 import { Badge } from '@project/components/ui/badge';
+import { Progress } from '@project/components/ui/progress';
 import { Button } from '@project/components/ui/button';
 import { Checkbox } from '@project/components/ui/checkbox';
 import { Input } from '@project/components/ui/input';
@@ -86,7 +87,7 @@ function editProblem(item: ReviewLocation, edits: Edits): string {
   return isCount(details.treeWells) && isCount(details.catchBasins) ? '' : 'Counts must be whole numbers.';
 }
 
-const tabClass = 'h-auto whitespace-normal px-sm py-sm sm:px-md';
+const tabClass = 'whitespace-normal px-sm py-sm sm:px-md';
 const panelClass = 'mt-0 data-[state=inactive]:hidden';
 const emptyClass = 'rounded-lg border border-dashed bg-surface p-2xl text-center font-body text-body-sm text-muted-foreground';
 
@@ -132,7 +133,7 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
     return (
       <div className="mx-auto max-w-3xl rounded-lg border bg-surface p-xl text-center">
         <p className="font-label text-label-lg font-semibold">Could not load the activity.</p>
-        <Button variant="outline" className="mt-lg min-h-tap rounded font-label text-label-md" onClick={() => { void access.refetch(); void review.refetch(); }}>Try again</Button>
+        <Button variant="outline" className="mt-lg min-h-tap font-label text-label-md" onClick={() => { void access.refetch(); void review.refetch(); }}>Try again</Button>
       </div>
     );
   }
@@ -155,6 +156,8 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
   // The same count as the number beside Review: failures Pestec hasn't been told about yet.
   const failuresToSend = failures.data?.filter(item => stillToSend(item) && (!hiding || !isDemo.failure(item))).length;
   const repeats = basins.data && visibleBasins(basins.data, hiding).length;
+  const sentLately = review.data.sentLately.total - (hiding ? review.data.sentLately.demo : 0);
+  const toReview = locations.reduce((sum, item) => sum + item.newSpots.length, 0) + needsLocation.length;
 
   // A location already on a request that hasn't been sent can't be sent again, so it is kept out of the way.
   const sendable = locations.filter(item => !item.unsentRequest);
@@ -175,10 +178,17 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
     <div className="mx-auto w-full max-w-6xl">
       <header className="mb-md flex flex-wrap items-center justify-between gap-md">
         <h1 className="min-w-0 font-headline text-headline-md tracking-tight sm:text-headline-lg">Review activity</h1>
-        <Button asChild variant="outline" className="min-h-tap rounded font-label text-label-md"><Link to="/map"><MapIcon className="mr-2 h-4 w-4" aria-hidden="true" />Map</Link></Button>
+        <Button asChild variant="outline" className="min-h-tap font-label text-label-md"><Link to="/map"><MapIcon className="mr-2 h-4 w-4" aria-hidden="true" />Map</Link></Button>
       </header>
 
       <HideDemoSwitch hide={hideDemo} count={demoCount} className="mb-3" onChange={next => { setHideDemo(next); setSelected([]); }} />
+
+      {sentLately + toReview > 0 && (
+        <div className="mb-md space-y-xs">
+          <p id="review-progress" className="font-label text-label-md tabular-nums">{toReview} still to review · {sentLately} sent to Pestec in the past 30 days</p>
+          <Progress value={(sentLately / (sentLately + toReview)) * 100} aria-labelledby="review-progress" />
+        </div>
+      )}
 
       <Tabs value={current} onValueChange={value => onTab(value as ReviewTab)}>
         <TabsList aria-label="What to review" className="mb-4 grid w-full grid-cols-2 items-stretch sm:grid-cols-4">
@@ -188,7 +198,7 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
                 <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring" />
               )}
               {item.id === 'failures' && (
-                <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-pill-danger group-data-[state=active]:ring-1 group-data-[state=active]:ring-on-primary/50" />
+                <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-pill-danger" />
               )}
               <span>{item.label}{item.count !== undefined && ` (${item.count})`}</span>
             </TabsTrigger>
@@ -250,7 +260,7 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
         <div ref={bar} className="fixed left-[var(--nav-rail-w,0px)] right-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-surface px-lg py-md">
           <div className="mx-auto max-w-6xl">
             {chosen.length > MAX_BATCH_LOCATIONS && <p role="alert" className="mb-sm font-label text-label-md font-medium tabular-nums text-destructive">Send up to {MAX_BATCH_LOCATIONS} locations at a time.</p>}
-            <Button className="min-h-tap w-full rounded font-label text-label-lg tabular-nums" disabled={chosen.length > MAX_BATCH_LOCATIONS} onClick={() => { setBatch(chosen); window.scrollTo({ top: 0 }); }}>
+            <Button className="min-h-tap w-full font-label text-label-lg tabular-nums" disabled={chosen.length > MAX_BATCH_LOCATIONS} onClick={() => { setBatch(chosen); window.scrollTo({ top: 0 }); }}>
               Check and send ({plural(chosen.length, 'location')})
             </Button>
           </div>
@@ -364,7 +374,7 @@ function BatchDraft({ items, onItems, onBack }: { items: ReviewLocation[]; onIte
 
   return (
     <div className="mx-auto w-full max-w-3xl">
-      <Button type="button" variant="ghost" className="-ml-3 mb-sm min-h-tap rounded font-label text-label-md" onClick={onBack} disabled={sending}>
+      <Button type="button" variant="ghost" className="-ml-3 mb-sm min-h-tap font-label text-label-md" onClick={onBack} disabled={sending}>
         <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />All activity
       </Button>
       <header className="mb-lg">
@@ -404,10 +414,10 @@ function BatchDraft({ items, onItems, onBack }: { items: ReviewLocation[]; onIte
           {result
             // The queue lists only requests Pestec has, so an unsent one is found under Requests.
             ? unsent.some(request => request.deliveryReason === 'send_failed')
-              ? <Button className="min-h-tap w-full rounded font-label text-label-lg" onClick={() => void send()} disabled={sending}>{sending ? 'Sending…' : 'Try sending again'}</Button>
-              : <Button asChild className="min-h-tap w-full rounded font-label text-label-lg">{result.sent ? <Link to="/pestec">Open Pestec results</Link> : <Link to="/baiting-requests">Open requests</Link>}</Button>
+              ? <Button className="min-h-tap w-full font-label text-label-lg" onClick={() => void send()} disabled={sending}>{sending ? 'Sending…' : 'Try sending again'}</Button>
+              : <Button asChild className="min-h-tap w-full font-label text-label-lg">{result.sent ? <Link to="/pestec">Open Pestec results</Link> : <Link to="/baiting-requests">Open requests</Link>}</Button>
             : (
-              <Button className="min-h-tap w-full rounded font-label text-label-lg tabular-nums" onClick={() => void send()} disabled={sending}>
+              <Button className="min-h-tap w-full font-label text-label-lg tabular-nums" onClick={() => void send()} disabled={sending}>
                 {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="mr-2 h-4 w-4" aria-hidden="true" />}
                 {sending ? 'Sending…' : `Send ${plural(items.length, 'location')} to Pestec`}
               </Button>

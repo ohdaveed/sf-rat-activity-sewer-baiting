@@ -40,7 +40,7 @@
           <a
             href="../settings-mobile/SettingsMobile.html"
             aria-label="Settings"
-            class="inline-flex items-center justify-center min-h-tap w-tap rounded text-on-brand hover:bg-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand shrink-0"
+            class="inline-flex items-center justify-center min-h-tap w-tap rounded-full text-on-brand hover:bg-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand shrink-0"
           >
             <i data-lucide="settings-2" class="w-5 h-5" aria-hidden="true"></i>
           </a>
@@ -76,12 +76,12 @@
               inputmode="numeric"
               required
               placeholder="For example 420151"
-              class="flex-1 min-w-0 min-h-tap px-md rounded border border-input bg-surface text-foreground placeholder:text-muted-foreground font-mono text-mono-sm focus:border-ring focus:ring-1 focus:ring-ring"
+              class="flex-1 min-w-0 min-h-tap px-md rounded border border-input bg-surface text-foreground placeholder:text-muted-foreground font-mono text-body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
             >
             <button
               id="m-generate-id"
               type="button"
-              class="inline-flex items-center justify-center min-h-tap px-md rounded border border-input bg-surface text-foreground font-label text-label-sm whitespace-nowrap shrink-0"
+              class="inline-flex items-center justify-center min-h-tap px-md rounded-full border border-input bg-surface text-foreground font-label text-label-sm whitespace-nowrap shrink-0"
             >
               <span data-design-text-token="label-sm">Generate ID</span>
             </button>
@@ -99,26 +99,53 @@
               type="date"
               required
               value="2026-12-26"
-              class="w-full min-h-tap px-sm rounded border border-input bg-surface text-foreground font-body text-body-md focus:border-ring focus:ring-1 focus:ring-ring"
+              class="w-full min-h-tap px-sm rounded border border-input bg-surface text-foreground font-body text-body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
             >
           </div>
 
-          <div class="flex flex-col gap-xs">
-            <label for="m-ty" class="font-label text-label-md text-foreground">
+          <fieldset class="flex flex-col gap-xs col-span-2">
+            <legend class="font-label text-label-md text-foreground">
               <span data-design-text-token="label-md">Type</span> <span class="text-destructive" aria-hidden="true">*</span>
-            </label>
-            <select
-              id="m-ty"
-              required
-              class="w-full min-h-tap px-sm rounded border border-input bg-surface text-foreground font-body text-body-md focus:border-ring focus:ring-1 focus:ring-ring"
-            >
-              <option value="">Select…</option>
-              <option value="rats">Rats</option>
-              <option value="mice">Mice</option>
-              <option value="mosquitoes">Mosquitoes</option>
-              <option value="other">Other</option>
-            </select>
-          </div>
+            </legend>
+            <div class="grid grid-cols-2 gap-x-md gap-y-xs pt-xs">
+              <label class="group relative inline-flex items-center gap-xs min-h-tap pr-sm cursor-pointer select-none">
+                <input type="radio" name="mobile-complaint-type" value="rats" required checked class="peer sr-only">
+                <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span>span]:scale-100">
+                  <span class="inline-flex items-center justify-center w-5 h-5 rounded-full border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                    <span class="w-2.5 h-2.5 rounded-full bg-primary scale-0 transition-transform duration-state-change ease-state-change"></span>
+                  </span>
+                </span>
+                <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Rats</span>
+              </label>
+              <label class="group relative inline-flex items-center gap-xs min-h-tap pr-sm cursor-pointer select-none">
+                <input type="radio" name="mobile-complaint-type" value="mice" class="peer sr-only">
+                <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span>span]:scale-100">
+                  <span class="inline-flex items-center justify-center w-5 h-5 rounded-full border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                    <span class="w-2.5 h-2.5 rounded-full bg-primary scale-0 transition-transform duration-state-change ease-state-change"></span>
+                  </span>
+                </span>
+                <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Mice</span>
+              </label>
+              <label class="group relative inline-flex items-center gap-xs min-h-tap pr-sm cursor-pointer select-none">
+                <input type="radio" name="mobile-complaint-type" value="mosquitoes" class="peer sr-only">
+                <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span>span]:scale-100">
+                  <span class="inline-flex items-center justify-center w-5 h-5 rounded-full border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                    <span class="w-2.5 h-2.5 rounded-full bg-primary scale-0 transition-transform duration-state-change ease-state-change"></span>
+                  </span>
+                </span>
+                <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Mosquitoes</span>
+              </label>
+              <label class="group relative inline-flex items-center gap-xs min-h-tap pr-sm cursor-pointer select-none">
+                <input type="radio" name="mobile-complaint-type" value="other" class="peer sr-only">
+                <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span>span]:scale-100">
+                  <span class="inline-flex items-center justify-center w-5 h-5 rounded-full border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                    <span class="w-2.5 h-2.5 rounded-full bg-primary scale-0 transition-transform duration-state-change ease-state-change"></span>
+                  </span>
+                </span>
+                <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Other</span>
+              </label>
+            </div>
+          </fieldset>
         </div>
 
         <!-- Address + Use my location -->
@@ -131,12 +158,12 @@
             type="text"
             required
             placeholder="Street address or corner"
-            class="w-full min-h-tap px-md rounded border border-input bg-surface text-foreground placeholder:text-muted-foreground font-body text-body-md focus:border-ring focus:ring-1 focus:ring-ring"
+            class="w-full min-h-tap px-md rounded border border-input bg-surface text-foreground placeholder:text-muted-foreground font-body text-body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
           >
           <button
             id="m-use-location"
             type="button"
-            class="w-full inline-flex items-center justify-center gap-xs min-h-tap px-md rounded border border-input bg-surface text-foreground font-label text-label-md"
+            class="w-full inline-flex items-center justify-center gap-xs min-h-tap px-md rounded-full border border-input bg-surface text-foreground font-label text-label-md"
           >
             <i data-lucide="locate-fixed" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
             <span data-design-text-token="label-md">Use my location</span>
@@ -153,7 +180,7 @@
             rows="4"
             required
             placeholder="Leave out names and phone numbers"
-            class="w-full px-md py-sm rounded border border-input bg-surface text-foreground placeholder:text-muted-foreground font-body text-body-md focus:border-ring focus:ring-1 focus:ring-ring"
+            class="w-full px-md py-sm rounded border border-input bg-surface text-foreground placeholder:text-muted-foreground font-body text-body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
           ></textarea>
         </div>
 
@@ -162,15 +189,20 @@
           <label for="m-as" class="font-label text-label-md text-foreground">
             <span data-design-text-token="label-md">Assigned to</span>
           </label>
-          <select
-            id="m-as"
-            class="w-full min-h-tap px-sm rounded border border-input bg-surface text-foreground font-body text-body-md focus:border-ring focus:ring-1 focus:ring-ring"
-          >
-            <option value="me">Me</option>
-            <option value="sam">Sam Rivera</option>
-            <option value="lee">Lee Chan</option>
-            <option value="unassigned">Unassigned</option>
-          </select>
+          <div class="relative flex items-center">
+            <select
+              id="m-as"
+              class="w-full min-h-tap appearance-none pl-md pr-10 rounded border border-input bg-surface text-foreground font-body text-body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+            >
+              <option value="me">Me</option>
+              <option value="sam">Sam Rivera</option>
+              <option value="lee">Lee Chan</option>
+              <option value="unassigned">Unassigned</option>
+            </select>
+            <span aria-hidden="true" class="absolute right-md text-muted-foreground pointer-events-none flex items-center">
+              <i data-lucide="chevron-down" class="w-4 h-4"></i>
+            </span>
+          </div>
         </div>
 
         <!-- Business details disclosure -->

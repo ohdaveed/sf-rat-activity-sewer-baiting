@@ -66,9 +66,17 @@
             <span data-design-text-token="body-sm" class="font-body text-body-sm">Every email goes to the test address below. Nothing reaches Pestec.</span>
           </div>
         </div>
-        <button id="m-toggle-test-mode" type="button" aria-pressed="true" class="w-full inline-flex items-center justify-center min-h-tap px-md rounded border border-on-warning/30 bg-surface text-foreground font-label text-label-sm">
-          <span data-design-text-token="label-sm">Turn off test mode</span>
-        </button>
+        <label class="inline-flex items-center justify-between gap-md min-h-tap cursor-pointer select-none pt-xs border-t border-on-warning/20">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Email test mode</span>
+          <span class="relative inline-flex items-center shrink-0">
+            <input id="m-toggle-test-mode" type="checkbox" role="switch" checked aria-label="Email test mode" class="peer sr-only">
+            <span class="relative inline-flex items-center w-[52px] h-8 rounded-full border-2 border-input bg-muted transition-colors duration-state-change ease-state-change peer-checked:border-primary peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 [&>span]:translate-x-1.5 [&>span]:w-4 [&>span]:h-4 [&>span]:bg-muted-foreground peer-checked:[&>span]:translate-x-6 peer-checked:[&>span]:w-6 peer-checked:[&>span]:h-6 peer-checked:[&>span]:bg-on-primary peer-checked:[&>span>svg]:scale-100">
+              <span class="inline-flex items-center justify-center rounded-full transition-all duration-state-change ease-state-change">
+                <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+              </span>
+            </span>
+          </span>
+        </label>
       </div>
 
       <!-- My Profile -->
@@ -88,7 +96,7 @@
             <label for="m-work-phone" class="font-label text-label-md text-foreground"><span data-design-text-token="label-md">Work phone</span></label>
             <input id="m-work-phone" type="tel" value="(415) 555-0142" class="w-full min-h-tap px-sm rounded border border-input bg-surface text-foreground font-body text-body-md">
           </div>
-          <button id="m-save-phone-btn" type="button" class="w-full inline-flex items-center justify-center min-h-tap px-md rounded bg-primary text-on-primary font-label text-label-md">
+          <button id="m-save-phone-btn" type="button" class="w-full inline-flex items-center justify-center min-h-tap px-md rounded-full bg-primary text-on-primary font-label text-label-md">
             <span data-design-text-token="label-md">Save work phone</span>
           </button>
           <span id="m-phone-status" role="status" data-design-text-token="body-sm" class="font-body text-body-sm text-success" hidden>Work phone saved</span>
@@ -112,7 +120,7 @@
             <label for="m-recipient-email" class="font-label text-label-md text-foreground"><span data-design-text-token="label-md">Pestec email address</span></label>
             <input id="m-recipient-email" type="email" placeholder="e.g. dispatch@pestec.com" class="w-full min-h-tap px-sm rounded border border-input bg-surface text-foreground font-body text-body-md">
           </div>
-          <button type="button" class="w-full inline-flex items-center justify-center gap-xs min-h-tap px-md rounded bg-primary text-on-primary font-label text-label-md">
+          <button type="button" class="w-full inline-flex items-center justify-center gap-xs min-h-tap px-md rounded-full bg-primary text-on-primary font-label text-label-md">
             <i data-lucide="plus" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
             <span data-design-text-token="label-md">Add recipient</span>
           </button>
@@ -123,7 +131,7 @@
           <ul class="divide-y divide-border">
             <li class="flex items-center justify-between gap-sm py-xs">
               <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground truncate">dispatch@pestec.com</span>
-              <button type="button" aria-label="Remove dispatch@pestec.com" class="inline-flex items-center justify-center min-h-tap w-tap rounded text-muted-foreground hover:text-destructive">
+              <button type="button" aria-label="Remove dispatch@pestec.com" class="inline-flex items-center justify-center min-h-tap w-tap rounded-full text-muted-foreground hover:text-destructive">
                 <i data-lucide="trash-2" class="w-4 h-4" aria-hidden="true"></i>
               </button>
             </li>
@@ -135,7 +143,7 @@
                   <span data-design-text-token="label-sm" class="font-label text-label-sm text-pill-foreground">Test address</span>
                 </span>
               </div>
-              <button type="button" aria-label="Remove vector-test@sfdph.org" class="inline-flex items-center justify-center min-h-tap w-tap rounded text-muted-foreground hover:text-destructive">
+              <button type="button" aria-label="Remove vector-test@sfdph.org" class="inline-flex items-center justify-center min-h-tap w-tap rounded-full text-muted-foreground hover:text-destructive">
                 <i data-lucide="trash-2" class="w-4 h-4" aria-hidden="true"></i>
               </button>
             </li>
@@ -149,13 +157,13 @@
         <ul class="divide-y divide-border rounded border border-border bg-background">
           <li class="flex items-center justify-between gap-sm px-md py-xs">
             <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">FirstStrike Soft Bait</span>
-            <button type="button" aria-label="Remove FirstStrike Soft Bait" class="inline-flex items-center justify-center min-h-tap w-tap rounded text-muted-foreground hover:text-destructive">
+            <button type="button" aria-label="Remove FirstStrike Soft Bait" class="inline-flex items-center justify-center min-h-tap w-tap rounded-full text-muted-foreground hover:text-destructive">
               <i data-lucide="trash-2" class="w-4 h-4" aria-hidden="true"></i>
             </button>
           </li>
           <li class="flex items-center justify-between gap-sm px-md py-xs">
             <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">Contrac All-Weather Blox</span>
-            <button type="button" aria-label="Remove Contrac All-Weather Blox" class="inline-flex items-center justify-center min-h-tap w-tap rounded text-muted-foreground hover:text-destructive">
+            <button type="button" aria-label="Remove Contrac All-Weather Blox" class="inline-flex items-center justify-center min-h-tap w-tap rounded-full text-muted-foreground hover:text-destructive">
               <i data-lucide="trash-2" class="w-4 h-4" aria-hidden="true"></i>
             </button>
           </li>
@@ -179,11 +187,12 @@
     </main>
 
     <!-- More Menu Backdrop & Drawer -->
-    <div id="mobile-more-backdrop" hidden class="fixed inset-0 z-20 bg-foreground/20" aria-hidden="true"></div>
-    <div id="mobile-more-drawer" hidden role="dialog" aria-label="More pages" class="fixed inset-x-0 bottom-16 z-30 border-t border-border bg-surface shadow-lg">
-      <div class="flex items-center justify-between px-lg py-sm border-b border-border">
+    <div id="mobile-more-backdrop" hidden class="fixed inset-0 z-20 bg-foreground/30" aria-hidden="true"></div>
+    <div id="mobile-more-drawer" hidden role="dialog" aria-label="More pages" class="fixed inset-x-0 bottom-20 z-30 rounded-t-[28px] border-t border-x border-border bg-surface shadow-md overflow-hidden">
+      <div class="flex justify-center pt-sm pb-xs" aria-hidden="true"><span class="w-8 h-1 rounded-full bg-muted-foreground/40"></span></div>
+      <div class="flex items-center justify-between px-lg pb-sm border-b border-border">
         <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">More</span>
-        <button type="button" id="mobile-more-close" aria-label="Close menu" class="inline-flex items-center justify-center min-h-tap w-tap rounded text-muted-foreground hover:bg-muted hover:text-foreground">
+        <button type="button" id="mobile-more-close" aria-label="Close menu" class="inline-flex items-center justify-center min-h-tap w-tap rounded-full text-muted-foreground hover:bg-muted hover:text-foreground">
           <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
         </button>
       </div>
@@ -230,43 +239,71 @@
       </ul>
     </div>
 
-    <!-- Bottom Navigation -->
-    <nav aria-label="Primary navigation" class="fixed inset-x-0 bottom-0 z-30 bg-surface border-t border-border">
-      <ul class="grid grid-cols-5 h-16">
-        <li>
-          <a href="../activity-queue/ActivityQueue.html" class="flex flex-col items-center justify-center h-full gap-xs text-muted-foreground hover:text-foreground">
-            <i data-lucide="clipboard-list" class="w-5 h-5" aria-hidden="true"></i>
+    <!-- Mobile Bottom Navigation (M3 Navigation Bar) -->
+    <nav aria-label="Mobile navigation" class="fixed inset-x-0 bottom-0 z-30 bg-surface border-t border-border">
+      <ul class="grid grid-cols-5 h-20">
+        <li class="flex">
+          <a href="../activity-queue/ActivityQueue.html" class="group flex flex-1 flex-col items-center justify-center gap-xs pt-md pb-md min-h-tap text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="relative inline-flex items-center justify-center w-16 h-8 rounded-full group-hover:bg-muted/60 transition-colors duration-state-change ease-state-change">
+              <i data-lucide="clipboard-list" class="w-5 h-5" aria-hidden="true"></i>
+            </span>
             <span data-design-text-token="label-sm" class="font-label text-label-sm">Complaints</span>
           </a>
         </li>
-        <li>
-          <a href="../map/Map.html" class="flex flex-col items-center justify-center h-full gap-xs text-muted-foreground hover:text-foreground">
-            <i data-lucide="map" class="w-5 h-5" aria-hidden="true"></i>
+        <li class="flex">
+          <a href="../map/Map.html" class="group flex flex-1 flex-col items-center justify-center gap-xs pt-md pb-md min-h-tap text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="relative inline-flex items-center justify-center w-16 h-8 rounded-full group-hover:bg-muted/60 transition-colors duration-state-change ease-state-change">
+              <i data-lucide="map" class="w-5 h-5" aria-hidden="true"></i>
+            </span>
             <span data-design-text-token="label-sm" class="font-label text-label-sm">Map</span>
           </a>
         </li>
-        <li>
-          <a href="../log-activity/LogActivity.html" class="flex flex-col items-center justify-center h-full gap-xs text-muted-foreground hover:text-foreground">
-            <i data-lucide="plus-circle" class="w-5 h-5" aria-hidden="true"></i>
+        <li class="flex">
+          <a href="../log-activity/LogActivity.html" class="group flex flex-1 flex-col items-center justify-center gap-xs pt-md pb-md min-h-tap text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="relative inline-flex items-center justify-center w-16 h-8 rounded-full group-hover:bg-muted/60 transition-colors duration-state-change ease-state-change">
+              <i data-lucide="plus-circle" class="w-5 h-5" aria-hidden="true"></i>
+            </span>
             <span data-design-text-token="label-sm" class="font-label text-label-sm">Log</span>
           </a>
         </li>
-        <li>
-          <a href="../baiting-requests-mobile/BaitingRequestsMobile.html" class="flex flex-col items-center justify-center h-full gap-xs text-muted-foreground hover:text-foreground">
-            <i data-lucide="send" class="w-5 h-5" aria-hidden="true"></i>
+        <li class="flex">
+          <a href="../baiting-requests-mobile/BaitingRequestsMobile.html" class="group flex flex-1 flex-col items-center justify-center gap-xs pt-md pb-md min-h-tap text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="relative inline-flex items-center justify-center w-16 h-8 rounded-full group-hover:bg-muted/60 transition-colors duration-state-change ease-state-change">
+              <i data-lucide="send" class="w-5 h-5" aria-hidden="true"></i>
+            </span>
             <span data-design-text-token="label-sm" class="font-label text-label-sm">Requests</span>
           </a>
         </li>
-        <li>
-          <button type="button" id="mobile-more-toggle" aria-expanded="false" aria-controls="mobile-more-drawer" aria-current="page" class="relative w-full flex flex-col items-center justify-center h-full gap-xs text-primary">
-            <span class="inline-flex items-center justify-center w-12 h-7 rounded-full bg-secondary">
-              <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+        <li class="flex">
+          <button type="button" id="mobile-more-toggle" aria-expanded="false" aria-controls="mobile-more-drawer" aria-current="page" class="group flex flex-1 flex-col items-center justify-center gap-xs pt-md pb-md min-h-tap text-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="relative inline-flex items-center justify-center w-16 h-8 rounded-full bg-secondary text-on-secondary transition-colors duration-state-change ease-state-change">
+              <i data-lucide="more-horizontal" class="w-5 h-5" aria-hidden="true"></i>
+              <span aria-hidden="true" class="absolute top-1 right-4 w-2 h-2 rounded-full bg-pill-danger"></span>
             </span>
-            <span data-design-text-token="label-sm" class="font-label text-label-sm">More</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm font-medium text-primary">More</span>
           </button>
         </li>
       </ul>
     </nav>
+  </div>
+
+  <!-- M3 Snackbar -->
+  <div
+    id="m-app-snackbar"
+    hidden
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-24 inset-x-md z-40 flex items-center justify-between gap-sm min-h-[48px] rounded bg-foreground text-surface pl-lg pr-sm py-xs shadow-md"
+  >
+    <span id="m-app-snackbar-text" data-design-text-token="body-sm" class="font-body text-body-sm text-surface"></span>
+    <div class="flex items-center gap-xs shrink-0">
+      <button type="button" id="m-app-snackbar-undo" hidden class="inline-flex items-center justify-center min-h-tap px-md rounded-full text-secondary hover:bg-surface/10 font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary">
+        <span data-design-text-token="label-md">Undo</span>
+      </button>
+      <button type="button" id="m-app-snackbar-close" aria-label="Dismiss notification" class="inline-flex items-center justify-center min-h-tap min-w-tap rounded-full text-surface/80 hover:text-surface hover:bg-surface/10 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary">
+        <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
+      </button>
+    </div>
   </div>
 
   <script>
@@ -274,18 +311,48 @@
       const savePhoneBtn = document.getElementById('m-save-phone-btn');
       const phoneStatus = document.getElementById('m-phone-status');
       const toggleTestBtn = document.getElementById('m-toggle-test-mode');
+      const snackbar = document.getElementById('m-app-snackbar');
+      const snackbarText = document.getElementById('m-app-snackbar-text');
+      const snackbarUndo = document.getElementById('m-app-snackbar-undo');
+      const snackbarClose = document.getElementById('m-app-snackbar-close');
+      let snackTimer = null;
+      let undoHandler = null;
+
+      function showSnackbar(message, onUndo) {
+        if (!snackbar || !snackbarText) return;
+        snackbarText.textContent = message;
+        undoHandler = onUndo || null;
+        if (snackbarUndo) snackbarUndo.hidden = !undoHandler;
+        snackbar.hidden = false;
+        clearTimeout(snackTimer);
+        snackTimer = setTimeout(() => { snackbar.hidden = true; }, 5000);
+      }
+
+      if (snackbarUndo) {
+        snackbarUndo.addEventListener('click', () => {
+          if (undoHandler) undoHandler();
+          snackbar.hidden = true;
+        });
+      }
+      if (snackbarClose) {
+        snackbarClose.addEventListener('click', () => { snackbar.hidden = true; });
+      }
 
       if (savePhoneBtn && phoneStatus) {
         savePhoneBtn.addEventListener('click', () => {
           phoneStatus.hidden = false;
+          showSnackbar('Phone number saved');
         });
       }
 
       if (toggleTestBtn) {
         toggleTestBtn.addEventListener('click', () => {
           const isOn = toggleTestBtn.getAttribute('aria-pressed') === 'true';
-          toggleTestBtn.setAttribute('aria-pressed', String(!isOn));
-          toggleTestBtn.querySelector('span').textContent = isOn ? 'Turn on test mode' : 'Turn off test mode';
+          const next = !isOn;
+          toggleTestBtn.setAttribute('aria-pressed', String(next));
+          showSnackbar(next ? 'Test mode turned on' : 'Test mode turned off', () => {
+            toggleTestBtn.setAttribute('aria-pressed', String(isOn));
+          });
         });
       }
     })();

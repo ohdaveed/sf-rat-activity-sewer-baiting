@@ -224,7 +224,7 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
   if (mode === 'picker') {
     return (
       <div className="mx-auto w-full max-w-4xl pb-12">
-        <Button variant="ghost" className="mb-5 -ml-3 min-h-tap rounded font-label text-label-md" onClick={leave}><ArrowLeft className="mr-2 h-4 w-4" />Back to complaints</Button>
+        <Button variant="ghost" className="mb-5 -ml-3 min-h-tap font-label text-label-md" onClick={leave}><ArrowLeft className="mr-2 h-4 w-4" />Back to complaints</Button>
         {discardDialog}
         <div className="mb-7 flex items-start gap-4">
           <div><h1 className="font-headline text-headline-md tracking-tight sm:text-headline-lg">New complaint report</h1><p className="mt-2 max-w-2xl font-body text-body-sm text-muted-foreground">Choose how you want to enter the HHP complaint details.</p></div>
@@ -273,7 +273,7 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
   if (mode === 'batch') {
     return (
       <div className="mx-auto w-full max-w-[1440px] pb-12">
-        <Button variant="ghost" className="mb-5 -ml-3 min-h-tap rounded font-label text-label-md" onClick={() => {
+        <Button variant="ghost" className="mb-5 -ml-3 min-h-tap font-label text-label-md" onClick={() => {
           setLeaveBatchToComplaints(false);
           setConfirmLeaveBatch(true);
         }}>
@@ -316,7 +316,7 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
 
   return (
     <div className="mx-auto w-full max-w-4xl sm:pb-12">
-      <Button variant="ghost" className="mb-5 -ml-3 min-h-tap rounded font-label text-label-md" onClick={() => setMode('picker')}><ArrowLeft className="mr-2 h-4 w-4" />Back to options</Button>
+      <Button variant="ghost" className="mb-5 -ml-3 min-h-tap font-label text-label-md" onClick={() => setMode('picker')}><ArrowLeft className="mr-2 h-4 w-4" />Back to options</Button>
       <div className="mb-7 flex items-start gap-4">
         <div><h1 className="font-headline text-headline-md tracking-tight sm:text-headline-lg">Manual complaint entry</h1><p className="mt-2 max-w-2xl font-body text-body-sm text-muted-foreground">Enter the complaint details for technician review. Complainant identity and contact information are intentionally not collected.</p></div>
       </div>
@@ -329,7 +329,7 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
               <div className="flex flex-col gap-2 lg:flex-row">
                 <Input id="complaintId" value={form.complaintId} onChange={event => set('complaintId', event.target.value)} placeholder="e.g. 420151 or 9-112569" autoComplete="off" spellCheck={false} aria-required className={`min-w-0 font-mono text-mono-sm tabular-nums lg:flex-1 ${controlSize}`} />
                 <div className="flex items-center gap-1.5 self-start lg:self-auto">
-                  <Button type="button" variant="outline" className="min-h-tap shrink-0 rounded font-label text-label-md" onClick={() => { set('complaintId', generatedComplaintId()); }}>Generate ID</Button>
+                  <Button type="button" variant="outline" className="min-h-tap shrink-0 font-label text-label-md" onClick={() => { set('complaintId', generatedComplaintId()); }}>Generate ID</Button>
                   <RichTooltip
                     title="When to use Generate ID"
                     description="Use the HHP/311 complaint ID when you have one. For walk-ins without an ID, tap Generate ID to create a unique HHVC reference."
@@ -391,8 +391,8 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
             </CollapsibleContent>
           </section>
         </Collapsible>
-        <div className="hidden justify-end gap-3 border-t pt-5 sm:flex"><Button type="button" variant="outline" className="min-h-tap rounded font-label text-label-md" onClick={leave}>Cancel</Button><Button type="submit" disabled={saving} className="min-h-tap min-w-44 rounded font-label text-label-md">{saving ? 'Saving complaint…' : 'Save complaint'}</Button></div>
-        <div ref={bar} className="fixed inset-x-0 bottom-[var(--bottom-nav-h,0px)] z-30 flex items-center gap-3 border-t border-border bg-surface px-lg pt-sm pb-[calc(0.5rem_+_max(0px,env(safe-area-inset-bottom)_-_var(--bottom-nav-h,0px)))] sm:hidden"><Button type="button" variant="outline" className="min-h-tap flex-1 rounded font-label text-label-md" onClick={leave}>Cancel</Button><Button type="submit" disabled={saving} className="min-h-tap flex-1 rounded font-label text-label-md">{saving ? 'Saving complaint…' : 'Save complaint'}</Button></div>
+        <div className="hidden justify-end gap-3 border-t pt-5 sm:flex"><Button type="button" variant="outline" className="min-h-tap font-label text-label-md" onClick={leave}>Cancel</Button><Button type="submit" disabled={saving} className="min-h-tap min-w-44 font-label text-label-md">{saving ? 'Saving complaint…' : 'Save complaint'}</Button></div>
+        <div ref={bar} className="fixed inset-x-0 bottom-[var(--bottom-nav-h,0px)] z-30 flex items-center gap-3 border-t border-border bg-surface px-lg pt-sm pb-[calc(0.5rem_+_max(0px,env(safe-area-inset-bottom)_-_var(--bottom-nav-h,0px)))] sm:hidden"><Button type="button" variant="outline" className="min-h-tap flex-1 font-label text-label-md" onClick={leave}>Cancel</Button><Button type="submit" disabled={saving} className="min-h-tap flex-1 font-label text-label-md">{saving ? 'Saving complaint…' : 'Save complaint'}</Button></div>
       </form>
       {discardDialog}
     </div>

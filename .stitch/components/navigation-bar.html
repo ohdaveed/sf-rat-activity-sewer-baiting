@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Navigation Bar — SF.gov for Field Work</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+</head>
+<body class="bg-background text-foreground font-body p-2xl max-w-5xl mx-auto">
+
+  <header class="mb-2xl border-b border-border pb-lg">
+    <h1 class="font-headline text-headline-lg text-foreground mb-sm">Navigation Bar</h1>
+    <p class="font-body text-body-md text-muted-foreground max-w-prose">
+      Material Design 3 Navigation Bar for mobile top-level destinations: 80px height, 1px top border, 64×32px active pill indicator on every item to prevent vertical icon shift, and anchored dot badge inside the indicator container.
+    </p>
+  </header>
+
+  <section class="mb-2xl">
+    <h2 class="font-headline text-headline-sm text-foreground mb-xs">Mobile navigation bar (5 destinations)</h2>
+    <p class="font-body text-body-sm text-muted-foreground mb-lg max-w-prose">
+      Used across all primary mobile screens at 390px width. Active item receives <code>bg-secondary text-on-secondary</code> on the <code>w-16 h-8 rounded-full</code> pill and <code>font-medium text-primary</code> on the <code>label-sm</code> text.
+    </p>
+
+    <div class="bg-surface border border-border rounded p-xl">
+      <span class="block font-label text-label-sm text-muted-foreground mb-md">Interactive preview (390px phone width)</span>
+      <div class="max-w-[390px] border border-border rounded overflow-hidden bg-background">
+        <div class="px-lg py-lg text-body-sm text-muted-foreground">
+          Tap any destination below to preview the active indicator pill state.
+        </div>
+
+        <!-- COMPONENT: navigation-bar-mobile -->
+        <nav
+          data-component-id="navigation-bar-mobile"
+          data-component-type="navigation-bar"
+          data-component-variant="mobile"
+          aria-label="Mobile navigation"
+          class="bg-surface border-t border-border"
+        >
+          <ul class="grid grid-cols-5 h-20">
+            <li class="flex">
+              <button type="button" data-nav-item aria-current="page" class="group flex flex-1 flex-col items-center justify-center gap-xs pt-md pb-md min-h-tap text-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+                <span data-nav-pill class="relative inline-flex items-center justify-center w-16 h-8 rounded-full bg-secondary text-on-secondary transition-colors duration-state-change ease-state-change">
+                  <i data-lucide="clipboard-list" class="w-5 h-5" aria-hidden="true"></i>
+                </span>
+                <span data-nav-label data-design-text-token="label-sm" class="font-label text-label-sm font-medium text-primary">Complaints</span>
+              </button>
+            </li>
+            <li class="flex">
+              <button type="button" data-nav-item class="group flex flex-1 flex-col items-center justify-center gap-xs pt-md pb-md min-h-tap text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+                <span data-nav-pill class="relative inline-flex items-center justify-center w-16 h-8 rounded-full group-hover:bg-muted/60 transition-colors duration-state-change ease-state-change">
+                  <i data-lucide="map" class="w-5 h-5" aria-hidden="true"></i>
+                </span>
+                <span data-nav-label data-design-text-token="label-sm" class="font-label text-label-sm">Map</span>
+              </button>
+            </li>
+            <li class="flex">
+              <button type="button" data-nav-item class="group flex flex-1 flex-col items-center justify-center gap-xs pt-md pb-md min-h-tap text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+                <span data-nav-pill class="relative inline-flex items-center justify-center w-16 h-8 rounded-full group-hover:bg-muted/60 transition-colors duration-state-change ease-state-change">
+                  <i data-lucide="plus-circle" class="w-5 h-5" aria-hidden="true"></i>
+                </span>
+                <span data-nav-label data-design-text-token="label-sm" class="font-label text-label-sm">Log</span>
+              </button>
+            </li>
+            <li class="flex">
+              <button type="button" data-nav-item class="group flex flex-1 flex-col items-center justify-center gap-xs pt-md pb-md min-h-tap text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+                <span data-nav-pill class="relative inline-flex items-center justify-center w-16 h-8 rounded-full group-hover:bg-muted/60 transition-colors duration-state-change ease-state-change">
+                  <i data-lucide="send" class="w-5 h-5" aria-hidden="true"></i>
+                </span>
+                <span data-nav-label data-design-text-token="label-sm" class="font-label text-label-sm">Requests</span>
+              </button>
+            </li>
+            <li class="flex">
+              <button type="button" data-nav-item class="group flex flex-1 flex-col items-center justify-center gap-xs pt-md pb-md min-h-tap text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+                <span data-nav-pill class="relative inline-flex items-center justify-center w-16 h-8 rounded-full group-hover:bg-muted/60 transition-colors duration-state-change ease-state-change">
+                  <i data-lucide="more-horizontal" class="w-5 h-5" aria-hidden="true"></i>
+                  <span aria-hidden="true" class="absolute top-1 right-4 w-2 h-2 rounded-full bg-pill-danger"></span>
+                </span>
+                <span data-nav-label data-design-text-token="label-sm" class="font-label text-label-sm">More</span>
+              </button>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      const items = Array.from(document.querySelectorAll('[data-nav-item]'));
+      items.forEach(item => {
+        item.addEventListener('click', () => {
+          items.forEach(other => {
+            const active = other === item;
+            if (active) {
+              other.setAttribute('aria-current', 'page');
+            } else {
+              other.removeAttribute('aria-current');
+            }
+            other.classList.toggle('text-on-secondary', active);
+            other.classList.toggle('text-muted-foreground', !active);
+            other.classList.toggle('hover:text-foreground', !active);
+
+            const pill = other.querySelector('[data-nav-pill]');
+            if (pill) {
+              pill.classList.toggle('bg-secondary', active);
+              pill.classList.toggle('text-on-secondary', active);
+              pill.classList.toggle('group-hover:bg-muted/60', !active);
+            }
+
+            const label = other.querySelector('[data-nav-label]');
+            if (label) {
+              label.classList.toggle('font-medium', active);
+              label.classList.toggle('text-primary', active);
+            }
+          });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

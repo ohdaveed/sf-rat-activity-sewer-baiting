@@ -83,7 +83,7 @@ function ContactForm({ type, buttonLabel }: { type: DphContactType; buttonLabel:
   return (
     <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row sm:items-end">
       <div className="min-w-0 flex-1 space-y-2"><Label htmlFor={inputId} className="font-label text-label-md">Email address (@sfdph.org)</Label><Input className="min-h-tap rounded bg-surface font-body text-body-md placeholder:text-muted-foreground/80 sm:text-body-sm" id={inputId} type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="e.g. name@example.com" autoComplete="email" />{error && <p className="font-label text-label-sm text-destructive">{error}</p>}</div>
-      <Button type="submit" className="min-h-tap rounded font-label text-label-md" disabled={add.isPending}><Plus className="mr-2 h-4 w-4" />{add.isPending ? 'Saving…' : buttonLabel}</Button>
+      <Button type="submit" className="min-h-tap font-label text-label-md" disabled={add.isPending}><Plus className="mr-2 h-4 w-4" />{add.isPending ? 'Saving…' : buttonLabel}</Button>
     </form>
   );
 }
@@ -95,7 +95,7 @@ function LoadProblem({ query }: { query: ListQuery }) {
   return (
     <div role="alert" className="mt-5 flex flex-wrap items-center justify-between gap-3 font-body text-body-sm">
       <p className="text-destructive">Could not load this list.</p>
-      <Button type="button" variant="outline" className="min-h-tap rounded font-label text-label-md" onClick={() => void query.refetch()}>Try again</Button>
+      <Button type="button" variant="outline" className="min-h-tap font-label text-label-md" onClick={() => void query.refetch()}>Try again</Button>
     </div>
   );
 }
@@ -118,7 +118,7 @@ function ContactList({ items, query, empty, removable }: { items: DphContact[]; 
           <span className="min-w-0 flex-1 truncate font-body text-body-sm">{item.email}</span>
           {removable && (
             <PlainTooltip label="Remove address">
-              <Button variant="ghost" size="icon" className="min-h-tap w-tap shrink-0 rounded" aria-label={`Remove ${item.email}`} disabled={remove.isPending} onClick={() => remove.mutate(item.id)}>
+              <Button variant="ghost" size="icon" className="min-h-tap w-tap shrink-0" aria-label={`Remove ${item.email}`} disabled={remove.isPending} onClick={() => remove.mutate(item.id)}>
                 <Trash2 className="h-4 w-4" />
               </Button>
             </PlainTooltip>
@@ -147,14 +147,14 @@ function BaitProducts({ canEdit }: { canEdit: boolean }) {
     <Section icon={<Package className="h-5 w-5" />} title="Bait products" description="The products Pestec picks from on the treatment form. “Other” always stays, so Pestec can type a product that isn’t listed.">
       {canEdit && <form onSubmit={event => { event.preventDefault(); if (label.trim()) add.mutate(); }} className="flex flex-col gap-3 sm:flex-row sm:items-end">
         <div className="min-w-0 flex-1 space-y-2"><Label htmlFor="baitProduct" className="font-label text-label-md">Product name</Label><Input className="min-h-tap rounded bg-surface font-body text-body-md sm:text-body-sm" id="baitProduct" value={label} maxLength={120} onChange={event => setLabel(event.target.value)} placeholder="Product name as Pestec knows it" /></div>
-        <Button type="submit" className="min-h-tap rounded font-label text-label-md" disabled={add.isPending || !label.trim()}><Plus className="mr-2 h-4 w-4" />Add product</Button>
+        <Button type="submit" className="min-h-tap font-label text-label-md" disabled={add.isPending || !label.trim()}><Plus className="mr-2 h-4 w-4" />Add product</Button>
       </form>}
       {products.isPending ? <div className="mt-5 h-12 animate-pulse rounded-lg bg-muted" /> : products.isLoadingError ? <LoadProblem query={products} /> : (
         <ul className="mt-5 divide-y border-t border-border">
           {(products.data ?? []).map((item: BaitProduct) => (
             <li key={item.id} className="flex items-center gap-3 py-3">
               <span className={`min-w-0 flex-1 truncate font-body text-body-sm ${item.active ? '' : 'text-muted-foreground line-through'}`}>{item.label}</span>
-              {canEdit && item.label !== 'Other' && <Button variant="ghost" size="sm" className="min-h-tap rounded font-label text-label-md" disabled={toggle.isPending} onClick={() => toggle.mutate(item)}>{item.active ? <><EyeOff className="mr-1.5 h-4 w-4" />Hide</> : <><Eye className="mr-1.5 h-4 w-4" />Show</>}</Button>}
+              {canEdit && item.label !== 'Other' && <Button variant="ghost" size="sm" className="min-h-tap font-label text-label-md" disabled={toggle.isPending} onClick={() => toggle.mutate(item)}>{item.active ? <><EyeOff className="mr-1.5 h-4 w-4" />Hide</> : <><Eye className="mr-1.5 h-4 w-4" />Show</>}</Button>}
             </li>
           ))}
         </ul>

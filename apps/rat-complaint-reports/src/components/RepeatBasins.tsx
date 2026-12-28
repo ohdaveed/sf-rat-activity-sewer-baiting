@@ -21,7 +21,7 @@ export function RepeatBasins({ hideDemo = false }: { hideDemo?: boolean }) {
     return (
       <div role="alert" className="flex flex-wrap items-center justify-between gap-md rounded-lg border bg-surface p-lg font-body text-body-sm">
         Could not load repeat catch basins.
-        <Button type="button" variant="outline" className="min-h-tap rounded font-label text-label-md" onClick={() => void basins.refetch()}>Try again</Button>
+        <Button type="button" variant="outline" className="min-h-tap font-label text-label-md" onClick={() => void basins.refetch()}>Try again</Button>
       </div>
     );
   }
@@ -32,7 +32,7 @@ export function RepeatBasins({ hideDemo = false }: { hideDemo?: boolean }) {
       <h2 className="sr-only font-headline text-headline-sm">Repeat catch basins</h2>
       <div className="mb-md flex flex-wrap items-center justify-between gap-sm">
         <p className="font-body text-body-sm text-muted-foreground">Larvae or pupae in the same catch basin on 2 or more days in the last 12 months.</p>
-        {data.length > 0 && <Button type="button" variant="outline" className="min-h-tap rounded font-label text-label-md" onClick={() => downloadCsv('repeat-catch-basins', REPEAT_COLUMNS, data)}><Download className="mr-2 h-4 w-4" aria-hidden="true" />Download spreadsheet</Button>}
+        {data.length > 0 && <Button type="button" variant="outline" className="min-h-tap font-label text-label-md" onClick={() => downloadCsv('repeat-catch-basins', REPEAT_COLUMNS, data)}><Download className="mr-2 h-4 w-4" aria-hidden="true" />Download spreadsheet</Button>}
       </div>
       {data.length === 0 ? (
         <p className="rounded-lg border border-dashed bg-surface p-2xl text-center font-body text-body-sm text-muted-foreground">No catch basin has had larvae or pupae twice in the last 12 months.</p>
@@ -85,7 +85,7 @@ function BasinRow({ basin }: { basin: RepeatBasin }) {
         <td className={`${wideOnly} whitespace-nowrap tabular-nums`}>{told}</td>
         <td className={`${cell} lg:w-px lg:whitespace-nowrap`}>
           <div className="flex flex-wrap items-center gap-sm lg:flex-nowrap lg:justify-end">
-            <Button type="button" variant="outline" className="min-h-tap rounded font-label text-label-md" aria-expanded={open} aria-controls={open ? datesId : undefined} aria-label={`Dates for ${latest.location}`} onClick={() => setOpen(current => !current)}>
+            <Button type="button" variant="outline" className="min-h-tap font-label text-label-md" aria-expanded={open} aria-controls={open ? datesId : undefined} aria-label={`Dates for ${latest.location}`} onClick={() => setOpen(current => !current)}>
               Dates<ChevronDown className={`ml-1 h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
             </Button>
             {latest.latitude !== null && latest.longitude !== null && (

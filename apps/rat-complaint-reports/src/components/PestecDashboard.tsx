@@ -18,6 +18,8 @@ import { PESTEC_ACK_BUSINESS_DAYS, PESTEC_RESPONSE_TARGET_DAYS } from '../lib/pe
 import { nextSort, sortRows, type TableSort } from '../lib/table-sort';
 import { BAIT_BANDS, baitChartRows, responseGap, type BaitBand, type BaitChartRow } from '../lib/pestec-bait-chart';
 import type { AwaitingRow, DashboardRange, FindingRow, PestecDashboard as Dashboard, ProductRow, ReviewRow, UnfinishedRow } from '../lib/pestec-dashboard.types';
+import { segmentBarClass, segmentGroupClass } from '@project/components/lib/choice-styles';
+import { cn } from '@project/components/lib/utils';
 
 export const DASHBOARD_TABS = ['awaiting', 'unfinished', 'review', 'sewer', 'mosquito', 'bait'] as const;
 export type DashboardTab = (typeof DASHBOARD_TABS)[number];
@@ -178,11 +180,11 @@ export function PestecDashboardLoading() {
 function RangePicker({ value, onChange }: { value: DashboardRange; onChange: (range: DashboardRange) => void }) {
   return (
     // Under 360px four equal columns are too narrow for "12 months", so each column fits its own words.
-    <div role="group" aria-label="Period" className="grid w-full shrink-0 grid-cols-[repeat(4,auto)] gap-xs rounded-lg border border-border bg-surface p-xs min-[360px]:grid-cols-4 sm:w-auto">
+    <div role="group" aria-label="Period" className={`grid w-full shrink-0 grid-cols-[repeat(4,auto)] min-[360px]:grid-cols-4 sm:w-auto ${segmentGroupClass}`}>
       {([30, 90, 180, 365] as DashboardRange[]).map(option => (
         <button
           key={option} type="button" aria-pressed={value === option} onClick={() => onChange(option)}
-          className={`min-h-tap whitespace-nowrap rounded px-xs font-label text-label-md tabular-nums transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring min-[360px]:px-sm sm:px-md ${value === option ? 'bg-primary text-on-primary' : 'text-foreground hover:bg-muted'}`}
+          className={cn(segmentBarClass(value === option), 'px-xs min-[360px]:px-sm')}
         >{RANGE_LABELS[option]}</button>
       ))}
     </div>
@@ -197,7 +199,7 @@ function FirstUse() {
       <p className="mx-auto mt-2 max-w-xl font-body text-body-sm text-muted-foreground">
         When a baiting request is sent to Pestec it shows here while it waits. Once Pestec reports their treatment, this page fills in response times, bait eaten, sewer problems and mosquitoes.
       </p>
-      <Button asChild className="mt-6 min-h-tap rounded font-label text-label-md"><Link to="/"><ClipboardList className="mr-2 h-4 w-4" />Go to complaints</Link></Button>
+      <Button asChild className="mt-6 min-h-tap font-label text-label-md"><Link to="/"><ClipboardList className="mr-2 h-4 w-4" />Go to complaints</Link></Button>
     </section>
   );
 }
@@ -388,7 +390,7 @@ function WorkTab({ value, count, needAction = 0, children }: { value: DashboardT
   return (
     <TabsTrigger value={value} className="gap-sm px-md">
       {children}
-      {count !== undefined && <span className="font-label text-label-sm tabular-nums text-muted-foreground group-data-[state=active]:text-on-primary/85">{count}</span>}
+      {count !== undefined && <span className="font-label text-label-sm tabular-nums text-muted-foreground">{count}</span>}
       {needAction > 0 && (
         // Plain text: this is inside the tab's button, and a button can't hold another. The list below says what late means.
         <Badge tone="danger" className="tabular-nums">{needAction} late<span className="sr-only"> (overdue or not confirmed)</span></Badge>
@@ -436,7 +438,7 @@ function WorkList<T>({ rows, columns, rowKey, card, searchText, searchHint, empt
         />
         <div className="flex items-center justify-between gap-3">
           <span role="status" className="font-label text-label-sm tabular-nums text-muted-foreground">{filtered.length === rows.length ? plural(rows.length, 'row') : `${filtered.length} of ${rows.length} rows`}</span>
-          <Button variant="outline" className="min-h-tap rounded font-label text-label-md" onClick={() => downloadCsv(csvName, columns, filtered)} disabled={!filtered.length}><Download className="mr-2 h-4 w-4" />CSV</Button>
+          <Button variant="outline" className="min-h-tap font-label text-label-md" onClick={() => downloadCsv(csvName, columns, filtered)} disabled={!filtered.length}><Download className="mr-2 h-4 w-4" />CSV</Button>
         </div>
       </div>
       {!filtered.length ? (
@@ -455,7 +457,7 @@ function WorkList<T>({ rows, columns, rowKey, card, searchText, searchHint, empt
           </div>
           <ul className={`divide-y ${cardsOnTablet ? 'lg:hidden' : 'md:hidden'}`}>{visible.map(row => <li key={rowKey(row)} className="px-4 py-3.5">{card(row)}</li>)}</ul>
           {filtered.length > shown && (
-            <div className="border-t border-border p-3 text-center"><Button variant="ghost" className="min-h-tap rounded font-label text-label-md tabular-nums" onClick={() => setExtra(count => count + PAGE)}>Show {Math.min(PAGE, filtered.length - shown)} more</Button></div>
+            <div className="border-t border-border p-3 text-center"><Button variant="ghost" className="min-h-tap font-label text-label-md tabular-nums" onClick={() => setExtra(count => count + PAGE)}>Show {Math.min(PAGE, filtered.length - shown)} more</Button></div>
           )}
         </>
       )}

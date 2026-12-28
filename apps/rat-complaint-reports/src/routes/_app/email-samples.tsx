@@ -11,6 +11,8 @@ import { emailImagesZip, type EmailWidth } from '../../lib/email-images';
 import { getSampleMapImage, getSamplePictures } from '../../lib/email-samples.functions';
 import { saveFile } from '../../lib/csv-file';
 import { sfDayOf } from '../../lib/pestec-timing';
+import { segmentClass, segmentGroupClass } from '@project/components/lib/choice-styles';
+import { PickedCheck } from '@project/components/ui/picked-check';
 
 /** `email` is the sample on screen, so a reviewer can share a link to it. */
 const searchSchema = z.object({ email: z.enum(SAMPLE_IDS).optional().catch(undefined) });
@@ -91,8 +93,8 @@ function EmailSamplesPage() {
               </dl>
             </div>
             {/* On a phone the sample is already phone width. */}
-            <div role="group" aria-label="Preview width" className="hidden gap-2 sm:flex">
-              {WIDTHS.map(option => <Button key={option} type="button" variant={width === option ? 'default' : 'outline'} aria-pressed={width === option} className="min-h-tap rounded font-label text-label-md" onClick={() => setWidth(option)}>{option}</Button>)}
+            <div role="group" aria-label="Preview width" className={`hidden sm:flex ${segmentGroupClass}`}>
+              {WIDTHS.map(option => <button key={option} type="button" aria-pressed={width === option} className={segmentClass(width === option)} onClick={() => setWidth(option)}><PickedCheck on={width === option} />{option}</button>)}
             </div>
           </div>
           <div className="bg-muted sm:p-5">
@@ -122,7 +124,7 @@ function DownloadAll({ samples, width }: { samples: EmailSample[]; width: EmailW
   };
   return (
     // Not disabled while saving, so the keyboard keeps its place.
-    <Button type="button" className="min-h-tap w-full rounded bg-primary font-label text-label-md tabular-nums text-on-primary sm:w-auto" aria-disabled={saving} onClick={() => void save()}>
+    <Button type="button" className="min-h-tap w-full bg-primary font-label text-label-md tabular-nums text-on-primary sm:w-auto" aria-disabled={saving} onClick={() => void save()}>
       <Download className="h-4 w-4" aria-hidden="true" />
       {saving ? `Making picture ${Math.min(done + 1, samples.length)} of ${samples.length}…` : 'Download all (WebP)'}
     </Button>

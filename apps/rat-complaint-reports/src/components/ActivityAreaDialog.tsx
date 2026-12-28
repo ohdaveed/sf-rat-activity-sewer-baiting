@@ -22,6 +22,8 @@ import type { ActivityView, AttachmentRef, ComplaintSummary } from '../lib/repor
 import { LocationPicker } from './LocationPicker';
 import { SignLevelList } from './SignLevelList';
 import { Field, fieldInputClass, fieldTextareaClass } from './field-controls';
+import { filterChipClass } from '@project/components/lib/choice-styles';
+import { PickedCheck } from '@project/components/ui/picked-check';
 
 type LocationMode = 'complaint' | 'address' | 'intersection';
 
@@ -247,13 +249,9 @@ export function ActivityAreaDialog({
                   type="button"
                   onClick={() => applyMode(key)}
                   aria-pressed={mode === key}
-                  className={`min-h-11 rounded-md border px-3 text-xs font-semibold transition sm:text-sm ${
-                    mode === key
-                      ? 'border-primary bg-secondary text-primary'
-                      : 'border-input bg-background text-foreground hover:bg-muted/60'
-                  }`}
+                  className={filterChipClass(mode === key)}
                 >
-                  {label}
+                  <PickedCheck on={mode === key} />{label}
                 </button>
               ))}
             </div>

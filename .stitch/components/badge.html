@@ -87,9 +87,38 @@
           data-component-type="badge"
           data-component-variant="numeric"
           role="status"
-          class="inline-flex items-center justify-center rounded-full bg-accent text-on-accent px-sm py-xs min-w-[24px]"
+          class="inline-flex items-center justify-center rounded-full bg-accent text-on-accent px-sm py-xs min-w-[24px] tabular-nums"
         >
           <span data-design-text-token="label-sm" class="font-label text-label-sm">3</span>
+        </span>
+      </div>
+
+      <div class="flex flex-col items-center gap-xs">
+        <span class="font-label text-label-sm text-muted-foreground">Queue Count (Review)</span>
+        <!-- COMPONENT: badge-queue-count -->
+        <span
+          data-component-id="badge-queue-count"
+          data-component-type="badge"
+          data-component-variant="warning"
+          role="status"
+          class="inline-flex items-center justify-center rounded-full bg-warning text-on-warning px-sm py-xs min-w-[24px] tabular-nums"
+        >
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">81</span>
+        </span>
+      </div>
+
+      <div class="flex flex-col items-center gap-xs">
+        <span class="font-label text-label-sm text-muted-foreground">Small Dot (Nav Attention)</span>
+        <!-- COMPONENT: badge-dot -->
+        <span class="relative inline-flex items-center justify-center w-16 h-8 rounded-full bg-muted text-foreground">
+          <i data-lucide="more-horizontal" class="w-5 h-5" aria-hidden="true"></i>
+          <span
+            data-component-id="badge-dot"
+            data-component-type="badge"
+            data-component-variant="dot"
+            aria-label="New items"
+            class="absolute top-1 right-4 w-2 h-2 rounded-full bg-pill-danger"
+          ></span>
         </span>
       </div>
     </div>

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { signedInFn } from 'zitejs/start';
 import { PESTICIDE_UNITS } from './pest-details';
-import { CORRECTION_REASONS } from './pesticide';
+import { CORRECTION_REASONS, PUR_MARK_MAX } from './pesticide';
 import { correctApplication, savePurMark } from './pesticide.server';
 
 export const correctPesticideApplication = signedInFn({ method: 'POST', description: 'Corrects a logged pesticide application and keeps the old value' })
@@ -24,9 +24,9 @@ export const correctPesticideApplication = signedInFn({ method: 'POST', descript
   }))
   .handler(({ data, context }) => correctApplication(data, context.user));
 
-export const markPur = signedInFn({ method: 'POST', description: "Records that the state's Pesticide Use Report matches a mosquito report's pesticide, or undoes that" })
+export const markPur = signedInFn({ method: 'POST', description: "Records that the state's Pesticide Use Report matches the pesticide on one or more mosquito reports, or undoes that" })
   .validator(z.object({
-    records: z.array(z.object({ id: z.string().uuid(), seen: z.number().int().min(0) })).min(1).max(50),
+    records: z.array(z.object({ id: z.string().uuid(), seen: z.number().int().min(0) })).min(1).max(PUR_MARK_MAX),
     /** The time of the mark to take back. */
     undo: z.string().datetime().optional(),
   }))

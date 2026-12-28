@@ -38,6 +38,9 @@ import type { RequestLineBadge } from '../lib/baiting-logic';
 import { PESTEC_STATE_TITLE } from './queue-pestec';
 import { LevelText } from './LevelText';
 import { RichTooltip } from './RichTooltip';
+import { segmentClass, segmentGroupClass } from '@project/components/lib/choice-styles';
+import { PickedCheck } from '@project/components/ui/picked-check';
+import { cn } from '@project/components/lib/utils';
 
 const RANGE_LABELS: Record<BaitingRange, string> = {
   all: 'All dates',
@@ -187,7 +190,7 @@ export function BaitingRequestsListView({
           <Button
             type="button"
             variant="outline"
-            className="min-h-tap cursor-pointer rounded font-label text-label-md"
+            className="min-h-tap cursor-pointer font-label text-label-md"
             onClick={() => void handleExport()}
             disabled={exporting || data.total === 0}
           >
@@ -196,7 +199,7 @@ export function BaitingRequestsListView({
           </Button>
           {/* From 640px the top bar already has Review, so this would be a second button for it. On a phone Review sits under More. */}
           {access.data?.isSupervisor && (
-            <Button asChild className="min-h-tap rounded font-label text-label-md sm:hidden">
+            <Button asChild className="min-h-tap font-label text-label-md sm:hidden">
               <Link to="/review"><ListChecks className="mr-2 h-4 w-4" aria-hidden="true" />Review activity</Link>
             </Button>
           )}
@@ -205,17 +208,16 @@ export function BaitingRequestsListView({
 
       <div className="space-y-3 rounded-lg border border-border bg-surface p-3 panel-shadow sm:p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div role="group" aria-label="Show requests" className="inline-flex shrink-0 gap-1 self-start rounded-lg border border-border bg-surface p-1 sm:self-auto">
+          <div role="group" aria-label="Show requests" className={`inline-flex shrink-0 self-start sm:self-auto ${segmentGroupClass}`}>
             {(['all', 'mine'] as const).map(scope => (
               <button
                 key={scope}
                 type="button"
                 aria-pressed={filters.who === scope}
                 onClick={() => onFiltersChange({ ...filters, who: scope, page: 0 })}
-                className={`min-h-tap min-w-[3.75rem] cursor-pointer rounded px-3 font-label text-label-md font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
-                  filters.who === scope ? 'bg-primary text-on-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-                }`}
+                className={cn(segmentClass(filters.who === scope), 'min-w-[3.75rem]')}
               >
+                <PickedCheck on={filters.who === scope} />
                 {scope === 'all' ? 'All' : 'Mine'}
               </button>
             ))}
@@ -235,7 +237,7 @@ export function BaitingRequestsListView({
               aria-expanded={filtersOpen}
               aria-controls="request-filters"
               onClick={() => setFiltersOpen(open => !open)}
-              className="min-h-tap shrink-0 rounded px-3 font-label text-label-md tabular-nums sm:hidden"
+              className="min-h-tap shrink-0 px-3 font-label text-label-md tabular-nums sm:hidden"
             >
               Filters{foldedCount > 0 && ` (${foldedCount})`}
               <ChevronDown className={`ml-1.5 h-4 w-4 ${filtersOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
@@ -247,7 +249,7 @@ export function BaitingRequestsListView({
               type="button"
               variant="ghost"
               size="sm"
-              className="min-h-tap cursor-pointer gap-1.5 rounded font-label text-label-md text-link hover:text-link"
+              className="min-h-tap cursor-pointer gap-1.5 font-label text-label-md text-link hover:text-link"
               onClick={() =>
                 onFiltersChange({
                   who: 'all',
@@ -435,7 +437,7 @@ export function BaitingRequestsListView({
               type="button"
               variant="outline"
               size="sm"
-              className="min-h-tap cursor-pointer rounded font-label text-label-md"
+              className="min-h-tap cursor-pointer font-label text-label-md"
               disabled={filters.page === 0}
               onClick={() => onFiltersChange({ ...filters, page: Math.max(0, filters.page - 1) })}
             >
@@ -445,7 +447,7 @@ export function BaitingRequestsListView({
               type="button"
               variant="outline"
               size="sm"
-              className="min-h-tap cursor-pointer rounded font-label text-label-md"
+              className="min-h-tap cursor-pointer font-label text-label-md"
               disabled={filters.page + 1 >= totalPages}
               onClick={() => onFiltersChange({ ...filters, page: filters.page + 1 })}
             >

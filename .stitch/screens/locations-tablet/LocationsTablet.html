@@ -37,62 +37,86 @@
             <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring"></span>
             <span data-design-text-token="label-sm">Test mode</span>
           </a>
-          <a href="../settings-tablet/SettingsTablet.html" aria-label="Settings" class="inline-flex items-center justify-center min-h-tap w-tap rounded text-on-brand hover:bg-primary transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand shrink-0">
+          <a href="../settings-tablet/SettingsTablet.html" aria-label="Settings" class="inline-flex items-center justify-center min-h-tap w-tap rounded-full text-on-brand hover:bg-primary transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand shrink-0">
             <i data-lucide="settings-2" class="w-5 h-5" aria-hidden="true"></i>
           </a>
         </div>
       </div>
 
-      <nav aria-label="Primary" class="relative flex items-center gap-xs px-lg pb-sm">
-        <a href="../complaint-list-tablet/ComplaintListTablet.html" class="inline-flex items-center gap-xs min-h-tap px-sm rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
-          <span data-design-text-token="label-md">Complaints</span>
-        </a>
-        <a href="../map-tablet/MapTablet.html" class="inline-flex items-center gap-xs min-h-tap px-sm rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
-          <span data-design-text-token="label-md">Map</span>
-        </a>
-        <a href="../log-activity-tablet/LogActivityTablet.html" class="inline-flex items-center gap-xs min-h-tap px-sm rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
-          <span data-design-text-token="label-md">Log activity</span>
-        </a>
-        <a href="../baiting-requests-tablet/BaitingRequestsTablet.html" class="inline-flex items-center gap-xs min-h-tap px-sm rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
-          <span data-design-text-token="label-md">Requests</span>
-        </a>
-        <a href="../review-activity-tablet/ReviewActivityTablet.html" class="inline-flex items-center gap-xs min-h-tap px-sm rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
-          <span data-design-text-token="label-md">Review</span>
-          <span class="inline-flex items-center rounded-full bg-warning text-on-warning px-sm py-xs font-label text-label-sm tabular-nums">
-            <span data-design-text-token="label-sm">81</span>
-          </span>
-        </a>
-        <a href="../pestec-results-tablet/PestecResultsTablet.html" class="inline-flex items-center gap-xs min-h-tap px-sm rounded text-on-brand hover:bg-primary font-label text-label-md whitespace-nowrap transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
-          <span data-design-text-token="label-md">Pestec results</span>
-        </a>
-        <button type="button" id="tablet-more-toggle" aria-expanded="false" aria-controls="tablet-more-menu" class="inline-flex items-center gap-xs min-h-tap px-sm rounded bg-brand-soft text-on-brand-soft font-label text-label-md whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
-          <span data-design-text-token="label-md">More</span>
-          <i data-lucide="chevron-down" class="w-4 h-4" aria-hidden="true"></i>
-        </button>
-
-        <div id="tablet-more-menu" hidden class="absolute right-lg top-full mt-1 w-56 rounded border border-border bg-surface text-foreground shadow-lg z-30 py-xs">
-          <a href="../locations-tablet/LocationsTablet.html" aria-current="page" class="flex items-center gap-sm min-h-tap px-md font-label text-label-md bg-secondary text-on-secondary">
-            <i data-lucide="map-pin" class="w-4 h-4" aria-hidden="true"></i>
-            <span data-design-text-token="label-md">Locations</span>
-          </a>
-          <a href="../pur-log-tablet/PurLogTablet.html" class="flex items-center gap-sm min-h-tap px-md font-label text-label-md text-foreground hover:bg-muted">
-            <i data-lucide="file-spreadsheet" class="w-4 h-4 text-muted-foreground" aria-hidden="true"></i>
-            <span data-design-text-token="label-md">PUR Log</span>
-          </a>
-          <a href="../email-samples-tablet/EmailSamplesTablet.html" class="flex items-center gap-sm min-h-tap px-md font-label text-label-md text-foreground hover:bg-muted">
-            <i data-lucide="mail" class="w-4 h-4 text-muted-foreground" aria-hidden="true"></i>
-            <span data-design-text-token="label-md">Email samples</span>
-          </a>
-          <a href="../settings-tablet/SettingsTablet.html" class="flex items-center gap-sm min-h-tap px-md font-label text-label-md text-foreground hover:bg-muted">
-            <i data-lucide="settings-2" class="w-4 h-4 text-muted-foreground" aria-hidden="true"></i>
-            <span data-design-text-token="label-md">Settings</span>
-          </a>
-        </div>
-      </nav>
     </header>
 
-    <!-- Main Content -->
-    <main id="main-content" class="flex-1 flex flex-col gap-md px-lg py-lg">
+    <div class="flex flex-1 min-h-0">
+      <!-- M3 Navigation Rail (Tablet) -->
+      <aside aria-label="Tablet navigation" class="w-24 shrink-0 border-r border-border bg-surface">
+        <nav aria-label="Primary" class="sticky top-[65px] flex flex-col items-center gap-xs py-md px-xs">
+          <a href="../complaint-list-tablet/ComplaintListTablet.html" class="group flex w-full flex-col items-center justify-center gap-xs py-xs min-h-tap text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring rounded-full">
+            <span class="relative inline-flex items-center justify-center w-14 h-8 rounded-full group-hover:bg-muted/60 transition-colors duration-state-change ease-state-change">
+              <i data-lucide="clipboard-list" class="w-5 h-5" aria-hidden="true"></i>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-center leading-tight">Complaints</span>
+          </a>
+          <a href="../map-tablet/MapTablet.html" class="group flex w-full flex-col items-center justify-center gap-xs py-xs min-h-tap text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring rounded-full">
+            <span class="relative inline-flex items-center justify-center w-14 h-8 rounded-full group-hover:bg-muted/60 transition-colors duration-state-change ease-state-change">
+              <i data-lucide="map" class="w-5 h-5" aria-hidden="true"></i>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-center leading-tight">Map</span>
+          </a>
+          <a href="../log-activity-tablet/LogActivityTablet.html" class="group flex w-full flex-col items-center justify-center gap-xs py-xs min-h-tap text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring rounded-full">
+            <span class="relative inline-flex items-center justify-center w-14 h-8 rounded-full group-hover:bg-muted/60 transition-colors duration-state-change ease-state-change">
+              <i data-lucide="plus-circle" class="w-5 h-5" aria-hidden="true"></i>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-center leading-tight">Log</span>
+          </a>
+          <a href="../baiting-requests-tablet/BaitingRequestsTablet.html" class="group flex w-full flex-col items-center justify-center gap-xs py-xs min-h-tap text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring rounded-full">
+            <span class="relative inline-flex items-center justify-center w-14 h-8 rounded-full group-hover:bg-muted/60 transition-colors duration-state-change ease-state-change">
+              <i data-lucide="send" class="w-5 h-5" aria-hidden="true"></i>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-center leading-tight">Requests</span>
+          </a>
+          <a href="../review-activity-tablet/ReviewActivityTablet.html" class="group flex w-full flex-col items-center justify-center gap-xs py-xs min-h-tap text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring rounded-full">
+            <span class="relative inline-flex items-center justify-center w-14 h-8 rounded-full group-hover:bg-muted/60 transition-colors duration-state-change ease-state-change">
+              <i data-lucide="list-checks" class="w-5 h-5" aria-hidden="true"></i>
+              <span class="absolute -top-1 right-0 inline-flex items-center justify-center min-w-[18px] h-[16px] px-1 rounded-full bg-warning text-on-warning font-label text-[10px] leading-none tabular-nums">81</span>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-center leading-tight">Review</span>
+          </a>
+          <a href="../pestec-results-tablet/PestecResultsTablet.html" class="group flex w-full flex-col items-center justify-center gap-xs py-xs min-h-tap text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring rounded-full">
+            <span class="relative inline-flex items-center justify-center w-14 h-8 rounded-full group-hover:bg-muted/60 transition-colors duration-state-change ease-state-change">
+              <i data-lucide="bar-chart-3" class="w-5 h-5" aria-hidden="true"></i>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-center leading-tight">Pestec</span>
+          </a>
+          <div class="relative w-full flex flex-col items-center">
+            <button type="button" id="tablet-more-toggle" aria-expanded="false" aria-controls="tablet-more-menu" aria-current="page" class="group flex w-full flex-col items-center justify-center gap-xs py-xs min-h-tap text-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring rounded">
+              <span class="relative inline-flex items-center justify-center w-14 h-8 rounded-full bg-secondary text-on-secondary transition-colors duration-state-change ease-state-change">
+                <i data-lucide="more-horizontal" class="w-5 h-5" aria-hidden="true"></i>
+              </span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm font-medium text-primary text-center leading-tight">More</span>
+            </button>
+            <div id="tablet-more-menu" hidden class="absolute left-full bottom-0 ml-sm w-56 rounded-xl border border-border bg-surface text-foreground shadow-md z-30 py-xs">
+              <a href="../locations-tablet/LocationsTablet.html" class="flex items-center gap-sm min-h-tap px-md font-label text-label-md text-foreground hover:bg-muted">
+                <i data-lucide="map-pin" class="w-4 h-4 text-muted-foreground" aria-hidden="true"></i>
+                <span data-design-text-token="label-md">Locations</span>
+              </a>
+              <a href="../pur-log-tablet/PurLogTablet.html" class="flex items-center gap-sm min-h-tap px-md font-label text-label-md text-foreground hover:bg-muted">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4 text-muted-foreground" aria-hidden="true"></i>
+                <span data-design-text-token="label-md">PUR Log</span>
+              </a>
+              <a href="../email-samples-tablet/EmailSamplesTablet.html" class="flex items-center gap-sm min-h-tap px-md font-label text-label-md text-foreground hover:bg-muted">
+                <i data-lucide="mail" class="w-4 h-4 text-muted-foreground" aria-hidden="true"></i>
+                <span data-design-text-token="label-md">Email samples</span>
+              </a>
+              <a href="../settings-tablet/SettingsTablet.html" class="flex items-center gap-sm min-h-tap px-md font-label text-label-md text-foreground hover:bg-muted">
+                <i data-lucide="settings-2" class="w-4 h-4 text-muted-foreground" aria-hidden="true"></i>
+                <span data-design-text-token="label-md">Settings</span>
+              </a>
+            </div>
+          </div>
+        </nav>
+      </aside>
+
+      <!-- Main Content -->
+      <main id="main-content" class="flex-1 min-w-0 flex flex-col gap-md px-lg py-lg">
       <div class="flex flex-col gap-xs">
         <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-foreground">Locations</h1>
         <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">Properties and public street locations, with their complaints, visits and baiting requests.</p>
@@ -120,7 +144,7 @@
       <section aria-label="Search and filter locations" class="flex flex-col gap-sm">
         <div class="relative">
           <i data-lucide="search" class="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
-          <input id="location-search" type="search" placeholder="Location ID, address or block/lot" class="w-full min-h-tap pl-9 pr-3 rounded border border-input bg-surface text-foreground placeholder:text-muted-foreground font-body text-body-md focus:border-ring focus:ring-1 focus:ring-ring">
+          <input id="location-search" type="search" placeholder="Location ID, address or block/lot" class="w-full min-h-tap pl-9 pr-3 rounded border border-input bg-surface text-foreground placeholder:text-muted-foreground font-body text-body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary">
         </div>
 
         <div class="flex flex-wrap items-center gap-xs">
@@ -149,9 +173,12 @@
       <p id="locations-count" role="status" data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground tabular-nums">Showing 6 of 6 locations</p>
 
       <!-- Locations List -->
-      <ul id="locations-list" class="divide-y divide-border rounded-lg border border-border bg-surface" aria-label="Locations">
+      <ul id="locations-list" class="divide-y divide-border rounded-lg border border-border bg-surface overflow-hidden" aria-label="Locations">
         <li data-kind="property" data-review="true" data-open="true" data-demo="false">
-          <a href="../location-detail-tablet/LocationDetailTablet.html" class="flex min-h-[56px] items-center gap-md px-md py-md hover:bg-muted/40">
+          <a href="../location-detail-tablet/LocationDetailTablet.html" class="flex min-h-[88px] items-center gap-md px-md py-md transition-colors duration-state-change ease-state-change hover:bg-primary/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-secondary text-on-secondary shrink-0">
+              <i data-lucide="building-2" class="w-5 h-5" aria-hidden="true"></i>
+            </span>
             <span class="min-w-0 flex-1 flex flex-col gap-xs">
               <span data-design-text-token="label-lg" class="font-label text-label-lg text-foreground">2415 Mission St</span>
               <span class="flex flex-wrap items-center gap-xs text-muted-foreground">
@@ -166,7 +193,10 @@
         </li>
 
         <li data-kind="street" data-review="true" data-open="true" data-demo="false">
-          <a href="../location-detail-tablet/LocationDetailTablet.html" class="flex min-h-[56px] items-center gap-md px-md py-md hover:bg-muted/40">
+          <a href="../location-detail-tablet/LocationDetailTablet.html" class="flex min-h-[88px] items-center gap-md px-md py-md transition-colors duration-state-change ease-state-change hover:bg-primary/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-muted text-foreground shrink-0">
+              <i data-lucide="map-pin" class="w-5 h-5" aria-hidden="true"></i>
+            </span>
             <span class="min-w-0 flex-1 flex flex-col gap-xs">
               <span data-design-text-token="label-lg" class="font-label text-label-lg text-foreground">16th St &amp; Mission St · Catch basin</span>
               <span class="flex flex-wrap items-center gap-xs text-muted-foreground">
@@ -181,7 +211,10 @@
         </li>
 
         <li data-kind="property" data-review="true" data-open="false" data-demo="false">
-          <a href="../location-detail-tablet/LocationDetailTablet.html" class="flex min-h-[56px] items-center gap-md px-md py-md hover:bg-muted/40">
+          <a href="../location-detail-tablet/LocationDetailTablet.html" class="flex min-h-[88px] items-center gap-md px-md py-md transition-colors duration-state-change ease-state-change hover:bg-primary/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-secondary text-on-secondary shrink-0">
+              <i data-lucide="building-2" class="w-5 h-5" aria-hidden="true"></i>
+            </span>
             <span class="min-w-0 flex-1 flex flex-col gap-xs">
               <span data-design-text-token="label-lg" class="font-label text-label-lg text-foreground">742 Treat Ave</span>
               <span class="flex flex-wrap items-center gap-xs text-muted-foreground">
@@ -196,7 +229,10 @@
         </li>
 
         <li data-kind="street" data-review="false" data-open="true" data-demo="false">
-          <a href="../location-detail-tablet/LocationDetailTablet.html" class="flex min-h-[56px] items-center gap-md px-md py-md hover:bg-muted/40">
+          <a href="../location-detail-tablet/LocationDetailTablet.html" class="flex min-h-[88px] items-center gap-md px-md py-md transition-colors duration-state-change ease-state-change hover:bg-primary/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-muted text-foreground shrink-0">
+              <i data-lucide="map-pin" class="w-5 h-5" aria-hidden="true"></i>
+            </span>
             <span class="min-w-0 flex-1 flex flex-col gap-xs">
               <span data-design-text-token="label-lg" class="font-label text-label-lg text-foreground">890 Bryant St · Alleyway</span>
               <span class="flex flex-wrap items-center gap-xs text-muted-foreground">
@@ -210,7 +246,10 @@
         </li>
 
         <li data-kind="property" data-review="false" data-open="true" data-demo="false">
-          <a href="../location-detail-tablet/LocationDetailTablet.html" class="flex min-h-[56px] items-center gap-md px-md py-md hover:bg-muted/40">
+          <a href="../location-detail-tablet/LocationDetailTablet.html" class="flex min-h-[88px] items-center gap-md px-md py-md transition-colors duration-state-change ease-state-change hover:bg-primary/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-secondary text-on-secondary shrink-0">
+              <i data-lucide="building-2" class="w-5 h-5" aria-hidden="true"></i>
+            </span>
             <span class="min-w-0 flex-1 flex flex-col gap-xs">
               <span data-design-text-token="label-lg" class="font-label text-label-lg text-foreground">1280 Alabama St</span>
               <span class="flex flex-wrap items-center gap-xs text-muted-foreground">
@@ -224,7 +263,10 @@
         </li>
 
         <li data-kind="property" data-review="false" data-open="false" data-demo="true">
-          <a href="../location-detail-tablet/LocationDetailTablet.html" class="flex min-h-[56px] items-center gap-md px-md py-md hover:bg-muted/40">
+          <a href="../location-detail-tablet/LocationDetailTablet.html" class="flex min-h-[88px] items-center gap-md px-md py-md transition-colors duration-state-change ease-state-change hover:bg-primary/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-secondary text-on-secondary shrink-0">
+              <i data-lucide="building-2" class="w-5 h-5" aria-hidden="true"></i>
+            </span>
             <span class="min-w-0 flex-1 flex flex-col gap-xs">
               <span class="flex flex-wrap items-center gap-sm">
                 <span data-design-text-token="label-lg" class="font-label text-label-lg text-foreground">100 Van Ness Ave (Demo)</span>
@@ -239,7 +281,8 @@
           </a>
         </li>
       </ul>
-    </main>
+          </main>
+    </div>
   </div>
 
   <script>
