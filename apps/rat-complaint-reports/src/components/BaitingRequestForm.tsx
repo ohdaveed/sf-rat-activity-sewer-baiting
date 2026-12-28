@@ -395,7 +395,7 @@ export function BaitingRequestForm({
               onClick={() => setLocationMode('address')}
               className={segmentClass(locationMode === 'address')}
             >
-              <PickedCheck on={locationMode === 'address'} className="hidden sm:block" />
+              <PickedCheck on={locationMode === 'address'} />
               Street address
             </button>
             <button
@@ -404,7 +404,7 @@ export function BaitingRequestForm({
               onClick={() => setLocationMode('intersection')}
               className={segmentClass(locationMode === 'intersection')}
             >
-              <PickedCheck on={locationMode === 'intersection'} className="hidden sm:block" />
+              <PickedCheck on={locationMode === 'intersection'} />
               Intersection
             </button>
           </div>

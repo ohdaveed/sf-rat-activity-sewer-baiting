@@ -217,7 +217,7 @@ export function BaitingRequestsListView({
                 onClick={() => onFiltersChange({ ...filters, who: scope, page: 0 })}
                 className={cn(segmentClass(filters.who === scope), 'min-w-[3.75rem]')}
               >
-                <PickedCheck on={filters.who === scope} className="hidden sm:block" />
+                <PickedCheck on={filters.who === scope} />
                 {scope === 'all' ? 'All' : 'Mine'}
               </button>
             ))}

@@ -149,7 +149,7 @@ function MosquitoReportsPage() {
             value={search}
             maxLength={100}
             onValueChange={next => { setSearch(next); setPage(0); }}
-            placeholder="Location, complaint, product or EPA number"
+            placeholder="Location, product or EPA no."
             containerClassName="w-full max-w-xl sm:w-auto sm:flex-1"
           />
           <button type="button" aria-pressed={purToDo} className={filterChipClass(purToDo)} onClick={() => filter({ pur: purToDo ? undefined : 'todo', q: search.trim() || undefined })}><PickedCheck on={purToDo} />To do in PUR</button>

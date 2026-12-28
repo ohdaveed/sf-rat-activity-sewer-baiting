@@ -56,7 +56,7 @@ export function ViewPicker({ value, onChange }: { value: MapView; onChange: (vie
             onClick={() => onChange(option)}
             className={segmentClass(active)}
           >
-            <PickedCheck on={active} className="hidden sm:block" />
+            <PickedCheck on={active} />
             {VIEW_LABELS[option]}
           </button>
         );

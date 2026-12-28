@@ -801,7 +801,7 @@ function Toggle<T extends string>({ label, options, value, onChange }: { label: 
           onClick={() => onChange(option.value)}
           className={cn(segmentClass(value === option.value), 'min-w-[3.25rem]')}
         >
-          <PickedCheck on={value === option.value} className="hidden sm:block" />
+          <PickedCheck on={value === option.value} />
           {option.label}
         </button>
       ))}

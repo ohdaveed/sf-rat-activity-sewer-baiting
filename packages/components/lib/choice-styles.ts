@@ -17,5 +17,11 @@ export const segmentClass = (on: boolean) => cn(
   on ? 'bg-secondary text-on-secondary' : 'text-foreground hover:bg-primary/[0.08]',
 );
 
+/**
+ * For a group with no room for a check, such as five dates on a phone: a solid bar marks the picked one, so it doesn't
+ * rest on the pale tint alone.
+ */
+export const segmentBarClass = (on: boolean) => cn(segmentClass(on), on && "relative after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:bg-primary after:content-[''] forced-colors:after:bg-[Highlight]");
+
 /** The row of headings on a data table. */
 export const tableHeadClass = 'h-14 border-b border-border bg-muted/60 font-label text-label-sm text-muted-foreground';

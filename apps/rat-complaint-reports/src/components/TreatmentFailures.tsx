@@ -135,7 +135,7 @@ export function TreatmentFailures({ hideDemo = false }: { hideDemo?: boolean }) 
           <button
             key={id} type="button" aria-pressed={filter === id} disabled={busy} onClick={() => setPicked(id)}
             className={cn(segmentClass(filter === id), 'disabled:opacity-50')}
-          ><PickedCheck on={filter === id} className="hidden sm:block" />{label} ({lists[id].length})</button>
+          ><PickedCheck on={filter === id} />{label} ({lists[id].length})</button>
         ))}
       </div>
 

@@ -1,5 +1,5 @@
 import { sfDateTime } from './activity-row';
-import { csvCell, serializeCsv } from './complaints-csv';
+import { serializeCsv } from './complaints-csv';
 import { amountText } from './pest-details';
 import { sfDayOf } from './pestec-timing';
 import type { ReportedApplication } from './pesticide-report-email';
@@ -62,9 +62,17 @@ export const SUMMARY_HEADERS = ['Product', 'EPA Reg. No.', 'Total amount', 'Unit
 export const summaryCells = (row: SummaryRow) => [row.product, row.registration, row.total, row.unit, row.applications, row.noAmount];
 export const summaryCsv = (rows: readonly SummaryRow[]) => serializeCsv(SUMMARY_HEADERS, rows.map(summaryCells));
 
-/** Rows to paste into a spreadsheet: a tab between columns, with the same guard against formulas as our CSV files. */
-export const pasteRows = (rows: ReadonlyArray<ReadonlyArray<string | number | null>>) =>
-  rows.map(row => row.map(cell => csvCell(typeof cell === 'string' ? cell.replace(/\s+/g, ' ').trim() : cell).replace(/^"(.*)"$/s, (_, inner: string) => inner.replace(/""/g, '"'))).join('\t')).join('\n');
+/**
+ * A cell on the clipboard. A spreadsheet drops quotes around a pasted cell and then reads what is inside, so a cell that
+ * starts with a quote is guarded like one that starts a formula. A number is not a formula and stays a number.
+ */
+const pasteCell = (cell: string | number | null) => {
+  if (typeof cell === 'number') return String(cell);
+  const text = (cell ?? '').replace(/\s+/g, ' ').trim();
+  return /^["=+\-@]/.test(text) ? `'${text}` : text;
+};
+/** Rows to paste into a spreadsheet, with a tab between columns. */
+export const pasteRows = (rows: ReadonlyArray<ReadonlyArray<string | number | null>>) => rows.map(row => row.map(pasteCell).join('\t')).join('\n');
 
 export type PurSite = { location: string; crossStreet: string; zipCode: string; technicianName: string; answers: { exactSpot?: string | null; waterSource?: string | null } };
 export type PurApplied = { product: string; registration: string; amount: number | null; unit: string; appliedAt: string; mistake: boolean };

@@ -43,7 +43,7 @@ export function PurMonthlySummary() {
       ) : !rows ? (
         <div role="alert" className="rounded-lg border border-border bg-surface p-xl text-center">
           <p className="font-semibold">The monthly summary didn’t load.</p>
-          <Button variant="outline" className="mt-md min-h-tap" onClick={() => void summary.refetch()}>Try again</Button>
+          <Button variant="outline" className="mt-md min-h-tap font-label text-label-md" onClick={() => void summary.refetch()}>Try again</Button>
         </div>
       ) : !rows.length ? (
         <p className="rounded-lg border border-dashed border-border bg-surface p-2xl text-center font-body text-body-sm text-muted-foreground">No pesticide recorded in {label}.</p>
@@ -51,7 +51,7 @@ export function PurMonthlySummary() {
         <>
           <div className="flex flex-wrap gap-sm">
             <CopyButton variant="secondary" className="min-h-tap" done="Rows copied. Paste them into a spreadsheet." text={() => pasteRows([SUMMARY_HEADERS, ...rows.map(summaryCells)])}>Copy all rows</CopyButton>
-            <Button type="button" variant="outline" className="min-h-tap" onClick={() => saveFile(`pesticide-summary-${month}.csv`, new Blob([withExcelMark(summaryCsv(rows))], { type: 'text/csv;charset=utf-8' }))}><Download className="mr-1 h-4 w-4" aria-hidden="true" />Download CSV</Button>
+            <Button type="button" variant="outline" className="min-h-tap font-label text-label-md" onClick={() => saveFile(`pesticide-summary-${month}.csv`, new Blob([withExcelMark(summaryCsv(rows))], { type: 'text/csv;charset=utf-8' }))}><Download className="mr-1 h-4 w-4" aria-hidden="true" />Download CSV</Button>
           </div>
           {/* A table from 768px. On a phone each product is a block, with its headings beside the values. */}
           <div className="overflow-hidden rounded-lg border border-border bg-surface">

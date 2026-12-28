@@ -292,10 +292,12 @@ spacing:
 
 ## Shape and depth
 
-- `--radius` 4px: buttons, inputs, the shared `Card` (`rounded`, `rounded-sm`, `rounded-md`).
-- `--radius-lg` 8px: page sections, tab bars, sheets, dialogs, the map frame (`rounded-lg`, `rounded-xl`,
+- `--radius` 4px: inputs, menus, messages, the shared `Card` (`rounded`, `rounded-sm`, `rounded-md`).
+- `--radius-lg` 8px: page sections, filter chips, the map frame (`rounded-lg`, `rounded-xl`,
   `rounded-2xl`, `rounded-3xl`).
-- `rounded-full` only for badges, pills and avatars.
+- `rounded-full`: buttons, connected choice buttons, switches, badges and avatars. The shared `Button` sets it, so don't
+  add a `rounded-*` class to a button on a page.
+- 28px (`rounded-[28px]`): dialogs, and the top corners of a sheet from the bottom. The shared parts set it.
 - Flat surfaces, separated by a 1px `border`. Two shadows: hairline `shadow` for cards,
   `shadow-md` (0 4px 12px) for menus, popovers and sticky bars.
 
@@ -332,10 +334,10 @@ motion:
 
 ## Components
 
-- **Buttons**: primary (blue fill, white text), secondary (light-blue wash, navy text), quiet
-  (text only, gray wash on hover), destructive (red fill). The shared `Button` is at least 44px tall with
+- **Buttons**: pill-shaped. Primary (blue fill, white text), secondary (light-blue fill, navy text), outline
+  (white, gray border, blue text), quiet (blue text only), destructive (red fill). The shared `Button` is at least 44px tall with
   16px text, weight 500; `size="sm"` is 36px. Hover darkens a primary button to `#1B519E` and gives
-  an outline button a gray wash; focus shows a 2px `ring` with 2px offset (white in the navy
+  an outline or quiet button a light-blue wash; focus shows a 2px `ring` with 2px offset (white in the navy
   header, where blue can't be seen); disabled is 50% opacity and not clickable. A button stays disabled while its own request runs.
 - **Links**: `link` color, underlined. SF.gov "link row" for lists of destinations: full-width row,
   blue text, arrow at the right, 44px+ tall.
@@ -348,8 +350,18 @@ motion:
   badge with `bg-*` or `text-*` classes on the page.
 - **Banners**: soft background + matching text (`warning`, `success-soft`, `destructive-soft`,
   `secondary`), icon at the left, one sentence on what to do.
-- **Tabs**: white bar with a 1px `border`, each tab at least 44px tall; the chosen tab is solid `primary` with
-  white text. Don't put a button inside a tab: a tab is already a button.
+- **Tabs**: a full-width white bar with a 1px line under it, each tab at least 48px tall. The chosen tab has `primary` text
+  and a 3px `primary` bar under it. Don't put a button inside a tab: a tab is already a button.
+- **Connected choice buttons** (one of two to five, such as Table or Cards): `segmentGroupClass` and `segmentClass` in
+  `packages/components/lib/choice-styles.ts`. The picked one has a light-blue fill and a check. Where a check doesn't
+  fit, use `segmentBarClass`, which adds a solid bar. The fill alone is too pale to show the choice.
+- **Filter chips** (on or off): `filterChipClass`, with `<PickedCheck>` before the words when on. Map layers keep their pin.
+  Answers on a form keep the solid blue `ChoiceChips`, which are easier to see in sunlight.
+- **Checkboxes and switches**: the shared `Checkbox` is an 18px box and `Switch` is 52 by 32px. Both have a 44px tap area.
+- **Messages** (toasts): dark, with white text and the action in light blue. Don't style the action on the page.
+- **Progress**: the shared 4px `Progress` bar, always with the numbers in words above it.
+- **Data tables**: a gray heading row (`tableHeadClass`), a line between rows, and a light-blue fill on picked rows. Below
+  the width a table needs, show cards or blocks.
 - **Explanations**: `RichTooltip` for a term that needs a sentence or two (an info button that opens on tap),
   `PlainTooltip` for the name of an icon-only button. Both are in the staff app's `src/components/`.
 - **Header**: SF.gov navy (`brand`) bar with the white City and County of San Francisco seal
@@ -371,4 +383,4 @@ motion:
 
 ## Not built yet (the tokens alone don't change these)
 
-1. The shared `Select` and date picker still default to 36px (`h-9`), so pages set `min-h-tap` or `h-11`.
+1. The shared date picker still defaults to 36px (`h-9`), so pages set `min-h-tap` or `h-11`.

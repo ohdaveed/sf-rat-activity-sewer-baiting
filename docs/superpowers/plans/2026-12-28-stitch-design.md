@@ -19,5 +19,5 @@ Branch `feat/stitch-design`, from `main` at `1c063d7`. David asked for all of #2
 - [x] PUR Log: table view with copy and bulk mark
 - [x] PUR Log: monthly summary
 - [x] Review: progress bar
-- [ ] `DESIGN.md`, `CHANGELOG.md` and the app overview
-- [ ] Tests, type check, builds of every app, and a browser check at 390, 744 and 1280px
+- [x] `DESIGN.md`, `CHANGELOG.md` and the app overview
+- [x] Tests, type check, builds of every app, and a browser check at 390, 744 and 1280px

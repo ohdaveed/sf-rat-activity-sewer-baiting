@@ -57,6 +57,9 @@ describe('copying for PUR', () => {
   it('keeps a cell in its column, and never pastes a formula', () => {
     expect(pasteRows([['a\tb\nc', '=1+1', 'say "hi"', 3, null]])).toBe("a b c\t'=1+1\tsay \"hi\"\t3\t");
   });
+  it('guards a formula hidden inside quotes, which a spreadsheet would run after dropping them', () => {
+    expect(pasteRows([['"=1+1"', ' @x', -2]])).toBe(`'"=1+1"\t'@x\t-2`);
+  });
   it('sums up one report in words', () => {
     expect(purSummaryText(report)).toContain('1 Main St, NW corner, Near 2nd St, 94110\nCatch basin · Target: Mosquitoes\nFourStar Briquet, 2 briquets, EPA Reg. No. 83362-3-AA, applied ');
     expect(purSummaryText(report)).not.toContain('Wrong one');

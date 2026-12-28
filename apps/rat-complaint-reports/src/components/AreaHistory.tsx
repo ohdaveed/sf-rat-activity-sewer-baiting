@@ -319,7 +319,7 @@ function AreaHistoryView({ center, feet, show, sort, onChange }: Props) {
               onClick={() => onChange({ ...view, feet: radius.feet })}
               className={segmentClass(radius.feet === feet)}
             >
-              <PickedCheck on={radius.feet === feet} className="hidden sm:block" />
+              <PickedCheck on={radius.feet === feet} />
               {radius.label}
             </button>
           ))}

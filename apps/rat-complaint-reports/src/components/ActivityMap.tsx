@@ -74,7 +74,7 @@ import { NEAR_ME_ZOOM, findPhone, nearMeHint, opensNearPhone, type NearMePlace, 
 import { AreaControls, AreaLegend, AreaPanel, AreaTable, ViewPicker, useAreaPolygons, useAreaShapes, type AreaShape, type AreaViewState } from './ActivityAreas';
 import type { ActivityMapPayload, MapFilterState, MapLayer, MapRange, MapRecord } from '../lib/activity-map.types';
 import { LevelText } from './LevelText';
-import { filterChipClass, segmentClass, segmentGroupClass } from '@project/components/lib/choice-styles';
+import { filterChipClass, segmentBarClass, segmentGroupClass } from '@project/components/lib/choice-styles';
 
 const SF_CENTER = { lat: 37.7749, lng: -122.4194 };
 const SF_DEFAULT_ZOOM = 12;
@@ -1014,7 +1014,7 @@ function RangePicker({ value, onChange }: { value: MapRange; onChange: (range: M
               type="button"
               aria-pressed={active}
               onClick={() => onChange(option)}
-              className={segmentClass(active)}
+              className={segmentBarClass(active)}
             >
               <span className="lg:hidden">{RANGE_LABELS[option].short}</span>
               <span className="hidden lg:inline">{RANGE_LABELS[option].full}</span>

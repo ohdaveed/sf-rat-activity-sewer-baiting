@@ -18,7 +18,7 @@ import { PESTEC_ACK_BUSINESS_DAYS, PESTEC_RESPONSE_TARGET_DAYS } from '../lib/pe
 import { nextSort, sortRows, type TableSort } from '../lib/table-sort';
 import { BAIT_BANDS, baitChartRows, responseGap, type BaitBand, type BaitChartRow } from '../lib/pestec-bait-chart';
 import type { AwaitingRow, DashboardRange, FindingRow, PestecDashboard as Dashboard, ProductRow, ReviewRow, UnfinishedRow } from '../lib/pestec-dashboard.types';
-import { segmentClass, segmentGroupClass } from '@project/components/lib/choice-styles';
+import { segmentBarClass, segmentGroupClass } from '@project/components/lib/choice-styles';
 import { cn } from '@project/components/lib/utils';
 
 export const DASHBOARD_TABS = ['awaiting', 'unfinished', 'review', 'sewer', 'mosquito', 'bait'] as const;
@@ -184,7 +184,7 @@ function RangePicker({ value, onChange }: { value: DashboardRange; onChange: (ra
       {([30, 90, 180, 365] as DashboardRange[]).map(option => (
         <button
           key={option} type="button" aria-pressed={value === option} onClick={() => onChange(option)}
-          className={cn(segmentClass(value === option), 'px-xs min-[360px]:px-sm')}
+          className={cn(segmentBarClass(value === option), 'px-xs min-[360px]:px-sm')}
         >{RANGE_LABELS[option]}</button>
       ))}
     </div>
