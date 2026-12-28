@@ -6,7 +6,7 @@
   - **On a computer** the PUR Log is a table. Pick several reports to copy them into a spreadsheet or mark them all entered, with one Undo. **Cards** brings the old layout back. Phones and tablets keep the cards, which now have **Copy summary**.
   - **Monthly summary:** a new tab with each product's total and number of applications for a month, to copy or download. It uses the same records as the monthly pesticide email. Totals stay in the unit staff recorded, so briquets aren't turned into ounces.
   - **Review:** a bar compares what is still to review with what went to Pestec in the past 30 days.
-  - **The look, in every app:** pill-shaped buttons, underlined tabs, rounder dialogs, dark messages, and new checkboxes, switches and filter buttons.
+  - **The look, in the staff and Pestec apps:** pill-shaped buttons, underlined tabs, rounder dialogs, dark messages, and new checkboxes, switches and filter buttons.
 - **New main navigation, following Material 3** (David asked). Not live until the staff app is published.
   - **Computers and tablets held sideways** (1024px and wider): a rail of pages down the left side replaces the tabs under the header. PUR Log and Email samples are under **More**.
   - **Tablets held upright and phones held sideways** use the same bottom bar as phones. Review, Locations and Pestec results are under **More** there.
