@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
+import { Card } from '@project/components/ui/card';
 import {
   IMPORT_FIELD_LABELS,
   autoMapHeaders,
@@ -453,7 +454,7 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
 
       {/* Step 1: Upload */}
       {!headers.length && (
-        <div className="rounded-2xl border bg-card p-6 shadow-sm sm:p-8">
+        <Card className="p-6 sm:p-8">
           <div className="mx-auto max-w-xl text-center">
             <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-secondary text-primary">
               <FileSpreadsheet className="h-6 w-6" aria-hidden="true" />
@@ -491,13 +492,13 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
               </p>
             )}
           </div>
-        </div>
+        </Card>
       )}
 
       {/* Step 2: Column Mapping */}
       {headers.length > 0 && validation && (
         <>
-          <div className="rounded-2xl border bg-card p-5 shadow-sm">
+          <Card className="p-4 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
               <div>
                 <h2 className="text-lg font-semibold">1. Review column mapping</h2>
@@ -595,10 +596,10 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
                 </tbody>
               </table>
             </div>
-          </div>
+          </Card>
 
           {/* Step 3: Validation summary & import */}
-          <div className="rounded-2xl border bg-card p-5 shadow-sm">
+          <Card className="p-4 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-lg font-semibold">2. Validation summary</h2>
@@ -743,11 +744,11 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
                 )}
               </div>
             )}
-          </div>
+          </Card>
 
           {/* Step 4: Background geocoding */}
           {geocodeProgress && (
-            <div className="rounded-2xl border bg-card p-5 shadow-sm" aria-live="polite">
+            <Card className="p-4 sm:p-6" aria-live="polite">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="flex items-center gap-2 text-lg font-semibold">
@@ -825,7 +826,7 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
                   </Button>
                 </div>
               )}
-            </div>
+            </Card>
           )}
         </>
       )}

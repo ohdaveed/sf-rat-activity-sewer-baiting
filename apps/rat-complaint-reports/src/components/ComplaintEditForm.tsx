@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { ArrowLeft, Loader2, MapPin, Save } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
+import { Card } from '@project/components/ui/card';
 import { DatePicker } from '@project/components/ui/date-picker';
 import { Input } from '@project/components/ui/input';
 import { Label } from '@project/components/ui/label';
@@ -194,7 +195,8 @@ export function ComplaintEditForm({
           </p>
         )}
 
-        <section className="space-y-4 rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
+        <Card asChild className="space-y-4 p-4 sm:p-6">
+        <section>
           <h2 className="text-base font-semibold">Location &amp; map pin</h2>
           <LocationPicker
             value={{ latitude: latitude ?? undefined, longitude: longitude ?? undefined }}
@@ -266,8 +268,10 @@ export function ComplaintEditForm({
             </div>
           </div>
         </section>
+        </Card>
 
-        <section className="space-y-4 rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
+        <Card asChild className="space-y-4 p-4 sm:p-6">
+        <section>
           <h2 className="text-base font-semibold">Complaint record</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
@@ -326,8 +330,10 @@ export function ComplaintEditForm({
             />
           </div>
         </section>
+        </Card>
 
-        <section className="space-y-4 rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
+        <Card asChild className="space-y-4 p-4 sm:p-6">
+        <section>
           <h2 className="text-base font-semibold">Facility &amp; owner contact (optional)</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
@@ -356,6 +362,7 @@ export function ComplaintEditForm({
             </div>
           </div>
         </section>
+        </Card>
 
         <div className="flex flex-wrap items-center justify-end gap-3">
           <Button type="button" variant="outline" className="min-h-11" onClick={onCancel} disabled={saving}>

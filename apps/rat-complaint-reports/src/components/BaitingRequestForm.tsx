@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { DatePicker } from '@project/components/ui/date-picker';
 import { Button } from '@project/components/ui/button';
+import { Card } from '@project/components/ui/card';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
 import { useUpload } from 'zitejs/upload';
@@ -372,6 +373,7 @@ export function BaitingRequestForm({
         </div>
       )}
 
+      <Card asChild className="space-y-6 p-5 sm:p-7">
       <form
         ref={formRef}
         onSubmit={event => {
@@ -379,7 +381,6 @@ export function BaitingRequestForm({
           void submitForm();
         }}
         noValidate
-        className="space-y-6 rounded-xl border bg-card p-5 panel-shadow sm:p-7"
       >
         {/* Question 1 */}
         <Question number="1" title="Location" required>
@@ -754,6 +755,7 @@ export function BaitingRequestForm({
           </Button>
         </div>
       </form>
+      </Card>
     </div>
   );
 }

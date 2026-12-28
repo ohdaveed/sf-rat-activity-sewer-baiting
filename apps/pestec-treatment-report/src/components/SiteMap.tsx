@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Loader } from '@googlemaps/js-api-loader';
 import { Navigation } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
+import { Card } from '@project/components/ui/card';
 import { complaintDirectionsUrl, directionsUrl, MAP_COLORS, pestPinUrl } from '../../../rat-complaint-reports/src/lib/map-pins';
 import { DEFAULT_FILTERS, isOnMap, MAP_RANGES, pinsFor, statusLabel, visibleSites, type BaitingSite, type BaitingStatus, type MapFilters, type MapRange, type MapSites, type Site, type SitePin } from '../lib/activity-map';
 import { formatDay } from '../lib/dates';
@@ -67,7 +68,7 @@ export function SiteMap({ sites }: { sites: MapSites }) {
         </label>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border bg-card shadow-sm">
+      <Card className="overflow-hidden">
         <PinMap pins={pins} selected={selected} onSelect={setSelected} />
         <ul aria-label="Map key" className="flex flex-wrap gap-x-4 gap-y-2 border-b px-4 py-3 text-sm">
           <KeyItem icon={pestPinUrl('Mosquitoes')} label="Mosquito larvae" />
@@ -90,7 +91,7 @@ export function SiteMap({ sites }: { sites: MapSites }) {
         )}
         {others.length > 0 && <><h2 className="sr-only">{picked.length ? 'Other sites' : 'Sites'}</h2><ul className="divide-y">{others.map(site => <SiteRow key={site.id} site={site} />)}</ul></>}
         {!shown.length && <p className="p-5 text-sm text-muted-foreground">{filters.mosquito || filters.baiting ? 'No sites in this date range.' : 'Turn on mosquito larvae or baiting requests to see sites.'}</p>}
-      </div>
+      </Card>
     </div>
   );
 }
