@@ -72,5 +72,5 @@ Run these commands from the repository root before pushing a PR:
    gh api repos/ohdaveed/sf-rat-activity-sewer-baiting/pulls/<number>/comments \
      --jq '.[] | {id, path, line, user: .user.login, body}'
    ```
-4. **Never merge, copy to Zite, or publish** without an explicit separate approval
+4. **Never merge, copy unmerged code to Zite, or publish** without an explicit separate approval
    from David for each step (`context/working-rules.md`).

@@ -1,0 +1,49 @@
+name: Copy to Zite
+
+# Copies each merge to main into Zite once its tests have passed.
+# It never publishes. Someone still presses Publish in Zite.
+on:
+  workflow_run:
+    workflows: [Test]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+# One copy at a time.
+concurrency:
+  group: copy-to-zite
+  cancel-in-progress: false
+
+jobs:
+  copy:
+    # `branches` above also matches a pull request whose own branch is called main.
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Exactly the commit that was tested.
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Skip if main has moved on
+        id: newest
+        # The newer commit's own run copies both.
+        run: |
+          git fetch -q origin main '+refs/pull/*/head:refs/remotes/pull/*'
+          if [ "$(git rev-parse origin/main)" = "$(git rev-parse HEAD)" ]; then
+            echo "same=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Main has moved on. The newer commit's own run copies this one too." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Copy to Zite
+        if: steps.newest.outputs.same == 'true'
+        run: node .github/scripts/copy-to-zite.mjs
+        env:
+          ZITE_API_KEY: ${{ secrets.ZITE_API_KEY }}
+          ZITE_WORKSPACE_ID: 3b48674614ad1a26
