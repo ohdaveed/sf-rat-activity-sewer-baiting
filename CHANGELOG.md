@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-28
+- **Activity map: the Baiting requests card counts "waiting to send" the way Needs action does** (David asked). It leaves out test-sent requests that are already treated, and closed ones. The card still follows the date range, and Needs action shows every date. With nothing left to send it says "None waiting to send to Pestec", because a test send never went to Pestec. Not live until the staff app is published.
 - **Activity map: the filters work the same in every view, and the Grid is easier to read** (David asked). Not live until the staff app is published.
   - **Pest works on the Grid and Neighborhoods.** They counted only rat activity, so Mosquitoes and Cockroaches showed almost nothing. **Count** now says **Activity** in place of **Rat activity**: all pests, or the one you pick.
   - **Rats keeps rat and mouse complaints nobody has visited yet.** They used to drop off the map until someone logged activity. Pins and the Grid now keep the same complaints.

@@ -74,11 +74,14 @@ const isRodentComplaint = (complaint: Pick<MapComplaintItem, 'complaintType'>) =
 /** No request or treatment failure notice yet, and one is needed. Activity already on a request is left to that request. */
 const areaNeedsAction = (area: MapActivityAreaItem) => (area.state === 'unsent' && awaitsRequest(area)) || area.failureStatus === 'Waiting';
 
+/** Still to send. A test send never counts as sent, but once it is treated or closed there is nothing left to send. */
+const waitsToSend = (request: Pick<MapBaitingRequestItem, 'status' | 'pestecStatus'>) =>
+  request.status !== 'Sent to Pestec' && request.pestecStatus !== 'Treated' && request.pestecStatus !== 'Closed';
+
 /** To send, to send again, or to follow up with Pestec. The same request states as Needs attention on Complaints. */
 const requestNeedsAction = (request: MapBaitingRequestItem) => {
   if (request.pestecStatus === 'Closed') return false;
-  const toSend = request.status !== 'Sent to Pestec' && request.pestecStatus !== 'Treated';
-  return toSend || needsResend(request) || request.overdue || request.acknowledgementLate
+  return waitsToSend(request) || needsResend(request) || request.overdue || request.acknowledgementLate
     || request.pestecStatus === 'Could not treat' || request.pestecStatus === 'Responded';
 };
 
@@ -184,7 +187,7 @@ export function filterMapData(payload: ActivityMapPayload, filters: MapFilterSta
     .filter(group => !filters.tech || group.technicianId === filters.tech)
     .reduce((total, group) => total + group.count, 0);
 
-  const requestsNotSent = requestsInRange.filter(item => item.status !== 'Sent to Pestec').length;
+  const requestsNotSent = requestsInRange.filter(waitsToSend).length;
 
   const zipCounts = new Map<string, number>();
   for (const record of visibleRecords) {
@@ -220,7 +223,7 @@ export function filterMapData(payload: ActivityMapPayload, filters: MapFilterSta
 /** What the Baiting requests number tile says under its count. */
 export function baitingRequestsNote(total: number, notSent: number): string {
   if (!total) return 'None in this period';
-  if (!notSent) return 'All sent to Pestec';
+  if (!notSent) return 'None waiting to send to Pestec';
   if (notSent < total) return `${notSent.toLocaleString()} waiting to send to Pestec`;
   return total === 1 ? 'Waiting to send to Pestec' : 'All waiting to send to Pestec';
 }
