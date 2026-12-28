@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useRouteContext } from '@tanstack/react-router';
 import { z } from 'zod';
 import { ArrowLeft, ChevronDown, ExternalLink, MapPinned, Upload } from 'lucide-react';
+import { useToastClearance } from '@project/components/hooks/use-toast-clearance';
 import { DatePicker } from '@project/components/ui/date-picker';
 import {
   AlertDialog,
@@ -78,6 +79,7 @@ function FieldLabel({ htmlFor, required = false, children }: { htmlFor?: string;
 }
 
 export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCreated }: { initialDate: string; onBack: () => void; onCreated: (complaint: ComplaintSummary) => void; onComplaintsCreated: (count: number) => void }) {
+  const bar = useToastClearance();
   const [mode, setMode] = useState<'picker' | 'manual' | 'batch'>('picker');
   const [initialBatchFiles, setInitialBatchFiles] = useState<File[] | null>(null);
   const [confirmLeaveBatch, setConfirmLeaveBatch] = useState(false);
@@ -323,7 +325,7 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
   }
 
   return (
-    <div className="mx-auto w-full max-w-4xl pb-24 sm:pb-12">
+    <div className="mx-auto w-full max-w-4xl sm:pb-12">
       <Button variant="ghost" className="mb-5 -ml-3 min-h-tap rounded font-label text-label-md" onClick={() => setMode('picker')}><ArrowLeft className="mr-2 h-4 w-4" />Back to options</Button>
       <div className="mb-7 flex items-start gap-4">
         <div><h1 className="font-headline text-headline-md tracking-tight sm:text-headline-lg">Manual complaint entry</h1><p className="mt-2 max-w-2xl font-body text-body-sm text-muted-foreground">Enter the complaint details for technician review. Complainant identity and contact information are intentionally not collected.</p></div>
@@ -405,7 +407,7 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
           </section>
         </Collapsible>
         <div className="hidden justify-end gap-3 border-t pt-5 sm:flex"><Button type="button" variant="outline" className="min-h-tap rounded font-label text-label-md" onClick={leave}>Cancel</Button><Button type="submit" disabled={saving} className="min-h-tap min-w-44 rounded font-label text-label-md">{saving ? 'Saving complaint…' : 'Save complaint'}</Button></div>
-        <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-border bg-surface px-lg py-sm sm:hidden"><Button type="button" variant="outline" className="min-h-tap flex-1 rounded font-label text-label-md" onClick={leave}>Cancel</Button><Button type="submit" disabled={saving} className="min-h-tap flex-1 rounded font-label text-label-md">{saving ? 'Saving complaint…' : 'Save complaint'}</Button></div>
+        <div ref={bar} className="fixed inset-x-0 bottom-[var(--bottom-nav-h,0px)] z-30 flex items-center gap-3 border-t border-border bg-surface px-lg pt-sm pb-[calc(0.5rem_+_max(0px,env(safe-area-inset-bottom)_-_var(--bottom-nav-h,0px)))] sm:hidden"><Button type="button" variant="outline" className="min-h-tap flex-1 rounded font-label text-label-md" onClick={leave}>Cancel</Button><Button type="submit" disabled={saving} className="min-h-tap flex-1 rounded font-label text-label-md">{saving ? 'Saving complaint…' : 'Save complaint'}</Button></div>
       </form>
       {discardDialog}
     </div>

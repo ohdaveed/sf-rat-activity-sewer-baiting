@@ -3,6 +3,7 @@ import { BackLink, MAP } from './BackLink';
 import { Link } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, Loader2, Lock, Send } from 'lucide-react';
+import { useToastClearance } from '@project/components/hooks/use-toast-clearance';
 import { Button } from '@project/components/ui/button';
 import { Card } from '@project/components/ui/card';
 import { Input } from '@project/components/ui/input';
@@ -62,6 +63,7 @@ export function SourceRequest({ areaId, start }: { areaId?: string; start: Sourc
 }
 
 function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId?: string; start: SourcePoint | null }) {
+  const bar = useToastClearance();
   const queryClient = useQueryClient();
   const recipients = useQuery({ queryKey: ['pestec', 'recipients'], queryFn: () => listPestecRecipients(), staleTime: 30_000 });
   const lastKey = useRef<SendKey | null>(null);
@@ -198,7 +200,7 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
   );
 
   return (
-    <div className="mx-auto w-full max-w-3xl pb-36">
+    <div className="mx-auto w-full max-w-3xl">
       <header className="mb-5">
         {heading}
         <p className="mt-1 text-sm text-muted-foreground">Pestec gets one email about this location. Supporting activity stays in Review.</p>
@@ -310,7 +312,7 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
         )}
       </div>
 
-      <div className="fixed inset-x-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-card px-4 py-3">
+      <div ref={bar} className="fixed left-[var(--nav-rail-w,0px)] right-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-card px-4 py-3">
         <div className="mx-auto max-w-3xl space-y-2">
           {(error || (showProblem && problem)) && <p role="alert" className="text-sm font-medium text-destructive">{showProblem && problem ? problem : error}</p>}
           {needsConfirm && <ToggleRow id="confirm-open" label="Send another request here" checked={confirmOpen} onChange={setConfirmOpen} />}

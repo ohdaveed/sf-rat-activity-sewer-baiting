@@ -2,29 +2,31 @@
 export const hidesBottomNav = (pathname: string): boolean =>
   pathname === '/complaints/new' || /^\/complaints\/[^/]+\/inspect\/?$/.test(pathname);
 
-/**
- * How many leading header tabs fit on one row inside `availableWidth`.
- * Returns `itemWidths.length` when every tab fits without a More button (or before widths are measured).
- * Otherwise reserves `moreWidth` + `gap` for the More button and keeps at least one tab inline.
- */
-export function fitNavItems(
-  availableWidth: number,
-  itemWidths: readonly number[],
-  moreWidth: number,
-  gap: number,
-): number {
-  const count = itemWidths.length;
-  if (count === 0 || availableWidth <= 0) return count;
-  const totalAll = itemWidths.reduce((sum, width) => sum + width, 0) + Math.max(0, count - 1) * gap;
-  if (totalAll <= availableWidth) return count;
+/** Every page in the main navigation, in order. `barLabel` is the shorter name the bottom bar has room for. */
+export const NAV_ITEMS = [
+  { to: '/', section: 'complaints', label: 'Complaints' },
+  { to: '/map', section: 'map', label: 'Map' },
+  { to: '/log', section: 'log', label: 'Log activity', barLabel: 'Log' },
+  { to: '/review', section: 'review', label: 'Review' },
+  { to: '/locations', section: 'locations', label: 'Locations' },
+  { to: '/baiting-requests', section: 'baiting', label: 'Requests' },
+  { to: '/pestec', section: 'pestec', label: 'Pestec results' },
+  { to: '/mosquito-reports', section: 'mosquito', label: 'PUR Log' },
+  { to: '/email-samples', section: 'emails', label: 'Email samples' },
+] as const;
 
-  let used = moreWidth;
-  let fit = 0;
-  for (let index = 0; index < count - 1; index += 1) {
-    const next = used + gap + itemWidths[index];
-    if (next > availableWidth) break;
-    used = next;
-    fit = index + 1;
-  }
-  return Math.max(1, fit);
+export type NavItem = (typeof NAV_ITEMS)[number];
+export type NavSection = NavItem['section'];
+
+/** What each layout shows without opening More. Material 3 allows a bottom bar 3–5 places and a rail 3–7. */
+const SHOWN: Record<'bar' | 'rail', readonly NavSection[]> = {
+  bar: ['complaints', 'map', 'log', 'baiting'],
+  rail: ['complaints', 'map', 'log', 'review', 'locations', 'baiting', 'pestec'],
+};
+
+/** Splits the pages this person can open into the ones a layout shows and the ones behind More. */
+export function splitNav(layout: 'bar' | 'rail', isSupervisor: boolean): { shown: NavItem[]; more: NavItem[] } {
+  const items = NAV_ITEMS.filter(item => item.section !== 'review' || isSupervisor);
+  const isShown = (item: NavItem) => SHOWN[layout].includes(item.section);
+  return { shown: items.filter(isShown), more: items.filter(item => !isShown(item)) };
 }

@@ -354,17 +354,18 @@ motion:
   `PlainTooltip` for the name of an icon-only button. Both are in the staff app's `src/components/`.
 - **Header**: SF.gov navy (`brand`) bar with the white City and County of San Francisco seal
   (`src/assets/sf-seal-white.webp`, 96px render of sf.gov's 2026 seal, shown at 36–40px), app name
-  and section in white. Desktop nav: its own row under the title, active item `brand-soft`,
-  Settings as an icon at the top right. The count beside Review is yellow only while Review is open; on other
-  pages it is white on a lighter navy, so the active tab stands out. Phones keep the bottom nav, with More for the pages that don't fit (white,
-  active item in `primary`).
+  and section in white, with Settings as an icon at the top right. It is 64px tall from 1024px.
+- **Main navigation**: one at a time, white, active item in `primary` on a `primary/10` pill.
+  Below 1024px it is a bottom bar with four pages and More. From 1024px it is a 96px rail on the left with
+  up to seven pages and More, each an icon above its label. Labels wrap and are never cut off.
+  The Review count is on its icon in the rail, and a dot on More in the bottom bar.
 - **Map**: layers use `chart-*` colors and distinct pin shapes, with a map key.
 
 - **Emails and reports** have their own guide: [docs/emails-and-reports/DESIGN.md](docs/emails-and-reports/DESIGN.md).
 
 ## Icons and imagery
 
-- Icons: lucide-react only, 20px on phones and 16px on desktop, inherit text color. No emoji.
+- Icons: lucide-react only, 20px on phones and 16px on desktop, inherit text color. Main navigation icons are 20px at every size. No emoji.
 - Photos: only real inspection and treatment photos, 4px corners, with a caption. No stock photos
   or illustrations.
 
