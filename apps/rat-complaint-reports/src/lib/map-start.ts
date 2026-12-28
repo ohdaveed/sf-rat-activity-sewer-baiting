@@ -2,6 +2,8 @@ import type { MapView } from './map-areas';
 
 /** Street level. On a phone this shows about 3 blocks in every direction. */
 export const NEAR_ME_ZOOM = 16;
+/** Block level for the pin picker: shows the block around the user and its corners (~150 meters each way on a phone). */
+export const PICKER_BLOCK_ZOOM = 17;
 /** A phone that takes longer than this counts as slow, and the map stays citywide. */
 export const NEAR_ME_TIMEOUT_MS = 8_000;
 /** A location the phone found this recently is used as is, so coming back to the map is quick. */
@@ -59,3 +61,24 @@ const HINTS: Record<NearMeProblem, string> = {
 
 /** One line for when the map could not open around the phone. */
 export const nearMeHint = (problem: NearMeProblem) => `${HINTS[problem]} Showing the whole city.`;
+
+/**
+ * Whether a location answer from the device should move the pin picker to block level.
+ * Leaves the map alone if auto-locate is off, a pin or starting point already exists,
+ * the person already moved or tapped the map, or the device isn't in San Francisco.
+ */
+export function pickerAutoTarget({
+  autoLocate,
+  hasInitialPoint,
+  userMoved,
+  result,
+}: {
+  autoLocate: boolean;
+  hasInitialPoint: boolean;
+  userMoved: boolean;
+  result: NearMeResult;
+}): NearMePlace | null {
+  if (!autoLocate || hasInitialPoint || userMoved || !result.ok) return null;
+  return result.place;
+}
+
