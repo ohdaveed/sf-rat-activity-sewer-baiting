@@ -224,7 +224,7 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
             </details>
           )}
           {saved.length > 0 && (
-            <Link to="/baiting-requests" search={{ status: 'Not sent' }} className="mt-md flex min-h-tap items-center justify-between gap-md rounded-lg border bg-surface px-lg py-sm font-label text-label-md tabular-nums text-link underline underline-offset-2 hover:bg-muted/60">
+            <Link to="/baiting-requests" search={{ status: 'Waiting to send' }} className="mt-md flex min-h-tap items-center justify-between gap-md rounded-lg border bg-surface px-lg py-sm font-label text-label-md tabular-nums text-link underline underline-offset-2 hover:bg-muted/60">
               Requests not sent yet ({saved.length})
               <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
             </Link>

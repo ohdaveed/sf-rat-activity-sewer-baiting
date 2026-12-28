@@ -1,6 +1,6 @@
 import { addDays } from './pestec-timing';
 import { DEFAULT_MAP_LAYERS, MAP_LAYERS } from './activity-map.types';
-import { needsResend } from './baiting-logic';
+import { needsResend, waitsToSend } from './baiting-logic';
 import { hasRats } from './pest-details';
 import type {
   ActivityMapPayload,
@@ -77,8 +77,7 @@ const areaNeedsAction = (area: MapActivityAreaItem) => (area.state === 'unsent' 
 /** To send, to send again, or to follow up with Pestec. The same request states as Needs attention on Complaints. */
 const requestNeedsAction = (request: MapBaitingRequestItem) => {
   if (request.pestecStatus === 'Closed') return false;
-  const toSend = request.status !== 'Sent to Pestec' && request.pestecStatus !== 'Treated';
-  return toSend || needsResend(request) || request.overdue || request.acknowledgementLate
+  return waitsToSend(request) || needsResend(request) || request.overdue || request.acknowledgementLate
     || request.pestecStatus === 'Could not treat' || request.pestecStatus === 'Responded';
 };
 
@@ -184,7 +183,7 @@ export function filterMapData(payload: ActivityMapPayload, filters: MapFilterSta
     .filter(group => !filters.tech || group.technicianId === filters.tech)
     .reduce((total, group) => total + group.count, 0);
 
-  const requestsNotSent = requestsInRange.filter(item => item.status !== 'Sent to Pestec').length;
+  const requestsNotSent = requestsInRange.filter(waitsToSend).length;
 
   const zipCounts = new Map<string, number>();
   for (const record of visibleRecords) {
@@ -220,7 +219,7 @@ export function filterMapData(payload: ActivityMapPayload, filters: MapFilterSta
 /** What the Baiting requests number tile says under its count. */
 export function baitingRequestsNote(total: number, notSent: number): string {
   if (!total) return 'None in this period';
-  if (!notSent) return 'All sent to Pestec';
+  if (!notSent) return 'None waiting to send to Pestec';
   if (notSent < total) return `${notSent.toLocaleString()} waiting to send to Pestec`;
   return total === 1 ? 'Waiting to send to Pestec' : 'All waiting to send to Pestec';
 }

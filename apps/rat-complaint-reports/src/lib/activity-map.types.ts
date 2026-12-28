@@ -185,7 +185,7 @@ export type MapKpis = {
   openComplaints: number;
   /** Requests that match every filter, the date range included. */
   baitingRequests: number;
-  /** How many of `baitingRequests` haven't gone to Pestec. */
+  /** How many of `baitingRequests` are still to send, counted as Needs action counts them. */
   requestsNotSent: number;
   topZip: { zip: string; count: number } | null;
 };

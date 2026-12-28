@@ -357,9 +357,25 @@ describe('filterMapData', () => {
     }
   });
 
+  it('counts a request as waiting to send the same way as Needs action', () => {
+    const payload = makePayload();
+    const base = { ...payload.requests[0]!, status: 'Not sent', pestecStatus: '', isTestSendOnly: true };
+    payload.requests = [
+      { ...base, id: 'never-sent', isTestSendOnly: false },
+      { ...base, id: 'test-sent' },
+      { ...base, id: 'test-treated', pestecStatus: 'Treated' },
+      { ...base, id: 'closed', pestecStatus: 'Closed' },
+    ];
+    const { kpis } = filterMapData(payload, { ...DEFAULT_MAP_FILTERS, range: 'all' });
+    const toDo = filterMapData(payload, { ...DEFAULT_MAP_FILTERS, range: 'all', needsAction: true });
+    assert.deepEqual(toDo.requests.map(item => item.id), ['never-sent', 'test-sent']);
+    assert.equal(kpis.requestsNotSent, 2);
+    assert.equal(kpis.baitingRequests, 4); // the tile's main number is still every request
+  });
+
   it('says how many of the counted requests still have to be sent', () => {
     assert.equal(baitingRequestsNote(0, 0), 'None in this period');
-    assert.equal(baitingRequestsNote(3, 0), 'All sent to Pestec');
+    assert.equal(baitingRequestsNote(3, 0), 'None waiting to send to Pestec'); // some may be test sends, which never went
     assert.equal(baitingRequestsNote(45, 45), 'All waiting to send to Pestec');
     assert.equal(baitingRequestsNote(1, 1), 'Waiting to send to Pestec');
     assert.equal(baitingRequestsNote(45, 12), '12 waiting to send to Pestec');
