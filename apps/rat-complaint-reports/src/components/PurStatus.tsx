@@ -23,7 +23,7 @@ export const MOSQUITO_RESULTS_ID = 'mosquito-results';
 export function usePur(items: Applied[], location: string) {
   const queryClient = useQueryClient();
   // Where focus goes once the button that had it is gone: the card's heading.
-  const place = useRef<HTMLHeadingElement>(null);
+  const place = useRef<HTMLHeadingElement & HTMLSpanElement>(null);
   const save = useMutation({
     mutationFn: (undo?: string) => markPur({ data: { records: items.map(item => ({ id: item.id, seen: item.corrections.length })), undo } }),
     onSuccess: ({ at }, undo) => {

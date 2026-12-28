@@ -1,0 +1,124 @@
+import { useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { tableHeadClass } from '@project/components/lib/choice-styles';
+import { Badge } from '@project/components/ui/badge';
+import { Button } from '@project/components/ui/button';
+import { Checkbox } from '@project/components/ui/checkbox';
+import type { listMosquitoReports } from '../lib/mosquito-reports.functions';
+import { amountText } from '../lib/pest-details';
+import { PUR_MARK_MAX, purStatus, purTask } from '../lib/pesticide';
+import { markPur } from '../lib/pesticide.functions';
+import { pasteRows, purCells, purRowsText, siteText } from '../lib/pur-log';
+import { PUR_BADGES } from '../lib/status';
+import { CopyButton } from './CopyButton';
+import { CopyNumber } from './CopyNumber';
+import { appliedTime } from './PesticideCorrection';
+import { MOSQUITO_RESULTS_ID, PurDone, PurMarkButton, PurToChange, usePur } from './PurStatus';
+
+type Report = Awaited<ReturnType<typeof listMosquitoReports>>['records'][number];
+type Marked = { records: Array<{ id: string; seen: number }>; count: number; undo?: string };
+
+const reportsText = (count: number) => (count === 1 ? '1 report' : `${count} reports`);
+const isDue = (report: Report) => report.pesticides.some(item => purTask(item).task !== 'none');
+
+/** Marks the pesticide on several reports with one save, so one Undo takes it all back. */
+function useMarkSelected(onMarked: () => void) {
+  const queryClient = useQueryClient();
+  const save = useMutation({
+    mutationFn: ({ records, undo }: Marked) => markPur({ data: { records, undo } }),
+    onSuccess: ({ at }, marked) => {
+      if (marked.undo) { toast.success('PUR marks undone.'); return; }
+      onMarked();
+      if (at) toast.success(`${reportsText(marked.count)} marked as entered in PUR.`, { duration: 10_000, action: { label: 'Undo', onClick: () => save.mutate({ ...marked, undo: at }) } });
+      else toast.info('Someone already marked these in PUR.');
+    },
+    onError: error => toast.error(error instanceof Error ? error.message : 'That didn’t save. Try again.'),
+    onSettled: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['mosquitoReports'] });
+      setTimeout(() => { if (document.activeElement === document.body) document.getElementById(MOSQUITO_RESULTS_ID)?.focus({ preventScroll: true }); }, 100);
+    },
+  });
+  return save;
+}
+
+/** The PUR Log as a table, for copying many reports into the state's site at a desk. Phones get the cards. */
+export function PurTable({ reports }: { reports: readonly Report[] }) {
+  const [picked, setPicked] = useState<readonly string[]>([]);
+  const save = useMarkSelected(() => setPicked([]));
+  const selectable = reports.filter(report => report.pesticides.some(item => !item.mistake) || isDue(report));
+  // Only what is on the page counts, so a filter or a mark never leaves something picked out of sight.
+  const chosen = selectable.filter(report => picked.includes(report.id));
+  const due = chosen.filter(isDue);
+  const records = due.flatMap(report => report.pesticides.map(item => ({ id: item.id, seen: item.corrections.length })));
+  const tooMany = records.length > PUR_MARK_MAX;
+  const all = selectable.length > 0 && chosen.length === selectable.length;
+  const toggle = (id: string) => setPicked(current => (current.includes(id) ? current.filter(item => item !== id) : [...current, id]));
+  return (
+    <div className="overflow-hidden rounded-lg border border-border bg-surface">
+      <div role="group" aria-label="Selected reports" className="flex flex-wrap items-center gap-sm border-b border-border px-md py-sm">
+        <p role="status" className="mr-auto font-label text-label-md tabular-nums">{chosen.length} selected</p>
+        <CopyButton variant="outline" className="min-h-tap" disabled={!chosen.some(report => report.pesticides.some(item => !item.mistake))} done={`${reportsText(chosen.length)} copied. Paste into a spreadsheet.`} text={() => purRowsText(chosen)}>Copy selected for PUR</CopyButton>
+        <Button type="button" className="min-h-tap" disabled={!due.length || tooMany || save.isPending} onClick={() => save.mutate({ records, count: due.length })}>{save.isPending ? 'Saving…' : 'Mark selected as entered'}</Button>
+        {tooMany && <p role="alert" className="w-full text-right font-body text-body-sm text-destructive">Select fewer reports. You can mark up to {PUR_MARK_MAX} products at a time.</p>}
+      </div>
+      <table className="w-full table-fixed font-body text-body-sm tabular-nums">
+        <caption className="sr-only">Mosquito reports and the pesticide applied</caption>
+        <thead>
+          <tr className={`${tableHeadClass} text-left`}>
+            <th scope="col" className="w-12 pl-md"><Checkbox checked={all ? true : chosen.length ? 'indeterminate' : false} disabled={!selectable.length} onCheckedChange={() => setPicked(all ? [] : selectable.map(report => report.id))} aria-label="Select all reports on this page" /></th>
+            <th scope="col" className="w-[17%] px-sm font-medium">Applied</th>
+            <th scope="col" className="px-sm font-medium">Location</th>
+            <th scope="col" className="w-[30%] px-sm font-medium">Pesticide</th>
+            <th scope="col" className="w-[25%] px-sm font-medium">PUR</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border">
+          {reports.map(report => <PurRow key={report.id} report={report} selectable={selectable.includes(report)} checked={chosen.includes(report)} onToggle={() => toggle(report.id)} />)}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function PurRow({ report, selectable, checked, onToggle }: { report: Report; selectable: boolean; checked: boolean; onToggle: () => void }) {
+  const status = purStatus(report.pesticides);
+  const pur = usePur(report.pesticides, report.location);
+  const times = [...new Set(report.pesticides.filter(item => !item.mistake).map(item => item.appliedAt))];
+  return (
+    <tr className={`align-top ${checked ? 'bg-secondary/40' : 'hover:bg-primary/[0.04]'}`}>
+      <td className="py-md pl-md"><Checkbox checked={checked} disabled={!selectable} onCheckedChange={onToggle} aria-label={`Select ${report.location}`} /></td>
+      <td className="break-words px-sm py-md">
+        {times.length ? times.map(time => <p key={time}>{appliedTime(time)}</p>) : <p className="text-muted-foreground">Nothing applied</p>}
+        <p className="text-muted-foreground">{report.technicianName}</p>
+      </td>
+      <th scope="row" className="break-words px-sm py-md text-left font-normal">
+        <span ref={pur.place} tabIndex={-1} className="block font-label text-label-md font-semibold outline-none">{report.location}</span>
+        <span className="block text-muted-foreground">{[report.answers.exactSpot, report.crossStreet && `Near ${report.crossStreet}`, report.zipCode, report.answers.waterSource].filter(Boolean).join(' · ')}</span>
+        <CopyButton className="-ml-4 min-h-tap" done="Site copied." aria-label={`Copy site: ${report.location}`} text={() => siteText(report)}>Copy site</CopyButton>
+      </th>
+      <td className="px-sm py-md">
+        <ul className="space-y-sm">
+          {report.pesticides.map(item => (
+            <li key={item.id}>
+              <p className={`break-words ${item.mistake ? 'text-muted-foreground line-through' : 'font-medium'}`}>{item.product}, {amountText(item.amount, item.unit)}</p>
+              {item.mistake ? <Badge tone="strong">Entered by mistake</Badge> : (
+                <p className="flex flex-wrap items-center text-muted-foreground">
+                  {item.registration ? <span className="inline-flex items-center">EPA Reg. No. {item.registration}<CopyNumber value={item.registration} name="registration number" /></span> : 'No registration number'}
+                  <CopyButton className="-ml-1 min-h-tap" done="Row copied." aria-label={`Copy row: ${item.product} at ${report.location}`} text={() => pasteRows([purCells(report, item)])}>Copy row</CopyButton>
+                </p>
+              )}
+            </li>
+          ))}
+          {!report.pesticides.length && <li className="text-muted-foreground">No pesticide recorded</li>}
+        </ul>
+      </td>
+      <td className="space-y-sm px-sm py-md">
+        {status && <Badge tone={PUR_BADGES[status].tone}>{PUR_BADGES[status].label}</Badge>}
+        <PurToChange pur={pur} />
+        <PurDone pur={pur} />
+        <PurMarkButton pur={pur} className="w-full" />
+      </td>
+    </tr>
+  );
+}

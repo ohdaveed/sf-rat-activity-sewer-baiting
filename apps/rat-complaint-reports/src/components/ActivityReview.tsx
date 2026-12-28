@@ -5,6 +5,7 @@ import { AlertTriangle, ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronDown,
 import { toast } from 'sonner';
 import { useToastClearance } from '@project/components/hooks/use-toast-clearance';
 import { Badge } from '@project/components/ui/badge';
+import { Progress } from '@project/components/ui/progress';
 import { Button } from '@project/components/ui/button';
 import { Checkbox } from '@project/components/ui/checkbox';
 import { Input } from '@project/components/ui/input';
@@ -155,6 +156,8 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
   // The same count as the number beside Review: failures Pestec hasn't been told about yet.
   const failuresToSend = failures.data?.filter(item => stillToSend(item) && (!hiding || !isDemo.failure(item))).length;
   const repeats = basins.data && visibleBasins(basins.data, hiding).length;
+  const sentLately = review.data.sentLately.total - (hiding ? review.data.sentLately.demo : 0);
+  const toReview = locations.reduce((sum, item) => sum + item.newSpots.length, 0) + needsLocation.length;
 
   // A location already on a request that hasn't been sent can't be sent again, so it is kept out of the way.
   const sendable = locations.filter(item => !item.unsentRequest);
@@ -179,6 +182,13 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
       </header>
 
       <HideDemoSwitch hide={hideDemo} count={demoCount} className="mb-3" onChange={next => { setHideDemo(next); setSelected([]); }} />
+
+      {sentLately + toReview > 0 && (
+        <div className="mb-md space-y-xs">
+          <p id="review-progress" className="font-label text-label-md tabular-nums">{toReview} still to review · {sentLately} sent to Pestec in the past 30 days</p>
+          <Progress value={(sentLately / (sentLately + toReview)) * 100} aria-labelledby="review-progress" />
+        </div>
+      )}
 
       <Tabs value={current} onValueChange={value => onTab(value as ReviewTab)}>
         <TabsList aria-label="What to review" className="mb-4 grid w-full grid-cols-2 items-stretch sm:grid-cols-4">

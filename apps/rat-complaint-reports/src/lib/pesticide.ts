@@ -214,3 +214,6 @@ export function readPurHistory(raw: unknown): PurMark[] {
   if (typeof raw !== 'string' || !raw) return [];
   return savedList<PurMark>(raw) ?? [{ inPur: null, by: '', at: '', undone: { by: '', at: '' }, unread: raw }];
 }
+
+/** The most pesticide records one tap can mark in PUR. */
+export const PUR_MARK_MAX = 100;

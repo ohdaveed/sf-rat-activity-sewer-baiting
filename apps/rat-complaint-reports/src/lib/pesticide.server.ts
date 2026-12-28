@@ -3,7 +3,7 @@ import { ZiteError } from 'zitejs/start';
 import type { SaveActivityInput } from './activity.server';
 import type { PesticideUnit } from './pest-details';
 import { isSupervisor } from './access.server';
-import { appliedAtProblem, correctionProblem, correctPesticide, currentPurMark, forPur, lastPurMark, purTask, readCorrections, readPurHistory, withMarkTimes, type CorrectionReason } from './pesticide';
+import { appliedAtProblem, correctionProblem, correctPesticide, currentPurMark, forPur, lastPurMark, purStatus, purTask, readCorrections, readPurHistory, withMarkTimes, type CorrectionReason } from './pesticide';
 
 /** The unit as `amountText` writes it: "1 briquet", "2 briquets", "1.5 fl oz". */
 const unitSql = (amount: string, unit: string) =>
@@ -123,7 +123,7 @@ export async function correctApplication(input: ApplicationCorrection, user: { i
 }
 
 /**
- * Records that PUR now matches one report's pesticide, or with `undo`, takes back the mark made at that time. `seen` is how
+ * Records that PUR now matches the pesticide on one report, or on several marked together, or with `undo`, takes back the mark made at that time. `seen` is how
  * many corrections the person saw on each record, so nobody marks an amount they didn't see. Marking twice is safe. Returns
  * the time of the mark, so it can be undone, or null when someone had already marked everything.
  */
@@ -155,9 +155,12 @@ export async function savePurMark(input: { records: readonly { id: string; seen:
 
 const PUR_PAGE = 1_500;
 
-/** The activities with pesticide someone still has to add, change or remove in PUR, by the same rule as the button. */
-export async function activitiesWithPurToDo(): Promise<string[]> {
-  const due = new Set<string>();
+/**
+ * Where each activity's pesticide stands with PUR, by the same rule as the badge and the button: still to add, change or
+ * remove, or entered. One whose records were all entered by mistake and never put in PUR is in neither list.
+ */
+export async function activitiesByPur(): Promise<{ toDo: string[]; entered: string[] }> {
+  const byActivity = new Map<string, Array<Parameters<typeof purStatus>[0][number]>>();
   for (let offset = 0; ; offset += PUR_PAGE) {
     const { rows } = await zite.sql({
       query: `SELECT ap."activityAreasId"::text AS "activityId", p.product, p."registrationNumber" AS registration, p.amount::float8 AS amount, p.unit,
@@ -167,12 +170,19 @@ export async function activitiesWithPurToDo(): Promise<string[]> {
       params: [offset],
     });
     for (const row of rows) {
-      const { task } = purTask({
+      const id = String(row.activityId);
+      const items = byActivity.get(id) ?? [];
+      items.push({
         product: String(row.product ?? ''), registration: String(row.registration ?? ''), amount: row.amount == null ? null : Number(row.amount), unit: String(row.unit ?? ''),
         mistake: row.mistake === true, purHistory: readPurHistory(row.purHistory), appliedAt: isoTime(row.appliedAt),
       });
-      if (task !== 'none') due.add(String(row.activityId));
+      byActivity.set(id, items);
     }
-    if (rows.length < PUR_PAGE) return [...due];
+    if (rows.length < PUR_PAGE) break;
   }
+  const status = [...byActivity].map(([id, items]) => [id, purStatus(items)] as const);
+  return {
+    toDo: status.filter(([, value]) => value === 'pending' || value === 'needs_updating').map(([id]) => id),
+    entered: status.filter(([, value]) => value === 'added').map(([id]) => id),
+  };
 }
