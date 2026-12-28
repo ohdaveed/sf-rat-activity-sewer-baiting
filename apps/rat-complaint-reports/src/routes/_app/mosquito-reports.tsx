@@ -81,10 +81,7 @@ function MosquitoReportsPage() {
   const emptyText = report ? 'This report isn’t on the list. It may have been deleted, or its complaint archived.'
     : purToDo ? (query ? 'Nothing to do in PUR matches that search.' : 'Nothing to do in PUR.')
     : query ? 'No reports match that search.' : 'No mosquito reports yet. They appear here when someone picks Mosquitoes in Log activity.';
-  const todoCount = !data ? 0 : purToDo ? data.total : data.records.filter(r => {
-    const s = purStatus(r.pesticides);
-    return s === 'pending' || s === 'needs_updating';
-  }).length;
+  const todoCount = data?.toDoTotal ?? 0;
   return (
     <div className="mx-auto w-full max-w-[840px] space-y-5">
       <header className="space-y-3">
