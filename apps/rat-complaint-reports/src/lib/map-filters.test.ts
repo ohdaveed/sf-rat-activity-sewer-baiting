@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { baitingRequestsNote, DEFAULT_MAP_FILTERS, awaitsRequest, cutoffDayForRange, filterMapData, filtersForPins, hasValidCoordinates } from './map-filters';
+import { baitingRequestsNote, DEFAULT_MAP_FILTERS, awaitsRequest, cutoffDayForRange, filterMapData, filtersForPins, hasValidCoordinates, isDefaultMapFilters, levelForPest } from './map-filters';
 import { MAP_COLORS, PIN_SVG_PATHS, complaintDirectionsUrl, layerLabel, pestPinUrl, pinFillColor, pinPest } from './map-pins';
 import type { ActivityMapPayload, MapPestecLocationItem, MapRecord } from './activity-map.types';
 
@@ -25,6 +25,7 @@ function makePayload(): ActivityMapPayload {
         latitude: 37.7897,
         longitude: -122.4014,
         status: 'Open',
+        complaintType: 'Animals and Pests / Rats',
         locationType: 'Business',
         technicianId: 'u1',
         technicianName: 'Alex Rivera',
@@ -41,6 +42,7 @@ function makePayload(): ActivityMapPayload {
         latitude: null,
         longitude: null,
         status: 'Request Sent',
+        complaintType: 'Animals and Pests / Other',
         locationType: 'Residential',
         technicianId: 'u2',
         technicianName: 'Jordan Lee',
@@ -57,6 +59,7 @@ function makePayload(): ActivityMapPayload {
         latitude: 37.7641,
         longitude: -122.4662,
         status: 'Closed',
+        complaintType: 'Animals and Pests / Mice',
         locationType: 'Residential',
         technicianId: 'u1',
         technicianName: 'Alex Rivera',
@@ -151,6 +154,7 @@ function makePayload(): ActivityMapPayload {
         sentToPestecAt: '2026-12-21T18:00:00Z',
         overdue: false,
         acknowledgementLate: false,
+        needsResend: false,
         isTestSendOnly: false,
         supportingIds: [],
       },
@@ -175,6 +179,7 @@ function makePayload(): ActivityMapPayload {
         sentToPestecAt: '',
         overdue: false,
         acknowledgementLate: false,
+        needsResend: false,
         isTestSendOnly: true,
         supportingIds: [],
       },
@@ -199,6 +204,7 @@ function makePayload(): ActivityMapPayload {
         sentToPestecAt: '',
         overdue: false,
         acknowledgementLate: false,
+        needsResend: false,
         isTestSendOnly: false,
         supportingIds: [],
       },
@@ -373,6 +379,102 @@ describe('filterMapData', () => {
     assert.deepEqual(shown({ pest: 'Mosquitoes', level: 'High' }), ['m1']);
   });
 
+  it('ignores an activity level for cockroaches, which have none', () => {
+    const payload = makePayload();
+    payload.areas.push({ ...payload.areas[0]!, id: 'roach', pests: ['Cockroaches'], signsObserved: [], activityLevel: '', otherPestsOnly: true });
+    assert.deepEqual(filterMapData(payload, { ...DEFAULT_MAP_FILTERS, pest: 'Cockroaches', level: 'High' }).areas.map(area => area.id), ['roach']);
+    assert.equal(levelForPest('Cockroaches', 'High'), '');
+    assert.equal(levelForPest('Mosquitoes', 'High'), 'High');
+    assert.equal(levelForPest('', 'High'), 'High');
+  });
+
+  describe('complaints under a pest', () => {
+    const shown = (payload: ActivityMapPayload, change: Partial<typeof DEFAULT_MAP_FILTERS>) =>
+      filterMapData(payload, { ...DEFAULT_MAP_FILTERS, ...change }).complaints.map(item => item.id);
+    /** Three complaints nobody has visited: rats, mice and another pest. */
+    const unvisited = () => {
+      const payload = makePayload();
+      return { ...payload, areas: [], requests: [], complaints: payload.complaints.map((item, n) => ({ ...item, dateDay: '2026-12-20', complaintType: ['Animals and Pests / Rats', 'Animals and Pests / Mice', 'Animals and Pests / Other'][n]! })) };
+    };
+
+    it('keeps rat and mouse complaints nobody has visited under Rats', () => {
+      assert.deepEqual(shown(unvisited(), { pest: 'Rats' }), ['c1', 'c2']);
+    });
+
+    it('leaves complaints with no matching activity out under the other pests and under a level', () => {
+      assert.deepEqual(shown(unvisited(), { pest: 'Mosquitoes' }), []);
+      assert.deepEqual(shown(unvisited(), { pest: 'Rats', level: 'High' }), []);
+    });
+
+    it('counts the same complaints whatever range the linked activity is in', () => {
+      const payload = makePayload();
+      payload.complaints[0]!.complaintType = 'Animals and Pests / Other';
+      payload.areas[0]!.dateDay = '2026-01-05';
+      payload.requests = [];
+      assert.deepEqual(shown(payload, { pest: 'Rats' }), ['c1', 'c2']);
+      assert.deepEqual(shown(payload, { pest: 'Rats', level: 'High' }), ['c1']);
+    });
+  });
+
+  describe('Needs action', () => {
+    const needs = (payload: ActivityMapPayload, change: Partial<typeof DEFAULT_MAP_FILTERS> = {}) => filterMapData(payload, { ...DEFAULT_MAP_FILTERS, needsAction: true, ...change });
+    const ids = (records: readonly { id: string }[]) => records.map(record => record.id);
+
+    it('shows open complaints of any date', () => {
+      const payload = makePayload();
+      payload.complaints[2]!.status = 'Open';
+      assert.deepEqual(ids(needs(payload).complaints), ['c1', 'c3']);
+    });
+
+    it('shows activity that still needs a request or a treatment failure notice', () => {
+      const payload = makePayload();
+      const base = { ...payload.areas[0]!, dateDay: '2026-01-05', treatmentPoint: 'Catch basin' };
+      const larvae = { ...base, pests: ['Mosquitoes'], signsObserved: [], otherPestsOnly: true };
+      payload.areas = [
+        { ...base, id: 'unsent', state: 'unsent' },
+        { ...base, id: 'on-request', state: 'in_request' },
+        { ...base, id: 'nothing-to-treat', state: 'unsent', treatmentPoint: 'None' },
+        { ...base, id: 'sent' },
+        { ...larvae, id: 'notice-waiting', failureStatus: 'Waiting' },
+        { ...larvae, id: 'notice-sent', failureStatus: 'Sent' },
+      ];
+      assert.deepEqual(ids(needs(payload).areas), ['unsent', 'notice-waiting']);
+    });
+
+    it('shows requests staff must send, send again or follow up', () => {
+      const payload = makePayload();
+      const sent = { ...payload.requests[0]!, dateDay: '2026-01-05' };
+      payload.requests = [
+        { ...sent, id: 'on-time' },
+        { ...sent, id: 'treated', pestecStatus: 'Treated' },
+        { ...sent, id: 'overdue', overdue: true },
+        { ...sent, id: 'late', acknowledgementLate: true },
+        { ...sent, id: 'could-not-treat', pestecStatus: 'Could not treat' },
+        { ...sent, id: 'not-finished', pestecStatus: 'Responded' },
+        { ...sent, id: 'resend', needsResend: true },
+        { ...sent, id: 'not-sent', status: 'Not sent', sentToPestecAt: '' },
+        { ...sent, id: 'treated-after-test-send', status: 'Not sent', sentToPestecAt: '', pestecStatus: 'Treated' },
+        { ...sent, id: 'closed-unsent', status: 'Not sent', sentToPestecAt: '', pestecStatus: 'Closed' },
+        { ...sent, id: 'closed-resend', needsResend: true, pestecStatus: 'Closed' },
+      ];
+      assert.deepEqual(ids(needs(payload).requests), ['overdue', 'late', 'could-not-treat', 'not-finished', 'resend', 'not-sent']);
+    });
+
+    it('works with the other filters and leaves the number tiles alone', () => {
+      const payload = makePayload();
+      assert.deepEqual(ids(needs(payload, { tech: 'u2' }).complaints), []);
+      assert.deepEqual(ids(needs(payload, { repeats: true }).visibleRecords), []);
+      const { topZip: _a, ...now } = needs(payload).kpis;
+      const { topZip: _b, ...before } = filterMapData(payload, DEFAULT_MAP_FILTERS).kpis;
+      assert.deepEqual(now, before);
+    });
+
+    it('is not a default, so Reset filters clears it', () => {
+      assert.equal(isDefaultMapFilters(DEFAULT_MAP_FILTERS), true);
+      assert.equal(isDefaultMapFilters({ ...DEFAULT_MAP_FILTERS, needsAction: true }), false);
+    });
+  });
+
   it('supports optional 4th Pestec layer with status colors, distinct pin silhouette, and filtering', () => {
     const pestecItems: MapPestecLocationItem[] = [
       {
@@ -483,6 +585,9 @@ describe('filterMapData', () => {
     assert.equal(pestecOnly.visibleMapped.length, 2);
     const mosquitoVisits = filterMapData(payload, { ...DEFAULT_MAP_FILTERS, layers: ['pestec'], pest: 'Mosquitoes' });
     assert.deepEqual(mosquitoVisits.pestec.map(item => item.id), ['p2']);
+    // A recent visit stays under Rats when its request is older than the range.
+    const oldRequest = { ...payload, requests: payload.requests.map(item => ({ ...item, dateDay: '2026-01-05' })) };
+    assert.deepEqual(filterMapData(oldRequest, { ...DEFAULT_MAP_FILTERS, layers: ['pestec'], pest: 'Rats' }).pestec.map(item => item.id), ['p1', 'p2']);
 
     // Pin styling uses distinct hexagon silhouette and status colors (treated=low, obstructed=moderate, mosquito=high).
     assert.notEqual(PIN_SVG_PATHS.pestec.mapPath, PIN_SVG_PATHS.complaints.mapPath);
@@ -498,7 +603,7 @@ describe('filterMapData', () => {
 describe('filtersForPins', () => {
   it('shows every record the area counted, not only repeat catch basins', () => {
     const payload = makePayload();
-    const from = { ...DEFAULT_MAP_FILTERS, layers: ['areas' as const], repeats: true, range: 'all' as const };
+    const from = { ...DEFAULT_MAP_FILTERS, layers: ['areas' as const], repeats: true, needsAction: true, range: 'all' as const };
     assert.equal(filterMapData(payload, from).visibleRecords.length, 0);
     const pins = filterMapData(payload, filtersForPins(from, 'complaints'));
     assert.equal(pins.complaints.length, payload.complaints.length);

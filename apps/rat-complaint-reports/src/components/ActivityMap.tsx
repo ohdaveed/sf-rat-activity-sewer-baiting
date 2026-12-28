@@ -10,6 +10,7 @@ import {
   ChevronDown,
   ExternalLink,
   History,
+  ListTodo,
   Locate,
   LocateFixed,
   MapPin,
@@ -28,7 +29,7 @@ import { RichTooltip } from './RichTooltip';
 import { RequestLink } from './RequestSupport';
 import { getMyAccess } from '../lib/reports.functions';
 import { complaintStatusLabel, complaintStatusTone, DELIVERY_BADGES, levelTone, treatedTone } from '../lib/status';
-import { DEFAULT_MAP_FILTERS, awaitsRequest, baitingRequestsNote, filterMapData, filtersForPins, isDefaultMapFilters } from '../lib/map-filters';
+import { DEFAULT_MAP_FILTERS, awaitsRequest, baitingRequestsNote, filterMapData, filtersForPins, isDefaultMapFilters, levelForPest } from '../lib/map-filters';
 import { clusterStacks, groupBySharedGps, listOf, opensAsList, type GpsStack, type MapBounds, type MapRenderNode } from '../lib/map-clustering';
 import { directionsFromHere } from '../lib/directions-from-here';
 import {
@@ -49,14 +50,15 @@ import {
 import type { FailureStatus } from '../lib/treatment-failures';
 import { MAP_LAYERS, MAP_LEVELS, MAP_PESTS, MAP_RANGES } from '../lib/activity-map.types';
 import {
-  AREA_MEASURE_LABELS,
   DEFAULT_AREA_MEASURE,
   NEIGHBORHOODS,
+  areaMeasureLabels,
   breakLabels,
   busyCells,
   cellBreaks,
   cellCorners,
   completeSince,
+  defaultRangeFor,
   metersPerPixel,
   nearestCell,
   previousWindow,
@@ -104,6 +106,15 @@ type NearMe = { state: 'off' | 'finding' | 'found' } | { state: 'failed'; proble
 
 type GoogleMapInstance = google.maps.Map;
 type GoogleMarkerInstance = google.maps.Marker;
+
+const toggleClass = (on: boolean) => `inline-flex min-h-tap cursor-pointer items-center gap-sm rounded border px-md py-1.5 font-label text-label-md transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${on ? 'border-primary bg-secondary text-secondary-foreground' : 'border-border bg-surface text-muted-foreground hover:bg-muted/60'}`;
+
+/** Which complaints a pest or level filter keeps. */
+function complaintsNote(pest: string, level: string) {
+  if (pest === 'Rats' && !level) return 'Complaints shown are about rats or mice, or have rat activity or a baiting request.';
+  if (pest === 'Mosquitoes' || pest === 'Cockroaches') return `Complaints shown have ${pest === 'Mosquitoes' ? 'mosquito' : 'cockroach'} activity logged${level ? ' at this level' : ''}.`;
+  return 'Complaints shown have activity or a baiting request at this level.';
+}
 
 function readBounds(map: GoogleMapInstance): MapBounds | null {
   const bounds = map.getBounds();
@@ -235,13 +246,17 @@ export function ActivityMapView({
 
   // Area views count one kind of record. The other filters still apply; the dates are cut in summarizeAreas.
   const measured = useMemo(
-    () => recordsForMeasure(filterMapData(data, { ...filters, range: 'all', repeats: false, layers: [measure] }).visibleRecords, measure, filters.level),
+    () => recordsForMeasure(filterMapData(data, { ...filters, range: 'all', repeats: false, needsAction: false, layers: [measure] }).visibleRecords, measure),
     [data, filters, measure],
   );
-  const cells = useMemo(() => summarizeAreas(measured, { today: data.today, range: filters.range, by: 'grid' }), [measured, data.today, filters.range]);
+  const { pest, level } = filters;
+  const cells = useMemo(
+    () => summarizeAreas(measured, { today: data.today, range: filters.range, by: 'grid', pest, level }),
+    [measured, data.today, filters.range, pest, level],
+  );
   const places = useMemo(
-    () => (view === 'neighborhoods' ? summarizeAreas(measured, { today: data.today, range: filters.range, by: 'neighborhoods' }) : []),
-    [view, measured, data.today, filters.range],
+    () => (view === 'neighborhoods' ? summarizeAreas(measured, { today: data.today, range: filters.range, by: 'neighborhoods', pest, level }) : []),
+    [view, measured, data.today, filters.range, pest, level],
   );
   // Only the newest records of each kind are loaded, so say when a period reaches back past them.
   const loadedSince = completeSince(data[measure], data.truncated[measure]);
@@ -264,7 +279,7 @@ export function ActivityMapView({
     now: days ? `last ${RANGE_LABELS[filters.range].full}` : 'all time',
     before: `the ${RANGE_LABELS[filters.range].full} before`,
   };
-  const measureLabels = AREA_MEASURE_LABELS[measure];
+  const measureLabels = areaMeasureLabels(measure, pest);
   const pickArea = useCallback((key: string) => {
     placed.current = true;
     setSelectedArea(key);
@@ -290,7 +305,8 @@ export function ActivityMapView({
     requestAnimationFrame(() => document.getElementById('area-panel-heading')?.focus());
   };
   const showCell = (cell: { key: string; center: { lat: number; lng: number } }) => {
-    changeAreaView({ ...areaView, view: 'grid' });
+    // With the filters, so the Grid shows the dates the tile counted.
+    changeAreaView({ ...areaView, view: 'grid' }, filters);
     placed.current = true;
     setSelected(null);
     setSelectedArea(cell.key);
@@ -581,17 +597,29 @@ export function ActivityMapView({
     || data.truncated.requests
     || Boolean(data.truncated.pestec);
   const hasFiltersActive = areaMode
-    ? Boolean(filters.pest || filters.level || filters.tech || filters.range !== DEFAULT_MAP_FILTERS.range || measure !== DEFAULT_AREA_MEASURE || areaView.compare)
+    ? Boolean(filters.pest || filters.level || filters.tech || filters.range !== defaultRangeFor(view) || measure !== DEFAULT_AREA_MEASURE || areaView.compare)
     : !isDefaultMapFilters(filters);
-  const resetFilters = () => changeAreaView({ view, measure: DEFAULT_AREA_MEASURE, compare: false }, DEFAULT_MAP_FILTERS);
+  const resetFilters = () => changeAreaView({ view, measure: DEFAULT_AREA_MEASURE, compare: false }, { ...DEFAULT_MAP_FILTERS, range: defaultRangeFor(view) });
   // Turning it on also shows the activity layer, or nothing would appear.
   const toggleRepeats = () => onFiltersChange({ ...filters, repeats: !filters.repeats, layers: MAP_LAYERS.filter(item => item === 'areas' || filters.layers.includes(item)) });
+  // Treatment visits never need action, so with only those on, the other layers come on too.
+  const toggleNeedsAction = () => onFiltersChange({
+    ...filters,
+    needsAction: !filters.needsAction,
+    layers: filters.layers.some(layer => layer !== 'pestec') ? filters.layers : [...DEFAULT_MAP_FILTERS.layers],
+  });
   // On phones the whole panel folds, so the button counts every filter that isn't at its default.
   const sameLayers = [...filters.layers].sort().join() === [...DEFAULT_MAP_FILTERS.layers].sort().join();
   const foldedFilterCount = [
-    filters.pest, filters.level, filters.tech, filters.range !== DEFAULT_MAP_FILTERS.range,
-    ...(areaMode ? [measure !== DEFAULT_AREA_MEASURE, areaView.compare] : [filters.repeats, !sameLayers]),
+    filters.pest, filters.level, filters.tech, filters.range !== defaultRangeFor(view),
+    ...(areaMode ? [measure !== DEFAULT_AREA_MEASURE, areaView.compare] : [filters.repeats, filters.needsAction, !sameLayers]),
   ].filter(Boolean).length;
+  const shows = (layer: MapLayer) => (areaMode ? measure === layer : filters.layers.includes(layer));
+  const filterNotes = [
+    !areaMode && filters.needsAction && 'Needs action shows work from all dates, not only the date range.',
+    (pest || level) && shows('complaints') && complaintsNote(pest, level),
+    (pest === 'Mosquitoes' || pest === 'Cockroaches') && shows('requests') && 'Baiting requests are only for rats and mice, so none match this pest.',
+  ].filter((note): note is string => Boolean(note));
   const resetButton = hasFiltersActive && (
     <Button type="button" variant="ghost" size="sm" onClick={resetFilters} className="ml-auto min-h-tap gap-1.5 rounded font-label text-label-md text-link hover:text-link">
       <RotateCcw className="h-4 w-4" aria-hidden="true" />
@@ -643,7 +671,7 @@ export function ActivityMapView({
   );
 
   const legend = areaMode ? (
-    <AreaLegend view={view} measure={measure} range={filters.range} compare={compare} rateLimits={rateLimits} period={period} />
+    <AreaLegend view={view} labels={measureLabels} range={filters.range} compare={compare} rateLimits={rateLimits} period={period} />
   ) : (
     <>
       {me && (
@@ -661,7 +689,7 @@ export function ActivityMapView({
         Activity
         <RichTooltip
           title="Solid vs. faded activity pins"
-          description="Solid pins still need a baiting request. Faded pins have already been sent to Pestec or covered by an existing request."
+          description="Solid pins need a baiting request, or are on one that has not been sent yet. Faded pins do not: the request was sent, another request covers them, or there was nothing for Pestec to treat."
           label="About activity pin colors"
         />
       </span>
@@ -769,12 +797,18 @@ export function ActivityMapView({
             );
           })}
           <span className="inline-flex items-center gap-1">
-            <button
-              type="button"
-              aria-pressed={filters.repeats}
-              onClick={toggleRepeats}
-              className={`inline-flex min-h-tap cursor-pointer items-center gap-sm rounded border px-md py-1.5 font-label text-label-md transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${filters.repeats ? 'border-primary bg-secondary text-secondary-foreground' : 'border-border bg-surface text-muted-foreground hover:bg-muted/60'}`}
-            >
+            <button type="button" aria-pressed={filters.needsAction} onClick={toggleNeedsAction} className={toggleClass(filters.needsAction)}>
+              <ListTodo className="h-4 w-4 shrink-0" aria-hidden="true" />
+              Needs action
+            </button>
+            <RichTooltip
+              title="Needs action"
+              description="Shows only work still to do, from all dates: open complaints, activity with no baiting request or treatment failure notice yet, and requests to send, send again or follow up with Pestec."
+              label="About needs action"
+            />
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <button type="button" aria-pressed={filters.repeats} onClick={toggleRepeats} className={toggleClass(filters.repeats)}>
               <PestGlyph pest="Mosquitoes" count={2} />
               Only repeat catch basins
             </button>
@@ -793,17 +827,18 @@ export function ActivityMapView({
             id="map-filter-pest"
             label="Pest"
             value={filters.pest}
-            onChange={pest => onFiltersChange({ ...filters, pest })}
+            onChange={next => onFiltersChange({ ...filters, pest: next, level: levelForPest(next, level) })}
             emptyLabel="All pests"
-            options={MAP_PESTS.map(pest => ({ value: pest, label: pest }))}
+            options={MAP_PESTS.map(item => ({ value: item, label: item }))}
           />
           <FilterSelect
             id="map-filter-level"
             label="Activity level"
             value={filters.level}
-            onChange={level => onFiltersChange({ ...filters, level })}
-            emptyLabel="All levels"
-            options={MAP_LEVELS.map(level => ({ value: level, label: level }))}
+            onChange={next => onFiltersChange({ ...filters, level: next })}
+            emptyLabel={pest === 'Cockroaches' ? 'No levels for cockroaches' : 'All levels'}
+            disabled={pest === 'Cockroaches'}
+            options={MAP_LEVELS.map(item => ({ value: item, label: item }))}
           />
           <FilterSelect
             id="map-filter-tech"
@@ -817,11 +852,7 @@ export function ActivityMapView({
         {wide && resetButton}
         </div>
 
-        {(filters.pest || filters.level) && (areaMode ? measure === 'complaints' : filters.layers.includes('complaints')) && (
-          <p className="text-xs text-muted-foreground">
-            Complaints shown are linked to matching activity or baiting request in this period.
-          </p>
-        )}
+        {filterNotes.map(note => <p key={note} className="text-xs text-muted-foreground">{note}</p>)}
       </div>
 
       <div className="space-y-3">
@@ -902,7 +933,7 @@ export function ActivityMapView({
         {areaMode && (
           <AreaPanel
             view={view}
-            measure={measure}
+            labels={measureLabels}
             compare={compare}
             period={period}
             area={selectedShape}
@@ -952,7 +983,7 @@ export function ActivityMapView({
       </div>
 
       {areaMode && (
-        <AreaTable view={view} measure={measure} compare={compare} period={period} shapes={shapes} selectedKey={selectedArea} onSelect={pickAreaFromTable} />
+        <AreaTable view={view} labels={measureLabels} compare={compare} period={period} shapes={shapes} selectedKey={selectedArea} onSelect={pickAreaFromTable} />
       )}
 
       {!wide && kpiTiles}
@@ -1078,6 +1109,7 @@ function FilterSelect({
   onChange,
   emptyLabel,
   options,
+  disabled = false,
 }: {
   id: string;
   label: string;
@@ -1085,6 +1117,7 @@ function FilterSelect({
   onChange: (next: string) => void;
   emptyLabel: string;
   options: Array<{ value: string; label: string }>;
+  disabled?: boolean;
 }) {
   return (
     <label htmlFor={id} className="block md:flex md:items-center md:gap-sm">
@@ -1092,8 +1125,9 @@ function FilterSelect({
       <select
         id={id}
         value={value}
+        disabled={disabled}
         onChange={event => onChange(event.target.value)}
-        className="min-h-tap w-full cursor-pointer rounded border border-input bg-surface px-md font-body text-body-md text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:text-body-sm"
+        className="min-h-tap w-full cursor-pointer disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground rounded border border-input bg-surface px-md font-body text-body-md text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:text-body-sm"
       >
         <option value="">{emptyLabel}</option>
         {options.map(option => (

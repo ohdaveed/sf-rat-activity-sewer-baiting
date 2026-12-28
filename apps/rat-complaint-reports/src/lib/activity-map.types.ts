@@ -35,6 +35,8 @@ export type MapComplaintItem = {
   latitude: number | null;
   longitude: number | null;
   status: string;
+  /** Such as "Animals and Pests / Rats". What the caller said, before anyone visited. */
+  complaintType: string;
   locationType: string;
   technicianId: string;
   technicianName: string;
@@ -104,6 +106,8 @@ export type MapBaitingRequestItem = {
   sentToPestecAt: string;
   overdue: boolean;
   acknowledgementLate: boolean;
+  /** Edited since it was sent, or Pestec's link no longer works. */
+  needsResend: boolean;
   isTestSendOnly: boolean;
   /** Activity nearby that backs it. */
   supportingIds: string[];
@@ -171,6 +175,8 @@ export type MapFilterState = {
   tech: string;
   /** Only repeat catch basins, from the last 12 months whatever the range. */
   repeats: boolean;
+  /** Only what staff still have to do something about, whatever the range. */
+  needsAction: boolean;
   range: MapRange;
 };
 

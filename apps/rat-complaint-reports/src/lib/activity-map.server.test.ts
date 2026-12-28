@@ -5,7 +5,7 @@ let requestRows: Array<Record<string, unknown>> = [];
 let complaintCount = 0;
 const capped = (query: string) => {
   const asked = Math.min(complaintCount, Number(/LIMIT (\d+)/.exec(query)![1]));
-  return { rows: Array.from({ length: Math.min(asked, 2000) }, (_, n) => ({ id: `c${n}` })), truncated: asked > 2000 };
+  return { rows: Array.from({ length: Math.min(asked, 2000) }, (_, n) => ({ id: `c${n}`, ...(query.includes('c."complaintType"') ? { complaintType: 'Animals and Pests / Rats' } : {}) })), truncated: asked > 2000 };
 };
 mock.module('zitejs/db', () => ({ zite: {
   sql: async ({ query }: { query: string }) => (query.includes('c."_311CaseNumber"') ? capped(query) : { rows: query.includes('r."observedRodentActivity"') ? requestRows : [] }),
@@ -45,6 +45,17 @@ describe('failureStatusOf', () => {
     expect(row({ mosquitoLifeStage: ['Adults'] })).toBe('');
     expect(row({ standingWaterSource: 'Bucket' })).toBe('');
     expect(row({ mosquitoLifeStage: null })).toBe('');
+  });
+});
+
+describe('what the map filters read', () => {
+  it('loads the complaint type and whether a request has to be sent again', async () => {
+    complaintCount = 1;
+    requestRows = [{ id: 'r1', status: 'Sent to Pestec', needsResend: true }, { id: 'r2', status: 'Sent to Pestec', needsResend: null }];
+    const data = await loadActivityMapData(undefined, new Date('2026-12-24T18:00:00Z'));
+    complaintCount = 0;
+    expect(data.complaints[0]!.complaintType).toBe('Animals and Pests / Rats');
+    expect(data.requests.map(item => item.needsResend)).toEqual([true, false]);
   });
 });
 

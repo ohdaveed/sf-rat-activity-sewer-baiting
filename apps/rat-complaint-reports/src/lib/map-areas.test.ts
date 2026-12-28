@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   NEIGHBORHOODS,
+  areaMeasureLabels,
   breakLabels,
   busyCells,
   cellBreaks,
@@ -11,6 +12,8 @@ import {
   changeClass,
   changeLabel,
   classFor,
+  defaultRangeFor,
+  rangeForLink,
   metersPerPixel,
   nearestCell,
   completeSince,
@@ -119,12 +122,30 @@ describe('periods and classes', () => {
   });
 
   it('uses fixed breaks per range and labels them', () => {
-    assert.deepEqual(breakLabels(cellBreaks('90')), ['1–2', '3–5', '6–10', '11–20', '21+']);
-    assert.deepEqual(breakLabels(cellBreaks('30')), ['1', '2', '3–4', '5–7', '8+']);
+    assert.deepEqual(breakLabels(cellBreaks('90')), ['1', '2', '3–4', '5–7', '8+']);
+    assert.deepEqual(breakLabels(cellBreaks('30')), ['1', '2', '3', '4–5', '6+']);
     assert.equal(classFor(0, cellBreaks('90')), 0);
-    assert.equal(classFor(2, cellBreaks('90')), 1);
-    assert.equal(classFor(11, cellBreaks('90')), 4);
+    assert.equal(classFor(1, cellBreaks('90')), 1);
+    assert.equal(classFor(5, cellBreaks('90')), 4);
     assert.equal(classFor(500, cellBreaks('90')), 5);
+  });
+
+  it('opens Grid and Neighborhoods on 90 days and Pins on 30', () => {
+    assert.equal(defaultRangeFor('grid'), '90');
+    assert.equal(defaultRangeFor('neighborhoods'), '90');
+    assert.equal(defaultRangeFor('pins'), '30');
+  });
+
+  it('keeps a picked range across views, and leaves an unpicked one to each view', () => {
+    const base = { view: 'grid', nextView: 'grid', range: '90', nextRange: '90', inLink: undefined } as const;
+    // Nothing about the range changed.
+    assert.equal(rangeForLink(base), undefined);
+    assert.equal(rangeForLink({ ...base, range: '180', nextRange: '180', inLink: '180' }), '180');
+    // A pick is saved, unless it is what the view opens with.
+    assert.equal(rangeForLink({ ...base, nextRange: '30' }), '30');
+    assert.equal(rangeForLink({ ...base, range: '30', nextRange: '90', inLink: '30' }), undefined);
+    // Show pins here keeps the dates the area counted.
+    assert.equal(rangeForLink({ ...base, nextView: 'pins' }), '90');
   });
 
   it('splits neighborhood rates into five classes', () => {
@@ -184,25 +205,40 @@ describe('summarizeAreas', () => {
   it('lists busy cells, those in the top two classes, busiest first', () => {
     const at = (id: string, count: number, lat: number, lng: number) => Array.from({ length: count }, (_, i) => activity(`${id}${i}`, lat, lng, '2026-12-10'));
     const cells = summarizeAreas([...at('a', 5, MISSION.lat, MISSION.lng), ...at('b', 6, 37.7835, -122.4115), ...at('c', 4, 37.73, -122.45)], { today: TODAY, range: '30', by: 'grid' });
-    assert.deepEqual(busyCells(cells, '30').map(cell => cell.now), [6, 5]);
-    assert.deepEqual(busyCells(cells, '90'), []);
+    assert.deepEqual(busyCells(cells, '90').map(cell => cell.now), [6, 5]);
+    assert.deepEqual(busyCells(cells, '180'), []);
+  });
+
+  it("counts levels by the picked pest's own level, and by the worse one for all pests", () => {
+    const at = (id: string, level: string, more: Partial<MapActivityAreaItem>) => activity(id, MISSION.lat, MISSION.lng, '2026-12-20', level, more);
+    const both = [at('both', 'Low', { pests: ['Rats', 'Mosquitoes'], mosquitoLevel: 'High' }), at('mosquito', '', { pests: ['Mosquitoes'], signsObserved: [], mosquitoLevel: 'Moderate' })];
+    const levels = (more: { pest?: string; level?: string }) => summarizeAreas(both, { today: TODAY, range: '30', by: 'grid', ...more })[0]!.levels;
+    assert.deepEqual(levels({}), { Low: 0, Moderate: 1, High: 1 });
+    assert.deepEqual(levels({ pest: 'Mosquitoes' }), { Low: 0, Moderate: 1, High: 1 });
+    assert.deepEqual(levels({ pest: 'Rats' }), { Low: 1, Moderate: 0, High: 0 });
+    // With a level picked, the bars agree with it.
+    assert.deepEqual(levels({ level: 'Low' }), { Low: 2, Moderate: 0, High: 0 });
   });
 });
 
 describe('what an area view counts', () => {
-  it('counts activity only when rats or their signs were found', () => {
+  it('counts activity of every pest, but not visits that found none', () => {
     const records = [
       activity('rats', MISSION.lat, MISSION.lng, TODAY),
       activity('none', MISSION.lat, MISSION.lng, TODAY, 'Low', { noActivityObserved: true, signsObserved: [], pests: [] }),
       activity('mosquito', MISSION.lat, MISSION.lng, TODAY, 'Low', { signsObserved: [], pests: ['Mosquitoes'] }),
       { id: 'c1', kind: 'complaints', latitude: MISSION.lat, longitude: MISSION.lng, dateDay: TODAY } as MapRecord,
     ];
-    assert.deepEqual(recordsForMeasure(records, 'areas').map(r => r.id), ['rats']);
-    // Low rats with high mosquitoes pass the High filter, but aren't high rat activity.
-    const both = activity('both', 37.76, -122.42, '2026-12-20', 'Low', { pests: ['Rats', 'Mosquitoes'], mosquitoLevel: 'High' });
-    assert.deepEqual(recordsForMeasure([both], 'areas', 'High'), []);
-    assert.deepEqual(recordsForMeasure([both], 'areas', 'Low'), [both]);
+    assert.deepEqual(recordsForMeasure(records, 'areas').map(r => r.id), ['rats', 'mosquito']);
     assert.deepEqual(recordsForMeasure(records, 'complaints').map(r => r.id), ['c1']);
+  });
+
+  it('names what it counts after the picked pest', () => {
+    assert.deepEqual(areaMeasureLabels('areas', ''), { option: 'Activity', plural: 'activity records', one: 'activity record' });
+    assert.equal(areaMeasureLabels('areas', 'Rats').plural, 'rat activity records');
+    assert.equal(areaMeasureLabels('areas', 'Mosquitoes').one, 'mosquito activity record');
+    assert.equal(areaMeasureLabels('areas', 'Cockroaches').plural, 'cockroach activity records');
+    assert.equal(areaMeasureLabels('complaints', 'Rats').plural, 'complaints');
   });
 
   it('knows how far back the loaded records are complete', () => {

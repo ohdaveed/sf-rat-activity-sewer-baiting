@@ -101,6 +101,7 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
           c.latitude AS latitude,
           c.longitude AS longitude,
           c.status AS status,
+          c."complaintType" AS "complaintType",
           c."locationType" AS "locationType",
           c."assignedInspector" AS "assignedInspector",
           to_char(c."dateReceived", 'YYYY-MM-DD') AS "dateReceived",
@@ -180,6 +181,7 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
           r.status AS status,
           r."pestecStatus" AS "pestecStatus",
           r."acknowledgedAt" AS "acknowledgedAt",
+          r."needsResend" AS "needsResend",
           (
             SELECT to_char(MIN(fv."dateResponded"), 'YYYY-MM-DD') FROM "PestecTreatmentVisitsSewerBaitingRequests" fl
             JOIN "PestecTreatmentVisits" fv ON fv.id = fl."pestecTreatmentVisitsId"
@@ -284,6 +286,7 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
       latitude: maybeNum(raw.latitude),
       longitude: maybeNum(raw.longitude),
       status: text(raw.status) || 'Open',
+      complaintType: text(raw.complaintType),
       locationType: text(raw.locationType),
       technicianId,
       technicianName: staffById.get(technicianId) ?? '',
@@ -364,6 +367,7 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
       sentToPestecAt,
       overdue,
       acknowledgementLate,
+      needsResend: Boolean(raw.needsResend),
       isTestSendOnly: Boolean(demoSentAt && !sentToPestecAt),
       supportingIds: supportingIds.get(text(raw.id)) ?? [],
     };
