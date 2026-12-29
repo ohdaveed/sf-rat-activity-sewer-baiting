@@ -280,14 +280,7 @@ export async function setCovered(input: { requestId: string; activityIds: string
 - [x] **Step 2: Update the other docs,** then run both test suites and the type check, review the branch, push and open a pull request.
 - [ ] **Step 3: Trial, with emails going to a test address:** one technician logs the activity, one supervisor sends an area request, and David fills in Pestec's form from the email.
 - [ ] **Step 3a: Before the trial and go-live, save Pestec's email address and the bait products in Zite.** On 2026-12-22 there was no Pestec recipient, so nothing can be sent, and "Other" was the only bait product. Use a test address for the trial in staging. Save Pestec's real one only in the live database, at go-live.
-- [ ] **Step 3b: Before go-live, build the live database.** This replaces deleting the demo records: they stay in staging. Each part that changes Zite needs David's yes.
-  - [ ] Confirm with Zite how to set it up: a second workspace with its own copy of both apps and both scheduled emails, or another way. Do this first, because it decides the rest and go-live is 2027-01-12.
-  - [ ] Decide how this repo serves two workspaces. `zite.config.json`, `zite.schema.json` and the copy workflow each point at one.
-  - [ ] Create the same tables, fields and choices as staging.
-  - [ ] Set up what the code does not bring: supervisors, technician profiles, email recipients, Pestec's bait products, staff invitations, the connections (Google Maps, email, Gemini) and `ZITE_PESTEC_LINK_SECRET`, with a different value from staging's.
-  - [ ] Check every link and address in the code and emails that points at the staging apps.
-  - [ ] Check that the live database has no complaints, activity, requests, visits or pesticide records. The monthly pesticide report would send any left there as real.
-  - [ ] Keep email test mode on in the live setup until go-live day. In staging it stays on for good.
+- [ ] **Step 3b: Before go-live, build the live database.** Follow `docs/superpowers/plans/2026-12-29-live-database.md`. This replaces deleting the demo records: they stay in staging. Each part that changes Zite needs David's yes.
 - [x] **Step 4: Ask David before merging, before the final copy to Zite, and before publishing.** Done 2026-12-22: PR #64 merged (`8973e15`), both apps published from Zite commit `043425b` with email test mode on. The trial checks the live map and one test request.
 
 ## Decided
