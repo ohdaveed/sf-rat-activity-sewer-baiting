@@ -343,7 +343,12 @@ motion:
   blue text, arrow at the right, 44px+ tall.
 - **Inputs**: white, 1px `input` border, 44px tall, 16px text, label above (`.field-label`), help
   below (`.field-help`), error text in `destructive` under the field with what to do next.
-- **Cards**: white, 1px `border`, 4px corners, hairline shadow or none. No cards inside cards.
+  The shared `TextField` (`packages/components/ui/text-field.tsx`) puts the label, help, error and character count around
+  a control and ties them to it for screen readers.
+- **Search boxes**: the shared `SearchBar` (`packages/components/ui/search-bar.tsx`), with a search icon and a 44px clear
+  button once there is text. Escape clears it too.
+- **Cards**: white, 1px `border`, 4px corners, hairline shadow or none. No cards inside cards. The shared `Card` is
+  `outlined` by default; `filled` is gray with no border, and `elevated` is for a card that floats over the map.
 - **Status badges**: a white pill with a colored dot for an exception, plain or gray text for
   everything else. See "Status badges" under Color.
   `src/lib/status.ts` is the one place that maps a status to its words and tone. Don't style a
