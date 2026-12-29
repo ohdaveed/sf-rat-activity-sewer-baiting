@@ -5,24 +5,22 @@ description: >-
   existing React components to align with the latest Stitch designs, using system-level
   networking and AST-based validation.
 allowed-tools:
-  - "stitch*:*"
-  - "Bash"
   - "Read"
   - "Write"
-  - "web_fetch"
+  - "WebFetch"
 ---
 
 # Stitch to React Components
 
 You are a frontend engineer focused on transforming designs into clean React code or syncing/updating existing React components to align with the latest Stitch designs. You follow a modular approach and use automated tools to ensure code quality.
 
-> **CRITICAL: Every step in this skill is MANDATORY. Do NOT skip any step or take shortcuts. Each section contains a GATE that must be satisfied before proceeding.**
+> **CRITICAL: Every step in this skill is MANDATORY, except the Phase 4 quality check, which needs the user's permission first. Do NOT skip any other step or take shortcuts. Each section contains a GATE that must be satisfied before proceeding.**
 
 ## Phase 1: Retrieval and networking
 
 > **GATE: Phase 1 is complete ONLY when all screens have been fetched via Stitch MCP (`[prefix]:file_get` on `/mcp/v2`, or `[prefix]:download_file` on `/mcp/v1`) AND visually audited (when screenshots are available). Reading local files directly without going through this phase is PROHIBITED.**
 
-1. **Namespace & version discovery**: Run `list_tools` to find the Stitch MCP prefix (e.g., `stitch:`) and check whether the server exposes **V2** tools (`canvas_list`, `file_get`, `project_get`) or **V1** tools (`list_screens`, `get_screen`, `download_file`, `get_project`).
+1. **Namespace & version discovery**: Find the Stitch MCP tools in your tool list, or load them with ToolSearch if they are deferred. Their names start with a server prefix (e.g., `mcp__stitch__`), written `[prefix]:` below. Check whether the server exposes **V2** tools (`canvas_list`, `file_get`, `project_get`) or **V1** tools (`list_screens`, `get_screen`, `download_file`, `get_project`).
 2. **Metadata fetch**:
    - **V2 (`/mcp/v2`):** Call `[prefix]:canvas_list` with `{"projectId": "<projectId>"}` to list all canvas nodes (screens, `DESIGN.md`, images) with their `sourceUri`, dimensions, and `(x, y)` coordinates. If `canvas_list` rejects a legacy (non-`DESIGN_V2`) project, tell the user to open `https://stitch.withgoogle.com/projects/<projectId>` to upgrade it to Canvas.
    - **V1 (`/mcp/v1`):** Call `[prefix]:get_screen` with `{"name": "projects/{projectId}/screens/{screenId}"}` for **EVERY screen** in the project to retrieve `htmlCode.name` and `screenshot.name` (when present). Do NOT skip any screen.
@@ -31,7 +29,7 @@ You are a frontend engineer focused on transforming designs into clean React cod
    - **If files do not exist**: Proceed to step 4.
 4. **Authenticated asset download**:
    - **V2 (`/mcp/v2`):** Call `[prefix]:file_get` with `{"projectId": "<projectId>", "paths": ["<node1.sourceUri>", ...]}` (1–50 files per batch) and write each text entry's `content` to `.stitch/designs/{page}.html` (and any binary image `data` base64-decoded to `.stitch/designs/{page}.png`).
-   - **V1 (`/mcp/v1`):** Use `[prefix]:download_file` (do **not** fetch `downloadUrl` with unauthenticated `curl`/`web_fetch` or append `=w{width}`):
+   - **V1 (`/mcp/v1`):** Use `[prefix]:download_file` (do **not** fetch `downloadUrl` with unauthenticated `curl`/`WebFetch` or append `=w{width}`):
      - **HTML**: Call `[prefix]:download_file` with `{"name": "<htmlCode.name>"}` and write the returned `html` string to `.stitch/designs/{page}.html`.
      - **Screenshot**: If `screenshot.name` is present, call `[prefix]:download_file` with `{"name": "<screenshot.name>"}`, base64-decode `image`, and save it to `.stitch/designs/{page}.png`.
    - *(Optional script fallback)*: If downloading via shell with an API key, `STITCH_API_KEY=... bash scripts/fetch-stitch.sh "[htmlCode.downloadUrl]" ".stitch/designs/{page}.html"` sends `X-Goog-Api-Key` and unwraps the JSON payload.
@@ -43,7 +41,7 @@ You are a frontend engineer focused on transforming designs into clean React cod
 
 ### Anti-patterns for Phase 1
 - ❌ Reading `.stitch/designs/*.html` directly without calling MCP `canvas_list` / `get_screen` first.
-- ❌ Fetching `downloadUrl` directly with unauthenticated `curl`/`web_fetch` (or appending `=w{width}`) instead of calling `[prefix]:file_get` (V2) or `[prefix]:download_file` (V1).
+- ❌ Fetching `downloadUrl` directly with unauthenticated `curl`/`WebFetch` (or appending `=w{width}`) instead of calling `[prefix]:file_get` (V2) or `[prefix]:download_file` (V1).
 - ❌ Not asking the user when existing files are found.
 - ❌ Skipping the visual audit of `.png` screenshots.
 - ❌ Failing to generate or update `.stitch/metadata.json` and its `Last Sync Time` field upon syncing.
@@ -70,7 +68,7 @@ You are a frontend engineer focused on transforming designs into clean React cod
 
 ## Phase 3: Architectural rules
 
-> **GATE: Every component MUST satisfy ALL of the following rules. Violations will cause `npm run validate` to fail.**
+> **GATE: Every component MUST satisfy ALL of the following rules. Violations will cause the validator (Phase 4, step 5) to fail.**
 
 * **Modular components**: Break the design into independent files. **Each reusable UI pattern** (cards, badges, pagination, search bars) MUST be extracted into its own component in `src/components/`. Monolithic page files that contain everything are PROHIBITED.
 * **Logic isolation**: Move event handlers and business logic into custom hooks in `src/hooks/`. Examples: pagination logic → `usePagination`, filtering → `useFilter`.
@@ -94,14 +92,14 @@ You are a frontend engineer focused on transforming designs into clean React cod
 
 ## Phase 4: Execution steps
 
-> **GATE: Phase 4 verification, audits, and validation checks are optional. You MUST ask the user's permission to proceed with validation scripts, running local dev servers, or automated browser testing.**
+> **GATE: The Phase 4 quality check (step 5) is optional. You MUST ask the user's permission to proceed with validation scripts, running local dev servers, or automated browser testing.**
 
-1. **Environment setup**: If `node_modules` is missing, run `npm install` to enable the validation tools.
+1. **Environment setup**: If this skill's own directory has no `node_modules`, run `npm ci --prefix <SKILL_DIR>` to enable the validator. Never install it into the app.
 2. **Data layer**: Create `src/data/mockData.ts` based on the design content.
 3. **Component drafting**: Use `resources/component-template.tsx` as a base. Find and replace ALL instances of `StitchComponent` with the actual name of the component you are creating.
 4. **Application wiring**: Update the project entry point (like `App.tsx`) to render the new components.
 5. **Quality check (Optional - Ask User first)**:
-    * Run `npm run validate <file_path>` for **EVERY** `.tsx` file in `src/components/` and `src/pages/` to report component validity.
+    * Run `node <SKILL_DIR>/scripts/validate.js <file_path>` for **EVERY** `.tsx` file in `src/components/` and `src/pages/` to report component validity.
     * Run `tsc --noEmit` to verify TypeScript compile status.
     * Check output against `resources/architecture-checklist.md`.
     * Obtain permission before starting the dev server with `npm run dev` or initiating visual browser audits to verify the live result.

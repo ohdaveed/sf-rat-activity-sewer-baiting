@@ -2,13 +2,11 @@
 name: stitch::code-to-design
 description: >-
   Convert frontend code (Vite, React, Angular, Vue, etc.) to a Stitch Design by chaining
-  static HTML extraction, design system extraction, and file upload. **ALWAYS** use this skill when the user's intent is to move existing web apps or React/Angular/Vue components into Stitch (e.g., requests to "save", "migrate", or "upload"). You must use this skill even for simple "save" operations, as it is the only way to ensure the design system is extracted and assets are properly linked.
+  static HTML extraction, design system extraction, and file upload. Use when the user wants to move an existing web app, screen or component into Stitch. Not for saving or uploading files anywhere else.
 allowed-tools:
-  - "stitch*:*"
-  - "Bash"
   - "Read"
   - "Write"
-  - "web_fetch"
+  - "WebFetch"
 ---
 
 # Code to Design
@@ -34,9 +32,9 @@ Follow these steps to convert your existing code.
 #### 1. Extract Self-Contained HTML
 
 Delegate to the `extract-static-html` skill to generate a standalone HTML file.
-Read [skills/extract-static-html/SKILL.md](../extract-static-html/SKILL.md) for detailed instructions and script usage.
+Read [stitch-extract-static-html/SKILL.md](../stitch-extract-static-html/SKILL.md) for detailed instructions and script usage.
 
-Expected output: A single file like `/path/to/extracted/standalone.html`.
+Expected output: A single file at the `--output` path you gave the script.
 
 #### 2. Verify HTML (Optional — User-Driven)
 
@@ -50,7 +48,7 @@ If the user reports issues after reviewing, fix them before continuing.
 
 Delegate to the `extract-design-md` skill to analyze the project's source files
 (components, stylesheets, theme configs) and produce a design system. Read
-[skills/extract-design-md/SKILL.md](../extract-design-md/SKILL.md) for the
+[stitch-extract-design-md/SKILL.md](../stitch-extract-design-md/SKILL.md) for the
 full analysis workflow.
 
 Write `.stitch/DESIGN.md` following the `extract-design-md` skill's output
@@ -60,7 +58,7 @@ structure.
 
 Delegate to the `manage-design-system` skill to upload `DESIGN.md` and register
 the design system in Stitch. Read
-[skills/manage-design-system/SKILL.md](../manage-design-system/SKILL.md) for
+[stitch-manage-design-system/SKILL.md](../stitch-manage-design-system/SKILL.md) for
 the full workflow (on `/mcp/v2`, `file_save` + `canvas_add` with
 `sourceType: "DESIGN_SYSTEM"`; on `/mcp/v1`, upload script with
 `--generated-by 'stitch::code-to-design'` +
@@ -69,7 +67,7 @@ the full workflow (on `/mcp/v2`, `file_save` + `canvas_add` with
 #### 5. Upload HTML to Stitch
 
 Delegate to the `upload-to-stitch` skill to upload the extracted HTML file.
-Read [skills/upload-to-stitch/SKILL.md](../upload-to-stitch/SKILL.md) for
+Read [stitch-upload-to-stitch/SKILL.md](../stitch-upload-to-stitch/SKILL.md) for
 detailed instructions:
 
 - **V2 (`/mcp/v2`, preferred for text HTML under token limits):** Save the HTML
@@ -78,7 +76,7 @@ detailed instructions:
   (`sourceUri`, `title` set to the route path such as `'/dashboard'`,
   `sourceType: "SCREEN"`, and `deviceType: "DESKTOP"` or `"MOBILE"`).
 - **Large HTML files or V1 (`/mcp/v1`):** Use `upload-to-stitch`'s
-  Python script with `--file-path`, `--project-id`, `--api-key`,
+  Python script with `--file-path`, `--project-id`,
   `--generated-by 'stitch::extract-static-html'`, and `--title` set to the
   **route path** of the page (e.g., `'/dashboard'`, `'/settings/profile'`,
   `'/inbox'`).

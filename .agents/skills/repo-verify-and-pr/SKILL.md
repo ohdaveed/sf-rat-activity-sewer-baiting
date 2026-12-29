@@ -10,7 +10,7 @@ description: >-
 # Repo Verification & Pull Request Workflow
 
 Use this runbook to match GitHub Actions (`Test` workflow) locally and avoid known
-tooling and GitHub CLI pitfalls in this repository.
+tooling and GitHub CLI pitfalls in this repository. Read `context/working-rules.md` first.
 
 ## 1. Environment & Tooling Versions
 
@@ -43,16 +43,35 @@ Run these commands from the repository root before pushing a PR:
    bun test apps automations packages
    ```
    For fast local iteration on current `git diff`, `npm run test:affected` is also available.
-3. **Type check** (all apps and automations):
+   It passes without running any tests when `.codegraph/`, `codegraph` or `bun` is missing, so
+   always run the full command above before a PR.
+3. **Copy to Zite script tests**:
+   ```bash
+   node --test .github/scripts/copy-to-zite.test.mjs
+   ```
+4. **Type check** (all apps and automations):
    ```bash
    npm run typecheck
    ```
-4. **Production build** for touched workspaces (CI builds every `apps/*/` and `automations/*/`):
+5. **Production build** (same loop as CI, which skips `apps/sf-rat-activity-survey`, old code with
+   no live app):
    ```bash
-   npm run build -w @project/rat-complaint-reports
+   (for dir in apps/*/ automations/*/; do
+     [ "$dir" = apps/sf-rat-activity-survey/ ] && continue
+     (cd "$dir" && npx vite build) || { echo "build failed: $dir" >&2; exit 1; }
+   done)
    ```
 
 ## 3. Opening & Checking a Pull Request
+
+In Claude Code cloud sessions only `gh api` works; `gh pr` and `gh run` are refused. Use these instead:
+
+```bash
+gh api repos/ohdaveed/sf-rat-activity-sewer-baiting/pulls \
+  -f base=main -f head=<branch> -f title="..." -f body="..."
+gh api "repos/ohdaveed/sf-rat-activity-sewer-baiting/actions/runs?branch=<branch>&per_page=5" \
+  --jq '.workflow_runs[] | {id, name, status, conclusion, created_at}'
+```
 
 1. Push the feature branch and pass `--base` and `--head` explicitly (avoids `gh pr create`
    aborting when upstream tracking was just set):

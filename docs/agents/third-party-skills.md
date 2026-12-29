@@ -42,6 +42,12 @@ SOFTWARE.
 - Skills: `design-md`, `enhance-prompt`, `react-vite-dashboard`, `remotion`, `shadcn-ui`, `site-md`, `stitch-code-to-design`, `stitch-extract-design-md`, `stitch-extract-static-html`, `stitch-generate-design`, `stitch-loop`, `stitch-manage-design-system`, `stitch-react-components`, `stitch-react-native`, `stitch-upload-to-stitch`, `taste-design`
 - Source: https://github.com/google-labs-code/stitch-skills
 - Commit: `5f0a59a4b58fd4e1eac60b95447bfb8005412902` (2026-12-22)
-- The files are in `.agents/skills/`. The entries in `.claude/skills/` are links to them.
+- The files are in `.agents/skills/`. The entries in `.claude/skills/` are links to the ones in use.
 - Run `stitch-extract-design-md` and `stitch-extract-static-html` only on our own app or sites you trust. A security review flagged their scripts, which are unchanged. `stitch-code-to-design` uses both.
+- **Changed from the originals on 2026-12-29:** `design-md`, `enhance-prompt`, `stitch-code-to-design`, `stitch-extract-design-md`, `stitch-extract-static-html`, `stitch-generate-design`, `stitch-manage-design-system`, `stitch-react-components` and `stitch-upload-to-stitch`. Their hashes in `skills-lock.json` are for the originals. Installing again overwrites these changes:
+  - Links and tool names work in Claude Code, and the skills no longer pre-approve shell commands.
+  - `design-md` saves to `.stitch/DESIGN.md`, never the root `DESIGN.md`. `enhance-prompt` reads `.stitch/DESIGN.stitch.md` first.
+  - `stitch-upload-to-stitch` takes the API key from `STITCH_API_KEY`, not from a config file or the command line.
+  - The missing `examples/metadata.json` in `stitch-manage-design-system` is back, from the same commit.
+- **Not linked in `.claude/skills/`, because they don't fit these apps:** `react-vite-dashboard`, `remotion`, `shadcn-ui`, `site-md`, `stitch-loop`, `stitch-react-native`, `taste-design`. To use one again: `ln -s ../../.agents/skills/<name> .claude/skills/<name>`.
 - License: Apache-2.0, https://github.com/google-labs-code/stitch-skills/blob/5f0a59a4b58fd4e1eac60b95447bfb8005412902/LICENSE

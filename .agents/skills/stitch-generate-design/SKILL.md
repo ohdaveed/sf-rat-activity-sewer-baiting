@@ -4,13 +4,12 @@ description: >-
   Generate new screens from text prompts or images, edit existing screens
   with prompts and design system tokens, and generate design variants using
   Stitch MCP. Includes prompt enhancement pipeline, design mappings, professional
-  UI/UX terminology, design tokens and theme system capabilities.
+  UI/UX terminology, design tokens and theme system capabilities. Use when the user
+  asks to create, edit or make variants of a screen in Stitch.
 allowed-tools:
-  - "stitch*:*"
-  - "Bash"
   - "Read"
   - "Write"
-  - "web_fetch"
+  - "WebFetch"
 ---
 
 # Generate Design
@@ -20,8 +19,8 @@ existing screens with prompts and design system tokens, and generate design
 variants using Stitch MCP.
 
 > [!NOTE]
-> Refer to your system prompt for instruction on handling MCP tool prefixes for
-> all tools mentioned in this skill.
+> Tool names below leave out the MCP server prefix (e.g. `mcp__stitch__`). Find
+> the Stitch tools in your tool list, or load them with ToolSearch if deferred.
 >
 > **Stitch MCP Version (V2 & V1):** Check your available Stitch
 > MCP tools:
@@ -186,7 +185,7 @@ Save the generated screen assets to `.stitch/designs`:
   (`projects/{projectId}/files/{fileId}`) → `.stitch/designs/<slug>.html`, and
   if `screenshot.name` is present, call `download_file` and base64-decode
   `image` → `.stitch/designs/<slug>.png`.
-- **Do NOT** fetch `downloadUrl` directly with `curl` or `web_fetch` — those
+- **Do NOT** fetch `downloadUrl` directly with `curl` or `WebFetch` — those
   URLs require credentials and return a JSON wrapper rather than the raw file.
 - **Directory**: Ensure `.stitch/designs` exists.
 
@@ -244,7 +243,7 @@ Surface `responseText` (V2) or `outputComponents` (V1) to the user.
 
 Download the generated screen assets to `.stitch/designs` using `canvas_list` +
 `file_get` (V2) or `download_file` (V1; do **not** fetch `downloadUrl`
-directly with `curl` or `web_fetch`).
+directly with `curl` or `WebFetch`).
 
 - **Naming**: Use the screen ID or a descriptive slug for the filename.
 - **Directory**: Ensure `.stitch/designs` exists.
@@ -302,7 +301,7 @@ Surface `responseText` (V2) or `outputComponents` (V1) to the user.
 After editing, download the updated screen assets to `.stitch/designs` using
 `canvas_list` + `file_get` (V2) or `download_file` (V1), overwriting
 previous versions so local files reflect the latest edits. Do **not** fetch
-`downloadUrl` directly with `curl` or `web_fetch`.
+`downloadUrl` directly with `curl` or `WebFetch`.
 
 - **Naming**: Use the screen ID or a descriptive slug for the filename.
 - **Directory**: Ensure `.stitch/designs` exists.
@@ -312,7 +311,7 @@ previous versions so local files reflect the latest edits. Do **not** fetch
 After downloading assets, update `.stitch/metadata.json` to reflect any changes
 (e.g., updated screen titles or new screen IDs from the edit). The metadata
 file tracks all screens, their device types, and design system info. See the
-**manage-design-system** skill's `examples/metadata.json` for the format.
+[metadata example](../stitch-manage-design-system/examples/metadata.json) for the format.
 
 #### 7. Verify and Repeat
 
@@ -365,7 +364,7 @@ Surface `responseText` (V2) or `outputComponents` (V1) to the user.
 
 Download the variant assets to `.stitch/designs` using `canvas_list` +
 `file_get` (V2) or `download_file` (V1). Do **not** fetch `downloadUrl`
-directly with `curl` or `web_fetch`.
+directly with `curl` or `WebFetch`.
 
 - **Naming**: Use the screen ID or a descriptive slug for the filename.
 - **Directory**: Ensure `.stitch/designs` exists.

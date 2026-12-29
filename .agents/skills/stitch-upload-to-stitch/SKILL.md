@@ -2,15 +2,13 @@
 name: stitch::upload-to-stitch
 description: >-
   Upload local assets (images, mockups, extracted HTML, design markdown) to a Stitch project.
-  ALWAYS use this skill when you need to upload visual assets, HTML pages, or design docs
-  to Stitch, particularly when direct MCP tool calls fail or truncate due to
-  base64 token limits.
+  Use when the user asks to upload visual assets, HTML pages, or design docs to Stitch,
+  particularly when direct MCP tool calls fail or truncate due to base64 token limits.
+  Not for uploads to any other service.
 allowed-tools:
-  - "stitch*:*"
-  - "Bash"
   - "Read"
   - "Write"
-  - "web_fetch"
+  - "WebFetch"
 ---
 
 # Upload-to-Stitch
@@ -37,20 +35,16 @@ Upload local assets (images, mockups, HTML, and markdown files) to a Stitch proj
 
 Use `project_list` (V1: `list_projects`) to find the correct `projectId`.
 
-### 2. Get the API Key
+### 2. Check the API Key
 
-Locate your active MCP server configuration file and extract the API key:
-- **Antigravity**: `.gemini/antigravity/mcp_config.json` or `.gemini/jetski/mcp_config.json`
-- **Gemini CLI**: `~/.gemini/settings.json` or `~/.gemini/extensions/Stitch/gemini-extension.json`
-- **Claude Code**: `~/.claude.json`
+The script reads the key from the `STITCH_API_KEY` environment variable. Check that it is set without printing it:
 
-Extract:
-- **API Key**: From the `X-Goog-Api-Key` header or auth argument
-- **MCP URL** (optional): From the `httpUrl` or endpoint argument (defaults to
-  `https://stitch.googleapis.com`)
+```bash
+[ -n "$STITCH_API_KEY" ] && echo "key is set" || echo "key is missing"
+```
 
 > [!IMPORTANT]
-> If you cannot find the API key in any of these locations, or if you cannot access these files, you MUST ask the user to provide the Stitch API key. Do not proceed without a valid API key.
+> If it is missing, stop and ask the user to set `STITCH_API_KEY` in their environment. Never ask them to paste the key in chat, never read it from a config file such as `~/.claude.json`, and never print it.
 
 ### 3. Run Upload Script
 
@@ -60,13 +54,12 @@ Extract:
 > to be uploaded (paths, sizes, and types) to the user and wait for explicit
 > approval. Do **NOT** execute the upload script until the user confirms.
 
-Use `run_command` to execute the Python script:
+Run the Python script:
 
 ```bash
 python3 <SKILL_DIR>/scripts/upload_to_stitch.py \
   --project-id <PROJECT_ID> \
   --file-path <PATH_TO_FILE> \
-  --api-key <API_KEY> \
   [--api-url <STITCH_API_URL>] \
   [--title <SCREEN_TITLE>] \
   [--generated-by <GENERATED_BY>] \
@@ -82,7 +75,6 @@ python3 <SKILL_DIR>/scripts/upload_to_stitch.py \
 > SSL_CERT_FILE=$(python3 -c "import certifi; print(certifi.where())") python3 <SKILL_DIR>/scripts/upload_to_stitch.py \
 >   --project-id <PROJECT_ID> \
 >   --file-path <PATH_TO_FILE> \
->   --api-key <API_KEY> \
 >   [--api-url <STITCH_API_URL>] \
 >   [--title <SCREEN_TITLE>] \
 >   [--generated-by <GENERATED_BY>]
@@ -104,7 +96,7 @@ The script auto-detects MIME type from the file extension.
 
 - `--project-id`: **Required**. The Stitch project ID.
 - `--file-path`: **Required**. Path to the local file to upload.
-- `--api-key`: **Required**. API key for Stitch authorization.
+- `--api-key`: Avoid. Overrides `STITCH_API_KEY`, but puts the key in the transcript and the process list.
 - `--api-url`: Optional. Base URL of the Stitch API. Defaults to `https://stitch.googleapis.com`.
 - `--title`: Optional. Title for the uploaded screen. When uploading extracted HTML from a web app, set this to the **route path** of the page (e.g., `'/dashboard'`, `'/settings/profile'`, `'/inbox'`) so that the screen name/title in Stitch clearly identifies the route.
 - `--generated-by`: Optional. Specify how the uploaded file was generated (e.g., 'stitch::extract-static-html' skill, 'Claude Code', 'Codex', 'Gemini' etc.).

@@ -4,11 +4,9 @@ description: >-
   Manage design systems in Stitch using MCP tools. Includes retrieval of assets,
   creating/updating design systems in Stitch, and applying them to screens.
 allowed-tools:
-  - "stitch*:*"
-  - "Bash"
   - "Read"
   - "Write"
-  - "web_fetch"
+  - "WebFetch"
 ---
 
 # Design-System
@@ -17,8 +15,8 @@ Create a "source of truth" for your project's design language to ensure
 consistency across all future screens.
 
 > [!NOTE]
-> Refer to your system prompt for instruction on handling MCP tool prefixes for
-> all tools mentioned in this skill.
+> Tool names below leave out the MCP server prefix (e.g. `mcp__stitch__`). Find
+> the Stitch tools in your tool list, or load them with ToolSearch if deferred.
 >
 > **Stitch MCP Version (V2 & V1):**
 > - **V2 (`/mcp/v2`):** Use `project_list`, `canvas_list`, `file_get`,
@@ -56,23 +54,23 @@ To analyze a Stitch project, retrieve its metadata and assets using Stitch MCP:
 4. **Asset download**: Call `download_file` with `name` set to `htmlCode.name`
    to retrieve the raw HTML (`html` field), and optionally with
    `screenshot.name` for the base64-encoded screenshot (`image` field). Do
-   **not** fetch `downloadUrl` directly with `read_url_content`, `web_fetch`, or
+   **not** fetch `downloadUrl` directly with `WebFetch`, or
    `curl`.
 
 ## 🧠 Synthesis from Description
 
-If you need to extract a design system from existing screens, use the `design-md` skill (in the `stitch-utilities` plugin).
+If you need to extract a design system from existing screens, use the `design-md` skill.
 
 If there are no existing screens (new project), or the user provides a direct description (e.g., "dark theme, blue and purple, rounded, Inter font"):
 
-1. Map the user's vague terms to precise values using the design mappings (see `design-md` skill in `stitch-utilities` or `generate-design` skill).
+1. Map the user's vague terms to precise values using the design mappings (see the `stitch-generate-design` skill's [design mappings](../stitch-generate-design/references/design-mappings.md)).
 2. Select concrete hex codes, font families, and roundness values.
-3. Generate the `DESIGN.md` file (refer to the `design-md` skill in `stitch-utilities` for structure).
+3. Generate the `DESIGN.md` file (refer to the `design-md` skill for structure).
 4. Proceed to the "Create or Update Design System in Stitch" step below.
 
 ## 📝 Output Structure
 
-The `DESIGN.md` file should follow the structure defined in the `design-md` skill (in the `stitch-utilities` plugin).
+The `DESIGN.md` file should follow the structure defined in the `design-md` skill.
 
 ## 🚀 Create or Update Design System in Stitch
 
@@ -104,14 +102,11 @@ design system in Stitch.
      python3 <UPLOAD_TO_STITCH_SKILL_DIR>/scripts/upload_to_stitch.py \
        --project-id <PROJECT_ID> \
        --file-path /path/to/DESIGN.md \
-       --api-key <API_KEY> \
        --generated-by <GENERATED_BY>
      ```
      Replace `<UPLOAD_TO_STITCH_SKILL_DIR>` with the absolute path to the
-     installed `upload-to-stitch` skill directory (sibling to this skill's
-     directory, or `plugins/stitch-design/skills/upload-to-stitch` in a repo
-     clone). Do not assume a `stitch-skills/` checkout in the current working
-     directory.
+     `stitch-upload-to-stitch` skill directory, next to this skill's directory.
+     The script reads the key from `STITCH_API_KEY`; see that skill for the check.
      Set `<GENERATED_BY>` to identify the skill or tool that produced the
      `DESIGN.md`. Use the calling skill name when invoked from another skill
      (e.g. `stitch::code-to-design`), or the agent/tool name for standalone
@@ -186,4 +181,4 @@ See [reference/tool-schema.md](reference/tool-schema.md) for the full
 
 ## 💡 Best Practices
 
-Refer to the `design-md` skill (in the `stitch-utilities` plugin) for best practices on describing design elements.
+Refer to the `design-md` skill for best practices on describing design elements.
