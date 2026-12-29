@@ -600,8 +600,9 @@ export function ReportsPage({
                         <Link
                           to="/complaints/$id"
                           params={{ id: report.id }}
-                          // Two complaints can share an address, so the link also reads out its number.
-                          aria-describedby={`complaint-number-${report.id}`}
+                          // Two complaints can share an address, so the link's name for screen readers is the address and the number.
+                          id={`complaint-address-${report.id}`}
+                          aria-labelledby={`complaint-address-${report.id} complaint-number-${report.id}`}
                           className="inline-block rounded font-label text-label-md text-link underline underline-offset-2 hover:decoration-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                         >
                           {report.address || 'Location pending'}

@@ -6,8 +6,8 @@ import type { ComplaintSummary } from '../lib/reports.types';
 
 mock.module('@tanstack/react-router', () => ({
   ...actualRouter,
-  Link: ({ children, className, 'aria-describedby': describedBy }: { children?: ReactNode; className?: string; 'aria-describedby'?: string }) =>
-    createElement('a', { href: '#', className, 'aria-describedby': describedBy }, children),
+  Link: ({ children, className, id, 'aria-labelledby': labelledBy }: { children?: ReactNode; className?: string; id?: string; 'aria-labelledby'?: string }) =>
+    createElement('a', { href: '#', className, id, 'aria-labelledby': labelledBy }, children),
 }));
 
 const { ReportsPage } = await import('./ComplaintsQueueView');
@@ -131,7 +131,7 @@ describe('Complaints ReportsPage markup', () => {
     for (const link of linked) expect(link).toContain('text-link underline');
     const [table, phone] = html.split('</table>');
     for (const part of [table, phone]) expect(part.indexOf('HHVC-20261222-001842</span>')).toBeGreaterThan(part.indexOf('1420 Mission St'));
-    expect(html).toContain('aria-describedby="complaint-number-c-1"');
+    expect(html).toContain('id="complaint-address-c-1" aria-labelledby="complaint-address-c-1 complaint-number-c-1"');
     expect(html).toContain('<span id="complaint-number-c-1"');
     expect(renderQueue({ reports: [{ ...SAMPLE_REPORT, address: '' }] })).toContain('>Location pending</a>');
   });
