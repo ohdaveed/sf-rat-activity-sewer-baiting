@@ -20,6 +20,7 @@ import { activityRow } from '../lib/activity-row';
 import { BackdatedPill } from './BackdatedPill';
 import { listActivityToReview, sendRequestBatch } from '../lib/activity-review.functions';
 import type { ReviewLocation } from '../lib/activity-review.server';
+import { reviewWaiting } from '../lib/attention';
 import { formatDay } from '../lib/dates';
 import { batchProblem, groupByDate, MAX_BATCH_LOCATIONS, MAX_REQUEST_PHOTOS, type TreatmentPoint } from '../lib/locations';
 import { setTreatmentPoint } from '../lib/locations.functions';
@@ -158,11 +159,12 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
   const failuresToSend = failures.data?.filter(item => stillToSend(item) && (!hiding || !isDemo.failure(item))).length;
   const repeats = basins.data && visibleBasins(basins.data, hiding).length;
   const sentLately = review.data.sentLately.total - (hiding ? review.data.sentLately.demo : 0);
-  const toReview = locations.reduce((sum, item) => sum + item.newSpots.length, 0) + needsLocation.length;
 
   // A location already on a request that hasn't been sent can't be sent again, so it is kept out of the way.
   const sendable = locations.filter(item => !item.unsentRequest);
   const blocked = locations.filter(item => item.unsentRequest);
+  // Without the failures the total would be short, so it waits for them.
+  const waiting = failuresToSend === undefined ? null : reviewWaiting({ ready: sendable.length, onUnsentRequest: blocked.length, needsLocation: needsLocation.length, failures: failuresToSend });
   const visibleSendable = sendable.filter(item => matchesSeverity(item.newSpots.map(spot => spot.activityLevel), severity));
   const chosen = visibleSendable.filter(item => selected.includes(item.location.id));
   const changeSeverity = (next: ReviewSeverity) => {
@@ -189,9 +191,12 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
 
       <HideDemoSwitch hide={hideDemo} count={demoCount} className="mb-3" onChange={next => { setHideDemo(next); setSelected([]); }} />
 
-      {sentLately + toReview > 0 && (
+      {(Boolean(waiting?.total) || sentLately > 0) && (
         // No progress bar: what waits has no start date, so the two numbers aren't parts of one whole.
-        <p className="mb-md font-label text-label-md tabular-nums">{toReview} still to review · {sentLately} sent to Pestec in the past 30 days</p>
+        <div className="mb-md space-y-xs font-label text-label-md tabular-nums">
+          {waiting && waiting.total > 0 && <p><strong className="font-semibold">{waiting.total} waiting:</strong> {waiting.parts}</p>}
+          {sentLately > 0 && <p className="text-muted-foreground">{plural(sentLately, 'pin')} sent to Pestec in the past 30 days</p>}
+        </div>
       )}
 
       <Tabs value={current} onValueChange={value => onTab(value as ReviewTab)}>

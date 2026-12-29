@@ -135,6 +135,11 @@ function DatePicker({
     setOpen(false);
   };
 
+  const dropTyped = () => {
+    showSaved(value);
+    setOpen(false);
+  };
+
   return (
     <>
     <Popover
@@ -183,11 +188,6 @@ function DatePicker({
               if (event.key === 'Enter') {
                 event.preventDefault();
                 close();
-              } else if (event.key === 'Escape' && open) {
-                event.preventDefault();
-                event.stopPropagation();
-                showSaved(value);
-                setOpen(false);
               }
             }}
           />
@@ -224,6 +224,11 @@ function DatePicker({
         align="start"
         onOpenAutoFocus={event => event.preventDefault()}
         onCloseAutoFocus={event => event.preventDefault()}
+        // The calendar hears Escape before the box does, and would close as if the date were finished.
+        onEscapeKeyDown={event => {
+          event.preventDefault();
+          dropTyped();
+        }}
         onInteractOutside={event => {
           if (wrapperRef.current?.contains(event.target as Node)) {
             event.preventDefault();

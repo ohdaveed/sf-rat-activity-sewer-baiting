@@ -1,6 +1,10 @@
 # Changelog
 
 ## 2026-12-29
+- **The numbers on Review now agree** (David asked). Not live until the staff app is published.
+  - The line at the top gives the same number as the menu and says what is in it, such as "84 waiting: 2 ready to send, 1 on a request not sent yet, 8 need a location, 73 treatment failures". Before, it counted pins where the menu and tabs count locations, and it left out treatment failures.
+  - Repeat catch basins stay out of the total, because that tab is a report.
+- **Escape in a date box puts the saved date back** (David asked). Before, it saved the date you were typing. Not live until the staff app is published.
 - **Edit complaint, Edit baiting request and New complaint no longer lose what you typed without warning** (David asked). Not live until the staff app is published.
   - Leaving with unsaved changes asks "Discard your changes?", with **Keep editing** and **Discard**. It covers Cancel, the Back button, the menu and links. Closing or reloading the tab shows the browser's own question. With nothing changed, nothing is asked.
   - New complaint asked only on Cancel before. It now also asks when you leave by the menu or the Back button, and so does a batch of PDFs that isn't finished.
