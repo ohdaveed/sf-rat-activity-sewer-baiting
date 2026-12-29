@@ -35,7 +35,7 @@ import { ALERT_FAILED, createQueuedPhotoFile, generateSubmissionKey, isOfflineOr
 import { addActivityArea } from '../lib/reports.functions';
 import type { ComplaintSummary } from '../lib/reports.types';
 import { highestSignLevel, SIGN_LEVELS, signLabels } from '../lib/sign-levels';
-import { locationChoicesQuery, LocationRadios, nearbyOption } from './LocationChoice';
+import { locationChoicesQuery, nearbyOption, PinLocation } from './LocationChoice';
 import { LocationPicker, type PickedPoint } from './LocationPicker';
 import { useOfflineSync } from './PendingSyncDrawer';
 import { PlainTooltip } from './PlainTooltip';
@@ -756,7 +756,11 @@ function PinCard({ pin, number, open, locked, problem, place, listLoaded, pins, 
             </PestSection>
           )}
           {address}
-          {place && !place.settled && <LocationRadios name={id('place')} legend={place.choice ? 'Location' : 'Which location is this?'} options={locationOptions(pin, place, listLoaded, pins, places)} value={place.choice} hint={placeHint(pin, place, listLoaded)} onChange={next => onChange({ place: next })} />}
+          {place && !place.settled && (
+            <div className="-mx-4 border-y p-4">
+              <PinLocation name={id('place')} options={locationOptions(pin, place, listLoaded, pins, places)} value={place.choice} hint={placeHint(pin, place, listLoaded)} onChange={next => onChange({ place: next })} />
+            </div>
+          )}
           <Field label={`Photos${photoNeeded ? '' : ' (optional)'}`} htmlFor={id('photos')}>
             <label className="flex min-h-tap w-fit cursor-pointer items-center gap-sm rounded border bg-background px-lg font-label text-label-md focus-within:ring-2 focus-within:ring-ring hover:bg-muted">
               <Paperclip className="h-4 w-4" aria-hidden="true" />Add photos

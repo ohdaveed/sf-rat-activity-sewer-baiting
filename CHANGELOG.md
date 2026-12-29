@@ -1,6 +1,9 @@
 # Changelog
 
 ## 2026-12-29
+- **Location on the Log activity page now looks like Review** (David asked). Not live until the staff app is published.
+  - A pin's location is one line: the address, its Location ID and how far away it is. **Choose another** opens the list, as on Needs a location. The button is left out when there is nothing else to choose.
+  - When the app can't tell which location is right, the list is still open and nothing is picked, as before.
 - **Request baiting can start from any logged activity** (David asked). Not live until the staff app is published.
   - **Choose logged activity** on the Request baiting page searches every activity still waiting for a request, by address, cross street, ZIP, Complaint ID or what to treat. Before, the page only offered activity within 300 feet of the pin.
   - With nothing logged near the pin, the page says so and the search starts open. Activity with no location yet links to Review, because it can't be sent.
