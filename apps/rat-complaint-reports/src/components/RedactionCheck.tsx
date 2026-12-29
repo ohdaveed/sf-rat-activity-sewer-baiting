@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { ArrowLeft, ArrowRight, Plus, RotateCw, Trash2, Upload, ZoomIn, ZoomOut } from 'lucide-react';
+import { Banner } from '@project/components/ui/banner';
 import { Button } from '@project/components/ui/button';
 import { Spinner } from '@project/components/ui/spinner';
 import type { BatchFileKind } from '../lib/batch-pdf-intake';
@@ -57,13 +58,15 @@ export function RedactionCheck({ check, fileName, onApprove, onFailed }: {
 
   if (!prepared && openError) {
     return (
-      <div role="alert" className="space-y-3 rounded-md bg-destructive-soft p-3.5 text-sm text-destructive">
+      <Banner
+        tone="error"
+        action={<>
+          <Button type="button" variant="outline" onClick={() => onFailed(openError)}>Enter it by hand</Button>
+          <Button type="button" onClick={() => { setOpenError(null); setAttempt(attempt + 1); }}>Try again</Button>
+        </>}
+      >
         <p className="font-medium">{openError}</p>
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" className="h-11" onClick={() => { setOpenError(null); setAttempt(attempt + 1); }}>Try again</Button>
-          <Button type="button" variant="outline" className="h-11 text-foreground" onClick={() => onFailed(openError)}>Enter it by hand</Button>
-        </div>
-      </div>
+      </Banner>
     );
   }
   if (!prepared) {
@@ -139,15 +142,15 @@ export function RedactionCheck({ check, fileName, onApprove, onFailed }: {
       </div>
 
       {!prepared.labelsFound && (
-        <p role="alert" className="rounded-md bg-warning p-3.5 text-sm font-medium text-warning-foreground">
+        <Banner announce="now" className="font-medium">
           {prepared.kind === 'image'
             ? 'The app can’t read photos on your device. Move the black box over the complainant’s details yourself.'
             : 'Complainant details not found. Cover them yourself.'}
-        </p>
+        </Banner>
       )}
 
       {prepared.labelsFound && page.unread && (
-        <p role="alert" className="rounded-md bg-warning p-3.5 text-sm font-medium text-warning-foreground">The app couldn’t read this page. Cover any complainant details on it yourself.</p>
+        <Banner announce="now" className="font-medium">The app couldn’t read this page. Cover any complainant details on it yourself.</Banner>
       )}
 
       <div className="flex flex-wrap items-center gap-2">

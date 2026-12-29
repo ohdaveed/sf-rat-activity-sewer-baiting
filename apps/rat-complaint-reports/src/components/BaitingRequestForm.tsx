@@ -3,13 +3,13 @@ import { Link } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import {
-  AlertTriangle,
   ArrowLeft,
   Check,
   Crosshair,
   Paperclip,
   X,
 } from 'lucide-react';
+import { Banner } from '@project/components/ui/banner';
 import { useToastClearance } from '@project/components/hooks/use-toast-clearance';
 import { DatePicker } from '@project/components/ui/date-picker';
 import { Button } from '@project/components/ui/button';
@@ -357,37 +357,28 @@ export function BaitingRequestForm({
       </header>
 
       {duplicates.length > 0 && (
-        <div
-          role="status"
-          className="mb-4 rounded-lg border border-warning-foreground/25 bg-warning p-4 text-sm text-warning-foreground"
-        >
-          <div className="flex items-start gap-2.5">
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-            <div className="min-w-0 flex-1 space-y-2">
-              <p className="font-semibold">Possible recent duplicate in the last 30 days</p>
-              <ul className="space-y-1.5 text-xs">
-                {duplicates.slice(0, 3).map(match => (
-                  <li key={match.id} className="flex flex-wrap items-center justify-between gap-2 rounded bg-background/70 px-2.5 py-1.5 text-foreground">
-                    <span>
-                      <span className="font-mono font-semibold">{match.requestNumber || 'Request'}</span> ({formatDay(match.dateObserved)}) by {match.requestedByName}: {match.location}
-                      {match.reason === 'distance' && match.distanceFeet !== null ? ` (~${match.distanceFeet} ft away)` : ''}
-                      {match.reason === 'complaint_id' ? ' (same Complaint ID)' : ''}
-                      {match.reason === 'intersection' ? ' (same intersection)' : ''}
-                    </span>
-                    <Link
-                      to="/baiting-requests/$id"
-                      params={{ id: match.id }}
-                      className="font-medium text-link underline underline-offset-2"
-                    >
-                      View {match.requestNumber || 'request'}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              <p className="text-xs">This warning does not block submission if a new request is still needed.</p>
-            </div>
-          </div>
-        </div>
+        <Banner className="mb-4" title="Possible recent duplicate in the last 30 days">
+          <ul className="space-y-1.5">
+            {duplicates.slice(0, 3).map(match => (
+              <li key={match.id} className="flex flex-wrap items-center justify-between gap-2 rounded bg-background/70 px-2.5 py-1.5 text-foreground">
+                <span>
+                  <span className="font-mono font-semibold">{match.requestNumber || 'Request'}</span> ({formatDay(match.dateObserved)}) by {match.requestedByName}: {match.location}
+                  {match.reason === 'distance' && match.distanceFeet !== null ? ` (~${match.distanceFeet} ft away)` : ''}
+                  {match.reason === 'complaint_id' ? ' (same Complaint ID)' : ''}
+                  {match.reason === 'intersection' ? ' (same intersection)' : ''}
+                </span>
+                <Link
+                  to="/baiting-requests/$id"
+                  params={{ id: match.id }}
+                  className="font-medium text-link underline underline-offset-2"
+                >
+                  View {match.requestNumber || 'request'}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p>This warning does not block submission if a new request is still needed.</p>
+        </Banner>
       )}
 
       <Card asChild className="space-y-6 p-5 sm:p-7">
@@ -521,10 +512,7 @@ export function BaitingRequestForm({
           )}
           <div role="status">
             {checkSpot && (
-              <p className="flex items-start gap-3 rounded-lg bg-warning p-4 text-sm text-warning-foreground">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                You changed the location. Check that “Where exactly?” is still right.
-              </p>
+              <Banner announce="off">You changed the location. Check that “Where exactly?” is still right.</Banner>
             )}
           </div>
         </Question>

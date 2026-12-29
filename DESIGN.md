@@ -379,8 +379,12 @@ and the choices written on this page, win where the two differ.
   everything else. See "Status badges" under Color.
   `src/lib/status.ts` is the one place that maps a status to its words and tone. Don't style a
   badge with `bg-*` or `text-*` classes on the page.
-- **Banners**: soft background + matching text (`warning`, `success-soft`, `destructive-soft`,
-  `secondary`), icon at the left, one sentence on what to do.
+- **Banners**: the shared `Banner`: soft background, matching text and the tone's own icon at the left. Say what happened and what to do.
+  `warning` means someone has to act or check something, `error` that something failed, `success` that it worked, and `info` that there is
+  nothing to do. Buttons go in `action`, outlined unless the banner holds the page's main action. An error is read out at once; use
+  `announce="off"` for a message that is just part of the page. One problem under one field is a `FieldError`, not a banner.
+- **Empty lists**: the shared `EmptyState`: why the list is empty, then a button for the way on. `dashed` is the default, `solid` with
+  `role="alert"` is for a list that didn't load, and `plain` goes inside a card that already has an outline.
 - **Tabs**: a full-width white bar with a 1px line under it, each tab at least 48px tall. The chosen tab has `primary` text
   and a 3px `primary` bar under it. Don't put a button inside a tab: a tab is already a button.
 - **Connected choice buttons** (one of two to five, such as Table or Cards): `segmentGroupClass` and `segmentClass` in

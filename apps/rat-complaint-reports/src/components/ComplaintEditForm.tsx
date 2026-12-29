@@ -1,5 +1,6 @@
 import { useRef, useState, useEffect } from 'react';
 import { ArrowLeft, MapPin, Save } from 'lucide-react';
+import { Banner } from '@project/components/ui/banner';
 import { useToastClearance } from '@project/components/hooks/use-toast-clearance';
 import { Button } from '@project/components/ui/button';
 import { Card } from '@project/components/ui/card';
@@ -203,12 +204,9 @@ export function ComplaintEditForm({
       </div>
 
       {needsPin && (
-        <div role="status" className="flex items-start gap-2.5 rounded-xl border border-warning/50 bg-warning/15 p-4 text-sm text-foreground">
-          <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-warning-foreground" aria-hidden="true" />
-          <p>
-            <strong>Needs Pin:</strong> Search or click the map below to place a pin for this complaint. Saving coordinates marks it as <strong>Mapped</strong> on the SF Activity Map.
-          </p>
-        </div>
+        <Banner icon={MapPin} title="Needs Pin">
+          <p>Search or click the map below to place a pin for this complaint. Saving coordinates marks it as <strong>Mapped</strong> on the SF Activity Map.</p>
+        </Banner>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-6">
@@ -366,9 +364,7 @@ export function ComplaintEditForm({
         <div ref={bar} className="sticky bottom-[var(--bottom-nav-h,0px)] z-10 -mx-4 flex flex-wrap items-center justify-end gap-3 border-t bg-surface px-4 pb-[calc(0.75rem+max(0px,env(safe-area-inset-bottom)-var(--bottom-nav-h,0px)))] pt-3 sm:static sm:m-0 sm:border-0 sm:bg-transparent sm:p-0">
           {/* A field problem is read out when focus moves to the field, so only other failures are announced here. */}
           {error && (
-            <p role={error.field ? undefined : 'alert'} className="w-full rounded-lg border border-destructive/40 bg-destructive-soft px-4 py-3 text-sm text-destructive">
-              {error.message}
-            </p>
+            <Banner tone="error" announce={error.field ? 'off' : 'now'} className="w-full">{error.message}</Banner>
           )}
           <Button type="button" variant="outline" className="min-h-11 flex-1 sm:flex-none" onClick={cancel} disabled={saving}>
             Cancel

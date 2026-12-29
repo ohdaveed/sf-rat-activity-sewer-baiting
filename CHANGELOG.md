@@ -1,7 +1,16 @@
 # Changelog
 
 ## 2026-12-29
-- **Drop-downs, fold-out sections, spinners and list actions look the same everywhere** (David asked to continue the Material 3 audit). Not live until both apps are published.
+- **Warnings, errors, success messages and empty lists look the same everywhere** (Material 3 audit). Not live until both apps are published.
+  - Each message has an icon, 14px text and the same space around it. A warning, an error, a success and a note each have their own icon, so color is never the only sign.
+  - Buttons in a message sit at the right, and go under the words on a phone. "Open complaint" and "View existing" in the PDF batch are buttons, not small links.
+  - "Needs Pin", "Test mode" and offline reports waiting to sync now use the same yellow as other warnings. Before, they were paler.
+  - "How delivery works" in Settings is light blue, because there is nothing to do. The archived note and "Only supervisors can change them" are light blue too.
+  - Review: "Send another request anyway" is its own tick box line under the warning, like on Request baiting.
+  - An empty list says why it is empty, with a button for what to do next where there is one.
+  - Pestec form: "Receipt confirmed" and "Your mosquito report was sent to DPH" are green.
+- **Both apps were published with #259** at 1:50 PM on Dec 29.
+- **Drop-downs, fold-out sections, spinners and list actions look the same everywhere** (David asked to continue the Material 3 audit). Live since 1:50 PM on Dec 29.
   - Every section that folds out has an arrow and a 48px row, and slides open. Before, six kinds had no arrow, such as "Corrected once" and "Field notes" on the PUR Log.
   - Complaints: with rows ticked, the bar shows an X, the count, and **Assign**, **Export** and **Mark closed** as buttons. Before, they were small underlined links.
   - Request baiting, Ask Pestec again and picking a location: the choices are one list, and the picked row turns light blue.

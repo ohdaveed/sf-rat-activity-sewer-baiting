@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Loader } from '@googlemaps/js-api-loader';
 import { ArrowRight, Check, Link2, LocateFixed, Lock, MapPin } from 'lucide-react';
 import { toast } from 'sonner';
+import { EmptyState } from '@project/components/ui/empty-state';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Card } from '@project/components/ui/card';
@@ -473,10 +474,7 @@ function KindGlyph({ kind }: { kind: AreaKind }) {
 
 function Message({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex flex-col items-center px-6 py-12 text-center text-sm text-muted-foreground" role="status">
-      <span className="mb-2 text-primary" aria-hidden="true">{icon}</span>
-      {children}
-    </div>
+    <EmptyState look="plain" role="status" icon={icon}>{children}</EmptyState>
   );
 }
 

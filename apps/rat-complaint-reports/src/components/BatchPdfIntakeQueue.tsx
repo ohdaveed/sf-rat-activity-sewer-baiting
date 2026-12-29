@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import {
-  AlertTriangle,
   ArrowRight,
   Camera,
   CheckCircle2,
@@ -19,6 +18,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useUpload } from 'zitejs/upload';
+import { Banner } from '@project/components/ui/banner';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { DatePicker } from '@project/components/ui/date-picker';
@@ -974,81 +974,53 @@ export function BatchPdfIntakeQueue({
 
               {/* Contextual status banners */}
               {activeItem.status === 'created' && activeItem.createdRecordId && (
-                <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-success-soft p-3.5 text-sm text-success">
-                  <p className="flex items-center gap-2 font-medium">
-                    <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    Complaint {activeItem.createdComplaintId} created
-                    {activeItem.notesCreatedCount > 0
-                      ? ` with ${activeItem.notesCreatedCount} dated note${activeItem.notesCreatedCount === 1 ? '' : 's'}`
-                      : ''}
-                    .
-                  </p>
-                  <Link
-                    to="/complaints/$id"
-                    params={{ id: activeItem.createdRecordId }}
-                    className="inline-flex min-h-11 items-center gap-1 font-medium text-link underline underline-offset-2 sm:min-h-0"
-                  >
-                    Open complaint
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </Link>
-                </div>
+                <Banner
+                  tone="success"
+                  className="font-medium"
+                  action={<Button asChild variant="outline"><Link to="/complaints/$id" params={{ id: activeItem.createdRecordId }}>Open complaint<ArrowRight aria-hidden="true" /></Link></Button>}
+                >
+                  Complaint {activeItem.createdComplaintId} created
+                  {activeItem.notesCreatedCount > 0
+                    ? ` with ${activeItem.notesCreatedCount} dated note${activeItem.notesCreatedCount === 1 ? '' : 's'}`
+                    : ''}
+                  .
+                </Banner>
               )}
 
               {activeItem.status === 'duplicate' && (
-                <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-secondary p-3.5 text-sm text-secondary-foreground">
-                  <p className="flex items-start gap-2 font-medium">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>
-                      {activeItem.duplicateSource === 'batch'
-                        ? `Complaint ID ${activeItem.duplicateComplaintId} already appears earlier in this batch. Skip this duplicate or update the ID.`
-                        : `Complaint ID ${activeItem.duplicateComplaintId} is already in the app. Skip this file or enter a different Complaint ID.`}
-                    </span>
-                  </p>
-                  {activeItem.duplicateRecordId && (
-                    <Link
-                      to="/complaints/$id"
-                      params={{ id: activeItem.duplicateRecordId }}
-                      className="inline-flex min-h-11 items-center gap-1 font-medium text-link underline underline-offset-2 sm:min-h-0"
-                    >
-                      View existing
-                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                    </Link>
-                  )}
-                </div>
+                <Banner
+                  announce="now"
+                  className="font-medium"
+                  action={activeItem.duplicateRecordId && <Button asChild variant="outline"><Link to="/complaints/$id" params={{ id: activeItem.duplicateRecordId }}>View existing<ExternalLink aria-hidden="true" /></Link></Button>}
+                >
+                  {activeItem.duplicateSource === 'batch'
+                    ? `Complaint ID ${activeItem.duplicateComplaintId} already appears earlier in this batch. Skip this duplicate or update the ID.`
+                    : `Complaint ID ${activeItem.duplicateComplaintId} is already in the app. Skip this file or enter a different Complaint ID.`}
+                </Banner>
               )}
 
               {activeItem.status === 'error' && (
-                <div role="alert" className="rounded-md bg-destructive-soft p-3.5 text-sm text-destructive">
-                  <p className="flex items-start gap-2 font-medium">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>{activeItem.errorMessage || 'Could not read this file automatically.'}</span>
-                  </p>
+                <Banner tone="error" title={activeItem.errorMessage || 'Could not read this file automatically.'}>
                   {activeItem.redactedAttachment && (
-                    <p className="mt-1 pl-6 text-xs">
+                    <p>
                       The redacted document is attached below. Enter the 4 required fields to create this complaint, or skip this file.
                     </p>
                   )}
-                </div>
+                </Banner>
               )}
 
               {activeItem.status === 'needs_review' && activeItem.missingRequired.length > 0 && (
-                <div role="status" className="rounded-md bg-warning p-3.5 text-sm text-warning-foreground">
-                  <p className="flex items-start gap-2 font-medium">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>Missing required fields: {activeItem.missingRequired.join(', ')}.</span>
-                  </p>
+                <Banner title={<>Missing required fields: {activeItem.missingRequired.join(', ')}.</>}>
                   {activeItem.draftFields.parsedInspectorName && !activeItem.draftFields.assignedInspectorId && (
-                    <p className="mt-1 pl-6 text-xs">
+                    <p>
                       Form listed inspector &ldquo;{activeItem.draftFields.parsedInspectorName}&rdquo;, which did not match a signed-up account. Pick the inspector below.
                     </p>
                   )}
-                </div>
+                </Banner>
               )}
 
               {activeItem.errorMessage && activeItem.status !== 'error' && (
-                <div role="alert" className="rounded-md bg-destructive-soft p-3 text-sm text-destructive">
-                  {activeItem.errorMessage}
-                </div>
+                <Banner tone="error">{activeItem.errorMessage}</Banner>
               )}
 
               {/* Side-by-side preview + editable form */}

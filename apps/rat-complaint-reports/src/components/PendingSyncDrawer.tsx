@@ -38,6 +38,8 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@project/components/ui/alert-dialog';
+import { Banner } from '@project/components/ui/banner';
+import { EmptyState } from '@project/components/ui/empty-state';
 import { Badge } from '@project/components/ui/badge';
 import { Button, buttonVariants } from '@project/components/ui/button';
 import { Spinner } from '@project/components/ui/spinner';
@@ -622,23 +624,16 @@ export function PendingSyncDrawer() {
 
           <div className="flex-1 overflow-y-auto px-5 py-4">
             {items.length === 0 ? (
-              <div className="rounded-lg border border-dashed bg-surface px-5 py-10 text-center">
-                {isOnline ? (
-                  <CheckCircle2 className="mx-auto h-7 w-7 text-success" aria-hidden="true" />
-                ) : (
-                  <CloudOff className="mx-auto h-7 w-7 text-warning-foreground" aria-hidden="true" />
-                )}
-                <p className="mt-3 font-label text-label-lg text-foreground">
-                  {isOnline ? 'Nothing waiting to sync' : 'Ready for offline field work'}
-                </p>
-                <p className="mt-1 font-body text-body-sm text-muted-foreground">
-                  {isOnline
-                    ? 'When signal drops, new notes, activity, and baiting requests appear here until they finish syncing.'
-                    : savesToDevice
-                      ? 'Any field note or activity you submit while offline is kept safely on this device and sent once signal returns.'
-                      : 'Any field note or activity you submit while offline waits in this tab and is sent once signal returns.'}
-                </p>
-              </div>
+              <EmptyState
+                icon={isOnline ? <CheckCircle2 className="text-success" /> : <CloudOff className="text-warning-foreground" />}
+                title={isOnline ? 'Nothing waiting to sync' : 'Ready for offline field work'}
+              >
+                {isOnline
+                  ? 'When signal drops, new notes, activity, and baiting requests appear here until they finish syncing.'
+                  : savesToDevice
+                    ? 'Any field note or activity you submit while offline is kept safely on this device and sent once signal returns.'
+                    : 'Any field note or activity you submit while offline waits in this tab and is sent once signal returns.'}
+              </EmptyState>
             ) : (
               <ul className="space-y-3" aria-label="Items waiting to sync">
                 {items.map(item => (
@@ -721,14 +716,9 @@ function QueueItemCard({
       </div>
 
       {item.status === 'failed' && item.lastError && (
-        <div role="alert" className="mt-3 rounded-lg bg-destructive-soft px-3 py-2 font-body text-body-sm text-destructive">
-          <p className="font-label text-label-md">{item.lastError}</p>
-          {item.attemptCount > 0 && (
-            <p className="mt-0.5 font-body text-body-sm text-destructive tabular-nums">
-              Attempted {item.attemptCount} {item.attemptCount === 1 ? 'time' : 'times'}
-            </p>
-          )}
-        </div>
+        <Banner tone="error" className="mt-3 p-md" title={item.lastError}>
+          {item.attemptCount > 0 && <p className="tabular-nums">Attempted {item.attemptCount} {item.attemptCount === 1 ? 'time' : 'times'}</p>}
+        </Banner>
       )}
 
       <div className="mt-3 flex flex-wrap items-center gap-2">

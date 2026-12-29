@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Archive, ArchiveRestore, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
+import { EmptyState } from '@project/components/ui/empty-state';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@project/components/ui/alert-dialog';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
@@ -84,7 +85,7 @@ export function LocationDetail({ id }: { id: string }) {
                     <a className="inline-flex min-h-tap items-center text-link underline underline-offset-2" href={directionsUrl(location.latitude!, location.longitude!)} onClick={directionsFromHere} target="_blank" rel="noopener noreferrer">Get directions</a>
                   </p>
                 )
-                : <p className="mt-md rounded-lg border border-dashed bg-muted/30 p-lg font-body text-body-sm font-medium">No pin yet, so there is no map to show. Add one before sending a baiting request.</p>}
+                : <EmptyState align="start" className="mt-md">No pin yet, so there is no map to show. Add one before sending a baiting request.</EmptyState>}
               {!data.canEdit && <p className="mt-sm font-body text-body-sm text-muted-foreground">{!data.archived ? 'To correct this location, ask a supervisor.' : data.isSupervisor ? 'To correct this location, restore it first.' : 'This location is archived. Ask a supervisor to restore it before correcting it.'}</p>}
               <div className="mt-lg flex flex-wrap gap-sm">
                 {data.canEdit && <Button variant="outline" className="min-h-tap font-label text-label-md" aria-expanded={editing} onClick={() => setEditing(!editing)}><Pencil className="mr-2 h-4 w-4" aria-hidden="true" />{editing ? 'Close editing' : 'Edit location'}</Button>}
@@ -204,7 +205,7 @@ export function LocationDetail({ id }: { id: string }) {
 function Section({ title, hint, children }: { title: React.ReactNode; hint?: string; children: React.ReactNode }) {
   return <section><h2 className="mb-sm font-headline text-headline-sm tabular-nums">{title}{hint && <span className="ml-2 font-body text-body-sm font-normal text-muted-foreground">{hint}</span>}</h2>{children}</section>;
 }
-const Empty = ({ children }: { children: React.ReactNode }) => <p className="rounded-lg border border-dashed bg-surface p-lg font-body text-body-sm text-muted-foreground">{children}</p>;
+const Empty = ({ children }: { children: React.ReactNode }) => <EmptyState align="start">{children}</EmptyState>;
 
 function LocationLink({ location }: { location: LocationSummary }) {
   return <Link to="/locations/$id" params={{ id: location.id }} className="flex min-h-tap flex-wrap items-center gap-x-sm px-lg py-sm font-body text-body-sm hover:bg-muted/60"><span className="font-medium text-link underline underline-offset-2">{location.address || location.locationId}</span><span className="font-mono text-mono-sm tabular-nums text-muted-foreground">{location.locationId}</span></Link>;

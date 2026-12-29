@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown } from 'lucide-react';
 import { toast } from 'sonner';
+import { EmptyState } from '@project/components/ui/empty-state';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { type ReviewSpot } from '../lib/activity-groups';
@@ -17,7 +18,7 @@ import { LoggedActivityEdits } from './LoggedActivityDialog';
 /** Activity the app couldn't file under a location. The closest matches come first, each with one tap to accept it. */
 export function NeedsLocation({ spots, focusId }: { spots: ReviewSpot[]; focusId?: string }) {
   const choices = useQuery(locationChoicesQuery);
-  if (!spots.length) return <p className="rounded-lg border border-dashed bg-surface p-2xl text-center font-body text-body-sm text-muted-foreground">Every pin has a location.</p>;
+  if (!spots.length) return <EmptyState>Every pin has a location.</EmptyState>;
   // Sorting needs the locations, so wait for them and don't let the rows jump around.
   if (choices.isPending) return <div className="animate-pulse space-y-2" aria-label="Loading locations"><div className="h-20 rounded-lg bg-muted" /><div className="h-20 rounded-lg bg-muted" /></div>;
   const matches = new Map(spots.map(spot => [spot.id, quickMatch(spot, choices.data ?? [])]));

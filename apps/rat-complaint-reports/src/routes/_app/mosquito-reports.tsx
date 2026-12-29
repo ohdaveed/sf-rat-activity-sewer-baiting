@@ -3,6 +3,7 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, ExternalLink, Navigation } from 'lucide-react';
 import { z } from 'zod';
+import { EmptyState } from '@project/components/ui/empty-state';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { SearchBar } from '@project/components/ui/search-bar';
@@ -195,10 +196,7 @@ function MosquitoReportsPage() {
         {reports.isPending ? (
           <div role="status" aria-label="Loading mosquito reports" className="space-y-3">{[0, 1, 2].map(row => <Skeleton key={row} className="h-24 w-full" />)}</div>
         ) : !data ? (
-          <section role="alert" className="rounded-lg border border-border bg-surface p-6 text-center">
-            <p className="font-semibold">Mosquito reports didn’t load.</p>
-            <Button variant="outline" className="mt-3 min-h-tap font-label text-label-md" onClick={() => void reports.refetch()}>Try again</Button>
-          </section>
+          <EmptyState look="solid" role="alert" title="Mosquito reports didn’t load." action={<Button variant="outline" onClick={() => void reports.refetch()}>Try again</Button>} />
         ) : data.records.length ? (
           <>
             {asTable && <div className="hidden lg:block"><PurTable reports={data.records} /></div>}
@@ -214,10 +212,7 @@ function MosquitoReportsPage() {
             </div>
           </>
         ) : (
-          <div className="rounded-lg border border-dashed border-border bg-surface p-8 text-center font-body text-body-sm text-muted-foreground">
-            <p>{emptyText}</p>
-            {!report && (purToDo || missingEpa || filtered) && <Button type="button" variant="outline" className="mt-3 min-h-tap font-label text-label-md" onClick={showAll}>Show all reports</Button>}
-          </div>
+          <EmptyState action={!report && (purToDo || missingEpa || filtered) && <Button type="button" variant="outline" onClick={showAll}>Show all reports</Button>}>{emptyText}</EmptyState>
         )}
       </div>
       </>

@@ -5,7 +5,6 @@ import { toast } from 'sonner';
 import { BackLink, COMPLAINTS } from './BackLink';
 import { decodeCsv, withExcelMark } from '../lib/csv-file';
 import {
-  AlertTriangle,
   CheckCircle2,
   Download,
   FileSpreadsheet,
@@ -16,6 +15,7 @@ import {
   ShieldCheck,
   Upload,
 } from 'lucide-react';
+import { Banner } from '@project/components/ui/banner';
 import { tableHeadClass } from '@project/components/lib/choice-styles';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
@@ -490,9 +490,7 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
               </Button>
             </div>
             {parseError && (
-              <p role="alert" className="mt-4 rounded-lg border border-destructive/40 bg-destructive-soft px-3 py-2 text-sm text-destructive">
-                {parseError}
-              </p>
+              <Banner tone="error" className="mt-4">{parseError}</Banner>
             )}
           </div>
         </Card>
@@ -535,12 +533,9 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
             </div>
 
             {(!hasComplaintIdMapped || !hasAddressMapped) && (
-              <div role="alert" className="mt-4 flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive-soft p-3 text-sm text-destructive">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>
-                  Map at least <strong>Complaint ID</strong> and <strong>Address</strong> (or Address Permitted / Right-of-Way Description) before importing.
-                </span>
-              </div>
+              <Banner tone="error" className="mt-4">
+                <p>Map at least <strong>Complaint ID</strong> and <strong>Address</strong> (or Address Permitted / Right-of-Way Description) before importing.</p>
+              </Banner>
             )}
 
             <div

@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  AlertTriangle,
   Bug,
   Droplets,
   ExternalLink,
@@ -24,6 +23,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@project/components/ui/alert-dialog';
+import { Banner } from '@project/components/ui/banner';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import {
@@ -237,16 +237,12 @@ export function BaitingRequestDetailView({
   // An edited request is resent from the banner at the top, so the delivery card doesn't repeat the button.
   // Stays on the page beside the button, because a pop-up is gone before it can be acted on.
   const sendProblem = sendMutation.isError && (
-    <div role="alert" className="flex items-start gap-2.5 rounded-lg border border-destructive/30 bg-surface p-3 font-body text-body-sm text-foreground">
-      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
-      <div className="min-w-0">
-        <p className="font-semibold">Not sent to Pestec</p>
-        <p className="mt-0.5 break-words">{sendMutation.error instanceof Error ? sendMutation.error.message : 'Could not email Pestec.'}</p>
-        {sendMutation.error instanceof Error && sendMutation.error.message.includes('treatment failure notice') && (
-          <Link to="/review" hash="treatment-failures" className="inline-flex min-h-tap items-center font-label text-label-md font-medium text-link underline underline-offset-2">Go to Treatment failures</Link>
-        )}
-      </div>
-    </div>
+    <Banner tone="error" title="Not sent to Pestec">
+      <p>{sendMutation.error instanceof Error ? sendMutation.error.message : 'Could not email Pestec.'}</p>
+      {sendMutation.error instanceof Error && sendMutation.error.message.includes('treatment failure notice') && (
+        <Link to="/review" hash="treatment-failures" className="inline-flex min-h-tap items-center font-label text-label-md font-medium text-link underline underline-offset-2">Go to Treatment failures</Link>
+      )}
+    </Banner>
   );
   const canOpenForm = demoMode && detail.canSend && !pestecMayHave(detail) && detail.pestecStatus !== 'Closed';
   const showSendAction = detail.canSend && detail.status !== 'Sent to Pestec' && !detail.needsResend;
@@ -322,43 +318,29 @@ export function BaitingRequestDetailView({
       </header>
 
       {detail.needsResend && (
-        <div
-          role="status"
-          className="flex flex-col gap-3 rounded-lg border border-warning-foreground/25 bg-warning p-4 text-sm text-warning-foreground sm:flex-row sm:items-center sm:justify-between"
-        >
-          <div className="flex items-start gap-2.5">
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-            <div>
-              <p className="font-semibold">{notSaved ? 'Pestec may already have this' : noLink ? 'Pestec has no working link' : 'Edited since last sent'}</p>
-              <p className="mt-0.5 text-xs">
-                {notSaved ? 'The app couldn’t save whether the email went out.' : noLink ? 'The link was revoked.' : 'Pestec still has the earlier version.'} {!detail.canSend ? 'A supervisor can resend it.' : notSaved ? 'Resend to make sure. Pestec may get a second copy.' : noLink ? 'Resend to email a new link.' : 'Resend to email the new details, marked as updated.'}
-              </p>
-            </div>
-          </div>
-          {detail.canSend && (
+        <Banner
+          title={notSaved ? 'Pestec may already have this' : noLink ? 'Pestec has no working link' : 'Edited since last sent'}
+          action={detail.canSend && (
             <Button
               type="button"
-              className="min-h-tap shrink-0 cursor-pointer font-label text-label-md"
               disabled={sendMutation.isPending}
               onClick={() => sendMutation.mutate()}
             >
-              <Send className="mr-2 h-4 w-4" aria-hidden="true" />
+              <Send aria-hidden="true" />
               {sendMutation.isPending ? 'Sending...' : noLink || notSaved ? 'Resend request' : 'Resend updated request'}
             </Button>
           )}
-        </div>
+        >
+          <p>{notSaved ? 'The app couldn’t save whether the email went out.' : noLink ? 'The link was revoked.' : 'Pestec still has the earlier version.'} {!detail.canSend ? 'A supervisor can resend it.' : notSaved ? 'Resend to make sure. Pestec may get a second copy.' : noLink ? 'Resend to email a new link.' : 'Resend to email the new details, marked as updated.'}</p>
+        </Banner>
       )}
       {!showSendAction && sendProblem}
       {detail.pestecVisits.filter(visit => visit.emailsMissing?.length).map(visit => (
-        <div key={visit.id} role="status" className="flex items-start gap-2.5 rounded-lg border border-warning-foreground/25 bg-warning p-4 text-sm text-warning-foreground">
-          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-          <div>
-            <p className="font-semibold">Staff may not have been emailed</p>
-            <p className="mt-0.5 text-xs">
-              The app has no record that {visit.emailsMissing!.map(name => (name === 'report' ? 'the report email' : 'the mosquito alert')).join(' or ')} went out for Pestec’s {formatDay(visit.dateResponded)} visit. The report itself is saved below. Tell anyone who needs to know, then mark the report Reviewed to clear this message.
-            </p>
-          </div>
-        </div>
+        <Banner key={visit.id} title="Staff may not have been emailed">
+          <p>
+            The app has no record that {visit.emailsMissing!.map(name => (name === 'report' ? 'the report email' : 'the mosquito alert')).join(' or ')} went out for Pestec’s {formatDay(visit.dateResponded)} visit. The report itself is saved below. Tell anyone who needs to know, then mark the report Reviewed to clear this message.
+          </p>
+        </Banner>
       ))}
 
       <div className="grid gap-5 min-[840px]:grid-cols-3">

@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Banner } from '@project/components/ui/banner';
+import { EmptyState } from '@project/components/ui/empty-state';
 import { useToastClearance } from '@project/components/hooks/use-toast-clearance';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@project/components/ui/alert-dialog';
 import { Badge } from '@project/components/ui/badge';
@@ -27,7 +29,7 @@ import { PlainTooltip } from './PlainTooltip';
 import { RichTooltip } from './RichTooltip';
 import type { ComplaintSummary, RequestView, TeamMember } from '../lib/reports.types';
 import { Link } from '@tanstack/react-router';
-import { Archive, ArchiveRestore, ClipboardList, Clock, ExternalLink, FileText, Lock, MapPin, MessageSquare, MoreHorizontal, Navigation, Pencil, Plus, Printer, Send, UserRound } from 'lucide-react';
+import { Archive, ArchiveRestore, ClipboardList, Clock, ExternalLink, FileText, Lock, MapPin, MessageSquare, MoreHorizontal, Navigation, Pencil, Printer, Send, UserRound } from 'lucide-react';
 import { toast } from 'sonner';
 import { signLabels } from '../lib/sign-levels';
 import { complaintNeedsPin, noRequestReason, RELATED_LIMIT, waitsToBeSent } from '../lib/case-file-logic';
@@ -224,16 +226,11 @@ export function ComplaintDetail({
           <span className="font-label text-label-sm text-muted-foreground">A supervisor reviews activity and sends it to Pestec</span>
         </div>
         {pendingActivity.length > 0 && (
-          <div role="status" className="space-y-2 rounded-lg border border-border bg-warning/55 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="inline-flex items-center gap-2 font-label text-label-md text-warning-foreground tabular-nums">
-                <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
-                {pendingActivity.length} offline {pendingActivity.length === 1 ? 'report' : 'reports'} waiting to sync
-              </p>
-              <Button type="button" variant="outline" className="min-h-tap bg-surface font-label text-label-md text-foreground" onClick={() => setDrawerOpen(true)}>
-                View Pending Sync
-              </Button>
-            </div>
+          <Banner
+            icon={Clock}
+            title={<span className="tabular-nums">{pendingActivity.length} offline {pendingActivity.length === 1 ? 'report' : 'reports'} waiting to sync</span>}
+            action={<Button type="button" variant="outline" onClick={() => setDrawerOpen(true)}>View Pending Sync</Button>}
+          >
             {pendingActivity.map(item => (
               <div key={item.submissionKey} className="rounded border bg-surface px-3 py-2 font-body text-body-sm">
                 <p className="font-label text-label-md text-foreground">{item.summary}</p>
@@ -243,20 +240,23 @@ export function ComplaintDetail({
                 </p>
               </div>
             ))}
-          </div>
+          </Banner>
         )}
         {capped.activity && <OnlyNewest what="activity records" />}
         {activityAreas.length === 0 && requests.length > 0 && (
-          <p className="rounded-lg border border-dashed bg-surface p-4 font-body text-body-sm text-muted-foreground">No activity logged on this complaint. Its baiting requests are below.</p>
+          <EmptyState align="start">No activity logged on this complaint. Its baiting requests are below.</EmptyState>
         )}
         {activityAreas.length === 0 && requests.length === 0 && pendingActivity.length === 0 && (
-          <div className="rounded-lg border border-dashed bg-surface px-5 py-8 text-center">
-            <p className="font-label text-label-lg">No activity logged yet</p>
-            <p className="mt-1 font-body text-body-sm text-muted-foreground">Log the activity you find. A supervisor reviews it and sends the baiting request.</p>
-            <PlainTooltip label="Restore complaint to log activity" disabled={!archived} wrapDisabled>
-              <Button variant="outline" className={`mt-4 ${touch}`} onClick={onInspect} disabled={archived}><ClipboardList className="h-4 w-4" aria-hidden="true" />Log activity</Button>
-            </PlainTooltip>
-          </div>
+          <EmptyState
+            title="No activity logged yet"
+            action={
+              <PlainTooltip label="Restore complaint to log activity" disabled={!archived} wrapDisabled>
+                <Button variant="outline" onClick={onInspect} disabled={archived}><ClipboardList className="h-4 w-4" aria-hidden="true" />Log activity</Button>
+              </PlainTooltip>
+            }
+          >
+            Log the activity you find. A supervisor reviews it and sends the baiting request.
+          </EmptyState>
         )}
         {activityAreas.length > 0 && (
           <div className="space-y-3">
@@ -369,10 +369,7 @@ export function ComplaintDetail({
           {capped.requests && <OnlyNewest what="requests" />}
           {requests.map(request => <RequestCard key={request.id} request={request} fallbackAddress={complaint.address} complaintId={id} isSupervisor={access.isSupervisor} onSend={() => void resend(request.id)} />)}
           {noRequest && (
-            <div className="rounded-lg border border-dashed bg-surface p-4 sm:p-5">
-              <p className="font-label text-label-lg">{noRequest.title}</p>
-              <p className="mt-1 font-body text-body-sm text-muted-foreground">{noRequest.detail}</p>
-            </div>
+            <EmptyState align="start" title={noRequest.title}>{noRequest.detail}</EmptyState>
           )}
         </section>
       )}
@@ -461,10 +458,9 @@ export function ComplaintDetail({
       </div>
 
       {archived && (
-        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/60 p-4 font-body text-body-sm">
-          <p className="flex items-start gap-2.5 font-label text-label-md"><Archive className="mt-0.5 h-4 w-4 shrink-0" />This complaint is archived. Technicians can't see it. Restore it to make changes.</p>
-          {access.isSupervisor && <Button variant="outline" className={`bg-surface ${touch}`} onClick={() => void restore()}><ArchiveRestore className="h-4 w-4" />Restore</Button>}
-        </div>
+        <Banner tone="info" icon={Archive} action={access.isSupervisor && <Button variant="outline" onClick={() => void restore()}><ArchiveRestore aria-hidden="true" />Restore</Button>}>
+          This complaint is archived. Technicians can't see it. Restore it to make changes.
+        </Banner>
       )}
 
       <section className="space-y-4 rounded border border-border bg-surface p-5 shadow-sm sm:p-6">
@@ -523,18 +519,9 @@ export function ComplaintDetail({
       </section>
 
       {needsPin && !archived && (
-        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning/50 bg-warning/15 p-4 font-body text-body-sm">
-          <p className="flex items-start gap-2 font-label text-label-md">
-            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-warning-foreground" aria-hidden="true" />
-            <span>This complaint is marked <strong>Needs Pin</strong> and will not appear on the San Francisco Activity Map until a pin is placed.</span>
-          </p>
-          {access.canEdit && (
-            <Button variant="outline" className={`bg-surface ${touch}`} onClick={onEdit}>
-              <MapPin className="h-4 w-4" aria-hidden="true" />
-              Place pin on map
-            </Button>
-          )}
-        </div>
+        <Banner icon={MapPin} action={access.canEdit && <Button variant="outline" onClick={onEdit}>Place pin on map</Button>}>
+          <p>This complaint is marked <strong>Needs Pin</strong> and will not appear on the San Francisco Activity Map until a pin is placed.</p>
+        </Banner>
       )}
 
       <NeedsAttention requests={requests} />

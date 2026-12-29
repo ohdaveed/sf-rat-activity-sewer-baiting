@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
+import { EmptyState } from '@project/components/ui/empty-state';
 import { tableHeadClass } from '@project/components/lib/choice-styles';
 import { Button } from '@project/components/ui/button';
 import { Skeleton } from '@project/components/ui/skeleton';
@@ -42,12 +43,9 @@ export function PurMonthlySummary() {
       {summary.isPending ? (
         <div role="status" aria-label="Loading the monthly summary" className="space-y-sm">{[0, 1, 2].map(row => <Skeleton key={row} className="h-14 w-full" />)}</div>
       ) : !rows ? (
-        <div role="alert" className="rounded-lg border border-border bg-surface p-xl text-center">
-          <p className="font-semibold">The monthly summary didn’t load.</p>
-          <Button variant="outline" className="mt-md min-h-tap font-label text-label-md" onClick={() => void summary.refetch()}>Try again</Button>
-        </div>
+        <EmptyState look="solid" role="alert" title="The monthly summary didn’t load." action={<Button variant="outline" onClick={() => void summary.refetch()}>Try again</Button>} />
       ) : !rows.length ? (
-        <p className="rounded-lg border border-dashed border-border bg-surface p-2xl text-center font-body text-body-sm text-muted-foreground">No pesticide recorded in {label}.</p>
+        <EmptyState>No pesticide recorded in {label}.</EmptyState>
       ) : (
         <>
           <div className="flex flex-wrap gap-sm">
