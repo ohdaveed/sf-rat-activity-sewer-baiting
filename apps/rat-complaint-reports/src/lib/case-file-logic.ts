@@ -51,6 +51,25 @@ export type ActivityLevel = (typeof ACTIVITY_LEVELS)[number];
 /** How many notes, activities and requests a complaint's page shows, newest first. */
 export const RELATED_LIMIT = 100;
 
+/** Activity a supervisor still has to send to Pestec. Review leaves out the same kinds (`waitsForReview`). */
+export const waitsToBeSent = (area: Pick<ActivityView, 'state' | 'coveredBy' | 'noActivityObserved' | 'otherPestsOnly' | 'treatmentPoint'>) =>
+  area.state === 'unsent' && !area.coveredBy && !area.noActivityObserved && !area.otherPestsOnly && area.treatmentPoint !== 'None';
+
+/** What a complaint says in place of its baiting requests when activity is logged but none of it is on a request here. */
+export function noRequestReason(areas: Parameters<typeof waitsToBeSent>[0][], { archived, isSupervisor }: { archived: boolean; isSupervisor: boolean }): { title: string; detail: string } {
+  if (areas.some(waitsToBeSent)) {
+    if (archived) return { title: 'Not sent to Pestec', detail: 'This complaint is archived. Restore it to send its activity.' };
+    return {
+      title: 'Waiting for a supervisor to send this to Pestec',
+      detail: isSupervisor ? 'Use Check and send on the activity above.' : 'The activity above is saved, so there is no need to log it again.',
+    };
+  }
+  if (areas.some(area => area.coveredBy || (area.state && area.state !== 'unsent'))) {
+    return { title: 'Already on another baiting request', detail: 'The activity above doesn’t need a request of its own.' };
+  }
+  return { title: 'No baiting request needed', detail: 'Nothing logged here is for Pestec to treat.' };
+}
+
 /** True when a complaint has no saved map coordinates or is explicitly marked Needs Pin. */
 export function complaintNeedsPin(complaint: { latitude?: number | null; longitude?: number | null; geocodeStatus?: string | null }): boolean {
   const hasCoords = complaint.latitude != null

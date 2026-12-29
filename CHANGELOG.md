@@ -1,6 +1,12 @@
 # Changelog
 
 ## 2026-12-29
+- **A complaint's page no longer asks for activity that is already logged** (David asked). Not live until the staff app is published.
+  - Once activity is logged, the page says "Waiting for a supervisor to send this to Pestec", with no Log activity button in that box. Before, it said "No baiting requests yet. Log the activity you find". The button at the top (the blue bar on phones) stays for a new visit.
+  - Activity comes first and baiting requests come under it, with their own heading.
+  - It says so when no request is needed, when another request already has the activity, when the complaint is archived, and when the activity is still on the phone.
+  - Activity on a request that belongs to another complaint now shows as sent or on a request. Before, it looked as if it still had to be sent.
+  - **Check and send** no longer shows on activity with only mosquitoes, cockroaches or other pests, because baiting requests are only for rats and mice.
 - **The same code can now run in staging and in the live setup** (David asked). Not live until both apps and both scheduled emails are published.
   - Both apps' ids are in one file, `packages/components/lib/app-ids.ts`, and every address is built from it. Copying code to Zite never overwrites that file.
   - If that file names the wrong apps, or only one of its two ids was changed, email is not sent, so Pestec never gets a link to the wrong form.
