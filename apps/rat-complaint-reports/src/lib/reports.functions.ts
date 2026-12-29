@@ -1,11 +1,11 @@
 import { saveActivity } from './activity.server';
 import { APP_ID } from './app-id';
-import { activityState } from './activity-groups';
+import { loadAreaStates } from './activity-state.server';
 import { supportByActivity } from './source-request';
 import { loadSupportLinks } from './support-links.server';
 import { z } from 'zod';
 import { signedInFn, ZiteError } from 'zitejs/start';
-import { zite, type ActivityAreasRecordType, type ComplaintsRecordType, type SewerBaitingRequestsRecordType } from './db.server';
+import { zite, type ComplaintsRecordType } from './db.server';
 import { LIFE_STAGES, PESTICIDE_UNITS, REPORT_TYPES, STANDING_WATER } from './pest-details';
 import { pesticideLines } from './pesticide.server';
 import { openTestReportForm, sendRequestToPestec, toActivityView, toComplaintSummary, toNoteView, toRequestView } from './reports.server';
@@ -83,16 +83,6 @@ export const listComplaints = signedInFn({ method: 'GET', description: 'Searches
     return { records, total, page, pageSize: PAGE_SIZE };
   });
 
-function areaState(area: ActivityAreasRecordType, requests: SewerBaitingRequestsRecordType[]) {
-  // Deleted requests can leave their ids behind, so count only the ones that exist.
-  const ids = [area.sewerBaitingRequests ?? []].flat();
-  const linked = requests.filter(request => ids.includes(request.id));
-  return activityState({
-    sentRequests: linked.filter(request => request.sentToPestecAt).length,
-    openRequestId: linked[0]?.id ?? '',
-  });
-}
-
 export const getComplaintDetails = signedInFn({ method: 'GET', description: 'Loads a complaint, its notes, and technician inspection activity' })
   .validator(z.object({ id: z.string().min(1) }))
   .handler(async ({ data, context }) => {
@@ -107,12 +97,13 @@ export const getComplaintDetails = signedInFn({ method: 'GET', description: 'Loa
     const capped = { notes: notes.records.length > RELATED_LIMIT, activity: areas.records.length > RELATED_LIMIT, requests: requests.records.length > RELATED_LIMIT };
     for (const list of [notes, areas, requests]) list.records.length = Math.min(list.records.length, RELATED_LIMIT);
     const locationId = [complaint.locationRecord ?? []].flat()[0];
-    const [location, pestecVisits, access, links, pesticides] = await Promise.all([
+    const [location, pestecVisits, access, links, pesticides, areaState] = await Promise.all([
       locationId ? resolveLocation(locationId) : null,
       loadStaffPestecResponses(requests.records.map(request => request.id)),
       complaintAccess(context.user, complaint),
       loadSupportLinks(areas.records.map(area => area.id)),
       pesticideLines(areas.records.map(area => area.id)),
+      loadAreaStates(areas.records, requests.records),
     ]);
     const support = supportByActivity(links);
     return {
@@ -121,7 +112,7 @@ export const getComplaintDetails = signedInFn({ method: 'GET', description: 'Loa
       complaint: clientComplaint(complaint),
       location: location ? toLocationSummary(location) : null,
       notes: notes.records.map(toNoteView),
-      activityAreas: areas.records.map(area => ({ ...toActivityView(area, pesticides.get(area.id)), state: areaState(area, requests.records), coveredBy: support.get(area.id)?.coveredBy ?? null })),
+      activityAreas: areas.records.map(area => ({ ...toActivityView(area, pesticides.get(area.id)), state: areaState(area), coveredBy: support.get(area.id)?.coveredBy ?? null })),
       requests: requests.records.map(request => ({
         ...toRequestView(request),
         pestecVisits: pestecVisits.filter(visit => visit.requestId === request.id),
