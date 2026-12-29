@@ -1,6 +1,6 @@
 import { zite } from './db.server';
+import { stringList, text } from './row-values';
 import { isSupervisor } from './access.server';
-import { stringList } from './activity-map.server';
 import { appliedDays, type AppliedRange } from './pur-log';
 import { staffPestDetails } from './baiting-logic';
 import { readCorrections, readPurHistory } from './pesticide';
@@ -15,7 +15,6 @@ const ALERTS_RECORDED_FROM = '2026-12-25T16:00:00Z';
 const ALERT_MISSING_SQL = `(a."mosquitoAlertSentAt" IS NULL AND a.created_at >= '${ALERTS_RECORDED_FROM}'::timestamptz AND a.created_at < now() - interval '5 minutes')`;
 /** A linked pesticide record, or the one product the older form kept on the activity itself. */
 const HAS_PESTICIDE_SQL = `(COALESCE(a."pesticideProduct", '') <> '' OR EXISTS (SELECT 1 FROM "ActivityAreasPesticideApplications" ap WHERE ap."activityAreasId" = a.id))`;
-const text = (value: unknown) => (value == null ? '' : value instanceof Date ? value.toISOString() : String(value));
 const number = (value: unknown) => (value == null ? null : Number(value));
 
 /**

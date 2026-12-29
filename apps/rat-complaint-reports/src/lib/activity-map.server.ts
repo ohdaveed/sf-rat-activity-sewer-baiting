@@ -1,4 +1,6 @@
 import { PESTICIDE_LINE_SQL } from './pesticide.server';
+import { APP_ID } from './app-id';
+import { maybeNum, stringList, text } from './row-values';
 import { activityState, isRodentActivity } from './activity-groups';
 import { zite } from './db.server';
 import { areaBox, type AreaPoint } from './area-history';
@@ -25,37 +27,9 @@ import { loadRepeatBasins } from './treatment-failures.server';
 // Never selects complainant identity or contact columns.
 // Excludes archived complaints and their activity areas; baiting requests remain intact.
 
-const APP_ID = '4zm1c9duzo';
 const LAYER_LIMIT = 2000;
 /** One area is small, so its whole history loads. The limit only guards against a runaway query. */
 const AREA_LIMIT = 10_000;
-
-const text = (value: unknown) =>
-  value === null || value === undefined ? '' : value instanceof Date ? value.toISOString() : String(value);
-
-const maybeNum = (value: unknown): number | null => {
-  if (value === null || value === undefined || value === '') return null;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : null;
-};
-
-export const stringList = (value: unknown): string[] => {
-  if (Array.isArray(value)) return value.map(item => String(item)).filter(Boolean);
-  if (typeof value === 'string' && value.trim()) {
-    try {
-      const parsed = JSON.parse(value);
-      if (Array.isArray(parsed)) return parsed.map(item => String(item)).filter(Boolean);
-      // A plain value such as "5" or "true" also parses as JSON, and is still one item.
-      return typeof parsed === 'string' ? [parsed.trim()].filter(Boolean) : [value.trim()];
-    } catch {
-      return [value.trim()];
-    }
-  }
-  return [];
-};
-
-/** A list of rows built by the database, which can arrive as text. */
-export const jsonList = (value: unknown): Array<Record<string, unknown>> => (typeof value === 'string' ? JSON.parse(value) : value) ?? [];
 
 const firstId = (value: unknown): string => stringList(value)[0] ?? '';
 

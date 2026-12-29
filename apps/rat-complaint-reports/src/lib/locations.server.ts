@@ -1,4 +1,5 @@
 import { ZiteError } from 'zitejs/start';
+import { maybeNum, text } from './row-values';
 import { recordSerial, zite, type ActivityAreasRecordType, type ComplaintsRecordType, type LocationsRecordType, type SewerBaitingRequestsRecordType } from './db.server';
 import { complaintAccess } from './access.server';
 import { APP_ID } from './app-id';
@@ -18,8 +19,6 @@ import { streetSpotAt } from './source-request';
 // inspection and an inspection to a location, so moving an inspection moves its activity with it.
 
 type User = { id: string; email: string };
-const text = (value: unknown) => (value === null || value === undefined ? '' : value instanceof Date ? value.toISOString() : String(value));
-const num = (value: unknown) => (value === null || value === undefined || value === '' || !Number.isFinite(Number(value)) ? null : Number(value));
 const firstId = (value: string | string[] | null | undefined) => [value ?? []].flat()[0] ?? '';
 
 /** The option name to save for a type, read from what the table's records use now (see storedType). */
@@ -54,7 +53,7 @@ export async function loadLocations(): Promise<LocationSummary[]> {
   })).rows as Array<Record<string, unknown>>);
   return rows.map(row => ({
     id: text(row.id), locationId: text(row.locationId), legacyId: text(row.legacyId), kind: kindFromStored(row.kind), type: typeFromStored(row.kind), address: tidyAddress(text(row.address)), crossStreet: text(row.crossStreet),
-    zipCode: text(row.zipCode), blockLot: text(row.blockLot), latitude: num(row.latitude), longitude: num(row.longitude),
+    zipCode: text(row.zipCode), blockLot: text(row.blockLot), latitude: maybeNum(row.latitude), longitude: maybeNum(row.longitude),
   })).sort((a, b) => a.address.localeCompare(b.address) || a.id.localeCompare(b.id));
 }
 

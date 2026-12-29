@@ -1,5 +1,5 @@
 import { zite } from '../../../rat-complaint-reports/src/lib/db.server';
-import { jsonList, stringList } from '../../../rat-complaint-reports/src/lib/activity-map.server';
+import { jsonList, stringList } from '../../../rat-complaint-reports/src/lib/row-values';
 import { findRepeatBasins, REPEAT_DAYS, repeatCounts } from '../../../rat-complaint-reports/src/lib/repeat-basins';
 import { pestecAddresses } from '../../../rat-complaint-reports/src/lib/reports.server';
 import { wasSentBefore } from '../../../rat-complaint-reports/src/lib/pestec-timing';

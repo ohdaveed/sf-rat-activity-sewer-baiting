@@ -1,4 +1,5 @@
 import { PESTICIDE_LINE_SQL } from './pesticide.server';
+import { maybeNum, text } from './row-values';
 import { zite } from './db.server';
 import { activityState, isRodentActivity, type ReviewSpot } from './activity-groups';
 import { wasBackdated } from './activity-row';
@@ -14,12 +15,10 @@ import { staffPestDetails } from './baiting-logic';
 
 // Logged activity as supervisors review it, with its inspection, location and request.
 
-const text = (value: unknown) => (value === null || value === undefined ? '' : value instanceof Date ? value.toISOString() : String(value));
 const iso = (value: unknown) => {
   const time = value ? Date.parse(text(value)) : Number.NaN;
   return Number.isFinite(time) ? new Date(time).toISOString() : '';
 };
-const num = (value: unknown) => (value === null || value === undefined || value === '' || !Number.isFinite(Number(value)) ? null : Number(value));
 const parsed = (value: unknown): unknown => {
   if (typeof value !== 'string') return value;
   try { return JSON.parse(value); } catch { return null; }
@@ -126,8 +125,8 @@ export async function loadReviewSpots(filter?: SpotFilter): Promise<ReviewSpot[]
       location: text(row.location),
       crossStreet: text(row.crossStreet),
       zipCode: text(row.zipCode),
-      latitude: num(row.latitude),
-      longitude: num(row.longitude),
+      latitude: maybeNum(row.latitude),
+      longitude: maybeNum(row.longitude),
       signs,
       signLevels: parseSignLevels(row.signLevels),
       activityLevel: text(row.activityLevel),
@@ -136,8 +135,8 @@ export async function loadReviewSpots(filter?: SpotFilter): Promise<ReviewSpot[]
       otherActivity: text(row.otherActivity),
       foodAndGarbageSources: text(row.foodAndGarbageSources),
       harborageSitesObserved: text(row.harborageSitesObserved),
-      treeWellsWithActivity: num(row.treeWellsWithActivity),
-      catchBasinsWithActivity: num(row.catchBasinsWithActivity),
+      treeWellsWithActivity: maybeNum(row.treeWellsWithActivity),
+      catchBasinsWithActivity: maybeNum(row.catchBasinsWithActivity),
       details: text(row.details),
       photos: cleanAttachments(list(row.photos) as Parameters<typeof cleanAttachments>[0]).map(({ url, filename }) => ({ url, filename: filename || 'photo' })),
       technicianId: addedBy ?? '',

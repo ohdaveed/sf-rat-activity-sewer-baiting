@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import { banner, centeredButtons, EMAIL_SEAL_URL, emailButtons, emailPage, factList, infoGrid, levelPill, noteBox, paragraph, photoGallery, placeBlock, placeCard, placeCards, placeCells, PRIVACY_NOTE, ruledHeading, sectionHeading, wideMap } from './email-layout';
 import { emailPhotos, MAX_EMAIL_PHOTOS } from './email-photos';
 
-const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const place = { location: '2800 24th St', zipCode: '94110', crossStreet: 'York St', exactSpot: 'SE corner', latitude: 37.75, longitude: -122.42 };
 
 describe('the shared email layout', () => {
