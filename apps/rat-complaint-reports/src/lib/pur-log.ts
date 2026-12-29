@@ -2,7 +2,7 @@ import { sfDateTime } from './activity-row';
 import { serializeCsv } from './complaints-csv';
 import { amountText } from './pest-details';
 import { sfDayOf } from './pestec-timing';
-import { purTask, type PurMark } from './pesticide';
+import { purTask, type PurMark, type PurTask } from './pesticide';
 import type { ReportedApplication } from './pesticide-report-email';
 
 // What the PUR Log filters by, copies and totals.
@@ -78,6 +78,10 @@ export const pasteRows = (rows: ReadonlyArray<ReadonlyArray<string | number | nu
 export type PurSite = { location: string; crossStreet: string; zipCode: string; technicianName: string; answers: { exactSpot?: string | null; waterSource?: string | null } };
 export type PurApplied = { product: string; registration: string; amount: number | null; unit: string; appliedAt: string; mistake: boolean };
 
+type PurCopied = PurApplied & { purHistory: readonly PurMark[] };
+/** Leaves out an entry made by mistake, and one PUR won't take yet because it has no EPA registration number. */
+export const canCopyForPur = (item: PurCopied) => !item.mistake && purTask(item).task !== 'blocked';
+
 export const siteText = (report: PurSite) =>
   [report.location, report.answers.exactSpot, report.crossStreet && `Near ${report.crossStreet}`, report.zipCode].filter(Boolean).join(', ');
 
@@ -87,19 +91,20 @@ export const purCells = (report: PurSite, item: PurApplied) => [
   sfDateTime(item.appliedAt), report.location, report.answers.exactSpot ?? '', report.crossStreet, report.zipCode, report.answers.waterSource ?? '',
   item.product, item.registration, item.amount, item.unit, report.technicianName,
 ];
-const PUR_STANDING = { none: 'Already in PUR', add: 'Not in PUR yet', change: 'PUR needs updating', remove: 'Remove from PUR', blocked: 'Missing EPA Reg. No., not ready for PUR' };
+const PUR_STANDING: Record<Exclude<PurTask, 'blocked'>, string> = { none: 'Already in PUR', add: 'Not in PUR yet', change: 'PUR needs updating', remove: 'Remove from PUR' };
 /**
- * Every application on these reports, with the headings. Leaves out the ones entered by mistake, which don't belong in PUR. The last
+ * Every application on these reports, with the headings. Leaves out the ones entered by mistake, which don't belong in PUR, and the ones
+ * with no EPA registration number, which can't go in yet. The last
  * column says where each stands, so nobody enters one twice.
  */
-export const purRowsText = (reports: ReadonlyArray<PurSite & { pesticides: ReadonlyArray<PurApplied & { purHistory: readonly PurMark[] }> }>) =>
-  pasteRows([[...PUR_HEADERS, 'PUR'], ...reports.flatMap(report => report.pesticides.filter(item => !item.mistake).map(item => [...purCells(report, item), PUR_STANDING[purTask(item).task]]))]);
+export const purRowsText = (reports: ReadonlyArray<PurSite & { pesticides: readonly PurCopied[] }>) =>
+  pasteRows([[...PUR_HEADERS, 'PUR'], ...reports.flatMap(report => report.pesticides.filter(canCopyForPur).map(item => [...purCells(report, item), PUR_STANDING[purTask(item).task as keyof typeof PUR_STANDING]]))]);
 
 /** One report in words, a fact on each line. */
-export const purSummaryText = (report: PurSite & { pesticides: readonly PurApplied[] }) => [
+export const purSummaryText = (report: PurSite & { pesticides: readonly PurCopied[] }) => [
   siteText(report),
   [report.answers.waterSource, 'Target: Mosquitoes'].filter(Boolean).join(' · '),
-  ...report.pesticides.filter(item => !item.mistake).map(item =>
+  ...report.pesticides.filter(canCopyForPur).map(item =>
     `${item.product}, ${amountText(item.amount, item.unit) || 'amount not recorded'}, EPA Reg. No. ${item.registration || 'not recorded'}, applied ${sfDateTime(item.appliedAt) || 'at a time not recorded'}`),
   report.technicianName && `Technician: ${report.technicianName}`,
 ].filter(Boolean).join('\n');

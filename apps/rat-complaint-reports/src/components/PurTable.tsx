@@ -10,7 +10,7 @@ import { sfDateTime } from '../lib/activity-row';
 import { amountText } from '../lib/pest-details';
 import { isPurDue, PUR_MARK_MAX, purStatus, purTask } from '../lib/pesticide';
 import { markPur } from '../lib/pesticide.functions';
-import { pasteRows, purCells, purRowsText, siteText } from '../lib/pur-log';
+import { canCopyForPur, pasteRows, purCells, purRowsText, siteText } from '../lib/pur-log';
 import { PUR_BADGES } from '../lib/status';
 import { CopyButton } from './CopyButton';
 import { CopyNumber } from './CopyNumber';
@@ -22,8 +22,6 @@ type Marked = { records: Array<{ id: string; seen: number }>; undo?: string };
 
 const reportsText = (count: number) => (count === 1 ? '1 report' : `${count} reports`);
 const isDue = (report: Report) => report.pesticides.some(item => isPurDue(purTask(item).task));
-/** A product with no EPA registration number isn't ready to copy into PUR. */
-const canCopy = (item: Report['pesticides'][number]) => !item.mistake && purTask(item).task !== 'blocked';
 
 /** Marks the pesticide on several reports with one save, so one Undo takes it all back. */
 function useMarkSelected(reports: readonly Report[], onMarked: () => void) {
@@ -58,10 +56,11 @@ function useMarkSelected(reports: readonly Report[], onMarked: () => void) {
 export function PurTable({ reports }: { reports: readonly Report[] }) {
   const [picked, setPicked] = useState<readonly string[]>([]);
   const save = useMarkSelected(reports, () => setPicked([]));
-  const selectable = reports.filter(report => report.pesticides.some(canCopy) || isDue(report));
+  const selectable = reports.filter(report => report.pesticides.some(canCopyForPur) || isDue(report));
   // Only what is on the page counts, so a filter or a mark never leaves something picked out of sight.
   const chosen = selectable.filter(report => picked.includes(report.id));
   const due = chosen.filter(isDue);
+  const leftOut = chosen.flatMap(report => report.pesticides).filter(item => purTask(item).task === 'blocked').length;
   const records = due.flatMap(report => report.pesticides.map(item => ({ id: item.id, seen: item.corrections.length })));
   const tooMany = records.length > PUR_MARK_MAX;
   const all = selectable.length > 0 && chosen.length === selectable.length;
@@ -70,7 +69,7 @@ export function PurTable({ reports }: { reports: readonly Report[] }) {
     <div className="overflow-hidden rounded-lg border border-border bg-surface">
       <div role="group" aria-label="Selected reports" className="flex flex-wrap items-center gap-sm border-b border-border px-md py-sm">
         <p role="status" className="mr-auto font-label text-label-md tabular-nums">{chosen.length} selected</p>
-        <CopyButton variant="outline" className="min-h-tap" disabled={!chosen.some(report => report.pesticides.some(canCopy))} done={`${reportsText(chosen.length)} copied. Paste into a spreadsheet.`} text={() => purRowsText(chosen)}>Copy selected for PUR</CopyButton>
+        <CopyButton variant="outline" className="min-h-tap" disabled={!chosen.some(report => report.pesticides.some(canCopyForPur))} done={`${reportsText(chosen.length)} copied. Paste into a spreadsheet.${leftOut ? ` Left out ${leftOut === 1 ? 'one product' : `${leftOut} products`} with no EPA number.` : ''}`} text={() => purRowsText(chosen)}>Copy selected for PUR</CopyButton>
         <Button type="button" className="min-h-tap font-label text-label-md" disabled={!due.length || tooMany || save.isPending} onClick={() => save.mutate({ records })}>{save.isPending ? 'Saving…' : 'Mark selected as entered'}</Button>
         {tooMany && <p role="alert" className="w-full text-right font-body text-body-sm text-destructive">Select fewer reports. You can mark up to {PUR_MARK_MAX} products at a time.</p>}
       </div>
@@ -101,7 +100,7 @@ function PurRow({ report, selectable, checked, onToggle }: { report: Report; sel
     <tr className={`align-top ${checked ? 'bg-secondary/40' : 'hover:bg-primary/[0.04]'}`}>
       <td className="py-md pl-md"><Checkbox checked={checked} disabled={!selectable} onCheckedChange={onToggle} aria-label={`Select ${report.location}`} /></td>
       <td className="break-words px-sm py-md">
-        {times.length ? times.map(time => <p key={time}>{time}</p>) : <p className="text-muted-foreground">Nothing applied</p>}
+        {times.length ? times.map(time => <p key={time}>{time}</p>) : <p className="text-muted-foreground">{report.olderPesticide ? 'See the field report' : 'Nothing applied'}</p>}
         <p className="text-muted-foreground">{report.technicianName}</p>
       </td>
       <th scope="row" className="break-words px-sm py-md text-left font-normal">
@@ -118,12 +117,12 @@ function PurRow({ report, selectable, checked, onToggle }: { report: Report; sel
               {item.mistake ? <Badge tone="strong">Entered by mistake</Badge> : (
                 <div className="text-muted-foreground">
                   {item.registration ? <span className="flex items-center">EPA Reg. No. {item.registration}<CopyNumber value={item.registration} name="registration number" /></span> : <span className="block font-medium text-destructive">No EPA registration number</span>}
-                  <CopyButton className="-ml-4 min-h-tap" disabled={!canCopy(item)} done="Row copied." aria-label={`Copy row: ${item.product} at ${report.location}`} text={() => pasteRows([purCells(report, item)])}>Copy row</CopyButton>
+                  <CopyButton className="-ml-4 min-h-tap" disabled={!canCopyForPur(item)} done="Row copied." aria-label={`Copy row: ${item.product} at ${report.location}`} text={() => pasteRows([purCells(report, item)])}>Copy row</CopyButton>
                 </div>
               )}
             </li>
           ))}
-          {!report.pesticides.length && <li className="text-muted-foreground">No pesticide recorded</li>}
+          {!report.pesticides.length && <li className={report.olderPesticide ? 'break-words font-medium' : 'text-muted-foreground'}>{report.olderPesticide || 'No pesticide recorded'}</li>}
         </ul>
       </td>
       <td className="space-y-sm px-sm py-md">
@@ -131,7 +130,7 @@ function PurRow({ report, selectable, checked, onToggle }: { report: Report; sel
         {status && status !== 'added' && <Badge tone={PUR_BADGES[status].tone} icon={PUR_BADGES[status].icon}>{PUR_BADGES[status].label}</Badge>}
         <PurToChange pur={pur} />
         <PurBlocked pur={pur} technicianName={report.technicianName} />
-        <PurNotNeeded pur={pur} />
+        <PurNotNeeded pur={pur} olderPesticide={report.olderPesticide} />
         <PurDone pur={pur} />
         <PurMarkButton pur={pur} className="w-full [&>button:first-child]:min-w-0 [&>button:first-child]:whitespace-normal [&>button:first-child]:px-sm" />
       </td>

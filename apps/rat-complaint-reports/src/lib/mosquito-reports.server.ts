@@ -133,6 +133,8 @@ export async function loadMosquitoReports(data: MosquitoReportQuery, user: { id:
       // The page shows the level and report type as badges, and lists pesticide records below. Phones with the older form only say larvae in a catch basin.
       summary: staffPestDetails({ ...row, mosquitoLevel: '', mosquitoReportType: '', mosquitoLifeStage: stringList(row.mosquitoLifeStage), pesticide: pesticides.some(item => item.activityId === text(row.id)) ? undefined : row.pesticide }, stringList(row.pestsObserved), '').find(line => line.startsWith('Mosquitoes: '))?.slice('Mosquitoes: '.length) ?? 'Larvae in a catch basin',
       pesticides: pesticides.filter(item => item.activityId === text(row.id)),
+      /** The product and amount from the older form, which has no pesticide record to mark. */
+      olderPesticide: pesticides.some(item => item.activityId === text(row.id)) ? '' : text(row.pesticide),
       answers: {
         observedAt: row.mosquitoObservedAt ? new Date(text(row.mosquitoObservedAt)).toISOString() : '',
         standingWater: text(row.mosquitoStandingWater), waterSource: text(row.standingWaterSource),

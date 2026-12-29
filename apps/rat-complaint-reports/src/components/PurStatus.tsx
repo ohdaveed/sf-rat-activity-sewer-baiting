@@ -51,7 +51,7 @@ export function usePur(items: Applied[], location: string) {
   const blocked = items.filter((_, index) => tasks[index]!.task === 'blocked');
   // Nothing from this report is in PUR yet, so the pesticide list already says what to add.
   const isNew = tasks.every(item => !item.inPur);
-  return { save, place, location, tasks, last, undone, due, blocked, isNew, label: isNew ? 'Mark as added to PUR' : 'Mark as updated in PUR', earlier: ((due || blocked.length) && last ? 1 : 0) + (undone ? 1 : 0) };
+  return { save, place, location, tasks, last, undone, due, blocked, isNew, label: isNew ? 'Mark as added to PUR' : 'Mark as updated in PUR', earlier: (due && last ? 1 : 0) + (undone ? 1 : 0) };
 }
 
 type Pur = ReturnType<typeof usePur>;
@@ -107,20 +107,20 @@ export function PurBlocked({ pur, technicianName, className }: { pur: Pur; techn
 }
 
 /** For a report with nothing applied, or whose pesticide was all entered by mistake and isn't in PUR, so its status is never blank. */
-export function PurNotNeeded({ pur, className }: { pur: Pur; className?: string }) {
+export function PurNotNeeded({ pur, olderPesticide, className }: { pur: Pur; olderPesticide: string; className?: string }) {
   if (pur.due || pur.blocked.length || pur.last) return null;
-  return <p className={cn('font-body text-body-sm text-muted-foreground', className)}>No PUR action needed</p>;
+  return <p className={cn('font-body text-body-sm text-muted-foreground', className)}>{olderPesticide ? 'Logged with an older form, so it can’t be marked here. Check that it is in PUR.' : 'No PUR action needed'}</p>;
 }
 
 /** Who marked an up-to-date report, with Undo in view. */
 export function PurDone({ pur, className }: { pur: Pur; className?: string }) {
   const { last } = pur;
-  if (pur.due || pur.blocked.length || !last) return null;
+  if (pur.due || !last) return null;
   return (
     <div className={cn('flex flex-wrap items-center gap-x-3 font-body text-body-sm', className)}>
       <p className="flex items-center gap-2">
         <CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
-        <span><span className="font-medium">{pur.isNew ? 'Removed from PUR' : 'Added to PUR'} </span><span className="tabular-nums text-muted-foreground">by {last.by} · {dateTime.format(new Date(last.at))}</span></span>
+        <span><span className="font-medium">{pur.isNew ? 'Removed from PUR' : pur.blocked.length ? 'The rest was added to PUR' : 'Added to PUR'} </span><span className="tabular-nums text-muted-foreground">by {last.by} · {dateTime.format(new Date(last.at))}</span></span>
       </p>
       <PurUndo pur={pur} />
     </div>

@@ -15,7 +15,7 @@ import { filterChipClass, segmentClass, segmentGroupClass } from '@project/compo
 import { CopyButton } from '../../components/CopyButton';
 import { PurMonthlySummary } from '../../components/PurMonthlySummary';
 import { PurTable } from '../../components/PurTable';
-import { APPLIED_LABELS, APPLIED_RANGES, purSummaryText, type AppliedRange } from '../../lib/pur-log';
+import { APPLIED_LABELS, APPLIED_RANGES, canCopyForPur, purSummaryText, type AppliedRange } from '../../lib/pur-log';
 import { CorrectionHistory } from '../../components/CorrectionHistory';
 import { HideDemoSwitch, readHideDemo, useHideDemo } from '../../components/HideDemoSwitch';
 import { LevelText } from '../../components/LevelText';
@@ -286,9 +286,9 @@ function ReportCard({ report, toDoOnly }: { report: Awaited<ReturnType<typeof li
       {report.alertMissing && <SendMissedAlert id={report.id} location={report.location} canSend={report.canCorrect} />}
       <PurToChange pur={pur} className="mt-2" />
       <PesticideList items={report.pesticides} location={report.location} showTime={times.length > 1} className="mt-3" />
-      {report.pesticides.some(item => !item.mistake) && <CopyButton className="-ml-4 mt-1 min-h-tap" done="Summary copied." aria-label={`Copy summary: ${report.location}`} text={() => purSummaryText(report)}>Copy summary</CopyButton>}
+      {report.pesticides.some(canCopyForPur) && <CopyButton className="-ml-4 mt-1 min-h-tap" done="Summary copied." aria-label={`Copy summary: ${report.location}`} text={() => purSummaryText(report)}>Copy summary</CopyButton>}
       <PurBlocked pur={pur} technicianName={report.technicianName} className="mt-3" />
-      <PurNotNeeded pur={pur} className="mt-3" />
+      <PurNotNeeded pur={pur} olderPesticide={report.olderPesticide} className="mt-3" />
       <PurDone pur={pur} className="mt-3" />
       {(drawer || pur.due) && (
         // The drawer on the left and the main button at the bottom right from 768px. On a phone the button is last and full width.
