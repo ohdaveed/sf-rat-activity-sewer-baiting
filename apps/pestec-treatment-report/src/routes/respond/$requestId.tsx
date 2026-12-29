@@ -1,3 +1,5 @@
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Loading } from '@project/components/ui/loading';
 import { Banner } from '@project/components/ui/banner';
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useRef } from 'react';
@@ -38,7 +40,7 @@ export const Route = createFileRoute('/respond/$requestId')({
     if (link) await context.queryClient.query(requestQuery(link));
   },
   component: RespondPage,
-  pendingComponent: () => <PageShell><div className="animate-pulse space-y-4"><div className="h-40 rounded-2xl bg-muted" /><div className="h-64 rounded-2xl bg-muted" /></div></PageShell>,
+  pendingComponent: () => <PageShell><Loading label="Loading your baiting request"><Skeleton className="h-40" /><Skeleton className="h-64" /></Loading></PageShell>,
 });
 
 function RespondPage() {
@@ -70,7 +72,7 @@ function LoadedForm({ link, confirm }: { link: LinkParams; confirm: boolean }) {
   const acknowledged = confirm && opened.data?.acknowledged;
   return (
     <div className="space-y-5">
-      {confirm && opened.isPending && <div className="h-11 animate-pulse rounded-lg bg-muted" />}
+      {confirm && opened.isPending && <Loading label="Confirming receipt"><Skeleton className="h-14" /></Loading>}
       {acknowledged && (
         <Banner tone="success" className="font-semibold">Receipt confirmed. DPH knows you have {data.request.requestNumber}.</Banner>
       )}

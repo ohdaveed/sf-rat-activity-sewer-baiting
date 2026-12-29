@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useUpload } from 'zitejs/upload';
+import { FilterChip } from '@project/components/ui/filter-chip';
 import { Banner } from '@project/components/ui/banner';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
@@ -853,7 +854,7 @@ export function BatchPdfIntakeQueue({
           <aside className="flex flex-col rounded-lg border bg-card shadow-sm">
             <div className="border-b p-3 sm:p-4">
               <h3 className="text-base font-semibold text-foreground">Files in this batch</h3>
-              <div className="mt-2.5 flex flex-wrap gap-1.5" role="group" aria-label="Filter files in this batch">
+              <div className="mt-md flex flex-wrap gap-sm" role="group" aria-label="Filter files in this batch">
                 {(
                   [
                     { key: 'all', label: `All (${summary.total})` },
@@ -864,18 +865,7 @@ export function BatchPdfIntakeQueue({
                     { key: 'done', label: `Done (${summary.created + summary.skipped})` },
                   ] as const
                 ).map(tab => (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    onClick={() => setFilter(tab.key)}
-                    className={`min-h-9 rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
-                      filter === tab.key
-                        ? 'bg-primary text-primary-foreground'
-                        : 'bg-muted text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
+                  <FilterChip key={tab.key} on={filter === tab.key} onClick={() => setFilter(tab.key)}>{tab.label}</FilterChip>
                 ))}
               </div>
             </div>

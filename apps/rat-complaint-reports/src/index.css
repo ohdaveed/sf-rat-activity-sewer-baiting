@@ -43,7 +43,7 @@
     --card-foreground: 180 4.3% 4.5%; /* #0B0C0C */
     --popover: 0 0% 100%; /* #FFFFFF · menus, selects, popovers */
     --popover-foreground: 180 4.3% 4.5%; /* #0B0C0C */
-    --muted: 214.3 25.9% 94.7%; /* #EEF1F5 · quiet fills: inactive pills, table stripes, skeletons */
+    --muted: 214.3 25.9% 94.7%; /* #EEF1F5 · quiet fills: inactive pills, table stripes */
     --surface-container: var(--muted); /* #EEF1F5 · the navigation rail, and the canvas of a page whose cards have no outline (Review) */
     --surface-container-low: 216 38.5% 97.5%; /* #F6F8FB · a quiet inset inside a white card */
     --muted-foreground: 219.1 13.5% 33.5%; /* #4A5261 · secondary text and help; 6.9:1 on muted, 7.9:1 on white */

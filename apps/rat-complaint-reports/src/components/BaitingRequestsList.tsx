@@ -9,6 +9,8 @@ import {
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { Loading } from '@project/components/ui/loading';
+import { SegmentedButtons } from '@project/components/ui/segmented-buttons';
 import { EmptyState } from '@project/components/ui/empty-state';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
@@ -39,10 +41,7 @@ import type { RequestLineBadge } from '../lib/baiting-logic';
 import { PESTEC_STATE_TITLE } from './queue-pestec';
 import { LevelText } from './LevelText';
 import { RichTooltip } from './RichTooltip';
-import { segmentClass, segmentGroupClass } from '@project/components/lib/choice-styles';
-import { PickedCheck } from '@project/components/ui/picked-check';
 import { NativeSelect } from '@project/components/ui/native-select';
-import { cn } from '@project/components/lib/utils';
 
 const RANGE_LABELS: Record<BaitingRange, string> = {
   all: 'All dates',
@@ -210,20 +209,11 @@ export function BaitingRequestsListView({
 
       <div className="space-y-3 rounded-lg border border-border bg-surface p-3 panel-shadow sm:p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div role="group" aria-label="Show requests" className={`inline-flex shrink-0 self-start sm:self-auto ${segmentGroupClass}`}>
-            {(['all', 'mine'] as const).map(scope => (
-              <button
-                key={scope}
-                type="button"
-                aria-pressed={filters.who === scope}
-                onClick={() => onFiltersChange({ ...filters, who: scope, page: 0 })}
-                className={cn(segmentClass(filters.who === scope), 'min-w-[3.75rem]')}
-              >
-                <PickedCheck on={filters.who === scope} />
-                {scope === 'all' ? 'All' : 'Mine'}
-              </button>
-            ))}
-          </div>
+          <SegmentedButtons
+            label="Show requests" className="shrink-0 self-start sm:self-auto" optionClassName="min-w-[3.75rem]"
+            value={filters.who} onChange={who => onFiltersChange({ ...filters, who, page: 0 })}
+            options={[{ value: 'all', label: 'All' }, { value: 'mine', label: 'Mine' }]}
+          />
 
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <SearchBar
@@ -466,11 +456,11 @@ export function BaitingRequestsListView({
 
 export function BaitingRequestsLoading() {
   return (
-    <div className="space-y-5">
+    <Loading label="Loading baiting requests">
       <Skeleton className="h-16 w-72" />
       <Skeleton className="h-28 rounded-lg" />
       <Skeleton className="h-96 rounded-lg" />
-    </div>
+    </Loading>
   );
 }
 

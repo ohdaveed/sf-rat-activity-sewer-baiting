@@ -3,6 +3,8 @@ import { Link } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Archive, ArchiveRestore, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Loading } from '@project/components/ui/loading';
 import { EmptyState } from '@project/components/ui/empty-state';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@project/components/ui/alert-dialog';
 import { Badge } from '@project/components/ui/badge';
@@ -44,7 +46,7 @@ export function LocationDetail({ id }: { id: string }) {
   const refresh = () => Promise.all(['locations', 'review', 'complaints', 'activityMap'].map(name => queryClient.invalidateQueries({ queryKey: [name] })));
 
   const back = <BackLink record={`/locations/${id}`} fallback={LOCATIONS} className="mb-2" />;
-  if (details.isPending) return <div className="mx-auto max-w-[920px]">{back}<div className="h-64 animate-pulse rounded-lg bg-muted" aria-label="Loading location" /></div>;
+  if (details.isPending) return <div className="mx-auto max-w-[920px]">{back}<Loading label="Loading location"><Skeleton className="h-64" /></Loading></div>;
   if (details.isError) return <RecordProblem kind="location" error={details.error} onRetry={() => void details.refetch()} />;
   const { data } = details;
   const { location } = data;

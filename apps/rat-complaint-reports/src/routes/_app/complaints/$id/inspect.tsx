@@ -1,3 +1,5 @@
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Loading } from '@project/components/ui/loading';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { RecordProblem } from '../../../../components/RecordProblem';
@@ -22,7 +24,7 @@ function InspectPage() {
   const details = useQuery(complaintDetailQuery(id));
   const backToComplaint = () => navigate({ to: '/complaints/$id', params: { id } });
 
-  if (details.isPending) return <div className="mx-auto max-w-4xl animate-pulse space-y-4"><div className="h-8 w-56 rounded bg-muted" /><div className="h-96 rounded-2xl bg-muted" /></div>;
+  if (details.isPending) return <Loading label="Loading the complaint" className="mx-auto max-w-4xl"><Skeleton className="h-8 w-56" /><Skeleton className="h-96" /></Loading>;
   if (details.isError || !details.data) return <RecordProblem kind="complaint" error={details.error} onRetry={() => void details.refetch()} />;
 
   return <LogActivityForm key={id} complaint={details.data.complaint} backLabel="Back to complaint" onCancel={backToComplaint} onDone={waiting => { if (!waiting) void backToComplaint(); }} />;

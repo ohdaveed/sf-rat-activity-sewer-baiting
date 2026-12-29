@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { Loader } from '@googlemaps/js-api-loader';
 import { LocateFixed, Navigation } from 'lucide-react';
+import { Loading } from '@project/components/ui/loading';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Skeleton } from '@project/components/ui/skeleton';
@@ -63,7 +64,7 @@ export function QueueMap({ filters }: { filters: QueueMapFilters }) {
   const complaints = query.data?.complaints;
   const rows = useMemo(() => nearestFirst(complaints ?? [], me), [complaints, me]);
 
-  if (query.isPending) return <div className="p-4 sm:p-5"><Skeleton className="h-80 w-full" /></div>;
+  if (query.isPending) return <Loading label="Loading the map" className="p-lg"><Skeleton className="h-80" /></Loading>;
   if (query.isError) {
     return (
       <div role="alert" className="flex flex-wrap items-center justify-between gap-3 p-5 text-sm">

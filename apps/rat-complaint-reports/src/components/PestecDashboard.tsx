@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ClientOnly, Link } from '@tanstack/react-router';
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Loading } from '@project/components/ui/loading';
+import { SegmentedButtons } from '@project/components/ui/segmented-buttons';
 import { EmptyState } from '@project/components/ui/empty-state';
 import { tableHeadClass } from '@project/components/lib/choice-styles';
 import { Badge } from '@project/components/ui/badge';
@@ -21,8 +23,6 @@ import { PESTEC_ACK_BUSINESS_DAYS, PESTEC_RESPONSE_TARGET_DAYS } from '../lib/pe
 import { nextSort, sortRows, type TableSort } from '../lib/table-sort';
 import { BAIT_BANDS, baitChartRows, responseGap, type BaitBand, type BaitChartRow } from '../lib/pestec-bait-chart';
 import type { AwaitingRow, DashboardRange, FindingRow, PestecDashboard as Dashboard, ProductRow, ReviewRow, UnfinishedRow } from '../lib/pestec-dashboard.types';
-import { segmentBarClass, segmentGroupClass } from '@project/components/lib/choice-styles';
-import { cn } from '@project/components/lib/utils';
 
 export const DASHBOARD_TABS = ['awaiting', 'unfinished', 'review', 'sewer', 'mosquito', 'bait'] as const;
 export type DashboardTab = (typeof DASHBOARD_TABS)[number];
@@ -172,26 +172,22 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
 export function PestecDashboardLoading() {
   // The same order as the page: phones get the list before the numbers.
   return (
-    <div className="flex flex-col gap-5 sm:gap-8">
+    <Loading label="Loading Pestec results" className="flex flex-col gap-5 space-y-0 sm:gap-8">
       <Skeleton className="h-16 w-64 sm:h-20 sm:w-96" />
       <div className="order-1 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:order-none sm:gap-4">{Array.from({ length: 3 }, (_, index) => <Skeleton key={index} className={`h-32 rounded-lg ${index ? '' : 'col-span-2 sm:col-span-1'}`} />)}</div>
       <div className="space-y-4"><Skeleton className="h-12 rounded-lg" /><Skeleton className="h-80 rounded-lg" /></div>
       <div className="order-2 grid gap-4 sm:order-none lg:grid-cols-2 lg:gap-6"><Skeleton className="h-72 rounded-lg" /><Skeleton className="h-72 rounded-lg" /></div>
-    </div>
+    </Loading>
   );
 }
 
 function RangePicker({ value, onChange }: { value: DashboardRange; onChange: (range: DashboardRange) => void }) {
   return (
     // Under 360px four equal columns are too narrow for "12 months", so each column fits its own words.
-    <div role="group" aria-label="Period" className={`grid w-full shrink-0 grid-cols-[repeat(4,auto)] min-[360px]:grid-cols-4 sm:w-auto ${segmentGroupClass}`}>
-      {([30, 90, 180, 365] as DashboardRange[]).map(option => (
-        <button
-          key={option} type="button" aria-pressed={value === option} onClick={() => onChange(option)}
-          className={cn(segmentBarClass(value === option), 'px-xs min-[360px]:px-sm')}
-        >{RANGE_LABELS[option]}</button>
-      ))}
-    </div>
+    <SegmentedButtons
+      label="Period" mark="bar" className="grid w-full shrink-0 grid-cols-[repeat(4,auto)] min-[360px]:grid-cols-4 sm:w-auto" optionClassName="px-xs min-[360px]:px-sm"
+      value={value} onChange={onChange} options={([30, 90, 180, 365] as DashboardRange[]).map(option => ({ value: option, label: RANGE_LABELS[option] }))}
+    />
   );
 }
 

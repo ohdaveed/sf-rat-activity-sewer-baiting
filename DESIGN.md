@@ -34,7 +34,7 @@ ever switched on.
 | `background` | `#FCFCFC` | Page canvas |
 | `foreground` | `#0B0C0C` | Body text and headings (19:1) |
 | `card` / `popover` | `#FFFFFF` | Cards, sheets, menus, header and bottom nav |
-| `muted` | `#EEF1F5` | Quiet fills: inactive pills, stripes, skeletons |
+| `muted` | `#EEF1F5` | Quiet fills: inactive pills, stripes |
 | `muted-foreground` | `#4A5261` | Secondary text and help (7.9:1 on white, 6.9:1 on muted) |
 | `border` | `#D3DAE4` | Dividers and card outlines (decorative) |
 | `input` | `#7A8494` | Form control borders (3.8:1, visible in sunlight) |
@@ -387,9 +387,9 @@ and the choices written on this page, win where the two differ.
   `role="alert"` is for a list that didn't load, and `plain` goes inside a card that already has an outline.
 - **Tabs**: a full-width white bar with a 1px line under it, each tab at least 48px tall. The chosen tab has `primary` text
   and a 3px `primary` bar under it. Don't put a button inside a tab: a tab is already a button.
-- **Connected choice buttons** (one of two to five, such as Table or Cards): `segmentGroupClass` and `segmentClass` in
-  `packages/components/lib/choice-styles.ts`. The picked one has a light-blue fill and a check. Where a check doesn't
-  fit, use `segmentBarClass`, which adds a solid bar. The fill alone is too pale to show the choice.
+- **Connected choice buttons** (one of two to five, such as Table or Cards): the shared `SegmentedButtons`. The picked one has a
+  light-blue fill and a check. Where a check doesn't fit, use `mark="bar"`, which adds a solid bar. The fill alone is too pale to show
+  the choice. `look="filled"` is for a gray page. Where equal columns are too narrow for the words, let each column fit its own words.
 - **Dialogs**: the shared `AlertDialog` and `Dialog`. Title and text start at the left, 24px inside the edge. The buttons sit at the
   right: the way out is a quiet button and the main action a filled one at the far right. When both don't fit on a line, the
   main action goes on top. Don't add sizes, corners or gaps to them on a page. A dialog with several questions is
@@ -399,9 +399,11 @@ and the choices written on this page, win where the two differ.
   an input and is 44px tall.
 - **Lists to pick from** (such as logged activity): rows at least 72px tall, 16px first line, 14px second line, and a light-blue
   fill on the picked row.
-- **Filter chips** (on or off): `filterChipClass`, with `<PickedCheck>` before the words when on. Map layers keep their pin.
-  A thin light outline when off, a light-blue fill when on.
+- **Filter chips** (on or off): the shared `FilterChip`, 44px tall. A thin light outline when off, a light-blue fill and a check when on.
+  An `icon` gives way to the check. A map layer's own pin is a `mark`, and stays. Put chips that belong together in a `role="group"` with a name.
   Answers on a form keep the solid blue `ChoiceChips`, which are easier to see in sunlight.
+- **Loading**: the shared `Loading` around `Skeleton` blocks about the size of what will come. Its `label` says what is loading to a screen
+  reader, and is added a moment after the blocks so that it is read out. A button that is working shows a `Spinner`.
 - **Checkboxes and switches**: the shared `Checkbox` is an 18px box and `Switch` is 52 by 32px. Both have a 48px tap area. Don't resize the box on a page.
 - **Messages** (toasts): dark, with white text and the action in light blue. Don't style the action on the page.
 - **Progress**: the shared 4px `Progress` bar, always with the numbers in words above it. A dot marks the end of the track.

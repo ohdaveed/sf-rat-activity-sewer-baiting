@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ExternalLink, MoreVertical, Send } from 'lucide-react';
 import { toast } from 'sonner';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Loading } from '@project/components/ui/loading';
+import { SegmentedButtons } from '@project/components/ui/segmented-buttons';
 import { Banner } from '@project/components/ui/banner';
 import { EmptyState } from '@project/components/ui/empty-state';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@project/components/ui/alert-dialog';
@@ -23,10 +26,8 @@ import { PlainTooltip } from './PlainTooltip';
 import { RichTooltip } from './RichTooltip';
 import { SelectionBar } from './SelectionBar';
 import { levelTone } from '../lib/status';
-import { segmentClass, segmentFilledGroupClass, tableHeadClass } from '@project/components/lib/choice-styles';
-import { PickedCheck } from '@project/components/ui/picked-check';
+import { tableHeadClass } from '@project/components/lib/choice-styles';
 import { Spinner } from '@project/components/ui/spinner';
-import { cn } from '@project/components/lib/utils';
 
 const OUTCOMES = {
   sent: ['success', 'Report sent to Pestec.'],
@@ -72,7 +73,7 @@ export function TreatmentFailures({ hideDemo = false }: { hideDemo?: boolean }) 
       <EmptyState look="solid" role="alert" title="Could not load treatment failures." action={<Button type="button" variant="outline" onClick={() => void failures.refetch()}>Try again</Button>} />
     );
   }
-  if (failures.isPending) return <div className="animate-pulse space-y-3" aria-label="Loading treatment failures"><div className="h-11 w-72 max-w-full rounded bg-muted" /><div className="h-40 rounded-lg bg-muted" /></div>;
+  if (failures.isPending) return <Loading label="Loading treatment failures"><Skeleton className="h-11 w-72 max-w-full" /><Skeleton className="h-40" /></Loading>;
 
   const lists = sortFailures(failures.data.filter(item => !hideDemo || !isDemoText(item.location)));
   const filter: Filter = picked ?? (lists.waiting.length || !lists.sent.length ? 'waiting' : 'sent');
@@ -130,14 +131,10 @@ export function TreatmentFailures({ hideDemo = false }: { hideDemo?: boolean }) 
         <RichTooltip title="Notice vs new request" description="Alerts Pestec that larvae or pupae appeared after monthly treatment. It doesn’t ask them to treat again or open a baiting request." label="About treatment failures" />
       </div>
 
-      <div role="group" aria-label="Show" className={`mb-3 grid grid-cols-3 sm:inline-grid ${segmentFilledGroupClass}`}>
-        {FILTERS.map(([id, label]) => (
-          <button
-            key={id} type="button" aria-pressed={filter === id} disabled={busy} onClick={() => setPicked(id)}
-            className={cn(segmentClass(filter === id), 'disabled:opacity-50')}
-          ><PickedCheck on={filter === id} />{label} ({lists[id].length})</button>
-        ))}
-      </div>
+      <SegmentedButtons
+        label="Show" look="filled" className="mb-md grid grid-cols-[auto_auto_auto] sm:inline-grid" disabled={busy}
+        value={filter} onChange={setPicked} options={FILTERS.map(([id, label]) => ({ value: id, label: `${label} (${lists[id].length})` }))}
+      />
 
       {summary && (
         <Banner tone={summary.tone} className="mb-md font-medium tabular-nums">

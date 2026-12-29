@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown } from 'lucide-react';
 import { toast } from 'sonner';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Loading } from '@project/components/ui/loading';
 import { EmptyState } from '@project/components/ui/empty-state';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
@@ -20,7 +22,7 @@ export function NeedsLocation({ spots, focusId }: { spots: ReviewSpot[]; focusId
   const choices = useQuery(locationChoicesQuery);
   if (!spots.length) return <EmptyState>Every pin has a location.</EmptyState>;
   // Sorting needs the locations, so wait for them and don't let the rows jump around.
-  if (choices.isPending) return <div className="animate-pulse space-y-2" aria-label="Loading locations"><div className="h-20 rounded-lg bg-muted" /><div className="h-20 rounded-lg bg-muted" /></div>;
+  if (choices.isPending) return <Loading label="Loading locations" className="space-y-sm"><Skeleton className="h-20" /><Skeleton className="h-20" /></Loading>;
   const matches = new Map(spots.map(spot => [spot.id, quickMatch(spot, choices.data ?? [])]));
   // The pin the supervisor came for goes first.
   const ordered = closestMatchFirst(spots, spot => (spot.id === focusId ? -1 : matches.get(spot.id)?.feet ?? null));

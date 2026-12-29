@@ -23,6 +23,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@project/components/ui/alert-dialog';
+import { Loading } from '@project/components/ui/loading';
 import { Banner } from '@project/components/ui/banner';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
@@ -550,14 +551,14 @@ export function BaitingRequestDetailView({
 
 export function BaitingRequestDetailLoading() {
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-5">
+    <Loading label="Loading the baiting request" className="mx-auto w-full max-w-6xl">
       <Skeleton className="h-10 w-44" />
       <Skeleton className="h-20 w-full" />
       <div className="grid gap-5 min-[840px]:grid-cols-3">
         <Skeleton className="h-96 rounded-lg min-[840px]:col-span-2" />
         <Skeleton className="h-72 rounded-lg" />
       </div>
-    </div>
+    </Loading>
   );
 }
 

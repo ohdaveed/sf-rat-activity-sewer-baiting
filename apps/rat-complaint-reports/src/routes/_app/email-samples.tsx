@@ -4,6 +4,7 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { Download } from 'lucide-react';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { SegmentedButtons } from '@project/components/ui/segmented-buttons';
 import { Button } from '@project/components/ui/button';
 import { Label } from '@project/components/ui/label';
 import { emailSamples, SAMPLE_IDS, samplePage, type EmailSample, type SampleId } from '../../lib/email-samples';
@@ -11,8 +12,6 @@ import { emailImagesZip, type EmailWidth } from '../../lib/email-images';
 import { getSampleMapImage, getSamplePictures } from '../../lib/email-samples.functions';
 import { saveFile } from '../../lib/csv-file';
 import { sfDayOf } from '../../lib/pestec-timing';
-import { segmentClass, segmentGroupClass } from '@project/components/lib/choice-styles';
-import { PickedCheck } from '@project/components/ui/picked-check';
 import { NativeSelect } from '@project/components/ui/native-select';
 
 /** `email` is the sample on screen, so a reviewer can share a link to it. */
@@ -93,9 +92,7 @@ function EmailSamplesPage() {
               </dl>
             </div>
             {/* On a phone the sample is already phone width. */}
-            <div role="group" aria-label="Preview width" className={`hidden sm:flex ${segmentGroupClass}`}>
-              {WIDTHS.map(option => <button key={option} type="button" aria-pressed={width === option} className={segmentClass(width === option)} onClick={() => setWidth(option)}><PickedCheck on={width === option} />{option}</button>)}
-            </div>
+            <SegmentedButtons label="Preview width" className="hidden sm:flex" value={width} onChange={setWidth} options={WIDTHS.map(option => ({ value: option, label: option }))} />
           </div>
           <div className="bg-muted sm:p-5">
             <EmailFrame key={shown.id} name={shown.name} html={shown.html} phone={width === 'Phone'} />

@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Copy, ExternalLink, Link2, Link2Off, RefreshCw } from 'lucide-react';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Loading } from '@project/components/ui/loading';
 import { Banner } from '@project/components/ui/banner';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@project/components/ui/alert-dialog';
 import { Button } from '@project/components/ui/button';
@@ -24,7 +26,7 @@ export function MapLinkSettings() {
   const turnOff = useMutation({ mutationFn: () => turnOffPestecMapLink(), ...saved('Map link turned off.') });
   const busy = make.isPending || replace.isPending || turnOff.isPending;
 
-  if (link.isPending) return <div className="h-12 animate-pulse rounded-lg bg-muted" />;
+  if (link.isPending) return <Loading label="Loading the map link"><Skeleton className="h-12" /></Loading>;
   if (link.isError) {
     return (
       <div role="alert" className="flex flex-wrap items-center justify-between gap-3 font-body text-body-sm">

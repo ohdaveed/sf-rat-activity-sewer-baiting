@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Loading } from '@project/components/ui/loading';
 import { FieldError } from '@project/components/ui/text-field';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -49,7 +51,7 @@ export function SupervisorSettings({ canEdit }: { canEdit: boolean }) {
           <Button type="submit" className="min-h-tap font-label text-label-md" disabled={add.isPending}><Plus className="mr-2 h-4 w-4" />{add.isPending ? 'Saving…' : 'Add supervisor'}</Button>
         </form>
       )}
-      {supervisors.isPending ? <div className="mt-5 h-12 animate-pulse rounded-lg bg-muted" />
+      {supervisors.isPending ? <Loading label="Loading supervisors" className="mt-lg"><Skeleton className="h-12" /></Loading>
         : supervisors.isLoadingError ? <LoadProblem query={supervisors} />
           : !items.length ? <p className="mt-5 rounded-lg bg-muted/50 px-4 py-4 font-body text-body-sm text-muted-foreground">No supervisors yet. A workspace editor adds the first one in the Supervisors table of the database.</p>
             : (

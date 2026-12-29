@@ -1,5 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
+import { Loading } from '@project/components/ui/loading';
+import { SegmentedButtons, type SegmentedOption } from '@project/components/ui/segmented-buttons';
+import { FilterChip } from '@project/components/ui/filter-chip';
 import { Banner } from '@project/components/ui/banner';
 import { EmptyState } from '@project/components/ui/empty-state';
 import { Button } from '@project/components/ui/button';
@@ -54,10 +57,8 @@ import { complaintStatusLabel, complaintStatusTone } from '../lib/status';
 import { formatFullDay } from '../lib/dates';
 import { QueuePestecBadges } from './queue-pestec-badges';
 import type { ComplaintSummary, TeamMember } from '../lib/reports.types';
-import { filterChipClass, segmentClass, segmentGroupClass, tableHeadClass } from '@project/components/lib/choice-styles';
-import { PickedCheck } from '@project/components/ui/picked-check';
+import { tableHeadClass } from '@project/components/lib/choice-styles';
 import { Spinner } from '@project/components/ui/spinner';
-import { cn } from '@project/components/lib/utils';
 
 export type QueueWho = 'mine' | 'all';
 export const STATUS_OPTIONS = ['Active', 'Needs attention', 'Open', 'Inspected', 'No Activity', 'Request Sent', 'Closed', 'Active and closed', 'Archived'] as const;
@@ -276,8 +277,8 @@ export function ReportsPage({
         </div>
 
         <div className="order-3 flex w-full items-center justify-between gap-2 sm:order-none sm:w-auto sm:justify-center">
-          <Toggle label="Whose complaints" options={WHO_OPTIONS} value={inspectorId ? 'all' : who} onChange={setWho} />
-          <Toggle label="View" options={VIEW_OPTIONS} value={isMapView ? 'map' : 'list'} onChange={value => setMapView(value === 'map')} />
+          <SegmentedButtons optionClassName="min-w-[3.25rem]" label="Whose complaints" options={WHO_OPTIONS} value={inspectorId ? 'all' : who} onChange={setWho} />
+          <SegmentedButtons optionClassName="min-w-[3.25rem]" label="View" options={VIEW_OPTIONS} value={isMapView ? 'map' : 'list'} onChange={value => setMapView(value === 'map')} />
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
@@ -389,15 +390,9 @@ export function ReportsPage({
             ))}
           </InlinePrefixSelect>
 
-          <button
-            type="button"
-            aria-pressed={needsPinOnly}
-            onClick={() => setNeedsPinOnly(!needsPinOnly)}
-            className={cn(filterChipClass(needsPinOnly), 'shrink-0')}
-          >
-            {needsPinOnly ? <PickedCheck on /> : <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />}
-            <span>Needs Pin</span>
-          </button>
+          <FilterChip on={needsPinOnly} icon={<MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />} onClick={() => setNeedsPinOnly(!needsPinOnly)} className="shrink-0">
+            Needs Pin
+          </FilterChip>
           <RichTooltip
             title="Needs Pin"
             description="Complaints missing map coordinates. They stay hidden from the Activity map until someone places a pin."
@@ -473,7 +468,7 @@ export function ReportsPage({
         {error ? (
           <NoComplaints title="Could not load complaints" body={error} action={<Button variant="outline" onClick={() => window.location.reload()}>Try again</Button>} />
         ) : loading ? (
-          <div className="space-y-2.5 p-3 sm:p-4">{[0, 1, 2].map(index => <Skeleton key={index} className="h-12 w-full rounded" />)}</div>
+          <Loading label="Loading complaints" className="space-y-sm p-md sm:p-lg">{[0, 1, 2].map(index => <Skeleton key={index} className="h-12" />)}</Loading>
         ) : isMapView ? (
           mapView
         ) : reports.length === 0 ? (
@@ -737,29 +732,8 @@ function SortableHeader({
 /** An action on the ticked rows. On a phone the icon goes, so all three fit on one line. */
 const bulkButton = 'min-h-12 px-md font-label text-label-md max-sm:px-sm max-sm:[&>svg:first-child]:hidden';
 
-type ToggleOption<T extends string> = { value: T; label: string };
-const WHO_OPTIONS: Array<ToggleOption<QueueWho>> = [{ value: 'mine', label: 'Mine' }, { value: 'all', label: 'All' }];
-const VIEW_OPTIONS: Array<ToggleOption<'list' | 'map'>> = [{ value: 'list', label: 'List' }, { value: 'map', label: 'Map' }];
-
-/** Two options, so a segmented control rather than a menu. */
-function Toggle<T extends string>({ label, options, value, onChange }: { label: string; options: Array<ToggleOption<T>>; value: T; onChange: (value: T) => void }) {
-  return (
-    <div role="group" aria-label={label} className={`inline-flex ${segmentGroupClass}`}>
-      {options.map(option => (
-        <button
-          key={option.value}
-          type="button"
-          aria-pressed={value === option.value}
-          onClick={() => onChange(option.value)}
-          className={cn(segmentClass(value === option.value), 'min-w-[3.25rem]')}
-        >
-          <PickedCheck on={value === option.value} />
-          {option.label}
-        </button>
-      ))}
-    </div>
-  );
-}
+const WHO_OPTIONS: Array<SegmentedOption<QueueWho>> = [{ value: 'mine', label: 'Mine' }, { value: 'all', label: 'All' }];
+const VIEW_OPTIONS: Array<SegmentedOption<'list' | 'map'>> = [{ value: 'list', label: 'List' }, { value: 'map', label: 'Map' }];
 
 /** In place of the rows, inside the list's own card. */
 function NoComplaints({ title, body, action }: { title: string; body: string; action: ReactNode }) {

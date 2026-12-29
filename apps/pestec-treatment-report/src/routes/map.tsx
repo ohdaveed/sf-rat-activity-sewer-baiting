@@ -1,6 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
 import { MapPinOff } from 'lucide-react';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Loading } from '@project/components/ui/loading';
 import { Card } from '@project/components/ui/card';
 import { z } from 'zod';
 import { PageShell } from '../components/PageShell';
@@ -27,7 +29,7 @@ export const Route = createFileRoute('/map')({
     if (link) await context.queryClient.query(mapQuery(link));
   },
   component: MapPage,
-  pendingComponent: () => <Shell><div className="animate-pulse space-y-4"><div className="h-11 rounded-lg bg-muted" /><div className="h-80 rounded-2xl bg-muted" /></div></Shell>,
+  pendingComponent: () => <Shell><Loading label="Loading the activity map"><Skeleton className="h-11" /><Skeleton className="h-80" /></Loading></Shell>,
 });
 
 const Shell = ({ children }: { children: React.ReactNode }) => (
