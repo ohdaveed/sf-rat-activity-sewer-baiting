@@ -8,6 +8,10 @@
   - **Bait consumed can be more than bait placed**, on the form and in the CSV import, because consumed means eaten since the last visit.
   - **Mosquitoes seen?** needs an answer when the question shows. **Signs of rodent activity** and **Missing hardware** now say they are optional.
 - **The top of a baiting request shows the same status as the Requests list**, such as Overdue or Treated, instead of only whether it was sent (screen review, #232). Not live until the staff app is published.
+- **Typed dates and Edit complaint** (screen review, #232). Not live until the staff app is published.
+  - **Dates:** 12/26/26 is now read as 2026. A date the app can't read stays in the box with a message, and nothing saves until it is fixed or cleared.
+  - **Edit complaint** no longer fills in a location type nobody chose; it asks for one. A problem with saving now shows beside **Save**. **Leave blank** stays on the PDF page (David decided).
+  - **Pestec CSV import:** a row with two units, such as 4 lb placed and 10 oz consumed, is now refused. Before, both amounts were saved in one unit. An amount with two numbers, such as 1 lb + 8 oz, is refused too.
 - **The staff app changes below are live**, and so is the new look in the Pestec app. This was checked in Zite on the evening of Dec 28. Lines that say "not live" were written before that.
 - **Pages fill the whole width on large screens** (David asked). Not live until the staff app is published.
   - **Every main page** now uses all the space beside the navigation rail, instead of stopping at 1440px or less.

@@ -575,17 +575,19 @@ export function parseNonNegativeNumber(raw: string): { ok: true; value: number |
   // Strip optional trailing unit text like "4 blocks" -> "4". "1,000" or "1e3" is refused, not read as 1.
   const numericToken = cleaned.match(/^(-?\d+(?:\.\d+)?)(?![\d.,]|[eE][+-]?\d)/)?.[1];
   if (!numericToken) return { ok: false };
+  // One number is saved, so "1 lb + 8 oz" or "1 lb (16oz)" is refused rather than cut short.
+  if (/\d/.test(cleaned.slice(numericToken.length))) return { ok: false };
   const num = Number(numericToken);
   if (!Number.isFinite(num) || num < 0 || num > 100_000) return { ok: false };
   return { ok: true, value: num };
 }
 
+/** The unit written next to the amount. */
 function inferUnitFromAmountText(raw: string): PestecBaitUnit | null {
-  const cleaned = cleanCellText(raw).toLowerCase();
-  if (/\bblocks?\b/.test(cleaned)) return 'Blocks';
-  if (/\b(?:oz|ounces?)\b/.test(cleaned)) return 'oz';
-  if (/\b(?:lbs?|pounds?)\b/.test(cleaned)) return 'lb';
-  return null;
+  const word = cleanCellText(raw).toLowerCase().match(/(?<![a-z])(?:blocks?|oz|ounces?|lbs?|pounds?)\b/)?.[0];
+  if (!word) return null;
+  if (word.startsWith('block')) return 'Blocks';
+  return word.startsWith('o') ? 'oz' : 'lb';
 }
 
 function parseCoordinate(raw: string): { ok: true; value: number | null } | { ok: false } {
@@ -772,9 +774,10 @@ export function validatePestecImportRows(params: {
     if (rawBaitUnit && !baitUnit) {
       reasons.push(`Unrecognized Bait Unit (${rawBaitUnit})`);
     }
-    if (!baitUnit) {
-      baitUnit = inferUnitFromAmountText(rawBaitPlaced) ?? inferUnitFromAmountText(rawBaitConsumed);
-    }
+    // One unit is saved for both amounts, so "4 lb" placed and "10 oz" consumed can't be one row.
+    const units = [...new Set([baitUnit, inferUnitFromAmountText(rawBaitPlaced), inferUnitFromAmountText(rawBaitConsumed)].filter(unit => unit !== null))];
+    if (units.length > 1) reasons.push(`Bait amounts use different units (${units.join(', ')}). Use one unit for the row`);
+    baitUnit ??= units[0] ?? null;
 
     const rawBaitEaten = cellOf(rawRow, 'baitEaten');
     const baitEaten = normalizeBaitEaten(rawBaitEaten);

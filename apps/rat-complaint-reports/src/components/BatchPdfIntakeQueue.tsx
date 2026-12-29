@@ -28,6 +28,7 @@ import { Label } from '@project/components/ui/label';
 import { Progress } from '@project/components/ui/progress';
 import { Textarea } from '@project/components/ui/textarea';
 import { checkExistingComplaintIds } from '../lib/batch-intake.functions';
+import { generateSubmissionKey } from '../lib/offline-queue';
 import type { BadgeTone } from '../lib/status';
 import {
   ACCEPTED_BATCH_ACCEPT_ATTR,
@@ -285,7 +286,7 @@ export function BatchPdfIntakeQueue({
             extractedFieldCount,
             matchedInspectorId,
             draftFields,
-            parsedDatedNotes,
+            parsedDatedNotes: parsedDatedNotes.map(entry => ({ ...entry, key: generateSubmissionKey() })),
             previewDataUrl,
             redactedBlobUrl,
             redactedAttachment,
@@ -415,7 +416,7 @@ export function BatchPdfIntakeQueue({
         const defaultDate = item.draftFields.dateReceived || todaySfIso();
         return {
           ...item,
-          parsedDatedNotes: [...item.parsedDatedNotes, { noteDate: defaultDate, note: '' }],
+          parsedDatedNotes: [...item.parsedDatedNotes, { key: generateSubmissionKey(), noteDate: defaultDate, note: '' }],
         };
       }),
     );
@@ -541,7 +542,20 @@ export function BatchPdfIntakeQueue({
     }
   };
 
+  /**
+   * The date boxes keep text they can't read, so the date behind them is not the one on screen. Checked before saving,
+   * and before anything that takes a box off the page, because its text and message would go with it.
+   */
+  const stoppedByBadDate = (within = '[data-batch-date]') => {
+    const box = document.querySelector<HTMLInputElement>(`${within} input:invalid`);
+    if (!box) return false;
+    toast.error(box.validationMessage);
+    box.focus();
+    return true;
+  };
+
   const handleCreateSingle = async (item: BatchQueueItem) => {
+    if (stoppedByBadDate()) return;
     const check = classifyParsedPdfItem({
       draftFields: item.draftFields,
       parseFailed: false,
@@ -575,6 +589,7 @@ export function BatchPdfIntakeQueue({
   };
 
   const handleCreateAllReady = async () => {
+    if (stoppedByBadDate()) return;
     const initialReady = itemsRef.current.filter(item => item.status === 'ready');
     if (!initialReady.length) return;
 
@@ -868,7 +883,7 @@ export function BatchPdfIntakeQueue({
                       <button
                         type="button"
                         aria-current={isActive ? 'true' : undefined}
-                        onClick={() => setActiveId(item.id)}
+                        onClick={() => { if (isActive || !stoppedByBadDate()) setActiveId(item.id); }}
                         className={`flex min-h-16 w-full flex-col gap-1.5 px-3.5 py-3 text-left transition-colors ${
                           isActive ? 'bg-secondary' : 'bg-card hover:bg-muted/50'
                         }`}
@@ -1185,7 +1200,7 @@ export function BatchPdfIntakeQueue({
                       <div className="rounded-md border bg-background p-3.5">
                         <button
                           type="button"
-                          onClick={() => setShowOptionalFields(open => !open)}
+                          onClick={() => { if (!showOptionalFields || !stoppedByBadDate('[data-optional-fields] [data-batch-date]')) setShowOptionalFields(open => !open); }}
                           className="flex min-h-9 w-full items-center justify-between text-left text-sm font-semibold text-foreground"
                         >
                           <span>Optional form fields (311 #, dates, location, facility)</span>
@@ -1197,7 +1212,7 @@ export function BatchPdfIntakeQueue({
                         </button>
 
                         {showOptionalFields && (
-                          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                          <div data-optional-fields className="mt-4 grid gap-3 sm:grid-cols-2">
                             <div className="space-y-1.5">
                               <Label htmlFor="batch-case-number">311 Case #</Label>
                               <Input
@@ -1216,17 +1231,19 @@ export function BatchPdfIntakeQueue({
                                 className="h-11 text-base sm:text-sm"
                               />
                             </div>
-                            <div role="group" aria-labelledby="batch-date-received" className="space-y-1.5">
+                            <div role="group" data-batch-date aria-labelledby="batch-date-received" className="space-y-1.5">
                               <Label id="batch-date-received">Date received</Label>
                               <DatePicker
+                                key={activeItem.id}
                                 value={dateFromIso(activeItem.draftFields.dateReceived)}
                                 onChange={date => updateDraftField(activeItem.id, 'dateReceived', isoFromDate(date))}
                                 className="h-11 text-base sm:text-sm"
                               />
                             </div>
-                            <div role="group" aria-labelledby="batch-date-closed" className="space-y-1.5">
+                            <div role="group" data-batch-date aria-labelledby="batch-date-closed" className="space-y-1.5">
                               <Label id="batch-date-closed">Date closed (sets Closed)</Label>
                               <DatePicker
+                                key={activeItem.id}
                                 value={dateFromIso(activeItem.draftFields.dateClosed)}
                                 onChange={date => updateDraftField(activeItem.id, 'dateClosed', isoFromDate(date))}
                                 className="h-11 text-base sm:text-sm"
@@ -1406,9 +1423,9 @@ export function BatchPdfIntakeQueue({
                         {activeItem.parsedDatedNotes.length > 0 && (
                           <div className="space-y-3">
                             {activeItem.parsedDatedNotes.map((entry, idx) => (
-                              <div key={`${activeItem.id}-note-${idx}`} className="space-y-2 rounded-md border bg-card p-3">
+                              <div key={entry.key ?? `${activeItem.id}-note-${idx}`} className="space-y-2 rounded-md border bg-card p-3">
                                 <div className="flex items-center justify-between gap-2">
-                                  <div role="group" aria-label={`Note ${idx + 1} date`} className="w-44">
+                                  <div role="group" data-batch-date aria-label={`Note ${idx + 1} date`} className="w-44">
                                     <DatePicker
                                       value={dateFromIso(entry.noteDate)}
                                       onChange={date => updateDatedNote(activeItem.id, idx, { noteDate: isoFromDate(date) })}

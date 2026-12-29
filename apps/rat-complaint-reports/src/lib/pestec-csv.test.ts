@@ -328,10 +328,10 @@ describe('validatePestecImportRows & deterministic dedupe', () => {
 });
 
 describe('bait amounts in an import', () => {
-  const reasons = (baitPlaced: string, baitConsumed: string) => {
+  const reasons = (baitPlaced: string, baitConsumed: string, baitUnit = 'Blocks') => {
     const headers = ['Request Number', 'Date Responded', 'Visit Type', 'Technician', 'Location', 'Structure Type', 'Treated', 'Bait Product', 'Bait Placed', 'Bait Consumed', 'Bait Eaten', 'Bait Unit', 'Obstructed'];
     const res = validatePestecImportRows({
-      rows: [['SBR-2026-00011', '2026-12-20', 'Pulse baiting', 'Test Tech', '100 Main St', 'Catch basin', 'Baited', 'Contrac', baitPlaced, baitConsumed, '76-100%', 'Blocks', 'No']],
+      rows: [['SBR-2026-00011', '2026-12-20', 'Pulse baiting', 'Test Tech', '100 Main St', 'Catch basin', 'Baited', 'Contrac', baitPlaced, baitConsumed, '76-100%', baitUnit, 'No']],
       mapping: autoMapPestecHeaders(headers),
       knownRequestNumbers: ['SBR-2026-00011'],
       savedVisits: [],
@@ -340,6 +340,14 @@ describe('bait amounts in an import', () => {
     return res.problems.flatMap(problem => problem.reasons);
   };
   it('takes more consumed than placed', () => assert.deepEqual(reasons('4', '10'), []));
+  it('refuses a cell with two numbers, because only one is saved', () => {
+    for (const amount of ['1 lb + 8 oz', '1 lb (16oz)', '1 1/2 lb']) assert.deepEqual(reasons(amount, '2', 'lb'), [`Invalid Bait Placed (${amount})`]);
+  });
+  it('refuses two units in one row, because only one is saved', () => {
+    assert.deepEqual(reasons('4 lb', '10 lbs', ''), []);
+    assert.deepEqual(reasons('4 lb', '10oz', ''), ['Bait amounts use different units (lb, oz). Use one unit for the row']);
+    assert.deepEqual(reasons('4 lb', '3', 'oz'), ['Bait amounts use different units (oz, lb). Use one unit for the row']);
+  });
   it('still refuses amounts below zero or over the limit', () => {
     assert.equal(reasons('4', '-1').some(r => r.includes('Invalid Bait Consumed')), true);
     assert.equal(reasons('4', '100001').some(r => r.includes('Bait Consumed')), true);

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { ArrowLeft, Loader2, MapPin, Save } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
 import { Card } from '@project/components/ui/card';
@@ -26,6 +26,16 @@ const LOOKUP_WAIT_MS = 15_000;
 const toDate = (value: string) => (value ? new Date(`${value}T12:00:00`) : undefined);
 const dateValue = (value?: Date) => (value ? `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}` : '');
 
+type FieldId = 'edit-address' | 'edit-location-type' | 'edit-details';
+
+/** The first answer still needed before saving, and the field that needs it. */
+export function editProblem(answers: { address: string; locationType: string; complaintDetails: string }): { field: FieldId; message: string } | null {
+  if (!answers.address.trim()) return { field: 'edit-address', message: 'Enter the complaint street address or intersection.' };
+  if (!answers.locationType) return { field: 'edit-location-type', message: 'Choose a location type.' };
+  if (!answers.complaintDetails.trim()) return { field: 'edit-details', message: 'Enter complaint details.' };
+  return null;
+}
+
 export function ComplaintEditForm({
   complaint,
   onCancel,
@@ -46,10 +56,10 @@ export function ComplaintEditForm({
   const [caseNumber, setCaseNumber] = useState(complaint.caseNumber);
   const [locationId, setLocationId] = useState(complaint.locationId);
   const [dateReceived, setDateReceived] = useState(complaint.dateReceived);
-  const [locationType, setLocationType] = useState<(typeof LOCATION_TYPES)[number]>(
+  const [locationType, setLocationType] = useState<(typeof LOCATION_TYPES)[number] | ''>(
     (LOCATION_TYPES as readonly string[]).includes(complaint.locationType)
       ? (complaint.locationType as (typeof LOCATION_TYPES)[number])
-      : 'Residential',
+      : '',
   );
   const [complaintType, setComplaintType] = useState<string>(
     (COMPLAINT_TYPES as readonly string[]).includes(complaint.complaintType) ? complaint.complaintType : '',
@@ -64,7 +74,7 @@ export function ComplaintEditForm({
   const [facilityContactPhone, setFacilityContactPhone] = useState(complaint.facilityContactPhone);
   const [facilityContactEmail, setFacilityContactEmail] = useState(complaint.facilityContactEmail);
   const [complaintDetails, setComplaintDetails] = useState(complaint.complaintDetails);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<{ field?: FieldId; message: string } | null>(null);
   const [saving, setSaving] = useState(false);
 
   const lookupSeq = useRef(0);
@@ -113,19 +123,20 @@ export function ComplaintEditForm({
       : 'Some location details weren’t found. Check the cross street, block/lot and census tract before saving.');
   };
 
+  useEffect(() => {
+    if (error?.field) document.getElementById(error.field)?.focus();
+  }, [error]);
+
+  /** The message under the field that needs an answer. Focus reads it out. */
+  const fieldProblem = (field: FieldId) => (error?.field === field ? error.message : undefined);
+
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (lookingUp) return;
-    setError('');
-
-    if (!address.trim()) {
-      setError('Enter the complaint street address or intersection.');
-      return;
-    }
-    if (!complaintDetails.trim()) {
-      setError('Enter complaint details.');
-      return;
-    }
+    const problem = editProblem({ address, locationType, complaintDetails });
+    setError(problem);
+    // editProblem has already asked for a location type; this tells TypeScript.
+    if (problem || !locationType) return;
 
     setSaving(true);
     try {
@@ -158,7 +169,7 @@ export function ComplaintEditForm({
       toast.success(latitude !== null && longitude !== null ? 'Complaint and map pin saved.' : 'Complaint changes saved.');
       await onSaved();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save complaint changes.');
+      setError({ message: err instanceof Error ? err.message : 'Could not save complaint changes.' });
     } finally {
       setSaving(false);
     }
@@ -189,12 +200,6 @@ export function ComplaintEditForm({
       )}
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        {error && (
-          <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive-soft px-4 py-3 text-sm text-destructive">
-            {error}
-          </p>
-        )}
-
         <Card asChild className="space-y-4 p-4 sm:p-6">
         <section>
           <h2 className="text-base font-semibold">Location &amp; map pin</h2>
@@ -229,8 +234,8 @@ export function ComplaintEditForm({
           <p role="status" className={lookupMessage ? 'text-sm text-muted-foreground' : 'sr-only'}>{lookupMessage}</p>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <TextField label="Street address or intersection" htmlFor="edit-address" className="sm:col-span-2">
-              <Input id="edit-address" className="h-11" value={address} onChange={e => setAddress(e.target.value)} />
+            <TextField label="Street address or intersection" htmlFor="edit-address" hint={fieldProblem('edit-address')} className="sm:col-span-2 [&_p]:font-medium [&_p]:text-destructive">
+              <Input id="edit-address" aria-invalid={fieldProblem('edit-address') ? true : undefined} className="h-11" value={address} onChange={e => setAddress(e.target.value)} />
             </TextField>
             <TextField label="Cross street" htmlFor="edit-cross-street">
               <Input id="edit-cross-street" className="h-11" value={crossStreet} onChange={e => { typed.current.add('crossStreet'); setCrossStreet(e.target.value); }} />
@@ -244,13 +249,15 @@ export function ComplaintEditForm({
             <TextField label="Block / Lot" htmlFor="edit-block-lot">
               <Input id="edit-block-lot" className="h-11" value={blockLot} onChange={e => { typed.current.add('blockLot'); setBlockLot(e.target.value); }} />
             </TextField>
-            <TextField label="Location type" htmlFor="edit-location-type">
+            <TextField label="Location type" htmlFor="edit-location-type" hint={fieldProblem('edit-location-type')} className="[&_p]:font-medium [&_p]:text-destructive">
               <select
                 id="edit-location-type"
+                aria-invalid={fieldProblem('edit-location-type') ? true : undefined}
                 value={locationType}
                 onChange={e => setLocationType(e.target.value as (typeof LOCATION_TYPES)[number])}
                 className={selectClass}
               >
+                <option value="">Select location type</option>
                 {LOCATION_TYPES.map(opt => (
                   <option key={opt} value={opt}>{opt}</option>
                 ))}
@@ -306,9 +313,10 @@ export function ComplaintEditForm({
               </select>
             </TextField>
           </div>
-          <TextField label="Complaint narrative" htmlFor="edit-details">
+          <TextField label="Complaint narrative" htmlFor="edit-details" hint={fieldProblem('edit-details')} className="[&_p]:font-medium [&_p]:text-destructive">
             <Textarea
               id="edit-details"
+              aria-invalid={fieldProblem('edit-details') ? true : undefined}
               rows={5}
               value={complaintDetails}
               onChange={e => setComplaintDetails(e.target.value)}
@@ -345,6 +353,12 @@ export function ComplaintEditForm({
         </Card>
 
         <div className="flex flex-wrap items-center justify-end gap-3">
+          {/* A field problem is read out when focus moves to the field, so only other failures are announced here. */}
+          {error && (
+            <p role={error.field ? undefined : 'alert'} className="w-full rounded-lg border border-destructive/40 bg-destructive-soft px-4 py-3 text-sm text-destructive">
+              {error.message}
+            </p>
+          )}
           <Button type="button" variant="outline" className="min-h-11" onClick={onCancel} disabled={saving}>
             Cancel
           </Button>
