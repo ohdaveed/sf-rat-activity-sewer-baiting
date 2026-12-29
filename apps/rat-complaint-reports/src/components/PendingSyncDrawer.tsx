@@ -497,7 +497,7 @@ export function OfflineStatusBanner() {
 
   return (
     <div role="status" className={surfaceClass}>
-      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-8">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-8">
         <p className="flex min-w-0 flex-1 items-center gap-2 font-body text-body-sm font-medium tabular-nums">
           {!isOnline ? (
             <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />

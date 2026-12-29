@@ -108,8 +108,8 @@ else is words. This keeps a list calm, so the few pills on it are the rows to lo
 
 | What it is | How it shows | Tone | Examples |
 |---|---|---|---|
-| Urgent: act now | White pill, **red** dot | `danger` | Overdue, Needs resend (Edited: resend, No link: resend, May be sent: resend), Needs follow-up, Could not treat, Didn't sync |
-| Warning: pending or not complete | White pill, **yellow** dot | `caution` | Not in PUR yet, PUR needs updating, Not confirmed, Not finished, Partly treated, Not baited, Mosquito larvae |
+| Urgent: act now | White pill, **red** dot | `danger` | Overdue, Needs resend (Edited: resend, No link: resend, May be sent: resend), Needs follow-up, Could not treat, Didn't sync, Missing EPA Reg. No. |
+| Warning: pending or not complete | White pill, **yellow** dot | `caution` | Not in PUR yet, PUR needs updating (an update icon in place of the dot), Not confirmed, Not finished, Partly treated, Not baited, Mosquito larvae |
 | A label that asks for nothing | White pill, **no dot** | `info` | Backdated |
 | Not the real thing | White pill, **no dot** | `test` | Test send, Test mode, Demo |
 | Normal, still moving | Plain text in the usual text color | `plain` | Not sent, Sent to Pestec, Awaiting Pestec, Open |
@@ -275,7 +275,8 @@ typography:
 
 - 4px base (Tailwind default scale). Common steps: 8, 12, 16, 24, 32.
 - Phone: 16px page padding, 12–16px between cards, 16px inside cards.
-- Desktop: 32px page padding, 24px inside cards, content up to 1440px; forms and detail text up to 768px.
+- Desktop: 32px page padding, 24px inside cards, content fills the width beside the navigation rail. Card lists add
+  columns on wide screens (`card-grid`, `row-grid`) instead of stretching each card. Forms and detail text up to 768px.
 - **Tap targets at least 44px** (`h-11`, or `min-h-tap` / `min-w-tap`), with 8px between neighbours.
 - One column on phones. Primary action in a sticky bar at the bottom of long forms.
 

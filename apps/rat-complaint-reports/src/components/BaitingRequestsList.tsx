@@ -353,7 +353,8 @@ export function BaitingRequestsListView({
         ) : (
           // One list at every width. On a phone a row that needs action stacks: status, then its pills.
           // From 768px it is a compact row: the status ends the line under the location and the pills sit at the right.
-          <ul className="divide-y">
+          // From 1280px the rows sit in columns, so a pill stays near its location.
+          <ul className="row-grid rounded-none border-0 xl:p-md">
             {data.records.map(row => {
               // At most two pills, test first. A status that didn't fit is in `status`, as text.
               const { text: status, pills } = requestStatusLine(row);

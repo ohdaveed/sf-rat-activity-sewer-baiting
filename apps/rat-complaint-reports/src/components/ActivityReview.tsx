@@ -119,7 +119,7 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
   }, [areaId, openedArea, review.data, review.isFetching]);
 
   if (access.isPending || (access.data?.isSupervisor && review.isPending)) {
-    return <div className="mx-auto max-w-6xl animate-pulse space-y-4" aria-label="Loading activity"><div className="h-10 w-64 rounded bg-muted" /><div className="h-40 rounded-lg bg-muted" /><div className="h-40 rounded-lg bg-muted" /></div>;
+    return <div className="animate-pulse space-y-4" aria-label="Loading activity"><div className="h-10 w-64 rounded bg-muted" /><div className="h-40 rounded-lg bg-muted" /><div className="h-40 rounded-lg bg-muted" /></div>;
   }
   if (access.isSuccess && !access.data.isSupervisor) {
     return (
@@ -175,7 +175,7 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
   ];
 
   return (
-    <div className="mx-auto w-full max-w-6xl">
+    <div className="w-full">
       <header className="mb-md flex flex-wrap items-center justify-between gap-md">
         <h1 className="min-w-0 font-headline text-headline-md tracking-tight sm:text-headline-lg">Review activity</h1>
         <Button asChild variant="outline" className="min-h-tap font-label text-label-md"><Link to="/map"><MapIcon className="mr-2 h-4 w-4" aria-hidden="true" />Map</Link></Button>
@@ -209,7 +209,7 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
           <h2 className="sr-only font-headline text-headline-sm">Ready to send</h2>
           {sendable.length > 0 && <p className="mb-md font-body text-body-sm text-muted-foreground">Tick the locations to send. Pestec gets one email for each.</p>}
           {sendable.length > 0 ? (
-            <ul className="space-y-md">
+            <ul className="card-grid">
               {sendable.map(item => <LocationCard key={item.location.id} item={item} checked={selected.includes(item.location.id)} onToggle={() => toggle(item.location.id)} />)}
             </ul>
           ) : (

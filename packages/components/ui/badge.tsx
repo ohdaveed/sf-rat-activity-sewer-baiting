@@ -12,14 +12,16 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
   /** How the status is shown. Wins over `variant`. */
   tone?: BadgeTone;
   variant?: keyof typeof VARIANT_TONES;
+  /** Drawn in a pill in place of its dot. */
+  icon?: React.ComponentType<{ className?: string; 'aria-hidden'?: 'true' }>;
 }
 
-function Badge({ className, variant = 'default', tone, children, ...props }: BadgeProps) {
+function Badge({ className, variant = 'default', tone, icon: Icon, children, ...props }: BadgeProps) {
   const shown = tone ?? VARIANT_TONES[variant];
   const dot = isPillTone(shown) ? PILL_DOTS[shown] : undefined;
   return (
     <span data-badge={isPillTone(shown) ? 'pill' : 'text'} className={cn(BADGE_TONES[shown], className)} {...props}>
-      {dot && <span aria-hidden="true" className={dot} />}
+      {Icon && isPillTone(shown) ? <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" /> : dot && <span aria-hidden="true" className={dot} />}
       {children}
     </span>
   );

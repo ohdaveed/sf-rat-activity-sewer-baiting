@@ -164,14 +164,18 @@ export const forPur = ({ mistake, product, registration, amount, unit, appliedAt
 export const withMarkTimes = (history: readonly PurMark[], appliedAt: string) =>
   history.map(mark => (mark.inPur && !mark.inPur.appliedAt ? { ...mark, inPur: { ...mark.inPur, appliedAt } } : mark));
 
+export type PurTask = 'add' | 'change' | 'remove' | 'blocked' | 'none';
+/** Whether staff can do it in PUR now. "blocked" waits for someone to add the EPA registration number, which PUR asks for. */
+export const isPurDue = (task: PurTask) => task !== 'none' && task !== 'blocked';
+
 /** What staff still have to do in the state's Pesticide Use Report (PUR), where they enter each application by hand. */
-export function purTask(item: PurRecord): { task: 'add' | 'change' | 'remove' | 'none'; inPur: string; now: string } {
+export function purTask(item: PurRecord): { task: PurTask; inPur: string; now: string } {
   const [had, wanted] = [currentPurMark(item.purHistory)?.inPur ?? null, forPur(item)];
   // Compares the values, not the wording, so rewording the line never makes an old mark look out of date.
   const same = had && wanted ? had.product === wanted.product && had.registration === wanted.registration && had.amount === wanted.amount && had.unit === wanted.unit && sameTime(had.appliedAt, wanted.appliedAt) : had === wanted;
   const describe = had && wanted && !sameTime(had.appliedAt, wanted.appliedAt) ? appliedLine : savedLine;
   const line = (value: InPur | null) => (value ? describe({ ...value, mistake: false }) : '');
-  return { task: same ? 'none' : !had ? 'add' : wanted ? 'change' : 'remove', inPur: line(had), now: line(wanted) };
+  return { task: same ? 'none' : !had ? (item.registration.trim() ? 'add' : 'blocked') : wanted ? 'change' : 'remove', inPur: line(had), now: line(wanted) };
 }
 
 /** What to do in PUR for one application, in words. When only the amount changed, the product is named once. */
@@ -179,6 +183,7 @@ export function purTaskText(item: PurRecord): string {
   const { task, inPur, now } = purTask(item);
   if (task === 'add') return `Add ${now}`;
   if (task === 'remove') return `Remove ${inPur}`;
+  if (task === 'blocked') return `Add the EPA registration number for ${item.product || 'this product'} before entering it`;
   if (task === 'none') return now && `Already in PUR: ${now}`;
   const had = currentPurMark(item.purHistory)?.inPur;
   const [was, is] = [had ? amountText(had.amount, had.unit) : '', amountText(item.amount, item.unit)];
@@ -192,10 +197,11 @@ export function purTaskText(item: PurRecord): string {
 }
 
 /** Where a report stands with PUR, for its badge. Null when nothing of it is in PUR and nothing has to go in. */
-export function purStatus(items: readonly PurRecord[]): 'pending' | 'needs_updating' | 'added' | null {
+export function purStatus(items: readonly PurRecord[]): 'pending' | 'needs_updating' | 'blocked' | 'added' | null {
   const tasks = items.map(purTask);
   const inPur = tasks.some(item => item.inPur);
-  if (tasks.some(item => item.task !== 'none')) return inPur ? 'needs_updating' : 'pending';
+  if (tasks.some(item => isPurDue(item.task))) return inPur ? 'needs_updating' : 'pending';
+  if (tasks.some(item => item.task === 'blocked')) return 'blocked';
   return inPur ? 'added' : null;
 }
 

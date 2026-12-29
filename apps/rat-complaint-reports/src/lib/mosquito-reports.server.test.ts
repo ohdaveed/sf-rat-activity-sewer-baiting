@@ -9,7 +9,7 @@ let pesticide: Row[] = [];
 class ZiteError extends Error { constructor(public code: string, message: string) { super(message); } }
 mock.module('zitejs/start', () => ({ ZiteError }));
 mock.module('zitejs/db', () => ({ zite: { sql: async (call: { query: string; params: unknown[] }) => {
-  if (call.query.includes('FROM "ActivityAreas" a')) { asked.push(call); return { rows: call.query.includes('COUNT(*)') ? [{ total: '120', demoTotal: '7', toDoTotal: '53', enteredTotal: '20' }] : [] as Row[] }; }
+  if (call.query.includes('FROM "ActivityAreas" a')) { asked.push(call); return { rows: call.query.includes('COUNT(*)') ? [{ total: '120', demoTotal: '7', toDoTotal: '53', enteredTotal: '20', blockedTotal: '1', untreatedTotal: '42' }] : [] as Row[] }; }
   if (call.query.includes('FROM "PesticideApplications" p')) return { rows: pesticide };
   return { rows: supervisor ? [{}] : [] };
 } } }));
@@ -32,7 +32,7 @@ describe('the number to do beside PUR Log', () => {
     const line = { product: 'FourStar Briquet', registration: '83362-3', amount: 1, unit: 'Briquets', mistake: false };
     // The second one was entered by mistake and never put in PUR, so nothing is left to do for it.
     const inPur = JSON.stringify([{ inPur: { product: line.product, registration: line.registration, amount: 1, unit: 'Briquets' }, by: 'Ana', at: '2026-12-20T18:00:00.000Z' }]);
-    pesticide = [{ ...line, activityId: 'due' }, { ...line, activityId: 'done', mistake: true }, { ...line, activityId: 'entered', purHistory: inPur }];
+    pesticide = [{ ...line, activityId: 'due' }, { ...line, activityId: 'done', mistake: true }, { ...line, activityId: 'entered', purHistory: inPur }, { ...line, activityId: 'blocked', registration: ' ' }];
   });
 
   it('comes from the database, not from the reports on the page', async () => {
@@ -40,25 +40,27 @@ describe('the number to do beside PUR Log', () => {
     expect(result.records).toEqual([]);
     expect(result.toDoTotal).toBe(53);
     expect(result.enteredTotal).toBe(20);
+    expect(result.blockedTotal).toBe(1);
     expect(toDoFilter()).toBe(IN_TO_DO);
-    expect(countCall().params).toEqual(['', 'u1', '["due"]', '["entered"]']);
+    expect(countCall().params).toEqual(['', 'u1', '["due"]', '["blocked"]', '["entered"]']);
   });
   it('is the same with a search, on another page and with the filter on', async () => {
     await loadMosquitoReports({ ...base, page: 2, query: 'edna', purToDo: true }, user);
-    expect(toDoFilter()).toBe(IN_TO_DO);
+    expect(toDoFilter()).toBe(IN_TO_DO.replace('$3', '$4'));
+    expect(countCall().params[3]).toBe('["due"]');
   });
   it('leaves out demo and test records when they are hidden', async () => {
     await loadMosquitoReports({ ...base, hideDemo: true }, user);
     expect(toDoFilter()).toContain(`${IN_TO_DO} AND NOT (COALESCE(a.location, '') ~*`);
   });
   it('sends each question only the values it uses, because the database refuses one it cannot place', async () => {
-    for (const purToDo of [false, true]) for (const report of [undefined, '00000000-0000-4000-8000-000000000001']) for (const more of [{}, { technician: 'u7' }, { applied: '7d' as const }, { technician: 'u7', applied: 'last_month' as const }]) {
+    for (const purToDo of [false, true]) for (const report of [undefined, '00000000-0000-4000-8000-000000000001']) for (const more of [{}, { technician: 'u7' }, { missingEpa: true }, { untreated: true }, { applied: '7d' as const }, { technician: 'u7', applied: 'last_month' as const }]) {
       asked = [];
       await loadMosquitoReports({ ...base, purToDo, report, ...more }, user);
       expect(asked).toHaveLength(2);
       for (const { query, params } of asked) {
         const used = new Set([...query.matchAll(/\$(\d+)/g)].map(match => Number(match[1])));
-        expect([...used].sort()).toEqual(params.map((_, index) => index + 1));
+        expect([...used].sort((a, b) => a - b)).toEqual(params.map((_, index) => index + 1));
       }
     }
   });
@@ -76,6 +78,30 @@ describe('the PUR Log filters', () => {
       // Activity logged with the older form has its product on the activity itself.
       expect(query).toContain(`(a."loggedAt" AT TIME ZONE 'America/Los_Angeles')::date >= $4::date`);
       expect(params.slice(2, 5)).toEqual(['u7', expect.stringMatching(/^\d{4}-\d\d-\d\d$/), expect.stringMatching(/^\d{4}-\d\d-\d\d$/)]);
+    }
+  });
+});
+
+describe('reports with nothing applied', () => {
+  const user = { id: 'u1', email: 'tech@example.com' };
+  const base = { page: 0, query: '', purToDo: false, hideDemo: false };
+  /** What the page question adds after who can see it. */
+  const pageCall = () => asked.find(({ query }) => query.includes('LIMIT 50'))!.query;
+  const ON_LIST = `AND ((COALESCE(a."pesticideProduct", '') <> '' OR EXISTS`;
+  it('stay off the list and out of its total, and are counted for the switch', async () => {
+    const result = await loadMosquitoReports(base, user);
+    expect(pageCall()).toContain(ON_LIST);
+    expect(result.untreatedTotal).toBe(42);
+  });
+  it('stay on when nobody was emailed about them, because only this page says so', async () => {
+    await loadMosquitoReports(base, user);
+    expect(pageCall()).toMatch(/ap\."activityAreasId" = a\.id\)\) OR \(a\."mosquitoAlertSentAt" IS NULL/);
+  });
+  it('are on the list once asked for, and a link to one always opens it', async () => {
+    for (const more of [{ untreated: true }, { report: '00000000-0000-4000-8000-000000000001' }]) {
+      asked = [];
+      await loadMosquitoReports({ ...base, ...more }, user);
+      expect(pageCall()).not.toContain(ON_LIST);
     }
   });
 });

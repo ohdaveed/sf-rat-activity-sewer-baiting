@@ -1,7 +1,16 @@
 # Changelog
 
 ## 2026-12-28
-- **All of the app changes below are live.** Both apps were checked in Zite on the evening of Dec 28 and had nothing left to publish. Lines that say "not live" were written before that.
+- **The staff app changes below are live**, and so is the new look in the Pestec app. This was checked in Zite on the evening of Dec 28. Lines that say "not live" were written before that.
+- **Pages fill the whole width on large screens** (David asked). Not live until the staff app is published.
+  - **Every main page** now uses all the space beside the navigation rail, instead of stopping at 1440px or less.
+  - **Review, Locations, Requests and PUR Log cards** add columns as the screen gets wider, so a level or status stays next to its address. Phones look the same.
+  - Settings, new complaint forms, and location and baiting request pages keep their narrower width, so they stay easy to read.
+- **The PUR Log shows what is ready to enter and what isn't** (David asked). Not live until the staff app is published.
+  - **Missing EPA number:** a product without one can't be marked as added to PUR or copied. Its report says so, with a button to add the number, and it no longer counts as to do. A filter lists these reports.
+  - **Nothing applied:** those reports are off the list until you turn on **Include reports with nothing applied**. One that nobody was emailed about stays on.
+  - **Entered by mistake:** a report that never went in PUR now says **No PUR action needed** instead of nothing.
+  - **Changes stand out from new entries:** **PUR needs updating** has its own icon, and **Mark as updated in PUR** is outlined.
 - **A complaint's page uses the whole width on a computer** (#228). Activity, the complaint record and the notes are on the left, and the notes start open. The location, map and assignment are on the right. **Directions**, **Print form**, **Edit** and **Log activity** sit beside the address. On every screen, a line under **Technician activity** counts the activities and baiting requests.
 - **Search boxes have a clear button** (#222). Tap the X or press Escape to empty the box. This covers Complaints, Requests, Locations, Pestec results, PUR Log, Area history and the map's address search.
 - **Forms and cards look the same across both apps** (#220, #221). Labels, help, error messages and character counts on forms come from one shared part, and cards from another.

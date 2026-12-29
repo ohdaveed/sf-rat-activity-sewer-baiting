@@ -54,7 +54,7 @@ export function LocationsList({ query, onQueryChange, filters, onFiltersChange }
   ];
 
   return (
-    <div className="mx-auto w-full max-w-[920px]">
+    <div className="w-full">
       <header className="mb-lg">
         <h1 className="font-headline text-headline-md tracking-tight sm:text-headline-lg">Locations</h1>
         <p className="mt-xs font-body text-body-sm text-muted-foreground">Properties, streets, sidewalks and tree wells, with their complaints, visits and baiting requests. New ones are added when activity is logged.</p>
@@ -122,7 +122,7 @@ export function LocationsList({ query, onQueryChange, filters, onFiltersChange }
                 </div>
               ) : (
                 <>
-                  <ul className="divide-y rounded-lg border bg-surface">
+                  <ul className="row-grid">
                     {found.slice(0, shown).map(location => <LocationRow key={location.id} location={location} />)}
                   </ul>
                   {found.length > shown && <Button variant="outline" className="mt-md min-h-tap w-full font-label text-label-md tabular-nums" onClick={() => setShown(shown + PAGE)}>Show more ({found.length - shown} left)</Button>}
@@ -140,7 +140,7 @@ function LocationRow({ location }: { location: LocationListItem }) {
   const demo = demoWord(location);
   return (
     <li>
-      <Link to="/locations/$id" params={{ id: location.id }} className="flex min-h-[56px] items-center gap-md px-lg py-md font-body text-body-sm hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+      <Link to="/locations/$id" params={{ id: location.id }} className="flex min-h-[56px] items-center xl:h-full gap-md px-lg py-md font-body text-body-sm hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-x-sm gap-y-xs">
             <span className="min-w-0 break-words font-label text-label-md font-semibold">{location.address || 'No address'}</span>
