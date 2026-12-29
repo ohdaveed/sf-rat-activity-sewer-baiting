@@ -6,7 +6,6 @@ import { toast } from 'sonner';
 import { useToastClearance } from '@project/components/hooks/use-toast-clearance';
 import { filterChipClass } from '@project/components/lib/choice-styles';
 import { Badge } from '@project/components/ui/badge';
-import { Progress } from '@project/components/ui/progress';
 import { Button } from '@project/components/ui/button';
 import { Checkbox } from '@project/components/ui/checkbox';
 import { Input } from '@project/components/ui/input';
@@ -191,20 +190,18 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
       <HideDemoSwitch hide={hideDemo} count={demoCount} className="mb-3" onChange={next => { setHideDemo(next); setSelected([]); }} />
 
       {sentLately + toReview > 0 && (
-        <div className="mb-md space-y-xs">
-          <p id="review-progress" className="font-label text-label-md tabular-nums">{toReview} still to review · {sentLately} sent to Pestec in the past 30 days</p>
-          <Progress value={(sentLately / (sentLately + toReview)) * 100} aria-labelledby="review-progress" />
-        </div>
+        // No progress bar: what waits has no start date, so the two numbers aren't parts of one whole.
+        <p className="mb-md font-label text-label-md tabular-nums">{toReview} still to review · {sentLately} sent to Pestec in the past 30 days</p>
       )}
 
       <Tabs value={current} onValueChange={value => onTab(value as ReviewTab)}>
         <TabsList aria-label="What to review" className="mb-4 grid w-full grid-cols-2 items-stretch sm:grid-cols-4">
           {tabs.map(item => (
             <TabsTrigger key={item.id} value={item.id} className={tabClass}>
-              {item.id === 'location' && (
+              {item.id === 'location' && Boolean(item.count) && (
                 <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring" />
               )}
-              {item.id === 'failures' && (
+              {item.id === 'failures' && Boolean(item.count) && (
                 <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-pill-danger" />
               )}
               <span>{item.label}{item.count !== undefined && ` (${item.count})`}</span>
@@ -278,10 +275,10 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
       </Tabs>
 
       {current === 'ready' && chosen.length > 0 && (
-        <div ref={bar} className="fixed left-[var(--nav-rail-w,0px)] right-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-surface px-lg py-md">
-          <div className="mx-auto max-w-6xl">
+        <div ref={bar} className="fixed left-[var(--nav-rail-w,0px)] right-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-surface px-4 py-md sm:px-8">
+          <div className="md:text-right">
             {chosen.length > MAX_BATCH_LOCATIONS && <p role="alert" className="mb-sm font-label text-label-md font-medium tabular-nums text-destructive">Send up to {MAX_BATCH_LOCATIONS} locations at a time.</p>}
-            <Button className="min-h-tap w-full font-label text-label-lg tabular-nums" disabled={chosen.length > MAX_BATCH_LOCATIONS} onClick={() => { setBatch(chosen); window.scrollTo({ top: 0 }); }}>
+            <Button className="min-h-tap w-full font-label text-label-lg tabular-nums md:w-auto" disabled={chosen.length > MAX_BATCH_LOCATIONS} onClick={() => { setBatch(chosen); window.scrollTo({ top: 0 }); }}>
               Check and send ({plural(chosen.length, 'location')})
             </Button>
           </div>

@@ -82,11 +82,11 @@ globalThis.tailwind.config = {
         'tap': '44px',
       },
       fontFamily: {
-        'display': ['"Roboto Slab"', 'sans-serif'],
-        'headline': ['"Roboto Slab"', 'sans-serif'],
-        'body': ['"Roboto Flex"', 'sans-serif'],
-        'label': ['"Roboto Flex"', 'sans-serif'],
-        'mono': ['"Roboto Mono"', 'monospace'],
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
       },
       fontSize: {
         'display-lg': ['32px', { lineHeight: '38px', fontWeight: '600' }],

@@ -6,9 +6,7 @@
   <title>2415 Mission St — Location Detail — SF Vector Activity and Treatment Tracker</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config" src="../../tailwind.config.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@600&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@400;500&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@500;600&family=Instrument+Sans:wght@400;500;600&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
   <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
   <style>[hidden] { display: none !important; }</style>
@@ -160,9 +158,9 @@
               <rect x="104" y="76" width="72" height="46" rx="2" fill="#FFFFFF" stroke="#2A60AF" stroke-width="1.5" />
               <rect x="196" y="76" width="66" height="46" rx="2" fill="#FCFCFC" stroke="#D3DAE4" stroke-width="1" />
               <!-- Streets -->
-              <text x="140" y="71" text-anchor="middle" fill="#4A5261" font-size="9" font-family="Roboto Flex, sans-serif">20th St</text>
-              <text x="140" y="137" text-anchor="middle" fill="#4A5261" font-size="9" font-family="Roboto Flex, sans-serif">21st St</text>
-              <text x="94" y="102" text-anchor="middle" fill="#0B0C0C" font-size="9" font-family="Roboto Flex, sans-serif" transform="rotate(-90 94 102)">Mission St</text>
+              <text x="140" y="71" text-anchor="middle" fill="#4A5261" font-size="9" font-family="Instrument Sans, sans-serif">20th St</text>
+              <text x="140" y="137" text-anchor="middle" fill="#4A5261" font-size="9" font-family="Instrument Sans, sans-serif">21st St</text>
+              <text x="94" y="102" text-anchor="middle" fill="#0B0C0C" font-size="9" font-family="Instrument Sans, sans-serif" transform="rotate(-90 94 102)">Mission St</text>
               <!-- Location Pin -->
               <circle cx="118" cy="96" r="10" fill="#E9F1FE" stroke="#2A60AF" stroke-width="1.5" />
               <circle cx="118" cy="96" r="4" fill="#2A60AF" />
@@ -472,6 +470,8 @@
   <!-- M3 Snackbar -->
   <div
     id="loc-snackbar"
+    data-component-id="snackbar"
+    data-component-type="snackbar"
     hidden
     role="status"
     aria-live="polite"

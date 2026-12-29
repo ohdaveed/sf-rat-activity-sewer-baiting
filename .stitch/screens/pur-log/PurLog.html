@@ -6,9 +6,7 @@
   <title>PUR Log — SF Vector Activity and Treatment Tracker</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config" src="../../tailwind.config.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@600&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@400;500&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@500;600&family=Instrument+Sans:wght@400;500;600&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
   <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
   <style>[hidden] { display: none !important; }</style>
@@ -161,16 +159,16 @@
 
       <!-- Unified Search & Filter Bar -->
       <section id="pur-filter-bar" aria-label="Search and filters" class="rounded-lg border border-border bg-surface p-sm flex flex-wrap items-center gap-sm">
-        <label class="relative flex-1 min-w-[200px]">
-          <span class="sr-only">Search mosquito reports</span>
-          <i data-lucide="search" class="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
+        <div data-component-id="searchbar-outlined" data-component-type="searchbar" data-component-variant="outlined" class="flex-1 min-w-[200px] flex items-center gap-sm min-h-[48px] rounded-full bg-surface border border-input px-lg focus-within:border-primary focus-within:ring-2 focus-within:ring-ring transition-colors duration-state-change">
+          <i data-lucide="search" class="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true"></i>
+          <label for="pur-search" class="sr-only">Search mosquito reports</label>
           <input
             type="search"
             id="pur-search"
             placeholder="Location, EPA no., or product"
-            class="w-full min-h-tap pl-9 pr-3 rounded border border-input bg-surface text-foreground placeholder:text-muted-foreground font-body text-body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+            class="w-full bg-transparent border-0 focus:ring-0 focus:outline-none p-0 font-body text-body-md text-foreground placeholder:text-muted-foreground"
           >
-        </label>
+        </div>
 
         <label class="relative inline-flex min-h-tap items-center gap-xs rounded border border-input bg-surface px-md hover:bg-muted transition-colors duration-state-change focus-within:ring-2 focus-within:ring-ring">
           <span data-design-text-token="label-md" class="font-label text-label-md text-muted-foreground">Tech:</span>
@@ -198,32 +196,41 @@
           </select>
         </label>
 
-        <div class="inline-flex flex-wrap rounded border border-input bg-background p-xs gap-xs" role="group" aria-label="Filter by PUR status">
+        <div class="inline-flex flex-wrap items-center gap-xs" role="group" aria-label="Filter by PUR status">
           <button
             type="button"
             data-pur-filter="all"
+            data-component-id="chip"
+            data-component-type="chip"
             aria-pressed="true"
-            class="inline-flex items-center min-h-[36px] px-md rounded-full bg-primary text-on-primary font-label text-label-sm tabular-nums transition-colors duration-state-change"
+            class="inline-flex items-center gap-xs min-h-[36px] px-md rounded-lg border border-transparent bg-secondary text-on-secondary hover:bg-brand-soft font-label text-label-md tabular-nums transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <span data-design-text-token="label-sm">All (10)</span>
+            <i data-lucide="check" data-chip-check class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">All (10)</span>
           </button>
           <button
             type="button"
             data-pur-filter="todo"
+            data-component-id="chip"
+            data-component-type="chip"
             aria-pressed="false"
-            class="inline-flex items-center gap-xs min-h-[36px] px-md rounded-full text-foreground hover:bg-muted font-label text-label-sm tabular-nums transition-colors duration-state-change"
+            class="inline-flex items-center gap-xs min-h-[36px] px-md rounded-lg border border-input bg-surface text-foreground hover:bg-foreground/[0.08] font-label text-label-md tabular-nums transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
+            <i data-lucide="check" data-chip-check class="w-4 h-4 shrink-0 hidden" aria-hidden="true"></i>
             <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring"></span>
-            <span data-design-text-token="label-sm">To do (3)</span>
+            <span data-design-text-token="label-md">To do (3)</span>
           </button>
           <button
             type="button"
             data-pur-filter="blocked"
+            data-component-id="chip"
+            data-component-type="chip"
             aria-pressed="false"
-            class="inline-flex items-center gap-xs min-h-[36px] px-md rounded-full text-foreground hover:bg-muted font-label text-label-sm tabular-nums transition-colors duration-state-change"
+            class="inline-flex items-center gap-xs min-h-[36px] px-md rounded-lg border border-input bg-surface text-foreground hover:bg-foreground/[0.08] font-label text-label-md tabular-nums transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
+            <i data-lucide="check" data-chip-check class="w-4 h-4 shrink-0 hidden" aria-hidden="true"></i>
             <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-danger"></span>
-            <span data-design-text-token="label-sm">Missing EPA Reg. (1)</span>
+            <span data-design-text-token="label-md">Missing EPA Reg. (1)</span>
           </button>
         </div>
 
@@ -1326,10 +1333,10 @@
   </div>
 
   <!-- M3 Snackbar -->
-  <div id="pur-snackbar" hidden role="status" aria-live="polite" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-md rounded bg-foreground text-surface px-md py-sm shadow-md min-w-[280px] max-w-[90vw]">
+  <div id="pur-snackbar" data-component-id="snackbar-with-action" data-component-type="snackbar" data-component-variant="with-action" hidden role="status" aria-live="polite" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-md min-h-[48px] rounded bg-foreground text-surface pl-lg pr-sm py-xs shadow-md min-w-[280px] max-w-[90vw]">
     <span id="pur-snackbar-msg" data-design-text-token="body-sm" class="font-body text-body-sm flex-1">Copied to clipboard</span>
-    <button type="button" id="pur-snackbar-undo" hidden class="font-label text-label-md text-brand-soft hover:underline min-h-[36px] px-xs">Undo</button>
-    <button type="button" id="pur-snackbar-close" aria-label="Dismiss notification" class="inline-flex items-center justify-center min-h-[36px] w-[36px] rounded-full text-surface/80 hover:text-surface">
+    <button type="button" id="pur-snackbar-undo" hidden class="inline-flex items-center justify-center min-h-[36px] px-sm rounded-full font-label text-label-md text-secondary hover:bg-surface/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface">Undo</button>
+    <button type="button" id="pur-snackbar-close" aria-label="Dismiss notification" class="inline-flex items-center justify-center min-h-tap min-w-tap rounded-full text-surface/80 hover:text-surface hover:bg-surface/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface">
       <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
     </button>
   </div>
@@ -1556,10 +1563,16 @@
           filterButtons.forEach(other => {
             const active = other === btn;
             other.setAttribute('aria-pressed', String(active));
-            other.classList.toggle('bg-primary', active);
-            other.classList.toggle('text-on-primary', active);
+            other.classList.toggle('border-transparent', active);
+            other.classList.toggle('bg-secondary', active);
+            other.classList.toggle('text-on-secondary', active);
+            other.classList.toggle('hover:bg-brand-soft', active);
+            other.classList.toggle('border-input', !active);
+            other.classList.toggle('bg-surface', !active);
             other.classList.toggle('text-foreground', !active);
-            other.classList.toggle('hover:bg-muted', !active);
+            other.classList.toggle('hover:bg-foreground/[0.08]', !active);
+            const check = other.querySelector('[data-chip-check]');
+            if (check) check.classList.toggle('hidden', !active);
           });
           applyFilters();
         });

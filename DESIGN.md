@@ -17,7 +17,7 @@ Pages use the names below, never raw hex values or Tailwind palette colors like 
 
 | Source | What we took |
 |---|---|
-| [sf.gov](https://www.sf.gov/) live site, read 2026-12-19 | Primary `#2A60AF`, link `#1B519E`, header navy `#043578`, light-blue wash `#E9F1FE`, `#AFCCF7` highlight, Roboto Flex + Roboto Slab, 4px corners, flat surfaces, link rows with an arrow |
+| [sf.gov](https://www.sf.gov/) live site, read 2026-12-19 | Primary `#2A60AF`, link `#1B519E`, header navy `#043578`, light-blue wash `#E9F1FE`, `#AFCCF7` highlight, 4px corners, flat surfaces, link rows with an arrow |
 | [SF Design System](https://design-system.sf.gov/) (npm `sfgov-design-system` 2.5.1, MIT) | Status and data colors (green 4, red 4, yellow 2, data palette), 7:1 contrast goal, underline links, semibold not bold, no italics |
 | [USWDS](https://designsystem.digital.gov/) and [CA.gov](https://www.ca.gov/) | Cross-check of the government pattern: one blue action color, 4–5px corners, visible focus rings, 16px+ body text |
 
@@ -191,7 +191,7 @@ yellow. The closest pair, 1–25% beside 26–50%, still measures 13 (8 is the l
 
 ## Typography
 
-- **Roboto Flex** (`font-sans`) for everything you read or tap, including `h3` card/subsection headings (`label-lg`), form/field labels (`label-md`), and metadata/table column headers (`label-sm`). **Roboto Slab** (`font-heading`) for `h1`–`h2` only (page titles and section headings), as on SF.gov. **Roboto Mono** (`font-mono`) for IDs and record numbers.
+- **Instrument Sans** (`font-sans`) for everything you read or tap, including `h3` card/subsection headings (`label-lg`), form/field labels (`label-md`), and metadata/table column headers (`label-sm`). **Wix Madefor Display** (`font-heading`) for `h1`–`h2` only (page titles and section headings). **Red Hat Mono** (`font-mono`) for IDs and record numbers.
 - Weights: 400 body, 500 labels and buttons, 600 headings and emphasis. Avoid 700 and italics.
 
 | Class / Token | Size / line | Use |
@@ -215,57 +215,57 @@ Icons: lucide-react
 ```yaml
 typography:
   display-lg:
-    fontFamily: "Roboto Slab"
+    fontFamily: "Wix Madefor Display"
     fontSize: 32px
     fontWeight: 600
     lineHeight: 38px
   headline-lg:
-    fontFamily: "Roboto Slab"
+    fontFamily: "Wix Madefor Display"
     fontSize: 28px
     fontWeight: 600
     lineHeight: 34px
   headline-md:
-    fontFamily: "Roboto Slab"
+    fontFamily: "Wix Madefor Display"
     fontSize: 24px
     fontWeight: 600
     lineHeight: 30px
   headline-sm:
-    fontFamily: "Roboto Slab"
+    fontFamily: "Wix Madefor Display"
     fontSize: 20px
     fontWeight: 600
     lineHeight: 28px
   body-lg:
-    fontFamily: "Roboto Flex"
+    fontFamily: "Instrument Sans"
     fontSize: 18px
     fontWeight: 400
     lineHeight: 26px
   body-md:
-    fontFamily: "Roboto Flex"
+    fontFamily: "Instrument Sans"
     fontSize: 16px
     fontWeight: 400
     lineHeight: 24px
   body-sm:
-    fontFamily: "Roboto Flex"
+    fontFamily: "Instrument Sans"
     fontSize: 14px
     fontWeight: 400
     lineHeight: 20px
   label-lg:
-    fontFamily: "Roboto Flex"
+    fontFamily: "Instrument Sans"
     fontSize: 16px
     fontWeight: 500
     lineHeight: 24px
   label-md:
-    fontFamily: "Roboto Flex"
+    fontFamily: "Instrument Sans"
     fontSize: 14px
     fontWeight: 500
     lineHeight: 20px
   label-sm:
-    fontFamily: "Roboto Flex"
+    fontFamily: "Instrument Sans"
     fontSize: 12px
     fontWeight: 400
     lineHeight: 16px
   mono-sm:
-    fontFamily: "Roboto Mono"
+    fontFamily: "Red Hat Mono"
     fontSize: 14px
     fontWeight: 400
     lineHeight: 20px
@@ -346,8 +346,8 @@ motion:
   below (`.field-help`), error text in `destructive` under the field with what to do next.
   The shared `TextField` (`packages/components/ui/text-field.tsx`) puts the label, help, error and character count around
   a control and ties them to it for screen readers.
-- **Search boxes**: the shared `SearchBar` (`packages/components/ui/search-bar.tsx`), with a search icon and a 44px clear
-  button once there is text. Escape clears it too.
+- **Search boxes**: the shared `SearchBar` (`packages/components/ui/search-bar.tsx`), 48px tall with round ends, a search icon and a 44px
+  clear button once there is text. Escape clears it too.
 - **Cards**: white, 1px `border`, 4px corners, hairline shadow or none. No cards inside cards. The shared `Card` is
   `outlined` by default; `filled` is gray with no border, and `elevated` is for a card that floats over the map.
 - **Status badges**: a white pill with a colored dot for an exception, plain or gray text for

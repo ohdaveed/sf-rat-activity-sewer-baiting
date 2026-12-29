@@ -13,10 +13,13 @@ import { PlainTooltip } from './PlainTooltip';
 export type LocationOption = { value: string; title: string; detail: string };
 
 const feet = (value: number) => (value < 20 ? 'right here' : `${Math.round(value / 10) * 10} ft away`);
+/** What kind of location it is and how far away, such as "Private property · 40 ft away". */
+export const nearbyDetail = (location: LocationSummary & { feet: number }) => [location.type, feet(location.feet)].filter(Boolean).join(' · ');
+
 export const nearbyOption = (location: LocationSummary & { feet: number }): LocationOption => ({
   value: `id:${location.id}`,
   title: location.address || 'No address',
-  detail: [location.locationId, location.type, feet(location.feet)].filter(Boolean).join(' · '),
+  detail: [location.locationId, nearbyDetail(location)].filter(Boolean).join(' · '),
 });
 
 export const locationChoicesQuery = { queryKey: ['locations', 'choices'], queryFn: () => listLocationChoices(), staleTime: 60_000, retry: retryOnlyWithSignal };

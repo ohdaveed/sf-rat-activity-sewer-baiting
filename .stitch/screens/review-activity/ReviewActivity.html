@@ -6,9 +6,7 @@
   <title>Review Activity — SF Vector Activity and Treatment Tracker</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config" src="../../tailwind.config.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@600&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@400;500&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@500;600&family=Instrument+Sans:wght@400;500;600&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
   <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
   <style>[hidden] { display: none !important; }</style>
@@ -185,27 +183,58 @@
       <div id="tab-panel-ready" role="tabpanel" class="flex flex-col gap-md">
       <!-- Search & Severity Filter Row -->
       <div class="flex flex-wrap items-center justify-between gap-md">
-        <div class="relative flex-1 min-w-[260px] max-w-md">
-          <i data-lucide="search" class="w-4 h-4 text-muted-foreground pointer-events-none absolute left-lg top-1/2 -translate-y-1/2" aria-hidden="true"></i>
+        <div
+          data-component-id="searchbar-outlined"
+          data-component-type="searchbar"
+          data-component-variant="outlined"
+          class="flex items-center gap-sm flex-1 min-w-[260px] max-w-md min-h-[48px] rounded-full bg-surface border border-input px-lg focus-within:border-primary focus-within:ring-2 focus-within:ring-ring transition-colors duration-state-change"
+        >
+          <i data-lucide="search" class="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true"></i>
           <input
             type="search"
             id="review-search-input"
             aria-label="Search locations, IDs, or signs"
             placeholder="Search locations, IDs, or signs..."
-            class="w-full min-h-[48px] rounded-full border border-border bg-surface-container-high pl-11 pr-lg font-body text-body-md text-foreground placeholder:text-muted-foreground focus:outline-none focus:bg-surface focus:border-primary focus:ring-2 focus:ring-ring/20"
+            class="w-full bg-transparent border-0 focus:ring-0 p-0 font-body text-body-md text-foreground placeholder:text-muted-foreground"
           >
         </div>
 
         <div class="flex flex-wrap items-center gap-xs" role="group" aria-label="Filter by severity">
-          <button type="button" data-severity-filter="all" aria-pressed="true" class="inline-flex items-center gap-xs min-h-[36px] px-md rounded-lg bg-secondary text-on-secondary border border-transparent font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring tabular-nums">
-            <i data-lucide="check" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          <button
+            type="button"
+            data-component-id="chip-filter-selected"
+            data-component-type="chip"
+            data-component-variant="filter-selected"
+            data-severity-filter="all"
+            aria-pressed="true"
+            class="inline-flex items-center gap-xs min-h-[36px] px-md rounded-lg bg-secondary text-on-secondary border border-transparent hover:bg-brand-soft font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring tabular-nums"
+          >
+            <i data-lucide="check" data-chip-check class="w-4 h-4 shrink-0" aria-hidden="true"></i>
             <span data-design-text-token="label-md">All (5)</span>
           </button>
-          <button type="button" data-severity-filter="high" aria-pressed="false" class="inline-flex items-center gap-xs min-h-[36px] px-md rounded-lg bg-surface text-foreground border border-outline-variant hover:bg-surface-container font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring tabular-nums">
+          <button
+            type="button"
+            data-component-id="chip-filter-unselected"
+            data-component-type="chip"
+            data-component-variant="filter-unselected"
+            data-severity-filter="high"
+            aria-pressed="false"
+            class="inline-flex items-center gap-xs min-h-[36px] px-md rounded-lg bg-surface text-foreground border border-input hover:bg-foreground/[0.08] font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring tabular-nums"
+          >
+            <i data-lucide="check" data-chip-check class="w-4 h-4 shrink-0 hidden" aria-hidden="true"></i>
             <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-danger shrink-0"></span>
             <span data-design-text-token="label-md">High (3)</span>
           </button>
-          <button type="button" data-severity-filter="medium" aria-pressed="false" class="inline-flex items-center gap-xs min-h-[36px] px-md rounded-lg bg-surface text-foreground border border-outline-variant hover:bg-surface-container font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring tabular-nums">
+          <button
+            type="button"
+            data-component-id="chip-filter-unselected"
+            data-component-type="chip"
+            data-component-variant="filter-unselected"
+            data-severity-filter="medium"
+            aria-pressed="false"
+            class="inline-flex items-center gap-xs min-h-[36px] px-md rounded-lg bg-surface text-foreground border border-input hover:bg-foreground/[0.08] font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring tabular-nums"
+          >
+            <i data-lucide="check" data-chip-check class="w-4 h-4 shrink-0 hidden" aria-hidden="true"></i>
             <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring shrink-0"></span>
             <span data-design-text-token="label-md">Medium (2)</span>
           </button>
@@ -566,14 +595,14 @@
                   10:24 AM · Rats, Droppings, Burrows · treat tree well burrow
                 </p>
                 <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground tabular-nums">
-                  <span class="font-label text-foreground">Closest location:</span> 167 Noe Street · <span class="font-mono text-label-sm">L-1026</span> · Private property · 40 ft away
+                  <span class="font-label text-foreground">Closest location:</span> 167 Noe Street · Private property · 40 ft away
                 </p>
               </div>
             </div>
 
             <div class="flex flex-wrap items-center gap-sm pt-xs">
               <button type="button" class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded-full bg-secondary text-on-secondary hover:bg-surface-container-high font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                <span data-design-text-token="label-md">File under L-1026</span>
+                <span data-design-text-token="label-md">File under 167 Noe Street</span>
               </button>
               <button type="button" class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <span data-design-text-token="label-md">Choose another</span>
@@ -613,14 +642,14 @@
                   9:14 AM · Rats, Live Rodent, Burrows · treat catch basin
                 </p>
                 <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground tabular-nums">
-                  <span class="font-label text-foreground">Closest location:</span> 16th St &amp; Mission St · <span class="font-mono text-label-sm">L-1040</span> · Street/Sidewalk · 70 ft away
+                  <span class="font-label text-foreground">Closest location:</span> 16th St &amp; Mission St · Street/Sidewalk · 70 ft away
                 </p>
               </div>
             </div>
 
             <div class="flex flex-wrap items-center gap-sm pt-xs">
               <button type="button" class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded-full bg-secondary text-on-secondary hover:bg-surface-container-high font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                <span data-design-text-token="label-md">File under L-1040</span>
+                <span data-design-text-token="label-md">File under 16th St &amp; Mission St</span>
               </button>
               <button type="button" class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <span data-design-text-token="label-md">Choose another</span>
@@ -814,10 +843,17 @@
   </div>
 
   <!-- M3 Snackbar -->
-  <div id="review-snackbar" role="status" aria-live="polite" hidden class="fixed bottom-lg right-lg z-50 flex items-center gap-md rounded-md bg-inverse-surface text-inverse-on-surface px-lg py-md shadow-elev-3 border border-border/20">
-    <i data-lucide="check-circle-2" class="w-4 h-4 text-secondary shrink-0" aria-hidden="true"></i>
-    <span id="review-snackbar-text" data-design-text-token="body-md" class="font-body text-body-md">Queued 2 locations for Pestec.</span>
-    <a href="../baiting-requests/BaitingRequests.html" data-design-text-token="label-md" class="font-label text-label-md text-secondary hover:underline ml-sm">View requests</a>
+  <div id="review-snackbar" data-component-id="snackbar-with-action" data-component-type="snackbar" data-component-variant="with-action" role="status" aria-live="polite" hidden class="fixed bottom-lg right-lg z-50 flex items-center justify-between gap-sm min-h-[48px] rounded bg-foreground text-surface pl-lg pr-sm py-xs shadow-md">
+    <div class="flex items-center gap-sm min-w-0">
+      <i data-lucide="check-circle-2" class="w-4 h-4 text-secondary shrink-0" aria-hidden="true"></i>
+      <span id="review-snackbar-text" data-design-text-token="body-sm" class="font-body text-body-sm text-surface">Queued 2 locations for Pestec.</span>
+    </div>
+    <div class="flex items-center gap-xs shrink-0">
+      <a href="../baiting-requests/BaitingRequests.html" data-design-text-token="label-md" class="inline-flex items-center justify-center min-h-tap px-md rounded-full text-secondary hover:bg-surface/10 font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary">View requests</a>
+      <button type="button" id="review-snackbar-dismiss" aria-label="Dismiss notification" class="inline-flex items-center justify-center min-h-tap min-w-tap rounded-full text-surface/80 hover:text-surface hover:bg-surface/10 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary">
+        <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
+      </button>
+    </div>
   </div>
 
   <script>
@@ -910,6 +946,14 @@
         }
       };
 
+      const snackbarDismiss = document.getElementById('review-snackbar-dismiss');
+      if (snackbarDismiss && snackbar) {
+        snackbarDismiss.addEventListener('click', () => {
+          snackbar.hidden = true;
+          if (snackbarTimer) clearTimeout(snackbarTimer);
+        });
+      }
+
       const updateSeverityChipStyles = () => {
         severityButtons.forEach(btn => {
           const isSelected = btn.getAttribute('data-severity-filter') === activeSeverity;
@@ -917,10 +961,13 @@
           btn.classList.toggle('bg-secondary', isSelected);
           btn.classList.toggle('text-on-secondary', isSelected);
           btn.classList.toggle('border-transparent', isSelected);
+          btn.classList.toggle('hover:bg-brand-soft', isSelected);
           btn.classList.toggle('bg-surface', !isSelected);
           btn.classList.toggle('text-foreground', !isSelected);
-          btn.classList.toggle('border-outline-variant', !isSelected);
-          btn.classList.toggle('hover:bg-surface-container', !isSelected);
+          btn.classList.toggle('border-input', !isSelected);
+          btn.classList.toggle('hover:bg-foreground/[0.08]', !isSelected);
+          const check = btn.querySelector('[data-chip-check]');
+          if (check) check.classList.toggle('hidden', !isSelected);
         });
       };
 

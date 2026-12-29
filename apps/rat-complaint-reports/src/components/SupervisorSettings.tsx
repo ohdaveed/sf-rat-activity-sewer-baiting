@@ -7,6 +7,7 @@ import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Label } from '@project/components/ui/label';
 import { addSupervisor, listSupervisors, removeSupervisor } from '../lib/pestec-staff.functions';
+import { LoadProblem } from './LoadProblem';
 import { PlainTooltip } from './PlainTooltip';
 
 const supervisorsKey = ['supervisors', 'list'] as const;
@@ -36,19 +37,19 @@ export function SupervisorSettings({ canEdit }: { canEdit: boolean }) {
   const items = supervisors.data ?? [];
   const lastOne = items.length <= 1;
   return (
-    <section className="rounded-lg border border-border bg-surface p-5 sm:p-7">
+    <section id="supervisors" className="rounded-lg border border-border bg-surface p-5 sm:p-7">
       <div className="mb-5 flex items-start gap-3">
         <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-secondary text-on-secondary"><ShieldCheck className="h-5 w-5" /></div>
         <div className="min-w-0"><h2 className="font-headline text-headline-sm">Supervisors</h2><p className="mt-1 font-body text-body-sm text-muted-foreground">Supervisors archive and restore complaints, reassign any complaint, and change the lists on this page.</p></div>
       </div>
       {canEdit && (
         <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <div className="min-w-0 flex-1 space-y-2"><Label htmlFor="supervisorEmail" className="font-label text-label-md">Email address (@sfdph.org)</Label><Input id="supervisorEmail" type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="e.g. name@example.com" autoComplete="off" aria-invalid={Boolean(error)} aria-describedby={error ? 'supervisor-error' : undefined} className="min-h-tap rounded bg-surface font-body text-body-md placeholder:text-muted-foreground/80 sm:text-body-sm" />{error && <p id="supervisor-error" className="font-label text-label-sm text-destructive">{error}</p>}</div>
+          <div className="min-w-0 flex-1 space-y-2"><Label htmlFor="supervisorEmail" className="font-label text-label-md">Email address (@sfdph.org)</Label><Input id="supervisorEmail" type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="e.g. name@example.com" autoComplete="off" aria-invalid={Boolean(error)} aria-describedby={error ? 'supervisor-error' : undefined} className="min-h-tap rounded bg-surface font-body text-body-md placeholder:text-muted-foreground/80 sm:text-body-sm" />{error && <p id="supervisor-error" role="alert" className="font-label text-label-sm text-destructive">{error}</p>}</div>
           <Button type="submit" className="min-h-tap font-label text-label-md" disabled={add.isPending}><Plus className="mr-2 h-4 w-4" />{add.isPending ? 'Saving…' : 'Add supervisor'}</Button>
         </form>
       )}
       {supervisors.isPending ? <div className="mt-5 h-12 animate-pulse rounded-lg bg-muted" />
-        : supervisors.isError ? <p className="mt-5 font-body text-body-sm text-destructive">Could not load supervisors.</p>
+        : supervisors.isLoadingError ? <LoadProblem query={supervisors} />
           : !items.length ? <p className="mt-5 rounded-lg bg-muted/50 px-4 py-4 font-body text-body-sm text-muted-foreground">No supervisors yet. A workspace editor adds the first one in the Supervisors table of the database.</p>
             : (
               <ul className="mt-5 divide-y border-t border-border">

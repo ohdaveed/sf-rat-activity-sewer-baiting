@@ -1,6 +1,6 @@
 /// <reference types="bun-types/test" />
 import { describe, expect, it } from 'bun:test';
-import { countLabel, countRequests, countToReview, withoutComplaintText } from './attention';
+import { countLabel, countRequests, countToReview, shownCount, withoutComplaintText } from './attention';
 
 const now = new Date('2026-12-24T18:00:00Z');
 const row = (extra = {}) => ({ sentToPestecAt: '2026-12-23T18:00:00Z', emailFirstOpenedAt: '', acknowledgedAt: '', pestecStatus: 'Awaiting Pestec', firstVisitDay: '', unreviewed: 0, hasComplaint: true, ...extra });
@@ -37,4 +37,12 @@ describe('the line on Needs attention', () => {
     expect(withoutComplaintText(1)).toBe('1 request with no complaint also needs attention.');
     expect(withoutComplaintText(3)).toBe('3 requests with no complaint also need attention.');
   });
+});
+
+describe('shownCount', () => {
+  it('leaves out demo records only while they are hidden', () => {
+    expect(shownCount({ count: 16, demo: 11 }, false)).toBe(16);
+    expect(shownCount({ count: 16, demo: 11 }, true)).toBe(5);
+  });
+  it('is nothing while the count loads', () => expect(shownCount(undefined, true)).toBe(0));
 });

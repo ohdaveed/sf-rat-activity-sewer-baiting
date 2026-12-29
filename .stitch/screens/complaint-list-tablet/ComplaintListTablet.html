@@ -6,9 +6,7 @@
   <title>Complaints (Tablet) — SF Vector Activity and Treatment Tracker</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config" src="../../tailwind.config.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@600&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@400;500&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@500;600&family=Instrument+Sans:wght@400;500;600&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
   <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
   <style>[hidden] { display: none !important; }</style>
@@ -147,15 +145,34 @@
           </button>
         </div>
 
-        <label class="relative flex-1 min-w-0">
-          <span class="sr-only">Search location or ID</span>
-          <i data-lucide="search" class="w-4 h-4 text-muted-foreground pointer-events-none absolute left-md top-1/2 -translate-y-1/2" aria-hidden="true"></i>
-          <input type="search" id="tablet-complaint-search" placeholder="Location or ID" class="min-h-tap w-full rounded border border-input bg-surface pl-10 pr-md font-body text-body-md text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary">
-        </label>
+        <!-- COMPONENT: searchbar-outlined -->
+        <div
+          data-component-id="searchbar-outlined"
+          data-component-type="searchbar"
+          data-component-variant="outlined"
+          class="flex items-center gap-sm flex-1 min-w-0 min-h-[48px] rounded-full bg-surface border border-input pl-lg pr-xs focus-within:border-primary focus-within:ring-2 focus-within:ring-ring transition-colors duration-state-change"
+        >
+          <i data-lucide="search" class="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true"></i>
+          <input type="search" id="tablet-complaint-search" placeholder="Location or ID" aria-label="Search location or ID" class="w-full bg-transparent border-0 focus:ring-0 p-0 font-body text-body-md text-foreground placeholder:text-muted-foreground">
+        </div>
 
         <button type="button" id="tablet-filters-btn" aria-expanded="false" aria-controls="tablet-filters-panel" class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md whitespace-nowrap shrink-0">
           <i data-lucide="sliders-horizontal" class="w-4 h-4 text-muted-foreground" aria-hidden="true"></i>
           <span data-design-text-token="label-md">Filters</span>
+        </button>
+      </div>
+
+      <!-- M3 Filter Chips -->
+      <div class="flex flex-wrap items-center gap-xs" role="group" aria-label="Quick filters">
+        <button type="button" data-m3-chip aria-pressed="false" class="inline-flex items-center justify-center gap-xs min-h-[36px] px-md rounded-lg border border-input bg-surface text-foreground hover:bg-foreground/[0.08] font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <i data-lucide="check" data-chip-check hidden class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <i data-lucide="map-pin" data-chip-icon class="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true"></i>
+          <span data-design-text-token="label-md">Needs Pin</span>
+        </button>
+        <button type="button" data-m3-chip aria-pressed="false" class="inline-flex items-center justify-center gap-xs min-h-[36px] px-md rounded-lg border border-input bg-surface text-foreground hover:bg-foreground/[0.08] font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <i data-lucide="check" data-chip-check hidden class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span data-chip-icon aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-danger shrink-0"></span>
+          <span data-design-text-token="label-md">Overdue</span>
         </button>
       </div>
 
@@ -360,6 +377,24 @@
             other.classList.toggle('bg-surface', !active);
             other.classList.toggle('text-muted-foreground', !active);
           });
+        });
+      });
+
+      document.querySelectorAll('[data-m3-chip]').forEach(chip => {
+        chip.addEventListener('click', () => {
+          const active = chip.getAttribute('aria-pressed') === 'true';
+          const next = !active;
+          chip.setAttribute('aria-pressed', String(next));
+          chip.classList.toggle('border-transparent', next);
+          chip.classList.toggle('bg-secondary', next);
+          chip.classList.toggle('text-on-secondary', next);
+          chip.classList.toggle('border-input', !next);
+          chip.classList.toggle('bg-surface', !next);
+          chip.classList.toggle('text-foreground', !next);
+          const check = chip.querySelector('[data-chip-check]');
+          const icon = chip.querySelector('[data-chip-icon]');
+          if (check) check.hidden = !next;
+          if (icon) icon.hidden = next;
         });
       });
     })();
