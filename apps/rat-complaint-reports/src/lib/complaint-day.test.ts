@@ -8,6 +8,12 @@ describe('complaint dates on the server', () => {
     expect(complaintDay.safeParse('2026-12-26').success).toBe(true);
   });
 
+  test('accepts the same years the date box does', () => {
+    expect(isComplaintDay('1900-01-01')).toBe(true);
+    expect(isComplaintDay('1989-12-26')).toBe(true);
+    expect(isComplaintDay('1899-12-31')).toBe(false);
+  });
+
   test('refuses anything that is not a real YYYY-MM-DD day', () => {
     for (const value of ['', '26-12-26', '2026-02-30', '2026-13-01', '2026-1-5', '12/26/2026', '2026-12-26T00:00:00Z', 'NaN-NaN-NaN']) {
       expect([value, complaintDay.safeParse(value).success]).toEqual([value, false]);
