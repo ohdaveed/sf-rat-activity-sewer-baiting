@@ -113,7 +113,6 @@ function cardIssues(row: LocationAnswers): Issue[] {
     if (row.baitProduct === OTHER_PRODUCT && !row.baitProductOther) issue('baitProductOther', 'Type the product name.');
     if (amountsNeeded(row) && placed === null) issue('baitPlaced', 'Enter the bait placed.');
     if ((amountsNeeded(row) || placed !== null || consumed !== null) && !row.baitUnit) issue('baitUnit', 'Pick a unit.');
-    if (placed !== null && consumed !== null && consumed > placed) issue('baitConsumed', 'Consumed cannot be more than placed.');
   }
   if (!row.standingWater && !isBurrow(row.structureType)) issue('standingWater', 'Answer the standing water question.');
   if (row.treated === 'Not baited') {
@@ -140,10 +139,17 @@ function eatenIssues(row: LocationAnswers, visitType: string | null | undefined)
 }
 
 /**
- * Every rule a card has to pass besides its plain answers. The page runs this on a card with a question still blank:
- * zod skips these checks then, and Send would show the card's problems in two rounds.
+ * Asked by the page only. In the shared schema, the server would refuse a report from a page opened before this was
+ * required, and older visits that left it blank would stop parsing.
  */
-export const locationIssues = (row: LocationAnswers, visitType: string | null | undefined): Issue[] => [...cardIssues(row), ...eatenIssues(row, visitType)];
+const pageOnlyIssues = (row: LocationAnswers): Issue[] =>
+  !isBurrow(row.structureType) && row.standingWater === 'Yes' && !row.mosquitoesSeen ? [['mosquitoesSeen', 'Pick what mosquitoes you saw, or None.']] : [];
+
+/**
+ * Every rule a card has to pass besides its plain answers. The page runs this on every card: zod skips these checks
+ * while a question is blank, and Send would show the card's problems in two rounds.
+ */
+export const locationIssues = (row: LocationAnswers, visitType: string | null | undefined): Issue[] => [...cardIssues(row), ...eatenIssues(row, visitType), ...pageOnlyIssues(row)];
 
 export const locationSchema = locationAnswers.superRefine((row, ctx) => {
   for (const [field, message] of cardIssues(row)) ctx.addIssue({ code: 'custom', path: [field], message });
