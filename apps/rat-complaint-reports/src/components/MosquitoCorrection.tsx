@@ -42,7 +42,10 @@ export function SendMissedAlert({ id, location, canSend, className }: { id: stri
     mutationFn: () => sendMissedMosquitoAlert({ data: { id } }),
     onSuccess: () => toast.success('Mosquito alert sent.'),
     onError: error => toast.error(error instanceof Error ? error.message : 'The alert didn’t send.'),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['mosquitoReports'] }),
+    onSettled: () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['mosquitoReports'] }),
+      queryClient.invalidateQueries({ queryKey: ['pur', 'count'] }),
+    ]),
   });
   return (
     <div className={cn('mt-3 flex flex-col gap-3 rounded-md border border-warning-foreground/25 bg-warning p-3 text-sm text-warning-foreground sm:flex-row sm:items-center sm:justify-between', className)}>
@@ -70,7 +73,7 @@ function CorrectForm({ report, onDone }: { report: Report; onDone: () => void })
     },
     onSuccess: ({ newFailure }) => { toast.success(newFailure ? 'Report updated. This is now a treatment failure, waiting in Review for a supervisor.' : 'Report updated.'); onDone(); },
     onError: error => toast.error(error instanceof Error ? error.message : 'The changes didn’t save.'),
-    onSettled: () => Promise.all(['mosquitoReports', 'activityMap', 'review', 'locations', 'complaints'].map(name => queryClient.invalidateQueries({ queryKey: [name] }))),
+    onSettled: () => Promise.all(['mosquitoReports', 'pur', 'activityMap', 'review', 'locations', 'complaints'].map(name => queryClient.invalidateQueries({ queryKey: [name] }))),
   });
   const problem = mosquitoFormProblem(form);
   return (

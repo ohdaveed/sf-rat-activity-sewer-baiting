@@ -1,8 +1,16 @@
+import { highestLevel } from './activity-groups';
 import { kindForPin, nearbyLocations, type LocationSummary, type NearbyLocation } from './locations';
 import type { RepeatBasin } from './repeat-basins';
 
 // Rules for the Review page that need no server: which tab opens, which records are from the demo,
 // which location a pin is offered, and what a bulk send of treatment failure notices says afterwards.
+
+export const REVIEW_SEVERITIES = ['all', 'High', 'Moderate'] as const;
+export type ReviewSeverity = (typeof REVIEW_SEVERITIES)[number];
+
+/** True when a location's highest activity level matches the selected severity chip. */
+export const matchesSeverity = (levels: readonly (string | null | undefined)[], severity: ReviewSeverity): boolean =>
+  severity === 'all' || highestLevel(levels.filter((level): level is string => Boolean(level))) === severity;
 
 export const REVIEW_TABS = ['ready', 'location', 'failures', 'repeats'] as const;
 export type ReviewTab = (typeof REVIEW_TABS)[number];

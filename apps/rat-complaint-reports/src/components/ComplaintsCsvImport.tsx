@@ -17,6 +17,7 @@ import {
   ShieldCheck,
   Upload,
 } from 'lucide-react';
+import { tableHeadClass } from '@project/components/lib/choice-styles';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Card } from '@project/components/ui/card';
@@ -549,8 +550,8 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
             >
               <table className="w-full min-w-[680px] text-left text-sm">
                 <caption className="sr-only">CSV column mapping and sample values</caption>
-                <thead className="sticky top-0 border-b bg-muted text-xs font-semibold text-muted-foreground">
-                  <tr>
+                <thead className="sticky top-0 bg-muted">
+                  <tr className={tableHeadClass}>
                     <th scope="col" className="px-3 py-2.5">File column</th>
                     <th scope="col" className="px-3 py-2.5">Maps to complaint field</th>
                     <th scope="col" className="px-3 py-2.5">Sample values</th>

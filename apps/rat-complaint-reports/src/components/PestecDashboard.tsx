@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ClientOnly, Link } from '@tanstack/react-router';
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { tableHeadClass } from '@project/components/lib/choice-styles';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { SearchBar } from '@project/components/ui/search-bar';
@@ -242,7 +243,7 @@ function ChartCard({ title, subtitle, table, chartKey, tooltip, children }: { ti
           <summary className="flex min-h-tap w-fit cursor-pointer items-center rounded font-label text-label-md font-semibold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Show as table<span className="sr-only">: {title}</span></summary>
           <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`${title} table`}>
             <table className="w-full font-body text-body-sm">
-              <thead><tr className="border-b border-border">{table.headers.map((header, index) => <th key={header} scope="col" className={`whitespace-nowrap py-2 pr-3 font-label text-label-sm font-semibold ${index ? 'text-right' : 'text-left'}`}>{header}</th>)}</tr></thead>
+              <thead><tr className={tableHeadClass}>{table.headers.map((header, index) => <th key={header} scope="col" className={`whitespace-nowrap py-2 pr-3 font-semibold ${index ? 'text-right' : 'text-left'}`}>{header}</th>)}</tr></thead>
               <tbody>
                 {table.rows.map(([week, ...cells]) => (
                   <tr key={week} className="border-b border-border last:border-0">
@@ -447,7 +448,7 @@ function WorkList<T>({ rows, columns, rowKey, card, searchText, searchHint, empt
         <>
           <div className={`hidden overflow-x-auto ${cardsOnTablet ? 'lg:block' : 'md:block'}`}>
             <table className="w-full font-body text-body-sm">
-              <thead><tr className="border-b border-border bg-muted/40 text-left font-label text-label-sm font-semibold uppercase tracking-wide text-muted-foreground">{shownColumns.map(column => (
+              <thead><tr className={`${tableHeadClass} text-left`}>{shownColumns.map(column => (
                 <th key={column.header} scope="col" className={`px-4 py-3 ${column.className ?? ''}`} aria-sort={column.sort && (sort?.header === column.header ? sort.direction : 'none')}>
                   {column.sort ? <SortButton header={column.header} sort={sort} onSort={() => setSort(current => nextSort(current, column.header))} /> : column.header}
                 </th>

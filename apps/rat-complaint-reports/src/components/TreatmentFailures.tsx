@@ -19,7 +19,7 @@ import { useDemoMode } from './queue-pestec';
 import { repeatBasinsQuery } from './RepeatBasins';
 import { RichTooltip } from './RichTooltip';
 import { levelTone } from '../lib/status';
-import { segmentClass, segmentGroupClass } from '@project/components/lib/choice-styles';
+import { segmentClass, segmentGroupClass, tableHeadClass } from '@project/components/lib/choice-styles';
 import { PickedCheck } from '@project/components/ui/picked-check';
 import { cn } from '@project/components/lib/utils';
 
@@ -167,8 +167,8 @@ export function TreatmentFailures({ hideDemo = false }: { hideDemo?: boolean }) 
         <div className="overflow-hidden rounded-lg border bg-surface">
           <table className="block w-full text-left font-body text-body-sm lg:table">
             <caption className="sr-only">Treatment failures {filter === 'waiting' ? 'waiting to be sent' : filter === 'sent' ? 'sent and not settled' : 'settled'}</caption>
-            <thead className="hidden border-b bg-muted font-label text-label-sm text-muted-foreground lg:table-header-group">
-              <tr>
+            <thead className="hidden lg:table-header-group">
+              <tr className={tableHeadClass}>
                 {canTick && <th scope="col" className="w-12 px-2 py-2"><span className="sr-only">Send</span></th>}
                 {['Location', 'Seen', 'Found', 'Level', 'Status'].map(heading => <th key={heading} scope="col" className="px-3 py-2 font-medium">{heading}</th>)}
                 <th scope="col" className="px-3 py-2"><span className="sr-only">Actions</span></th>

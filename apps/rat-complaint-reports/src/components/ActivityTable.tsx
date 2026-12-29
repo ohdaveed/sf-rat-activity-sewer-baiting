@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { tableHeadClass } from '@project/components/lib/choice-styles';
 import { Badge } from '@project/components/ui/badge';
 import { gpsText, type ActivityRow } from '../lib/activity-row';
 import { formatDay } from '../lib/dates';
@@ -50,8 +51,8 @@ export function ActivityTable({ label, rows, include, treat, edits }: {
   return (
     <div className="overflow-x-auto rounded-lg border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" role="region" aria-label={label} tabIndex={0}>
       <table className="block w-full text-left text-sm md:table">
-        <thead className="hidden border-b bg-muted text-xs text-muted-foreground md:table-header-group">
-          <tr>
+        <thead className="hidden md:table-header-group">
+          <tr className={tableHeadClass}>
             {include && <th scope="col" className="px-3 py-2 font-medium">Include</th>}
             {['Date', 'Activity', 'Severity', 'Treat', 'Address'].map(heading => <th key={heading} scope="col" className="px-3 py-2 font-medium">{heading}</th>)}
           </tr>

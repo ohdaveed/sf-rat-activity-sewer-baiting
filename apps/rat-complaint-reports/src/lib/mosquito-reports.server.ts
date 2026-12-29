@@ -23,6 +23,21 @@ const number = (value: unknown) => (value == null ? null : Number(value));
  */
 export type MosquitoReportQuery = { page: number; query: string; report?: string; purToDo: boolean; hideDemo: boolean; technician?: string; applied?: AppliedRange; missingEpa?: boolean; untreated?: boolean };
 
+const VISIBLE_MOSQUITO_SQL = `a."mosquitoReportType" IS NOT NULL
+  AND (EXISTS (SELECT 1 FROM "ActivityAreasPesticideApplications" ap WHERE ap."activityAreasId" = a.id)
+    OR NOT EXISTS (SELECT 1 FROM "ActivityAreasComplaints" ac JOIN "Complaints" c ON c.id = ac."complaintsId" WHERE ac."activityAreasId" = a.id AND COALESCE(c."archived", false)))`;
+
+/** Counts mosquito reports still to enter in PUR for the navigation menu badge. */
+export async function loadPurTodoCount(): Promise<number> {
+  const { toDo } = await activitiesByPur();
+  if (!toDo.length) return 0;
+  const { rows } = await zite.sql({
+    query: `SELECT COUNT(*) AS count FROM "ActivityAreas" a WHERE ${VISIBLE_MOSQUITO_SQL} AND a.id = ANY(ARRAY(SELECT jsonb_array_elements_text($1::jsonb)::uuid))`,
+    params: [JSON.stringify(toDo)],
+  });
+  return Number(rows[0]?.count ?? 0);
+}
+
 /** One page of the PUR Log. */
 export async function loadMosquitoReports(data: MosquitoReportQuery, user: { id: string; email: string }) {
   const search = data.query.toLowerCase();
@@ -58,9 +73,7 @@ export async function loadMosquitoReports(data: MosquitoReportQuery, user: { id:
   // A report opened from its email is shown whatever it is named.
   const hideDemo = data.hideDemo && !data.report ? `AND NOT ${IS_DEMO_SQL}` : '';
   // Everything this person can see. The demo count comes from it, so the switch stays put while they search.
-  const visible = `a."mosquitoReportType" IS NOT NULL
-    AND (EXISTS (SELECT 1 FROM "ActivityAreasPesticideApplications" ap WHERE ap."activityAreasId" = a.id)
-      OR NOT EXISTS (SELECT 1 FROM "ActivityAreasComplaints" ac JOIN "Complaints" c ON c.id = ac."complaintsId" WHERE ac."activityAreasId" = a.id AND COALESCE(c."archived", false)))`;
+  const visible = VISIBLE_MOSQUITO_SQL;
   const filters = `true ${only} ${purToDo} ${missingEpa} ${technician} ${applied} ${hideDemo}
     AND ($1 = '' OR ${['a.location', 'a."standingWaterSource"', PESTICIDE_LINE_SQL, 'a.details'].map(has).join(' OR ')}
       OR EXISTS (SELECT 1 FROM "ActivityAreasPesticideApplications" ap JOIN "PesticideApplications" p ON p.id = ap."pesticideApplicationsId" WHERE ap."activityAreasId" = a.id AND ${has('p."registrationNumber"')})

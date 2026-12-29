@@ -50,7 +50,7 @@ import { complaintStatusLabel, complaintStatusTone } from '../lib/status';
 import { formatFullDay } from '../lib/dates';
 import { QueuePestecBadges } from './queue-pestec-badges';
 import type { ComplaintSummary, TeamMember } from '../lib/reports.types';
-import { filterChipClass, segmentClass, segmentGroupClass } from '@project/components/lib/choice-styles';
+import { filterChipClass, segmentClass, segmentGroupClass, tableHeadClass } from '@project/components/lib/choice-styles';
 import { PickedCheck } from '@project/components/ui/picked-check';
 import { cn } from '@project/components/lib/utils';
 
@@ -534,7 +534,7 @@ export function ReportsPage({
                 Complaints list showing {total} matching complaint{total === 1 ? '' : 's'}
               </caption>
               <thead>
-                <tr className="border-b border-border bg-muted font-label text-label-sm text-muted-foreground">
+                <tr className={tableHeadClass}>
                   {canSelectRows && (
                     <th scope="col" className="w-tap px-3 py-2.5 font-label text-label-sm leading-tight">
                       <label className="-m-2 inline-flex min-h-tap w-tap cursor-pointer items-center justify-center">
