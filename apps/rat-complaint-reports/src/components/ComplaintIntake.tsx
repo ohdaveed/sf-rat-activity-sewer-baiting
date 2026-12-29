@@ -78,6 +78,8 @@ const DISCARD_COMPLAINT = { title: 'Discard this complaint?', description: 'It h
 const LEAVE_BATCH = { title: 'Leave this batch?', description: 'Any files that haven’t been created as complaints will be discarded.', keep: 'Keep reviewing', leave: 'Leave batch' };
 const LEAVE_BATCH_AND_COMPLAINT = { ...LEAVE_BATCH, description: 'Any files that haven’t been created as complaints will be discarded. So will the complaint you started typing.' };
 const BUSINESS_FIELDS: ReadonlyArray<keyof IntakeValues> = ['facilityWebsite', 'facilityContactEmail'];
+/** A card for each part from 640px. On a phone the parts have no box, so the questions get the full width. */
+const sectionClass = 'sm:rounded-lg sm:border sm:bg-surface sm:p-xl';
 const controlSize = 'min-h-tap rounded bg-surface font-body text-base sm:text-body-sm';
 
 export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCreated }: { initialDate: string; onBack: () => void; onCreated: (complaint: ComplaintSummary) => void; onComplaintsCreated: (count: number) => void }) {
@@ -317,7 +319,7 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
       <div className="mb-7 flex items-start gap-4">
         <div><h1 className="font-headline text-headline-md tracking-tight sm:text-headline-lg">Manual complaint entry</h1><p className="mt-2 max-w-2xl font-body text-body-sm text-muted-foreground">Enter the complaint details for technician review. Complainant identity and contact information are intentionally not collected.</p></div>
       </div>
-      <form onSubmit={submit} className="space-y-7 rounded-lg border bg-surface p-5 shadow-sm sm:p-8">
+      <form onSubmit={submit} className="space-y-7">
         <div className="flex flex-wrap items-end justify-between gap-md">
           <p className="font-body text-body-sm text-muted-foreground">Fields marked <span className="font-semibold text-destructive">*</span> are required.</p>
           <div className="w-full space-y-xs sm:w-56">
@@ -325,7 +327,7 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
             <Progress value={(requiredDone / REQUIRED_FIELDS.length) * 100} aria-labelledby="required-progress" />
           </div>
         </div>
-        <section className="space-y-4 rounded-lg border bg-background/70 p-4 sm:p-5">
+        <section className={`space-y-4 ${sectionClass}`}>
           <h2 className="font-headline text-headline-sm">Complaint details</h2>
           <div className="grid gap-5 sm:grid-cols-2">
             <TextField label="Complaint ID" htmlFor="complaintId" required error={errors.complaintId}>
@@ -355,7 +357,7 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
             </TextField>
           </div>
         </section>
-        <section className="space-y-4 rounded-lg border bg-background/70 p-4 sm:p-5">
+        <section className={`space-y-4 ${sectionClass}`}>
           <div className="flex items-center gap-2"><MapPinned className="h-4 w-4 text-primary" aria-hidden="true" /><h2 className="font-headline text-headline-sm">Complaint location</h2></div>
           <div className="grid items-start gap-xl min-[840px]:grid-cols-2">
           <LocationPicker value={{ latitude: form.latitude, longitude: form.longitude }} onChange={point => { void applyLocation(point); }} />
@@ -370,21 +372,21 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
           </div>
           {(locationLookup || locationMessage) && <p aria-live="polite" className="font-body text-body-sm text-muted-foreground">{locationLookup ? 'Looking up census tract and parcel details…' : locationMessage}</p>}
         </section>
-        <section>
+        <section className={sectionClass}>
           <TextField label="Complaint narrative" htmlFor="complaintDetails" required error={errors.complaintDetails}>
             <Textarea id="complaintDetails" rows={5} aria-required className="rounded bg-surface font-body text-base sm:text-body-sm" placeholder="Record the complaint description without complainant identity or contact details." value={form.complaintDetails} onChange={event => { manuallyEdited.current.add('complaintDetails'); set('complaintDetails', event.target.value); }} />
           </TextField>
         </section>
         <Collapsible open={businessOpen} onOpenChange={setBusinessOpen} asChild>
-          <section className="rounded-lg border bg-background/70">
-            <CollapsibleTrigger className="flex min-h-tap w-full items-center gap-3 rounded-lg px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-5">
+          <section className="rounded-lg border bg-surface">
+            <CollapsibleTrigger className="flex min-h-tap w-full items-center gap-3 rounded-lg px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-xl">
               <span className="min-w-0 flex-1">
                 <span className="block font-headline text-headline-sm">Business details <span className="font-body text-body-sm font-normal text-muted-foreground">(optional)</span></span>
                 {!businessOpen && form.facilityName && <span className="block truncate font-body text-body-sm text-muted-foreground">{form.facilityName}</span>}
               </span>
               <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${businessOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
             </CollapsibleTrigger>
-            <CollapsibleContent className="space-y-4 px-4 pb-4 sm:px-5 sm:pb-5">
+            <CollapsibleContent className="space-y-4 px-4 pb-4 sm:px-xl sm:pb-xl">
               <p className="font-body text-body-sm text-muted-foreground">Selecting a business on the map fills its name, public phone, and website when available. Permit owner, contact name, and email stay manual.</p>
               <div className="grid gap-4 sm:grid-cols-2">
                 {textField('facilityName', 'Business name / facility name')}

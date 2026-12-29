@@ -5,6 +5,7 @@
   - Requests: the "Pestec" line above the title and the sentence under it are gone, so the list starts higher.
   - Review: the level filters say how many locations each one shows, such as "High (3)". The number follows the Hide demo switch. On phones the title is the same size as on other pages.
   - PUR Log on phones: Technician and Date applied are behind a Filters button, as on Complaints and Requests. The button says how many are on, such as "Filters (1)".
+  - New complaint: on phones the questions use the full width of the screen. On a computer each part is its own card, as on Edit complaint.
 - **Connected buttons, filters and loading pages work the same everywhere** (Material 3 audit). Not live until both apps are published.
   - PDF batch: the filters above the list of files are 44px tall with a check on the picked one, like every other filter. Before, they were 36px tall and only the color showed the choice.
   - Activity map: "Needs action" shows a check when it is on.
