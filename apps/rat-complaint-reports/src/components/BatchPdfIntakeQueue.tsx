@@ -541,7 +541,17 @@ export function BatchPdfIntakeQueue({
     }
   };
 
+  /** The date boxes keep text they can't read, so the date behind them is not the one on screen. */
+  const stoppedByBadDate = () => {
+    const box = document.querySelector<HTMLInputElement>('[data-batch-date] input:invalid');
+    if (!box) return false;
+    toast.error(box.validationMessage);
+    box.focus();
+    return true;
+  };
+
   const handleCreateSingle = async (item: BatchQueueItem) => {
+    if (stoppedByBadDate()) return;
     const check = classifyParsedPdfItem({
       draftFields: item.draftFields,
       parseFailed: false,
@@ -575,6 +585,7 @@ export function BatchPdfIntakeQueue({
   };
 
   const handleCreateAllReady = async () => {
+    if (stoppedByBadDate()) return;
     const initialReady = itemsRef.current.filter(item => item.status === 'ready');
     if (!initialReady.length) return;
 
@@ -1216,17 +1227,19 @@ export function BatchPdfIntakeQueue({
                                 className="h-11 text-base sm:text-sm"
                               />
                             </div>
-                            <div role="group" aria-labelledby="batch-date-received" className="space-y-1.5">
+                            <div role="group" data-batch-date aria-labelledby="batch-date-received" className="space-y-1.5">
                               <Label id="batch-date-received">Date received</Label>
                               <DatePicker
+                                key={activeItem.id}
                                 value={dateFromIso(activeItem.draftFields.dateReceived)}
                                 onChange={date => updateDraftField(activeItem.id, 'dateReceived', isoFromDate(date))}
                                 className="h-11 text-base sm:text-sm"
                               />
                             </div>
-                            <div role="group" aria-labelledby="batch-date-closed" className="space-y-1.5">
+                            <div role="group" data-batch-date aria-labelledby="batch-date-closed" className="space-y-1.5">
                               <Label id="batch-date-closed">Date closed (sets Closed)</Label>
                               <DatePicker
+                                key={activeItem.id}
                                 value={dateFromIso(activeItem.draftFields.dateClosed)}
                                 onChange={date => updateDraftField(activeItem.id, 'dateClosed', isoFromDate(date))}
                                 className="h-11 text-base sm:text-sm"
