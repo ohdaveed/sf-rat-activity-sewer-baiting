@@ -29,7 +29,7 @@ export function PestecSettings({ canEdit }: { canEdit: boolean }) {
   return (
     <>
       <Section id="pestec-replies" icon={<Reply className="h-5 w-5" />} title="Pestec replies and report copies" description="Replies to Pestec emails, and a copy of every treatment report Pestec sends, go to this one @sfdph.org address. The supervisor who sent the request and the technicians who logged the activity are copied too, and so is the Technician emails list.">
-        {canEdit && <ContactForm type="Pestec replies" buttonLabel="Replace address" replaces={replies[0]?.email} />}
+        {canEdit && <ContactForm type="Pestec replies" buttonLabel="Replace address" replaces={replies[0]?.email} ready={Boolean(contacts.data)} />}
         <ContactList query={contacts} items={replies} empty="No address set. Replies go to david.arrizon@sfdph.org until one is added." removable={false} />
       </Section>
       <Section id="mosquito-alerts" icon={<Bug className="h-5 w-5" />} title="Mosquito alerts" description="When a technician or Pestec reports mosquitoes, these @sfdph.org addresses get an alert with the location and photos. The Technician emails list gets it too, and so does the supervisor who sent the request, or every supervisor when a technician reports it. No complaint details are included.">
@@ -69,8 +69,11 @@ function Section({ id, icon, title, tooltip, description, children }: { id: Sett
   );
 }
 
-/** Adds an address. With `replaces`, the list holds one address, so a new one asks before it takes over. */
-function ContactForm({ type, buttonLabel, replaces }: { type: DphContactType; buttonLabel: string; replaces?: string }) {
+/**
+ * Adds an address. With `replaces`, the list holds one address, so a new one asks before it takes over. Until `ready`,
+ * the saved address isn't known, and the server would replace it without anyone being asked.
+ */
+function ContactForm({ type, buttonLabel, replaces, ready = true }: { type: DphContactType; buttonLabel: string; replaces?: string; ready?: boolean }) {
   const queryClient = useQueryClient();
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
@@ -95,7 +98,7 @@ function ContactForm({ type, buttonLabel, replaces }: { type: DphContactType; bu
       <TextField label="Email address (@sfdph.org)" htmlFor={inputId} error={error} className="min-w-0 flex-1">
         <Input ref={field} className="min-h-tap rounded bg-surface font-body text-body-md placeholder:text-muted-foreground/80 sm:text-body-sm" id={inputId} type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="e.g. name@example.com" autoComplete="email" />
       </TextField>
-      <Button type="submit" className="min-h-tap font-label text-label-md" disabled={add.isPending}><Plus className="mr-2 h-4 w-4" />{add.isPending ? 'Saving…' : buttonLabel}</Button>
+      <Button type="submit" className="min-h-tap font-label text-label-md" disabled={add.isPending || !ready}><Plus className="mr-2 h-4 w-4" />{add.isPending ? 'Saving…' : buttonLabel}</Button>
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent onCloseAutoFocus={event => { event.preventDefault(); field.current?.focus(); }}>
           <AlertDialogHeader><AlertDialogTitle>Replace this address?</AlertDialogTitle><AlertDialogDescription className="break-words">{value} takes over from {replaces}, which stops getting these emails.</AlertDialogDescription></AlertDialogHeader>

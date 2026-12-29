@@ -47,7 +47,7 @@ const LATE: AwaitingRow = {
   requestId: 'r-1', requestNumber: 'BR-1', complaintRecordId: '', complaintId: '', zipCode: '94103', locationOfSewer: '100 Sample St',
   sentDay: '2026-12-01', dueBy: '2026-12-15', daysWaiting: 20, acknowledged: false, overdue: true, acknowledgementLate: true,
 };
-const totals = { visits: 0, unsentVisits: 0, locations: 0, rated: 0, heavy: 0, obstructed: 0, missingHardware: 0, sewerProblems: 0, mosquito: 0 };
+const totals = { visits: 0, unsentVisits: 0, unsentRatedVisits: 0, locations: 0, rated: 0, heavy: 0, obstructed: 0, missingHardware: 0, sewerProblems: 0, mosquito: 0 };
 const response = { due: 0, withinTarget: 0, unanswered: 0, medianDays: null };
 const DASHBOARD: PestecDashboard = {
   range: { days: 90, from: '2026-10-01', to: '2026-12-28', prevFrom: '2026-07-01', prevTo: '2026-09-30' },

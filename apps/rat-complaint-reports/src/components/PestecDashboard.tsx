@@ -94,7 +94,7 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
       <Stat
         label="Heavy bait take" value={share(data.current.heavy, data.current.rated)}
         note={data.current.rated ? `${data.current.heavy} of ${plural(data.current.rated, 'rated location')} over half eaten` : 'No bait readings yet'}
-        detail={data.current.rated && unsentVisits ? `Includes ${plural(unsentVisits, 'report')} on test sends or unsent requests` : ''}
+        detail={data.current.unsentRatedVisits ? `Includes ${plural(data.current.unsentRatedVisits, 'report')} on test sends or unsent requests` : ''}
         compare={versusShare(data.current.heavy, data.current.rated, data.previous.heavy, data.previous.rated, rangeLabel)}
       />
     </section>
