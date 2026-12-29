@@ -94,6 +94,7 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
       <Stat
         label="Heavy bait take" value={share(data.current.heavy, data.current.rated)}
         note={data.current.rated ? `${data.current.heavy} of ${plural(data.current.rated, 'rated location')} over half eaten` : 'No bait readings yet'}
+        detail={data.current.rated && unsentVisits ? `Includes ${plural(unsentVisits, 'report')} on test sends or unsent requests` : ''}
         compare={versusShare(data.current.heavy, data.current.rated, data.previous.heavy, data.previous.rated, rangeLabel)}
       />
     </section>
@@ -405,13 +406,13 @@ function WorkTab({ value, count, needAction = 0, children }: { value: DashboardT
 /** A list column. csvOnly columns go in the CSV download but not on screen. `sort` makes the header sort the list; give it to dates and numbers. */
 type Column<T> = { header: string; cell?: (row: T) => ReactNode; csv: (row: T) => string | number; className?: string; csvOnly?: boolean; sort?: (row: T) => string | number };
 
-function WorkList<T>({ rows, columns, rowKey, card, searchText, searchHint, empty, csvName, cardsOnTablet = false }: {
+function WorkList<T>({ rows, columns, rowKey, card, searchText, searchHint, empty, csvName, cardsUntil = 'lg' }: {
   rows: T[]; columns: Column<T>[]; rowKey: (row: T) => string; card: (row: T) => ReactNode;
   searchText: (row: T) => string; empty: string; csvName: string;
   /** What the search box says it finds. Name only what searchText holds. */
   searchHint: string;
-  /** Keeps the cards up to 1024 px, for a table too wide for a tablet. */
-  cardsOnTablet?: boolean;
+  /** Cards up to 1024 px, because on a tablet the table breaks request and complaint numbers. `xl` keeps them up to 1280 px, for a wider table. */
+  cardsUntil?: 'lg' | 'xl';
 }) {
   const [term, setTerm] = useState('');
   const [extra, setExtra] = useState(0);
@@ -446,7 +447,7 @@ function WorkList<T>({ rows, columns, rowKey, card, searchText, searchHint, empt
         <p className="px-5 py-8 text-center font-body text-body-sm text-muted-foreground">Nothing matches “{term}”. <button type="button" className="font-semibold text-primary underline-offset-2 hover:underline" onClick={() => setTerm('')}>Clear search</button></p>
       ) : (
         <>
-          <div className={`hidden overflow-x-auto ${cardsOnTablet ? 'lg:block' : 'md:block'}`}>
+          <div className={`hidden overflow-x-auto ${cardsUntil === 'xl' ? 'xl:block' : 'lg:block'}`}>
             <table className="w-full font-body text-body-sm">
               <thead><tr className={`${tableHeadClass} text-left`}>{shownColumns.map(column => (
                 <th key={column.header} scope="col" className={`px-4 py-3 ${column.className ?? ''}`} aria-sort={column.sort && (sort?.header === column.header ? sort.direction : 'none')}>
@@ -456,7 +457,7 @@ function WorkList<T>({ rows, columns, rowKey, card, searchText, searchHint, empt
               <tbody>{visible.map(row => <tr key={rowKey(row)} className="border-b border-border last:border-0 align-top">{shownColumns.map(column => <td key={column.header} className={`px-4 py-3 ${column.className ?? ''}`}>{column.cell?.(row)}</td>)}</tr>)}</tbody>
             </table>
           </div>
-          <ul className={`divide-y ${cardsOnTablet ? 'lg:hidden' : 'md:hidden'}`}>{visible.map(row => <li key={rowKey(row)} className="px-4 py-3.5">{card(row)}</li>)}</ul>
+          <ul className={`divide-y ${cardsUntil === 'xl' ? 'xl:hidden' : 'lg:hidden'}`}>{visible.map(row => <li key={rowKey(row)} className="px-4 py-3.5">{card(row)}</li>)}</ul>
           {filtered.length > shown && (
             <div className="border-t border-border p-3 text-center"><Button variant="ghost" className="min-h-tap font-label text-label-md tabular-nums" onClick={() => setExtra(count => count + PAGE)}>Show {Math.min(PAGE, filtered.length - shown)} more</Button></div>
           )}
@@ -593,7 +594,7 @@ function ReviewList({ rows, isSupervisor }: { rows: ReviewRow[]; isSupervisor: b
     <>
     <p className="mb-3 text-sm text-muted-foreground">Pestec visit reports waiting for a supervisor to mark reviewed or flag for follow-up.</p>
     <WorkList
-      rows={rows} rowKey={row => row.visitId} csvName="pestec-to-review" cardsOnTablet searchHint="Search request, complaint, technician…"
+      rows={rows} rowKey={row => row.visitId} csvName="pestec-to-review" cardsUntil="xl" searchHint="Search request, complaint, technician…"
       empty="All Pestec reports have been reviewed."
       searchText={row => [row.requestNumber, row.complaintId, row.technician, row.visitType, row.reviewStatus].join(' ')}
       columns={[
@@ -603,7 +604,7 @@ function ReviewList({ rows, isSupervisor }: { rows: ReviewRow[]; isSupervisor: b
         { header: 'Visit', cell: row => <><span className="block">{row.visitType || '—'}</span>{row.technician && <span className="text-xs text-muted-foreground">{row.technician}</span>}</>, csv: row => [row.visitType, row.technician].filter(Boolean).join(' · ') },
         { header: 'Locations', cell: row => <span className="tabular-nums">{row.locations}</span>, csv: row => row.locations, sort: row => row.locations, className: 'text-right' },
         { header: 'Findings', cell: row => <FindingCounts row={row} />, csv: row => `${row.obstructed} obstructed; ${row.missingHardware} missing hardware; ${row.mosquito} mosquito` },
-        { header: 'Review', cell: row => <div className="space-y-2">{row.reviewStatus === 'Needs follow-up' && <Flag tone={NEEDS_FOLLOW_UP_BADGE.tone}>{NEEDS_FOLLOW_UP_BADGE.label}</Flag>}<ReviewNote status={row.reviewStatus} note={row.reviewNote} /><div className="flex flex-wrap gap-2">{actions(row)}</div></div>, csv: row => row.reviewStatus, className: 'min-w-[13rem] max-w-xs' },
+        { header: 'Review', cell: row => <div className="space-y-2">{row.reviewStatus === 'Needs follow-up' && <Flag tone={NEEDS_FOLLOW_UP_BADGE.tone}>{NEEDS_FOLLOW_UP_BADGE.label}</Flag>}<ReviewNote status={row.reviewStatus} note={row.reviewNote} /><div className="flex flex-wrap gap-2">{actions(row)}</div></div>, csv: row => row.reviewStatus, className: 'w-[25rem] min-w-[25rem]' },
       ]}
       card={row => (
         <div className="space-y-2">
