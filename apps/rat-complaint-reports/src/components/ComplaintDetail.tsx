@@ -168,7 +168,7 @@ export function ComplaintDetail({
   };
 
   if (details.isPending) return (
-    <div className="mx-auto max-w-[1440px] animate-pulse space-y-4">
+    <div className="animate-pulse space-y-4">
       <div className="min-h-tap w-44 rounded bg-muted" />
       <div className="h-56 rounded bg-muted" />
       <div className="grid gap-6 lg:grid-cols-12"><div className="h-48 rounded bg-muted lg:col-span-7" /><div className="h-32 rounded bg-muted lg:col-span-5" /></div>
@@ -444,7 +444,7 @@ export function ComplaintDetail({
   );
 
   return (
-    <div className="mx-auto max-w-[1440px] space-y-4 sm:space-y-6 sm:pb-12">
+    <div className="space-y-4 sm:space-y-6 sm:pb-12">
       <div className="flex items-center justify-between gap-3">
         <BackLink record={`/complaints/${id}`} fallback={COMPLAINTS} />
         {/* Only supervisors archive or restore (spec section 2); the server checks too. */}

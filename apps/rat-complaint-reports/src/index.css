@@ -226,6 +226,11 @@
 }
 
 @layer components {
+  /* Lists of cards fill a wide screen with more columns, not wider cards. One column on a phone. */
+  .card-grid { @apply grid gap-md; grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr)); }
+  /* One divided list, then separate cards in columns from 1280px. */
+  .row-grid { @apply rounded-lg border bg-surface max-xl:divide-y xl:grid xl:gap-md xl:border-0 xl:bg-transparent; grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr)); }
+  .row-grid > li { @apply xl:overflow-hidden xl:rounded-lg xl:border xl:bg-surface; }
   .field-label { @apply mb-2 block text-sm font-semibold text-foreground; }
   .field-help { @apply mt-1.5 text-xs leading-relaxed text-muted-foreground; }
   .panel-shadow { box-shadow: var(--shadow); }

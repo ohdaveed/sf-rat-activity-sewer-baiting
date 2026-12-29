@@ -124,11 +124,11 @@ function AppLayout() {
             <main
               id="main-content"
               tabIndex={-1}
-              className={`mx-auto w-full max-w-[1440px] flex-1 px-4 pb-7 pt-4 focus:outline-none ${pathname === '/' ? 'sm:px-5 sm:py-4' : 'sm:px-8 sm:py-8'}`}
+              className={`w-full flex-1 px-4 pb-7 pt-4 focus:outline-none ${pathname === '/' ? 'sm:px-5 sm:py-4' : 'sm:px-8 sm:py-8'}`}
             >
               <Outlet />
             </main>
-            <footer className="hidden border-t bg-card/70 sm:block"><div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-muted-foreground sm:px-8"><span>For Healthy Housing and Vector Control staff · Complainant names and contact details are not included</span><span className="inline-flex items-center gap-1.5"><Activity className="h-3.5 w-3.5" aria-hidden="true" />Only supervisors send requests to Pestec</span></div></footer>
+            <footer className="hidden border-t bg-card/70 sm:block"><div className="flex flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-muted-foreground sm:px-8"><span>For Healthy Housing and Vector Control staff · Complainant names and contact details are not included</span><span className="inline-flex items-center gap-1.5"><Activity className="h-3.5 w-3.5" aria-hidden="true" />Only supervisors send requests to Pestec</span></div></footer>
           </div>
         </div>
         <BottomNav section={section} isSupervisor={isSupervisor} waiting={waiting} onPhones={!hidesBottomNav(pathname)} />

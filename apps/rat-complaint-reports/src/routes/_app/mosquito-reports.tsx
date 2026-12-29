@@ -113,7 +113,7 @@ function MosquitoReportsPage() {
   const [todoCount, enteredCount] = [data?.toDoTotal ?? 0, data?.enteredTotal ?? 0];
   const inPurTotal = todoCount + enteredCount;
   return (
-    <div className={`mx-auto w-full space-y-5 ${layout === 'cards' && !monthly || report ? 'max-w-[840px]' : 'max-w-[840px] lg:max-w-6xl'}`}>
+    <div className={`mx-auto w-full space-y-5 ${report ? 'max-w-[840px]' : ''}`}>
       <header className="space-y-3">
         <div className="flex flex-wrap items-center gap-sm">
           <h1 className="font-headline text-headline-md tracking-tight sm:text-headline-lg">PUR Log</h1>
@@ -200,7 +200,7 @@ function MosquitoReportsPage() {
         ) : data.records.length ? (
           <>
             {asTable && <div className="hidden lg:block"><PurTable reports={data.records} /></div>}
-            <ul className={`space-y-3 ${asTable ? 'lg:hidden' : ''}`} aria-label="Mosquito reports">{data.records.map(report => <ReportCard key={report.id} report={report} toDoOnly={purToDo} />)}</ul>
+            <ul className={`card-grid ${asTable ? 'lg:hidden' : ''}`} aria-label="Mosquito reports">{data.records.map(report => <ReportCard key={report.id} report={report} toDoOnly={purToDo} />)}</ul>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
               <p className="font-label text-label-sm tabular-nums text-muted-foreground">{page * data.pageSize + 1}–{page * data.pageSize + data.records.length} of {data.total}{!report && !untreated && untreatedCount > 0 && ` · ${data.total + untreatedCount} including reports with nothing applied`}</p>
               {data.total > data.pageSize && (

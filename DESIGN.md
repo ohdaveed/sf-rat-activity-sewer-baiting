@@ -275,7 +275,8 @@ typography:
 
 - 4px base (Tailwind default scale). Common steps: 8, 12, 16, 24, 32.
 - Phone: 16px page padding, 12–16px between cards, 16px inside cards.
-- Desktop: 32px page padding, 24px inside cards, content up to 1440px; forms and detail text up to 768px.
+- Desktop: 32px page padding, 24px inside cards, content fills the width beside the navigation rail. Card lists add
+  columns on wide screens (`card-grid`, `row-grid`) instead of stretching each card. Forms and detail text up to 768px.
 - **Tap targets at least 44px** (`h-11`, or `min-h-tap` / `min-w-tap`), with 8px between neighbours.
 - One column on phones. Primary action in a sticky bar at the bottom of long forms.
 

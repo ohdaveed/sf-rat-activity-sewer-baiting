@@ -54,7 +54,7 @@ export function LocationsList({ query, onQueryChange, filters, onFiltersChange }
   ];
 
   return (
-    <div className="mx-auto w-full max-w-[920px]">
+    <div className="w-full">
       <header className="mb-lg">
         <h1 className="font-headline text-headline-md tracking-tight sm:text-headline-lg">Locations</h1>
         <p className="mt-xs font-body text-body-sm text-muted-foreground">Properties, streets, sidewalks and tree wells, with their complaints, visits and baiting requests. New ones are added when activity is logged.</p>
@@ -122,7 +122,7 @@ export function LocationsList({ query, onQueryChange, filters, onFiltersChange }
                 </div>
               ) : (
                 <>
-                  <ul className="divide-y rounded-lg border bg-surface">
+                  <ul className="row-grid">
                     {found.slice(0, shown).map(location => <LocationRow key={location.id} location={location} />)}
                   </ul>
                   {found.length > shown && <Button variant="outline" className="mt-md min-h-tap w-full font-label text-label-md tabular-nums" onClick={() => setShown(shown + PAGE)}>Show more ({found.length - shown} left)</Button>}
