@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useRouterState } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronDown, Loader2, Lock, Map as MapIcon, Send } from 'lucide-react';
@@ -8,16 +8,16 @@ import { filterChipClass } from '@project/components/lib/choice-styles';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Checkbox } from '@project/components/ui/checkbox';
+import { ExtendedFab, FabDock } from '@project/components/ui/extended-fab';
 import { Input } from '@project/components/ui/input';
 import { PickedCheck } from '@project/components/ui/picked-check';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@project/components/ui/tabs';
 import { Textarea } from '@project/components/ui/textarea';
 import { parseCatchBasinNotes, SENT_NOT_SAVED } from '../lib/baiting-logic';
-import { highestLevel, mergeSpots, pinLine, reportGaps, type MergedActivity, type ReviewSpot } from '../lib/activity-groups';
+import { highestLevel, mergeSpots, reportGaps, type MergedActivity, type ReviewSpot } from '../lib/activity-groups';
 import { getActivityMapData } from '../lib/activity-map.functions';
 import type { ActivityMapPayload } from '../lib/activity-map.types';
 import { activityRow } from '../lib/activity-row';
-import { BackdatedPill } from './BackdatedPill';
 import { listActivityToReview, sendRequestBatch } from '../lib/activity-review.functions';
 import type { ReviewLocation } from '../lib/activity-review.server';
 import { reviewWaiting } from '../lib/attention';
@@ -42,7 +42,9 @@ import { SupportingActivityPicker } from './SupportingActivityPicker';
 import { levelTone } from '../lib/status';
 import { LevelText } from './LevelText';
 import { PlainTooltip } from './PlainTooltip';
+import { PinSummary } from './PinSummary';
 import { RichTooltip } from './RichTooltip';
+import { SelectionBar } from './SelectionBar';
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 const newestFirst = (spots: ReviewSpot[]) => [...spots].sort((a, b) => b.loggedAt.localeCompare(a.loggedAt));
@@ -88,13 +90,14 @@ function editProblem(item: ReviewLocation, edits: Edits): string {
   return isCount(details.treeWells) && isCount(details.catchBasins) ? '' : 'Counts must be whole numbers.';
 }
 
+/** What the colored dot on a tab means, for people who can't see it. */
+const TAB_DOT_MEANS: Partial<Record<ReviewTab, string>> = { location: 'needs a decision', failures: 'treatment did not work' };
 const tabClass = 'whitespace-normal px-sm py-sm sm:px-md';
 const panelClass = 'mt-0 data-[state=inactive]:hidden';
 const emptyClass = 'rounded-lg border border-dashed bg-surface p-2xl text-center font-body text-body-sm text-muted-foreground';
 
 /** Supervisors review logged activity by location here and send it to Pestec, one email for each. */
 export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: ReviewTab; onTab: (tab: ReviewTab) => void }) {
-  const bar = useToastClearance();
   const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
   const review = useQuery({ queryKey: ['review', 'activity'], queryFn: () => listActivityToReview(), enabled: access.data?.isSupervisor === true, staleTime: 30_000 });
   // Same queries as the tabs below, so the tabs can show their counts.
@@ -125,7 +128,7 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
   }
   if (access.isSuccess && !access.data.isSupervisor) {
     return (
-      <p className="mx-auto flex max-w-3xl items-start gap-md rounded-lg border bg-surface p-xl font-body text-body-sm">
+      <p className="mx-auto flex max-w-3xl items-start gap-md rounded-lg bg-surface p-xl font-body text-body-sm">
         <Lock className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         Only supervisors review activity and send baiting requests. Ask a supervisor to add you in Settings.
       </p>
@@ -133,7 +136,7 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
   }
   if (access.isError || review.isError || !review.data) {
     return (
-      <div className="mx-auto max-w-3xl rounded-lg border bg-surface p-xl text-center">
+      <div className="mx-auto max-w-3xl rounded-lg bg-surface p-xl text-center">
         <p className="font-label text-label-lg font-semibold">Could not load the activity.</p>
         <Button variant="outline" className="mt-lg min-h-tap font-label text-label-md" onClick={() => { void access.refetch(); void review.refetch(); }}>Try again</Button>
       </div>
@@ -185,8 +188,8 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
   return (
     <div className="w-full">
       <header className="mb-md flex flex-wrap items-center justify-between gap-md">
-        <h1 className="min-w-0 font-headline text-headline-md tracking-tight sm:text-headline-lg">Review activity</h1>
-        <Button asChild variant="outline" className="min-h-tap font-label text-label-md"><Link to="/map"><MapIcon className="mr-2 h-4 w-4" aria-hidden="true" />Map</Link></Button>
+        <h1 className="min-w-0 font-headline text-headline-lg tracking-tight">Review activity</h1>
+        <Button asChild variant="outline" className="min-h-tap max-sm:px-md font-label text-label-md"><Link to="/map"><MapIcon className="mr-2 h-4 w-4" aria-hidden="true" />Map</Link></Button>
       </header>
 
       <HideDemoSwitch hide={hideDemo} count={demoCount} className="mb-3" onChange={next => { setHideDemo(next); setSelected([]); }} />
@@ -200,7 +203,7 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
       )}
 
       <Tabs value={current} onValueChange={value => onTab(value as ReviewTab)}>
-        <TabsList aria-label="What to review" className="mb-4 grid w-full grid-cols-2 items-stretch sm:grid-cols-4">
+        <TabsList aria-label="What to review" className="mb-4 grid w-full grid-cols-2 items-stretch bg-transparent sm:grid-cols-4">
           {tabs.map(item => (
             <TabsTrigger key={item.id} value={item.id} className={tabClass}>
               {item.id === 'location' && Boolean(item.count) && (
@@ -209,7 +212,7 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
               {item.id === 'failures' && Boolean(item.count) && (
                 <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-pill-danger" />
               )}
-              <span>{item.label}{item.count !== undefined && ` (${item.count})`}</span>
+              <span>{item.label}{item.count !== undefined && ` (${item.count})`}{Boolean(item.count) && TAB_DOT_MEANS[item.id] && <span className="sr-only">, {TAB_DOT_MEANS[item.id]}</span>}</span>
             </TabsTrigger>
           ))}
         </TabsList>
@@ -232,14 +235,20 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
             </div>
           )}
           {visibleSendable.length > 0 ? (
+            <>
+            <SelectionBar
+              id="tick-all-locations" count={chosen.length} total={visibleSendable.length} max={MAX_BATCH_LOCATIONS} scope={severity === 'all' ? '' : severity} className="mb-md rounded-lg"
+              onAll={() => setSelected(visibleSendable.slice(0, MAX_BATCH_LOCATIONS).map(item => item.location.id))} onClear={() => setSelected([])}
+            />
             <ul className="card-grid">
-              {visibleSendable.map(item => <LocationCard key={item.location.id} item={item} checked={selected.includes(item.location.id)} onToggle={() => toggle(item.location.id)} />)}
+              {visibleSendable.map(item => <LocationCard key={item.location.id} item={item} checked={selected.includes(item.location.id)} full={chosen.length >= MAX_BATCH_LOCATIONS} onToggle={() => toggle(item.location.id)} />)}
             </ul>
+            </>
           ) : (
             <p className={emptyClass}>{sendable.length > 0 ? 'No locations match that severity.' : needsLocation.length > 0 ? 'No location is ready to send. Some activity still needs a location.' : blocked.length > 0 ? 'No location is ready to send.' : 'No activity is waiting for review.'}</p>
           )}
           {blocked.length > 0 && (
-            <details className="group mt-md rounded-lg border bg-surface" open={cameForBlocked || undefined}>
+            <details className="group mt-md rounded-lg bg-surface" open={cameForBlocked || undefined}>
               <summary className="flex min-h-tap cursor-pointer list-none items-center justify-between gap-md px-lg font-label text-label-md tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
                 Already on a request that hasn’t been sent ({blocked.length})
                 <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
@@ -259,7 +268,7 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
             </details>
           )}
           {saved.length > 0 && (
-            <Link to="/baiting-requests" search={{ status: 'Waiting to send' }} className="mt-md flex min-h-tap items-center justify-between gap-md rounded-lg border bg-surface px-lg py-sm font-label text-label-md tabular-nums text-link underline underline-offset-2 hover:bg-muted/60">
+            <Link to="/baiting-requests" search={{ status: 'Waiting to send' }} className="mt-md flex min-h-tap items-center justify-between gap-md rounded-lg bg-surface px-lg py-sm font-label text-label-md tabular-nums text-link underline underline-offset-2 hover:bg-muted/60">
               Requests not sent yet ({saved.length})
               <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
             </Link>
@@ -280,33 +289,28 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
       </Tabs>
 
       {current === 'ready' && chosen.length > 0 && (
-        <div ref={bar} className="fixed left-[var(--nav-rail-w,0px)] right-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-surface px-4 py-md sm:px-8">
-          <div className="md:text-right">
-            {chosen.length > MAX_BATCH_LOCATIONS && <p role="alert" className="mb-sm font-label text-label-md font-medium tabular-nums text-destructive">Send up to {MAX_BATCH_LOCATIONS} locations at a time.</p>}
-            <Button className="min-h-tap w-full font-label text-label-lg tabular-nums md:w-auto" disabled={chosen.length > MAX_BATCH_LOCATIONS} onClick={() => { setBatch(chosen); window.scrollTo({ top: 0 }); }}>
-              Check and send ({plural(chosen.length, 'location')})
-            </Button>
-          </div>
-        </div>
+        <FabDock>
+          <ExtendedFab onClick={() => { setBatch(chosen); window.scrollTo({ top: 0 }); }}><Send aria-hidden="true" />Check and send ({plural(chosen.length, 'location')})</ExtendedFab>
+        </FabDock>
       )}
     </div>
   );
 }
 
-function LocationCard({ item, checked, onToggle }: { item: ReviewLocation; checked: boolean; onToggle: () => void }) {
+function LocationCard({ item, checked, full, onToggle }: { item: ReviewLocation; checked: boolean; /** As many are ticked as can go at once. */ full: boolean; onToggle: () => void }) {
   const { location, newSpots, openRequest } = item;
   const id = `location-${location.id}`;
   const level = highestLevel(newSpots.map(spot => spot.activityLevel));
   const supports = [...new Map(newSpots.flatMap(spot => spot.supports).map(request => [request.id, request])).values()];
   return (
-    <li className={`rounded-lg border bg-surface ${checked ? 'border-primary' : ''}`}>
+    <li className={`rounded-lg bg-surface ${checked ? 'ring-1 ring-primary' : ''}`}>
       <div className="flex items-start gap-md p-lg">
         {/* A 44px target around the box, pulled back so the card keeps its spacing. */}
         <label htmlFor={id} className="-m-2.5 grid min-h-tap w-tap shrink-0 cursor-pointer place-items-center">
-          <Checkbox id={id} checked={checked} onCheckedChange={onToggle} />
+          <Checkbox id={id} checked={checked} disabled={full && !checked} onCheckedChange={onToggle} />
         </label>
         <div className="min-w-0 flex-1">
-          <label htmlFor={id} className="block cursor-pointer break-words font-label text-label-md font-semibold">{location.address || 'No address'}</label>
+          <label htmlFor={id} className="block cursor-pointer break-words font-label text-label-lg font-semibold">{location.address || 'No address'}</label>
           <p className="mt-0.5 font-body text-body-sm tabular-nums text-muted-foreground">
             <Link to="/locations/$id" params={{ id: location.id }} className="relative font-mono text-mono-sm text-link underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3 after:content-[''] sm:after:hidden">{location.locationId}</Link>
             {` · ${location.type} · ${plural(newSpots.length, 'new pin')}`}
@@ -316,7 +320,7 @@ function LocationCard({ item, checked, onToggle }: { item: ReviewLocation; check
         </div>
         {level && <Badge tone={levelTone(level)}>{level}</Badge>}
       </div>
-      <div className="border-t px-lg py-2.5">
+      <div className="mx-lg mb-lg rounded bg-surface-container-low px-md py-sm">
         {groupByDate(newSpots.map(spot => ({ date: spot.dateObserved.slice(0, 10), spot }))).map(({ date, rows }) => (
           <div key={date} className="py-1.5">
             <h3 className="font-label text-label-sm font-semibold tabular-nums text-muted-foreground">Visited {formatDay(date) || 'on an unknown date'}</h3>
@@ -326,8 +330,7 @@ function LocationCard({ item, checked, onToggle }: { item: ReviewLocation; check
                 <li key={spot.id} className="font-body text-body-sm tabular-nums">
                   {/* Only supervisors open Review. */}
                   <LoggedActivityEdits spot={spot} user={{ id: '', isSupervisor: true }}>
-                    {spot.backdated && <><BackdatedPill />{' '}</>}
-                    {pinLine(spot)}
+                    <PinSummary spot={spot} />
                   </LoggedActivityEdits>
                 </li>
               ))}
@@ -343,6 +346,9 @@ type BatchResult = Awaited<ReturnType<typeof sendRequestBatch>>;
 
 function BatchDraft({ items, onItems, onBack }: { items: ReviewLocation[]; onItems: (update: (items: ReviewLocation[]) => ReviewLocation[]) => void; onBack: () => void }) {
   const bar = useToastClearance();
+  // The button that opened this page is gone, so start at its title.
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { title.current?.focus({ preventScroll: true }); }, []);
   const queryClient = useQueryClient();
   const recipients = useQuery({ queryKey: ['pestec', 'recipients'], queryFn: () => listPestecRecipients() });
   // Nearby activity and past treatments. A batch can still be sent if they don't load.
@@ -403,7 +409,7 @@ function BatchDraft({ items, onItems, onBack }: { items: ReviewLocation[]; onIte
         <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />All activity
       </Button>
       <header className="mb-lg">
-        <h1 className="font-headline text-headline-md tracking-tight sm:text-headline-lg">{items.length === 1 ? 'Baiting request' : 'Baiting requests'}</h1>
+        <h1 ref={title} tabIndex={-1} className="font-headline text-headline-md tracking-tight outline-none sm:text-headline-lg">{items.length === 1 ? 'Baiting request' : 'Baiting requests'}</h1>
         {!result && <p className="mt-xs font-body text-body-sm tabular-nums text-muted-foreground">Check {items.length === 1 ? 'this location' : `these ${items.length} locations`}, then send {items.length === 1 ? 'it' : 'them'} to Pestec.{items.length > 1 && ' Each location goes in its own email.'}</p>}
       </header>
 
@@ -417,7 +423,7 @@ function BatchDraft({ items, onItems, onBack }: { items: ReviewLocation[]; onIte
           )}
           <ol className="space-y-lg">
             {items.map((item, index) => (
-              <li key={item.location.id} className="rounded-lg border bg-surface">
+              <li key={item.location.id} className="rounded-lg bg-surface">
                 <LocationEditor
                   item={item}
                   nearby={map.data ?? null}
@@ -469,7 +475,7 @@ function BatchSent({ result }: { result: BatchResult }) {
     ? one ? 'Saved, but the email may not have gone out. Try again here, or open the request.' : `${failed} of ${result.requests.length} emails may not have gone out. Trying again sends only those.`
     : NOT_SENT_REASON[unsent[0]!.deliveryReason] ?? 'Saved, not sent. Open the request to see why.';
   return (
-    <div className="rounded-lg border bg-surface" role="status">
+    <div className="rounded-lg bg-surface" role="status">
       <p className="flex items-start gap-md p-lg font-body text-body-sm font-medium tabular-nums">
         {result.sent ? <CheckCircle2 className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" /> : <AlertTriangle className="h-5 w-5 shrink-0 text-warning-foreground" aria-hidden="true" />}
         {summary}

@@ -202,10 +202,10 @@ export function requestFindings(newSpots: readonly ReviewSpot[], supporting: rea
 }
 
 /** One pin on a Review card: "6:59 PM · Rats, Live Rodent (Moderate) · treat catch basin · 1 photo". */
-export function pinLine(spot: ReviewSpot): string {
-  const treat = spot.treatmentPoint === 'None' ? 'nothing to treat' : spot.treatmentPoint ? `treat ${treatmentPointText(spot.treatmentPoint)}` : 'choose what to treat';
-  return [
-    sfTimeOn(spot.dateObserved, spot.loggedAt), [...spot.pests, ...signLabels(spot.signs, spot.signLevels)].join(', ') || 'No sign recorded', treat,
-    spot.photos.length ? `${spot.photos.length} photo${spot.photos.length === 1 ? '' : 's'}` : '',
-  ].filter(Boolean).join(' · ');
+export function pinParts(spot: ReviewSpot): { seen: string; treat: string; photos: string } {
+  return {
+    seen: [sfTimeOn(spot.dateObserved, spot.loggedAt), [...spot.pests, ...signLabels(spot.signs, spot.signLevels)].join(', ') || 'No sign recorded'].filter(Boolean).join(' · '),
+    treat: spot.treatmentPoint === 'None' ? 'Nothing to treat' : spot.treatmentPoint ? `Treat ${treatmentPointText(spot.treatmentPoint)}` : 'Choose what to treat',
+    photos: spot.photos.length ? `${spot.photos.length} photo${spot.photos.length === 1 ? '' : 's'}` : '',
+  };
 }

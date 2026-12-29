@@ -20,7 +20,7 @@ export function RepeatBasins({ hideDemo = false }: { hideDemo?: boolean }) {
   const basins = useQuery(repeatBasinsQuery);
   if (basins.isError) {
     return (
-      <div role="alert" className="flex flex-wrap items-center justify-between gap-md rounded-lg border bg-surface p-lg font-body text-body-sm">
+      <div role="alert" className="flex flex-wrap items-center justify-between gap-md rounded-lg bg-surface p-lg font-body text-body-sm">
         Could not load repeat catch basins.
         <Button type="button" variant="outline" className="min-h-tap font-label text-label-md" onClick={() => void basins.refetch()}>Try again</Button>
       </div>
@@ -38,7 +38,7 @@ export function RepeatBasins({ hideDemo = false }: { hideDemo?: boolean }) {
       {data.length === 0 ? (
         <p className="rounded-lg border border-dashed bg-surface p-2xl text-center font-body text-body-sm text-muted-foreground">No catch basin has had larvae or pupae twice in the last 12 months.</p>
       ) : (
-        <div className="overflow-hidden rounded-lg border bg-surface">
+        <div className="overflow-hidden rounded-lg bg-surface">
           <table className="block w-full text-left font-body text-body-sm lg:table">
             <caption className="sr-only">Repeat catch basins, worst first</caption>
             <thead className="hidden lg:table-header-group">
