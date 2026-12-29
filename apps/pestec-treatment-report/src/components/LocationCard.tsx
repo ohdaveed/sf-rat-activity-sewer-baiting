@@ -158,7 +158,7 @@ export function LocationCard({ index, value, onChange, onRemove, firstVisit, don
           </div>
         )}
 
-        <Field label="Signs of rodent activity" error={err('evidence')}>
+        <Field label="Signs of rodent activity (optional)" error={err('evidence')}>
           <MultiChips name="Signs of rodent activity" options={EVIDENCE} value={value.evidence ?? []} exclusive="None seen" onChange={evidence => onChange({ evidence })} />
         </Field>
 
@@ -176,7 +176,7 @@ export function LocationCard({ index, value, onChange, onRemove, firstVisit, don
               </Field>
             </>
           )}
-          {!burrow && <Field label="Missing hardware" error={err('missingHardware')}>
+          {!burrow && <Field label="Missing hardware (optional)" error={err('missingHardware')}>
             <MultiChips name="Missing hardware" options={MISSING_HARDWARE} value={value.missingHardware ?? []} exclusive="None" onChange={missingHardware => onChange({ missingHardware })} />
           </Field>}
           {(value.missingHardware ?? []).some(item => item !== 'None') && (

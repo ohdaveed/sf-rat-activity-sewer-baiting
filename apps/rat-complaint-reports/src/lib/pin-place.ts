@@ -1,5 +1,6 @@
 import type { DraftPin } from './activity-draft';
-import { feetBetween, gpsTitle, hasAddress, isDrain, kindOfType, likelyLocation, nearbyLocations, NEARBY_FEET, sameAddress, typeForPin, type LocationKind, type LocationSummary, type LocationType, type NearbyLocation } from './locations';
+import { joinPlaces } from './pest-details';
+import { feetBetween, gpsTitle, hasAddress, isDrain, kindOfType, likelyLocation, nearbyLocations, NEARBY_FEET, pointMarked, sameAddress, typeForPin, type LocationKind, type LocationSummary, type LocationType, type NearbyLocation } from './locations';
 
 // Which location each pin in a logging session goes under.
 
@@ -12,8 +13,11 @@ export type PlaceChoice = string;
 export const pinTitle = (pin: Pick<DraftPin, 'location' | 'latitude' | 'longitude'>) =>
   pin.location.trim() || gpsTitle(pin.latitude, pin.longitude);
 
-/** What to treat only counts while rats are picked. Otherwise that question is hidden. */
-const pointOf = (pin: DraftPin) => (pin.pests.includes('Rats') ? pin.treatmentPoint : '');
+/** Each pest's answers only count while it is picked. Otherwise its questions are hidden. */
+const pointOf = (pin: DraftPin) => pointMarked(
+  pin.pests.includes('Rats') ? pin.treatmentPoint : '',
+  pin.pests.includes('Mosquitoes') && pin.standingWater === 'Yes' ? joinPlaces(pin.waterSources, pin.waterOther) : '',
+);
 
 const placeFromPin = (pin: DraftPin): NewPlace => {
   const type = typeForPin({ ...pin, treatmentPoint: pointOf(pin) });
@@ -43,11 +47,12 @@ export function placePins(
   places: Readonly<Record<string, NewPlace>> = {},
 ): Map<string, PinPlace> {
   const result = new Map<string, PinPlace>();
+  // A pin the technician moved off the complaint's address isn't assumed to belong to its location.
   const made: NewPlace[] = Object.values(places).filter(place => !pins.some(pin => pin.id === place.key));
   for (const pin of pins) {
     const nearby = locations ? nearbyLocations(pin, locations) : [];
     const shared = made.filter(place => place.key !== pin.id && (feetBetween(pin, place) ?? Infinity) <= NEARBY_FEET);
-    const choice = chosen(pin, nearby, shared, Boolean(locations)) ?? suggested(pin, nearby, shared, Boolean(locations), complaintLocationId);
+    const choice = chosen(pin, nearby, shared, Boolean(locations)) ?? suggested(pin, nearby, shared, Boolean(locations), pin.atAddress === 'No' ? '' : complaintLocationId);
     result.set(pin.id, { choice, nearby, shared });
     if (choice === `new:${pin.id}` && !made.some(place => place.key === pin.id)) made.push(placeFromPin(pin));
   }
@@ -67,13 +72,32 @@ export function placeForComplaint(
   const placed = placePins(pins, locations, complaint?.locationRecordId, places);
   return new Map(pins.map(pin => {
     const place = placed.get(pin.id)!;
-    const atComplaint = complaint && pin.latitude === complaint.latitude && pin.longitude === complaint.longitude && !isDrain(pointOf(pin));
+    const atComplaint = complaint && isAtPoint(pin, complaint) && !isDrain(pointOf(pin));
     if (!atComplaint) return [pin.id, { ...place, settled: false }];
     if (complaint.locationRecordId) return [pin.id, { ...place, choice: `id:${complaint.locationRecordId}`, settled: true }];
     // Not linked to a location yet: settled when the app finds the answer by itself, and nobody has picked another.
     const own = suggested(pin, place.nearby, place.shared, Boolean(locations), '');
     return [pin.id, { ...place, settled: own !== '' && place.choice === own }];
   }));
+}
+
+type ComplaintPoint = { latitude: number | null; longitude: number | null };
+const isAtPoint = (pin: DraftPin, complaint: ComplaintPoint) => pin.latitude === complaint.latitude && pin.longitude === complaint.longitude;
+
+/**
+ * Whether to ask if the complaint's map point is right. A catch basin, vault or tree well burrow is out on the street,
+ * and can be some way from the address. Once the pin has moved, the question stays so it can be put back.
+ */
+export function asksAddress(pin: DraftPin, complaint: ComplaintPoint | undefined): boolean {
+  if (!complaint || complaint.latitude === null || complaint.longitude === null) return false;
+  const point = pointOf(pin);
+  return pin.atAddress === 'No' || (isAtPoint(pin, complaint) && (isDrain(point) || point === 'Burrow'));
+}
+
+/** What is still missing from that answer. */
+export function addressProblem(pin: DraftPin, complaint: ComplaintPoint | undefined): string {
+  if (!complaint || !asksAddress(pin, complaint) || !isAtPoint(pin, complaint) || pin.atAddress === 'Yes') return '';
+  return pin.atAddress === 'No' ? 'Move the pin to the right spot: tap "Use my location", or the map.' : 'Say whether it is right at this address.';
 }
 
 /** What the technician picked, if it still makes sense after the pin moved or another pin was removed. */

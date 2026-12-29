@@ -98,8 +98,7 @@ export function errorMap(issues: Array<{ path: PropertyKey[]; message: string }>
  */
 export function submissionErrors(submission: ReturnType<typeof toSubmission>): Record<string, string> {
   const checked = submissionSchema.safeParse(submission);
-  if (checked.success) return {};
-  const map = errorMap(checked.error.issues);
+  const map = checked.success ? {} : errorMap(checked.error.issues);
   submission.locations.forEach((row, index) => {
     for (const [field, message] of locationIssues(row, submission.visit.visitType)) map[`locations.${index}.${field}`] ??= message;
   });

@@ -276,7 +276,7 @@ export function LocationPicker({ value, onChange, pins, onPinAdd, onPinMove, onP
       setLoading(false);
     }).catch(error => {
       console.error('Google Maps failed to load.', error);
-      if (mounted) { setLoading(false); setError(pins ? 'Could not load the map. Tap Use my location to add a pin, then check its address.' : 'Could not load the map. You can still enter the address manually.'); }
+      if (mounted) { setLoading(false); setError(pins ? 'Could not load the map. Tap Use my location, then check the pin’s address.' : 'Could not load the map. You can still enter the address manually.'); }
     });
     return () => {
       mounted = false;
