@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-29
+- **The address is the link on the Complaints page** (David asked). Not live until the staff app is published.
+  - Each complaint's address is now a blue, underlined link, and the complaint number is in small gray text under it, on phones and computers.
+  - On a computer the number no longer has its own column. To sort by it, use the **Sort** list.
+
 ## 2026-12-28
 - **The two apps now share one copy of the email, link and status code.** Nothing looks different. Not live until both apps are published.
   - The Pestec app had its own copies of eight files the staff app also has, such as the email layout, signed links and email test mode. It now uses the staff app's files, so **a change to one of them needs both apps published**.
