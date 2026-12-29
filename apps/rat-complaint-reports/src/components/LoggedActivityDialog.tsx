@@ -141,8 +141,8 @@ function EditForm({ spot, onDone }: { spot: ReviewSpot; onDone: () => void }) {
         )}
       </div>
       {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
-      <DialogFooter className="gap-2">
-        <Button type="button" variant="outline" className="h-11" onClick={onDone}>Cancel</Button>
+      <DialogFooter>
+        <Button type="button" variant="ghost" className="h-11" onClick={onDone}>Cancel</Button>
         <Button type="submit" className="h-11" disabled={save.isPending || isUploading}>{save.isPending ? 'Saving…' : 'Save changes'}</Button>
       </DialogFooter>
     </form>

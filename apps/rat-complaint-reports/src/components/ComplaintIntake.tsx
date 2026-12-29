@@ -292,12 +292,12 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
         <AlertDialog open={confirmLeaveBatch} onOpenChange={setConfirmLeaveBatch}>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle className="font-headline text-headline-sm">{LEAVE_BATCH.title}</AlertDialogTitle>
-              <AlertDialogDescription className="font-body text-body-sm">{LEAVE_BATCH.description}</AlertDialogDescription>
+              <AlertDialogTitle>{LEAVE_BATCH.title}</AlertDialogTitle>
+              <AlertDialogDescription>{LEAVE_BATCH.description}</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel className="min-h-tap rounded font-label text-label-md">Keep reviewing</AlertDialogCancel>
-              <AlertDialogAction className="min-h-tap rounded font-label text-label-md" onClick={() => {
+              <AlertDialogCancel>Keep reviewing</AlertDialogCancel>
+              <AlertDialogAction onClick={() => {
                 setInitialBatchFiles(null);
                 setMode('picker');
               }}>Leave batch</AlertDialogAction>

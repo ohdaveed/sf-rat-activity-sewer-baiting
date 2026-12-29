@@ -402,8 +402,8 @@ export function ActivityAreaDialog({
             )}
           </div>
 
-          <DialogFooter className="gap-2 pt-2">
-            <Button type="button" variant="outline" className="min-h-11" onClick={() => onOpenChange(false)} disabled={saving}>
+          <DialogFooter>
+            <Button type="button" variant="ghost" className="min-h-11" onClick={() => onOpenChange(false)} disabled={saving}>
               Cancel
             </Button>
             <Button type="submit" className="min-h-11" disabled={saving || isUploading}>

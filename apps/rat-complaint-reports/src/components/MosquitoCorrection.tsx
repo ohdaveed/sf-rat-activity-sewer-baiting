@@ -105,8 +105,8 @@ function CorrectForm({ report, onDone }: { report: Report; onDone: () => void })
         <Input aria-label="Describe the spot" className={fieldInputClass} value={form.spotNote} maxLength={250} placeholder="Example: in front of the bus stop" onChange={event => change({ spotNote: event.target.value })} />
       </Field>
       {showProblem && problem && <p role="alert" className="text-sm font-medium text-destructive">{problem}</p>}
-      <DialogFooter className="gap-2">
-        <Button type="button" variant="outline" className="h-11" onClick={onDone}>Cancel</Button>
+      <DialogFooter>
+        <Button type="button" variant="ghost" className="h-11" onClick={onDone}>Cancel</Button>
         <Button type="submit" className="h-11" disabled={save.isPending}>{save.isPending ? 'Saving…' : 'Save changes'}</Button>
       </DialogFooter>
     </form>

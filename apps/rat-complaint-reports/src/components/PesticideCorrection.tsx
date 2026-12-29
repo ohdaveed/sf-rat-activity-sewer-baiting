@@ -126,8 +126,8 @@ function CorrectForm({ item, startWith = '', onDone }: { item: Applied; startWit
       )}
       {code && <Field label={code === 'Other' ? 'What was wrong' : 'Note (optional)'} htmlFor={`note-${item.id}`} count={{ current: note.length, max: 500 }}><Textarea id={`note-${item.id}`} className={fieldTextareaClass} rows={2} maxLength={500} value={note} onChange={event => setNote(event.target.value)} /></Field>}
       {showProblem && problem && <p role="alert" className="text-sm font-medium text-destructive">{problem}</p>}
-      <DialogFooter className="gap-2">
-        <Button type="button" variant="outline" className="h-11" onClick={onDone}>Cancel</Button>
+      <DialogFooter>
+        <Button type="button" variant="ghost" className="h-11" onClick={onDone}>Cancel</Button>
         <Button type="submit" className="h-11" disabled={save.isPending}>{save.isPending ? 'Saving…' : 'Save changes'}</Button>
       </DialogFooter>
     </form>

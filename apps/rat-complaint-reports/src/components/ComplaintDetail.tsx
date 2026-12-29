@@ -42,7 +42,7 @@ type ReportStatus = 'Open' | 'Inspected' | 'No Activity' | 'Request Sent' | 'Clo
 
 /** How long saving a note waits for the server. After that it sends by itself. */
 const NOTE_WAIT_MS = 20_000;
-const touch = 'min-h-tap rounded font-label text-label-md';
+const touch = 'min-h-tap font-label text-label-md';
 const selectClass = 'min-h-tap w-full rounded border border-input bg-surface px-3 font-body text-base sm:text-body-sm';
 
 const hasActivity = (request: RequestView) => Boolean(request.hasLoggedActivity) || request.pestsObserved.length > 0 || request.observedRodentActivity.length > 0;
@@ -452,8 +452,8 @@ export function ComplaintDetail({
           <AlertDialog>
             <AlertDialogTrigger asChild><Button variant="ghost" className={`-mr-3 text-muted-foreground ${touch}`}><Archive className="h-4 w-4" />Archive</Button></AlertDialogTrigger>
             <AlertDialogContent>
-              <AlertDialogHeader><AlertDialogTitle className="font-headline text-headline-sm">Archive this complaint?</AlertDialogTitle><AlertDialogDescription className="font-body text-body-sm">Technicians can no longer see it, or its notes and activity. Its baiting requests stay as they are. Supervisors can find it under the Archived filter and restore it.</AlertDialogDescription></AlertDialogHeader>
-              <AlertDialogFooter><AlertDialogCancel className={touch}>Keep active</AlertDialogCancel><AlertDialogAction className={touch} onClick={archive}>Archive complaint</AlertDialogAction></AlertDialogFooter>
+              <AlertDialogHeader><AlertDialogTitle>Archive this complaint?</AlertDialogTitle><AlertDialogDescription>Technicians can no longer see it, or its notes and activity. Its baiting requests stay as they are. Supervisors can find it under the Archived filter and restore it.</AlertDialogDescription></AlertDialogHeader>
+              <AlertDialogFooter><AlertDialogCancel>Keep active</AlertDialogCancel><AlertDialogAction onClick={archive}>Archive complaint</AlertDialogAction></AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
         )}
@@ -498,8 +498,8 @@ export function ComplaintDetail({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="min-w-48">
-                <DropdownMenuItem className="min-h-tap px-3 font-label text-label-md focus:bg-muted focus:text-foreground" onSelect={() => void printForm()}><Printer aria-hidden="true" />Print form</DropdownMenuItem>
-                {access.canEdit && <DropdownMenuItem className="min-h-tap px-3 font-label text-label-md focus:bg-muted focus:text-foreground" onSelect={onEdit}><Pencil aria-hidden="true" />Edit</DropdownMenuItem>}
+                <DropdownMenuItem onSelect={() => void printForm()}><Printer aria-hidden="true" />Print form</DropdownMenuItem>
+                {access.canEdit && <DropdownMenuItem onSelect={onEdit}><Pencil aria-hidden="true" />Edit</DropdownMenuItem>}
               </DropdownMenuContent>
             </DropdownMenu>
             <Button variant="outline" className="hidden min-h-tap font-label text-label-md sm:inline-flex" onClick={() => void printForm()} disabled={printing}>

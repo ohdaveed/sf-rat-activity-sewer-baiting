@@ -92,7 +92,7 @@ export function LocationDetail({ id }: { id: string }) {
                     <AlertDialogTrigger asChild><Button variant="ghost" className="min-h-tap font-label text-label-md"><Archive className="mr-2 h-4 w-4" aria-hidden="true" />Archive</Button></AlertDialogTrigger>
                     <AlertDialogContent>
                       <AlertDialogHeader><AlertDialogTitle>Archive this location?</AlertDialogTitle><AlertDialogDescription>It leaves the Locations list and is no longer offered for new activity. Its history stays, and a supervisor can restore it from this page.</AlertDialogDescription></AlertDialogHeader>
-                      <AlertDialogFooter><AlertDialogCancel className="min-h-tap rounded font-label text-label-md">Keep active</AlertDialogCancel><AlertDialogAction className="min-h-tap rounded font-label text-label-md" onClick={() => void setArchived(true)}>Archive location</AlertDialogAction></AlertDialogFooter>
+                      <AlertDialogFooter><AlertDialogCancel>Keep active</AlertDialogCancel><AlertDialogAction onClick={() => void setArchived(true)}>Archive location</AlertDialogAction></AlertDialogFooter>
                     </AlertDialogContent>
                   </AlertDialog>
                 )}
@@ -323,7 +323,7 @@ function EditLocation({ data, onSaved }: { data: Details; onSaved: () => Promise
                 {candidates.map(item => (
                   <li key={item.id}>
                     <label className="flex min-h-12 cursor-pointer items-center gap-3 px-3 py-2 text-sm">
-                      <Checkbox className="h-5 w-5" checked={form.nearbyIds.includes(item.id)} onCheckedChange={next => change({ nearbyIds: next === true ? [...form.nearbyIds, item.id] : form.nearbyIds.filter(other => other !== item.id) })} />
+                      <Checkbox checked={form.nearbyIds.includes(item.id)} onCheckedChange={next => change({ nearbyIds: next === true ? [...form.nearbyIds, item.id] : form.nearbyIds.filter(other => other !== item.id) })} />
                       <span className="min-w-0 break-words">{item.address} <span className="font-mono text-mono-sm tabular-nums text-muted-foreground">{item.locationId}</span></span>
                     </label>
                   </li>
@@ -363,7 +363,7 @@ function MergeLocation({ data, onMerged }: { data: Details; onMerged: () => Prom
           </PlainTooltip>
           <AlertDialogContent>
             <AlertDialogHeader><AlertDialogTitle>Merge into {target?.title}?</AlertDialogTitle><AlertDialogDescription>All complaints, visits and requests at {data.location.address || data.location.locationId} move to that location. Links to {data.location.locationId} will open it. This can’t be undone.</AlertDialogDescription></AlertDialogHeader>
-            <AlertDialogFooter><AlertDialogCancel className="min-h-tap rounded font-label text-label-md">Cancel</AlertDialogCancel><AlertDialogAction className="min-h-tap rounded font-label text-label-md" onClick={() => void merge()}>Merge locations</AlertDialogAction></AlertDialogFooter>
+            <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={() => void merge()}>Merge locations</AlertDialogAction></AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
       </div>

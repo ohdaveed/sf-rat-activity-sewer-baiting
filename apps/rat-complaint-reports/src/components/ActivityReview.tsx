@@ -303,7 +303,7 @@ function LocationCard({ item, checked, onToggle }: { item: ReviewLocation; check
       <div className="flex items-start gap-md p-lg">
         {/* A 44px target around the box, pulled back so the card keeps its spacing. */}
         <label htmlFor={id} className="-m-2.5 grid min-h-tap w-tap shrink-0 cursor-pointer place-items-center">
-          <Checkbox id={id} checked={checked} onCheckedChange={onToggle} className="h-6 w-6 rounded" />
+          <Checkbox id={id} checked={checked} onCheckedChange={onToggle} />
         </label>
         <div className="min-w-0 flex-1">
           <label htmlFor={id} className="block cursor-pointer break-words font-label text-label-md font-semibold">{location.address || 'No address'}</label>
@@ -531,7 +531,7 @@ function LocationEditor({ item, nearby, edits, position, problem, onEdit, onPoin
 
       {openRequest && (
         <label htmlFor={id('confirm')} className="flex min-h-12 cursor-pointer items-start gap-3 rounded-lg bg-warning p-3 text-sm text-warning-foreground">
-          <Checkbox id={id('confirm')} className="mt-0.5 h-5 w-5 bg-card" checked={edits.confirmOpen} onCheckedChange={next => onEdit({ confirmOpen: next === true })} />
+          <Checkbox id={id('confirm')} className="mt-px bg-card" checked={edits.confirmOpen} onCheckedChange={next => onEdit({ confirmOpen: next === true })} />
           <span>Pestec already has {openRequest.requestNumber || 'a request'} here, sent {formatDay(openRequest.sentAt.slice(0, 10))}, and hasn’t finished it. Send another request anyway.</span>
         </label>
       )}
@@ -565,7 +565,7 @@ function LocationEditor({ item, nearby, edits, position, problem, onEdit, onPoin
             return (
               <label htmlFor={id(row.id)} className="grid min-h-tap w-tap cursor-pointer place-items-center">
                 <span className="sr-only">Include {row.activity}, {row.address}</span>
-                <Checkbox id={id(row.id)} className="h-5 w-5" checked={checked} onCheckedChange={() => onEdit({ excludedIds: checked ? [...edits.excludedIds, row.id] : edits.excludedIds.filter(other => other !== row.id) })} />
+                <Checkbox id={id(row.id)} checked={checked} onCheckedChange={() => onEdit({ excludedIds: checked ? [...edits.excludedIds, row.id] : edits.excludedIds.filter(other => other !== row.id) })} />
               </label>
             );
           }}

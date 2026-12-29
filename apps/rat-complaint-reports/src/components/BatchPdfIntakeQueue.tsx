@@ -840,7 +840,7 @@ export function BatchPdfIntakeQueue({
                 </span>
                 <span>{Math.round((bulkProgress.completed / Math.max(1, bulkProgress.total)) * 100)}%</span>
               </div>
-              <Progress value={(bulkProgress.completed / Math.max(1, bulkProgress.total)) * 100} />
+              <Progress aria-label="Complaints created" value={(bulkProgress.completed / Math.max(1, bulkProgress.total)) * 100} />
             </div>
           )}
         </section>

@@ -150,7 +150,7 @@ export function TreatmentFailures({ hideDemo = false }: { hideDemo?: boolean }) 
         <div className="mb-sm flex flex-wrap items-center justify-between gap-x-lg font-body text-body-sm">
           <label htmlFor="tick-all-failures" className="flex min-h-tap cursor-pointer items-center gap-md font-label text-label-md font-medium tabular-nums">
             <Checkbox
-              id="tick-all-failures" className="h-6 w-6 rounded" disabled={busy} checked={allTicked}
+              id="tick-all-failures" disabled={busy} checked={allTicked}
               onCheckedChange={next => setSelected(next === true ? firstBatch.map(item => item.activityId) : [])}
             />
             {tickable.length > MAX_BULK_NOTICES ? `Tick the first ${MAX_BULK_NOTICES}` : `Tick all ${tickable.length}`}
@@ -213,8 +213,8 @@ export function TreatmentFailures({ hideDemo = false }: { hideDemo?: boolean }) 
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="min-h-tap rounded font-label text-label-md">Cancel</AlertDialogCancel>
-            <AlertDialogAction className="min-h-tap rounded font-label text-label-md tabular-nums" onClick={() => void sendChosen()}>Send {plural(chosen.length, 'report')}</AlertDialogAction>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction className="tabular-nums" onClick={() => void sendChosen()}>Send {plural(chosen.length, 'report')}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -223,7 +223,7 @@ export function TreatmentFailures({ hideDemo = false }: { hideDemo?: boolean }) 
 }
 
 type Tick = { checked: boolean; disabled: boolean; onToggle: () => void };
-const menuItemClass = 'min-h-tap cursor-pointer font-label text-label-md';
+const menuItemClass = 'cursor-pointer';
 
 function FailureRow({ item, mark, busy: bulkBusy, tick }: { item: TreatmentFailure; mark: RepeatMark | undefined; busy: boolean; tick: Tick | null }) {
   const queryClient = useQueryClient();
@@ -261,7 +261,7 @@ function FailureRow({ item, mark, busy: bulkBusy, tick }: { item: TreatmentFailu
           <td className="col-start-1 row-start-1 lg:table-cell lg:px-sm lg:py-xs lg:align-top">
             <label htmlFor={tickId} className={`grid min-h-tap w-tap place-items-center ${tick.disabled || bulkBusy ? '' : 'cursor-pointer'}`}>
               <span className="sr-only">Send the report for {item.location}, seen {formatDay(item.dateObserved)}</span>
-              <Checkbox id={tickId} className="h-6 w-6 rounded lg:h-5 lg:w-5" checked={tick.checked} disabled={tick.disabled || bulkBusy} onCheckedChange={tick.onToggle} />
+              <Checkbox id={tickId} checked={tick.checked} disabled={tick.disabled || bulkBusy} onCheckedChange={tick.onToggle} />
             </label>
           </td>
         )}

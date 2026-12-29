@@ -335,11 +335,14 @@ motion:
 
 ## Components
 
+New components follow [Material 3](https://m3.material.io) for size, shape, spacing and states. SF.gov colors and fonts,
+and the choices written on this page, win where the two differ.
+
 - **Buttons**: pill-shaped. Primary (blue fill, white text), secondary (light-blue fill, navy text), outline
   (white, gray border, blue text), quiet (blue text only), destructive (red fill). The shared `Button` is at least 44px tall with
   16px text, weight 500; `size="sm"` is 36px. Hover darkens a primary button to `#1B519E` and gives
   an outline or quiet button a light-blue wash; focus shows a 2px `ring` with 2px offset (white in the navy
-  header, where blue can't be seen); disabled is 50% opacity and not clickable. A button stays disabled while its own request runs.
+  header, where blue can't be seen); pressing shows a slightly stronger wash than hover, so a tap is seen on a phone; disabled is 50% opacity and not clickable. A button stays disabled while its own request runs.
 - **Links**: `link` color, underlined. SF.gov "link row" for lists of destinations: full-width row,
   blue text, arrow at the right, 44px+ tall.
 - **Inputs**: white, 1px `input` border, 44px tall, 16px text, label above (`.field-label`), help
@@ -361,14 +364,22 @@ motion:
 - **Connected choice buttons** (one of two to five, such as Table or Cards): `segmentGroupClass` and `segmentClass` in
   `packages/components/lib/choice-styles.ts`. The picked one has a light-blue fill and a check. Where a check doesn't
   fit, use `segmentBarClass`, which adds a solid bar. The fill alone is too pale to show the choice.
+- **Dialogs**: the shared `AlertDialog` and `Dialog`. Title and text start at the left, 24px inside the edge. The buttons sit at the
+  right: the way out is a quiet button and the main action a filled one at the far right. When both don't fit on a line, the
+  main action goes on top. Don't add sizes, corners or gaps to them on a page.
+- **Menus**: 4px corners, 48px rows, and a light-blue wash on the row in use. Yellow is only for "needs attention".
+- **Calendar**: 40px round days, 44px tap height. The picked day is solid blue and today has a blue outline. The shared `DatePicker` box looks like
+  an input and is 44px tall.
+- **Lists to pick from** (such as logged activity): rows at least 72px tall, 16px first line, 14px second line, and a light-blue
+  fill on the picked row.
 - **Filter chips** (on or off): `filterChipClass`, with `<PickedCheck>` before the words when on. Map layers keep their pin.
   Answers on a form keep the solid blue `ChoiceChips`, which are easier to see in sunlight.
-- **Checkboxes and switches**: the shared `Checkbox` is an 18px box and `Switch` is 52 by 32px. Both have a 44px tap area.
+- **Checkboxes and switches**: the shared `Checkbox` is an 18px box and `Switch` is 52 by 32px. Both have a 44px tap area. Don't resize the box on a page.
 - **Messages** (toasts): dark, with white text and the action in light blue. Don't style the action on the page.
-- **Progress**: the shared 4px `Progress` bar, always with the numbers in words above it.
+- **Progress**: the shared 4px `Progress` bar, always with the numbers in words above it. A dot marks the end of the track.
 - **Data tables**: a gray heading row (`tableHeadClass`), a line between rows, and a light-blue fill on picked rows. Below
   the width a table needs, show cards or blocks.
-- **Explanations**: `RichTooltip` for a term that needs a sentence or two (an info button that opens on tap),
+- **Explanations**: `RichTooltip` for a term that needs a sentence or two (an info button that opens on tap; its action is a quiet button),
   `PlainTooltip` for the name of an icon-only button. Both are in the staff app's `src/components/`.
 - **Header**: SF.gov navy (`brand`) bar with the white City and County of San Francisco seal
   (`src/assets/sf-seal-white.webp`, 96px render of sf.gov's 2026 seal, shown at 36–40px), app name
@@ -386,7 +397,3 @@ motion:
 - Icons: lucide-react only, 20px on phones and 16px on desktop, inherit text color. Main navigation icons are 20px at every size. No emoji.
 - Photos: only real inspection and treatment photos, 4px corners, with a caption. No stock photos
   or illustrations.
-
-## Not built yet (the tokens alone don't change these)
-
-1. The shared date picker still defaults to 36px (`h-9`), so pages set `min-h-tap` or `h-11`.

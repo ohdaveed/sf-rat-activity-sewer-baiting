@@ -240,7 +240,7 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
   }
 
   const option = (value: string, title: string, detail: string) => (
-    <label key={value} className={`flex min-h-14 cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm focus-within:ring-2 focus-within:ring-ring ${choice === value ? 'border-primary bg-primary/5' : 'hover:bg-muted/50'}`}>
+    <label key={value} className={`flex min-h-14 cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm transition-colors focus-within:ring-2 focus-within:ring-ring ${choice === value ? 'border-primary bg-secondary' : 'hover:bg-primary/[0.08] active:bg-primary/10'}`}>
       <input ref={choice === value ? chosenRadio : undefined} type="radio" name="source" className="mt-0.5 h-5 w-5 shrink-0 accent-primary" checked={choice === value} onChange={() => choose(value)} />
       <span className="min-w-0"><span className="block break-words font-medium">{title}</span><span className="block text-xs text-muted-foreground">{detail}</span></span>
     </label>
@@ -348,7 +348,7 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
                 <span>Pestec already has <RequestLink request={here.openRequest} /> here, sent {formatDay(here.openRequest.sentAt.slice(0, 10))}, and hasn’t finished it.</span>
               </p>
               <label htmlFor="confirm-open-here" className="mt-1 flex min-h-11 cursor-pointer items-center gap-3 font-medium">
-                <Checkbox id="confirm-open-here" className="h-5 w-5 bg-card" checked={confirmOpen} onCheckedChange={next => setConfirmOpen(next === true)} />
+                <Checkbox id="confirm-open-here" className="bg-card" checked={confirmOpen} onCheckedChange={next => setConfirmOpen(next === true)} />
                 Send another request anyway
               </label>
             </div>

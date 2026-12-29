@@ -144,8 +144,8 @@ function AskAgainForm({ detail, askAgain, onSending, onDone }: { detail: Baiting
           Send another anyway
         </label>
       )}
-      <DialogFooter className="gap-2">
-        <Button type="button" variant="outline" className="h-11" disabled={send.isPending} onClick={onDone}>Cancel</Button>
+      <DialogFooter>
+        <Button type="button" variant="ghost" className="h-11" disabled={send.isPending} onClick={onDone}>Cancel</Button>
         <Button type="submit" className="h-11" disabled={send.isPending}>{send.isPending ? 'Sending…' : 'Send to Pestec'}</Button>
       </DialogFooter>
     </form>
@@ -180,8 +180,8 @@ function SettleButton({ detail }: { detail: BaitingRequestDetail }) {
           </DialogHeader>
           <Field label="Why is no more treatment needed?" htmlFor={reasonId} hint="Required. Pestec doesn’t see this."><Textarea id={reasonId} rows={3} required maxLength={1000} className={fieldTextareaClass} value={reason} onChange={event => setReason(event.target.value)} /></Field>
           {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
-          <DialogFooter className="gap-2">
-            <Button type="button" variant="outline" className="h-11" disabled={settle.isPending} onClick={() => setOpen(false)}>Cancel</Button>
+          <DialogFooter>
+            <Button type="button" variant="ghost" className="h-11" disabled={settle.isPending} onClick={() => setOpen(false)}>Cancel</Button>
             <Button type="submit" className="h-11" disabled={settle.isPending}>{settle.isPending ? 'Saving…' : 'Save'}</Button>
           </DialogFooter>
         </form>

@@ -96,7 +96,7 @@ export function VisitReviewActions({ visitId, status, note, isSupervisor, subjec
               {problem && <p id={`${id}-problem`} role="alert" className="text-sm font-medium text-destructive">{problem}</p>}
             </div>
             <AlertDialogFooter>
-              <AlertDialogCancel className="h-11" disabled={saving}>Cancel</AlertDialogCancel>
+              <AlertDialogCancel disabled={saving}>Cancel</AlertDialogCancel>
               <Button className="h-11" disabled={review.isPending} onClick={save}>{saving ? 'Saving…' : 'Save'}</Button>
             </AlertDialogFooter>
           </AlertDialogContent>

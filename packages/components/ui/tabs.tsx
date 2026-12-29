@@ -28,7 +28,7 @@ const TabsTrigger = React.forwardRef<
     ref={ref}
     className={cn(
       // The bar under the open tab is drawn in the tab, so nothing moves when it changes.
-      'group relative inline-flex min-h-12 items-center justify-center gap-xs whitespace-nowrap px-md font-label text-label-md text-muted-foreground tabular-nums transition-colors duration-state-change ease-state-change after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:rounded-t-full hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 data-[state=active]:text-primary data-[state=active]:after:bg-primary forced-colors:data-[state=active]:after:bg-[Highlight]',
+      'group relative inline-flex min-h-12 items-center justify-center gap-xs whitespace-nowrap px-md font-label text-label-md text-muted-foreground tabular-nums transition-colors duration-state-change ease-state-change after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:rounded-t-full hover:bg-primary/[0.08] hover:text-foreground active:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 data-[state=active]:text-primary data-[state=active]:after:bg-primary forced-colors:data-[state=active]:after:bg-[Highlight]',
       className,
     )}
     {...props}

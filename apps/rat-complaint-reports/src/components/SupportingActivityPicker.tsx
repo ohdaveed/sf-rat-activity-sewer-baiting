@@ -49,12 +49,12 @@ export function SupportingActivityPicker({ areas, center, today, sourceId, value
             const checked = value.includes(area.id);
             return (
               <li key={area.id}>
-                <label className="flex min-h-14 cursor-pointer items-start gap-3 p-3 hover:bg-muted/50">
-                  <Checkbox className="mt-0.5 h-5 w-5 shrink-0" checked={checked} disabled={!checked && full} onCheckedChange={next => onChange(next === true ? [...value, area.id] : value.filter(id => id !== area.id))} />
-                  <span className="min-w-0 flex-1 text-sm">
-                    <span className="block break-words font-medium">{area.location || 'No address'}</span>
-                    <span className="block text-xs text-muted-foreground">{[area.signsObserved.join(', ') || 'Rodent activity', formatDay(area.dateDay), `${Math.round(area.feet).toLocaleString('en-US')} feet away`].filter(Boolean).join(' · ')}</span>
-                    {area.state === 'sent' && <span className="mt-1 block text-xs font-medium text-foreground">Already sent</span>}
+                <label className={`flex min-h-[72px] cursor-pointer items-start gap-3 p-3 transition-colors ${checked ? 'bg-secondary' : 'hover:bg-primary/[0.08] active:bg-primary/10'}`}>
+                  <Checkbox className="mt-[3px]" checked={checked} disabled={!checked && full} onCheckedChange={next => onChange(next === true ? [...value, area.id] : value.filter(id => id !== area.id))} />
+                  <span className="min-w-0 flex-1 font-body">
+                    <span className="block break-words text-base font-medium">{area.location || 'No address'}</span>
+                    <span className="block text-body-sm text-muted-foreground">{[area.signsObserved.join(', ') || 'Rodent activity', formatDay(area.dateDay), `${Math.round(area.feet).toLocaleString('en-US')} feet away`].filter(Boolean).join(' · ')}</span>
+                    {area.state === 'sent' && <span className="mt-1 block text-body-sm font-medium text-foreground">Already sent</span>}
                   </span>
                   {area.activityLevel && <Badge tone={levelTone(area.activityLevel)} className="shrink-0">{area.activityLevel}</Badge>}
                 </label>

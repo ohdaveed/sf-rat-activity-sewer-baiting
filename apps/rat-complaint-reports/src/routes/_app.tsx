@@ -233,7 +233,7 @@ function MoreMenu({ items, section, waiting, purTodo, side, children }: { items:
           const Icon = NAV_ICONS[item.section];
           const count = item.section === 'review' ? waiting : item.section === 'mosquito' ? purTodo : 0;
           return (
-            <DropdownMenuItem key={item.to} asChild className={`min-h-12 gap-3 px-3 text-base focus:bg-muted focus:text-foreground ${active ? 'bg-primary/10 font-semibold text-primary' : ''}`}>
+            <DropdownMenuItem key={item.to} asChild className={`text-base ${active ? 'bg-primary/10 font-semibold text-primary' : ''}`}>
               <Link to={item.to} aria-current={active ? 'page' : undefined}><Icon className="h-4 w-4" aria-hidden="true" />{item.label}<WaitingCount count={count} className="ml-auto" /></Link>
             </DropdownMenuItem>
           );

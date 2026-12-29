@@ -67,8 +67,8 @@ export function MultiChips<T extends string>({ options, value, onChange, name, e
 /** A whole-row yes/no switch with a big tap target. */
 export function ToggleRow({ id, checked, onChange, label, description }: { id: string; checked: boolean; onChange: (checked: boolean) => void; label: string; description?: string }) {
   return (
-    <label htmlFor={id} className={cn('flex min-h-14 cursor-pointer items-start gap-3 rounded-xl border p-4 transition', checked ? 'border-primary bg-primary/5' : 'hover:bg-muted/50')}>
-      <Checkbox id={id} className="mt-0.5 h-6 w-6 rounded-md" checked={checked} onCheckedChange={next => onChange(next === true)} />
+    <label htmlFor={id} className={cn('flex min-h-14 cursor-pointer items-start gap-3 rounded-xl border p-4 transition', checked ? 'border-primary bg-secondary' : 'hover:bg-primary/[0.08] active:bg-primary/10')}>
+      <Checkbox id={id} className="mt-px" checked={checked} onCheckedChange={next => onChange(next === true)} />
       <span>
         <span className="block text-sm font-semibold">{label}</span>
         {description && <span className="mt-1 block text-xs text-muted-foreground">{description}</span>}

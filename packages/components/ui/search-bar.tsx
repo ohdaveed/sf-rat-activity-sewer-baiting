@@ -121,7 +121,7 @@ const SearchBar = React.forwardRef<HTMLInputElement, SearchBarProps>(
             className="pointer-events-none flex shrink-0 items-center pl-lg text-muted-foreground"
             aria-hidden="true"
           >
-            {leadingIcon ?? <Search className="h-4 w-4" aria-hidden="true" />}
+            {leadingIcon ?? <Search className="h-5 w-5 sm:h-4 sm:w-4" aria-hidden="true" />}
           </span>
         )}
         <input
@@ -157,9 +157,9 @@ const SearchBar = React.forwardRef<HTMLInputElement, SearchBarProps>(
             type="button"
             onClick={handleClear}
             aria-label={clearLabel}
-            className="inline-flex min-h-tap min-w-tap shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex min-h-tap min-w-tap shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-primary/[0.08] hover:text-foreground active:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <X className="h-4 w-4" aria-hidden="true" />
+            <X className="h-5 w-5 sm:h-4 sm:w-4" aria-hidden="true" />
           </button>
         )}
         {trailing}

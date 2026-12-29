@@ -554,7 +554,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
           )}
 
           {atComplaint && !unanswered && (
-            <Button type="button" variant="outline" className="my-md min-h-tap w-full rounded font-label text-label-md sm:w-auto" onClick={addComplaintPin} disabled={sending}>
+            <Button type="button" variant="outline" className="my-md min-h-tap w-full font-label text-label-md sm:w-auto" onClick={addComplaintPin} disabled={sending}>
               <Plus className="mr-2 h-4 w-4" aria-hidden="true" />{pins.length ? 'Add another entry here' : 'Log activity here'}
             </Button>
           )}
@@ -576,8 +576,8 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
                     <Input id="date-checked" type="date" className={fieldInputClass} value={checkedOn} max={localDay(Date.now())} onChange={event => { setCheckedOn(event.target.value); setCheckedProblem(''); }} />
                   </Field>
                   <AlertDialogFooter>
-                    <AlertDialogCancel className="min-h-tap rounded font-label text-label-md">Cancel</AlertDialogCancel>
-                    <AlertDialogAction className="min-h-tap rounded font-label text-label-md" onClick={event => {
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={event => {
                       const problem = !checkedOn ? 'Pick the day you checked.' : checkedOn > localDay(Date.now()) ? 'This date is in the future.' : '';
                       if (!problem) { void recordNoActivity(); return; }
                       event.preventDefault();

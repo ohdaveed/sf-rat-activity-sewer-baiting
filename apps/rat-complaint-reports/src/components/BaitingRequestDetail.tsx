@@ -109,7 +109,7 @@ function DeleteRequestMenu({ requestNumber, testReports, pending, onDelete }: { 
           </DropdownMenuTrigger>
         </PlainTooltip>
         <DropdownMenuContent align="end" className="min-w-44">
-          <DropdownMenuItem className="min-h-tap px-3 font-label text-label-md text-destructive focus:bg-destructive-soft focus:text-destructive" onSelect={() => setConfirming(true)}>
+          <DropdownMenuItem className="text-destructive focus:bg-destructive-soft focus:text-destructive" onSelect={() => setConfirming(true)}>
             <Trash2 aria-hidden="true" />
             Delete request
           </DropdownMenuItem>

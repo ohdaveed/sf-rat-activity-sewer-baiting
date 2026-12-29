@@ -40,7 +40,7 @@ import {
   AlertDialogTrigger,
 } from '@project/components/ui/alert-dialog';
 import { Badge } from '@project/components/ui/badge';
-import { Button } from '@project/components/ui/button';
+import { Button, buttonVariants } from '@project/components/ui/button';
 import { formatGpsCoords } from '../lib/device-gps';
 import {
   ALERT_FAILED,
@@ -757,16 +757,16 @@ function QueueItemCard({
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle className="font-headline text-headline-sm">Remove this item?</AlertDialogTitle>
-              <AlertDialogDescription className="font-body text-body-sm">
+              <AlertDialogTitle>Remove this item?</AlertDialogTitle>
+              <AlertDialogDescription>
                 This unsynced {KIND_LABELS[item.kind].toLowerCase()} and any offline photos attached to it will be deleted from this device and will not be sent to the server.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel className="min-h-tap rounded font-label text-label-md">Keep item</AlertDialogCancel>
+              <AlertDialogCancel>Keep item</AlertDialogCancel>
               <AlertDialogAction
                 onClick={onRemove}
-                className="min-h-tap rounded bg-destructive font-label text-label-md text-destructive-foreground hover:bg-destructive/90"
+                className={buttonVariants({ variant: 'destructive' })}
               >
                 Remove item
               </AlertDialogAction>

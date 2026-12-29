@@ -1,6 +1,13 @@
 # Changelog
 
 ## 2026-12-29
+- **Dialogs, menus, the calendar and pick lists follow Material 3** (David asked). SF.gov colors and fonts stay. Not live until both apps are published.
+  - Dialogs: title and text start at the left, and the buttons are round again, side by side at the right. Before, many had square buttons stacked across the whole dialog on phones.
+  - Calendar: days are round, the picked day is solid blue and today has a blue outline. Before, both had yellow, which means "needs attention" in these apps. The month arrows are no longer faded.
+  - Menus: every row is 48px tall and turns light blue, not yellow or gray.
+  - Request baiting: the lists of logged activity have bigger text and taller rows, and the picked row is easier to see.
+  - Tick boxes are the same size on every page, buttons on a complaint's page are round like the others, and buttons and rows show when they are pressed.
+  - The progress bar has a dot where it ends, date boxes are 44px tall everywhere, and links inside the info pop-ups are full-size buttons.
 - **A complaint's page no longer asks for activity that is already logged** (David asked). Not live until the staff app is published.
   - Once activity is logged, the page says "Waiting for a supervisor to send this to Pestec", with no Log activity button in that box. Before, it said "No baiting requests yet. Log the activity you find". The button at the top (the blue bar on phones) stays for a new visit.
   - Activity comes first and baiting requests come under it, with their own heading.

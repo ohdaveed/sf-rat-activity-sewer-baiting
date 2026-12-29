@@ -51,7 +51,7 @@ const AlertDialogHeader = ({
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      'flex flex-col space-y-2 text-center sm:text-left',
+      'flex flex-col space-y-4 text-left',
       className,
     )}
     {...props}
@@ -65,7 +65,8 @@ const AlertDialogFooter = ({
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      'flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2',
+      // Side by side at the right edge. When both don't fit on a line, the main action goes on top.
+      'flex flex-wrap-reverse justify-end gap-sm pt-sm',
       className,
     )}
     {...props}
@@ -79,7 +80,7 @@ const AlertDialogTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <AlertDialogPrimitive.Title
     ref={ref}
-    className={cn('text-lg font-semibold', className)}
+    className={cn('font-headline text-headline-sm text-foreground', className)}
     {...props}
   />
 ));
@@ -104,7 +105,7 @@ const AlertDialogAction = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <AlertDialogPrimitive.Action
     ref={ref}
-    className={cn(buttonVariants(), 'h-11', className)}
+    className={cn(buttonVariants(), 'text-label-md', className)}
     {...props}
   />
 ));
@@ -117,8 +118,8 @@ const AlertDialogCancel = React.forwardRef<
   <AlertDialogPrimitive.Cancel
     ref={ref}
     className={cn(
-      buttonVariants({ variant: 'outline' }),
-      'mt-2 h-11 sm:mt-0',
+      buttonVariants({ variant: 'ghost' }),
+      'text-label-md',
       className,
     )}
     {...props}
