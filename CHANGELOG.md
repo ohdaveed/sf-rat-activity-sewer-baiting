@@ -1,6 +1,10 @@
 # Changelog
 
 ## 2026-12-29
+- **The numbers on Review now agree** (David asked). Not live until the staff app is published.
+  - The line at the top gives the same number as the menu and says what is in it, such as "84 waiting: 2 ready to send, 1 on a request not sent yet, 8 need a location, 73 treatment failures". Before, it counted pins where the menu and tabs count locations, and it left out treatment failures.
+  - Repeat catch basins stay out of the total, because that tab is a report.
+- **Escape in a date box puts the saved date back** (David asked). Before, it saved the date you were typing. Not live until the staff app is published.
 - **New complaint keeps the reason a save failed** (screen review, #232). Not live until the staff app is published.
   - "Not saved" and the reason stay beside **Save complaint** until the next try. If the app can’t reach the server, it says the complaint may not be saved and to check your signal. Before, the reason was only in a message that went away.
 - **Edit complaint, Edit baiting request and New complaint no longer lose what you typed without warning** (David asked). Not live until the staff app is published.
