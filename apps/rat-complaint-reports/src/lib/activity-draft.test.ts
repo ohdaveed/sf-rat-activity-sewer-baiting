@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { changeSeenTime, isBackdated, localDay, newPin, phoneAtPin, pickSides, pickWaterSources, pinPayload, pinProblem, pinTitle, putPinBack, readActivityDraft, saveActivityDraft, sendProblemMessage } from './activity-draft';
+import { changeSeenTime, complaintPin, isBackdated, isUnanswered, localDay, newPin, phoneAtPin, pickSides, pickWaterSources, pinPayload, pinProblem, pinTitle, putPinBack, readActivityDraft, saveActivityDraft, sendProblemMessage } from './activity-draft';
 
 const now = new Date('2026-12-22T18:00:00.000Z');
 const pin = () => newPin('pin-00001', { latitude: 37.76, longitude: -122.42 }, now);
@@ -291,5 +291,24 @@ describe('typing the time mosquitoes were seen', () => {
   it('keeps any other time, and the same time on another day', () => {
     assert.deepEqual(typed('08:00'), { seenTime: '08:00' });
     assert.deepEqual(typed('09:05', '2026-12-21'), { seenTime: '09:05' });
+  });
+});
+
+describe('a pin filled in from a complaint', () => {
+  const complaint = { address: '101 Sample Street', crossStreet: 'Example Ave', zipCode: '94110', locationType: 'Residential', latitude: 37.76, longitude: -122.42 };
+  it('starts with the complaint’s address and spot, and no answers', () => {
+    const filled = complaintPin('pin-00001', complaint, now)!;
+    assert.deepEqual(filled, { ...pin(), location: '101 Sample Street', crossStreet: 'Example Ave', zipCode: '94110', locationType: 'Residential' });
+    assert.equal(pinProblem(filled, 0, now.getTime()), 'Choose what you saw.');
+  });
+  it('needs a map pin on the complaint', () => {
+    assert.equal(complaintPin('pin-00001', { ...complaint, latitude: null, longitude: null }, now), null);
+  });
+  it('isn’t unsent work until someone answers something', () => {
+    const filled = complaintPin('pin-00001', { ...complaint, crossStreet: '' }, now)!;
+    assert.equal(isUnanswered(filled, filled), true);
+    assert.equal(isUnanswered({ ...filled, crossStreet: 'Example Ave' }, filled), true);
+    assert.equal(isUnanswered({ ...filled, details: 'Droppings by the bins' }, filled), false);
+    assert.equal(isUnanswered(filled, null), false);
   });
 });

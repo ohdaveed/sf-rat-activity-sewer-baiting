@@ -54,6 +54,28 @@ export function placePins(
   return result;
 }
 
+/**
+ * The same, for activity logged from a complaint. A pin at the complaint's own spot belongs to the complaint's
+ * location, so nobody is asked. A drain or vault there is its own location, so that one is still asked.
+ */
+export function placeForComplaint(
+  pins: readonly DraftPin[],
+  locations: readonly LocationSummary[] | undefined,
+  complaint: { locationRecordId: string; latitude: number | null; longitude: number | null } | undefined,
+  places: Readonly<Record<string, NewPlace>> = {},
+): Map<string, PinPlace & { settled: boolean }> {
+  const placed = placePins(pins, locations, complaint?.locationRecordId, places);
+  return new Map(pins.map(pin => {
+    const place = placed.get(pin.id)!;
+    const atComplaint = complaint && pin.latitude === complaint.latitude && pin.longitude === complaint.longitude && !isDrain(pointOf(pin));
+    if (!atComplaint) return [pin.id, { ...place, settled: false }];
+    if (complaint.locationRecordId) return [pin.id, { ...place, choice: `id:${complaint.locationRecordId}`, settled: true }];
+    // Not linked to a location yet: settled when the app finds the answer by itself, and nobody has picked another.
+    const own = suggested(pin, place.nearby, place.shared, Boolean(locations), '');
+    return [pin.id, { ...place, settled: own !== '' && place.choice === own }];
+  }));
+}
+
 /** What the technician picked, if it still makes sense after the pin moved or another pin was removed. */
 function chosen(pin: DraftPin, nearby: readonly NearbyLocation[], shared: readonly NewPlace[], known: boolean): PlaceChoice | null {
   if (pin.place === 'later' && (!known || !hasAddress(pin))) return pin.place;
