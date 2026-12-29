@@ -216,8 +216,10 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
       toast.success(`Complaint ${created.complaintId} saved.`);
       onCreated(created);
     } catch (error) {
-      const message = isOfflineOrNetworkError(error, navigator.onLine) ? 'Could not reach the server. Check your signal and try again.' : error instanceof Error ? error.message : 'Something went wrong. Try again.';
-      setFailed(message);
+      // The reply can get lost after the server has saved, so this can't say it wasn't saved.
+      const lost = isOfflineOrNetworkError(error, navigator.onLine);
+      const message = lost ? 'Could not reach the server. Check your signal and try again.' : error instanceof Error ? error.message : 'Something went wrong. Try again.';
+      setFailed(lost ? `This may not be saved. ${message} If the Complaint ID is then already used, it was saved the first time.` : `Not saved. ${message}`);
       if (/^Complaint ID .* already used/.test(message)) {
         setErrors(current => ({ ...current, complaintId: message }));
         document.getElementById('complaintId')?.focus();
@@ -227,7 +229,7 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
     finally { setSaving(false); }
   };
 
-  const failedLine = failed && <p className="w-full font-body text-body-sm font-medium text-destructive sm:text-right">Not saved. {failed} Your answers are still here, so keep this page open.</p>;
+  const failedLine = failed && <p className="w-full font-body text-body-sm font-medium text-destructive sm:text-right">{failed} Your answers are still here, so keep this page open.</p>;
 
   if (mode === 'picker') {
     return (
