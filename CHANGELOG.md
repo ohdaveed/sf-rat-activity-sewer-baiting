@@ -1,6 +1,10 @@
 # Changelog
 
 ## 2026-12-28
+- **Pages fill the whole width on large screens** (David asked). Not live until the staff app is published.
+  - **Every main page** now uses all the space beside the navigation rail, instead of stopping at 1440px or less.
+  - **Review, Locations, Requests and PUR Log cards** add columns as the screen gets wider, so a level or status stays next to its address. Phones look the same.
+  - Settings, new complaint forms, and location and baiting request pages keep their narrower width, so they stay easy to read.
 - **The PUR Log shows what is ready to enter and what isn't** (David asked). Not live until the staff app is published.
   - **Missing EPA number:** a product without one can't be marked as added to PUR or copied. Its report says so, with a button to add the number, and it no longer counts as to do. A filter lists these reports.
   - **Nothing applied:** those reports are off the list until you turn on **Include reports with nothing applied**. One that nobody was emailed about stays on.

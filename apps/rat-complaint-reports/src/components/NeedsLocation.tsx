@@ -33,7 +33,7 @@ export function NeedsLocation({ spots, focusId }: { spots: ReviewSpot[]; focusId
         The app couldn’t match this activity to a location. Choose where it belongs before it can be sent.
         {matched > 0 && ' Pins with a location close by are first.'}
       </p>
-      <ul className="divide-y rounded-lg border bg-surface">
+      <ul className="row-grid xl:items-start">
         {ordered.map(spot => <PinRow key={spot.id} spot={spot} match={matches.get(spot.id) ?? null} startOpen={spot.id === focusId} />)}
       </ul>
     </div>
