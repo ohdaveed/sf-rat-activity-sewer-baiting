@@ -277,3 +277,28 @@ describe('what Send asks for', () => {
     assert.deepEqual(cardsDone(formWith(blank, {})), [false, true]);
   });
 });
+
+describe('“Mosquitoes seen?” once it shows', () => {
+  const key = 'locations.0.mosquitoesSeen';
+  const message = (card: Partial<FormLocation>) => submissionErrors(toSubmission(formWith(card)))[key];
+  it('has to be answered', () => {
+    assert.equal(message({ standingWater: 'Yes' }), 'Pick what mosquitoes you saw, or None.');
+    assert.deepEqual(cardsDone(formWith({ standingWater: 'Yes' })), [false]);
+    assert.deepEqual(cardsDone(formWith({ standingWater: 'Yes', mosquitoesSeen: 'None' })), [true]);
+  });
+  it('is not asked while hidden', () => {
+    assert.equal(message({ standingWater: 'No' }), undefined);
+    assert.equal(message({ structureType: 'Burrow', standingWater: 'Yes' }), undefined);
+  });
+  it('is asked by the page only, so a report from an older page still saves', () => {
+    assert.equal(submissionSchema.safeParse(toSubmission(formWith({ standingWater: 'Yes' }))).success, true);
+  });
+  it('is asked of a draft saved before it was required', () => {
+    const items = new Map<string, string>();
+    const store = draftStore({ getItem: name => items.get(name) ?? null, setItem: (name, value) => { items.set(name, value); }, removeItem: name => { items.delete(name); } }, 'rec1', 1);
+    store.saveReport({ state: formWith({ standingWater: 'Yes' }), submissionKey: 'k' });
+    const loaded = store.report();
+    assert.ok(loaded);
+    assert.equal(submissionErrors(toSubmission(loaded.state))[key], 'Pick what mosquitoes you saw, or None.');
+  });
+});

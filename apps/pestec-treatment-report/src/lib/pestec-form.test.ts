@@ -57,6 +57,14 @@ describe('bait eaten since the last visit', () => {
     assert.equal(sends('Pulse baiting', basin({ baitEaten: '1-25%', baitConsumed: 2 })).success, true);
     assert.deepEqual(fields('Pulse baiting', basin({ baitEaten: 'Could not check', baitPlaced: null, baitUnit: null })), []);
   });
+  it('can be more than what is placed today', () => {
+    const row = basin({ baitEaten: '76-100%', baitPlaced: 4, baitConsumed: 10 });
+    assert.deepEqual(fields('Pulse baiting', row), []);
+    assert.equal(sends('Pulse baiting', row).success, true);
+  });
+  it('still refuses amounts below zero or over the limit', () => {
+    for (const baitConsumed of [-1, 100001]) assert.equal(sends('Pulse baiting', basin({ baitEaten: '1-25%', baitConsumed })).success, false);
+  });
   it('is never needed for a burrow', () => {
     assert.deepEqual(fields('Pulse baiting', basin({ structureType: 'Burrow', baitPlaced: null, baitUnit: null, standingWater: null })), []);
   });

@@ -766,9 +766,6 @@ export function validatePestecImportRows(params: {
     const baitPlaced = placedRes.ok ? placedRes.value : null;
     const baitConsumed = consumedRes.ok ? consumedRes.value : null;
     if (Math.max(baitPlaced ?? 0, baitConsumed ?? 0) > MAX_BAIT_AMOUNT) reasons.push(`Bait amount is too large. The limit is ${MAX_BAIT_AMOUNT.toLocaleString('en-US')}`);
-    if (baitPlaced !== null && baitConsumed !== null && baitConsumed > baitPlaced) {
-      reasons.push('Bait Consumed cannot be greater than Bait Placed');
-    }
 
     const rawBaitUnit = cellOf(rawRow, 'baitUnit');
     let baitUnit = normalizeBaitUnit(rawBaitUnit);
