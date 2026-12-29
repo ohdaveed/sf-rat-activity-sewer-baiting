@@ -28,7 +28,7 @@ import { Link } from '@tanstack/react-router';
 import { Archive, ArchiveRestore, ClipboardList, Clock, ExternalLink, FileText, Loader2, Lock, MapPin, MessageSquare, MoreHorizontal, Navigation, Pencil, Plus, Printer, Send, UserRound } from 'lucide-react';
 import { toast } from 'sonner';
 import { signLabels } from '../lib/sign-levels';
-import { complaintNeedsPin, RELATED_LIMIT } from '../lib/case-file-logic';
+import { complaintNeedsPin, noRequestReason, RELATED_LIMIT, waitsToBeSent } from '../lib/case-file-logic';
 import { generateComplaintFormPdf } from '../lib/complaint-print-pdf';
 import { ComplaintMiniMap } from './ComplaintMiniMap';
 import { ComplaintLocationCard } from './ComplaintLocationCard';
@@ -208,6 +208,8 @@ export function ComplaintDetail({
   ].filter(Boolean).join(' · ');
   const pendingActivity = pendingItems.filter(item => item.kind !== 'complaint_note');
 
+  const noRequest = requests.length === 0 && activityAreas.length > 0 ? noRequestReason(activityAreas, { archived, isSupervisor: access.isSupervisor }) : null;
+
   const activitySection = (
     <>
       <section className="space-y-3 sm:space-y-4" aria-labelledby="technician-activity">
@@ -242,39 +244,23 @@ export function ComplaintDetail({
             ))}
           </div>
         )}
-        {capped.requests && <OnlyNewest what="requests" />}
-        {requests.length ? requests.map(request => <RequestCard key={request.id} request={request} fallbackAddress={complaint.address} complaintId={id} isSupervisor={access.isSupervisor} onSend={() => void resend(request.id)} />) : (
+        {capped.activity && <OnlyNewest what="activity records" />}
+        {activityAreas.length === 0 && requests.length > 0 && (
+          <p className="rounded-lg border border-dashed bg-surface p-4 font-body text-body-sm text-muted-foreground">No activity logged on this complaint. Its baiting requests are below.</p>
+        )}
+        {activityAreas.length === 0 && requests.length === 0 && pendingActivity.length === 0 && (
           <div className="rounded-lg border border-dashed bg-surface px-5 py-8 text-center">
-            <p className="font-label text-label-lg">No baiting requests yet</p>
+            <p className="font-label text-label-lg">No activity logged yet</p>
             <p className="mt-1 font-body text-body-sm text-muted-foreground">Log the activity you find. A supervisor reviews it and sends the baiting request.</p>
             <PlainTooltip label="Restore complaint to log activity" disabled={!archived} wrapDisabled>
               <Button variant="outline" className={`mt-4 ${touch}`} onClick={onInspect} disabled={archived}><ClipboardList className="h-4 w-4" aria-hidden="true" />Log activity</Button>
             </PlainTooltip>
           </div>
         )}
-      </section>
-
-      <section className="space-y-3 rounded-lg border bg-surface p-5 shadow-sm sm:p-6" aria-labelledby="activity-areas-heading">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 id="activity-areas-heading" className="font-headline text-headline-sm tabular-nums">
-              Activity ({foundAreas.length})
-            </h2>
-            <p className="font-body text-body-sm text-muted-foreground">
-              A supervisor reviews this and sends it to Pestec.
-            </p>
-          </div>
-        </div>
-
-        {capped.activity && <OnlyNewest what="activity records" />}
-        {activityAreas.length === 0 ? (
-          <p className="rounded-lg border border-dashed p-4 font-body text-body-sm text-muted-foreground">
-            No activity logged yet.
-          </p>
-        ) : (
+        {activityAreas.length > 0 && (
           <div className="space-y-3">
             {activityAreas.map(area => (
-              <article key={area.id} className="rounded-lg border bg-surface p-4">
+              <article key={area.id} className="rounded-lg border bg-surface p-4 shadow-sm sm:p-5">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="break-words font-label text-label-lg text-foreground">{area.location || complaint.address}</p>
@@ -332,7 +318,7 @@ export function ComplaintDetail({
                 <div className="mt-3 flex flex-wrap gap-2">
                   {!archived && (
                     <>
-                      {access.isSupervisor && area.state === 'unsent' && !area.coveredBy && !area.noActivityObserved && area.treatmentPoint !== 'None' && (
+                      {access.isSupervisor && waitsToBeSent(area) && (
                         <Button asChild size="sm" className={touch}>
                           <Link to="/review" search={{ area: area.id }}>
                             <Send className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
@@ -375,6 +361,20 @@ export function ComplaintDetail({
           </div>
         )}
       </section>
+
+      {(requests.length > 0 || noRequest) && (
+        <section className="space-y-3 sm:space-y-4" aria-labelledby="baiting-requests">
+          <h2 id="baiting-requests" className="font-headline text-headline-sm">Baiting requests</h2>
+          {capped.requests && <OnlyNewest what="requests" />}
+          {requests.map(request => <RequestCard key={request.id} request={request} fallbackAddress={complaint.address} complaintId={id} isSupervisor={access.isSupervisor} onSend={() => void resend(request.id)} />)}
+          {noRequest && (
+            <div className="rounded-lg border border-dashed bg-surface p-4 sm:p-5">
+              <p className="font-label text-label-lg">{noRequest.title}</p>
+              <p className="mt-1 font-body text-body-sm text-muted-foreground">{noRequest.detail}</p>
+            </div>
+          )}
+        </section>
+      )}
     </>
   );
   const notesSection = (

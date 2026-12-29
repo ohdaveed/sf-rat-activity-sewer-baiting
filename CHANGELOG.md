@@ -1,6 +1,11 @@
 # Changelog
 
 ## 2026-12-29
+- **A complaint's page no longer asks for activity that is already logged** (David asked). Not live until the staff app is published.
+  - Once activity is logged, the page says "Waiting for a supervisor to send this to Pestec", with no Log activity button in that box. Before, it said "No baiting requests yet. Log the activity you find". The button at the top (the blue bar on phones) stays for a new visit.
+  - Activity comes first and baiting requests come under it, with their own heading.
+  - It says so when no request is needed, when another request already has the activity, when the complaint is archived, and when the activity is still on the phone.
+  - **Check and send** no longer shows on activity with only mosquitoes, cockroaches or other pests, because baiting requests are only for rats and mice.
 - **A baiting request's page says each problem once at the top** (David asked). Not live until the staff app is published.
   - The Pestec delivery card no longer repeats the status pill, "Edited since last sent" or the two red lines under the dates. The pills and the banner with **Resend** stay at the top.
   - The dates in that card wrap where they were cut off. A late report says when it was due, such as "Overdue, was due Dec 22". Not confirmed is yellow there, like its pill; before, it was red.
