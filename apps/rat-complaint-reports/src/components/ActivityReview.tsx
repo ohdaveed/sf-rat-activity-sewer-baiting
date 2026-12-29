@@ -30,7 +30,7 @@ import { formatDay } from '../lib/dates';
 import { batchProblem, groupByDate, MAX_BATCH_LOCATIONS, MAX_REQUEST_PHOTOS, type TreatmentPoint } from '../lib/locations';
 import { setTreatmentPoint } from '../lib/locations.functions';
 import { getMyAccess, listPestecRecipients } from '../lib/reports.functions';
-import { isDemoText, matchesSeverity, openingTab, REVIEW_SEVERITIES, type ReviewSeverity, type ReviewTab } from '../lib/review-board';
+import { isDemoText, matchesSeverity, openingTab, REVIEW_SEVERITIES, severityCounts, type ReviewSeverity, type ReviewTab } from '../lib/review-board';
 import { SIGN_LEVELS, type SignLevel } from '../lib/sign-levels';
 import { mainPoint, RECENT_BAIT_FEET, recentlyBaited } from '../lib/source-request';
 import { stillToSend } from '../lib/treatment-failures';
@@ -169,6 +169,7 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
   const blocked = locations.filter(item => item.unsentRequest);
   // Without the failures the total would be short, so it waits for them.
   const waiting = failuresToSend === undefined ? null : reviewWaiting({ ready: sendable.length, onUnsentRequest: blocked.length, needsLocation: needsLocation.length, failures: failuresToSend });
+  const counts = severityCounts(sendable.map(item => item.newSpots.map(spot => spot.activityLevel)));
   const visibleSendable = sendable.filter(item => matchesSeverity(item.newSpots.map(spot => spot.activityLevel), severity));
   const chosen = visibleSendable.filter(item => selected.includes(item.location.id));
   const firstBatch = visibleSendable.slice(0, MAX_BATCH_LOCATIONS).map(item => item.location.id);
@@ -190,7 +191,7 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
   return (
     <div className="w-full">
       <header className="mb-md flex flex-wrap items-center justify-between gap-md">
-        <h1 className="min-w-0 font-headline text-headline-lg tracking-tight">Review activity</h1>
+        <h1 className="min-w-0 font-headline text-headline-md tracking-tight sm:text-headline-lg">Review activity</h1>
         <Button asChild variant="outline" className="min-h-tap max-sm:px-md font-label text-label-md"><Link to="/map"><MapIcon className="mr-2 h-4 w-4" aria-hidden="true" />Map</Link></Button>
       </header>
 
@@ -226,7 +227,7 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
               <p className="font-body text-body-sm text-muted-foreground">Tick the locations to send. Pestec gets one email for each.</p>
               <div role="group" aria-label="Filter by severity" className="flex flex-wrap gap-sm">
                 {REVIEW_SEVERITIES.map(option => (
-                  <FilterChip key={option} on={severity === option} onClick={() => changeSeverity(option)}>{option === 'all' ? 'All' : option}</FilterChip>
+                  <FilterChip key={option} className="max-[359px]:px-sm" on={severity === option} onClick={() => changeSeverity(option)}>{option === 'all' ? 'All' : option} ({counts[option]})</FilterChip>
                 ))}
               </div>
             </div>
