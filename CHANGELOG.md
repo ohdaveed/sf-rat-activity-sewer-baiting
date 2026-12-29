@@ -1,7 +1,11 @@
 # Changelog
 
 ## 2026-12-29
-- **Request baiting says what will stop a send before you press Send** (David asked). Not live until the staff app is published.
+- **Test sends no longer block new requests** (David asked). Not live until the staff app is published.
+  - A location whose only unsent request was a test send can get a new request, from Review, Request baiting or asking Pestec again. Before, that test request had to be deleted first.
+  - The activity on a test request stays on it, so it can still be sent to Pestec for real. To put that activity on a new request, delete the test one.
+  - A request that was saved but never sent still has to be sent or deleted first, and one Pestec still has open still needs a tick.
+- **Request baiting says what will stop a send before you press Send** (David asked).
   - **A request already there:** the page now shows it, with a link, as soon as you choose what to treat. If Pestec has it and hasn't finished, tick **Send another request anyway**. If it is saved but not sent, send or delete it first. Before, you found out after Send.
   - **Activity that can't be sent:** opening the page from it now says why, such as "SBR-2026-0151 already covers it." Before, nothing was selected and nothing was said.
   - **No location yet:** nearby activity without a location links to Review instead of being a choice that fails.
