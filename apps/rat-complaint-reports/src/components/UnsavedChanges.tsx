@@ -11,6 +11,8 @@ import {
   AlertDialogTitle,
 } from '@project/components/ui/alert-dialog';
 
+const YOUR_CHANGES = { title: 'Discard your changes?', description: 'They haven’t been saved. What you changed will be lost.', keep: 'Keep editing', leave: 'Discard' };
+
 /**
  * Asks before a form with unsaved changes is left: by its own Cancel button, a link, the menu or the Back button.
  * Closing or reloading the tab gets the browser's own question.
@@ -18,7 +20,7 @@ import {
  * Put `dialog` on the page, use `cancel` for the form's Cancel and Back buttons, and call `saved` once the save has
  * gone through, before leaving.
  */
-export function useUnsavedChanges(changed: boolean, onCancel: () => void) {
+export function useUnsavedChanges(changed: boolean, onCancel: () => void, question = YOUR_CHANGES) {
   const [cancelling, setCancelling] = useState(false);
   const unsaved = useRef(changed);
   const done = useRef(false);
@@ -50,12 +52,12 @@ export function useUnsavedChanges(changed: boolean, onCancel: () => void) {
     <AlertDialog open={cancelling || blocker.status === 'blocked'} onOpenChange={open => { if (!open) keepEditing(); }}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle className="font-headline text-headline-sm">Discard your changes?</AlertDialogTitle>
-          <AlertDialogDescription className="font-body text-body-sm">They haven’t been saved. What you changed will be lost.</AlertDialogDescription>
+          <AlertDialogTitle className="font-headline text-headline-sm">{question.title}</AlertDialogTitle>
+          <AlertDialogDescription className="font-body text-body-sm">{question.description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel className="min-h-tap rounded font-label text-label-md">Keep editing</AlertDialogCancel>
-          <AlertDialogAction className="min-h-tap rounded font-label text-label-md" onClick={discard}>Discard</AlertDialogAction>
+          <AlertDialogCancel className="min-h-tap rounded font-label text-label-md">{question.keep}</AlertDialogCancel>
+          <AlertDialogAction className="min-h-tap rounded font-label text-label-md" onClick={discard}>{question.leave}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

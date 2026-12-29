@@ -84,7 +84,8 @@ export function ComplaintEditForm({
     methodReceived, facilityName, facilityWebsite, facilityOwnership, facilityContactName, facilityContactPhone, facilityContactEmail, complaintDetails,
   ]);
   const [opened] = useState(answers);
-  const { cancel, saved, dialog } = useUnsavedChanges(answers !== opened, onCancel);
+  const [dateHalfTyped, setDateHalfTyped] = useState(false);
+  const { cancel, saved, dialog } = useUnsavedChanges(dateHalfTyped || answers !== opened, onCancel);
   const bar = useToastClearance();
 
   const lookupSeq = useRef(0);
@@ -295,7 +296,7 @@ export function ComplaintEditForm({
               <Input id="edit-location-id" className="h-11" value={locationId} onChange={e => setLocationId(e.target.value)} />
             </TextField>
             <TextField label="Date received" htmlFor="edit-date-received">
-              <DatePicker id="edit-date-received" className="h-11" value={toDate(dateReceived)} onChange={d => setDateReceived(dateValue(d))} />
+              <DatePicker id="edit-date-received" className="h-11" value={toDate(dateReceived)} onChange={d => setDateReceived(dateValue(d))} onUncommitted={setDateHalfTyped} />
             </TextField>
             <TextField label="Complaint type" htmlFor="edit-complaint-type">
               <select

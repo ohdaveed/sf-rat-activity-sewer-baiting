@@ -90,7 +90,7 @@ Also in the header: a Pending Sync button when items saved without signal are wa
 - Location type: Residential, Business, Park, City Owned Property, Street / Sidewalk, Other.
 - Typed dates: a two-digit year means the nearest such year (12/26/26 is 2026, 12/26/99 is 1999). Text that can't be read as a date stays in the box with "Enter a date like 12/26/2026.", and New complaint and Edit complaint don't save while it shows. The server refuses a complaint date that isn't a real day.
 - Edit complaint starts Location type empty when the complaint has none, and asks for it before saving.
-- Leaving Edit complaint or Edit baiting request with unsaved changes asks before they are discarded.
+- Leaving New complaint, Edit complaint or Edit baiting request with unsaved changes asks before they are discarded.
 - Dropping the map pin fills the nearest cross street, the parcel (block/lot) and the census tract from DataSF, unless staff typed them.
 - A complaint links to a Location (see 4.6) by the Location ID printed on it, which the location keeps as its Legacy ID, or staff confirm a suggested one by block/lot or address. Status starts as Open.
 - Planned, not built: checking that a 311 Case # is unique.

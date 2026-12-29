@@ -149,7 +149,8 @@ export function BaitingRequestForm({
   const queryClient = useQueryClient();
   const { upload, isUploading } = useUpload();
   const [opened] = useState(() => JSON.stringify(form));
-  const { cancel, saved, dialog } = useUnsavedChanges(isUploading || JSON.stringify(form) !== opened, onCancel);
+  const [dateHalfTyped, setDateHalfTyped] = useState(false);
+  const { cancel, saved, dialog } = useUnsavedChanges(isUploading || dateHalfTyped || JSON.stringify(form) !== opened, onCancel);
 
   // Debounced non-blocking duplicate warning (~500 ft, same Complaint ID, or same intersection in last 30 days).
   useEffect(() => {
@@ -535,6 +536,7 @@ export function BaitingRequestForm({
               className="h-11"
               value={toDate(form.dateActivityObserved)}
               onChange={date => set('dateActivityObserved', date ? localDate(date) : '')}
+              onUncommitted={setDateHalfTyped}
             />
           </Field>
         </Question>

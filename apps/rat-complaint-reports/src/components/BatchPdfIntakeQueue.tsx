@@ -133,6 +133,7 @@ export function BatchPdfIntakeQueue({
   initialFiles,
   onInitialFilesConsumed,
   onComplaintsCreated,
+  onUnfinished,
   onBack,
 }: {
   staff: TeamMember[];
@@ -140,6 +141,8 @@ export function BatchPdfIntakeQueue({
   initialFiles?: File[] | null;
   onInitialFilesConsumed?: () => void;
   onComplaintsCreated?: (count: number) => void;
+  /** Told whenever that changes, so leaving by the menu can ask first. Pass a stable function. */
+  onUnfinished?: (unfinished: boolean) => void;
   /** `unfinished` is true while any file is still neither created nor skipped. */
   onBack: (unfinished: boolean) => void;
 }) {
@@ -198,6 +201,11 @@ export function BatchPdfIntakeQueue({
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [unfinished]);
+
+  useEffect(() => {
+    onUnfinished?.(unfinished);
+    return () => onUnfinished?.(false);
+  }, [unfinished, onUnfinished]);
 
   const runDuplicateLookup = async (rawIds: string[]): Promise<Record<string, ExistingComplaintMatch>> => {
     const unique = Array.from(new Set(rawIds.map(id => id.trim()).filter(Boolean)));
