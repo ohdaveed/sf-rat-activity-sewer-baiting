@@ -87,6 +87,8 @@ Also in the header: a Pending Sync button when items saved without signal are wa
 - Complaint ID: typed by staff as on the form, for example 420151 or 9-112569. Letters, numbers and hyphens, up to 40. "Generate ID" fills HHVC-YYYYMMDD-XXXXXX for a complaint that arrives without one. An ID already in use is refused, in any letter case, archived complaints included.
 - Optional: 311 Case #, Location ID, Cross street, Unit #, Block / Lot, ZIP, Complaint type (Rats, Mice, Other pest; starts blank), Method received (311, Phone, Email, Walk-in, Referral), and business details (facility name, website, ownership, contact name, phone and email).
 - Location type: Residential, Business, Park, City Owned Property, Street / Sidewalk, Other.
+- Typed dates: a two-digit year means this century (12/26/26 is 2026). Text that can't be read as a date stays in the box with "Enter a date like 12/26/2026.", and New complaint and Edit complaint don't save while it shows. The server refuses a complaint date that isn't a real day.
+- Edit complaint starts Location type empty when the complaint has none, and asks for it before saving.
 - Dropping the map pin fills the nearest cross street, the parcel (block/lot) and the census tract from DataSF, unless staff typed them.
 - A complaint links to a Location (see 4.6) by the Location ID printed on it, which the location keeps as its Legacy ID, or staff confirm a suggested one by block/lot or address. Status starts as Open.
 - Planned, not built: checking that a 311 Case # is unique.
