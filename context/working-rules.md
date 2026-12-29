@@ -8,6 +8,7 @@ Rules from David, the workspace owner, for anyone or any agent changing these ap
 - A yes for one step is not a yes for the next. Merging does not publish. Publishing one app does not publish the others: each app and each automation is published on its own.
 - **The database in this workspace is staging.** Its records are demo and test data. A separate database for live data will be built before go-live, and it does not exist yet. Never put real complaints or field work in staging. Creating or deleting any record still needs David's yes, in either database.
 - **Nothing moves between GitHub and Zite on its own.** Merged code is copied into Zite by hand when David asks, and copying does not publish. Every change made in Zite must also reach GitHub (`ohdaveed/sf-rat-activity-sewer-baiting`) as a pull request. Before copying, check for edits made in Zite that GitHub does not have, and keep them. If you change something in Zite and cannot open the pull request, say so.
+- **Never overwrite `packages/components/lib/app-ids.ts` in Zite.** It holds the ids of that workspace's own apps, so staging and live each have their own version. GitHub has staging's. Copied into live, it would send Pestec to the staging form.
 - To see what is live, check Zite. Being in the code, or merged on GitHub, does not mean it is published.
 
 ## Privacy

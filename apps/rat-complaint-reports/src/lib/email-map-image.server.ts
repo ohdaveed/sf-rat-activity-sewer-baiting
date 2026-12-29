@@ -2,8 +2,9 @@
 // The Pestec app draws the picture at /api/email-map.png, because it is the external app and mail apps load
 // pictures without signing in. The address is signed with ZITE_PESTEC_LINK_SECRET, so it draws only the pins
 // our emails name and can't be used to draw maps of anywhere else.
+import { PESTEC_APP_URL } from './app-id';
 
-export const EMAIL_MAP_URL = 'https://8egyt2wsfk.zite.so/api/email-map.png';
+export const EMAIL_MAP_URL = `${PESTEC_APP_URL}/api/email-map.png`;
 /** The picture's size in pixels, and the map zoom it is drawn at. */
 export const EMAIL_MAP = { width: 256, height: 192, zoom: 17 } as const;
 /** The wide picture across the top of the emails Pestec gets. The same signed address draws it when `size=wide` is added. */

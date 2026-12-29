@@ -11,6 +11,7 @@ mock.module('zitejs/email', () => ({ Email: { send: async (email: Sent) => { sen
 const realFetch = globalThis.fetch;
 globalThis.fetch = (async () => { caught += 1; return new Response('{}'); }) as unknown as typeof fetch;
 const { sendOutgoingEmail } = await import('./outgoing-email.server');
+const { APP_URL, PESTEC_APP_URL } = await import('./app-id');
 
 const email = { to: ['crew@pestecipm.com'], cc: ['boss@example.com'], replyTo: 'tech@example.com', subject: 'Baiting request', html: '<p>Hi</p>', idempotencyKey: 'k' };
 const testMode = (on: boolean) => {
@@ -18,8 +19,10 @@ const testMode = (on: boolean) => {
     if (on) process.env[name] = 'x'; else delete process.env[name];
   }
 };
-beforeEach(() => { sent = []; caught = 0; replies = [{ email: 'tester@example.com' }]; testMode(true); });
-afterAll(() => { testMode(false); globalThis.fetch = realFetch; });
+const ownAddress = (url?: string) => { if (url) process.env.ZITE_APP_URL = url; else Reflect.deleteProperty(process.env, 'ZITE_APP_URL'); };
+const realAddress = process.env.ZITE_APP_URL;
+beforeEach(() => { sent = []; caught = 0; replies = [{ email: 'tester@example.com' }]; testMode(true); ownAddress(); });
+afterAll(() => { testMode(false); ownAddress(realAddress); globalThis.fetch = realFetch; });
 
 describe('email test mode', () => {
   it('sends only to the test address and says who it was for', async () => {
@@ -76,5 +79,32 @@ describe('a photo that never loads', () => {
       globalThis.fetch = before;
       timeout.mockRestore();
     }
+  });
+});
+
+describe('an app whose address is not in app-ids.ts', () => {
+  const copied = 'https://copiedapp1.zite.so';
+  for (const mode of ['on', 'off'] as const) {
+    it(`sends nothing with test mode ${mode}`, async () => {
+      testMode(mode === 'on');
+      ownAddress(copied);
+      const result = await sendOutgoingEmail(email);
+      expect(result).toMatchObject({ success: false, testInbox: mode === 'on' });
+      expect(result.warnings?.join()).toContain('app-ids.ts');
+      expect(sent).toHaveLength(0);
+      expect(caught).toBe(0);
+    });
+  }
+  it('does not stop the staff app or the Pestec app', async () => {
+    for (const url of [APP_URL, PESTEC_APP_URL, `${PESTEC_APP_URL}/`]) {
+      ownAddress(url);
+      expect(await sendOutgoingEmail(email)).toMatchObject({ success: true });
+    }
+    expect(sent).toHaveLength(3);
+  });
+  it('does not stop a scheduled email, which has an address of its own', async () => {
+    ownAddress('https://automation1.zite.so');
+    expect(await sendOutgoingEmail({ ...email, fromAutomation: true })).toMatchObject({ success: true, testInbox: true });
+    expect(sent[0]!.to).toEqual(['tester@example.com']);
   });
 });
