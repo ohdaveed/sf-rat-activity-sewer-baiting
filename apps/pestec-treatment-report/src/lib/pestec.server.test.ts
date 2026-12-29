@@ -34,8 +34,11 @@ class ZiteError extends Error { constructor(public code: string, message: string
 
 mock.module('zitejs/db', () => ({ zite }));
 mock.module('zitejs/start', () => ({ ZiteError }));
-mock.module('zitejs/email', () => ({ Email: { send: async (email: (typeof sent)[number]) => { if (mailDown) throw new Error('mail is down'); sent.push(email); return { success: true }; } } }));
-const { signPestecLink } = await import('./pestec-link.server');
+const fakeEmail = () => ({ Email: { send: async (email: (typeof sent)[number]) => { if (mailDown) throw new Error('mail is down'); sent.push(email); return { success: true }; } } });
+mock.module('zitejs/email', fakeEmail);
+// The shared sender is a staff app file, so in tests its 'zitejs/email' is the staff app's copy.
+mock.module('../../../rat-complaint-reports/.zite/integrations/email', fakeEmail);
+const { signPestecLink } = await import('../../../rat-complaint-reports/src/lib/pestec-link.server');
 const { checkLink, listRequestSpots, loadRequestLocation, loadSentVisits, recordLinkOpened, recordPestecVisit, toPublicRequest, updatePestecTreatmentVisit } = await import('./pestec.server');
 const { emptyLocation } = await import('./pestec-form');
 

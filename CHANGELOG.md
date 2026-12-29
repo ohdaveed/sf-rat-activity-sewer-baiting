@@ -4,6 +4,9 @@
 - **Review cards are tidier** (David asked). Not live until the staff app is published.
   - **Edit** on logged activity is now a small gray pencil at the right of its line, like the pencils on the PUR Log. It no longer looks like the card's main button. A location's page has the same pencil.
   - **Needs a location** cards now look like the cards under Ready to send: address and level on top, then the visit, then the buttons along the bottom. They also say what to treat. Only **File under**, the one-tap match, is solid blue.
+- **The two apps now share one copy of the email, link and status code.** Nothing looks different. Not live until both apps are published.
+  - The Pestec app had its own copies of eight files the staff app also has, such as the email layout, signed links and email test mode. It now uses the staff app's files, so **a change to one of them needs both apps published**.
+  - The staff app reads lists, numbers and dates from the database with one set of helpers instead of a copy in each file.
 - **The map point is checked for things out on the street** (screen review, #232). Not live until the staff app is published.
   - **From a complaint:** for a tree well burrow, catch basin or PG&E vault, the form now asks **Is it right at this address?** Before, the pin stayed at the complaint's address, so Pestec could be sent to the wrong spot. **No** opens a map, and the pin has to be moved before sending.
   - **Mosquitoes in a catch basin or PG&E vault** are now treated as their own location, on this form and on the Log tab. Before, they could be filed under the property.
@@ -11,6 +14,14 @@
   - **Bait consumed can be more than bait placed**, on the form and in the CSV import, because consumed means eaten since the last visit.
   - **Mosquitoes seen?** needs an answer when the question shows. **Signs of rodent activity** and **Missing hardware** now say they are optional.
 - **The top of a baiting request shows the same status as the Requests list**, such as Overdue or Treated, instead of only whether it was sent (screen review, #232). Not live until the staff app is published.
+- **Logging activity and visit dates** (screen review, #232). Not live until the staff app and the Pestec app are published.
+  - **Sent without signal:** the Log activity form is replaced by **Saved on this phone. It sends when signal returns.**, with a button to log more. Before, the form stayed open and the visit could be recorded twice.
+  - **Dates nobody picked:** Pestec's **Date baited** and the day checked for **No activity found** start blank, with **Today** and **Yesterday** buttons (David decided). An earlier day can be entered too.
+  - **Photos:** the Log activity form now reminds staff to avoid names, unit numbers and private information.
+- **Typed dates and Edit complaint** (screen review, #232). Not live until the staff app is published.
+  - **Dates:** 12/26/26 is now read as 2026. A date the app can't read stays in the box with a message, and nothing saves until it is fixed or cleared.
+  - **Edit complaint** no longer fills in a location type nobody chose; it asks for one. A problem with saving now shows beside **Save**. **Leave blank** stays on the PDF page (David decided).
+  - **Pestec CSV import:** a row with two units, such as 4 lb placed and 10 oz consumed, is now refused. Before, both amounts were saved in one unit. An amount with two numbers, such as 1 lb + 8 oz, is refused too.
 - **The staff app changes below are live**, and so is the new look in the Pestec app. This was checked in Zite on the evening of Dec 28. Lines that say "not live" were written before that.
 - **Pages fill the whole width on large screens** (David asked). Not live until the staff app is published.
   - **Every main page** now uses all the space beside the navigation rail, instead of stopping at 1440px or less.

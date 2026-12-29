@@ -13,7 +13,7 @@ import { sfDayOf } from './pestec-timing';
 import { pesticideText, readPestDetails } from './pest-details';
 import type { PesticideRecord } from './pesticide';
 import { appliedPesticides, savePesticides } from './pesticide.server';
-import { stringList } from './activity-map.server';
+import { stringList } from './row-values';
 import type { SignLevelMap, SignLevel } from './sign-levels';
 import { signLevelFields } from './sign-levels.server';
 
@@ -79,9 +79,12 @@ function observedDay(day: string | undefined) {
   return day && day <= today ? day : today;
 }
 
+const sfDay = (time: string) => `(${time} AT TIME ZONE 'America/Los_Angeles')::date`;
+
 /**
  * Whether anything reached the complaint after a "no activity found" visit: something seen later, or a request sent to
- * Pestec. The record may have waited on a phone for days. If that can't be checked, assume so, and leave the status alone.
+ * Pestec. A visit entered on a later day has no time, so a request sent that same day counts as after it.
+ * The record may have waited on a phone for days. If that can't be checked, assume so, and leave the status alone.
  */
 async function hasNewerActivity(complaintId: string, activityId: string, day: string, loggedAt: string) {
   try {
@@ -92,7 +95,10 @@ async function hasNewerActivity(complaintId: string, activityId: string, day: st
             AND (a."dateObserved"::date, COALESCE(a."loggedAt", a.created_at)) > ($3::date, $4::timestamptz)
         ) OR EXISTS (
           SELECT 1 FROM "SewerBaitingRequests" r JOIN "ComplaintsSewerBaitingRequests" cr ON cr."sewerBaitingRequestsId" = r.id
-          WHERE cr."complaintsId" = $1::uuid AND r."sentToPestecAt" > $4::timestamptz
+          WHERE cr."complaintsId" = $1::uuid AND (
+            r."sentToPestecAt" > $4::timestamptz
+            OR ($3::date < ${sfDay('$4::timestamptz')} AND ${sfDay('r."sentToPestecAt"')} >= $3::date)
+          )
         ) AS newer`,
       params: [complaintId, activityId, day, loggedAt],
     });

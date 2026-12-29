@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
-import { emailMapImage } from './email-map-image.server';
+import { emailMapImage } from '../../../rat-complaint-reports/src/lib/email-map-image.server';
 import { serveEmailMap } from './email-map-route.server';
 import { decodePng, encodePng } from './static-map';
 

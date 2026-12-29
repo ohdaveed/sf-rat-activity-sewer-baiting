@@ -36,7 +36,7 @@ Old names still in the files: the staff app's folder is `apps/rat-complaint-repo
 
 - Pages: `apps/<app>/src/routes/`. Screens: `apps/<app>/src/components/`.
 - Rules and server code: `apps/<app>/src/lib/`. Files ending `.functions.ts` are what pages call; `.server.ts` are server-only helpers; `.test.ts` are unit tests.
-- Every email goes through `src/lib/outgoing-email.server.ts`. The same file lives in both apps: keep the two copies the same.
+- Every email goes through the staff app's `src/lib/outgoing-email.server.ts`. The Pestec app imports it, along with the email layout, link signing and status rules, so publish both apps after changing one of those files.
 - The automations import code from the staff app's `src/lib`.
 - Shared UI: `packages/components/`. Database tables and fields: `zite.schema.json`.
 

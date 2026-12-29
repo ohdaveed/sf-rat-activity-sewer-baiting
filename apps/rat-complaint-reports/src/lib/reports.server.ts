@@ -1,4 +1,5 @@
 import { ZiteError } from 'zitejs/start';
+import { APP_ID } from './app-id';
 import { isEmailTestMode, sendOutgoingEmail } from './outgoing-email.server';
 import { activityRow, placeAddress } from './activity-row';
 import { parseSignLevels, signLabels } from './sign-levels';
@@ -259,7 +260,7 @@ async function findRequesterInfo(requestedBy: string | string[] | undefined) {
   if (!userId) return { name: '', email: undefined as string | undefined, workPhone: '' };
   try {
     const [usersRes, profilesRes] = await Promise.all([
-      zite.auth.findAllUsers({ appIds: ['4zm1c9duzo'], filters: { id: userId }, limit: 1 }),
+      zite.auth.findAllUsers({ appIds: [APP_ID], filters: { id: userId }, limit: 1 }),
       zite.technicianProfiles.findAll({ filters: { technician: userId }, limit: 1 }),
     ]);
     const user = usersRes.records[0];

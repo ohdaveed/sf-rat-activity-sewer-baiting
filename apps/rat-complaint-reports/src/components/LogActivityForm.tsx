@@ -20,7 +20,7 @@ import { Button } from '@project/components/ui/button';
 import { Card } from '@project/components/ui/card';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
-import { changeSeenTime, clockOf, complaintPin, COUNT_LABELS, COUNTED_SIGNS, DRAFT_PESTS, DRAFT_SIGNS, DRAFT_TREATMENT_POINTS, isBackdated, isFailedBasin, isToTreat, isUnanswered, localDay, needsSpot, newPin, phoneAtPin, pickSides, pickWaterSources, pinPayload, pinProblem, pinTitle, putPinBack, readActivityDraft, saveActivityDraft, seenAt, sendProblemMessage, type ActivityDraft, type DraftPin } from '../lib/activity-draft';
+import { changeSeenTime, clockOf, complaintPin, COUNT_LABELS, COUNTED_SIGNS, DRAFT_PESTS, DRAFT_SIGNS, DRAFT_TREATMENT_POINTS, isBackdated, isFailedBasin, isToTreat, isUnanswered, localDay, dayBefore, needsSpot, newPin, phoneAtPin, pickSides, pickWaterSources, pinPayload, pinProblem, pinTitle, putPinBack, readActivityDraft, saveActivityDraft, seenAt, sendProblemMessage, type ActivityDraft, type DraftPin } from '../lib/activity-draft';
 import { captureDeviceGps } from '../lib/device-gps';
 import { deleteDraftPhotos, loadDraftPhotos, saveDraftPhoto } from '../lib/draft-photos';
 import { lookupCrossStreet } from '../lib/location.functions';
@@ -87,6 +87,13 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
   /** The pins in the send under way. They can't be changed until it ends, because their answers are already on the way. */
   const [inSend, setInSend] = useState<string[]>([]);
   const [showProblems, setShowProblems] = useState(false);
+  /** Set once everything sent has to wait for signal. The form makes way for it, so nobody records the visit twice. */
+  const [waitingFor, setWaitingFor] = useState<'phone' | 'tab' | null>(null);
+  const waitingRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { if (waitingFor) waitingRef.current?.focus(); }, [waitingFor]);
+  /** When the complaint was checked, for "No activity found". Nobody has said until they pick a day. */
+  const [checkedOn, setCheckedOn] = useState('');
+  const [checkedProblem, setCheckedProblem] = useState('');
   /** Whether the phone kept the unsent pins. Null when there are none to keep. */
   const [kept, setKept] = useState<boolean | null>(null);
   /** Removed pins that Undo can still bring back. Each entry lets go of that pin's photos. */
@@ -363,9 +370,8 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
         // Saved pins leave the draft right away, so a failure later on never sends them twice.
         removePin(pin.id);
       }
-      // The offline provider shows its own warning when they're only in this tab.
-      if (queued && !onlyInTab) toast.info(`${plural(queued, 'pin')} saved on this phone. ${queued === 1 ? 'It sends' : 'They send'} when signal returns.`);
-      else if (!queued) toast.success(`${plural(saved, 'pin')} sent.`);
+      if (queued) setWaitingFor(onlyInTab ? 'tab' : 'phone');
+      else toast.success(`${plural(saved, 'pin')} sent.`);
       // The next pins are a new group. Any added while these were sending stay.
       setDraft(current => ({ ...current, groupKey: generateSubmissionKey() }));
       onDone(queued > 0);
@@ -385,14 +391,15 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
     if (!complaint) return;
     setSending(true);
     try {
-      const { latitude, longitude, dateObserved, loggedAt } = newPin('', { latitude: complaint.latitude ?? 0, longitude: complaint.longitude ?? 0 }, new Date());
+      const { latitude, longitude, loggedAt } = newPin('', { latitude: complaint.latitude ?? 0, longitude: complaint.longitude ?? 0 }, new Date());
       const hasPin = complaint.latitude !== null && complaint.longitude !== null;
       const waited = await saveOrQueue(noActivityKey.current, {
-        complaintId: complaint.id, groupKey: noActivityKey.current, loggedAt, dateObserved, noActivityObserved: true,
+        complaintId: complaint.id, groupKey: noActivityKey.current, loggedAt, dateObserved: checkedOn, noActivityObserved: true,
         location: complaint.address || 'Complaint address', crossStreet: complaint.crossStreet || undefined, zipCode: complaint.zipCode || undefined,
         ...(hasPin ? { latitude, longitude } : {}), signsObserved: [], photos: [],
       }, []);
-      if (waited !== 'in tab') toast.success(waited === 'on phone' ? 'Saved on this phone. It syncs when signal returns.' : 'Recorded: no activity found.');
+      if (waited === 'on phone' || waited === 'in tab') setWaitingFor(waited === 'in tab' ? 'tab' : 'phone');
+      else toast.success('Recorded: no activity found.');
       noActivityKey.current = generateSubmissionKey();
       onDone(waited === 'on phone' || waited === 'in tab');
     } catch (error) {
@@ -402,6 +409,24 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
       void refresh();
     }
   };
+
+  // Pins added while the others were sending still need the form.
+  if (waitingFor && (pins.length === 0 || unanswered)) {
+    return (
+      <div className="w-full pb-2xl">
+        <Button type="button" variant="ghost" className="-ml-3 mb-sm min-h-tap font-label text-label-md" onClick={onCancel}>
+          <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />{backLabel}
+        </Button>
+        <Card className="space-y-md p-lg sm:p-xl">
+          <h1 ref={waitingRef} tabIndex={-1} className="font-headline text-headline-sm outline-none">{waitingFor === 'phone' ? 'Saved on this phone' : 'Not saved on this phone'}</h1>
+          <p className="font-body text-body-md">{waitingFor === 'phone' ? 'It sends when signal returns.' : 'Keep this tab open until it’s sent, or it will be lost.'}</p>
+          <Button type="button" variant="outline" className="min-h-tap font-label text-label-md" onClick={() => { setWaitingFor(null); setShowProblems(false); if (!pins.length) addComplaintPin(); }}>
+            <Plus className="mr-2 h-4 w-4" aria-hidden="true" />Log more activity
+          </Button>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full pb-2xl">
@@ -510,16 +535,25 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
           {complaint && (pins.length === 0 || unanswered) && (
             <div className="flex flex-wrap items-center justify-between gap-md rounded-lg border bg-surface p-lg mt-md">
               <p className="font-body text-body-sm text-muted-foreground">Checked this complaint and found nothing?</p>
-              <AlertDialog>
+              <AlertDialog onOpenChange={() => { setCheckedOn(''); setCheckedProblem(''); }}>
                 <AlertDialogTrigger asChild><Button type="button" variant="outline" className="min-h-tap font-label text-label-md" disabled={sending}>No activity found</Button></AlertDialogTrigger>
                 <AlertDialogContent>
                   <AlertDialogHeader>
                     <AlertDialogTitle>Record that no activity was found?</AlertDialogTitle>
                     <AlertDialogDescription>{complaint.status === 'Closed' ? 'The complaint stays Closed.' : 'The complaint’s status changes to No Activity.'}</AlertDialogDescription>
                   </AlertDialogHeader>
+                  <Field label="Date checked" htmlFor="date-checked" error={checkedProblem}>
+                    <ChoiceChips name="Date checked" options={['Today', 'Yesterday'] as const} value={checkedOn === localDay(Date.now()) ? 'Today' : checkedOn === dayBefore(Date.now()) ? 'Yesterday' : null} onChange={day => { setCheckedOn(day === 'Today' ? localDay(Date.now()) : dayBefore(Date.now())); setCheckedProblem(''); }} />
+                    <Input id="date-checked" type="date" className={fieldInputClass} value={checkedOn} max={localDay(Date.now())} onChange={event => { setCheckedOn(event.target.value); setCheckedProblem(''); }} />
+                  </Field>
                   <AlertDialogFooter>
                     <AlertDialogCancel className="min-h-tap rounded font-label text-label-md">Cancel</AlertDialogCancel>
-                    <AlertDialogAction className="min-h-tap rounded font-label text-label-md" onClick={() => void recordNoActivity()}>No activity found</AlertDialogAction>
+                    <AlertDialogAction className="min-h-tap rounded font-label text-label-md" onClick={event => {
+                      const problem = !checkedOn ? 'Pick the day you checked.' : checkedOn > localDay(Date.now()) ? 'This date is in the future.' : '';
+                      if (!problem) { void recordNoActivity(); return; }
+                      event.preventDefault();
+                      setCheckedProblem(problem);
+                    }}>No activity found</AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
               </AlertDialog>
@@ -735,6 +769,7 @@ function PinCard({ pin, number, open, locked, problem, place, listLoaded, pins, 
               </ul>
             )}
           </Field>
+          <p className="font-body text-body-sm text-muted-foreground">Avoid photos that show names, unit numbers or private information.</p>
           {photoNeeded && photoCount === 0 && <ToggleRow id={id('no-photo')} label="Couldn’t take a photo" checked={pin.photoSkipped} onChange={photoSkipped => onChange({ photoSkipped })} />}
           <details className="group rounded-lg border">
             <summary className="flex min-h-tap cursor-pointer list-none items-center justify-between gap-sm px-md font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">

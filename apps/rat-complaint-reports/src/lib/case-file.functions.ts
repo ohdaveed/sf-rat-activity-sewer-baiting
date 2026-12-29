@@ -9,6 +9,7 @@ import { pesticideLines } from './pesticide.server';
 import { isOurUpload, NOT_OUR_UPLOAD } from './attachments';
 import { movedOutsideSf, OUTSIDE_SF } from './sf-bounds';
 import { toActivityView, toComplaintSummary } from './reports.server';
+import { isComplaintDay } from './complaint-day';
 import {
   ACTIVITY_LEVELS,
   ACTIVITY_SIGNS,
@@ -73,6 +74,12 @@ export const editComplaintDetails = signedInFn({
           ? 'Restore this complaint before editing it.'
           : 'Only the assigned inspector or a supervisor can edit this complaint.',
       );
+    }
+
+    // A date saved earlier stays as it is, so it can't block another change.
+    const dateReceived = data.dateReceived?.trim();
+    if (dateReceived && dateReceived !== existing.dateReceived && !isComplaintDay(dateReceived)) {
+      throw new ZiteError('BAD_REQUEST', 'Enter a date like 12/26/2026.');
     }
 
     const lat = data.latitude ?? null;

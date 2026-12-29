@@ -1,6 +1,6 @@
 import { zite } from './db.server';
+import { stringList, text } from './row-values';
 import { isSupervisor } from './access.server';
-import { stringList } from './activity-map.server';
 import { appliedDays, type AppliedRange } from './pur-log';
 import { staffPestDetails } from './baiting-logic';
 import { readCorrections, readPurHistory } from './pesticide';
@@ -15,7 +15,6 @@ const ALERTS_RECORDED_FROM = '2026-12-25T16:00:00Z';
 const ALERT_MISSING_SQL = `(a."mosquitoAlertSentAt" IS NULL AND a.created_at >= '${ALERTS_RECORDED_FROM}'::timestamptz AND a.created_at < now() - interval '5 minutes')`;
 /** A linked pesticide record, or the one product the older form kept on the activity itself. */
 const HAS_PESTICIDE_SQL = `(COALESCE(a."pesticideProduct", '') <> '' OR EXISTS (SELECT 1 FROM "ActivityAreasPesticideApplications" ap WHERE ap."activityAreasId" = a.id))`;
-const text = (value: unknown) => (value == null ? '' : value instanceof Date ? value.toISOString() : String(value));
 const number = (value: unknown) => (value == null ? null : Number(value));
 
 /**
@@ -23,6 +22,21 @@ const number = (value: unknown) => (value == null ? null : Number(value));
  * that can't go in PUR until someone adds an EPA registration number. `untreated` adds the reports with nothing applied.
  */
 export type MosquitoReportQuery = { page: number; query: string; report?: string; purToDo: boolean; hideDemo: boolean; technician?: string; applied?: AppliedRange; missingEpa?: boolean; untreated?: boolean };
+
+const VISIBLE_MOSQUITO_SQL = `a."mosquitoReportType" IS NOT NULL
+  AND (EXISTS (SELECT 1 FROM "ActivityAreasPesticideApplications" ap WHERE ap."activityAreasId" = a.id)
+    OR NOT EXISTS (SELECT 1 FROM "ActivityAreasComplaints" ac JOIN "Complaints" c ON c.id = ac."complaintsId" WHERE ac."activityAreasId" = a.id AND COALESCE(c."archived", false)))`;
+
+/** Counts mosquito reports still to enter in PUR for the navigation menu badge. */
+export async function loadPurTodoCount(): Promise<number> {
+  const { toDo } = await activitiesByPur();
+  if (!toDo.length) return 0;
+  const { rows } = await zite.sql({
+    query: `SELECT COUNT(*) AS count FROM "ActivityAreas" a WHERE ${VISIBLE_MOSQUITO_SQL} AND a.id = ANY(ARRAY(SELECT jsonb_array_elements_text($1::jsonb)::uuid))`,
+    params: [JSON.stringify(toDo)],
+  });
+  return Number(rows[0]?.count ?? 0);
+}
 
 /** One page of the PUR Log. */
 export async function loadMosquitoReports(data: MosquitoReportQuery, user: { id: string; email: string }) {
@@ -59,9 +73,7 @@ export async function loadMosquitoReports(data: MosquitoReportQuery, user: { id:
   // A report opened from its email is shown whatever it is named.
   const hideDemo = data.hideDemo && !data.report ? `AND NOT ${IS_DEMO_SQL}` : '';
   // Everything this person can see. The demo count comes from it, so the switch stays put while they search.
-  const visible = `a."mosquitoReportType" IS NOT NULL
-    AND (EXISTS (SELECT 1 FROM "ActivityAreasPesticideApplications" ap WHERE ap."activityAreasId" = a.id)
-      OR NOT EXISTS (SELECT 1 FROM "ActivityAreasComplaints" ac JOIN "Complaints" c ON c.id = ac."complaintsId" WHERE ac."activityAreasId" = a.id AND COALESCE(c."archived", false)))`;
+  const visible = VISIBLE_MOSQUITO_SQL;
   const filters = `true ${only} ${purToDo} ${missingEpa} ${technician} ${applied} ${hideDemo}
     AND ($1 = '' OR ${['a.location', 'a."standingWaterSource"', PESTICIDE_LINE_SQL, 'a.details'].map(has).join(' OR ')}
       OR EXISTS (SELECT 1 FROM "ActivityAreasPesticideApplications" ap JOIN "PesticideApplications" p ON p.id = ap."pesticideApplicationsId" WHERE ap."activityAreasId" = a.id AND ${has('p."registrationNumber"')})

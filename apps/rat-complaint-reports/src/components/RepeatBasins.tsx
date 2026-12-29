@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { ChevronDown, Download, ExternalLink } from 'lucide-react';
+import { tableHeadClass } from '@project/components/lib/choice-styles';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { formatDay } from '../lib/dates';
@@ -40,8 +41,8 @@ export function RepeatBasins({ hideDemo = false }: { hideDemo?: boolean }) {
         <div className="overflow-hidden rounded-lg border bg-surface">
           <table className="block w-full text-left font-body text-body-sm lg:table">
             <caption className="sr-only">Repeat catch basins, worst first</caption>
-            <thead className="hidden border-b bg-muted font-label text-label-sm text-muted-foreground lg:table-header-group">
-              <tr>
+            <thead className="hidden lg:table-header-group">
+              <tr className={tableHeadClass}>
                 {['Location', 'Times', 'Last found', 'Found', 'Reports to Pestec'].map(heading => <th key={heading} scope="col" className="px-3 py-2 font-medium">{heading}</th>)}
                 <th scope="col" className="px-3 py-2"><span className="sr-only">Actions</span></th>
               </tr>

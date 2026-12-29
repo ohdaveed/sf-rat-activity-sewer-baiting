@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import { banner, centeredButtons, EMAIL_SEAL_URL, emailButtons, emailPage, factList, infoGrid, levelPill, noteBox, paragraph, photoGallery, placeBlock, placeCard, placeCards, placeCells, PRIVACY_NOTE, ruledHeading, sectionHeading, wideMap } from './email-layout';
 import { emailPhotos, MAX_EMAIL_PHOTOS } from './email-photos';
 
-const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const place = { location: '2800 24th St', zipCode: '94110', crossStreet: 'York St', exactSpot: 'SE corner', latitude: 37.75, longitude: -122.42 };
 
 describe('the shared email layout', () => {
@@ -144,10 +143,5 @@ describe('the shared email layout', () => {
     expect(png.readUInt32BE(16)).toBe(152);
     expect(png.length).toBeLessThan(20_000);
     expect(EMAIL_SEAL_URL).toBe('https://8egyt2wsfk.zite.so/email-seal.png');
-  });
-  it('is the same file in both apps', () => {
-    for (const file of ['email-layout.ts', 'email-map.ts', 'email-map-image.server.ts']) {
-      expect(read(`../../../pestec-treatment-report/src/lib/${file}`)).toBe(read(`./${file}`));
-    }
   });
 });

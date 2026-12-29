@@ -20,7 +20,7 @@ mock.module('zitejs/start', () => ({ ZiteError: class extends Error { constructo
 mock.module('zitejs/email', () => ({ Email: {} }));
 const { checkMapLink, loadMapSites } = await import('./activity-map.server');
 const { DEFAULT_FILTERS, isOnMap, pinsFor, statusLabel, visibleSites } = await import('./activity-map');
-const { MAP_LINK_LABEL, signMapLink } = await import('./pestec-link.server');
+const { MAP_LINK_LABEL, signMapLink } = await import('../../../rat-complaint-reports/src/lib/pestec-link.server');
 const { addDays, sfToday } = await import('./pestec-form');
 
 const SECRET = 's'.repeat(32);

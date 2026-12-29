@@ -50,10 +50,12 @@ jobs:
       - name: Build
         # `zitejs check` type-checks each app but doesn't bundle it, so an
         # import that only breaks in the bundler would first fail in Zite.
-        # This builds every app and automation the way `vite build` does.
+        # This builds every app and automation the way `vite build` does, except
+        # apps/sf-rat-activity-survey, which is old code with no live app.
         # Nothing is uploaded or published.
         run: |
           for dir in apps/*/ automations/*/; do
+            [ "$dir" = apps/sf-rat-activity-survey/ ] && continue
             echo "::group::vite build $dir"
             (cd "$dir" && npx vite build) || exit 1
             echo "::endgroup::"

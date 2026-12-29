@@ -4,11 +4,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronDown, Loader2, Lock, Map as MapIcon, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { useToastClearance } from '@project/components/hooks/use-toast-clearance';
+import { filterChipClass } from '@project/components/lib/choice-styles';
 import { Badge } from '@project/components/ui/badge';
 import { Progress } from '@project/components/ui/progress';
 import { Button } from '@project/components/ui/button';
 import { Checkbox } from '@project/components/ui/checkbox';
 import { Input } from '@project/components/ui/input';
+import { PickedCheck } from '@project/components/ui/picked-check';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@project/components/ui/tabs';
 import { Textarea } from '@project/components/ui/textarea';
 import { parseCatchBasinNotes, SENT_NOT_SAVED } from '../lib/baiting-logic';
@@ -23,7 +25,7 @@ import { formatDay } from '../lib/dates';
 import { batchProblem, groupByDate, MAX_BATCH_LOCATIONS, MAX_REQUEST_PHOTOS, type TreatmentPoint } from '../lib/locations';
 import { setTreatmentPoint } from '../lib/locations.functions';
 import { getMyAccess, listPestecRecipients } from '../lib/reports.functions';
-import { isDemoText, openingTab, type ReviewTab } from '../lib/review-board';
+import { isDemoText, matchesSeverity, openingTab, REVIEW_SEVERITIES, type ReviewSeverity, type ReviewTab } from '../lib/review-board';
 import { SIGN_LEVELS, type SignLevel } from '../lib/sign-levels';
 import { mainPoint, RECENT_BAIT_FEET, recentlyBaited } from '../lib/source-request';
 import { stillToSend } from '../lib/treatment-failures';
@@ -101,6 +103,7 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
   // Other pages link to a heading this page had before it got tabs, such as #treatment-failures.
   const hash = useRouterState({ select: state => state.location.hash });
   const [selected, setSelected] = useState<string[]>([]);
+  const [severity, setSeverity] = useState<ReviewSeverity>('all');
   const [batch, setBatch] = useState<ReviewLocation[] | null>(null);
   const [openedArea, setOpenedArea] = useState('');
   const [hideDemo, setHideDemo] = useHideDemo();
@@ -161,7 +164,12 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
   // A location already on a request that hasn't been sent can't be sent again, so it is kept out of the way.
   const sendable = locations.filter(item => !item.unsentRequest);
   const blocked = locations.filter(item => item.unsentRequest);
-  const chosen = sendable.filter(item => selected.includes(item.location.id));
+  const visibleSendable = sendable.filter(item => matchesSeverity(item.newSpots.map(spot => spot.activityLevel), severity));
+  const chosen = visibleSendable.filter(item => selected.includes(item.location.id));
+  const changeSeverity = (next: ReviewSeverity) => {
+    setSeverity(next);
+    setSelected(current => current.filter(id => sendable.some(item => item.location.id === id && matchesSeverity(item.newSpots.map(spot => spot.activityLevel), next))));
+  };
   const toggle = (id: string) => setSelected(current => (current.includes(id) ? current.filter(item => item !== id) : [...current, id]));
   const cameForUnplaced = review.data.needsLocation.some(spot => spot.id === areaId);
   const cameForBlocked = blocked.some(item => item.newSpots.some(spot => spot.id === areaId));
@@ -206,13 +214,27 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
 
         <TabsContent value="ready" forceMount className={panelClass}>
           <h2 className="sr-only font-headline text-headline-sm">Ready to send</h2>
-          {sendable.length > 0 && <p className="mb-md font-body text-body-sm text-muted-foreground">Tick the locations to send. Pestec gets one email for each.</p>}
-          {sendable.length > 0 ? (
+          {sendable.length > 0 && (
+            <div className="mb-md flex flex-wrap items-center justify-between gap-sm">
+              <p className="font-body text-body-sm text-muted-foreground">Tick the locations to send. Pestec gets one email for each.</p>
+              <div role="group" aria-label="Filter by severity" className="flex flex-wrap gap-sm">
+                {REVIEW_SEVERITIES.map(option => {
+                  const on = severity === option;
+                  return (
+                    <button key={option} type="button" aria-pressed={on} className={filterChipClass(on)} onClick={() => changeSeverity(option)}>
+                      <PickedCheck on={on} />{option === 'all' ? 'All' : option}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+          {visibleSendable.length > 0 ? (
             <ul className="card-grid">
-              {sendable.map(item => <LocationCard key={item.location.id} item={item} checked={selected.includes(item.location.id)} onToggle={() => toggle(item.location.id)} />)}
+              {visibleSendable.map(item => <LocationCard key={item.location.id} item={item} checked={selected.includes(item.location.id)} onToggle={() => toggle(item.location.id)} />)}
             </ul>
           ) : (
-            <p className={emptyClass}>{needsLocation.length > 0 ? 'No location is ready to send. Some activity still needs a location.' : blocked.length > 0 ? 'No location is ready to send.' : 'No activity is waiting for review.'}</p>
+            <p className={emptyClass}>{sendable.length > 0 ? 'No locations match that severity.' : needsLocation.length > 0 ? 'No location is ready to send. Some activity still needs a location.' : blocked.length > 0 ? 'No location is ready to send.' : 'No activity is waiting for review.'}</p>
           )}
           {blocked.length > 0 && (
             <details className="group mt-md rounded-lg border bg-surface" open={cameForBlocked || undefined}>

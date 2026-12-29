@@ -5,12 +5,12 @@ import { loadPestecResponses } from '../../../rat-complaint-reports/src/lib/pest
 import { countsAsSent } from '../../../rat-complaint-reports/src/lib/test-sends.server';
 import { wasSentBefore } from '../../../rat-complaint-reports/src/lib/pestec-timing';
 import { isRatActivity } from './rat-activity';
-import { sendOutgoingEmail } from './outgoing-email.server';
-import { verifyPestecSignature } from './pestec-link.server';
-import { loadPestecStatus } from './pestec-status.server';
+import { sendOutgoingEmail } from '../../../rat-complaint-reports/src/lib/outgoing-email.server';
+import { verifyPestecSignature } from '../../../rat-complaint-reports/src/lib/pestec-link.server';
+import { loadPestecStatus } from '../../../rat-complaint-reports/src/lib/pestec-status.server';
 import { signLabels } from './sign-levels';
 import { formatFullDay } from './dates';
-import { emailMapImage } from './email-map-image.server';
+import { emailMapImage } from '../../../rat-complaint-reports/src/lib/email-map-image.server';
 import { INTERNAL_APP_ID, panelPin, pestecMosquitoEmail, treatmentReportEmail, pestecMosquitoSubject, receiptEmail, receiptSubject, treatmentReportSubject } from './pestec-emails';
 
 import { addDays, areaInstruction, dropHiddenAnswers, earliestVisitDay, FORM_VERSION, type LinkParams, mosquitoFound, OTHER_PRODUCT, placedSource, RESPONSE_TARGET_DAYS, sfDate, sfToday, structureLabel, structuresToTreat, type Submission, submissionSchema } from './pestec-form';
@@ -19,6 +19,7 @@ import { addDays, areaInstruction, dropHiddenAnswers, earliestVisitDay, FORM_VER
 // fields, complaint details, notes or source documents: only the fields in toPublicRequest.
 
 /** Used only when Settings has no "Pestec replies" address. */
+const APP_NAME = 'Pestec Treatment Report';
 const FALLBACK_DPH_CONTACT = 'david.arrizon@sfdph.org';
 const UPLOAD_HOSTS = ['https://uploads.zite.com/', 'https://eu-uploads.zite.com/'];
 
@@ -422,6 +423,7 @@ async function sendSummaryEmail(request: SewerBaitingRequestsRecordType, visitId
   const pin = panelPin(request, submission.locations);
   const mapImage = await emailMapImage(pin.latitude, pin.longitude);
   const result = await sendOutgoingEmail({
+    appName: APP_NAME,
     to,
     cc: others.length ? others : undefined,
     subject: treatmentReportSubject(request, number, submission, update),
@@ -442,6 +444,7 @@ async function sendMosquitoAlert(request: SewerBaitingRequestsRecordType, visitI
   const pin = panelPin(request, found);
   const mapImage = await emailMapImage(pin.latitude, pin.longitude);
   const result = await sendOutgoingEmail({
+    appName: APP_NAME,
     to,
     subject: pestecMosquitoSubject(request, number),
     html: pestecMosquitoEmail(request, number, submission, mapImage),
@@ -460,6 +463,7 @@ async function sendReceiptEmail(request: SewerBaitingRequestsRecordType) {
   const number = requestLabel(request);
   const due = sentAt ? formatFullDay(addDays(sfDate(sentAt), RESPONSE_TARGET_DAYS)) : '';
   const result = await sendOutgoingEmail({
+    appName: APP_NAME,
     to,
     subject: `${sentAt ? '' : '[Test] '}${receiptSubject(request, number)}`,
     html: receiptEmail(request, number, due),

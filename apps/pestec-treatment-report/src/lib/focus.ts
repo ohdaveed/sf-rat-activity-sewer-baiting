@@ -1,4 +1,4 @@
-import { scrollBehavior } from './motion';
+import { scrollBehavior } from '../../../rat-complaint-reports/src/lib/motion';
 
 type Found<T> = { querySelector: (selector: string) => T | null };
 type Message<T> = { closest: (selector: string) => Found<T> | null };

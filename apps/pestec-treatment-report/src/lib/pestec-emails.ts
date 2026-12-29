@@ -1,7 +1,7 @@
 import type { SewerBaitingRequestsRecordType } from 'zitejs/db';
 import { formatFullDay } from './dates';
-import { banner, emailButton, emailPage, escapeEmail, html, infoGrid, levelPill, pill, placeCard, placeCells, sectionHeading, strong, withLinkColor } from './email-layout';
-import { mapLines, spotInWords } from './email-map';
+import { banner, emailButton, emailPage, escapeEmail, html, infoGrid, levelPill, pill, placeCard, placeCells, sectionHeading, strong, withLinkColor } from '../../../rat-complaint-reports/src/lib/email-layout';
+import { mapLines, spotInWords } from '../../../rat-complaint-reports/src/lib/email-map';
 import { isBurrow, mosquitoFound, OTHER_PRODUCT, structureLabel, type Submission } from './pestec-form';
 
 // The emails staff get when Pestec confirms receipt or sends a report. Only the place and the findings: never complaint details.

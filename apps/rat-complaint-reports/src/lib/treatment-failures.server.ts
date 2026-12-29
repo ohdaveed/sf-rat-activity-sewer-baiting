@@ -1,6 +1,6 @@
 import { zite } from './db.server';
 import { ZiteError } from 'zitejs/start';
-import { stringList } from './activity-map.server';
+import { stringList } from './row-values';
 import { MOSQUITO_LARVAE_CATCH_BASIN_TAG } from './baiting-logic';
 import { sfToday } from './complaint-status.server';
 import { sendOutgoingEmail } from './outgoing-email.server';

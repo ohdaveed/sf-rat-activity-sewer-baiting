@@ -1,4 +1,4 @@
-import { EMAIL_MAP, EMAIL_MAP_WIDE, inSanFrancisco, verifyEmailMap } from './email-map-image.server';
+import { EMAIL_MAP, EMAIL_MAP_WIDE, inSanFrancisco, verifyEmailMap } from '../../../rat-complaint-reports/src/lib/email-map-image.server';
 import { renderStaticMap } from './static-map';
 
 // Serves the map picture in notice emails. Mail apps load it without signing in, so the signature is the only key.

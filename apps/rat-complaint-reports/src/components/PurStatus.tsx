@@ -36,7 +36,10 @@ export function usePur(items: Applied[], location: string) {
     },
     onError: error => toast.error(error instanceof Error ? error.message : 'That didn’t save. Try again.'),
     onSettled: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['mosquitoReports'] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['mosquitoReports'] }),
+        queryClient.invalidateQueries({ queryKey: ['pur', 'count'] }),
+      ]);
       // The button that had focus is gone, and maybe its whole report. Keep the person's place.
       // The list redraws just after its data arrives, so this waits a moment for that.
       setTimeout(() => {

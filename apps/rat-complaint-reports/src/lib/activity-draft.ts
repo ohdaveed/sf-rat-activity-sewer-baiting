@@ -79,6 +79,11 @@ export const localDay = (time: Date | number) => {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 };
 
+export const dayBefore = (time: Date | number) => {
+  const date = new Date(time);
+  return localDay(new Date(date.getFullYear(), date.getMonth(), date.getDate() - 1));
+};
+
 export function newPin(id: string, point: { latitude: number; longitude: number }, now: Date): DraftPin {
   return {
     id, loggedAt: now.toISOString(), dateObserved: localDay(now), seenTime: '', seenNow: false, latitude: point.latitude, longitude: point.longitude,

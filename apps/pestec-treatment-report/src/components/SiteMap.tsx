@@ -6,7 +6,7 @@ import { Card } from '@project/components/ui/card';
 import { complaintDirectionsUrl, directionsUrl, MAP_COLORS, pestPinUrl } from '../../../rat-complaint-reports/src/lib/map-pins';
 import { DEFAULT_FILTERS, isOnMap, MAP_RANGES, pinsFor, statusLabel, visibleSites, type BaitingSite, type BaitingStatus, type MapFilters, type MapRange, type MapSites, type Site, type SitePin } from '../lib/activity-map';
 import { formatDay } from '../lib/dates';
-import { spotInWords } from '../lib/email-map';
+import { spotInWords } from '../../../rat-complaint-reports/src/lib/email-map';
 
 const SF_CENTER = { lat: 37.7749, lng: -122.4194 };
 

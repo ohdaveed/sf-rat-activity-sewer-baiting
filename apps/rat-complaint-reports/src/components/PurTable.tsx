@@ -45,7 +45,10 @@ function useMarkSelected(reports: readonly Report[], onMarked: () => void) {
     },
     onError: error => toast.error(error instanceof Error ? error.message : 'That didn’t save. Try again.'),
     onSettled: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['mosquitoReports'] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['mosquitoReports'] }),
+        queryClient.invalidateQueries({ queryKey: ['pur', 'count'] }),
+      ]);
       setTimeout(() => { if (document.activeElement === document.body) document.getElementById(MOSQUITO_RESULTS_ID)?.focus({ preventScroll: true }); }, 100);
     },
   });

@@ -24,6 +24,7 @@ import {
 } from '../lib/map-areas';
 import type { MapRange } from '../lib/activity-map.types';
 import { segmentClass, segmentGroupClass } from '@project/components/lib/choice-styles';
+import { tableHeadClass } from '@project/components/lib/choice-styles';
 import { PickedCheck } from '@project/components/ui/picked-check';
 import { Checkbox } from '@project/components/ui/checkbox';
 
@@ -432,8 +433,8 @@ export function AreaTable({
       ) : (
         <div className="overflow-x-auto">
           <table className="mt-sm w-full font-body text-body-sm">
-            <thead className="text-left font-label text-label-sm text-muted-foreground">
-              <tr className="border-b">
+            <thead className="text-left">
+              <tr className={tableHeadClass}>
                 <th scope="col" className="px-lg py-sm font-medium">{view === 'grid' ? 'Cell' : 'Neighborhood'}</th>
                 <th scope="col" className={`py-sm text-right font-medium ${!compare && view === 'grid' ? 'pl-sm pr-lg' : 'px-sm'}`}>{cap(period.now)}</th>
                 {compare && <th scope="col" className="px-sm py-sm text-right font-medium">Before</th>}

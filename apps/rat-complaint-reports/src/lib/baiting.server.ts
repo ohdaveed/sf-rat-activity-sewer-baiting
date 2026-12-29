@@ -1,4 +1,5 @@
 import { ZiteError } from 'zitejs/start';
+import { maybeNum, stringList, text } from './row-values';
 import { zite } from './db.server';
 import { isSupervisor } from './access.server';
 import { APP_ID } from './app-id';
@@ -51,28 +52,6 @@ const LIST_LIMIT = 2000;
 export const MOSQUITO_ALERT_FALLBACK = 'david.arrizon@sfdph.org';
 
 type AuthUser = { id: string; email: string; name?: string | null };
-
-const text = (value: unknown) =>
-  value === null || value === undefined ? '' : value instanceof Date ? value.toISOString() : String(value);
-
-const maybeNum = (value: unknown): number | null => {
-  if (value === null || value === undefined || value === '') return null;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : null;
-};
-
-const stringList = (value: unknown): string[] => {
-  if (Array.isArray(value)) return value.map(String).filter(Boolean);
-  if (typeof value === 'string' && value.trim()) {
-    try {
-      const parsed = JSON.parse(value);
-      if (Array.isArray(parsed)) return parsed.map(String).filter(Boolean);
-    } catch {
-      return [value.trim()];
-    }
-  }
-  return [];
-};
 
 const firstId = (value: unknown) => stringList(value)[0] ?? '';
 
