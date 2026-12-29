@@ -357,7 +357,8 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
         const asked = card?.querySelector<HTMLElement>(`[data-question="${question}"]`);
         // The message is beside the question, so focus on its first answer lets a screen reader read both.
         (asked && answerIn(asked) || card?.querySelector<HTMLElement>('button[aria-expanded]'))?.focus({ preventScroll: true });
-        (asked ?? card)?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
+        // A sign can be far down its list, so scroll to the sign.
+        (asked?.querySelector('li[data-answer-here]') ?? asked ?? card)?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
       });
       return;
     }
@@ -528,7 +529,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
                           <ChoiceChips name="Is it right at this address?" options={['Yes', 'No'] as const} value={pin.atAddress || null} onChange={answer => answerAddress(pin, answer)} />
                           {pin.atAddress === 'No' && !inSend.includes(pin.id) && (
                             <div className="space-y-md pt-sm">
-                              <Button type="button" variant="outline" className="min-h-tap w-full font-label text-label-md" onClick={() => void useMyLocation(pin.id)} disabled={locating}>
+                              <Button type="button" variant="outline" data-answer-here className="min-h-tap w-full font-label text-label-md" onClick={() => void useMyLocation(pin.id)} disabled={locating}>
                                 {locating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Crosshair className="mr-2 h-4 w-4" aria-hidden="true" />}
                                 {locating ? 'Finding you…' : 'Use my location'}
                               </Button>
@@ -861,6 +862,8 @@ function WhenSeen({ pin, problem, id, onChange }: { pin: DraftPin; problem: PinP
   const timed = pin.pests.includes('Mosquitoes');
   const backdated = isBackdated(pin);
   const dropTime = clockOf(pin.loggedAt);
+  /** With a good date, anything still wrong is the time. */
+  const dateFine = pin.dateObserved !== '' && pin.dateObserved <= localDay(Date.now());
   const unsure = timed && !backdated && !pin.seenNow;
   return (
     <Question ask="when" problem={problem} label={timed ? 'Date and time seen' : 'Date seen'} htmlFor={id('seen-day')} hint="Starts as when you began this entry. Change it if you saw this earlier.">
@@ -868,7 +871,7 @@ function WhenSeen({ pin, problem, id, onChange }: { pin: DraftPin; problem: PinP
         <Input id={id('seen-day')} type="date" className={`${fieldInputClass} w-auto min-w-[9.5rem]`} max={localDay(Date.now())} value={pin.dateObserved} onChange={event => onChange({ dateObserved: event.target.value })} />
         {timed && (
           <Input
-            type="time" aria-label="Time seen" data-answer-here={(backdated && !pin.seenTime) || undefined} className={`${fieldInputClass} w-auto min-w-[7.5rem]`}
+            type="time" aria-label="Time seen" data-answer-here={(backdated && dateFine) || undefined} className={`${fieldInputClass} w-auto min-w-[7.5rem]`}
             value={pin.seenTime || (backdated || unsure ? '' : dropTime)}
             onChange={event => onChange(changeSeenTime(pin, event.target.value))}
           />
