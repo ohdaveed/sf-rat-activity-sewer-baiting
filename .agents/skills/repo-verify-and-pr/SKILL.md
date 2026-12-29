@@ -56,10 +56,10 @@ Run these commands from the repository root before pushing a PR:
 5. **Production build** (same loop as CI, which skips `apps/sf-rat-activity-survey`, old code with
    no live app):
    ```bash
-   for dir in apps/*/ automations/*/; do
+   (for dir in apps/*/ automations/*/; do
      [ "$dir" = apps/sf-rat-activity-survey/ ] && continue
-     (cd "$dir" && npx vite build) || { echo "build failed: $dir"; break; }
-   done
+     (cd "$dir" && npx vite build) || { echo "build failed: $dir" >&2; exit 1; }
+   done)
    ```
 
 ## 3. Opening & Checking a Pull Request

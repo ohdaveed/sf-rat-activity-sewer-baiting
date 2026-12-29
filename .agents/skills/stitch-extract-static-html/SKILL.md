@@ -227,6 +227,18 @@ Use when you need to **interact with the page** (click buttons, fill forms, navi
 
 ### Quick Reference
 
+Copy the scripts to a temporary `<WORK_DIR>` as in Strategy A, but install the
+converter's packages in place of `puppeteer`:
+
+```bash
+WORK_DIR=$(mktemp -d)
+cp -r <SKILL_DIR>/scripts "$WORK_DIR/"
+(cd "$WORK_DIR" && npm install --no-audit --no-fund tsx @babel/parser @babel/traverse @babel/generator)
+echo "$WORK_DIR"
+```
+
+Then run from the app's folder:
+
 ```bash
 <WORK_DIR>/node_modules/.bin/tsx <WORK_DIR>/scripts/extract_inline_html.ts \
   --index-css src/css/App.css \
