@@ -16,6 +16,7 @@ import { complaintAccess, isSupervisor, loadVisibleComplaint, requireSupervisor,
 import { isOurUpload, NOT_OUR_UPLOAD } from './attachments';
 import { RELATED_LIMIT } from './case-file-logic';
 import { findQueuePage, PAGE_SIZE, QUEUE_STATUS_OPTIONS } from './complaint-list.server';
+import { complaintDay, complaintDayOrBlank } from './complaint-day';
 import { sfToday, statusChange } from './complaint-status.server';
 import {
   BULK_CLOSE_MAX,
@@ -142,8 +143,8 @@ const initialNoteSchema = z.object({
 const complaintInput = z.object({
   complaintId: z.string().trim().min(1).max(40).regex(/^[A-Za-z0-9][A-Za-z0-9-]*$/),
   caseNumber: z.string().optional(),
-  dateReceived: z.string().optional(),
-  dateClosed: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).or(z.literal('')).optional(),
+  dateReceived: complaintDayOrBlank.optional(),
+  dateClosed: complaintDayOrBlank.optional(),
   locationType: z.enum(['', 'Residential', 'Business', 'Park', 'City Owned Property', 'Street / Sidewalk', 'Other']).optional(),
   complaintType: z.enum(['', 'Rats', 'Mice', 'Other pest']).optional(),
   methodReceived: z.enum(['311', 'Phone', 'Email', 'Walk-in', 'Referral']).optional(),
@@ -262,7 +263,7 @@ export const createComplaint = signedInFn({ method: 'POST', description: 'Create
 const statusSchema = z.enum(['Open', 'Inspected', 'No Activity', 'Request Sent', 'Closed']);
 const dayString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 export const updateComplaint = signedInFn({ method: 'POST', description: 'Updates complaint assignment and review status' })
-  .validator(z.object({ id: z.string(), status: statusSchema.optional(), assignedInspectorId: z.string().min(1).optional(), dateAssigned: dayString.nullable().optional(), dateClosed: dayString.nullable().optional() }))
+  .validator(z.object({ id: z.string(), status: statusSchema.optional(), assignedInspectorId: z.string().min(1).optional(), dateAssigned: complaintDay.nullable().optional(), dateClosed: complaintDay.nullable().optional() }))
   .handler(async ({ data, context }) => {
     const existing = await loadVisibleComplaint(context.user, await zite.complaints.findOne({ id: data.id }));
     const { canEdit } = await complaintAccess(context.user, existing);

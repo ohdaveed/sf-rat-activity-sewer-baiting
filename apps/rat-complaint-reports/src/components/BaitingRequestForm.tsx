@@ -252,6 +252,13 @@ export function BaitingRequestForm({
   };
 
   const submitForm = async () => {
+    // The date box keeps text it can't read and says so, while the form still holds the date from before.
+    const dateBox = document.querySelector<HTMLInputElement>('#baiting-date-observed:invalid');
+    if (dateBox) {
+      toast.error(dateBox.validationMessage);
+      dateBox.focus();
+      return;
+    }
     const parsed = formSchema.safeParse(form);
     const noSpot = needsSpot && !form.exactSpot.trim();
     if (!parsed.success || noSpot) {
