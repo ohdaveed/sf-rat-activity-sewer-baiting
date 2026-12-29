@@ -18,6 +18,9 @@ import {
   X,
   Target,
 } from 'lucide-react';
+import { Loading } from '@project/components/ui/loading';
+import { FilterChip } from '@project/components/ui/filter-chip';
+import { SegmentedButtons } from '@project/components/ui/segmented-buttons';
 import { Banner } from '@project/components/ui/banner';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
@@ -76,7 +79,6 @@ import { NEAR_ME_ZOOM, findPhone, nearMeHint, opensNearPhone, type NearMePlace, 
 import { AreaControls, AreaLegend, AreaPanel, AreaTable, ViewPicker, useAreaPolygons, useAreaShapes, type AreaShape, type AreaViewState } from './ActivityAreas';
 import type { ActivityMapPayload, MapFilterState, MapLayer, MapRange, MapRecord } from '../lib/activity-map.types';
 import { LevelText } from './LevelText';
-import { filterChipClass, segmentBarClass, segmentGroupClass } from '@project/components/lib/choice-styles';
 
 const SF_CENTER = { lat: 37.7749, lng: -122.4194 };
 const SF_DEFAULT_ZOOM = 12;
@@ -780,26 +782,23 @@ export function ActivityMapView({
             const active = filters.layers.includes(layer);
             const count = filtered.layerCounts[layer].mapped;
             return (
-              <button
+              <FilterChip
                 key={layer}
-                type="button"
-                aria-pressed={active}
+                on={active}
+                mark={<PinGlyph layer={layer} fill={LAYER_META[layer].legendFill} muted={!active} />}
                 onClick={() => toggleLayer(layer)}
-                className={filterChipClass(active)}
               >
-                <PinGlyph layer={layer} fill={LAYER_META[layer].legendFill} muted={!active} />
                 <span>{LAYER_META[layer].plural}</span>
                 <span className="rounded-full bg-background/80 px-1.5 py-0.5 font-mono text-mono-sm tabular-nums text-foreground">
                   {count.toLocaleString()}
                 </span>
-              </button>
+              </FilterChip>
             );
           })}
           <span className="inline-flex items-center gap-1">
-            <button type="button" aria-pressed={filters.needsAction} onClick={toggleNeedsAction} className={filterChipClass(filters.needsAction)}>
-              <ListTodo className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <FilterChip on={filters.needsAction} icon={<ListTodo className="h-4 w-4 shrink-0" aria-hidden="true" />} onClick={toggleNeedsAction}>
               Needs action
-            </button>
+            </FilterChip>
             <RichTooltip
               title="Needs action"
               description="Shows only work still to do, from all dates: open complaints, activity with no baiting request or treatment failure notice yet, and requests to send, send again or follow up with Pestec."
@@ -807,10 +806,9 @@ export function ActivityMapView({
             />
           </span>
           <span className="inline-flex items-center gap-1">
-            <button type="button" aria-pressed={filters.repeats} onClick={toggleRepeats} className={filterChipClass(filters.repeats)}>
-              <PestGlyph pest="Mosquitoes" count={2} />
+            <FilterChip on={filters.repeats} mark={<PestGlyph pest="Mosquitoes" count={2} />} onClick={toggleRepeats}>
               Only repeat catch basins
-            </button>
+            </FilterChip>
             <RichTooltip
               title="Repeat catch basins"
               description="Shows catch basins with mosquito activity logged more than once in the last 12 months, indicating recurring failed treatment."
@@ -988,7 +986,7 @@ export function ActivityMapView({
 
 export function ActivityMapLoading() {
   return (
-    <div className="space-y-4">
+    <Loading label="Loading the activity map">
       <Skeleton className="h-11 w-48" />
       <div className="hidden grid-cols-3 gap-3 sm:grid">
         {Array.from({ length: 3 }, (_, index) => (
@@ -997,30 +995,20 @@ export function ActivityMapLoading() {
       </div>
       <Skeleton className="h-11 rounded-lg sm:h-32" />
       <Skeleton className="h-[min(66dvh,660px)] min-h-[420px] rounded-lg" />
-    </div>
+    </Loading>
   );
 }
 
 function RangePicker({ value, onChange }: { value: MapRange; onChange: (range: MapRange) => void }) {
   return (
-    <div role="group" aria-label="Date range" className={`grid shrink-0 grid-cols-5 ${segmentGroupClass}`}>
-      {MAP_RANGES.map(option => {
-        const active = option === value;
-        return (
-          <PlainTooltip key={option} label={RANGE_LABELS[option].full} side="bottom">
-            <button
-              type="button"
-              aria-pressed={active}
-              onClick={() => onChange(option)}
-              className={segmentBarClass(active)}
-            >
-              <span className="lg:hidden">{RANGE_LABELS[option].short}</span>
-              <span className="hidden lg:inline">{RANGE_LABELS[option].full}</span>
-            </button>
-          </PlainTooltip>
-        );
-      })}
-    </div>
+    <SegmentedButtons
+      label="Date range" mark="bar" className="grid shrink-0 grid-cols-5" value={value} onChange={onChange}
+      options={MAP_RANGES.map(option => ({
+        value: option,
+        label: <><span className="lg:hidden">{RANGE_LABELS[option].short}</span><span className="hidden lg:inline">{RANGE_LABELS[option].full}</span></>,
+      }))}
+      wrap={(option, button) => <PlainTooltip label={RANGE_LABELS[option.value].full} side="bottom">{button}</PlainTooltip>}
+    />
   );
 }
 

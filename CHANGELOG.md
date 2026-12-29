@@ -1,6 +1,11 @@
 # Changelog
 
 ## 2026-12-29
+- **Connected buttons, filters and loading pages work the same everywhere** (Material 3 audit). Not live until both apps are published.
+  - PDF batch: the filters above the list of files are 44px tall with a check on the picked one, like every other filter. Before, they were 36px tall and only the color showed the choice.
+  - Activity map: "Needs action" shows a check when it is on.
+  - Review, on the narrowest phones: "To send", "Sent" and "Settled" fit their buttons.
+  - A page or list that is loading shows the same pale blue blocks, and a screen reader says what is loading. Before, most of them said nothing.
 - **Warnings, errors, success messages and empty lists look the same everywhere** (Material 3 audit). Not live until both apps are published.
   - Each message has an icon, 14px text and the same space around it. A warning, an error, a success and a note each have their own icon, so color is never the only sign.
   - Buttons in a message sit at the right, and go under the words on a phone. "Open complaint" and "View existing" in the PDF batch are buttons, not small links.

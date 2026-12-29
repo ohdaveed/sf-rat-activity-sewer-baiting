@@ -2,6 +2,8 @@ import { useId, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown } from 'lucide-react';
 import { toast } from 'sonner';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Loading } from '@project/components/ui/loading';
 import { Button } from '@project/components/ui/button';
 import { RadioRow, choiceRowsClass } from './ChoiceRows';
 import type { ReviewSpot } from '../lib/activity-groups';
@@ -98,7 +100,7 @@ export function AssignLocation({ spot, onDone }: { spot: ReviewSpot; onDone?: ()
     }
   };
   if (choices.isError) return <p className="text-sm">Could not load the locations. <Button type="button" variant="link" className="h-11 px-1 text-link underline" onClick={() => void choices.refetch()}>Try again</Button></p>;
-  if (choices.isPending) return <div className="h-24 animate-pulse rounded-lg bg-muted" aria-label="Loading locations" />;
+  if (choices.isPending) return <Loading label="Loading locations"><Skeleton className="h-24" /></Loading>;
   return (
     <div className="space-y-3">
       <LocationRadios name={`assign-${spot.id}`} legend="Which location is this?" options={options} value={value} onChange={setValue} />

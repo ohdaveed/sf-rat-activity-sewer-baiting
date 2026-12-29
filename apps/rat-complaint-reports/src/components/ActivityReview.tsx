@@ -3,16 +3,17 @@ import { Link, useRouterState } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, ArrowLeft, ArrowRight, Check, CheckCircle2, Lock, Map as MapIcon, Send } from 'lucide-react';
 import { toast } from 'sonner';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Loading } from '@project/components/ui/loading';
+import { FilterChip } from '@project/components/ui/filter-chip';
 import { Banner } from '@project/components/ui/banner';
 import { EmptyState } from '@project/components/ui/empty-state';
 import { useToastClearance } from '@project/components/hooks/use-toast-clearance';
-import { filterChipClass } from '@project/components/lib/choice-styles';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Checkbox } from '@project/components/ui/checkbox';
 import { ExtendedFab, FabDock } from '@project/components/ui/extended-fab';
 import { Input } from '@project/components/ui/input';
-import { PickedCheck } from '@project/components/ui/picked-check';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@project/components/ui/tabs';
 import { Textarea } from '@project/components/ui/textarea';
 import { Spinner } from '@project/components/ui/spinner';
@@ -127,7 +128,7 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
   }, [areaId, openedArea, review.data, review.isFetching]);
 
   if (access.isPending || (access.data?.isSupervisor && review.isPending)) {
-    return <div className="animate-pulse space-y-4" aria-label="Loading activity"><div className="h-10 w-64 rounded bg-muted" /><div className="h-40 rounded-lg bg-muted" /><div className="h-40 rounded-lg bg-muted" /></div>;
+    return <Loading label="Loading activity"><Skeleton className="h-10 w-64" /><Skeleton className="h-40" /><Skeleton className="h-40" /></Loading>;
   }
   if (access.isSuccess && !access.data.isSupervisor) {
     return (
@@ -224,14 +225,9 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
             <div className="mb-md flex flex-wrap items-center justify-between gap-sm">
               <p className="font-body text-body-sm text-muted-foreground">Tick the locations to send. Pestec gets one email for each.</p>
               <div role="group" aria-label="Filter by severity" className="flex flex-wrap gap-sm">
-                {REVIEW_SEVERITIES.map(option => {
-                  const on = severity === option;
-                  return (
-                    <button key={option} type="button" aria-pressed={on} className={filterChipClass(on)} onClick={() => changeSeverity(option)}>
-                      <PickedCheck on={on} />{option === 'all' ? 'All' : option}
-                    </button>
-                  );
-                })}
+                {REVIEW_SEVERITIES.map(option => (
+                  <FilterChip key={option} on={severity === option} onClick={() => changeSeverity(option)}>{option === 'all' ? 'All' : option}</FilterChip>
+                ))}
               </div>
             </div>
           )}

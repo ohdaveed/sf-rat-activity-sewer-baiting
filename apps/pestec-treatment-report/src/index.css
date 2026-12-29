@@ -16,7 +16,7 @@
     --card-foreground: 180 4.3% 4.5%; /* #0B0C0C */
     --popover: 0 0% 100%; /* #FFFFFF · menus, selects, popovers */
     --popover-foreground: 180 4.3% 4.5%; /* #0B0C0C */
-    --muted: 214.3 25.9% 94.7%; /* #EEF1F5 · quiet fills: inactive pills, table stripes, skeletons */
+    --muted: 214.3 25.9% 94.7%; /* #EEF1F5 · quiet fills: inactive pills, table stripes */
     --muted-foreground: 219.1 13.5% 33.5%; /* #4A5261 · secondary text and help; 6.9:1 on muted, 7.9:1 on white */
     --border: 215.3 23.9% 86.1%; /* #D3DAE4 · dividers and card outlines (decorative only) */
     --input: 216.9 10.8% 52.9%; /* #7A8494 · form control borders; 3.8:1 so fields are visible outdoors */

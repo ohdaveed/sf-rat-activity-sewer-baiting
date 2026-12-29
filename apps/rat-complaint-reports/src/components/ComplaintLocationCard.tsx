@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Loading } from '@project/components/ui/loading';
 import { Button } from '@project/components/ui/button';
 import { Card } from '@project/components/ui/card';
 import { offersNewLocation, type LocationSummary } from '../lib/locations';
@@ -50,7 +52,7 @@ export function ComplaintLocationCard({ complaint, location, canEdit }: { compla
       {location && canEdit && !choosing && <Button variant="outline" className="mt-3 h-11" onClick={() => setChoosing(true)}>Change location</Button>}
       {open && (
         <div className="mt-3 space-y-3">
-          {suggestions.isPending ? <div className="h-16 animate-pulse rounded-lg bg-muted" aria-label="Loading suggestions" />
+          {suggestions.isPending ? <Loading label="Loading suggestions"><Skeleton className="h-16" /></Loading>
             : suggestions.isError ? <Button variant="outline" className="h-11" onClick={() => void suggestions.refetch()}>Could not load suggestions. Try again</Button>
               : options.length ? <LocationRadios name="complaint-location" legend="Which location is this?" options={options} value={value} onChange={setValue} />
                 : <p className="text-sm text-muted-foreground">{location ? 'No other location matches or is nearby.' : 'Add an address to this complaint first.'}</p>}

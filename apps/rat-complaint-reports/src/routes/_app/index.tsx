@@ -12,6 +12,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@project/components/ui/alert-dialog';
+import { Loading } from '@project/components/ui/loading';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { Spinner } from '@project/components/ui/spinner';
 import { toast } from 'sonner';
@@ -140,11 +141,11 @@ export const Route = createFileRoute('/_app/')({
 
 function LoadingPage() {
   return (
-    <div className="space-y-3">
-      <Skeleton className="min-h-tap w-56 rounded" />
-      <Skeleton className="h-16 w-full rounded-lg" />
-      <Skeleton className="h-80 w-full rounded-lg" />
-    </div>
+    <Loading label="Loading complaints">
+      <Skeleton className="min-h-tap w-56" />
+      <Skeleton className="h-16" />
+      <Skeleton className="h-80" />
+    </Loading>
   );
 }
 

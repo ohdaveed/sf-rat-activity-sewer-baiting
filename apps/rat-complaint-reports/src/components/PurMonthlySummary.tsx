@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
+import { Loading } from '@project/components/ui/loading';
 import { EmptyState } from '@project/components/ui/empty-state';
 import { tableHeadClass } from '@project/components/lib/choice-styles';
 import { Button } from '@project/components/ui/button';
@@ -41,7 +42,7 @@ export function PurMonthlySummary() {
       </div>
       <p role="status" className="sr-only">{rows ? (rows.length ? counted : `No pesticide recorded in ${label}.`) : ''}</p>
       {summary.isPending ? (
-        <div role="status" aria-label="Loading the monthly summary" className="space-y-sm">{[0, 1, 2].map(row => <Skeleton key={row} className="h-14 w-full" />)}</div>
+        <Loading label="Loading the monthly summary" className="space-y-sm">{[0, 1, 2].map(row => <Skeleton key={row} className="h-14" />)}</Loading>
       ) : !rows ? (
         <EmptyState look="solid" role="alert" title="The monthly summary didn’t load." action={<Button variant="outline" onClick={() => void summary.refetch()}>Try again</Button>} />
       ) : !rows.length ? (

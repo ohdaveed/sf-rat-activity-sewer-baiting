@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Loading } from '@project/components/ui/loading';
 import { Banner } from '@project/components/ui/banner';
 import { EmptyState } from '@project/components/ui/empty-state';
 import { useToastClearance } from '@project/components/hooks/use-toast-clearance';
@@ -171,11 +173,11 @@ export function ComplaintDetail({
   };
 
   if (details.isPending) return (
-    <div className="animate-pulse space-y-4">
-      <div className="min-h-tap w-44 rounded bg-muted" />
-      <div className="h-56 rounded bg-muted" />
-      <div className="grid gap-6 min-[840px]:grid-cols-12"><div className="h-48 rounded bg-muted min-[840px]:col-span-7" /><div className="h-32 rounded bg-muted min-[840px]:col-span-5" /></div>
-    </div>
+    <Loading label="Loading the complaint">
+      <Skeleton className="min-h-tap w-44" />
+      <Skeleton className="h-56" />
+      <div className="grid gap-6 min-[840px]:grid-cols-12"><Skeleton className="h-48 min-[840px]:col-span-7" /><Skeleton className="h-32 min-[840px]:col-span-5" /></div>
+    </Loading>
   );
   if (details.isError || !complaint) return <RecordProblem kind="complaint" error={details.error} onRetry={() => void details.refetch()} />;
 

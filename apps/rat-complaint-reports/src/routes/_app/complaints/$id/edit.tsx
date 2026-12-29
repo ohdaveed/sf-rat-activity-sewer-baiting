@@ -1,5 +1,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Loading } from '@project/components/ui/loading';
 import { Button } from '@project/components/ui/button';
 import { Card } from '@project/components/ui/card';
 import { RecordProblem } from '../../../../components/RecordProblem';
@@ -21,10 +23,10 @@ function EditComplaintPage() {
 
   if (details.isPending) {
     return (
-      <div className="mx-auto max-w-6xl animate-pulse space-y-4">
-        <div className="h-9 w-48 rounded bg-muted" />
-        <div className="h-80 rounded-2xl bg-muted" />
-      </div>
+      <Loading label="Loading the complaint" className="mx-auto max-w-6xl">
+        <Skeleton className="h-9 w-48" />
+        <Skeleton className="h-80" />
+      </Loading>
     );
   }
   if (details.isError || !details.data) return <RecordProblem kind="complaint" error={details.error} onRetry={() => void details.refetch()} />;

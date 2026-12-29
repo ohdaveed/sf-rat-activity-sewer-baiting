@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { ChevronDown, Download, ExternalLink } from 'lucide-react';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Loading } from '@project/components/ui/loading';
 import { EmptyState } from '@project/components/ui/empty-state';
 import { tableHeadClass } from '@project/components/lib/choice-styles';
 import { Badge } from '@project/components/ui/badge';
@@ -24,7 +26,7 @@ export function RepeatBasins({ hideDemo = false }: { hideDemo?: boolean }) {
       <EmptyState look="solid" role="alert" title="Could not load repeat catch basins." action={<Button type="button" variant="outline" onClick={() => void basins.refetch()}>Try again</Button>} />
     );
   }
-  if (basins.isPending) return <div className="animate-pulse space-y-3" aria-label="Loading repeat catch basins"><div className="h-5 w-80 max-w-full rounded bg-muted" /><div className="h-40 rounded-lg bg-muted" /></div>;
+  if (basins.isPending) return <Loading label="Loading repeat catch basins"><Skeleton className="h-5 w-80 max-w-full" /><Skeleton className="h-40" /></Loading>;
   const data = visibleBasins(basins.data, hideDemo);
   return (
     <div>

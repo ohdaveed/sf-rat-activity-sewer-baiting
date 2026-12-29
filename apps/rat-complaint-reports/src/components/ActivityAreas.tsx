@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { History, MapPin, Target } from 'lucide-react';
+import { SegmentedButtons } from '@project/components/ui/segmented-buttons';
 import { Button } from '@project/components/ui/button';
 import { MAP_COLORS } from '../lib/map-pins';
 import {
@@ -23,9 +24,7 @@ import {
   type MapView,
 } from '../lib/map-areas';
 import type { MapRange } from '../lib/activity-map.types';
-import { segmentClass, segmentGroupClass } from '@project/components/lib/choice-styles';
 import { tableHeadClass } from '@project/components/lib/choice-styles';
-import { PickedCheck } from '@project/components/ui/picked-check';
 import { Checkbox } from '@project/components/ui/checkbox';
 import { NativeSelect } from '@project/components/ui/native-select';
 
@@ -47,23 +46,10 @@ const VIEW_LABELS: Record<MapView, string> = { grid: 'Grid', neighborhoods: 'Nei
 
 export function ViewPicker({ value, onChange }: { value: MapView; onChange: (view: MapView) => void }) {
   return (
-    <div role="group" aria-label="Show as" className={`grid shrink-0 grid-cols-[1fr_auto_1fr] sm:grid-cols-[auto_auto_auto] ${segmentGroupClass}`}>
-      {MAP_VIEWS.map(option => {
-        const active = option === value;
-        return (
-          <button
-            key={option}
-            type="button"
-            aria-pressed={active}
-            onClick={() => onChange(option)}
-            className={segmentClass(active)}
-          >
-            <PickedCheck on={active} />
-            {VIEW_LABELS[option]}
-          </button>
-        );
-      })}
-    </div>
+    <SegmentedButtons
+      label="Show as" className="grid shrink-0 grid-cols-[1fr_auto_1fr] sm:grid-cols-[auto_auto_auto]"
+      value={value} onChange={onChange} options={MAP_VIEWS.map(option => ({ value: option, label: VIEW_LABELS[option] }))}
+    />
   );
 }
 

@@ -9,6 +9,7 @@ import {
   Paperclip,
   X,
 } from 'lucide-react';
+import { SegmentedButtons } from '@project/components/ui/segmented-buttons';
 import { Banner } from '@project/components/ui/banner';
 import { useToastClearance } from '@project/components/hooks/use-toast-clearance';
 import { DatePicker } from '@project/components/ui/date-picker';
@@ -33,8 +34,6 @@ import { SignLevelList } from './SignLevelList';
 import { useUnsavedChanges } from './UnsavedChanges';
 import { Field, MultiChips, ToggleRow, fieldInputClass, fieldTextareaClass } from './field-controls';
 import { scrollBehavior } from '../lib/motion';
-import { segmentClass, segmentGroupClass } from '@project/components/lib/choice-styles';
-import { PickedCheck } from '@project/components/ui/picked-check';
 import { NativeSelect } from '@project/components/ui/native-select';
 import { Spinner } from '@project/components/ui/spinner';
 import { FileButton } from '@project/components/ui/file-button';
@@ -392,26 +391,10 @@ export function BaitingRequestForm({
       >
         {/* Question 1 */}
         <Question number="1" title="Location" required>
-          <div className={`inline-flex ${segmentGroupClass}`} role="group" aria-label="Location format">
-            <button
-              type="button"
-              aria-pressed={locationMode === 'address'}
-              onClick={() => setLocationMode('address')}
-              className={segmentClass(locationMode === 'address')}
-            >
-              <PickedCheck on={locationMode === 'address'} />
-              Street address
-            </button>
-            <button
-              type="button"
-              aria-pressed={locationMode === 'intersection'}
-              onClick={() => setLocationMode('intersection')}
-              className={segmentClass(locationMode === 'intersection')}
-            >
-              <PickedCheck on={locationMode === 'intersection'} />
-              Intersection
-            </button>
-          </div>
+          <SegmentedButtons
+            label="Location format" value={locationMode} onChange={setLocationMode}
+            options={[{ value: 'address', label: 'Street address' }, { value: 'intersection', label: 'Intersection' }]}
+          />
 
           <Field
             label={locationMode === 'intersection' ? 'Primary street' : 'Street address or location name'}

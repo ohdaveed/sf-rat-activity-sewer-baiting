@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Crosshair, X } from 'lucide-react';
+import { FilterChip } from '@project/components/ui/filter-chip';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
@@ -22,8 +23,6 @@ import type { ActivityView, AttachmentRef, ComplaintSummary } from '../lib/repor
 import { LocationPicker } from './LocationPicker';
 import { SignLevelList } from './SignLevelList';
 import { Field, FieldError, fieldInputClass, fieldTextareaClass, focusProblem } from './field-controls';
-import { filterChipClass } from '@project/components/lib/choice-styles';
-import { PickedCheck } from '@project/components/ui/picked-check';
 import { NativeSelect } from '@project/components/ui/native-select';
 import { Spinner } from '@project/components/ui/spinner';
 import { FileButton } from '@project/components/ui/file-button';
@@ -244,22 +243,14 @@ export function ActivityAreaDialog({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <span className="text-sm font-semibold">Location mode</span>
-            <div className="flex flex-wrap gap-2">
+            <span id="area-mode" className="text-sm font-semibold">Location mode</span>
+            <div role="group" aria-labelledby="area-mode" className="flex flex-wrap gap-2">
               {([
                 ['complaint', 'Complaint address'],
                 ['address', 'Street address'],
                 ['intersection', 'Intersection'],
               ] as const).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => applyMode(key)}
-                  aria-pressed={mode === key}
-                  className={filterChipClass(mode === key)}
-                >
-                  <PickedCheck on={mode === key} />{label}
-                </button>
+                <FilterChip key={key} on={mode === key} onClick={() => applyMode(key)}>{label}</FilterChip>
               ))}
             </div>
           </div>

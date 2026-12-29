@@ -2,6 +2,8 @@ import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Bug, CalendarDays, Eye, EyeOff, Mail, Map as MapIcon, Package, Plus, Reply, Trash2 } from 'lucide-react';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Loading } from '@project/components/ui/loading';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@project/components/ui/alert-dialog';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
@@ -116,7 +118,7 @@ function ContactList({ items, query, empty, removable }: { items: DphContact[]; 
     onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: contactsKey }); toast.success('Address removed.'); },
     onError: err => toast.error(err.message),
   });
-  if (query.isPending) return <div className="mt-5 h-12 animate-pulse rounded-lg bg-muted" />;
+  if (query.isPending) return <Loading label="Loading addresses" className="mt-lg"><Skeleton className="h-12" /></Loading>;
   if (query.isLoadingError) return <LoadProblem query={query} />;
   if (!items.length) return <p className="mt-5 rounded-lg bg-muted/50 px-4 py-4 font-body text-body-sm text-muted-foreground">{empty}</p>;
   return (
@@ -162,7 +164,7 @@ function BaitProducts({ canEdit }: { canEdit: boolean }) {
         <div className="min-w-0 flex-1 space-y-2"><Label htmlFor="baitProduct" className="font-label text-label-md">Product name</Label><Input className="min-h-tap rounded bg-surface font-body text-body-md sm:text-body-sm" id="baitProduct" value={label} maxLength={120} onChange={event => setLabel(event.target.value)} placeholder="Product name as Pestec knows it" /></div>
         <Button type="submit" className="min-h-tap font-label text-label-md" disabled={add.isPending || !label.trim()}><Plus className="mr-2 h-4 w-4" />Add product</Button>
       </form>}
-      {products.isPending ? <div className="mt-5 h-12 animate-pulse rounded-lg bg-muted" /> : products.isLoadingError ? <LoadProblem query={products} /> : (
+      {products.isPending ? <Loading label="Loading bait products" className="mt-lg"><Skeleton className="h-12" /></Loading> : products.isLoadingError ? <LoadProblem query={products} /> : (
         <ul className="mt-5 divide-y border-t border-border">
           {(products.data ?? []).map((item: BaitProduct) => (
             <li key={item.id} className="flex items-center gap-3 py-3">

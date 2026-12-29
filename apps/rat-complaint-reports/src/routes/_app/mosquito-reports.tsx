@@ -3,18 +3,19 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, ExternalLink, Navigation } from 'lucide-react';
 import { z } from 'zod';
+import { Loading } from '@project/components/ui/loading';
+import { FilterChip } from '@project/components/ui/filter-chip';
+import { SegmentedButtons } from '@project/components/ui/segmented-buttons';
 import { EmptyState } from '@project/components/ui/empty-state';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { SearchBar } from '@project/components/ui/search-bar';
 import { Skeleton } from '@project/components/ui/skeleton';
-import { PickedCheck } from '@project/components/ui/picked-check';
 import { Progress } from '@project/components/ui/progress';
 import { Switch } from '@project/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@project/components/ui/tabs';
 import { NativeSelect } from '@project/components/ui/native-select';
 import { Disclosure } from '@project/components/ui/disclosure';
-import { filterChipClass, segmentClass, segmentGroupClass } from '@project/components/lib/choice-styles';
 import { CopyButton } from '../../components/CopyButton';
 import { PurMonthlySummary } from '../../components/PurMonthlySummary';
 import { PurTable } from '../../components/PurTable';
@@ -163,8 +164,8 @@ function MosquitoReportsPage() {
             placeholder="Location, product or EPA no."
             containerClassName="w-full max-w-xl sm:w-auto sm:flex-1"
           />
-          <button type="button" aria-pressed={purToDo} className={filterChipClass(purToDo)} onClick={() => filter({ pur: purToDo ? undefined : 'todo', q: search.trim() || undefined })}><PickedCheck on={purToDo} />To do in PUR</button>
-          {(blockedCount > 0 || missingEpa) && <button type="button" aria-pressed={missingEpa} className={filterChipClass(missingEpa)} onClick={() => filter({ pur: missingEpa ? undefined : 'missing-epa', q: search.trim() || undefined })}><PickedCheck on={missingEpa} />Missing EPA Reg. No. ({blockedCount})</button>}
+          <FilterChip on={purToDo} onClick={() => filter({ pur: purToDo ? undefined : 'todo', q: search.trim() || undefined })}>To do in PUR</FilterChip>
+          {(blockedCount > 0 || missingEpa) && <FilterChip on={missingEpa} onClick={() => filter({ pur: missingEpa ? undefined : 'missing-epa', q: search.trim() || undefined })}>Missing EPA Reg. No. ({blockedCount})</FilterChip>}
           <div className="grid w-full grid-cols-1 gap-3 min-[400px]:grid-cols-2 lg:w-auto">
             <FilterMenu label="Technician" value={technician ?? ''} onChange={next => filter({ tech: next || undefined })} all="All technicians" options={technicianOptions} />
             <FilterMenu label="Date applied" value={applied ?? ''} onChange={next => filter({ applied: (next || undefined) as AppliedRange | undefined })} all="All dates" options={APPLIED_RANGES.map(value => ({ value, label: APPLIED_LABELS[value] }))} />
@@ -183,18 +184,17 @@ function MosquitoReportsPage() {
             )}
           </div>
           {/* The table needs a wide screen, so a smaller one has the cards and no choice to make. */}
-          <div role="group" aria-label="Show as" className={`ml-auto hidden lg:inline-flex ${segmentGroupClass}`}>
-            {(['table', 'cards'] as const).map(option => {
-              const on = (layout ?? 'table') === option;
-              return <button key={option} type="button" aria-pressed={on} className={segmentClass(on)} onClick={() => void navigate({ search: prev => ({ ...prev, layout: option === 'cards' ? 'cards' : undefined }), replace: true, resetScroll: false })}><PickedCheck on={on} />{option === 'table' ? 'Table' : 'Cards'}</button>;
-            })}
-          </div>
+          <SegmentedButtons
+            label="Show as" className="ml-auto hidden lg:inline-flex" value={layout ?? 'table'}
+            options={[{ value: 'table', label: 'Table' }, { value: 'cards', label: 'Cards' }]}
+            onChange={option => void navigate({ search: prev => ({ ...prev, layout: option === 'cards' ? 'cards' : undefined }), replace: true, resetScroll: false })}
+          />
         </div>
       )}
       <p role="status" className="sr-only">{!data ? '' : data.total ? `${data.total} ${data.total === 1 ? 'report' : 'reports'}` : emptyText}</p>
       <div id={MOSQUITO_RESULTS_ID} tabIndex={-1} aria-label="Mosquito reports" role="region" className="space-y-5 outline-none">
         {reports.isPending ? (
-          <div role="status" aria-label="Loading mosquito reports" className="space-y-3">{[0, 1, 2].map(row => <Skeleton key={row} className="h-24 w-full" />)}</div>
+          <Loading label="Loading mosquito reports">{[0, 1, 2].map(row => <Skeleton key={row} className="h-24" />)}</Loading>
         ) : !data ? (
           <EmptyState look="solid" role="alert" title="Mosquito reports didn’t load." action={<Button variant="outline" onClick={() => void reports.refetch()}>Try again</Button>} />
         ) : data.records.length ? (

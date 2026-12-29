@@ -2,6 +2,9 @@ import { useMemo, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight } from 'lucide-react';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Loading } from '@project/components/ui/loading';
+import { FilterChip } from '@project/components/ui/filter-chip';
 import { Banner } from '@project/components/ui/banner';
 import { EmptyState } from '@project/components/ui/empty-state';
 import { Badge } from '@project/components/ui/badge';
@@ -16,8 +19,6 @@ import { demoWord, filterCounts, filterLocations, locationIds, rowSummary, searc
 import { useSearchText } from '../lib/use-search-text';
 import { getMyAccess } from '../lib/reports.functions';
 import { HideDemoSwitch, useHideDemo } from './HideDemoSwitch';
-import { filterChipClass } from '@project/components/lib/choice-styles';
-import { PickedCheck } from '@project/components/ui/picked-check';
 
 const PAGE = 100;
 
@@ -90,25 +91,25 @@ export function LocationsList({ query, onQueryChange, filters, onFiltersChange }
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <div role="group" aria-label="Type of location" className="flex flex-wrap gap-2">
             {kinds.map(kind => (
-              <button key={kind.label} type="button" aria-pressed={filters.kind === kind.id} className={filterChipClass(filters.kind === kind.id)} onClick={() => change({ kind: kind.id })}>
-                <PickedCheck on={filters.kind === kind.id} />{kind.label} <span className="font-normal text-muted-foreground">{kind.count}</span>
-              </button>
+              <FilterChip key={kind.label} on={filters.kind === kind.id} onClick={() => change({ kind: kind.id })}>
+                {kind.label} <span className="font-normal text-muted-foreground">{kind.count}</span>
+              </FilterChip>
             ))}
           </div>
           <div role="group" aria-label="Show only" className="flex flex-wrap gap-2">
-            <button type="button" aria-pressed={Boolean(filters.toReview)} className={filterChipClass(Boolean(filters.toReview))} onClick={() => change({ toReview: !filters.toReview })}>
-              <PickedCheck on={Boolean(filters.toReview)} />To review <span className="font-normal text-muted-foreground">{counts.toReview}</span>
-            </button>
-            <button type="button" aria-pressed={Boolean(filters.openComplaints)} className={filterChipClass(Boolean(filters.openComplaints))} onClick={() => change({ openComplaints: !filters.openComplaints })}>
-              <PickedCheck on={Boolean(filters.openComplaints)} />Open complaints <span className="font-normal text-muted-foreground">{counts.openComplaints}</span>
-            </button>
+            <FilterChip on={Boolean(filters.toReview)} onClick={() => change({ toReview: !filters.toReview })}>
+              To review <span className="font-normal text-muted-foreground">{counts.toReview}</span>
+            </FilterChip>
+            <FilterChip on={Boolean(filters.openComplaints)} onClick={() => change({ openComplaints: !filters.openComplaints })}>
+              Open complaints <span className="font-normal text-muted-foreground">{counts.openComplaints}</span>
+            </FilterChip>
           </div>
         </div>
       )}
       <HideDemoSwitch className="mt-1" hide={hideDemo} count={demoCount} onChange={next => { setHideDemo(next); setShown(PAGE); }} />
 
       <div className="mt-md">
-        {locations.isPending ? <div className="h-48 animate-pulse rounded-lg bg-muted" aria-label="Loading locations" />
+        {locations.isPending ? <Loading label="Loading locations"><Skeleton className="h-48" /></Loading>
           : locations.isError ? (
             <EmptyState look="solid" role="alert" title="Could not load the locations." action={<Button variant="outline" onClick={() => void locations.refetch()}>Try again</Button>} />
           ) : (

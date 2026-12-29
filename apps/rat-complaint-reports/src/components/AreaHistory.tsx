@@ -5,6 +5,10 @@ import { useQuery } from '@tanstack/react-query';
 import { Loader } from '@googlemaps/js-api-loader';
 import { ArrowRight, Check, Link2, LocateFixed, Lock, MapPin } from 'lucide-react';
 import { toast } from 'sonner';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Loading } from '@project/components/ui/loading';
+import { FilterChip } from '@project/components/ui/filter-chip';
+import { SegmentedButtons } from '@project/components/ui/segmented-buttons';
 import { EmptyState } from '@project/components/ui/empty-state';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
@@ -22,11 +26,8 @@ import { MAP_COLORS, PIN_SVG_PATHS, layerLabel, pestPinUrl, pinFillColor, pinPes
 import { getMyAccess } from '../lib/reports.functions';
 import { DELIVERY_BADGES, complaintStatusLabel, complaintStatusTone, levelTone, pestecBadge, treatedTone, type BadgeSpec } from '../lib/status';
 import { PestGlyph, PinGlyph, RecordGlyph, TreatmentVisitGlyph } from './ActivityMap';
-import { filterChipClass, segmentClass, segmentGroupClass } from '@project/components/lib/choice-styles';
-import { PickedCheck } from '@project/components/ui/picked-check';
 import { NativeSelect } from '@project/components/ui/native-select';
 import { Spinner } from '@project/components/ui/spinner';
-import { cn } from '@project/components/lib/utils';
 
 const SF_CENTER = { lat: 37.7749, lng: -122.4194 };
 const keyOf = (record: MapRecord) => `${record.kind}:${record.id}`;
@@ -45,7 +46,7 @@ const KIND_PLURALS: Record<AreaKind, string> = {
 export function AreaHistory(props: Props) {
   const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
   if (access.isPending) {
-    return <div role="status" aria-label="Loading area history" className="animate-pulse space-y-4"><div className="h-10 w-64 rounded bg-muted" /><div className="h-96 rounded-lg bg-muted" /></div>;
+    return <Loading label="Loading area history"><Skeleton className="h-10 w-64" /><Skeleton className="h-96" /></Loading>;
   }
   if (access.isError) {
     return (
@@ -313,20 +314,10 @@ function AreaHistoryView({ center, feet, show, sort, onChange }: Props) {
           containerClassName="flex-1"
           onFocus={event => event.currentTarget.select()}
         />
-        <div role="group" aria-label="Area size" className={`grid grid-cols-3 ${segmentGroupClass}`}>
-          {AREA_RADII.map(radius => (
-            <button
-              key={radius.feet}
-              type="button"
-              aria-pressed={radius.feet === feet}
-              onClick={() => onChange({ ...view, feet: radius.feet })}
-              className={segmentClass(radius.feet === feet)}
-            >
-              <PickedCheck on={radius.feet === feet} />
-              {radius.label}
-            </button>
-          ))}
-        </div>
+        <SegmentedButtons
+          label="Area size" className="grid grid-cols-3" value={feet} onChange={next => onChange({ ...view, feet: next })}
+          options={AREA_RADII.map(radius => ({ value: radius.feet, label: radius.label }))}
+        />
       </div>
 
       {area && (
@@ -357,18 +348,17 @@ function AreaHistoryView({ center, feet, show, sort, onChange }: Props) {
                 {shownKinds.map(kind => {
                   const active = show.includes(kind);
                   return (
-                    <button
+                    <FilterChip
                       key={kind}
-                      type="button"
-                      aria-pressed={active}
+                      on={active}
+                      mark={<KindGlyph kind={kind} />}
                       onClick={() => { setSelected(''); onChange({ ...view, show: toggleKind(show, kind) }); }}
-                      className={cn(filterChipClass(active), 'min-w-0 gap-1.5 whitespace-normal px-2 py-1.5 text-left min-[360px]:px-2.5')}
+                      className="min-w-0 gap-1.5 whitespace-normal px-2 py-1.5 text-left min-[360px]:px-2.5"
                     >
-                      <KindGlyph kind={kind} />
                       <span className="min-w-0">{AREA_KIND_LABELS[kind]}</span>
                       {/* On the narrowest phones the count would push a word onto two lines, so it is left to the list's own count. */}
                       <span className="ml-auto hidden font-mono text-xs text-muted-foreground min-[360px]:inline sm:ml-0">{(area.kindCounts[kind] ?? 0).toLocaleString()}</span>
-                    </button>
+                    </FilterChip>
                   );
                 })}
               </div>

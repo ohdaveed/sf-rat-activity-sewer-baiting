@@ -3,6 +3,8 @@ import { BackLink, MAP } from './BackLink';
 import { Link } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, ChevronDown, Lock, Send } from 'lucide-react';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Loading } from '@project/components/ui/loading';
 import { Banner } from '@project/components/ui/banner';
 import { useToastClearance } from '@project/components/hooks/use-toast-clearance';
 import { Button } from '@project/components/ui/button';
@@ -46,7 +48,7 @@ export function SourceRequest({ areaId, start }: { areaId?: string; start: Sourc
   const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
   const map = useQuery({ queryKey: ['activityMap', 'data'], queryFn: () => getActivityMapData(), enabled: access.data?.isSupervisor === true, staleTime: 30_000 });
   if (access.isPending || (access.data?.isSupervisor && map.isPending)) {
-    return <div className="mx-auto max-w-3xl animate-pulse space-y-4" aria-label="Loading activity"><div className="h-10 w-64 rounded bg-muted" /><div className="h-40 rounded-lg bg-muted" /></div>;
+    return <Loading label="Loading activity" className="mx-auto max-w-3xl"><Skeleton className="h-10 w-64" /><Skeleton className="h-40" /></Loading>;
   }
   if (access.isSuccess && !access.data.isSupervisor) {
     return (
