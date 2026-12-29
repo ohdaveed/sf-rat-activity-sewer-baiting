@@ -140,7 +140,7 @@ function LocationRow({ location }: { location: LocationListItem }) {
   const demo = demoWord(location);
   return (
     <li>
-      <Link to="/locations/$id" params={{ id: location.id }} className="flex min-h-[56px] items-center gap-md px-lg py-md font-body text-body-sm hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+      <Link to="/locations/$id" params={{ id: location.id }} className="flex min-h-[56px] items-center xl:h-full gap-md px-lg py-md font-body text-body-sm hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-x-sm gap-y-xs">
             <span className="min-w-0 break-words font-label text-label-md font-semibold">{location.address || 'No address'}</span>
