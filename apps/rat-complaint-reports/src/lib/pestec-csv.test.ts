@@ -340,10 +340,10 @@ describe('bait amounts in an import', () => {
     return res.problems.flatMap(problem => problem.reasons);
   };
   it('takes more consumed than placed', () => assert.deepEqual(reasons('4', '10'), []));
+  it('refuses a cell with two numbers, because only one is saved', () => {
+    for (const amount of ['1 lb + 8 oz', '1 lb (16oz)', '1 1/2 lb']) assert.deepEqual(reasons(amount, '2', 'lb'), [`Invalid Bait Placed (${amount})`]);
+  });
   it('refuses two units in one row, because only one is saved', () => {
-    // The amount read is the first one, so its unit is too.
-    assert.deepEqual(reasons('1 lb (16oz)', '2', 'lb'), []);
-    assert.deepEqual(reasons('1 lb (16oz)', '2 oz', ''), ['Bait amounts use different units (lb, oz). Use one unit for the row']);
     assert.deepEqual(reasons('4 lb', '10 lbs', ''), []);
     assert.deepEqual(reasons('4 lb', '10oz', ''), ['Bait amounts use different units (lb, oz). Use one unit for the row']);
     assert.deepEqual(reasons('4 lb', '3', 'oz'), ['Bait amounts use different units (oz, lb). Use one unit for the row']);
