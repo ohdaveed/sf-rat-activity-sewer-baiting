@@ -10,7 +10,6 @@ import {
   CopyX,
   ExternalLink,
   FileText,
-  Loader2,
   Plus,
   RotateCcw,
   ShieldCheck,
@@ -27,6 +26,8 @@ import { Input } from '@project/components/ui/input';
 import { Label } from '@project/components/ui/label';
 import { Progress } from '@project/components/ui/progress';
 import { Textarea } from '@project/components/ui/textarea';
+import { NativeSelect } from '@project/components/ui/native-select';
+import { Spinner } from '@project/components/ui/spinner';
 import { checkExistingComplaintIds } from '../lib/batch-intake.functions';
 import { generateSubmissionKey } from '../lib/offline-queue';
 import type { BadgeTone } from '../lib/status';
@@ -672,7 +673,6 @@ export function BatchPdfIntakeQueue({
 
   const isBusy = Boolean(bulkProgress?.running);
   const canAddMore = items.length < MAX_BATCH_FILES;
-  const selectClass = 'h-11 w-full rounded-md border border-input bg-background px-3 text-base sm:text-sm';
 
   return (
     <div className="space-y-6">
@@ -770,7 +770,7 @@ export function BatchPdfIntakeQueue({
 
         {(processingCount > 0 || checkingDuplicates) && (
           <p aria-live="polite" className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" aria-hidden="true" />
+            <Spinner className="text-primary" />
             {processingCount > 0
               ? `Uploading and reading ${processingCount} file${processingCount === 1 ? '' : 's'}. Keep this tab open.`
               : 'Checking Complaint IDs against existing records...'}
@@ -817,7 +817,7 @@ export function BatchPdfIntakeQueue({
               >
                 {bulkProgress?.running ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                    <Spinner />
                     Creating {bulkProgress.completed} of {bulkProgress.total}...
                   </>
                 ) : (
@@ -907,7 +907,7 @@ export function BatchPdfIntakeQueue({
                           </span>
                           <Badge tone={statusTone(item.status)} className="shrink-0">
                             {item.status === 'reviewing' && (
-                              <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                              <Spinner />
                             )}
                             {batchStatusLabel(item)}
                           </Badge>
@@ -1062,7 +1062,7 @@ export function BatchPdfIntakeQueue({
                 />
               ) : activeItem.status === 'reviewing' ? (
                 <div className="flex min-h-64 flex-col items-center justify-center gap-3 rounded-md border bg-muted/40 p-8 text-center">
-                  <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden="true" />
+                  <Spinner className="size-6 text-primary" />
                   <p className="text-sm font-medium text-foreground">Uploading and reading the form...</p>
                 </div>
               ) : (
@@ -1163,11 +1163,10 @@ export function BatchPdfIntakeQueue({
                         {/* Assigned Inspector */}
                         <div className="space-y-1.5">
                           <Label htmlFor="batch-inspector">Assigned inspector *</Label>
-                          <select
+                          <NativeSelect
                             id="batch-inspector"
                             value={activeItem.draftFields.assignedInspectorId}
                             onChange={event => updateDraftField(activeItem.id, 'assignedInspectorId', event.target.value)}
-                            className={selectClass}
                           >
                             <option value="">Select assigned inspector</option>
                             {inspectorOptions.map(member => (
@@ -1176,7 +1175,7 @@ export function BatchPdfIntakeQueue({
                                 {member.id === currentUser.id ? ' (Me)' : ''}
                               </option>
                             ))}
-                          </select>
+                          </NativeSelect>
                           {activeItem.draftFields.parsedInspectorName && !activeItem.draftFields.assignedInspectorId && (
                             <p className="text-xs text-warning-foreground">
                               Parsed from form: &ldquo;{activeItem.draftFields.parsedInspectorName}&rdquo; (no matching account).
@@ -1259,7 +1258,7 @@ export function BatchPdfIntakeQueue({
                             </div>
                             <div className="space-y-1.5">
                               <Label htmlFor="batch-location-type">Location type</Label>
-                              <select
+                              <NativeSelect
                                 id="batch-location-type"
                                 value={activeItem.draftFields.locationType}
                                 onChange={event =>
@@ -1269,17 +1268,16 @@ export function BatchPdfIntakeQueue({
                                     event.target.value as BatchDraftFields['locationType'],
                                   )
                                 }
-                                className={selectClass}
                               >
                                 <option value="">Leave blank</option>
                                 {BATCH_LOCATION_TYPES.map(choice => (
                                   <option key={choice} value={choice}>{choice}</option>
                                 ))}
-                              </select>
+                              </NativeSelect>
                             </div>
                             <div className="space-y-1.5">
                               <Label htmlFor="batch-complaint-type">Complaint type</Label>
-                              <select
+                              <NativeSelect
                                 id="batch-complaint-type"
                                 value={activeItem.draftFields.complaintType}
                                 onChange={event =>
@@ -1289,17 +1287,16 @@ export function BatchPdfIntakeQueue({
                                     event.target.value as BatchDraftFields['complaintType'],
                                   )
                                 }
-                                className={selectClass}
                               >
                                 <option value="">Leave blank</option>
                                 {BATCH_COMPLAINT_TYPES.map(choice => (
                                   <option key={choice} value={choice}>{choice}</option>
                                 ))}
-                              </select>
+                              </NativeSelect>
                             </div>
                             <div className="space-y-1.5">
                               <Label htmlFor="batch-method">Method received</Label>
-                              <select
+                              <NativeSelect
                                 id="batch-method"
                                 value={activeItem.draftFields.methodReceived}
                                 onChange={event =>
@@ -1309,13 +1306,12 @@ export function BatchPdfIntakeQueue({
                                     event.target.value as BatchDraftFields['methodReceived'],
                                   )
                                 }
-                                className={selectClass}
                               >
                                 <option value="">Leave blank</option>
                                 {BATCH_METHODS_RECEIVED.map(choice => (
                                   <option key={choice} value={choice}>{choice}</option>
                                 ))}
-                              </select>
+                              </NativeSelect>
                             </div>
                             <div className="space-y-1.5">
                               <Label htmlFor="batch-zip">ZIP code</Label>
@@ -1485,7 +1481,7 @@ export function BatchPdfIntakeQueue({
                           >
                             {savingItemId === activeItem.id ? (
                               <>
-                                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                                <Spinner />
                                 Creating...
                               </>
                             ) : (

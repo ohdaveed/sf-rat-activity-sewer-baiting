@@ -55,5 +55,3 @@ export function MultiChips<T extends string>({ options, value, onChange, name, e
 export function YesNo({ value, onChange, name }: { value: boolean | null; onChange: (value: boolean) => void; name: string }) {
   return <ChoiceChips name={name} options={['No', 'Yes'] as const} value={value === null ? null : value ? 'Yes' : 'No'} onChange={choice => onChange(choice === 'Yes')} />;
 }
-
-export const nativeSelectClass = 'h-11 w-full rounded-md border border-input bg-background px-3 text-base sm:text-sm';

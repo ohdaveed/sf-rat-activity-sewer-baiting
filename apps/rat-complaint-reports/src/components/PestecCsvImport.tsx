@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   Download,
   FileSpreadsheet,
-  Loader2,
   RotateCcw,
   ShieldCheck,
   Upload,
@@ -15,6 +14,8 @@ import { tableHeadClass } from '@project/components/lib/choice-styles';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Card } from '@project/components/ui/card';
+import { NativeSelect } from '@project/components/ui/native-select';
+import { Spinner } from '@project/components/ui/spinner';
 import {
   Dialog,
   DialogContent,
@@ -289,7 +290,7 @@ export function PestecCsvImportDialog() {
 
           {contextQuery.isLoading && (
             <div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-4 py-6 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
+              <Spinner className="text-primary" />
               Loading baiting request numbers...
             </div>
           )}
@@ -326,7 +327,7 @@ export function PestecCsvImportDialog() {
                   onClick={() => fileInputRef.current?.click()}
                 >
                   {parsingFile ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                    <Spinner />
                   ) : (
                     <Upload className="mr-2 h-4 w-4" aria-hidden="true" />
                   )}
@@ -413,12 +414,12 @@ export function PestecCsvImportDialog() {
                                 Ignored (complainant PII)
                               </Badge>
                             ) : (
-                              <select
+                              <NativeSelect
                                 aria-label={`Map column ${header || `Column ${idx + 1}`}`}
                                 value={target}
                                 disabled={Boolean(progress?.running || progress?.done)}
                                 onChange={event => updateMapping(idx, event.target.value as PestecColumnTarget)}
-                                className="h-9 w-full max-w-[230px] rounded-md border border-input bg-background px-2 text-xs text-foreground"
+                                className="max-w-[230px]"
                               >
                                 <option value="ignore">Ignore column</option>
                                 {PESTEC_IMPORT_FIELD_KEYS.map(key => (
@@ -426,7 +427,7 @@ export function PestecCsvImportDialog() {
                                     {PESTEC_IMPORT_FIELD_LABELS[key]}
                                   </option>
                                 ))}
-                              </select>
+                              </NativeSelect>
                             )}
                           </td>
                           <td className="max-w-[200px] truncate px-3 py-2 text-muted-foreground">
@@ -519,7 +520,7 @@ export function PestecCsvImportDialog() {
                   <div className="flex items-center justify-between text-sm">
                     <span className="flex items-center gap-2 font-semibold">
                       {progress.running ? (
-                        <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
+                        <Spinner className="text-primary" />
                       ) : (
                         <CheckCircle2 className="h-4 w-4 text-success" aria-hidden="true" />
                       )}

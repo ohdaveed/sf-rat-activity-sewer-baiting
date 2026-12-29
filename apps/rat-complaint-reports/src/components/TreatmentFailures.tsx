@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, CheckCircle2, ExternalLink, Loader2, MoreVertical, Send } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ExternalLink, MoreVertical, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@project/components/ui/alert-dialog';
 import { Badge } from '@project/components/ui/badge';
@@ -23,6 +23,7 @@ import { SelectionBar } from './SelectionBar';
 import { levelTone } from '../lib/status';
 import { segmentClass, segmentFilledGroupClass, tableHeadClass } from '@project/components/lib/choice-styles';
 import { PickedCheck } from '@project/components/ui/picked-check';
+import { Spinner } from '@project/components/ui/spinner';
 import { cn } from '@project/components/lib/utils';
 
 const OUTCOMES = {
@@ -183,7 +184,7 @@ export function TreatmentFailures({ hideDemo = false }: { hideDemo?: boolean }) 
         <FabDock>
           {progress ? (
             <FabStatus>
-              <p role="status" className="flex min-w-0 items-center gap-sm font-label text-label-md font-medium tabular-nums"><Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />Sending {Math.min(progress.done + 1, progress.total)} of {progress.total}…</p>
+              <p role="status" className="flex min-w-0 items-center gap-sm font-label text-label-md font-medium tabular-nums"><Spinner />Sending {Math.min(progress.done + 1, progress.total)} of {progress.total}…</p>
               <Button type="button" variant="ghost" className="min-h-12 font-label text-label-md" onClick={() => { stopping.current = true; }}>Stop</Button>
             </FabStatus>
           ) : (
@@ -283,7 +284,7 @@ function FailureRow({ item, mark, busy: bulkBusy, tick }: { item: TreatmentFailu
               <DropdownMenu>
                 <PlainTooltip label="More actions">
                   <DropdownMenuTrigger asChild>
-                    <Button type="button" variant="ghost" size="icon" className="h-12 w-12 text-muted-foreground hover:text-foreground [&_svg]:size-5" aria-label={`More for ${item.location}`}><MoreVertical aria-hidden="true" /></Button>
+                    <Button type="button" variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground" aria-label={`More for ${item.location}`}><MoreVertical aria-hidden="true" /></Button>
                   </DropdownMenuTrigger>
                 </PlainTooltip>
                 <DropdownMenuContent align="end" className="min-w-48" onCloseAutoFocus={event => { const box = document.getElementById(noteId); if (box) { event.preventDefault(); box.focus(); } }}>

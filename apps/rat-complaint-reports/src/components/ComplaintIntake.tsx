@@ -22,6 +22,7 @@ import { Input } from '@project/components/ui/input';
 import { Progress } from '@project/components/ui/progress';
 import { TextField } from '@project/components/ui/text-field';
 import { Textarea } from '@project/components/ui/textarea';
+import { NativeSelect } from '@project/components/ui/native-select';
 import { toast } from 'sonner';
 import { isOfflineOrNetworkError } from '../lib/offline-queue';
 import { createComplaint, listTechnicians } from '../lib/reports.functions';
@@ -78,7 +79,6 @@ const LEAVE_BATCH = { title: 'Leave this batch?', description: 'Any files that h
 const LEAVE_BATCH_AND_COMPLAINT = { ...LEAVE_BATCH, description: 'Any files that haven’t been created as complaints will be discarded. So will the complaint you started typing.' };
 const BUSINESS_FIELDS: ReadonlyArray<keyof IntakeValues> = ['facilityWebsite', 'facilityContactEmail'];
 const controlSize = 'min-h-tap rounded bg-surface font-body text-base sm:text-body-sm';
-const selectClass = `${controlSize} w-full border border-input px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`;
 
 export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCreated }: { initialDate: string; onBack: () => void; onCreated: (complaint: ComplaintSummary) => void; onComplaintsCreated: (count: number) => void }) {
   const bar = useToastClearance();
@@ -178,9 +178,9 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
   );
   const selectField = (key: 'locationType' | 'complaintType' | 'methodReceived', label: string, choices: string[]) => (
     <TextField key={key} label={label} htmlFor={key} required={REQUIRED_FIELDS.includes(key)} error={errors[key]}>
-      <select id={key} aria-required={REQUIRED_FIELDS.includes(key)} value={form[key]} onChange={event => { manuallyEdited.current.add(key); set(key, event.target.value); }} className={selectClass}>
+      <NativeSelect id={key} aria-required={REQUIRED_FIELDS.includes(key)} value={form[key]} onChange={event => { manuallyEdited.current.add(key); set(key, event.target.value); }}>
         <option value="">Select {label.toLowerCase()}</option>{choices.map(choice => <option key={choice} value={choice}>{choice || 'Not specified'}</option>)}
-      </select>
+      </NativeSelect>
     </TextField>
   );
 
@@ -348,10 +348,10 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
             {selectField('methodReceived', 'Method received', ['311', 'Phone', 'Email', 'Walk-in', 'Referral'])}
             {textField('caseNumber', '311 Case Number')}
             <TextField label="Assigned inspector" htmlFor="assignedInspectorId">
-              <select id="assignedInspectorId" value={form.assignedInspectorId} onChange={event => set('assignedInspectorId', event.target.value)} className={selectClass}>
+              <NativeSelect id="assignedInspectorId" value={form.assignedInspectorId} onChange={event => set('assignedInspectorId', event.target.value)}>
                 <option value="">Me ({user.name || user.email})</option>
                 {(team.data ?? []).filter(member => member.id !== user.id).map(member => <option key={member.id} value={member.id}>{member.name || member.email}</option>)}
-              </select>
+              </NativeSelect>
             </TextField>
           </div>
         </section>

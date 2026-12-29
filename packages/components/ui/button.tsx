@@ -4,8 +4,9 @@ import { cva, type VariantProps } from 'class-variance-authority';
 
 import { cn } from '../lib/utils';
 
+// The gap sets the space beside an icon, so a margin on the icon is dropped. Otherwise the two add up.
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-sm whitespace-nowrap rounded-full font-label text-label-lg transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
+  'inline-flex items-center justify-center gap-sm whitespace-nowrap rounded-full font-label text-label-lg transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 [&>svg]:mx-0',
   {
     variants: {
       variant: {
@@ -24,7 +25,7 @@ const buttonVariants = cva(
         default: 'min-h-tap px-lg py-sm',
         sm: 'min-h-9 px-md font-label text-label-md',
         lg: 'min-h-12 px-xl',
-        icon: 'min-h-tap w-tap',
+        icon: 'min-h-12 w-12 [&_svg]:size-5',
       },
     },
     defaultVariants: {

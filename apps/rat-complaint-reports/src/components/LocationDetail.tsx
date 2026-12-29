@@ -9,6 +9,7 @@ import { Button } from '@project/components/ui/button';
 import { Checkbox } from '@project/components/ui/checkbox';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
+import { Disclosure } from '@project/components/ui/disclosure';
 import { canChangeTreatment, highestLevel } from '../lib/activity-groups';
 import { activityRow, sfTime, sfTimeOn } from '../lib/activity-row';
 import { formatDay } from '../lib/dates';
@@ -279,12 +280,9 @@ function Inspection({ inspection, user }: { inspection: Details['inspections'][n
         {number.trim() !== inspection.externalNumber && <Button className="min-h-tap font-label text-label-md" onClick={() => void saveNumber()}>Save number</Button>}
       </div>}
       {movable.length > 0 && (
-        <details className="mt-md rounded-lg border">
-          <summary className="flex min-h-tap cursor-pointer items-center px-md font-label text-label-md font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Move activity to another location</summary>
-          <div className="space-y-5 border-t p-md">
+        <Disclosure className="mt-md" bodyClassName="space-y-5" label="Move activity to another location">
             {movable.map(spot => <div key={spot.id}><p className="mb-sm font-body text-body-sm tabular-nums text-muted-foreground">{[sfTimeOn(spot.dateObserved, spot.loggedAt), activityRow(spot).activity, spot.location].filter(Boolean).join(' · ')}</p><AssignLocation spot={spot} /></div>)}
-          </div>
-        </details>
+        </Disclosure>
       )}
     </article>
   );
@@ -360,9 +358,7 @@ function MergeLocation({ data, onMerged }: { data: Details; onMerged: () => Prom
   };
   if (!options.length) return null;
   return (
-    <details className="rounded-lg border bg-surface">
-      <summary className="flex min-h-tap cursor-pointer items-center px-lg font-label text-label-md font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Same as another location? Merge them</summary>
-      <div className="space-y-md border-t p-lg">
+    <Disclosure rowClassName="px-lg" bodyClassName="space-y-md p-lg" label="Same as another location? Merge them">
         <LocationRadios name="merge" legend="Move everything here to" options={options} value={into} onChange={setInto} />
         <AlertDialog>
           <PlainTooltip label="Select a location above to merge" disabled={Boolean(target)} wrapDisabled>
@@ -373,7 +369,6 @@ function MergeLocation({ data, onMerged }: { data: Details; onMerged: () => Prom
             <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={() => void merge()}>Merge locations</AlertDialogAction></AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-      </div>
-    </details>
+    </Disclosure>
   );
 }

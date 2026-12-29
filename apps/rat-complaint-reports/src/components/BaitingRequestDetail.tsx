@@ -103,7 +103,7 @@ function DeleteRequestMenu({ requestNumber, testReports, pending, onDelete }: { 
       <DropdownMenu>
         <PlainTooltip label="More actions">
           <DropdownMenuTrigger asChild>
-            <Button ref={trigger} type="button" variant="outline" size="icon" className="min-h-tap w-tap" aria-label="More actions" disabled={pending}>
+            <Button ref={trigger} type="button" variant="outline" size="icon" aria-label="More actions" disabled={pending}>
               <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
             </Button>
           </DropdownMenuTrigger>

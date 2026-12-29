@@ -4,6 +4,7 @@ import { Download } from 'lucide-react';
 import { tableHeadClass } from '@project/components/lib/choice-styles';
 import { Button } from '@project/components/ui/button';
 import { Skeleton } from '@project/components/ui/skeleton';
+import { NativeSelect } from '@project/components/ui/native-select';
 import { saveFile, withExcelMark } from '../lib/csv-file';
 import { getMonthlyPesticideSummary } from '../lib/mosquito-reports.functions';
 import { amountText } from '../lib/pest-details';
@@ -32,9 +33,9 @@ export function PurMonthlySummary() {
         </div>
         <label className="block w-full sm:w-56">
           <span className="mb-1 block font-label text-label-sm font-medium text-muted-foreground">Month</span>
-          <select value={month} onChange={event => setMonth(event.target.value)} className="min-h-tap w-full cursor-pointer rounded border border-input bg-surface px-md font-body text-body-md text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-body-sm">
+          <NativeSelect value={month} onChange={event => setMonth(event.target.value)}>
             {months.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
-          </select>
+          </NativeSelect>
         </label>
       </div>
       <p role="status" className="sr-only">{rows ? (rows.length ? counted : `No pesticide recorded in ${label}.`) : ''}</p>

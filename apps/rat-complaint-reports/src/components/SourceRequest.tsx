@@ -2,13 +2,17 @@ import { useEffect, useRef, useState } from 'react';
 import { BackLink, MAP } from './BackLink';
 import { Link } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, CheckCircle2, ChevronDown, Loader2, Lock, Send } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronDown, Lock, Send } from 'lucide-react';
 import { useToastClearance } from '@project/components/hooks/use-toast-clearance';
 import { Button } from '@project/components/ui/button';
 import { Checkbox } from '@project/components/ui/checkbox';
 import { Card } from '@project/components/ui/card';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
+import { NativeSelect } from '@project/components/ui/native-select';
+import { Spinner } from '@project/components/ui/spinner';
+import { Disclosure } from '@project/components/ui/disclosure';
+import { RadioRow, choiceRowsClass } from './ChoiceRows';
 import { getActivityMapData } from '../lib/activity-map.functions';
 import type { ActivityMapPayload, MapActivityAreaItem } from '../lib/activity-map.types';
 import { formatDay } from '../lib/dates';
@@ -21,7 +25,7 @@ import {
 } from '../lib/source-request';
 import { getRequestsAtPoint, getSourceActivity, sendSourceBaitingRequest } from '../lib/source-request.functions';
 import { NOT_SENT_REASON, PhotoChoice } from './ActivityReview';
-import { ChoiceChips, Field, fieldInputClass, fieldTextareaClass, nativeSelectClass, ToggleRow } from './field-controls';
+import { ChoiceChips, Field, fieldInputClass, fieldTextareaClass, ToggleRow } from './field-controls';
 import { LocationPicker } from './LocationPicker';
 import { FixInReview, SourcePicker, sourceDetail, sourceTitle } from './SourcePicker';
 import { RequestLink } from './RequestSupport';
@@ -240,10 +244,7 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
   }
 
   const option = (value: string, title: string, detail: string) => (
-    <label key={value} className={`flex min-h-14 cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm transition-colors focus-within:ring-2 focus-within:ring-ring ${choice === value ? 'border-primary bg-secondary' : 'hover:bg-primary/[0.08] active:bg-primary/10'}`}>
-      <input ref={choice === value ? chosenRadio : undefined} type="radio" name="source" className="mt-0.5 h-5 w-5 shrink-0 accent-primary" checked={choice === value} onChange={() => choose(value)} />
-      <span className="min-w-0"><span className="block break-words font-medium">{title}</span><span className="block text-xs text-muted-foreground">{detail}</span></span>
-    </label>
+    <RadioRow key={value} name="source" value={value} checked={choice === value} inputRef={choice === value ? chosenRadio : undefined} title={title} detail={detail} onPick={() => choose(value)} />
   );
 
   return (
@@ -275,24 +276,26 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
           <fieldset className="space-y-2">
             <legend className="sr-only">What should Pestec treat?</legend>
             {pin && logged.length === 0 && <p className="text-sm text-muted-foreground">No logged activity to treat within {DEFAULT_SUPPORT_FEET} feet of this pin.</p>}
-            {logged.map(item => (item.locationRecordId ? option(`id:${item.id}`, sourceTitle(item), sourceDetail(item, pin)) : (
-              <div key={item.id} className="rounded-lg border p-3 text-sm">
-                <p className="break-words font-medium">{sourceTitle(item)}</p>
-                <p className="text-xs text-muted-foreground">{sourceDetail(item, pin)}</p>
-                <FixInReview id={item.id} />
+            <div className={choiceRowsClass}>
+              {logged.map(item => (item.locationRecordId ? option(`id:${item.id}`, sourceTitle(item), sourceDetail(item, pin)) : (
+                <div key={item.id} className="px-md py-sm font-body text-body-sm">
+                  <p className="break-words font-medium">{sourceTitle(item)}</p>
+                  <p className="text-muted-foreground">{sourceDetail(item, pin)}</p>
+                  <FixInReview id={item.id} />
+                </div>
+              )))}
+              <div>
+                <button type="button" aria-expanded={finding} aria-controls="find-activity" onClick={() => setFinding(open => !open)} className="flex min-h-14 w-full items-center justify-between gap-md px-md py-sm text-left font-body text-body-sm font-medium transition-colors duration-state-change ease-state-change hover:bg-primary/[0.08] active:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+                  {logged.length ? 'Choose other logged activity' : 'Choose logged activity'}
+                  <ChevronDown className={`size-5 shrink-0 text-muted-foreground transition-transform duration-state-change ease-state-change ${finding ? 'rotate-180' : ''}`} aria-hidden="true" />
+                </button>
+                <div id="find-activity" hidden={!finding} className="border-t p-3">
+                  {finding && <SourcePicker areas={data.areas} center={pin} chosenId={source?.id} truncated={data.truncated.areas} onPick={pick} />}
+                </div>
               </div>
-            )))}
-            <div className="rounded-lg border">
-              <button type="button" aria-expanded={finding} aria-controls="find-activity" onClick={() => setFinding(open => !open)} className="flex min-h-14 w-full items-center justify-between gap-3 rounded-lg p-3 text-left text-sm font-medium hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                {logged.length ? 'Choose other logged activity' : 'Choose logged activity'}
-                <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${finding ? 'rotate-180' : ''}`} aria-hidden="true" />
-              </button>
-              <div id="find-activity" hidden={!finding} className="border-t p-3">
-                {finding && <SourcePicker areas={data.areas} center={pin} chosenId={source?.id} truncated={data.truncated.areas} onPick={pick} />}
-              </div>
+              {option('else', 'Somewhere else', 'A catch basin, PG&E vault or tree well burrow nobody has logged.')}
+              {pin && option('area', 'Area around this pin', 'When you don’t know which catch basin or PG&E vault is the source.')}
             </div>
-            {option('else', 'Somewhere else', 'A catch basin, PG&E vault or tree well burrow nobody has logged.')}
-            {pin && option('area', 'Area around this pin', 'When you don’t know which catch basin or PG&E vault is the source.')}
           </fieldset>
 
           {choice && !source && (
@@ -318,9 +321,9 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
                 <>
                   <Field label="Nearest intersection" htmlFor="source-cross" hint="Example: 16th St & Mission St."><Input id="source-cross" className={fieldInputClass} maxLength={200} value={placed.crossStreet} onChange={event => place({ crossStreet: event.target.value })} /></Field>
                   <Field label="How far should they look?" htmlFor="source-feet">
-                    <select id="source-feet" className={nativeSelectClass} value={placed.areaFeet} onChange={event => place({ areaFeet: Number(event.target.value) })}>
+                    <NativeSelect id="source-feet" value={placed.areaFeet} onChange={event => place({ areaFeet: Number(event.target.value) })}>
                       {AREA_FEET.map(feet => <option key={feet} value={feet}>{feet} feet</option>)}
-                    </select>
+                    </NativeSelect>
                   </Field>
                   {placed.crossStreet.trim() && <p className="text-xs text-muted-foreground">Pestec reads: “{areaInstruction({ sourceType: 'Area', areaFeet: placed.areaFeet, crossStreet: placed.crossStreet })}”</p>}
                 </>
@@ -368,17 +371,14 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
             {data.truncated.areas && <p className="mb-3 text-xs text-muted-foreground">There is more activity than the map can load, so older activity may be missing here.</p>}
             <SupportingActivityPicker areas={data.areas} center={point} today={data.today} sourceId={source?.id} value={evidence} onChange={setSupportingIds} />
             {complaints.length > 0 && (
-              <details className="mt-3 rounded-lg border">
-                <summary className="flex min-h-11 cursor-pointer items-center px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Complaints within {CONTEXT_FEET} feet ({complaints.length})</summary>
-                <div className="border-t p-3">
+              <Disclosure className="mt-3" label={`Complaints within ${CONTEXT_FEET} feet (${complaints.length})`}>
                   <p className="mb-2 text-xs text-muted-foreground">For your information only. A complaint can’t support a request until a technician logs activity there.</p>
                   <ul className="divide-y">
                     {complaints.map(({ complaint, feet }) => (
                       <li key={complaint.id}><Link to="/complaints/$id" params={{ id: complaint.id }} className="flex min-h-11 items-center justify-between gap-3 text-sm"><span className="min-w-0 truncate text-link underline underline-offset-2">{complaint.address || complaint.complaintId}</span><span className="shrink-0 text-xs text-muted-foreground">{Math.round(feet)} feet</span></Link></li>
                     ))}
                   </ul>
-                </div>
-              </details>
+              </Disclosure>
             )}
           </section>
         )}
@@ -407,7 +407,7 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
           {(error || (showProblem && problem)) && <p role="alert" className="text-sm font-medium text-destructive">{showProblem && problem ? problem : error}</p>}
           {needsConfirm && <ToggleRow id="confirm-open" label="Send another request here" checked={confirmOpen} onChange={setConfirmOpen} />}
           <Button className="h-12 w-full text-base" onClick={() => void send()} disabled={sending || (needsConfirm && !confirmOpen)}>
-            {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="mr-2 h-4 w-4" aria-hidden="true" />}
+            {sending ? <Spinner /> : <Send className="mr-2 h-4 w-4" aria-hidden="true" />}
             {sending ? 'Sending…' : 'Send to Pestec'}
           </Button>
         </div>

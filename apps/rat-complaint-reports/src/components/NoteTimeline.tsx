@@ -1,8 +1,9 @@
 import { useId, useRef, useState } from 'react';
-import { Loader2, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Textarea } from '@project/components/ui/textarea';
+import { Spinner } from '@project/components/ui/spinner';
 import { MAX_NOTE_LENGTH, buildNoteTimeline, isLongNote, noteParagraphs } from '../lib/note-timeline';
 import type { NoteView } from '../lib/reports.types';
 
@@ -45,7 +46,7 @@ export function NoteComposer({ count, value, onChange, onSave, saving, disabled,
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" className="h-11" disabled={saving} onClick={() => { onChange(''); close(); }}>Cancel</Button>
         <Button type="button" className="h-11" disabled={disabled || saving || !value.trim() || over > 0} onClick={() => void onSave().then(saved => { if (saved) close(); })}>
-          {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
+          {saving && <Spinner />}
           {saving ? 'Saving...' : saveLabel}
         </Button>
       </div>

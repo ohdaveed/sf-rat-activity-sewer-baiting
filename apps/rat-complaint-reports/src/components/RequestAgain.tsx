@@ -13,8 +13,8 @@ import { SENT_NOT_SAVED } from '../lib/baiting-logic';
 import { sendRequestAgain } from '../lib/source-request.functions';
 import { Field, FieldError, fieldTextareaClass } from './field-controls';
 import { Checkbox } from '@project/components/ui/checkbox';
+import { ChoiceWords, RadioRow, choiceRowClass, choiceRowsClass } from './ChoiceRows';
 
-const optionClass = 'flex min-h-12 cursor-pointer items-center gap-3 px-3 py-2 text-sm focus-within:ring-2 focus-within:ring-ring';
 const linkClass = 'inline-flex min-h-11 items-center font-mono font-semibold text-link underline underline-offset-2';
 
 /** The requests before and after this one, and what a supervisor can do about places Pestec didn't bait. */
@@ -119,14 +119,11 @@ function AskAgainForm({ detail, askAgain, onSending, onDone }: { detail: Baiting
       {places.length > 0 && (
         <fieldset data-ask="places" className="min-w-0" aria-describedby={problemAt('places') && id('places-error')}>
           <legend className="mb-1.5 text-sm font-semibold">Locations to treat again</legend>
-          <div className="divide-y rounded-lg border bg-background">
+          <div className={choiceRowsClass}>
             {places.map(place => (
-              <label key={place.id} className={optionClass}>
+              <label key={place.id} className={choiceRowClass(placeIds.includes(place.id))}>
                 <Checkbox checked={placeIds.includes(place.id)} onCheckedChange={next => { setProblem(null); setPlaceIds(current => (next === true ? [...current, place.id] : current.filter(item => item !== place.id))); }} />
-                <span className="min-w-0">
-                  <span className="block break-words font-medium">{place.label}</span>
-                  {!place.sure && <span className="block text-xs text-muted-foreground">Pestec’s report doesn’t clearly match this location. Check before you send it again.</span>}
-                </span>
+                <ChoiceWords title={place.label} detail={!place.sure && 'Pestec’s report doesn’t clearly match this location. Check before you send it again.'} />
               </label>
             ))}
           </div>
@@ -137,13 +134,8 @@ function AskAgainForm({ detail, askAgain, onSending, onDone }: { detail: Baiting
       <fieldset data-ask="different" className="min-w-0" aria-describedby={problemAt('different') && id('different-error')}>
         <legend className="mb-1 text-sm font-semibold">What’s different this time?</legend>
         <p className="mb-1.5 text-xs text-muted-foreground">Required. Pestec sees this.</p>
-        <div className="divide-y rounded-lg border bg-background">
-          {WHATS_DIFFERENT.map(option => (
-            <label key={option} className={optionClass}>
-              <input type="radio" name={id('different')} value={option} required className="h-5 w-5 shrink-0 accent-primary" checked={different === option} onChange={() => { setProblem(null); setDifferent(option); }} />
-              <span className="font-medium">{option}</span>
-            </label>
-          ))}
+        <div className={choiceRowsClass}>
+          {WHATS_DIFFERENT.map(option => <RadioRow key={option} name={id('different')} value={option} required checked={different === option} title={option} onPick={() => { setProblem(null); setDifferent(option); }} />)}
         </div>
         {problemAt('different') && <FieldError id={id('different-error')} className="mt-1.5">{problemAt('different')}</FieldError>}
       </fieldset>

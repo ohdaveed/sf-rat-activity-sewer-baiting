@@ -24,8 +24,8 @@ export function CopyNumber({ value, name, className }: { value: string; name: st
   const Icon = copied ? Check : Copy;
   return (
     <PlainTooltip label="Copy" side="right">
-      {/* 44px to tap. The negative margin keeps the line of text its usual height. */}
-      <Button type="button" variant="ghost" size="icon" aria-label={`Copy ${name} ${value}`} className={cn('-my-3 h-11 w-11 shrink-0', className)} onClick={copy}>
+      {/* 48px to tap. The negative margin keeps the line of text its usual height. */}
+      <Button type="button" variant="ghost" size="icon" aria-label={`Copy ${name} ${value}`} className={cn('-my-3.5 shrink-0', className)} onClick={copy}>
         <Icon className="h-4 w-4" aria-hidden="true" />
       </Button>
     </PlainTooltip>

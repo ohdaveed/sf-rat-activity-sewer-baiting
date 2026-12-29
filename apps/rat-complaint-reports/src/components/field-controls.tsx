@@ -77,8 +77,6 @@ export function ToggleRow({ id, checked, onChange, label, description }: { id: s
     </label>
   );
 }
-
-export const nativeSelectClass = 'h-11 w-full rounded-md border border-input bg-background px-3 text-base sm:text-sm';
 /** Text inputs at 44px on phones; 16px text stops iOS from zooming in. */
 export const fieldInputClass = 'h-11 text-base sm:text-sm';
 export const fieldTextareaClass = 'text-base sm:text-sm';

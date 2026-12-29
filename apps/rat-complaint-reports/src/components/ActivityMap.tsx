@@ -23,6 +23,8 @@ import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Card } from '@project/components/ui/card';
 import { Skeleton } from '@project/components/ui/skeleton';
+import { NativeSelect } from '@project/components/ui/native-select';
+import { Disclosure } from '@project/components/ui/disclosure';
 import { treatmentPointLabel } from '../lib/locations';
 import { formatDay } from '../lib/dates';
 import { PlainTooltip } from './PlainTooltip';
@@ -948,10 +950,9 @@ export function ActivityMapView({
           {wide || areaMode ? (
             <div className="flex flex-wrap items-center gap-x-lg gap-y-sm"><span className="font-semibold text-foreground">Map key:</span>{legend}</div>
           ) : (
-            <details className="group w-full">
-              <summary className="flex min-h-tap list-none items-center justify-between font-label text-label-md font-semibold text-foreground [&::-webkit-details-marker]:hidden">Map key<ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
-              <div className="flex flex-wrap items-center gap-x-lg gap-y-sm pb-1">{legend}</div>
-            </details>
+            <Disclosure look="plain" className="w-full" rowClassName="font-semibold text-foreground" label="Map key">
+              <div className="flex flex-wrap items-center gap-x-lg gap-y-sm">{legend}</div>
+            </Disclosure>
           )}
           <div className="flex flex-wrap items-center gap-md font-medium tabular-nums text-foreground" aria-live="polite">
             <span>{areaMode ? `${areaTotals.now.toLocaleString()} counted` : `${filtered.visibleMapped.length.toLocaleString()} mapped`}</span>
@@ -1117,12 +1118,11 @@ function FilterSelect({
   return (
     <label htmlFor={id} className="block md:flex md:items-center md:gap-sm">
       <span className="mb-1 block shrink-0 font-label text-label-sm font-medium text-muted-foreground md:mb-0">{label}</span>
-      <select
+      <NativeSelect
         id={id}
         value={value}
         disabled={disabled}
         onChange={event => onChange(event.target.value)}
-        className="min-h-tap w-full cursor-pointer disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground rounded border border-input bg-surface px-md font-body text-body-md text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:text-body-sm"
       >
         <option value="">{emptyLabel}</option>
         {options.map(option => (
@@ -1130,7 +1130,7 @@ function FilterSelect({
             {option.label}
           </option>
         ))}
-      </select>
+      </NativeSelect>
     </label>
   );
 }

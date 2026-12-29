@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
 import { tableHeadClass } from '@project/components/lib/choice-styles';
 import { Badge } from '@project/components/ui/badge';
+import { NativeSelect } from '@project/components/ui/native-select';
 import { gpsText, type ActivityRow } from '../lib/activity-row';
 import { formatDay } from '../lib/dates';
 import { TREATMENT_POINTS, treatmentPointLabel, type TreatmentPoint } from '../lib/locations';
 import { directionsFromHere } from '../lib/directions-from-here';
 import { directionsUrl, googleMapsUrl } from '../lib/map-pins';
-import { nativeSelectClass } from './field-controls';
 import { levelTone } from '../lib/status';
 
 export type ActivityTableRow = ActivityRow & {
@@ -28,10 +28,10 @@ const treatText = (point = '') => (point === 'None' ? 'Nothing' : treatmentPoint
 /** Lets a supervisor change what Pestec treats at a pin that hasn't been sent. */
 export function TreatmentPointSelect({ label, value, onChange }: { label: string; value: string; onChange: (point: TreatmentPoint) => void }) {
   return (
-    <select aria-label={label} className={`${nativeSelectClass} md:min-w-[9.5rem]`} value={value} onChange={event => onChange(event.target.value as TreatmentPoint)}>
+    <NativeSelect aria-label={label} className="md:min-w-[9.5rem]" value={value} onChange={event => onChange(event.target.value as TreatmentPoint)}>
       <option value="" disabled>Choose…</option>
       {TREATMENT_POINTS.map(point => <option key={point} value={point}>{point === 'None' ? 'Nothing' : treatmentPointLabel(point)}</option>)}
-    </select>
+    </NativeSelect>
   );
 }
 

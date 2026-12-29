@@ -11,6 +11,8 @@ import { PickedCheck } from '@project/components/ui/picked-check';
 import { Progress } from '@project/components/ui/progress';
 import { Switch } from '@project/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@project/components/ui/tabs';
+import { NativeSelect } from '@project/components/ui/native-select';
+import { Disclosure } from '@project/components/ui/disclosure';
 import { filterChipClass, segmentClass, segmentGroupClass } from '@project/components/lib/choice-styles';
 import { CopyButton } from '../../components/CopyButton';
 import { PurMonthlySummary } from '../../components/PurMonthlySummary';
@@ -227,10 +229,10 @@ function FilterMenu({ label, value, onChange, all, options }: { label: string; v
   return (
     <label className="block min-w-0 lg:w-48">
       <span className="mb-1 block font-label text-label-sm font-medium text-muted-foreground">{label}</span>
-      <select value={value} onChange={event => onChange(event.target.value)} className="min-h-tap w-full cursor-pointer rounded border border-input bg-surface px-3 font-body text-body-md text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:text-body-sm">
+      <NativeSelect value={value} onChange={event => onChange(event.target.value)}>
         <option value="">{all}</option>
         {options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-      </select>
+      </NativeSelect>
     </label>
   );
 }
@@ -278,7 +280,7 @@ function ReportCard({ report, toDoOnly }: { report: Awaited<ReturnType<typeof li
       <div className="flex flex-wrap items-center gap-x-4 font-body text-body-sm tabular-nums text-muted-foreground">
         <span className="flex flex-wrap gap-x-1.5">{([when, backdatedWord, report.technicianName].filter(Boolean) as string[]).map((part, index, all) => <span key={part}>{part}{index < all.length - 1 && ' ·'}</span>)}</span>
         {report.latitude !== null && report.longitude !== null && (<>
-          <a href={googleMapsUrl(report.latitude, report.longitude)} target="_blank" rel="noopener noreferrer" aria-label={`Open ${report.location} in Google Maps`} className={linkClass}>Open in Google Maps<ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /></a>
+          <a href={googleMapsUrl(report.latitude, report.longitude)} target="_blank" rel="noopener noreferrer" aria-label={`Open in Google Maps: ${report.location}`} className={linkClass}>Open in Google Maps<ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /></a>
           <a href={directionsUrl(report.latitude, report.longitude)} onClick={directionsFromHere} target="_blank" rel="noopener noreferrer" aria-label={`Get directions to ${report.location}`} className={linkClass}>Get directions<Navigation className="h-3.5 w-3.5" aria-hidden="true" /></a>
         </>)}
       </div>
@@ -294,16 +296,13 @@ function ReportCard({ report, toDoOnly }: { report: Awaited<ReturnType<typeof li
         // The drawer on the left and the main button at the bottom right from 768px. On a phone the button is last and full width.
         <div className="mt-3 flex flex-col gap-x-4 gap-y-2 border-t border-border pt-3 md:flex-row md:items-start md:justify-between">
           {drawer && (
-            <details className="min-w-0 flex-1 font-body text-body-sm text-muted-foreground">
-              <summary className="cursor-pointer py-3 font-label text-label-md">{drawer}</summary>
-              <div className="space-y-1 pb-2">
+            <Disclosure look="plain" className="min-w-0 flex-1 font-body text-body-sm text-muted-foreground" bodyClassName="space-y-1" label={drawer}>
                 {treated && <p>{report.level && <><LevelText level={report.level} noun="mosquito activity" /> · </>}{seen}</p>}
                 {treated && <p>{seenTime(report.observedAt)}</p>}
                 {report.notes && <p className="whitespace-pre-wrap break-words">{report.notes}</p>}
                 <CorrectionHistory items={report.corrections} />
                 <PurHistoryList pur={pur} />
-              </div>
-            </details>
+            </Disclosure>
           )}
           <PurMarkButton pur={pur} className="w-full md:ml-auto md:w-auto md:shrink-0" />
         </div>

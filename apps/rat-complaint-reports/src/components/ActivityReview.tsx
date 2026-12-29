@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useRouterState } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronDown, Loader2, Lock, Map as MapIcon, Send } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, CheckCircle2, Lock, Map as MapIcon, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { useToastClearance } from '@project/components/hooks/use-toast-clearance';
 import { filterChipClass } from '@project/components/lib/choice-styles';
@@ -13,6 +13,8 @@ import { Input } from '@project/components/ui/input';
 import { PickedCheck } from '@project/components/ui/picked-check';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@project/components/ui/tabs';
 import { Textarea } from '@project/components/ui/textarea';
+import { Spinner } from '@project/components/ui/spinner';
+import { Disclosure } from '@project/components/ui/disclosure';
 import { parseCatchBasinNotes, SENT_NOT_SAVED } from '../lib/baiting-logic';
 import { highestLevel, mergeSpots, reportGaps, type MergedActivity, type ReviewSpot } from '../lib/activity-groups';
 import { getActivityMapData } from '../lib/activity-map.functions';
@@ -30,7 +32,7 @@ import { SIGN_LEVELS, type SignLevel } from '../lib/sign-levels';
 import { mainPoint, RECENT_BAIT_FEET, recentlyBaited } from '../lib/source-request';
 import { stillToSend } from '../lib/treatment-failures';
 import { ActivityTable, TreatmentPointSelect } from './ActivityTable';
-import { ChoiceChips, Field, fieldInputClass, fieldTextareaClass, nativeSelectClass } from './field-controls';
+import { ChoiceChips, Field, fieldInputClass, fieldTextareaClass } from './field-controls';
 import { HideDemoSwitch, useHideDemo } from './HideDemoSwitch';
 import { RequestLink } from './RequestSupport';
 import { StaffNotes } from './StaffNotes';
@@ -249,12 +251,8 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
             <p className={emptyClass}>{sendable.length > 0 ? 'No locations match that severity.' : needsLocation.length > 0 ? 'No location is ready to send. Some activity still needs a location.' : blocked.length > 0 ? 'No location is ready to send.' : 'No activity is waiting for review.'}</p>
           )}
           {blocked.length > 0 && (
-            <details className="group mt-md rounded-lg bg-surface" open={cameForBlocked || undefined}>
-              <summary className="flex min-h-tap cursor-pointer list-none items-center justify-between gap-md px-lg font-label text-label-md tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-                Already on a request that hasn’t been sent ({blocked.length})
-                <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
-              </summary>
-              <ul className="divide-y border-t">
+            <Disclosure look="filled" className="mt-md" open={cameForBlocked || undefined} label={`Already on a request that hasn’t been sent (${blocked.length})`}>
+              <ul className="divide-y">
                 {blocked.map(({ location, newSpots, unsentRequest }) => (
                   <li key={location.id} className="px-lg py-md font-body text-body-sm">
                     <p className="break-words font-label text-label-md font-medium">{location.address || 'No address'}</p>
@@ -266,7 +264,7 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
                   </li>
                 ))}
               </ul>
-            </details>
+            </Disclosure>
           )}
           {saved.length > 0 && (
             <Link to="/baiting-requests" search={{ status: 'Waiting to send' }} className="mt-md flex min-h-tap items-center justify-between gap-md rounded-lg bg-surface px-lg py-sm font-label text-label-md tabular-nums text-link underline underline-offset-2 hover:bg-muted/60">
@@ -450,7 +448,7 @@ function BatchDraft({ items, onItems, onBack }: { items: ReviewLocation[]; onIte
               : <Button asChild className="min-h-tap w-full font-label text-label-lg">{result.sent ? <Link to="/pestec">Open Pestec results</Link> : <Link to="/baiting-requests">Open requests</Link>}</Button>
             : (
               <Button className="min-h-tap w-full font-label text-label-lg tabular-nums" onClick={() => void send()} disabled={sending}>
-                {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="mr-2 h-4 w-4" aria-hidden="true" />}
+                {sending ? <Spinner /> : <Send className="mr-2 h-4 w-4" aria-hidden="true" />}
                 {sending ? 'Sending…' : `Send ${plural(items.length, 'location')} to Pestec`}
               </Button>
             )}
@@ -591,30 +589,16 @@ function LocationEditor({ item, nearby, edits, position, problem, onEdit, onPoin
       {merged.photos.length > 0 && <PhotoChoice photos={merged.photos} chosen={details.photoUrls} max={MAX_REQUEST_PHOTOS} onChange={photoUrls => onEdit({ photoUrls })} />}
 
       {nearby && point && (
-        <details className="group rounded-lg border">
-          <summary className="flex min-h-tap cursor-pointer list-none items-center justify-between gap-sm px-md font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-            <span className="flex items-center gap-1.5 tabular-nums">
-              Add nearby activity (optional){edits.supportingIds.length > 0 && `: ${edits.supportingIds.length}`}
-              <RichTooltip title="Supporting activity" description="Backs this request with nearby pins. Pestec sees only the count and highest level; those pins remain in Review." label="About supporting activity" />
-            </span>
-            <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
-          </summary>
-          <div className="space-y-md border-t p-md">
+        <Disclosure bodyClassName="space-y-md" label={`Add nearby activity (optional)${edits.supportingIds.length > 0 ? `: ${edits.supportingIds.length}` : ''}`}>
             <p className="font-label text-label-sm text-muted-foreground">Activity at other locations that backs this request. Pestec sees how many there are and the highest level. It stays in Review.</p>
             {nearby.truncated.areas && <p className="font-label text-label-sm text-muted-foreground">There is more activity than the map can load, so older activity may be missing here.</p>}
             <SupportingActivityPicker areas={nearby.areas.filter(area => area.locationRecordId !== location.id)} center={point} today={nearby.today} value={edits.supportingIds} onChange={supportingIds => onEdit({ supportingIds })} />
-          </div>
-        </details>
+        </Disclosure>
       )}
 
       <StaffNotes complaintIds={details.spots.flatMap(spot => spot.complaintIds)} />
 
-      <details className="group rounded-lg border">
-        <summary className="flex min-h-tap cursor-pointer list-none items-center justify-between gap-sm px-md font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-          Message and details for Pestec (optional)
-          <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
-        </summary>
-        <div className="space-y-4 border-t p-3">
+      <Disclosure bodyClassName="space-y-4" label="Message and details for Pestec (optional)">
           <p className="text-xs text-muted-foreground">Pestec sees all of this. Leave out names and contact details.</p>
           <Field label="Message to Pestec" htmlFor={id('info')}><Textarea id={id('info')} rows={3} className={fieldTextareaClass} maxLength={5000} value={edits.additionalInformation ?? ''} onChange={event => onEdit({ additionalInformation: event.target.value })} /></Field>
           <Field label="Food or garbage sources" htmlFor={id('food')}><Textarea id={id('food')} rows={2} className={fieldTextareaClass} maxLength={5000} value={details.food} onChange={event => onEdit({ foodAndGarbageSources: event.target.value })} /></Field>
@@ -624,8 +608,7 @@ function LocationEditor({ item, nearby, edits, position, problem, onEdit, onPoin
             <Field label="Catch basins" htmlFor={id('basins')}><Input id={id('basins')} inputMode="numeric" className={fieldInputClass} value={details.catchBasins} onChange={event => onEdit({ catchBasins: event.target.value })} /></Field>
           </div>
           {details.spots.length > 1 && <p className="text-xs text-muted-foreground">Counts are added up across pins. Lower them if the same ones were logged twice.</p>}
-        </div>
-      </details>
+      </Disclosure>
 
       {problem && <p role="alert" className="text-sm font-medium text-destructive">{problem}</p>}
     </div>

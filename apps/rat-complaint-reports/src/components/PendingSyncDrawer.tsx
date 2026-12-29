@@ -15,7 +15,6 @@ import {
   CheckCircle2,
   Clock,
   CloudOff,
-  Loader2,
   MapPin,
   Paperclip,
   RefreshCw,
@@ -41,6 +40,7 @@ import {
 } from '@project/components/ui/alert-dialog';
 import { Badge } from '@project/components/ui/badge';
 import { Button, buttonVariants } from '@project/components/ui/button';
+import { Spinner } from '@project/components/ui/spinner';
 import { formatGpsCoords } from '../lib/device-gps';
 import {
   ALERT_FAILED,
@@ -456,7 +456,7 @@ export function PendingSyncHeaderButton() {
       {!isOnline ? (
         <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
       ) : isSyncing ? (
-        <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+        <Spinner />
       ) : hasFailures ? (
         <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
       ) : (
@@ -502,7 +502,7 @@ export function OfflineStatusBanner() {
           {!isOnline ? (
             <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
           ) : isSyncing ? (
-            <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+            <Spinner />
           ) : hasFailures ? (
             <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
           ) : (
@@ -611,7 +611,7 @@ export function PendingSyncDrawer() {
                 className="min-h-tap px-4 font-label text-label-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
                 {isSyncing ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                  <Spinner />
                 ) : (
                   <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />
                 )}
@@ -689,7 +689,7 @@ function QueueItemCard({
         <span className="font-label text-label-md text-foreground">{KIND_LABELS[item.kind]}</span>
         <Badge tone={statusBadge.tone}>
           {isItemSyncing ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            <Spinner />
           ) : item.status === 'failed' ? (
             <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
           ) : (

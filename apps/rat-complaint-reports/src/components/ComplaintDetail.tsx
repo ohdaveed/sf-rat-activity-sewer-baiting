@@ -6,6 +6,8 @@ import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@project/components/ui/dropdown-menu';
 import { DatePicker } from '@project/components/ui/date-picker';
+import { NativeSelect } from '@project/components/ui/native-select';
+import { Spinner } from '@project/components/ui/spinner';
 import { directionsFromHere } from '../lib/directions-from-here';
 import { complaintDirectionsUrl } from '../lib/map-pins';
 import { archiveComplaint, listTechnicians, restoreComplaint, sendInspectionToPestec, updateComplaint } from '../lib/reports.functions';
@@ -25,7 +27,7 @@ import { PlainTooltip } from './PlainTooltip';
 import { RichTooltip } from './RichTooltip';
 import type { ComplaintSummary, RequestView, TeamMember } from '../lib/reports.types';
 import { Link } from '@tanstack/react-router';
-import { Archive, ArchiveRestore, ClipboardList, Clock, ExternalLink, FileText, Loader2, Lock, MapPin, MessageSquare, MoreHorizontal, Navigation, Pencil, Plus, Printer, Send, UserRound } from 'lucide-react';
+import { Archive, ArchiveRestore, ClipboardList, Clock, ExternalLink, FileText, Lock, MapPin, MessageSquare, MoreHorizontal, Navigation, Pencil, Plus, Printer, Send, UserRound } from 'lucide-react';
 import { toast } from 'sonner';
 import { signLabels } from '../lib/sign-levels';
 import { complaintNeedsPin, noRequestReason, RELATED_LIMIT, waitsToBeSent } from '../lib/case-file-logic';
@@ -43,7 +45,6 @@ type ReportStatus = 'Open' | 'Inspected' | 'No Activity' | 'Request Sent' | 'Clo
 /** How long saving a note waits for the server. After that it sends by itself. */
 const NOTE_WAIT_MS = 20_000;
 const touch = 'min-h-tap font-label text-label-md';
-const selectClass = 'min-h-tap w-full rounded border border-input bg-surface px-3 font-body text-base sm:text-body-sm';
 
 const hasActivity = (request: RequestView) => Boolean(request.hasLoggedActivity) || request.pestsObserved.length > 0 || request.observedRodentActivity.length > 0;
 
@@ -422,8 +423,8 @@ export function ComplaintDetail({
       <CollapsibleSection title="Assignment" icon={<UserRound />} summary={assignmentSummary}>
         {!access.canEdit && !archived && <p className="mb-4 flex items-start gap-2 rounded bg-muted/60 p-3 font-body text-body-sm text-muted-foreground"><Lock className="mt-0.5 h-4 w-4 shrink-0" />Only the assigned inspector or a supervisor can change these.</p>}
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5"><label className="font-label text-label-md" htmlFor="status">Review status</label><select id="status" value={complaint.status} disabled={!access.canEdit} onChange={event => void save({ status: event.target.value as ReportStatus })} className={`${selectClass} disabled:cursor-not-allowed disabled:opacity-60`}>{['Open', 'Inspected', 'No Activity', 'Request Sent', 'Closed'].map(item => <option key={item} value={item}>{complaintStatusLabel(item)}</option>)}</select></div>
-          <div className="space-y-1.5"><label className="font-label text-label-md" htmlFor="inspector">Assigned inspector</label><select id="inspector" value={complaint.assignedInspector[0] ?? ''} disabled={!access.canEdit} onChange={event => { if (event.target.value) void save({ assignedInspectorId: event.target.value }); }} className={`${selectClass} disabled:cursor-not-allowed disabled:opacity-60`}>{!complaint.assignedInspector[0] && <option value="">Unassigned</option>}{(team.data ?? []).map((member: TeamMember) => <option key={member.id} value={member.id}>{member.name || member.email}</option>)}</select></div>
+          <div className="space-y-1.5"><label className="font-label text-label-md" htmlFor="status">Review status</label><NativeSelect id="status" value={complaint.status} disabled={!access.canEdit} onChange={event => void save({ status: event.target.value as ReportStatus })}>{['Open', 'Inspected', 'No Activity', 'Request Sent', 'Closed'].map(item => <option key={item} value={item}>{complaintStatusLabel(item)}</option>)}</NativeSelect></div>
+          <div className="space-y-1.5"><label className="font-label text-label-md" htmlFor="inspector">Assigned inspector</label><NativeSelect id="inspector" value={complaint.assignedInspector[0] ?? ''} disabled={!access.canEdit} onChange={event => { if (event.target.value) void save({ assignedInspectorId: event.target.value }); }}>{!complaint.assignedInspector[0] && <option value="">Unassigned</option>}{(team.data ?? []).map((member: TeamMember) => <option key={member.id} value={member.id}>{member.name || member.email}</option>)}</NativeSelect></div>
           <div className={`space-y-1.5 ${complaint.status === 'Closed' ? '' : 'sm:col-span-2'}`}><label htmlFor="date-assigned" className="font-label text-label-md">Date assigned</label><DatePicker id="date-assigned" className="min-h-tap rounded bg-surface" disabled={!access.canEdit} value={toDate(complaint.dateAssigned)} onChange={date => void save({ dateAssigned: dateValue(date) || null })} /></div>
           {complaint.status === 'Closed' && <div className="space-y-1.5"><label htmlFor="date-closed" className="font-label text-label-md">Date closed</label><DatePicker id="date-closed" className="min-h-tap rounded bg-surface" disabled={!access.canEdit} value={toDate(complaint.dateClosed)} onChange={date => void save({ dateClosed: dateValue(date) || null })} /></div>}
           <p className="font-body text-body-sm text-muted-foreground sm:col-span-2">Program: {complaint.assignedProgram || 'Healthy Housing and Vector Control'}</p>
@@ -493,7 +494,7 @@ export function ComplaintDetail({
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" className="min-h-tap font-label text-label-md sm:hidden" disabled={printing}>
-                  {printing ? <Loader2 className="animate-spin" aria-hidden="true" /> : <MoreHorizontal aria-hidden="true" />}
+                  {printing ? <Spinner /> : <MoreHorizontal aria-hidden="true" />}
                   {printing ? 'Building PDF...' : 'More'}
                 </Button>
               </DropdownMenuTrigger>
@@ -503,7 +504,7 @@ export function ComplaintDetail({
               </DropdownMenuContent>
             </DropdownMenu>
             <Button variant="outline" className="hidden min-h-tap font-label text-label-md sm:inline-flex" onClick={() => void printForm()} disabled={printing}>
-              {printing ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Printer className="h-4 w-4" aria-hidden="true" />}
+              {printing ? <Spinner /> : <Printer className="h-4 w-4" aria-hidden="true" />}
               {printing ? 'Building PDF...' : 'Print form'}
             </Button>
             {access.canEdit && (

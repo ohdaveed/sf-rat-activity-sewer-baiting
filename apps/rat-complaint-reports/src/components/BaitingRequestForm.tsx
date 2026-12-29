@@ -7,9 +7,7 @@ import {
   ArrowLeft,
   Check,
   Crosshair,
-  Loader2,
   Paperclip,
-  Upload,
   X,
 } from 'lucide-react';
 import { useToastClearance } from '@project/components/hooks/use-toast-clearance';
@@ -33,10 +31,13 @@ import { PlainTooltip } from './PlainTooltip';
 import { RichTooltip } from './RichTooltip';
 import { SignLevelList } from './SignLevelList';
 import { useUnsavedChanges } from './UnsavedChanges';
-import { Field, MultiChips, ToggleRow, fieldInputClass, fieldTextareaClass, nativeSelectClass } from './field-controls';
+import { Field, MultiChips, ToggleRow, fieldInputClass, fieldTextareaClass } from './field-controls';
 import { scrollBehavior } from '../lib/motion';
 import { segmentClass, segmentGroupClass } from '@project/components/lib/choice-styles';
 import { PickedCheck } from '@project/components/ui/picked-check';
+import { NativeSelect } from '@project/components/ui/native-select';
+import { Spinner } from '@project/components/ui/spinner';
+import { FileButton } from '@project/components/ui/file-button';
 
 const localDate = (date?: Date) => date
   ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
@@ -489,7 +490,7 @@ export function BaitingRequestForm({
 
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
             <Button type="button" variant="outline" className="h-11 w-full cursor-pointer sm:w-auto" onClick={locateMe} disabled={locating}>
-              {locating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Crosshair className="mr-2 h-4 w-4" aria-hidden="true" />}
+              {locating ? <Spinner /> : <Crosshair className="mr-2 h-4 w-4" aria-hidden="true" />}
               {locating ? 'Finding location...' : 'Use my current location'}
             </Button>
             {form.latitude !== null && form.longitude !== null && (
@@ -501,9 +502,9 @@ export function BaitingRequestForm({
 
           {isArea && (
             <Field label="How far should they look?" htmlFor="baiting-feet">
-              <select id="baiting-feet" className={nativeSelectClass} value={form.areaFeet} onChange={event => set('areaFeet', Number(event.target.value))}>
+              <NativeSelect id="baiting-feet" value={form.areaFeet} onChange={event => set('areaFeet', Number(event.target.value))}>
                 {[...new Set([...AREA_FEET, form.areaFeet])].sort((a, b) => a - b).map(feet => <option key={feet} value={feet}>{feet} feet</option>)}
-              </select>
+              </NativeSelect>
             </Field>
           )}
           {(needsSpot || existing.exactSpot) && (
@@ -703,29 +704,9 @@ export function BaitingRequestForm({
           <p className="text-xs text-muted-foreground">
             Up to 3 files (photos, PDFs, Word docs, or videos, 10 MB each). Avoid photos showing complainant names, unit numbers, or private info.
           </p>
-          <label
-            htmlFor="baiting-photos"
-            className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed bg-muted/40 px-4 py-4 text-sm font-medium transition hover:bg-muted"
-          >
-            {isUploading ? (
-              <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
-            ) : (
-              <Upload className="h-4 w-4 text-primary" aria-hidden="true" />
-            )}
-            {isUploading ? 'Uploading...' : form.photosOrMaps.length >= 3 ? 'Maximum 3 files attached' : 'Choose photos or maps'}
-          </label>
-          <input
-            id="baiting-photos"
-            type="file"
-            multiple
-            accept=".doc,.docx,.pdf,image/*,video/*"
-            disabled={isUploading || form.photosOrMaps.length >= 3}
-            className="sr-only"
-            onChange={event => {
-              void handleFiles(event.target.files);
-              event.currentTarget.value = '';
-            }}
-          />
+          <FileButton id="baiting-photos" multiple accept=".doc,.docx,.pdf,image/*,video/*" busy={isUploading} disabled={form.photosOrMaps.length >= 3} onFiles={picked => void handleFiles(picked)}>
+            {isUploading ? 'Uploading…' : form.photosOrMaps.length >= 3 ? '3 of 3 files attached' : 'Choose photos or maps'}
+          </FileButton>
           {form.photosOrMaps.length > 0 && (
             <ul className="space-y-2">
               {form.photosOrMaps.map((file, index) => (
@@ -737,7 +718,7 @@ export function BaitingRequestForm({
                       type="button"
                       size="icon"
                       variant="ghost"
-                      className="h-11 w-11 shrink-0 cursor-pointer"
+                      className="shrink-0"
                       aria-label={`Remove ${file.filename}`}
                       onClick={() => set('photosOrMaps', form.photosOrMaps.filter((_, i) => i !== index))}
                     >
@@ -761,7 +742,7 @@ export function BaitingRequestForm({
             Cancel
           </Button>
           <Button type="submit" disabled={busy} className="h-12 w-full cursor-pointer text-base sm:h-11 sm:w-auto sm:min-w-52 sm:text-sm">
-            {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Check className="mr-2 h-4 w-4" aria-hidden="true" />}
+            {busy ? <Spinner /> : <Check className="mr-2 h-4 w-4" aria-hidden="true" />}
             {saving
               ? 'Saving...'
               : isUploading

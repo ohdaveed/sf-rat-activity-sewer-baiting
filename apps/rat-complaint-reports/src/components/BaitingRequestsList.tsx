@@ -40,6 +40,7 @@ import { LevelText } from './LevelText';
 import { RichTooltip } from './RichTooltip';
 import { segmentClass, segmentGroupClass } from '@project/components/lib/choice-styles';
 import { PickedCheck } from '@project/components/ui/picked-check';
+import { NativeSelect } from '@project/components/ui/native-select';
 import { cn } from '@project/components/lib/utils';
 
 const RANGE_LABELS: Record<BaitingRange, string> = {
@@ -329,17 +330,17 @@ export function BaitingRequestsListView({
           </p>
           <label htmlFor="br-sort" className="flex min-w-0 items-center gap-2 font-label text-label-md text-muted-foreground">
             <span className="shrink-0">Sort by</span>
-            <select
+            <NativeSelect
               id="br-sort"
               value={`${filters.sortBy}:${filters.sortDir}`}
               onChange={event => {
                 const [sortBy, sortDir] = event.target.value.split(':') as [BaitingSortField, BaitingSortDir];
                 onFiltersChange({ ...filters, sortBy, sortDir, page: 0 });
               }}
-              className="min-h-tap min-w-0 cursor-pointer rounded border border-input bg-surface px-3 font-body text-body-md text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:text-body-sm"
+              className="min-w-0"
             >
               {SORT_OPTIONS.map(option => <option key={`${option.sortBy}:${option.sortDir}`} value={`${option.sortBy}:${option.sortDir}`}>{option.label}</option>)}
-            </select>
+            </NativeSelect>
           </label>
         </div>
 
@@ -495,11 +496,10 @@ function FilterSelect({
   return (
     <label htmlFor={id} className="block">
       <span className="mb-1 block font-label text-label-sm font-medium text-muted-foreground">{label}</span>
-      <select
+      <NativeSelect
         id={id}
         value={value}
         onChange={event => onChange(event.target.value)}
-        className="min-h-tap w-full cursor-pointer rounded border border-input bg-surface px-3 font-body text-body-md text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:text-body-sm"
       >
         {emptyLabel && <option value="">{emptyLabel}</option>}
         {options.map(option => (
@@ -507,7 +507,7 @@ function FilterSelect({
             {option.label}
           </option>
         ))}
-      </select>
+      </NativeSelect>
     </label>
   );
 }

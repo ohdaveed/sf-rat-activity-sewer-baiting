@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Crosshair, Loader2, Upload, X } from 'lucide-react';
+import { Crosshair, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
@@ -24,6 +24,9 @@ import { SignLevelList } from './SignLevelList';
 import { Field, FieldError, fieldInputClass, fieldTextareaClass, focusProblem } from './field-controls';
 import { filterChipClass } from '@project/components/lib/choice-styles';
 import { PickedCheck } from '@project/components/ui/picked-check';
+import { NativeSelect } from '@project/components/ui/native-select';
+import { Spinner } from '@project/components/ui/spinner';
+import { FileButton } from '@project/components/ui/file-button';
 
 type LocationMode = 'complaint' | 'address' | 'intersection';
 
@@ -272,16 +275,15 @@ export function ActivityAreaDialog({
               />
             </Field>
             <Field label="Location type" htmlFor="area-location-type">
-              <select
+              <NativeSelect
                 id="area-location-type"
                 value={locationType}
                 onChange={e => setLocationType(e.target.value as ActivityLocationType)}
-                className="h-11 w-full rounded-md border border-input bg-background px-3 text-base sm:text-sm"
               >
                 {ACTIVITY_LOCATION_TYPES.map(opt => (
                   <option key={opt} value={opt}>{opt}</option>
                 ))}
-              </select>
+              </NativeSelect>
             </Field>
           </div>
 
@@ -310,7 +312,7 @@ export function ActivityAreaDialog({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-sm font-semibold">GPS pin (required)</span>
               <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={locateMe} disabled={locating}>
-                {locating ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Crosshair className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />}
+                {locating ? <Spinner /> : <Crosshair className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />}
                 Use my location
               </Button>
             </div>
@@ -379,18 +381,7 @@ export function ActivityAreaDialog({
                   Avoid photos showing complainant names, unit numbers, or private info.
                 </p>
               </div>
-              <label className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md border border-input bg-background px-3 text-sm font-medium hover:bg-muted">
-                {isUploading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Upload className="h-4 w-4" aria-hidden="true" />}
-                {isUploading ? 'Uploading...' : 'Add photos'}
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  disabled={isUploading || photos.length >= MAX_PHOTOS}
-                  onChange={e => void handlePhotoUpload(e.target.files)}
-                  className="sr-only"
-                />
-              </label>
+              <FileButton accept="image/*" multiple busy={isUploading} disabled={photos.length >= MAX_PHOTOS} onFiles={picked => void handlePhotoUpload(picked)}>{isUploading ? 'Uploading…' : 'Add photos'}</FileButton>
             </div>
             {photos.length > 0 && (
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
@@ -417,7 +408,7 @@ export function ActivityAreaDialog({
               Cancel
             </Button>
             <Button type="submit" className="min-h-11" disabled={saving || isUploading}>
-              {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
+              {saving && <Spinner />}
               Save changes
             </Button>
           </DialogFooter>

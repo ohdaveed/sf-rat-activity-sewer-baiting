@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useUpload } from 'zitejs/upload';
 import { toast } from 'sonner';
-import { Camera, FileText, Loader2, RotateCw, X } from 'lucide-react';
+import { Camera, FileText, RotateCw, X } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
+import { Spinner } from '@project/components/ui/spinner';
 import { showsAsPicture } from '../lib/photos';
 
 export type Photo = { url: string; filename: string };
@@ -125,14 +126,14 @@ export function PhotoPicker({ photos, remaining, onAdd, onRemove, onStatus }: Pr
           {photos.map((photo, index) => (
             <li key={`${photo.url}-${index}`} className="flex max-w-full items-center gap-1 rounded-lg border bg-muted/40 p-1 text-sm">
               <PhotoLabel name={photo.filename} src={showsAsPicture(photo.filename) ? previews.current.get(photo.url) ?? photo.url : undefined} />
-              <Button type="button" variant="ghost" size="icon" className="h-11 w-11 shrink-0" aria-label={`Remove ${photo.filename}`} onClick={() => remove(photo, index)}><X className="h-4 w-4" /></Button>
+              <Button type="button" variant="ghost" size="icon" className="shrink-0" aria-label={`Remove ${photo.filename}`} onClick={() => remove(photo, index)}><X className="h-4 w-4" /></Button>
             </li>
           ))}
           {pending.map(item => (
             <li key={item.id} data-photo-failed={item.failed || undefined} className={`flex max-w-full items-center gap-1 rounded-lg border p-1 text-sm ${item.failed ? 'border-destructive bg-destructive/5' : 'bg-muted/40'}`}>
               <PhotoLabel name={item.file.name} src={item.preview} busy={!item.failed} note={item.failed ? 'Not uploaded' : 'Uploading…'} failed={item.failed} />
               {item.failed && <Button type="button" variant="outline" className="h-11 shrink-0" aria-label={`Try ${item.file.name} again`} onClick={() => retry(item)}><RotateCw className="mr-1.5 h-4 w-4" />Try again</Button>}
-              <Button type="button" variant="ghost" size="icon" className="h-11 w-11 shrink-0" aria-label={`Remove ${item.file.name}`} onClick={() => drop(item)}><X className="h-4 w-4" /></Button>
+              <Button type="button" variant="ghost" size="icon" className="shrink-0" aria-label={`Remove ${item.file.name}`} onClick={() => drop(item)}><X className="h-4 w-4" /></Button>
             </li>
           ))}
         </ul>
@@ -158,7 +159,7 @@ function PhotoLabel({ name, src, note, busy, failed }: { name: string; src?: str
         {picture
           ? <img src={src} alt="" decoding="async" referrerPolicy="no-referrer" className={`h-full w-full object-cover ${busy ? 'opacity-60' : ''}`} onError={() => setBroken(true)} />
           : <FileText className="h-5 w-5 text-muted-foreground" aria-hidden="true" />}
-        {busy && <Loader2 className="absolute h-5 w-5 animate-spin text-foreground" aria-hidden="true" />}
+        {busy && <Spinner className="size-5 absolute text-foreground" />}
       </span>
       <span className={`min-w-0 ${picture && !note ? 'sr-only' : 'pr-1'}`}>
         <span className={picture ? 'sr-only' : 'block truncate'}>{name}</span>

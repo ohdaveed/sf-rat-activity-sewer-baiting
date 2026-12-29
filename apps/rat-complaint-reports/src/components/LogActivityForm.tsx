@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Check, ChevronDown, Crosshair, ImageOff, Loader2, MapPin, Paperclip, Plus, Send, Trash2, WifiOff, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, Crosshair, ImageOff, MapPin, Plus, Send, Trash2, WifiOff, X } from 'lucide-react';
 import { uploadFile } from 'zitejs/upload';
 import { toast } from 'sonner';
 import {
@@ -21,6 +21,9 @@ import { Button } from '@project/components/ui/button';
 import { Card } from '@project/components/ui/card';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
+import { Spinner } from '@project/components/ui/spinner';
+import { Disclosure } from '@project/components/ui/disclosure';
+import { FileButton } from '@project/components/ui/file-button';
 import { changeSeenTime, clockOf, complaintPin, COUNT_LABELS, COUNTED_SIGNS, DRAFT_PESTS, DRAFT_SIGNS, DRAFT_TREATMENT_POINTS, isBackdated, isFailedBasin, isToTreat, isUnanswered, localDay, dayBefore, needsSpot, newPin, phoneAtPin, pickSides, pickWaterSources, pinPayload, pinProblemAt, pinTitle, putPinBack, readActivityDraft, saveActivityDraft, seenAt, sendProblemMessage, type ActivityDraft, type DraftPin, type PinProblem, type PinQuestion } from '../lib/activity-draft';
 import { captureDeviceGps } from '../lib/device-gps';
 import { deleteDraftPhotos, loadDraftPhotos, saveDraftPhoto } from '../lib/draft-photos';
@@ -477,7 +480,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
         <div className="min-[840px]:col-span-5">
           {complaint && atComplaint ? <ComplaintPlace complaint={complaint} /> : <section aria-label="Add a pin" className="space-y-md rounded-lg border bg-surface p-lg sm:p-xl">
             <Button type="button" className="h-14 w-full font-label text-label-lg" onClick={() => void useMyLocation()} disabled={locating || sending}>
-              {locating ? <Loader2 className="mr-2 h-5 w-5 animate-spin" aria-hidden="true" /> : <Crosshair className="mr-2 h-5 w-5" aria-hidden="true" />}
+              {locating ? <Spinner className="size-5" /> : <Crosshair className="mr-2 h-5 w-5" aria-hidden="true" />}
               {locating ? 'Finding you…' : 'Use my location'}
             </Button>
             {restored && (
@@ -532,7 +535,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
                           {pin.atAddress === 'No' && !inSend.includes(pin.id) && (
                             <div className="space-y-md pt-sm">
                               <Described><Button type="button" variant="outline" data-answer-here className="min-h-tap w-full font-label text-label-md" onClick={() => void useMyLocation(pin.id)} disabled={locating}>
-                                {locating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Crosshair className="mr-2 h-4 w-4" aria-hidden="true" />}
+                                {locating ? <Spinner /> : <Crosshair className="mr-2 h-4 w-4" aria-hidden="true" />}
                                 {locating ? 'Finding you…' : 'Use my location'}
                               </Button></Described>
                               <LocationPicker
@@ -613,7 +616,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
             </div>
             {/* Never disabled for a missing answer: a tap takes the technician to it, and a disabled button can't say why. */}
             <Button type="button" variant={firstWrong ? 'outline' : 'default'} className={`min-h-tap w-full font-label text-label-lg tabular-nums sm:w-auto sm:shrink-0 sm:px-xl ${firstWrong ? 'border-primary text-primary' : ''}`} aria-describedby={firstWrong && !sending ? 'send-needs' : undefined} onClick={() => void send()} disabled={sending}>
-              {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="mr-2 h-4 w-4" aria-hidden="true" />}
+              {sending ? <Spinner /> : <Send className="mr-2 h-4 w-4" aria-hidden="true" />}
               {sending ? 'Sending…' : atComplaint && pins.length === 1 ? 'Send activity' : `Send ${plural(pins.length, 'pin')}`}
             </Button>
           </div>
@@ -726,7 +729,7 @@ function PinCard({ pin, number, open, locked, problem, place, listLoaded, pins, 
           <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
         </button>
         {!hideRemove && <PlainTooltip label={!onRemove ? 'Cannot remove while sending' : 'Remove pin'} wrapDisabled={!onRemove}>
-          <Button type="button" variant="ghost" size="icon" className="min-h-tap w-tap shrink-0 text-muted-foreground" onClick={onRemove} disabled={!onRemove} aria-label={`Remove pin ${number}`}>
+          <Button type="button" variant="ghost" size="icon" className="shrink-0 text-muted-foreground" onClick={onRemove} disabled={!onRemove} aria-label={`Remove pin ${number}`}>
             <Trash2 className="h-4 w-4" aria-hidden="true" />
           </Button>
         </PlainTooltip>}
@@ -821,10 +824,7 @@ function PinCard({ pin, number, open, locked, problem, place, listLoaded, pins, 
             </div>
           )}
           <Question ask="photos" problem={problem} label={`Photos${photoNeeded ? '' : ' (optional)'}`} htmlFor={id('photos')}>
-            <label className="flex min-h-tap w-fit cursor-pointer items-center gap-sm rounded border bg-background px-lg font-label text-label-md focus-within:ring-2 focus-within:ring-ring hover:bg-muted">
-              <Paperclip className="h-4 w-4" aria-hidden="true" />Add photos
-              <input id={id('photos')} type="file" accept="image/*" multiple className="sr-only" onChange={event => { onPhotos(event.target.files); event.target.value = ''; }} />
-            </label>
+            <FileButton id={id('photos')} accept="image/*" multiple onFiles={onPhotos}>Add photos</FileButton>
             {photoCount > 0 && (
               <ul className="flex flex-wrap gap-sm">
                 {pin.photos.map(photo => <PhotoRow key={photo.url} name={photo.filename} src={photo.url} onRemove={() => onChange({ photos: pin.photos.filter(item => item.url !== photo.url) })} />)}
@@ -834,12 +834,7 @@ function PinCard({ pin, number, open, locked, problem, place, listLoaded, pins, 
           </Question>
           <p className="font-body text-body-sm text-muted-foreground">Avoid photos that show names, unit numbers or private information.</p>
           {photoNeeded && photoCount === 0 && <ToggleRow id={id('no-photo')} label="Couldn’t take a photo" checked={pin.photoSkipped} onChange={photoSkipped => onChange({ photoSkipped })} />}
-          <details className="group rounded-lg border">
-            <summary className="flex min-h-tap cursor-pointer list-none items-center justify-between gap-sm px-md font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-              More details (optional)
-              <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
-            </summary>
-            <div className="space-y-4 border-t p-3">
+          <Disclosure bodyClassName="space-y-4" label="More details (optional)">
               <Field label="Address" htmlFor={id('location')} hint="The name of this pin, and of a new location made from it. Changing it doesn’t move the pin on the map."><Input id={id('location')} className={fieldInputClass} value={pin.location} placeholder={pinTitle(pin)} maxLength={300} onChange={event => onChange({ location: event.target.value })} /></Field>
               <Field label="Cross street" htmlFor={id('cross')}><Input id={id('cross')} className={fieldInputClass} value={pin.crossStreet} maxLength={200} onChange={event => onChange({ crossStreet: event.target.value })} /></Field>
               <Field label="Food or garbage sources" htmlFor={id('food')} hint="Pestec sees this. Leave out names and contact details." count={{ current: pin.foodAndGarbageSources.length, max: 5000 }}><Textarea id={id('food')} className={fieldTextareaClass} rows={2} maxLength={5000} value={pin.foodAndGarbageSources} onChange={event => onChange({ foodAndGarbageSources: event.target.value })} /></Field>
@@ -847,8 +842,7 @@ function PinCard({ pin, number, open, locked, problem, place, listLoaded, pins, 
               <div className="rounded-lg bg-muted p-3">
               <Field label="Notes" htmlFor={id('notes')} hint="For staff only. Pestec never sees these." count={{ current: pin.details.length, max: 5000 }}><Textarea id={id('notes')} className={`${fieldTextareaClass} bg-background`} rows={3} maxLength={5000} value={pin.details} onChange={event => onChange({ details: event.target.value })} /></Field>
               </div>
-            </div>
-          </details>
+          </Disclosure>
         </fieldset>
       )}
     </>
@@ -930,7 +924,7 @@ function PhotoRow({ name, src, blob, onRemove }: { name: string; src?: string; b
       </span>
       <span className={shown ? 'sr-only' : 'min-w-0 flex-1 truncate'}>{name}</span>
       <PlainTooltip label="Remove photo">
-        <Button type="button" variant="ghost" size="icon" className="min-h-tap w-tap shrink-0" onClick={onRemove} aria-label={`Remove ${name}`}><X className="h-4 w-4" aria-hidden="true" /></Button>
+        <Button type="button" variant="ghost" size="icon" className="shrink-0" onClick={onRemove} aria-label={`Remove ${name}`}><X className="h-4 w-4" aria-hidden="true" /></Button>
       </PlainTooltip>
     </li>
   );

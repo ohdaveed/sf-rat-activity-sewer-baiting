@@ -21,12 +21,14 @@ import {
   ClipboardList,
   Download,
   FlaskConical,
-  Loader2,
   Mail,
   MapPin,
   Plus,
   Upload,
   UserRound,
+  CheckCheck,
+  UserPlus,
+  X,
 } from 'lucide-react';
 import { withoutComplaintText } from '../lib/attention';
 import { PlainTooltip } from './PlainTooltip';
@@ -52,6 +54,7 @@ import { QueuePestecBadges } from './queue-pestec-badges';
 import type { ComplaintSummary, TeamMember } from '../lib/reports.types';
 import { filterChipClass, segmentClass, segmentGroupClass, tableHeadClass } from '@project/components/lib/choice-styles';
 import { PickedCheck } from '@project/components/ui/picked-check';
+import { Spinner } from '@project/components/ui/spinner';
 import { cn } from '@project/components/lib/utils';
 
 export type QueueWho = 'mine' | 'all';
@@ -280,7 +283,7 @@ export function ReportsPage({
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" className="min-h-tap gap-1 px-2.5 font-label text-label-md hover:bg-muted hover:text-foreground sm:gap-1.5 sm:px-3" aria-label="CSV import and export options">
-                {exportingCsv && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                {exportingCsv && <Spinner />}
                 <span>CSV</span>
                 <ChevronDown className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               </Button>
@@ -438,78 +441,35 @@ export function ReportsPage({
           <div
             role="region"
             aria-label="Bulk actions for selected complaints"
-            className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-sm border-b border-border bg-secondary px-lg py-xs font-body text-body-sm text-on-secondary"
+            className="sticky top-0 z-10 flex min-h-14 flex-wrap items-center gap-x-xs border-b border-border bg-secondary px-xs py-xs font-label text-label-md text-on-secondary"
           >
-            <div className="flex flex-wrap items-center gap-1">
-              <span aria-live="polite" className="px-1 font-label text-label-md tabular-nums">
-                {selectedCount} selected
-              </span>
-
+            <PlainTooltip label="Clear"><Button type="button" variant="ghost" size="icon" aria-label="Clear the ticked complaints" disabled={bulkBusy} onClick={onClearSelection}><X aria-hidden="true" /></Button></PlainTooltip>
+            <span aria-live="polite" className="mr-sm font-semibold tabular-nums">{selectedCount} selected</span>
+            <div className="flex flex-wrap items-center gap-x-xs max-sm:w-full max-sm:px-xs">
               {isSupervisor && (
-                <>
-                  <span aria-hidden="true" className="text-muted-foreground">·</span>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <button
-                        type="button"
-                        disabled={bulkBusy || technicians.length === 0}
-                        className="inline-flex min-h-tap cursor-pointer items-center gap-1 rounded px-2 font-label text-label-md text-link underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        <span>Assign</span>
-                        <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="start" className="max-h-72 min-w-52 overflow-y-auto">
-                      {technicians.map(member => (
-                        <DropdownMenuItem
-                          key={member.id}
-                         
-                          onSelect={() => onChooseBulkAssign(member.id)}
-                        >
-                          {(member.name || member.email)}{member.id === userId ? ' (You)' : ''}
-                        </DropdownMenuItem>
-                      ))}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button type="button" variant="ghost" className={bulkButton} disabled={bulkBusy || technicians.length === 0}><UserPlus aria-hidden="true" />Assign<ChevronDown aria-hidden="true" /></Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="max-h-72 min-w-52 overflow-y-auto">
+                    {technicians.map(member => (
+                      <DropdownMenuItem key={member.id} onSelect={() => onChooseBulkAssign(member.id)}>
+                        {(member.name || member.email)}{member.id === userId ? ' (You)' : ''}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               )}
-
-              <span aria-hidden="true" className="text-muted-foreground">·</span>
-              <button
-                type="button"
-                disabled={bulkBusy}
-                onClick={onExportSelectedCsv}
-                className="inline-flex min-h-tap cursor-pointer items-center gap-1 rounded px-2 font-label text-label-md text-link underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {exportingSelectedCsv && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
-                <span>{exportingSelectedCsv ? 'Exporting…' : 'Export'}</span>
-              </button>
-
-              <span aria-hidden="true" className="text-muted-foreground">·</span>
+              <Button type="button" variant="ghost" className={bulkButton} disabled={bulkBusy} onClick={onExportSelectedCsv}>
+                {exportingSelectedCsv ? <Spinner /> : <Download aria-hidden="true" />}{exportingSelectedCsv ? 'Exporting…' : 'Export'}
+              </Button>
               <PlainTooltip label={disabledCloseNote} disabled={!disabledCloseNote} wrapDisabled>
-                <button
-                  type="button"
-                  disabled={bulkBusy || closeableSelectedCount === 0}
-                  onClick={onRequestBulkClose}
-                  className="inline-flex min-h-tap cursor-pointer items-center gap-1 rounded px-2 font-label text-label-md text-link underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {closing && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
-                  <span>{closing ? 'Closing…' : 'Mark closed'}</span>
-                </button>
+                <Button type="button" variant="ghost" className={bulkButton} disabled={bulkBusy || closeableSelectedCount === 0} onClick={onRequestBulkClose}>
+                  {closing ? <Spinner /> : <CheckCheck aria-hidden="true" />}{closing ? 'Closing…' : 'Mark closed'}
+                </Button>
               </PlainTooltip>
-              {disabledCloseNote && (
-                <span className="font-label text-label-sm text-muted-foreground">({disabledCloseNote})</span>
-              )}
             </div>
-
-            <button
-              type="button"
-              onClick={onClearSelection}
-              disabled={bulkBusy}
-              className="inline-flex min-h-tap cursor-pointer items-center rounded px-2 font-label text-label-sm text-muted-foreground underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              Clear
-            </button>
+            {disabledCloseNote && <span className="px-md text-label-sm text-muted-foreground">({disabledCloseNote})</span>}
           </div>
         )}
 
@@ -777,6 +737,9 @@ function SortableHeader({
     </th>
   );
 }
+
+/** An action on the ticked rows. On a phone the icon goes, so all three fit on one line. */
+const bulkButton = 'min-h-12 px-md font-label text-label-md max-sm:px-sm max-sm:[&>svg:first-child]:hidden';
 
 type ToggleOption<T extends string> = { value: T; label: string };
 const WHO_OPTIONS: Array<ToggleOption<QueueWho>> = [{ value: 'mine', label: 'Mine' }, { value: 'all', label: 'All' }];

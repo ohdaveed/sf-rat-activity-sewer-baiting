@@ -13,7 +13,7 @@ import { cn } from '@project/components/lib/utils';
 export const EditPencil = React.forwardRef<HTMLButtonElement, { label: string; tip?: string } & Omit<React.ComponentProps<typeof Button>, 'children' | 'aria-label'>>(
   ({ label, tip = 'Edit', className, ...props }, ref) => (
     <PlainTooltip label={tip} side="left">
-      <Button ref={ref} type="button" variant="ghost" size="icon" aria-label={label} className={cn('h-12 w-12 shrink-0 text-muted-foreground hover:text-foreground', className)} {...props}>
+      <Button ref={ref} type="button" variant="ghost" size="icon" aria-label={label} className={cn('shrink-0 text-muted-foreground hover:text-foreground', className)} {...props}>
         <Pencil className="h-5 w-5" aria-hidden="true" />
       </Button>
     </PlainTooltip>

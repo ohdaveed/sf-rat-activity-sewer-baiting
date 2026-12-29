@@ -352,6 +352,10 @@ and the choices written on this page, win where the two differ.
   16px text, weight 500; `size="sm"` is 36px. Hover darkens a primary button to `#1B519E` and gives
   an outline or quiet button a light-blue wash; focus shows a 2px `ring` with 2px offset (white in the navy
   header, where blue can't be seen); pressing shows a slightly stronger wash than hover, so a tap is seen on a phone; disabled is 50% opacity and not clickable. A button stays disabled while its own request runs.
+  The gap in `Button` sets the space beside an icon, so don't add a margin to the icon. A button with only an icon is
+  `size="icon"`: 48px with a 20px icon and an `aria-label`.
+- **Working** (spinner): the shared `Spinner`, always beside words that say what is happening ("Sending…"). It takes the place of the
+  button's icon. With reduced motion on, it turns slowly instead of stopping.
 - **Links**: `link` color, underlined. SF.gov "link row" for lists of destinations: full-width row,
   blue text, arrow at the right, 44px+ tall.
 - **Inputs**: white, 1px `input` border, 44px tall, 16px text, label above (`.field-label`), help
@@ -361,6 +365,12 @@ and the choices written on this page, win where the two differ.
 - **Errors in a form**: shown after a failed Save or Send, under the question they belong to, with an icon so color isn't the only
   sign (`FieldError`). The error takes the place of the help text until it is fixed. Focus moves to the first one
   (`focusProblem`). Say each problem once: a sign with no level says so itself, with no second message for the list.
+- **Drop-downs**: the shared `NativeSelect` opens the phone's own list and matches `Input`. Give it only a width.
+- **Photos and files**: the shared `FileButton`, an outline button. It shows a spinner while it uploads.
+- **Lists where one row is picked**: `RadioRow` inside `choiceRowsClass` (staff app, `ChoiceRows.tsx`): rows at least 56px tall, the whole
+  row can be tapped, and the picked row is light blue. Tick boxes in the same kind of list use `choiceRowClass`.
+- **Sections that fold out**: the shared `Disclosure`, a native `<details>` with a 48px row and an arrow. `outlined` is the default,
+  `filled` is for a gray page and `plain` is a line inside a card. Don't put a button or link in its row.
 - **Search boxes**: the shared `SearchBar` (`packages/components/ui/search-bar.tsx`), 48px tall with round ends, a search icon and a 44px
   clear button once there is text. Escape clears it too. Up to 720px wide.
 - **Cards**: white, 1px `border`, 4px corners, hairline shadow or none. No cards inside cards. The shared `Card` is
@@ -396,7 +406,8 @@ and the choices written on this page, win where the two differ.
 - **Lists you can tick**: `SelectionBar` on top of the list ("Select all 2", "2 selected", "Clear"). It turns light blue once
   something is ticked and names the filter that is on. The action is an `ExtendedFab` in a `FabDock`: 56px tall, bottom right,
   with an icon and the count ("Check and send (2 locations)"). It shows only while something is ticked, and it is the one
-  filled button: buttons in the rows are outlined. Messages appear above it.
+  filled button: buttons in the rows are outlined. Messages appear above it. On the Complaints list, which has several actions and its
+  own tick box in the table heading, the bar is an X, the count and quiet buttons.
 - **Explanations**: `RichTooltip` for a term that needs a sentence or two (an info button that opens on tap; its action is a quiet button),
   `PlainTooltip` for the name of an icon-only button. Both are in the staff app's `src/components/`.
 - **Header**: SF.gov navy (`brand`) bar with the white City and County of San Francisco seal

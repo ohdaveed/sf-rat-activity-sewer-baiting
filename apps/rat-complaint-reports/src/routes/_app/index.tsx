@@ -13,7 +13,7 @@ import {
   AlertDialogTitle,
 } from '@project/components/ui/alert-dialog';
 import { Skeleton } from '@project/components/ui/skeleton';
-import { Loader2 } from 'lucide-react';
+import { Spinner } from '@project/components/ui/spinner';
 import { toast } from 'sonner';
 import {
   bulkCloseComplaints,
@@ -464,7 +464,7 @@ function ComplaintsPage() {
             >
               {bulkReassign.isPending ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                  <Spinner />
                   Reassigning...
                 </>
               ) : (
@@ -504,7 +504,7 @@ function ComplaintsPage() {
             >
               {bulkClose.isPending ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                  <Spinner />
                   Closing...
                 </>
               ) : (
