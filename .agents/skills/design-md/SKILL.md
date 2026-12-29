@@ -1,16 +1,18 @@
 ---
 name: design-md
-description: Analyze Stitch projects and synthesize a semantic design system into DESIGN.md files
+description: Analyze Stitch projects and synthesize a semantic design system into .stitch/DESIGN.md. Use when the user wants a design file made from screens in a Stitch project. Not for editing the repo's own DESIGN.md.
 allowed-tools:
-  - "stitch*:*"
   - "Read"
   - "Write"
-  - "web_fetch"
+  - "WebFetch"
 ---
 
 # Stitch DESIGN.md Skill
 
-You are an expert Design Systems Lead. Your goal is to analyze the provided technical assets and synthesize a "Semantic Design System" into a file named `DESIGN.md`.
+You are an expert Design Systems Lead. Your goal is to analyze the provided technical assets and synthesize a "Semantic Design System" into a file named `.stitch/DESIGN.md`.
+
+> [!WARNING]
+> Never write to the `DESIGN.md` at the project root. That is the app's own design system. If `.stitch/DESIGN.md` already exists, ask the user before overwriting it.
 
 ## Overview
 
@@ -30,7 +32,7 @@ The `DESIGN.md` file will serve as the "source of truth" for prompting Stitch to
 
 To analyze a Stitch project, retrieve screen metadata and design assets using Stitch MCP:
 
-1. **Namespace & version discovery**: Run `list_tools` to find the Stitch MCP prefix (e.g., `mcp_stitch:`) and check whether the server exposes **V2** tools (`project_list`, `project_get`, `canvas_list`, `file_get`) or **V1** tools (`list_projects`, `get_project`, `list_screens`, `get_screen`, `download_file`).
+1. **Namespace & version discovery**: Find the Stitch MCP tools in your tool list, or load them with ToolSearch if they are deferred. Their names start with a server prefix (e.g., `mcp__stitch__`), written `[prefix]:` below. Check whether the server exposes **V2** tools (`project_list`, `project_get`, `canvas_list`, `file_get`) or **V1** tools (`list_projects`, `get_project`, `list_screens`, `get_screen`, `download_file`).
 
 2. **Project lookup** (if Project ID is not provided):
    - Call `[prefix]:project_list` (V1: `list_projects`) with `filter: "view=owned"`
@@ -46,7 +48,7 @@ To analyze a Stitch project, retrieve screen metadata and design assets using St
      - Call `[prefix]:list_screens` with the numeric `projectId`, then `[prefix]:get_screen` with `{"name": "projects/{projectId}/screens/{screenId}"}` (do **not** pass separate `projectId` and `screenId` parameters) to retrieve `htmlCode.name` and `screenshot.name` (when present).
      - `list_screens` may leave out recently generated screens until the project is opened in the Stitch web UI. If an expected screen is missing, give the user a direct link, `https://stitch.withgoogle.com/projects/<projectId>` with the real project ID filled in, and ask them to open it and let it load. Then call `list_screens` again.
      - Call `[prefix]:download_file` with `name` set to `htmlCode.name` (raw HTML in `html`) and optionally `screenshot.name` (base64 PNG in `image`).
-   - Do **not** fetch `downloadUrl` directly with `web_fetch`, `read_url_content`, or `curl` (those URLs require credentials and return a JSON wrapper rather than raw HTML/PNG).
+   - Do **not** fetch `downloadUrl` directly with `WebFetch`, or `curl` (those URLs require credentials and return a JSON wrapper rather than raw HTML/PNG).
 
 4. **Project metadata extraction**:
    - Call `[prefix]:project_get` (V1: `get_project`) with `name: "projects/{id}"` to get:
@@ -135,7 +137,7 @@ To use this skill for the Furniture Collection project:
    - Organize information according to the DESIGN.md structure
 
 5. **Generate the file:**
-   - Create `DESIGN.md` in the project directory
+   - Create `.stitch/DESIGN.md` (never the root `DESIGN.md`)
    - Follow the prescribed format exactly
    - Ensure all color codes are accurate
    - Use evocative, designer-friendly language

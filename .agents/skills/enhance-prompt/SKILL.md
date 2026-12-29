@@ -45,14 +45,18 @@ Evaluate what's missing from the user's prompt:
 
 ### Step 2: Check for DESIGN.md
 
-Look for a `DESIGN.md` file in the current project:
+Look for a design file in the current project, and use the first one that exists:
 
-**If DESIGN.md exists:**
+1. `.stitch/DESIGN.stitch.md` (this project's design file for Stitch)
+2. `.stitch/DESIGN.md`
+3. `DESIGN.md` at the project root
+
+**If one exists:**
 1. Read the file to extract the design system block
 2. Include the color palette, typography, and component styles
 3. Format as a "DESIGN SYSTEM (REQUIRED)" section in the output
 
-**If DESIGN.md does not exist:**
+**If none exists:**
 1. Add this note at the end of the enhanced prompt:
 
 ```
@@ -139,7 +143,6 @@ Structure the enhanced prompt in this order:
 **Default:** Return the enhanced prompt as text for the user to copy.
 
 **Optional file output:** If the user requests, write to a file:
-- `next-prompt.md` — for use with the `stitch-loop` skill
 - Custom filename specified by user
 
 ## Examples

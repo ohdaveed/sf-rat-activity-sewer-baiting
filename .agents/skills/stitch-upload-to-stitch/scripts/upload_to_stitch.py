@@ -317,8 +317,11 @@ def parse_args():
   )
   parser.add_argument(
       "--api-key",
-      required=True,
-      help="API key for the Stitch API.",
+      default=os.environ.get("STITCH_API_KEY"),
+      help=(
+          "API key for the Stitch API. Defaults to the STITCH_API_KEY"
+          " environment variable, which keeps the key out of the process list."
+      ),
   )
   parser.add_argument(
       "--title",
@@ -348,7 +351,10 @@ def parse_args():
       action="store_false",
       help="Do not create screen instances.",
   )
-  return parser.parse_args()
+  args = parser.parse_args()
+  if not args.api_key:
+    parser.error("no API key: set the STITCH_API_KEY environment variable")
+  return args
 
 
 def main():

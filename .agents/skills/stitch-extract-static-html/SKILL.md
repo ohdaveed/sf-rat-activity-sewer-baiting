@@ -1,13 +1,11 @@
 ---
 name: stitch::extract-static-html
 description: >-
-  Extract self-contained static HTML from a built web application or React components by inlining CSS and images. Use this skill whenever you need to capture a specific UI state, share a static version of a page, or prepare assets for Stitch upload, even if the user just asks to 'save the HTML' or 'mock the view'.
+  Extract self-contained static HTML from a built web application or React components by inlining CSS and images. Use when the user wants a static HTML copy of a page or UI state from a running web app, or needs one to upload to Stitch.
 allowed-tools:
-  - "stitch*:*"
-  - "Bash"
   - "Read"
   - "Write"
-  - "web_fetch"
+  - "WebFetch"
 ---
 
 # Extract Static HTML
@@ -18,11 +16,11 @@ Extract a self-contained static HTML file from any web application.
 
 You MUST ask the user to choose which strategy to use before proceeding. Present the options clearly, **recommend Strategy A** as the preferred default, and **provide a brief pros/cons summary** for each option to help them make an informed decision.
 
-| | Strategy A (Puppeteer) | Strategy B (Browser Subagent) |
+| | Strategy A (Puppeteer) | Strategy B (Browser Tools) |
 | :--- | :--- | :--- |
 | **When** | App runs locally, no auth wall | Need to interact with page first (click, fill forms) |
 | **Fidelity** | **Highest — computed styles resolved** | High — rendered DOM |
-| **Setup** | **Zero — no mock needed** | Zero — no mock needed |
+| **Setup** | **Temporary install of `puppeteer` and `tsx`** | Zero — no mock needed |
 | **Framework** | **Any** | Any |
 | **Output** | **Writes to file — no size limit** | May truncate in agent context |
 
@@ -42,7 +40,20 @@ Launches headless Chrome, captures the fully rendered DOM, and produces a self-c
 ### Prerequisites
 
 - App running locally (e.g., `npm run dev`)
-- Node.js with `puppeteer` available (check: `node -e "require('puppeteer')"`)
+- `puppeteer` and `tsx`. Install them in a temporary copy, never in the app:
+
+  ```bash
+  WORK_DIR=$(mktemp -d)
+  cp -r <SKILL_DIR>/scripts "$WORK_DIR/"
+  (cd "$WORK_DIR" && npm install --no-audit --no-fund puppeteer tsx)
+  echo "$WORK_DIR"
+  ```
+
+  If Chromium is already installed, set `PUPPETEER_SKIP_DOWNLOAD=1` for the
+  install and `PUPPETEER_EXECUTABLE_PATH=<chromium path>` when you run the script.
+
+  In the commands below, `<WORK_DIR>` is the printed path. Run them from
+  the project root, and delete `<WORK_DIR>` when done.
 
 ### Workflow
 
@@ -51,14 +62,14 @@ Launches headless Chrome, captures the fully rendered DOM, and produces a self-c
     > [!WARNING]
     > **Checkpoint — User Confirmation Required.**
     > After starting the local server, you **MUST** pause and ask the user for
-    > confirmation before running the snapshot script or launching a browser
-    > subagent. Report the URL and port to the user so they can verify the app
+    > confirmation before running the snapshot script or opening the page
+    > in the browser tools. Report the URL and port to the user so they can verify the app
     > is running and rendering correctly. Do **NOT** proceed to the snapshot
     > step until the user confirms.
 
 2.  **Run the Snapshot Script**:
     ```bash
-    npx tsx <SKILL_DIR>/scripts/snapshot.ts \
+    <WORK_DIR>/node_modules/.bin/tsx <WORK_DIR>/scripts/snapshot.ts \
       --url http://localhost:5173 \
       --output .stitch/home.html \
       --wait 2000
@@ -66,11 +77,11 @@ Launches headless Chrome, captures the fully rendered DOM, and produces a self-c
 
 3.  **Multiple pages** — run once per route:
     ```bash
-    npx tsx <SKILL_DIR>/scripts/snapshot.ts \
+    <WORK_DIR>/node_modules/.bin/tsx <WORK_DIR>/scripts/snapshot.ts \
       --url http://localhost:5173 --output .stitch/home.html --wait 2000
-    npx tsx <SKILL_DIR>/scripts/snapshot.ts \
+    <WORK_DIR>/node_modules/.bin/tsx <WORK_DIR>/scripts/snapshot.ts \
       --url http://localhost:5173/pricing --output .stitch/pricing.html --wait 2000
-    npx tsx <SKILL_DIR>/scripts/snapshot.ts \
+    <WORK_DIR>/node_modules/.bin/tsx <WORK_DIR>/scripts/snapshot.ts \
       --url http://localhost:5173/dashboard --output .stitch/dashboard.html --wait 2000 --html-class dark
     ```
 
@@ -172,7 +183,7 @@ export default async function authenticate(page: Page) {
 
 Then use it:
 ```bash
-npx tsx <SKILL_DIR>/scripts/snapshot.ts \
+<WORK_DIR>/node_modules/.bin/tsx <WORK_DIR>/scripts/snapshot.ts \
   --url http://localhost:5173/#/dashboard \
   --output .stitch/dashboard.html \
   --auth-script ./auth-myapp.ts \
@@ -184,16 +195,16 @@ The script navigates to the `--url` first (which may redirect to login), runs yo
 
 ***
 
-## Strategy B: Browser Subagent Capture
+## Strategy B: Browser Tools Capture
 
-Use when you need to **interact with the page** (click buttons, fill forms, navigate tabs) before capturing. The browser subagent gives you full control but output may truncate for large pages.
+Use when you need to **interact with the page** (click buttons, fill forms, navigate tabs) before capturing. Use the project's `chrome-devtools-headless` MCP tools. They give you full control but output may truncate for large pages.
 
 ### Workflow
 
 1.  **Start the App** locally.
-2.  **Navigate** using a browser subagent.
+2.  **Navigate** with the browser tools (`navigate_page`).
 3.  **Interact** as needed (click, scroll, fill forms).
-4.  **Extract DOM**: `document.documentElement.outerHTML`
+4.  **Extract DOM** with `evaluate_script`: `() => document.documentElement.outerHTML`
 
     > [!WARNING]
     > Large pages may truncate. To handle this:
@@ -217,7 +228,7 @@ Use when you need to **interact with the page** (click buttons, fill forms, navi
 ### Quick Reference
 
 ```bash
-npx tsx <SKILL_DIR>/scripts/extract_inline_html.ts \
+<WORK_DIR>/node_modules/.bin/tsx <WORK_DIR>/scripts/extract_inline_html.ts \
   --index-css src/css/App.css \
   --extra-css index.html \
   --outdir .stitch \
@@ -240,6 +251,6 @@ npx tsx <SKILL_DIR>/scripts/extract_inline_html.ts \
 
 Inline local images:
 ```bash
-npx tsx <SKILL_DIR>/scripts/post_process.ts \
+<WORK_DIR>/node_modules/.bin/tsx <WORK_DIR>/scripts/post_process.ts \
   .stitch/Page.html --base-dir <app-directory>
 ```

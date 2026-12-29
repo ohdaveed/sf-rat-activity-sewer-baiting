@@ -98,6 +98,7 @@
 - **The address is the link on the Complaints page** (David asked).
   - Each complaint's address is now a blue, underlined link, and the complaint number is in small gray text under it, on phones and computers.
   - On a computer the number no longer has its own column. To sort by it, use the **Sort** list.
+- Repo tooling only, no app change: nine Stitch skills for coding agents are repaired, and seven that don't fit these apps are no longer linked from `.claude/skills/`. `repo-verify-and-pr` now matches the GitHub checks. The list is in `docs/agents/third-party-skills.md`.
 
 ## 2026-12-28
 - **Review cards are tidier** (David asked). Not live until the staff app is published.
