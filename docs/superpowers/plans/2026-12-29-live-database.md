@@ -1,6 +1,6 @@
 # Live Database Setup Plan
 
-**Status:** Task 1's code is written. It still has to be merged, copied to staging and published there. Nothing else has been done yet.
+**Status:** Task 1 is live in staging. What's left of it is to open the links in the two test emails. Nothing else has been done yet.
 
 **Goal:** A second Zite workspace, with its own database and its own copy of both apps, ready to go live on Tuesday 2027-01-12 (fallback 2027-01-19). The current workspace stays as staging.
 
@@ -49,7 +49,8 @@ The second risk is the copied link secret. Pestec's map link is signed only with
 - [x] Never overwrite that file when copying from GitHub to Zite (in `.github/scripts/copy-to-zite.mjs`, with a test), so a later copy can't put staging's IDs back in live. Say the same for copies made by hand, in `context/working-rules.md`.
 - [x] Refuse to send email when an app's own address (`ZITE_APP_URL`) doesn't match the IDs in that file. Then a forgotten edit stops the email instead of sending Pestec to the wrong form. Zite's guide says it is always the app's public URL. The test email in the last step confirms that.
 - [x] Add a test that fails if either app ID appears in app code anywhere else.
-- [ ] Copy to staging and publish. Check that a test email there still opens the staging form.
+- [x] Copy to staging and publish. Done 2026-12-29.
+- [ ] Open the links in the two test emails sent on 2026-12-29. The buttons to Pestec should open the staging form, and the staff button should open the staging staff app.
 
 ## Task 2: Make the copy
 
