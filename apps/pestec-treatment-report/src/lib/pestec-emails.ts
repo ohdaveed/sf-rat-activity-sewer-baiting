@@ -1,5 +1,6 @@
 import type { SewerBaitingRequestsRecordType } from 'zitejs/db';
 import { formatFullDay } from './dates';
+import { APP_URL } from '../../../rat-complaint-reports/src/lib/app-id';
 import { banner, emailButton, emailPage, escapeEmail, html, infoGrid, levelPill, pill, placeCard, placeCells, sectionHeading, strong, withLinkColor } from '../../../rat-complaint-reports/src/lib/email-layout';
 import { mapLines, spotInWords } from '../../../rat-complaint-reports/src/lib/email-map';
 import { isBurrow, mosquitoFound, OTHER_PRODUCT, structureLabel, type Submission } from './pestec-form';
@@ -9,9 +10,8 @@ import { isBurrow, mosquitoFound, OTHER_PRODUCT, structureLabel, type Submission
 type EmailRequest = Pick<SewerBaitingRequestsRecordType, 'id' | 'locationOfSewer' | 'crossStreet' | 'zipCode' | 'latitude' | 'longitude'>;
 type Loc = Submission['locations'][number];
 
-export const INTERNAL_APP_ID = '4zm1c9duzo';
 /** Opens one baiting request in the staff app. Staff sign in first. */
-const staffButton = (requestId: string) => emailButton(`https://${INTERNAL_APP_ID}.zite.so/baiting-requests/${encodeURIComponent(requestId)}`, 'Open this request');
+const staffButton = (requestId: string) => emailButton(`${APP_URL}/baiting-requests/${encodeURIComponent(requestId)}`, 'Open this request');
 
 /**
  * Where the map links go. Each place uses its own pin, or the request's when it has none. When every place has the

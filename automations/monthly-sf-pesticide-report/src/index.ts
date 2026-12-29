@@ -20,7 +20,7 @@ export default createAutomation({
     const applications = await loadApplications(month.start, month.end);
     const result = await step.run(`send-report-${month.start}`, async () => {
       // Test mode covers this too: while it is on, the report goes only to the test address.
-      const sent = await sendOutgoingEmail({ to: [RECIPIENT], ...pesticideReportEmail(month.label, applications), idempotencyKey: `sf-pesticide-report-${month.start}` });
+      const sent = await sendOutgoingEmail({ to: [RECIPIENT], fromAutomation: true, ...pesticideReportEmail(month.label, applications), idempotencyKey: `sf-pesticide-report-${month.start}` });
       // Thrown inside the step, so Zite tries again.
       if (!sent.success) throw new Error('The monthly pesticide report email could not be sent.');
       return sent;

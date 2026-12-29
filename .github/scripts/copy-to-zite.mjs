@@ -9,6 +9,8 @@ const FOLDERS = ['apps/pestec-treatment-report/', 'apps/rat-complaint-reports/',
 const FILES = ['package.json', 'tsconfig.json', 'README.md', 'CHANGELOG.md', 'DESIGN.md'];
 /** npm writes this one, and Zite rewrites it on its own, so a difference is never somebody's edit. */
 const LOCK = 'package-lock.json';
+/** Each workspace has its own version of this one, so it is copied only when Zite has none. */
+const APP_IDS = 'packages/components/lib/app-ids.ts';
 const UPLOAD = '.github-copy.b64';
 
 /** Zite writes `.zite/` and the `zite.*` files itself, so they are never copied or compared. */
@@ -63,6 +65,7 @@ export function plan({ base, target, known }, zite) {
     const [now, wanted] = [zite.get(path), target.get(path)];
     if (now === wanted) continue;
     if (path === LOCK) { if (wanted && wanted !== base.get(path)) write.push(path); continue; }
+    if (path === APP_IDS) { if (!now) write.push(path); continue; }
     // A file Zite doesn't have is an edit only when the last copy put it there.
     const safe = now ? known.has(`${now} ${path}`) : !base.has(path) || known.has(`none ${path}`);
     if (!safe) edits.push(path);
@@ -133,7 +136,7 @@ export async function copy({ repo, apiKey, workspaceId, base = 'https://api.zite
 
   const committed = await call('POST', `${session}/commit`, { message: commitMessage(github) });
   const saved = parseTree(unzip(await run(READ_ZITE.replace('HEAD', quote(committed.commitSha)))));
-  const different = [...new Set([...saved.keys(), ...github.target.keys()])].filter(path => path !== LOCK && saved.get(path) !== github.target.get(path));
+  const different = [...new Set([...saved.keys(), ...github.target.keys()])].filter(path => path !== LOCK && path !== APP_IDS && saved.get(path) !== github.target.get(path));
   if (different.length) {
     throw new CopyStopped(`The copy is in Zite (commit ${committed.commitSha}), but these files don't match GitHub. Someone may have changed Zite at the same time:\n${list(different)}`);
   }

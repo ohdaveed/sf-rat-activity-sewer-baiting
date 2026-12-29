@@ -9,6 +9,7 @@ import { copy, isCopied } from './copy-to-zite.mjs';
 
 const STAFF = 'apps/rat-complaint-reports';
 const PESTEC = 'apps/pestec-treatment-report';
+const APP_IDS = 'packages/components/lib/app-ids.ts';
 const ENV = { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.com', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.com', GIT_CONFIG_GLOBAL: '/dev/null' };
 let root; let repo; let zite; let server; let state;
 
@@ -160,6 +161,20 @@ describe('copying to Zite', () => {
     await start();
     assert.equal(inZite('package-lock.json'), 'lock 2\n');
     assert.equal(state.installs, 1);
+  });
+
+  it("adds the app ids file when Zite has none, then leaves Zite's own version alone", async () => {
+    save(repo, 'one', { [APP_IDS]: 'staging ids\n' });
+    assert.equal((await start()).copied, 1);
+    assert.equal(inZite(APP_IDS), 'staging ids\n');
+    editInZite({ [APP_IDS]: 'live ids\n' });
+    save(repo, 'two', { [APP_IDS]: 'staging ids, new comment\n', [`${STAFF}/src/a.ts`]: '2\n' });
+    assert.equal((await start()).copied, 1);
+    assert.equal(inZite(`${STAFF}/src/a.ts`), '2\n');
+    assert.equal(inZite(APP_IDS), 'live ids\n');
+    save(repo, 'three', { [APP_IDS]: null });
+    assert.deepEqual(await start(), { copied: 0 });
+    assert.equal(inZite(APP_IDS), 'live ids\n');
   });
 
   it('refuses to copy an older commit over a newer one', async () => {

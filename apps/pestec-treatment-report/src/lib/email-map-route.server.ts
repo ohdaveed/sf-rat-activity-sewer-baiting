@@ -1,3 +1,4 @@
+import { PESTEC_APP_URL } from '../../../rat-complaint-reports/src/lib/app-id';
 import { EMAIL_MAP, EMAIL_MAP_WIDE, inSanFrancisco, verifyEmailMap } from '../../../rat-complaint-reports/src/lib/email-map-image.server';
 import { renderStaticMap } from './static-map';
 
@@ -6,7 +7,7 @@ import { renderStaticMap } from './static-map';
 // and tiles kept at least 7 days. Workers' cache keeps both the tiles and the finished pictures.
 
 const TILE_URL = 'https://tile.openstreetmap.org';
-const USER_AGENT = 'SFDPH-VectorTracker/1.0 (+https://8egyt2wsfk.zite.so)';
+const USER_AGENT = `SFDPH-VectorTracker/1.0 (+${PESTEC_APP_URL})`;
 const WEEK = 7 * 24 * 60 * 60;
 const MONTH = 30 * 24 * 60 * 60;
 const PIN = /^-?\d{1,3}\.\d{5}$/;

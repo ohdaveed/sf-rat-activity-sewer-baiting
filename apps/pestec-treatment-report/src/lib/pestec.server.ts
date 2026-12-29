@@ -1,4 +1,5 @@
 import { ZiteError } from 'zitejs/start';
+import { APP_ID } from '../../../rat-complaint-reports/src/lib/app-id';
 import { zite, type PestecTreatmentVisitsRecordType, type SewerBaitingRequestsRecordType } from '../../../rat-complaint-reports/src/lib/db.server';
 import { technicianEmails, uniqueEmails } from '../../../rat-complaint-reports/src/lib/staff-recipients.server';
 import { loadPestecResponses } from '../../../rat-complaint-reports/src/lib/pestec-staff.server';
@@ -11,7 +12,7 @@ import { loadPestecStatus } from '../../../rat-complaint-reports/src/lib/pestec-
 import { signLabels } from './sign-levels';
 import { formatFullDay } from './dates';
 import { emailMapImage } from '../../../rat-complaint-reports/src/lib/email-map-image.server';
-import { INTERNAL_APP_ID, panelPin, pestecMosquitoEmail, treatmentReportEmail, pestecMosquitoSubject, receiptEmail, receiptSubject, treatmentReportSubject } from './pestec-emails';
+import { panelPin, pestecMosquitoEmail, treatmentReportEmail, pestecMosquitoSubject, receiptEmail, receiptSubject, treatmentReportSubject } from './pestec-emails';
 
 import { addDays, areaInstruction, dropHiddenAnswers, earliestVisitDay, FORM_VERSION, type LinkParams, mosquitoFound, OTHER_PRODUCT, placedSource, RESPONSE_TARGET_DAYS, sfDate, sfToday, structureLabel, structuresToTreat, type Submission, submissionSchema } from './pestec-form';
 
@@ -180,7 +181,7 @@ const senderOf = (request: SewerBaitingRequestsRecordType) => [request.requested
 
 /** The addresses of these staff. Anyone who can't be looked up is left out. */
 async function staffEmails(ids: readonly string[]): Promise<string[]> {
-  const emails = await Promise.all([...new Set(ids)].map(id => zite.auth.findAllUsers({ appIds: [INTERNAL_APP_ID], filters: { id }, limit: 1 })
+  const emails = await Promise.all([...new Set(ids)].map(id => zite.auth.findAllUsers({ appIds: [APP_ID], filters: { id }, limit: 1 })
     .then(({ records }) => records.map(user => user.email)).catch(error => { console.error('Could not look up a staff address.', error); return []; })));
   return uniqueEmails(emails.flat());
 }

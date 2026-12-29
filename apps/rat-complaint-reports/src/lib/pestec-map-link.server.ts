@@ -1,7 +1,7 @@
 import { zite } from './db.server';
 import { ZiteError } from 'zitejs/start';
 import { buildMapLinkUrl, MAP_LINK_LABEL, signMapLink } from './pestec-link.server';
-import { PESTEC_FORM_URL } from './reports.server';
+import { PESTEC_APP_URL } from './app-id';
 
 // The one link Pestec opens the shared activity map with. The Pestec app checks it in activity-map.server.ts.
 
@@ -21,7 +21,7 @@ async function savedLinks() {
 
 const latest = (rows: Awaited<ReturnType<typeof savedLinks>>) => Math.max(0, ...rows.map(row => Number(row.sortOrder ?? 0)));
 
-const linkFor = async (secret: string, version: number): Promise<MapLink> => ({ ready: true, url: buildMapLinkUrl(PESTEC_FORM_URL, { v: version, sig: await signMapLink(secret, version) }) });
+const linkFor = async (secret: string, version: number): Promise<MapLink> => ({ ready: true, url: buildMapLinkUrl(PESTEC_APP_URL, { v: version, sig: await signMapLink(secret, version) }) });
 
 export async function loadMapLink(): Promise<MapLink> {
   const secret = linkSecret();

@@ -1,3 +1,4 @@
+import { PESTEC_APP_URL } from './app-id';
 import { mapHref, spotInWords } from './email-map';
 
 /**
@@ -64,7 +65,7 @@ const D = DARK;
  * The city seal in the header of the emails Pestec gets, light grey on clear. The Pestec app serves it from its
  * `public` folder, because that app is the one open to people who are not signed in, and mail apps load pictures that way.
  */
-export const EMAIL_SEAL_URL = 'https://8egyt2wsfk.zite.so/email-seal.png';
+export const EMAIL_SEAL_URL = `${PESTEC_APP_URL}/email-seal.png`;
 /** The widest a picture can be: Zite's 640px column less the 24px on each side. */
 const BODY_WIDTH = 592;
 

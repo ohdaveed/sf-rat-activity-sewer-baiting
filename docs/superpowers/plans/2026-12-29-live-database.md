@@ -1,6 +1,6 @@
 # Live Database Setup Plan
 
-**Status:** Draft for David. Nothing here has been done yet.
+**Status:** Task 1's code is written. It still has to be merged, copied to staging and published there. Nothing else has been done yet.
 
 **Goal:** A second Zite workspace, with its own database and its own copy of both apps, ready to go live on Tuesday 2027-01-12 (fallback 2027-01-19). The current workspace stays as staging.
 
@@ -45,10 +45,10 @@ The second risk is the copied link secret. Pestec's map link is signed only with
 
 *Pull request. Claude writes it. David says yes to merge, to copy it to staging, and to publish.*
 
-- [ ] Put the two app IDs in one new file under `packages/`, and have both apps build every address from it. A plain file works better than a secret here: `/email-samples` builds the emails in the browser, which can't read secrets, and a change in `packages/` also rebuilds the automations.
-- [ ] Leave that file out of the copy from GitHub to Zite (`isCopied` in `.github/scripts/copy-to-zite.mjs`, with a test), so a later copy can't put staging's IDs back in live. Say the same for copies made by hand, in `context/working-rules.md`.
-- [ ] Refuse to send email when an app's own address (`ZITE_APP_URL`) doesn't match the IDs in that file. Then a forgotten edit stops the email instead of sending Pestec to the wrong form. Check first what `ZITE_APP_URL` holds in a Zite preview.
-- [ ] Add a test that fails if either app ID appears in app code anywhere else.
+- [x] Put the two app IDs in one new file under `packages/` (`packages/components/lib/app-ids.ts`), and have both apps build every address from it. A plain file works better than a secret here: `/email-samples` builds the emails in the browser, which can't read secrets, and a change in `packages/` also rebuilds the automations.
+- [x] Never overwrite that file when copying from GitHub to Zite (in `.github/scripts/copy-to-zite.mjs`, with a test), so a later copy can't put staging's IDs back in live. Say the same for copies made by hand, in `context/working-rules.md`.
+- [x] Refuse to send email when an app's own address (`ZITE_APP_URL`) doesn't match the IDs in that file. Then a forgotten edit stops the email instead of sending Pestec to the wrong form. Zite's guide says it is always the app's public URL. The test email in the last step confirms that.
+- [x] Add a test that fails if either app ID appears in app code anywhere else.
 - [ ] Copy to staging and publish. Check that a test email there still opens the staging form.
 
 ## Task 2: Make the copy
@@ -70,7 +70,7 @@ The second risk is the copied link secret. Pestec's map link is signed only with
 *Before publishing anything in live. Claude can do the parts marked C, each with David's yes. Only a person can set secrets.*
 
 - [ ] C: Compare the two databases' tables, fields, choices and links. Check that every table in live has 0 records.
-- [ ] C: Put the live app IDs in the live copy of the IDs file.
+- [ ] C: Put both live app IDs in the live copy of the IDs file. Email stops if only one is changed, but not if the two are swapped, so check the links in a test email from each app.
 - [ ] David: give live its own `ZITE_PESTEC_LINK_SECRET`, new and at least 32 characters.
 - [ ] David: check that both Mailtrap secrets came across, so **live starts with email test mode on**.
 - [ ] David: check under Integrations that Google Maps, Gemini and email are connected. Notion, GitHub and Anthropic aren't used by the apps. Disconnect them **in this workspace only**. Deleting the account under Connections would disconnect staging too.
