@@ -57,7 +57,7 @@ One person can have several of these jobs.
 | --- | --- | --- | --- |
 | P1 | see only what is still to enter in PUR | I don't miss or repeat an entry | ✅ |
 | P2 | see what changed after I entered it | PUR stays right | ✅ |
-| P3 | get one month of applications as a spreadsheet | I can check totals and keep a file | 🟡 G10. The monthly email has the month, but the page has no dates filter or download |
+| P3 | get one month of applications as a spreadsheet | I can check totals and keep a file | 🟡 G10. PUR Log's **Monthly summary** downloads each product's totals for a month. Single applications can be copied, not downloaded |
 
 ## Program manager
 
@@ -141,8 +141,9 @@ Blocked sewers and missing wire or PVC are listed by date. There is no owner, no
 - *Done when:* each one stays listed until someone marks it fixed or passed to another agency, with a date and note.
 
 **G10. PUR needs a file, and its report needs a setting (P3, M5) · S**
+**Partly built 2026-12-28 (PR #226):** the PUR Log has a date filter and a monthly summary to download.
 The monthly report always goes to one address written in the code (`monthly-sf-pesticide-report/src/index.ts`).
-- *Done when:* supervisors set the recipients in Settings, and Mosquito reports can be filtered by month and downloaded.
+- *Done when:* supervisors set the recipients in Settings, and one month's applications can be downloaded.
 
 **G11. There are no numbers about complaints (M4, S8) · M**
 Pestec results measures Pestec. Nothing measures our own work.
