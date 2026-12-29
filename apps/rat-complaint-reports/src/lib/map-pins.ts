@@ -128,6 +128,14 @@ export function pestPinUrl(pest: PinPest, { ring, hollow = false, count = 0, tot
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 
+/** Where a searched address is: an open ring with four ticks. It has no fill, so it never looks like a record, and what is under it shows. */
+export function foundSpotUrl(): string {
+  const path = 'M9 20a11 11 0 1 0 22 0a11 11 0 1 0-22 0M20 3v10M20 27v10M3 20h10M27 20h10';
+  const line = (color: string, width: number) => `<path d="${path}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round"/>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">${line(MAP_COLORS.stroke, 6)}${line(MAP_COLORS.selectedStroke, 3)}</svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
 export function layerLabel(kind: MapLayer): string {
   switch (kind) {
     case 'complaints':

@@ -25,7 +25,9 @@ import { Banner } from '@project/components/ui/banner';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Card } from '@project/components/ui/card';
+import { SearchBar } from '@project/components/ui/search-bar';
 import { Skeleton } from '@project/components/ui/skeleton';
+import { FieldError } from '@project/components/ui/text-field';
 import { NativeSelect } from '@project/components/ui/native-select';
 import { Disclosure } from '@project/components/ui/disclosure';
 import { treatmentPointLabel } from '../lib/locations';
@@ -40,6 +42,7 @@ import { clusterStacks, groupBySharedGps, listOf, opensAsList, type GpsStack, ty
 import { directionsFromHere } from '../lib/directions-from-here';
 import {
   MAP_COLORS,
+  foundSpotUrl,
   pestPinUrl,
   pestReports,
   pinPest,
@@ -75,7 +78,8 @@ import {
 } from '../lib/map-areas';
 import { addDays } from '../lib/pestec-timing';
 import { requestPestecLabel } from '../lib/baiting-logic';
-import { NEAR_ME_ZOOM, findPhone, nearMeHint, opensNearPhone, type NearMePlace, type NearMeProblem } from '../lib/map-start';
+import { SF_ADDRESSES_ONLY, attachAddressSearch, type AddressSpot } from '../lib/address-search';
+import { FOUND_ZOOM, NEAR_ME_ZOOM, findPhone, nearMeHint, opensNearPhone, type NearMePlace, type NearMeProblem } from '../lib/map-start';
 import { AreaControls, AreaLegend, AreaPanel, AreaTable, ViewPicker, useAreaPolygons, useAreaShapes, type AreaShape, type AreaViewState } from './ActivityAreas';
 import type { ActivityMapPayload, MapFilterState, MapLayer, MapRange, MapRecord } from '../lib/activity-map.types';
 import { LevelText } from './LevelText';
@@ -83,7 +87,7 @@ import { LevelText } from './LevelText';
 const SF_CENTER = { lat: 37.7749, lng: -122.4194 };
 const SF_DEFAULT_ZOOM = 12;
 /** A grid cell is about 90 pixels wide here, with the blocks around it in view. */
-const CELL_ZOOM = 15;
+const CELL_ZOOM = FOUND_ZOOM.grid;
 
 const RANGE_LABELS: Record<MapRange, { full: string; short: string }> = {
   '30': { full: '30 days', short: '30d' },
@@ -225,6 +229,10 @@ export function ActivityMapView({
   const [me, setMe] = useState<NearMePlace | null>(null);
   // A new object each time, so asking again moves the map again.
   const [nearTarget, setNearTarget] = useState<NearMePlace | null>(null);
+  const searchBox = useRef<HTMLInputElement>(null);
+  /** The address someone searched for, until they clear the box. Only a mark on this map: nothing is saved. */
+  const [found, setFound] = useState<(AddressSpot & { label: string }) | null>(null);
+  const [searchProblem, setSearchProblem] = useState<'' | 'pick' | 'off'>('');
   /** Set once the person has moved the map or picked something, so a late location doesn't take it away. */
   const placed = useRef(false);
   const alive = useRef(true);
@@ -339,6 +347,24 @@ export function ActivityMapView({
     changeAreaView({ ...areaView, view: 'pins' }, filtersForPins(filters, measure));
   };
 
+  const goToAddress = useRef<(spot: AddressSpot | null) => void>(() => {});
+  goToAddress.current = spot => {
+    const label = searchBox.current?.value.trim() ?? '';
+    if (!label) return;
+    setSearchProblem(spot ? '' : 'pick');
+    setFound(spot && { ...spot, label });
+    if (!spot) return;
+    placed.current = true;
+    setSelected(null);
+    // "Showing the whole city" is no longer true.
+    setNearMe(now => (now.state === 'finding' ? now : { state: 'off' }));
+    mapRef.current?.setCenter(spot);
+    mapRef.current?.setZoom(FOUND_ZOOM[view]);
+    // Leaving the box closes the phone's keyboard, which covers the map.
+    mapBox.current?.scrollIntoView({ block: 'nearest' });
+    mapBox.current?.focus({ preventScroll: true });
+  };
+
   /** `asked` is a tap on Near me. A map moved while the phone was being found stays where it was put. */
   const findMe = (asked: boolean) => {
     // A tap on Near me asks to move the map. Only what happens after the tap counts as moving it since.
@@ -395,6 +421,20 @@ export function ActivityMapView({
     });
     return () => marker.setMap(null);
   }, [mapReady, me]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!mapReady || !map || !found) return;
+    const marker = new google.maps.Marker({
+      map,
+      position: { lat: found.lat, lng: found.lng },
+      title: `Address you searched: ${found.label}`,
+      clickable: false,
+      zIndex: 2500,
+      icon: { url: foundSpotUrl(), scaledSize: new google.maps.Size(40, 40), anchor: new google.maps.Point(20, 20) },
+    });
+    return () => marker.setMap(null);
+  }, [mapReady, found]);
 
   // "Show pins here" sits under the map on phones and goes away with its panel, so move to the map it changed.
   useEffect(() => {
@@ -478,6 +518,16 @@ export function ActivityMapView({
           setSelectedArea(event.latLng ? cellNearTap.current(event.latLng.lat(), event.latLng.lng(), instance.getZoom() ?? SF_DEFAULT_ZOOM) : null);
         });
         setMapReady(true);
+        // On its own, so a search that doesn't load never takes the map with it.
+        loader
+          .importLibrary('places')
+          .then(places => {
+            if (mounted && searchBox.current) attachAddressSearch(places, searchBox.current, spot => goToAddress.current(spot), SF_ADDRESSES_ONLY);
+          })
+          .catch(error => {
+            console.error('The address search failed to load.', error);
+            if (mounted) setSearchProblem('off');
+          });
       })
       .catch(error => {
         console.error('Google Maps failed to load.', error);
@@ -675,6 +725,12 @@ export function ActivityMapView({
     </div>
   );
 
+  const foundKey = found && (
+    <span className="inline-flex items-center gap-1.5">
+      <img src={foundSpotUrl()} alt="" width={20} height={20} className="shrink-0" />
+      Address you searched
+    </span>
+  );
   const legend = areaMode ? (
     <AreaLegend view={view} labels={measureLabels} range={filters.range} compare={compare} rateLimits={rateLimits} period={period} />
   ) : (
@@ -764,6 +820,27 @@ export function ActivityMapView({
       </header>
 
       {wide && kpiTiles}
+
+      {/* Always in this place, because Google's list of addresses stays tied to this one box. */}
+      {!mapError && (
+        <div className="max-w-[720px] space-y-xs">
+          <SearchBar
+            ref={searchBox}
+            aria-label="Search for an address"
+            aria-describedby={searchProblem ? 'map-search-problem' : undefined}
+            aria-invalid={searchProblem === 'pick' || undefined}
+            placeholder="Search a San Francisco address"
+            disabled={searchProblem === 'off'}
+            onFocus={event => event.currentTarget.select()}
+            onValueChange={value => {
+              setSearchProblem('');
+              if (!value) setFound(null);
+            }}
+          />
+          {searchProblem && <FieldError id="map-search-problem" className="px-lg">{searchProblem === 'pick' ? 'Choose an address from the list.' : 'The address search didn’t load. You can still move the map.'}</FieldError>}
+          <p role="status" className="sr-only">{found && `The map is at ${found.label}.`}</p>
+        </div>
+      )}
 
       {!wide && viewPicker}
 
@@ -855,7 +932,7 @@ export function ActivityMapView({
       <div className="space-y-3">
         <p role="status" className={nearMe.state === 'finding' || nearMe.state === 'failed' ? 'flex items-center gap-2 text-sm text-muted-foreground' : 'sr-only'}>
           {nearMe.state === 'finding' && <><Locate className="h-4 w-4 shrink-0 animate-pulse text-primary" aria-hidden="true" />Finding your location…</>}
-          {nearMe.state === 'failed' && <><Locate className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />{nearMeHint(nearMe.problem)}</>}
+          {nearMe.state === 'failed' && <><Locate className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />{nearMeHint(nearMe.problem, found !== null)}</>}
           {nearMe.state === 'found' && 'Showing pins near you.'}
         </p>
         <div className={areaMode ? 'grid gap-3 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start' : undefined}>
@@ -943,10 +1020,10 @@ export function ActivityMapView({
 
         <div className="flex flex-wrap items-center justify-between gap-md rounded-lg border bg-surface px-md py-sm font-label text-label-sm text-muted-foreground sm:px-lg">
           {wide || areaMode ? (
-            <div className="flex flex-wrap items-center gap-x-lg gap-y-sm"><span className="font-semibold text-foreground">Map key:</span>{legend}</div>
+            <div className="flex flex-wrap items-center gap-x-lg gap-y-sm"><span className="font-semibold text-foreground">Map key:</span>{foundKey}{legend}</div>
           ) : (
             <Disclosure look="plain" className="w-full" rowClassName="font-semibold text-foreground" label="Map key">
-              <div className="flex flex-wrap items-center gap-x-lg gap-y-sm">{legend}</div>
+              <div className="flex flex-wrap items-center gap-x-lg gap-y-sm">{foundKey}{legend}</div>
             </Disclosure>
           )}
           <div className="flex flex-wrap items-center gap-md font-medium tabular-nums text-foreground" aria-live="polite">
@@ -993,6 +1070,7 @@ export function ActivityMapLoading() {
           <Skeleton key={index} className="h-24 rounded-lg" />
         ))}
       </div>
+      <Skeleton className="h-12 max-w-[720px] rounded-full" />
       <Skeleton className="h-11 rounded-lg sm:h-32" />
       <Skeleton className="h-[min(66dvh,660px)] min-h-[420px] rounded-lg" />
     </Loading>

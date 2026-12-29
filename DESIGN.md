@@ -423,7 +423,7 @@ and the choices written on this page, win where the two differ.
   Below 1024px it is a bottom bar with four pages and More. From 1024px it is a 96px rail on the left with
   up to seven pages and More, each an icon above its label. Labels wrap and are never cut off.
   The Review count is on its icon in the rail, and a dot on More in the bottom bar.
-- **Map**: layers use `chart-*` colors and distinct pin shapes, with a map key.
+- **Map**: layers use `chart-*` colors and distinct pin shapes, with a map key. A searched address is an open navy ring with four ticks (`foundSpotUrl`), never a filled shape, so it can't be taken for a record.
 
 - **Emails and reports** have their own guide: [docs/emails-and-reports/DESIGN.md](docs/emails-and-reports/DESIGN.md).
 

@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { metersPerPixel } from './map-areas';
-import { NEAR_ME_TIMEOUT_MS, NEAR_ME_ZOOM, PICKER_BLOCK_ZOOM, findPhone, nearMeHint, opensNearPhone, pickerAutoTarget, type PhoneLocator } from './map-start';
+import { FOUND_ZOOM, NEAR_ME_TIMEOUT_MS, NEAR_ME_ZOOM, PICKER_BLOCK_ZOOM, findPhone, nearMeHint, opensNearPhone, pickerAutoTarget, type PhoneLocator } from './map-start';
 
 /** A phone that answers with these coordinates, or fails with this error code. */
 function phoneAt(answer: { latitude: number; longitude: number } | { code: number }): PhoneLocator & { asked: PositionOptions[] } {
@@ -94,6 +94,19 @@ describe('nearMeHint', () => {
     assert.match(nearMeHint('blocked'), /Location is off/);
     assert.match(nearMeHint('slow'), /Location is slow/);
     assert.match(nearMeHint('outside'), /outside San Francisco/);
+  });
+
+  it('does not say the whole city shows while the map is at a searched address', () => {
+    assert.equal(nearMeHint('blocked', true), 'Location is off.');
+  });
+});
+
+describe('FOUND_ZOOM', () => {
+  it('goes closer in Pins than in Grid, and closer in Grid than in Neighborhoods', () => {
+    assert.ok(FOUND_ZOOM.pins > FOUND_ZOOM.grid && FOUND_ZOOM.grid > FOUND_ZOOM.neighborhoods);
+  });
+  it('is as close as Near me in Pins, so both show the same few blocks', () => {
+    assert.equal(FOUND_ZOOM.pins, NEAR_ME_ZOOM);
   });
 });
 

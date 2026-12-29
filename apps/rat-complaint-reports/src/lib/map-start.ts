@@ -4,6 +4,11 @@ import type { MapView } from './map-areas';
 export const NEAR_ME_ZOOM = 16;
 /** Block level for the pin picker: shows the block around the user and its corners (~150 meters each way on a phone). */
 export const PICKER_BLOCK_ZOOM = 17;
+/**
+ * How close the map goes to an address someone searched for. The view they picked stays.
+ * Grid: a cell is about 90 pixels wide. Neighborhoods: most of one fits on a phone. Pins: the same as Near me.
+ */
+export const FOUND_ZOOM: Record<MapView, number> = { grid: 15, neighborhoods: 14, pins: NEAR_ME_ZOOM };
 /** A phone that takes longer than this counts as slow, and the map stays citywide. */
 export const NEAR_ME_TIMEOUT_MS = 8_000;
 /** A location the phone found this recently is used as is, so coming back to the map is quick. */
@@ -27,8 +32,9 @@ export function opensNearPhone({ phone, linkView }: { phone: boolean; linkView: 
  * The city limits with a few blocks to spare: the county line in the south, Treasure Island in the north and east,
  * Ocean Beach in the west. Daly City, South San Francisco and Oakland are outside.
  */
+export const SF_BOX = { south: 37.7, north: 37.84, west: -122.52, east: -122.35 };
 const inSanFrancisco = (latitude: number, longitude: number) =>
-  latitude >= 37.7 && latitude <= 37.84 && longitude >= -122.52 && longitude <= -122.35;
+  latitude >= SF_BOX.south && latitude <= SF_BOX.north && longitude >= SF_BOX.west && longitude <= SF_BOX.east;
 
 /** Asks the phone where it is. Never rejects: the map opens citywide when there is no place. */
 export function findPhone(
@@ -59,8 +65,8 @@ const HINTS: Record<NearMeProblem, string> = {
   unavailable: "Location isn't available.",
 };
 
-/** One line for when the map could not open around the phone. */
-export const nearMeHint = (problem: NearMeProblem) => `${HINTS[problem]} Showing the whole city.`;
+/** One line for when the map could not open around the phone. `atAddress`: the map is on an address someone searched for, not the whole city. */
+export const nearMeHint = (problem: NearMeProblem, atAddress = false) => (atAddress ? HINTS[problem] : `${HINTS[problem]} Showing the whole city.`);
 
 /**
  * Whether a location answer from the device should move the pin picker to block level.

@@ -20,6 +20,7 @@ import {
   AREA_KINDS, AREA_KIND_LABELS, AREA_RADII, buildAreaHistory, feetToMeters, historySections, toggleKind,
   type AreaFeet, type AreaKind, type AreaPoint, type AreaSort, type HistoryRow,
 } from '../lib/area-history';
+import { attachAddressSearch } from '../lib/address-search';
 import { formatDay } from '../lib/dates';
 import { groupBySharedGps } from '../lib/map-clustering';
 import { MAP_COLORS, PIN_SVG_PATHS, layerLabel, pestPinUrl, pinFillColor, pinPest, recordLabel, recordTitle, repeatCountOf } from '../lib/map-pins';
@@ -138,10 +139,8 @@ function AreaHistoryView({ center, feet, show, sort, onChange }: Props) {
           return results[0]?.formatted_address?.split(',')[0] ?? '';
         };
         if (searchElement.current) {
-          const autocomplete = new places.Autocomplete(searchElement.current, { fields: ['geometry'], componentRestrictions: { country: 'us' } });
-          autocomplete.addListener('place_changed', () => {
-            const point = autocomplete.getPlace().geometry?.location;
-            if (point) pick.current({ latitude: point.lat(), longitude: point.lng() }, true);
+          attachAddressSearch(places, searchElement.current, spot => {
+            if (spot) pick.current({ latitude: spot.lat, longitude: spot.lng }, true);
           });
         }
         setMapReady(true);
