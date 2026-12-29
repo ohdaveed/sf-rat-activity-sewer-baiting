@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-29
+- **The address is the link on the Complaints page** (David asked). Not live until the staff app is published.
+  - Each complaint's address is now a blue, underlined link, and the complaint number is in small gray text under it, on phones and computers.
+  - On a computer the number no longer has its own column. To sort by it, use the **Sort** list.
+
 ## 2026-12-28
 - **Review cards are tidier** (David asked). Not live until the staff app is published.
   - **Edit** on logged activity is now a small gray pencil at the right of its line, like the pencils on the PUR Log. It no longer looks like the card's main button. A location's page has the same pencil.
