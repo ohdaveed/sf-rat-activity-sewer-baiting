@@ -46,7 +46,7 @@ function RespondPage() {
   const search = Route.useSearch();
   const link = toLink(requestId, search);
   if (!link) return <PageShell><LinkProblem kind="invalid" /></PageShell>;
-  return <PageShell><LoadedForm link={link} confirm={search.confirm === 1} /></PageShell>;
+  return <PageShell wide="computer"><LoadedForm link={link} confirm={search.confirm === 1} /></PageShell>;
 }
 
 function LoadedForm({ link, confirm }: { link: LinkParams; confirm: boolean }) {

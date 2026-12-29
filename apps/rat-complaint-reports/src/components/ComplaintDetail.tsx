@@ -69,7 +69,7 @@ export function ComplaintDetail({
   const [editingArea, setEditingArea] = useState<ActivityView | null>(null);
   const [savingNote, setSavingNote] = useState(false);
   // Matches Tailwind's `lg`, where the page splits into two columns.
-  const wide = useMinWidth(1024);
+  const wide = useMinWidth(840);
   const noteSubmissionKeyRef = useRef<string | null>(null);
   const details = useQuery(complaintDetailQuery(id));
   const team = useQuery({ queryKey: ['staff', 'technicians'], queryFn: () => listTechnicians(), staleTime: 30_000 });
@@ -171,7 +171,7 @@ export function ComplaintDetail({
     <div className="animate-pulse space-y-4">
       <div className="min-h-tap w-44 rounded bg-muted" />
       <div className="h-56 rounded bg-muted" />
-      <div className="grid gap-6 lg:grid-cols-12"><div className="h-48 rounded bg-muted lg:col-span-7" /><div className="h-32 rounded bg-muted lg:col-span-5" /></div>
+      <div className="grid gap-6 min-[840px]:grid-cols-12"><div className="h-48 rounded bg-muted min-[840px]:col-span-7" /><div className="h-32 rounded bg-muted min-[840px]:col-span-5" /></div>
     </div>
   );
   if (details.isError || !complaint) return <RecordProblem kind="complaint" error={details.error} onRetry={() => void details.refetch()} />;
@@ -540,9 +540,9 @@ export function ComplaintDetail({
 
       {/* Wide screens: 12-column grid (left 7: activity, record, notes; right 5: location, map, assignment). Phones/tablets: single column. */}
       {wide ? (
-        <div className="grid items-start gap-6 lg:grid-cols-12">
-          <div className="min-w-0 space-y-6 lg:col-span-7">{activitySection}{recordSection}{notesSection}</div>
-          <aside className="min-w-0 space-y-6 lg:col-span-5">{placeSection}</aside>
+        <div className="grid items-start gap-6 min-[840px]:grid-cols-12">
+          <div className="min-w-0 space-y-6 min-[840px]:col-span-7">{activitySection}{recordSection}{notesSection}</div>
+          <aside className="min-w-0 space-y-6 min-[840px]:col-span-5">{placeSection}</aside>
         </div>
       ) : (
         <div className="space-y-4 sm:space-y-6">{recordSection}{notesSection}{activitySection}{placeSection}</div>

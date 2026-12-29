@@ -335,7 +335,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
 
   if (done) {
     return (
-      <div className="space-y-5">
+      <div className="mx-auto max-w-2xl space-y-5">
         <Card asChild className="p-6 text-center">
           <section>
             <CheckCircle2 className="mx-auto h-12 w-12 text-primary" />
@@ -354,8 +354,12 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
   }
 
   return (
-    <form ref={form} onSubmit={onSubmit} noValidate className="space-y-5">
+    <form ref={form} onSubmit={onSubmit} noValidate className="space-y-5 lg:grid lg:grid-cols-12 lg:items-start lg:gap-6 lg:space-y-0">
+      {/* On a computer the request stays beside the questions, and scrolls by itself when it is taller than the window. */}
+      <div className="lg:sticky lg:top-6 lg:col-span-5 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
       <RequestHeader request={request} visits={visits} allVisits={allVisits} editingId={editing?.id} opening={opening} busy={submit.isPending} onEditVisit={id => void editVisit(id)} />
+      </div>
+      <div className="space-y-5 lg:col-span-7">
       {editing && (
         <section id="editing-visit" role="status" className="flex scroll-mt-4 flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-4">
           <p className="flex min-w-0 items-start gap-2 text-sm"><PencilLine className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span><strong className="font-semibold">Editing {editing.label}.</strong> Sending replaces that report.</span></p>
@@ -439,6 +443,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
           {submit.isPending || uploading > 0 ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Send className="mr-2 h-5 w-5" />}
           {submit.isPending ? 'Sending…' : uploading > 0 ? 'Uploading…' : editing ? 'Send changes' : 'Send report'}
         </Button>
+      </div>
       </div>
     </form>
   );

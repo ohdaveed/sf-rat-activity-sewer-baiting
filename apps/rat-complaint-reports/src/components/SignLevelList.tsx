@@ -3,7 +3,7 @@ import { Plus, X } from 'lucide-react';
 import { FieldDescriptionContext } from '@project/components/lib/form-a11y';
 import { cn } from '@project/components/lib/utils';
 import { SIGN_LEVELS, highestSignLevel, pickSignLevels, type SignLevel, type SignLevelMap } from '../lib/sign-levels';
-import { ChoiceChips } from './field-controls';
+import { ChoiceChips, FieldError } from './field-controls';
 
 /** Tap a sign to add it to the list, then give it a level. The highest level becomes the overall one. */
 export function SignLevelList<T extends string>({ options, signs, levels, onChange, showMissing = false, counts }: {
@@ -82,7 +82,7 @@ export function SignLevelList<T extends string>({ options, signs, levels, onChan
                   </div>
                   <div role="group" aria-label={sign} aria-describedby={missing ? `${errorId}-${options.indexOf(sign)}` : undefined}>
                     <ChoiceChips name={counted ? `${sign}, how many` : `${sign} activity level`} columns={3} options={SIGN_LEVELS} labels={counted ? counts?.labels : undefined} value={level} onChange={value => onChange([...signs], { ...levels, [sign]: value })} />
-                    {missing && <p id={`${errorId}-${options.indexOf(sign)}`} role="alert" className="mt-1.5 text-xs font-medium text-destructive">{counted ? `Choose how many for ${sign}.` : `Choose a level for ${sign}.`}</p>}
+                    {missing && <FieldError id={`${errorId}-${options.indexOf(sign)}`} className="mt-1.5">{counted ? `Choose how many for ${sign}.` : `Choose a level for ${sign}.`}</FieldError>}
                   </div>
                 </li>
               );

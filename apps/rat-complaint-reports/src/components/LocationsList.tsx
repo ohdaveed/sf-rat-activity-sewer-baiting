@@ -78,6 +78,7 @@ export function LocationsList({ query, onQueryChange, filters, onFiltersChange }
       <Label htmlFor="location-search" className="mb-1.5 block font-label text-label-md font-semibold">Search</Label>
       <SearchBar
         id="location-search"
+        containerClassName="max-w-[720px]"
         maxLength={100}
         placeholder="Location ID, address or block/lot"
         value={search}

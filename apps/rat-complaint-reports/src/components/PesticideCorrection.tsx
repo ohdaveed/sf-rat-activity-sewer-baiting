@@ -58,7 +58,7 @@ export function AddEpaNumber({ item, location }: { item: Applied; location: stri
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild><Button type="button" variant="outline" className="min-h-tap font-label text-label-md" aria-label={`Add EPA Reg. No.: ${item.product}, ${location}`}>Add EPA Reg. No.</Button></DialogTrigger>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto">
+      <DialogContent form className="max-h-[90dvh] overflow-y-auto">
         <CorrectForm item={item} startWith="Wrong product details" onDone={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
@@ -70,7 +70,7 @@ function CorrectDialog({ item, location }: { item: Applied; location: string }) 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild><EditPencil className="-my-1 -mr-2" tip="Edit product" label={`Edit product: ${[item.product, amountText(item.amount, item.unit), location].filter(Boolean).join(', ')}`} /></DialogTrigger>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto">
+      <DialogContent form className="max-h-[90dvh] overflow-y-auto">
         <CorrectForm item={item} onDone={() => setOpen(false)} />
       </DialogContent>
     </Dialog>

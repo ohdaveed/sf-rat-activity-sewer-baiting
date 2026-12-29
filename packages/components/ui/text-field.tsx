@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from 'react';
+import { CircleAlert } from 'lucide-react';
 
 import {
   FieldDescriptionContext,
@@ -20,9 +21,19 @@ export interface TextFieldProps {
   children: ReactNode;
 }
 
+/** What is wrong with an answer, right under it. The icon means the message doesn't rest on color alone. */
+export function FieldError({ id, className, children }: { id?: string; className?: string; children: ReactNode }) {
+  return (
+    <p id={id} role="alert" className={cn('flex items-start gap-xs font-label text-label-sm font-medium text-destructive', className)}>
+      <CircleAlert className="h-4 w-4 shrink-0" role="img" aria-label="Error:" />
+      <span className="min-w-0">{children}</span>
+    </p>
+  );
+}
+
 /**
  * Labelled form field following SF.gov / M3 text-field conventions:
- * static label above, control in the middle, and supporting hint/error/count below.
+ * static label above, control in the middle, and a hint and count below. An error takes the hint's place until it is fixed.
  */
 export function TextField({
   label,
@@ -38,7 +49,7 @@ export function TextField({
   const id = useId();
   const description: FieldDescription = {
     'aria-describedby':
-      [hint && `${id}-hint`, error && `${id}-error`, count && `${id}-count`]
+      [error ? `${id}-error` : hint && `${id}-hint`, count && `${id}-count`]
         .filter(Boolean)
         .join(' ') || undefined,
     ...(error ? { 'aria-invalid': true } : {}),
@@ -66,17 +77,9 @@ export function TextField({
       </FieldDescriptionContext.Provider>
       {(hint || error || count) && (
         <div className="flex items-start justify-between gap-sm text-label-sm">
-          <div className="min-w-0 flex-1 space-y-0.5">
-            {error && (
-              <p
-                id={`${id}-error`}
-                role="alert"
-                className="font-medium text-destructive"
-              >
-                {error}
-              </p>
-            )}
-            {hint && (
+          <div className="min-w-0 flex-1">
+            {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
+            {hint && !error && (
               <p id={`${id}-hint`} className="text-muted-foreground">
                 {hint}
               </p>

@@ -7,7 +7,7 @@ import { Textarea } from './textarea';
 import { TextField } from './text-field';
 
 describe('TextField', () => {
-  test('renders static label above, control in middle, and hint + error + count below with aria wiring', () => {
+  test('renders static label above, control in middle, and error + count below in place of the hint', () => {
     const html = renderToStaticMarkup(
       <TextField
         label="Notes"
@@ -24,24 +24,23 @@ describe('TextField', () => {
     const labelPos = html.indexOf('<label');
     const inputPos = html.indexOf('<input');
     const errorPos = html.indexOf('role="alert"');
-    const hintPos = html.indexOf('Pestec sees this.');
     const countPos = html.indexOf('12 / 500');
 
     expect(labelPos).toBeGreaterThan(-1);
     expect(inputPos).toBeGreaterThan(labelPos);
     expect(errorPos).toBeGreaterThan(inputPos);
-    expect(hintPos).toBeGreaterThan(inputPos);
+    expect(html).not.toContain('Pestec sees this.');
+    expect(html).toContain('aria-label="Error:"');
     expect(countPos).toBeGreaterThan(inputPos);
     expect(html).toContain('aria-invalid="true"');
     expect(html).toContain('aria-required="true"');
     expect(html).toContain('*');
 
     const describedBy = /aria-describedby="([^"]+)"/.exec(html)?.[1].split(' ') ?? [];
-    expect(describedBy).toHaveLength(3);
-    expect(describedBy[0]).toEndWith('-hint');
-    expect(describedBy[1]).toEndWith('-error');
-    expect(describedBy[2]).toEndWith('-count');
-    expect(html).toContain(`id="${describedBy[2]}"`);
+    expect(describedBy).toHaveLength(2);
+    expect(describedBy[0]).toEndWith('-error');
+    expect(describedBy[1]).toEndWith('-count');
+    expect(html).toContain(`id="${describedBy[1]}"`);
     expect(html).toContain('aria-label="12 of 500 characters"');
   });
 

@@ -23,11 +23,13 @@ export function useMinWidth(px: number) {
 /** A card that folds away. Starts open on wider screens and closed on phones, unless `defaultOpen` is set. */
 export function CollapsibleSection({ title, icon, summary, defaultOpen, children }: { title: string; icon: ReactNode; summary?: string; defaultOpen?: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(defaultOpen ?? false);
+  // The page opens these itself on a wide screen. Only a tap should move.
+  const [tapped, setTapped] = useState(false);
   useEffect(() => {
     if (defaultOpen === undefined) setOpen(isWide());
   }, [defaultOpen]);
   return (
-    <Collapsible open={open} onOpenChange={setOpen} asChild>
+    <Collapsible open={open} onOpenChange={next => { setTapped(true); setOpen(next); }} asChild>
       <Card asChild>
         <section>
           <CollapsibleTrigger className="flex min-h-14 w-full items-center gap-3 rounded px-5 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -38,7 +40,7 @@ export function CollapsibleSection({ title, icon, summary, defaultOpen, children
             </span>
             <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`} />
           </CollapsibleTrigger>
-          <CollapsibleContent className="px-5 pb-5">{children}</CollapsibleContent>
+          <CollapsibleContent animate={tapped} className="px-5 pb-5">{children}</CollapsibleContent>
         </section>
       </Card>
     </Collapsible>

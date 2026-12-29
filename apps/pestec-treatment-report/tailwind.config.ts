@@ -157,10 +157,11 @@ const tailwindConfig: Config = {
         '2xl': '32px',
         tap: 'var(--tap-min)',
       },
+      // Material 3's standard motion set. See "Motion & Micro-interaction" in DESIGN.md.
       transitionDuration: {
         'state-change': '100ms',
-        'surface-enter': '200ms',
-        'surface-exit': '150ms',
+        'surface-enter': '250ms',
+        'surface-exit': '200ms',
       },
       transitionDelay: {
         'state-change': '0ms',
@@ -168,8 +169,9 @@ const tailwindConfig: Config = {
         'surface-exit': '0ms',
       },
       transitionTimingFunction: {
-        'state-change': 'ease-out',
-        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        DEFAULT: 'cubic-bezier(0.2, 0, 0, 1)',
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0, 0, 0, 1)',
         'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
       },
       minHeight: { tap: 'var(--tap-min)' },
@@ -185,6 +187,15 @@ const tailwindConfig: Config = {
         '2xl': 'var(--shadow-2xl)',
       },
       keyframes: {
+        // Clipped only while it moves, so a focus ring at the edge isn't cut off once it is open.
+        'collapsible-down': {
+          from: { height: '0', overflow: 'hidden' },
+          to: { height: 'var(--radix-collapsible-content-height)', overflow: 'hidden' },
+        },
+        'collapsible-up': {
+          from: { height: 'var(--radix-collapsible-content-height)', overflow: 'hidden' },
+          to: { height: '0', overflow: 'hidden' },
+        },
         'accordion-down': {
           from: {
             height: '0',
@@ -203,6 +214,8 @@ const tailwindConfig: Config = {
         },
       },
       animation: {
+        'collapsible-down': 'collapsible-down 250ms cubic-bezier(0, 0, 0, 1)',
+        'collapsible-up': 'collapsible-up 200ms cubic-bezier(0.3, 0, 1, 1)',
         'accordion-down': 'accordion-down 0.2s ease-out',
         'accordion-up': 'accordion-up 0.2s ease-out',
       },

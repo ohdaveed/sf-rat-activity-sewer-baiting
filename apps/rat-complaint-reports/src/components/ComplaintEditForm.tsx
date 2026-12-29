@@ -190,7 +190,7 @@ export function ComplaintEditForm({
   const selectClass = 'h-11 w-full rounded-md border border-input bg-background px-3 text-base sm:text-sm';
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 pb-12">
+    <div className="mx-auto max-w-6xl space-y-6 pb-12">
       <div>
         <Button variant="ghost" className="-ml-3 min-h-11" onClick={cancel}>
           <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
@@ -215,6 +215,8 @@ export function ComplaintEditForm({
         <Card asChild className="space-y-4 p-4 sm:p-6">
         <section>
           <h2 className="text-base font-semibold">Location &amp; map pin</h2>
+          <div className="grid items-start gap-xl min-[840px]:grid-cols-2">
+          <div className="min-w-0 space-y-4">
           <LocationPicker
             value={{ latitude: latitude ?? undefined, longitude: longitude ?? undefined }}
             onChange={point => void handlePinPick(point)}
@@ -230,7 +232,7 @@ export function ComplaintEditForm({
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="h-9 text-xs"
+                className="min-h-tap text-xs"
                 onClick={() => {
                   lookupSeq.current += 1;
                   setLookingUp(false);
@@ -244,10 +246,11 @@ export function ComplaintEditForm({
             )}
           </div>
           <p role="status" className={lookupMessage ? 'text-sm text-muted-foreground' : 'sr-only'}>{lookupMessage}</p>
+          </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <TextField label="Street address or intersection" htmlFor="edit-address" hint={fieldProblem('edit-address')} className="sm:col-span-2 [&_p]:font-medium [&_p]:text-destructive">
-              <Input id="edit-address" aria-invalid={fieldProblem('edit-address') ? true : undefined} className="h-11" value={address} onChange={e => setAddress(e.target.value)} />
+            <TextField label="Street address or intersection" htmlFor="edit-address" error={fieldProblem('edit-address')} className="sm:col-span-2">
+              <Input id="edit-address" className="h-11" value={address} onChange={e => setAddress(e.target.value)} />
             </TextField>
             <TextField label="Cross street" htmlFor="edit-cross-street">
               <Input id="edit-cross-street" className="h-11" value={crossStreet} onChange={e => { typed.current.add('crossStreet'); setCrossStreet(e.target.value); }} />
@@ -261,10 +264,9 @@ export function ComplaintEditForm({
             <TextField label="Block / Lot" htmlFor="edit-block-lot">
               <Input id="edit-block-lot" className="h-11" value={blockLot} onChange={e => { typed.current.add('blockLot'); setBlockLot(e.target.value); }} />
             </TextField>
-            <TextField label="Location type" htmlFor="edit-location-type" hint={fieldProblem('edit-location-type')} className="[&_p]:font-medium [&_p]:text-destructive">
+            <TextField label="Location type" htmlFor="edit-location-type" error={fieldProblem('edit-location-type')}>
               <select
                 id="edit-location-type"
-                aria-invalid={fieldProblem('edit-location-type') ? true : undefined}
                 value={locationType}
                 onChange={e => setLocationType(e.target.value as (typeof LOCATION_TYPES)[number])}
                 className={selectClass}
@@ -278,6 +280,7 @@ export function ComplaintEditForm({
             <TextField label="Census tract" htmlFor="edit-census">
               <Input id="edit-census" className="h-11" value={censusTract} onChange={e => { typed.current.add('censusTract'); setCensusTract(e.target.value); }} />
             </TextField>
+          </div>
           </div>
         </section>
         </Card>
@@ -325,10 +328,9 @@ export function ComplaintEditForm({
               </select>
             </TextField>
           </div>
-          <TextField label="Complaint narrative" htmlFor="edit-details" hint={fieldProblem('edit-details')} className="[&_p]:font-medium [&_p]:text-destructive">
+          <TextField label="Complaint narrative" htmlFor="edit-details" error={fieldProblem('edit-details')}>
             <Textarea
               id="edit-details"
-              aria-invalid={fieldProblem('edit-details') ? true : undefined}
               rows={5}
               value={complaintDetails}
               onChange={e => setComplaintDetails(e.target.value)}

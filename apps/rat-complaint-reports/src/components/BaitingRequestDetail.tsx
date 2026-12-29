@@ -267,7 +267,7 @@ export function BaitingRequestDetailView({
   const notSaved = resend === 'not_saved';
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-5 pb-12">
+    <div className="mx-auto w-full max-w-6xl space-y-5 pb-12">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <BackLink record={`/baiting-requests/${detail.id}`} fallback={REQUESTS} />
         {detail.canManage && (
@@ -361,8 +361,8 @@ export function BaitingRequestDetailView({
         </div>
       ))}
 
-      <div className="grid gap-5 lg:grid-cols-3">
-        <div className="min-w-0 space-y-5 lg:col-span-2">
+      <div className="grid gap-5 min-[840px]:grid-cols-3">
+        <div className="min-w-0 space-y-5 min-[840px]:col-span-2">
           {detail.activity.length > 0 && (
             <section className="rounded-lg border border-border bg-surface p-5 panel-shadow">
               <h2 className="font-headline text-headline-sm tabular-nums">Activity on this request ({detail.activity.length})</h2>
@@ -568,11 +568,11 @@ export function BaitingRequestDetailView({
 
 export function BaitingRequestDetailLoading() {
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-5">
+    <div className="mx-auto w-full max-w-6xl space-y-5">
       <Skeleton className="h-10 w-44" />
       <Skeleton className="h-20 w-full" />
-      <div className="grid gap-5 lg:grid-cols-3">
-        <Skeleton className="h-96 rounded-lg lg:col-span-2" />
+      <div className="grid gap-5 min-[840px]:grid-cols-3">
+        <Skeleton className="h-96 rounded-lg min-[840px]:col-span-2" />
         <Skeleton className="h-72 rounded-lg" />
       </div>
     </div>

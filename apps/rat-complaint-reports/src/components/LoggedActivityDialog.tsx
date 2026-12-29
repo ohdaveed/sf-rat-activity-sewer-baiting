@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Loader2, Upload, X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -13,7 +13,7 @@ import { editLoggedActivity } from '../lib/locations.functions';
 import { signsMissingLevel, type SignLevelMap } from '../lib/sign-levels';
 import { CorrectionHistory } from './CorrectionHistory';
 import { EditPencil } from './EditPencil';
-import { Field, fieldInputClass, fieldTextareaClass } from './field-controls';
+import { Field, FieldError, fieldInputClass, fieldTextareaClass, focusProblem } from './field-controls';
 import { SignLevelList } from './SignLevelList';
 
 const MAX_PHOTOS = 10;
@@ -42,9 +42,9 @@ function LoggedActivityDialog({ spot }: { spot: ReviewSpot }) {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         {/* Pulled up so the pencil is level with the first line of text. */}
-        <EditPencil className="-mr-3 -mt-3" tip="Edit activity" label={`Edit ${found}, ${spot.location}`} />
+        <EditPencil className="-mr-3.5 -mt-3.5" tip="Edit activity" label={`Edit ${found}, ${spot.location}`} />
       </DialogTrigger>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto">
+      <DialogContent form className="max-h-[90dvh] overflow-y-auto">
         <EditForm spot={spot} onDone={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
@@ -63,7 +63,10 @@ function EditForm({ spot, onDone }: { spot: ReviewSpot; onDone: () => void }) {
   // Kept from when the form opened. The page refreshes behind it, and saving must not pass for having seen someone else's change.
   const [seen] = useState(spot.edits.length);
   const [showMissing, setShowMissing] = useState(false);
+  const [signProblem, setSignProblem] = useState('');
+  const [photoProblem, setPhotoProblem] = useState('');
   const [error, setError] = useState('');
+  const signsBox = useRef<HTMLDivElement>(null);
   const mosquitoes = hasMosquitoes(spot);
   const id = (name: string) => `${name}-${spot.id}`;
 
@@ -80,16 +83,19 @@ function EditForm({ spot, onDone }: { spot: ReviewSpot; onDone: () => void }) {
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     if (save.isPending || isUploading) return;
+    setError('');
     const after = afterSignChange(spot, signs);
     if (missingEditedSigns({ noActivityObserved: spot.noActivity, groupKey: spot.groupKey, pests: spot.pests, signs: spot.signs, otherActivity: spot.otherActivity }, { pests: after.pests, signs })) {
       setShowMissing(false);
-      setError('Choose at least one sign.');
+      setSignProblem('Choose at least one sign.');
+      focusProblem(signsBox.current);
       return;
     }
     const missing = signsMissingLevel(signs, signLevels);
     setShowMissing(missing.length > 0);
-    setError(missing.length ? `Choose Low, Moderate or High for: ${missing.join(', ')}.` : '');
-    if (!missing.length) save.mutate();
+    setSignProblem(missing.length ? `Choose Low, Moderate or High for: ${missing.join(', ')}.` : '');
+    if (missing.length) focusProblem(signsBox.current);
+    else save.mutate();
   };
 
   const addPhotos = async (input: HTMLInputElement) => {
@@ -98,10 +104,11 @@ function EditForm({ spot, onDone }: { spot: ReviewSpot; onDone: () => void }) {
     input.value = '';
     const chosen = files.slice(0, MAX_PHOTOS - photos.length);
     if (chosen.length < files.length) toast.info(`Up to ${MAX_PHOTOS} photos for each activity.`);
+    setPhotoProblem('');
     try {
       const added = await Promise.all(chosen.map(async file => ({ url: (await upload(file)).url, filename: file.name })));
       setPhotos(current => [...current, ...added]);
-    } catch (failure) { setError(failure instanceof Error ? failure.message : 'The photo didn’t upload. Try again.'); }
+    } catch (failure) { setPhotoProblem(failure instanceof Error ? failure.message : 'The photo didn’t upload. Try again.'); }
   };
 
   return (
@@ -110,9 +117,11 @@ function EditForm({ spot, onDone }: { spot: ReviewSpot; onDone: () => void }) {
         <DialogTitle>Edit activity</DialogTitle>
         <DialogDescription>{spot.location}. The old answers stay in the record, with your name and the time.</DialogDescription>
       </DialogHeader>
-      <div className="space-y-1.5">
+      <div ref={signsBox} role="group" aria-label="Signs of rats" aria-describedby={signProblem && !showMissing ? id('signs-error') : undefined} className="space-y-1.5">
         <p className="text-sm font-semibold">Signs of rats</p>
-        <SignLevelList options={ACTIVITY_SIGNS} signs={signs} levels={signLevels} onChange={(next, levels) => { setSigns(next); setSignLevels(levels); }} showMissing={showMissing} />
+        <SignLevelList options={ACTIVITY_SIGNS} signs={signs} levels={signLevels} onChange={(next, levels) => { setSigns(next); setSignLevels(levels); setSignProblem(''); }} showMissing={showMissing} />
+        {/* A sign with no level says so itself. */}
+        {signProblem && !showMissing && <FieldError id={id('signs-error')}>{signProblem}</FieldError>}
       </div>
       {mosquitoes
         ? <p className="text-sm text-muted-foreground">To change where exactly, edit its report in the <span className="font-medium text-foreground">PUR Log</span>.</p>
@@ -127,6 +136,7 @@ function EditForm({ spot, onDone }: { spot: ReviewSpot; onDone: () => void }) {
             <input type="file" accept="image/*" multiple className="sr-only" disabled={isUploading || photos.length >= MAX_PHOTOS} onChange={event => void addPhotos(event.target)} />
           </label>
         </div>
+        {photoProblem && <FieldError>{photoProblem}</FieldError>}
         {photos.length > 0 && (
           <ul className="grid grid-cols-3 gap-2">
             {photos.map(photo => (

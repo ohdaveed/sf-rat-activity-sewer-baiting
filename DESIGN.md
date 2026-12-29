@@ -275,10 +275,16 @@ typography:
 
 - 4px base (Tailwind default scale). Common steps: 8, 12, 16, 24, 32.
 - Phone: 16px page padding, 12–16px between cards, 16px inside cards.
-- Desktop: 32px page padding, 24px inside cards, content fills the width beside the navigation rail. Card lists add
-  columns on wide screens (`card-grid`, `row-grid`) instead of stretching each card. Forms and detail text up to 768px.
-- **Tap targets at least 44px** (`h-11`, or `min-h-tap` / `min-w-tap`), with 8px between neighbours.
+- From 640px: 24px page padding and 24px inside cards. Content fills the width beside the navigation rail. Card lists add
+  columns on wide screens (`card-grid`, `row-grid`) instead of stretching each card.
+- **Two columns from 840px** (`min-[840px]:`) where a page has a main part and a supporting part: a complaint, a request, a
+  location, Log activity, the map beside the address on Edit and New complaint, and the section links on Settings. The
+  Pestec form gets its second column from 1024px. On a phone the same parts stack in reading order.
+- Lines of text up to 768px and search boxes up to 720px, however wide the screen is.
+- **Tap targets at least 44px** (`h-11`, or `min-h-tap` / `min-w-tap`), with 8px between neighbours. Tick boxes, switches, info
+  buttons and edit pencils have 48px, because the thing you see is small.
 - One column on phones. Primary action in a sticky bar at the bottom of long forms.
+- Switch layouts with CSS, not in code: pages are drawn on the server, which doesn't know the screen.
 
 ```yaml
 spacing:
@@ -298,9 +304,12 @@ spacing:
   `rounded-2xl`, `rounded-3xl`).
 - `rounded-full`: buttons, connected choice buttons, switches, badges and avatars. The shared `Button` sets it, so don't
   add a `rounded-*` class to a button on a page.
+- 16px (`rounded-[16px]`): the floating button (`ExtendedFab`) only.
 - 28px (`rounded-[28px]`): dialogs, and the top corners of a sheet from the bottom. The shared parts set it.
 - Flat surfaces, separated by a 1px `border`. Two shadows: hairline `shadow` for cards,
   `shadow-md` (0 4px 12px) for menus, popovers and sticky bars.
+- **Review activity uses shades, not lines**: the page and the rail are `surface-container` (light gray), cards and tables are
+  white with no border, and what was seen at a visit sits in a `surface-container-low` block inside the card.
 
 ```yaml
 rounded:
@@ -315,20 +324,20 @@ rounded:
 
 ## Motion & Micro-interaction
 
-Motion is minimal, fast, and purely functional for outdoor field use. Interactive state changes land immediately; sheets and drawers enter with a crisp deceleration. Nothing loops or animates decoratively, and `prefers-reduced-motion` is respected.
+Motion is minimal, fast, and purely functional for outdoor field use. Interactive state changes land immediately; what opens slows down as it arrives, and what closes leaves a little faster. The values are Material 3's standard set. Dialogs use `surfaceMotion` and menus, pop-ups and pick lists use `menuMotion` (150ms), both in `packages/components/lib/motion-styles.ts`. A section that folds out slides when it is tapped, not when the page opens it. Nothing loops or animates decoratively, and `prefers-reduced-motion` is respected.
 
 ```yaml
 motion:
   state-change:
     duration: 100ms
     delay: 0ms
-    timingFunction: ease-out
-  surface-enter:
-    duration: 200ms
-    delay: 0ms
     timingFunction: cubic-bezier(0.2, 0, 0, 1)
+  surface-enter:
+    duration: 250ms
+    delay: 0ms
+    timingFunction: cubic-bezier(0, 0, 0, 1)
   surface-exit:
-    duration: 150ms
+    duration: 200ms
     delay: 0ms
     timingFunction: cubic-bezier(0.3, 0, 1, 1)
 ```
@@ -349,8 +358,11 @@ and the choices written on this page, win where the two differ.
   below (`.field-help`), error text in `destructive` under the field with what to do next.
   The shared `TextField` (`packages/components/ui/text-field.tsx`) puts the label, help, error and character count around
   a control and ties them to it for screen readers.
+- **Errors in a form**: shown after a failed Save or Send, under the question they belong to, with an icon so color isn't the only
+  sign (`FieldError`). The error takes the place of the help text until it is fixed. Focus moves to the first one
+  (`focusProblem`). Say each problem once: a sign with no level says so itself, with no second message for the list.
 - **Search boxes**: the shared `SearchBar` (`packages/components/ui/search-bar.tsx`), 48px tall with round ends, a search icon and a 44px
-  clear button once there is text. Escape clears it too.
+  clear button once there is text. Escape clears it too. Up to 720px wide.
 - **Cards**: white, 1px `border`, 4px corners, hairline shadow or none. No cards inside cards. The shared `Card` is
   `outlined` by default; `filled` is gray with no border, and `elevated` is for a card that floats over the map.
 - **Status badges**: a white pill with a colored dot for an exception, plain or gray text for
@@ -366,25 +378,31 @@ and the choices written on this page, win where the two differ.
   fit, use `segmentBarClass`, which adds a solid bar. The fill alone is too pale to show the choice.
 - **Dialogs**: the shared `AlertDialog` and `Dialog`. Title and text start at the left, 24px inside the edge. The buttons sit at the
   right: the way out is a quiet button and the main action a filled one at the far right. When both don't fit on a line, the
-  main action goes on top. Don't add sizes, corners or gaps to them on a page.
+  main action goes on top. Don't add sizes, corners or gaps to them on a page. A dialog with several questions is
+  `<DialogContent form>`: it fills the screen on a phone, and its buttons stay in view at the bottom on every screen.
 - **Menus**: 4px corners, 48px rows, and a light-blue wash on the row in use. A long menu scrolls inside the screen. Yellow is only for "needs attention".
 - **Calendar**: 40px round days, 44px tap height. The picked day is solid blue and today has a blue outline. The shared `DatePicker` box looks like
   an input and is 44px tall.
 - **Lists to pick from** (such as logged activity): rows at least 72px tall, 16px first line, 14px second line, and a light-blue
   fill on the picked row.
 - **Filter chips** (on or off): `filterChipClass`, with `<PickedCheck>` before the words when on. Map layers keep their pin.
+  A thin light outline when off, a light-blue fill when on.
   Answers on a form keep the solid blue `ChoiceChips`, which are easier to see in sunlight.
-- **Checkboxes and switches**: the shared `Checkbox` is an 18px box and `Switch` is 52 by 32px. Both have a 44px tap area. Don't resize the box on a page.
+- **Checkboxes and switches**: the shared `Checkbox` is an 18px box and `Switch` is 52 by 32px. Both have a 48px tap area. Don't resize the box on a page.
 - **Messages** (toasts): dark, with white text and the action in light blue. Don't style the action on the page.
 - **Progress**: the shared 4px `Progress` bar, always with the numbers in words above it. A dot marks the end of the track.
 - **Data tables**: a gray heading row (`tableHeadClass`), a line between rows, and a light-blue fill on picked rows. Below
   the width a table needs, show cards or blocks.
+- **Lists you can tick**: `SelectionBar` on top of the list ("Select all 2", "2 selected", "Clear"). It turns light blue once
+  something is ticked and names the filter that is on. The action is an `ExtendedFab` in a `FabDock`: 56px tall, bottom right,
+  with an icon and the count ("Check and send (2 locations)"). It shows only while something is ticked, and it is the one
+  filled button: buttons in the rows are outlined. Messages appear above it.
 - **Explanations**: `RichTooltip` for a term that needs a sentence or two (an info button that opens on tap; its action is a quiet button),
   `PlainTooltip` for the name of an icon-only button. Both are in the staff app's `src/components/`.
 - **Header**: SF.gov navy (`brand`) bar with the white City and County of San Francisco seal
   (`src/assets/sf-seal-white.webp`, 96px render of sf.gov's 2026 seal, shown at 36–40px), app name
   and section in white, with Settings as an icon at the top right. It is 64px tall from 1024px.
-- **Main navigation**: one at a time, white, active item in `primary` on a `primary/10` pill.
+- **Main navigation**: one at a time, the bottom bar white and the rail light gray with no line beside it, active item in `primary` on a `primary/10` pill.
   Below 1024px it is a bottom bar with four pages and More. From 1024px it is a 96px rail on the left with
   up to seven pages and More, each an icon above its label. Labels wrap and are never cut off.
   The Review count is on its icon in the rail, and a dot on More in the bottom bar.

@@ -3,8 +3,9 @@ import { Check } from 'lucide-react';
 import { cn } from '@project/components/lib/utils';
 import { FieldDescriptionContext, moveRadioChoice, radioTabIndex } from '@project/components/lib/form-a11y';
 import { Checkbox } from '@project/components/ui/checkbox';
+import { scrollBehavior } from '../lib/motion';
 
-export { TextField as Field, type TextFieldProps as FieldProps } from '@project/components/ui/text-field';
+export { FieldError, TextField as Field, type TextFieldProps as FieldProps } from '@project/components/ui/text-field';
 
 // The `active:` styles show a press while the finger is still down, so a gloved tap is seen to land.
 const chipClass = (selected: boolean) => cn(
@@ -81,3 +82,13 @@ export const nativeSelectClass = 'h-11 w-full rounded-md border border-input bg-
 /** Text inputs at 44px on phones; 16px text stops iOS from zooming in. */
 export const fieldInputClass = 'h-11 text-base sm:text-sm';
 export const fieldTextareaClass = 'text-base sm:text-sm';
+
+/** Moves to the question a failed Save stopped at: a sign with no level yet, or else the first thing to tap or fill in. */
+export const focusProblem = (box: HTMLElement | null) => {
+  // The message and the marked sign are drawn first.
+  requestAnimationFrame(() => {
+    const target = box?.querySelector<HTMLElement>('li[data-answer-here] [role="radio"][tabindex="0"]') ?? box?.querySelector<HTMLElement>('button, input, textarea, select');
+    target?.focus({ preventScroll: true });
+    box?.scrollIntoView({ block: 'center', behavior: scrollBehavior() });
+  });
+};
