@@ -8,6 +8,10 @@
   - **Bait consumed can be more than bait placed**, on the form and in the CSV import, because consumed means eaten since the last visit.
   - **Mosquitoes seen?** needs an answer when the question shows. **Signs of rodent activity** and **Missing hardware** now say they are optional.
 - **The top of a baiting request shows the same status as the Requests list**, such as Overdue or Treated, instead of only whether it was sent (screen review, #232). Not live until the staff app is published.
+- **Logging activity and visit dates** (screen review, #232). Not live until the staff app and the Pestec app are published.
+  - **Sent without signal:** the Log activity form is replaced by **Saved on this phone. It sends when signal returns.**, with a button to log more. Before, the form stayed open and the visit could be recorded twice.
+  - **Dates nobody picked:** Pestec's **Date baited** and the day checked for **No activity found** start blank, with **Today** and **Yesterday** buttons (David decided). An earlier day can be entered too.
+  - **Photos:** the Log activity form now reminds staff to avoid names, unit numbers and private information.
 - **The staff app changes below are live**, and so is the new look in the Pestec app. This was checked in Zite on the evening of Dec 28. Lines that say "not live" were written before that.
 - **Pages fill the whole width on large screens** (David asked). Not live until the staff app is published.
   - **Every main page** now uses all the space beside the navigation rail, instead of stopping at 1440px or less.
