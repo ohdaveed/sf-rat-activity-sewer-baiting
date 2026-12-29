@@ -219,7 +219,7 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
       // The reply can get lost after the server has saved, so this can't say it wasn't saved.
       const lost = isOfflineOrNetworkError(error, navigator.onLine);
       const message = lost ? 'Could not reach the server. Check your signal and try again.' : error instanceof Error ? error.message : 'Something went wrong. Try again.';
-      setFailed(lost ? `This may not be saved. ${message} If the Complaint ID is then already used, it was saved the first time.` : `Not saved. ${message}`);
+      setFailed(lost ? `This may not be saved. ${message} If it says the Complaint ID is already used, look it up in Complaints: it may have saved the first time.` : `Not saved. ${message}`);
       if (/^Complaint ID .* already used/.test(message)) {
         setErrors(current => ({ ...current, complaintId: message }));
         document.getElementById('complaintId')?.focus();
