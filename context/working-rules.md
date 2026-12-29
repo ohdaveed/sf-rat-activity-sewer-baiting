@@ -6,7 +6,7 @@ Rules from David, the workspace owner, for anyone or any agent changing these ap
 
 - **Each of these needs its own yes from David, asked for at the time:** merging a pull request, copying code into Zite before it is merged (even for a preview), publishing an app or automation, adding or changing database fields, creating test records, and deleting any record.
 - A yes for one step is not a yes for the next. Merging does not publish. Publishing one app does not publish the others: each app and each automation is published on its own.
-- **The database is live.** There is one database, not a test copy. Until go-live the records in it are demo and test data, and deleting any of them still needs David's yes.
+- **The database in this workspace is staging.** Its records are demo and test data. A separate database for live data will be built before go-live, and it does not exist yet. Never put real complaints or field work in staging. Creating or deleting any record still needs David's yes, in either database.
 - **Nothing moves between GitHub and Zite on its own.** Merged code is copied into Zite by hand when David asks, and copying does not publish. Every change made in Zite must also reach GitHub (`ohdaveed/sf-rat-activity-sewer-baiting`) as a pull request. Before copying, check for edits made in Zite that GitHub does not have, and keep them. If you change something in Zite and cannot open the pull request, say so.
 - To see what is live, check Zite. Being in the code, or merged on GitHub, does not mean it is published.
 
@@ -19,7 +19,7 @@ Rules from David, the workspace owner, for anyone or any agent changing these ap
 
 ## Before go-live (the Demo)
 
-- **Email test mode is on** until David turns it off: every email goes only to the test address in Settings, marked "[Test]". Do not remove, bypass or weaken it. A test send never counts as sent to Pestec.
+- **Email test mode is on** until David turns it off: every email goes only to the test address in Settings, marked "[Test]". Do not remove, bypass or weaken it. In staging it stays on for good, even after go-live. Only the live setup sends real email. A test send never counts as sent to Pestec.
 - Go-live is one day, planned for mid-January 2027. `PLAN.md` on GitHub has the date and the steps.
 - Records named DEMO or TEST are practice data.
 
