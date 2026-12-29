@@ -63,7 +63,7 @@ export function SignLevelList<T extends string>({ options, signs, levels, onChan
               const missing = showMissing && !level;
               const counted = counts?.signs.includes(sign);
               return (
-                <li key={sign} data-sign={sign} className={cn('scroll-mb-32 scroll-mt-20 rounded-lg border bg-background p-3 pt-1.5', missing && 'border-destructive')}>
+                <li key={sign} data-sign={sign} data-answer-here={missing || undefined} className={cn('scroll-mb-32 scroll-mt-20 rounded-lg border bg-background p-3 pt-1.5', missing && 'border-destructive')}>
                   <div className="flex items-center justify-between gap-2">
                     <p className="min-w-0 break-words text-sm font-semibold">
                       {sign}{!level && <span className="font-normal text-muted-foreground"> · {counted ? 'How many?' : 'How much activity?'}</span>}

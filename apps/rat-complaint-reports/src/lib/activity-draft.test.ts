@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { changeSeenTime, complaintPin, dayBefore, isBackdated, isUnanswered, localDay, newPin, phoneAtPin, pickSides, pickWaterSources, pinPayload, pinProblem, pinTitle, putPinBack, readActivityDraft, saveActivityDraft, sendProblemMessage } from './activity-draft';
+import { changeSeenTime, complaintPin, dayBefore, isBackdated, isUnanswered, localDay, newPin, phoneAtPin, pickSides, pickWaterSources, pinPayload, pinProblem, pinProblemAt, type DraftPin, pinTitle, putPinBack, readActivityDraft, saveActivityDraft, sendProblemMessage } from './activity-draft';
 
 const now = new Date('2026-12-22T18:00:00.000Z');
 const pin = () => newPin('pin-00001', { latitude: 37.76, longitude: -122.42 }, now);
@@ -83,6 +83,18 @@ describe('logging a pin', () => {
     assert.equal(phoneAtPin(point, null), false);
     assert.equal(phoneAtPin(point, { ...point, latitude: 37.761, accuracy: 500 }), false);
   });
+  it('names the question each problem belongs to, so Send can go to it', () => {
+    const question = (value: DraftPin) => pinProblemAt(value)?.question ?? null;
+    assert.equal(question(pin()), 'pests');
+    assert.equal(question({ ...basin(), dateObserved: '' }), 'when');
+    assert.equal(question({ ...basin(), signLevels: {} }), 'signs');
+    assert.equal(question({ ...basin(), treatmentPoint: '' }), 'treat');
+    assert.equal(question({ ...basin(), sides: [] }), 'spot');
+    assert.equal(question({ ...basin(), photoSkipped: false }), 'photos');
+    assert.equal(question({ ...water(), standingWater: '' }), 'water');
+    assert.equal(question(basin()), null);
+  });
+
   it('starts with what the technician saw', () => {
     assert.equal(pinProblem(pin()), 'Choose what you saw.');
   });

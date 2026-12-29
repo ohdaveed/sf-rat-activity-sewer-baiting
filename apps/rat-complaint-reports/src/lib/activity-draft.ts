@@ -166,55 +166,64 @@ export const clockOf = (iso: string) => { const date = new Date(iso); return `${
 export const changeSeenTime = (pin: DraftPin, value: string): Partial<DraftPin> =>
   value === clockOf(pin.loggedAt) && pin.dateObserved === localDay(Date.parse(pin.loggedAt)) ? { seenTime: '', seenNow: true } : { seenTime: value };
 
+/** The question on the form that a problem belongs to, so Send can go to it and the message can sit beside it. */
+export type PinQuestion = 'pests' | 'when' | 'signs' | 'treat' | 'spot' | 'water' | 'waterSources' | 'lifeStages' | 'mosquitoLevel' | 'pesticideApplied' | 'pesticides' | 'pesticideUsed' | 'appliedAt' | 'roaches' | 'other' | 'photos' | 'address' | 'location';
+export type PinProblem = { question: PinQuestion; message: string };
+const at = (question: PinQuestion, message: string): PinProblem => ({ question, message });
+
 /** What is wrong with when the pin was seen. One date for the whole pin, so every pest can be backdated. */
 function whenProblem(pin: DraftPin, now: number) {
-  if (!DAY.test(pin.dateObserved)) return 'Enter the date this was seen.';
-  if (pin.dateObserved > localDay(now)) return 'The date seen can’t be in the future.';
-  if (!timed(pin)) return '';
-  if (!isBackdated(pin)) return pin.seenNow ? '' : 'Say when you saw the mosquitoes: tap "Seen just now", or enter the date and time.';
-  if (Number.isNaN(seenTime(pin))) return 'Enter the time the mosquitoes were seen.';
-  return seenTime(pin) > now ? 'The time seen can’t be in the future.' : '';
+  if (!DAY.test(pin.dateObserved)) return at('when', 'Enter the date this was seen.');
+  if (pin.dateObserved > localDay(now)) return at('when', 'The date seen can’t be in the future.');
+  if (!timed(pin)) return null;
+  if (!isBackdated(pin)) return pin.seenNow ? null : at('when', 'Say when you saw the mosquitoes: tap "Seen just now", or enter the date and time.');
+  if (Number.isNaN(seenTime(pin))) return at('when', 'Enter the time the mosquitoes were seen.');
+  return seenTime(pin) > now ? at('when', 'The time seen can’t be in the future.') : null;
 }
 
-const spotProblem = (pin: DraftPin) => (sidesAndNote(pin.sides, pin.exactSpot) ? '' : 'Choose a corner or side of the street, or describe the spot.');
+const spotProblem = (pin: DraftPin) => (sidesAndNote(pin.sides, pin.exactSpot) ? null : at('spot', 'Choose a corner or side of the street, or describe the spot.'));
 
 function ratsProblem(pin: DraftPin) {
-  if (!pin.signs.length) return 'Add at least one sign of rats.';
+  if (!pin.signs.length) return at('signs', 'Add at least one sign of rats.');
   const missing = signsMissingLevel(pin.signs, pin.signLevels);
-  if (missing.length) return `Choose an amount for ${missing.join(', ')}.`;
-  if (!pin.treatmentPoint) return 'Choose what Pestec should treat here, or "Not sure".';
-  return isToTreat(pin) ? spotProblem(pin) : '';
+  if (missing.length) return at('signs', `Choose an amount for ${missing.join(', ')}.`);
+  if (!pin.treatmentPoint) return at('treat', 'Choose what Pestec should treat here, or "Not sure".');
+  return isToTreat(pin) ? spotProblem(pin) : null;
 }
 
 function mosquitoProblem(pin: DraftPin, now: number) {
-  if (!pin.standingWater) return 'Say whether there is standing water.';
-  if (pin.standingWater === 'Yes' && !pin.waterSources.length) return 'Say where the standing water is.';
-  if (pin.standingWater === 'Yes' && pin.waterSources.includes('Other') && !pin.waterOther.trim()) return 'Describe where the water is.';
-  if (!pin.lifeStages.length) return 'Choose the mosquito life stage.';
+  if (!pin.standingWater) return at('water', 'Say whether there is standing water.');
+  if (pin.standingWater === 'Yes' && !pin.waterSources.length) return at('waterSources', 'Say where the standing water is.');
+  if (pin.standingWater === 'Yes' && pin.waterSources.includes('Other') && !pin.waterOther.trim()) return at('waterSources', 'Describe where the water is.');
+  if (!pin.lifeStages.length) return at('lifeStages', 'Choose the mosquito life stage.');
   if (isFailedBasin(pin) && spotProblem(pin)) return spotProblem(pin);
-  if (!pin.mosquitoLevel) return 'Choose how many mosquitoes there are.';
-  if (!pin.pesticideApplied) return 'Say whether you applied pesticide.';
-  if (pin.pesticideApplied === 'No') return '';
-  if (pesticideProblem(pin.pesticides)) return pesticideProblem(pin.pesticides);
-  return isBackdated(pin) && Date.parse(pin.appliedAt || seenAt(pin)) > now ? 'The time the pesticide was applied can’t be in the future.' : '';
+  if (!pin.mosquitoLevel) return at('mosquitoLevel', 'Choose how many mosquitoes there are.');
+  if (!pin.pesticideApplied) return at('pesticideApplied', 'Say whether you applied pesticide.');
+  if (pin.pesticideApplied === 'No') return null;
+  const used = pesticideProblem(pin.pesticides);
+  if (used) return at(pin.pesticides.length ? 'pesticideUsed' : 'pesticides', used);
+  return isBackdated(pin) && Date.parse(pin.appliedAt || seenAt(pin)) > now ? at('appliedAt', 'The time the pesticide was applied can’t be in the future.') : null;
 }
 
 function roachProblem(pin: DraftPin) {
-  if (!pin.roachPlaces.length) return 'Say where the cockroaches are.';
-  return pin.roachPlaces.includes('Other') && !pin.roachOther.trim() ? 'Describe where the cockroaches are.' : '';
+  if (!pin.roachPlaces.length) return at('roaches', 'Say where the cockroaches are.');
+  return pin.roachPlaces.includes('Other') && !pin.roachOther.trim() ? at('roaches', 'Describe where the cockroaches are.') : null;
 }
 
 /** What still needs fixing before this pin can be sent. `waitingPhotos` counts photos kept on the phone until there's signal. */
-export function pinProblem(pin: DraftPin, waitingPhotos = 0, now = Date.now()): string {
-  if (!pin.pests.length) return 'Choose what you saw.';
+export function pinProblemAt(pin: DraftPin, waitingPhotos = 0, now = Date.now()): PinProblem | null {
+  if (!pin.pests.length) return at('pests', 'Choose what you saw.');
   return whenProblem(pin, now)
     || (pin.pests.includes('Rats') && ratsProblem(pin))
     || (pin.pests.includes('Mosquitoes') && mosquitoProblem(pin, now))
     || (pin.pests.includes('Cockroaches') && roachProblem(pin))
-    || (pin.pests.includes('Other pest') && !pin.otherPest.trim() && 'Say what the other pest was.')
-    || (needsSpot(pin) && !pin.photos.length && !waitingPhotos && !pin.photoSkipped && 'Add a photo, or tick "Couldn’t take a photo".')
-    || '';
+    || (pin.pests.includes('Other pest') && !pin.otherPest.trim() && at('other', 'Say what the other pest was.'))
+    || (needsSpot(pin) && !pin.photos.length && !waitingPhotos && !pin.photoSkipped && at('photos', 'Add a photo, or tick "Couldn’t take a photo".'))
+    || null;
 }
+
+/** The same, as words only. */
+export const pinProblem = (pin: DraftPin, waitingPhotos = 0, now = Date.now()) => pinProblemAt(pin, waitingPhotos, now)?.message ?? '';
 
 const LOCATION_TYPES = ['Residential', 'Business', 'Park', 'Street / Sidewalk', 'Other'] as const;
 

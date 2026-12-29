@@ -22,7 +22,7 @@ export const nearbyOption = (location: LocationSummary & { feet: number }): Loca
 export const locationChoicesQuery = { queryKey: ['locations', 'choices'], queryFn: () => listLocationChoices(), staleTime: 60_000, retry: retryOnlyWithSignal };
 
 /** Pick which location something belongs to. */
-export function LocationRadios({ name, legend, options, value, hint, onChange }: { name: string; legend: string; options: LocationOption[]; value: string; hint?: string; onChange: (value: string) => void }) {
+export function LocationRadios({ name, legend, options, value, hint, error, onChange }: { name: string; legend: string; options: LocationOption[]; value: string; hint?: string; error?: string; onChange: (value: string) => void }) {
   return (
     <fieldset className="min-w-0">
       <legend className="mb-1.5 text-sm font-semibold">{legend}</legend>
@@ -38,6 +38,7 @@ export function LocationRadios({ name, legend, options, value, hint, onChange }:
           </label>
         ))}
       </div>
+      {error && <p role="alert" className="mt-1.5 text-label-sm font-medium text-destructive">{error}</p>}
     </fieldset>
   );
 }
@@ -46,13 +47,13 @@ export function LocationRadios({ name, legend, options, value, hint, onChange }:
  * A pin's location, laid out like Needs a location on Review: the answer on one line, and the list behind a button.
  * While there is no answer the list is open.
  */
-export function PinLocation({ name, options, value, hint, onChange }: { name: string; options: LocationOption[]; value: string; hint?: string; onChange: (value: string) => void }) {
+export function PinLocation({ name, options, value, hint, error, onChange }: { name: string; options: LocationOption[]; value: string; hint?: string; error?: string; onChange: (value: string) => void }) {
   const panelId = useId();
   const [open, setOpen] = useState(false);
   const chosen = options.find(option => option.value === value);
   // Answered from the open list: leave the list alone, so it doesn't move and the keyboard keeps its place.
   const [answeredHere, setAnsweredHere] = useState(false);
-  if (!chosen || answeredHere) return <LocationRadios name={name} legend="Which location is this?" options={options} value={value} hint={hint} onChange={next => { setAnsweredHere(true); onChange(next); }} />;
+  if (!chosen || answeredHere) return <LocationRadios name={name} legend="Which location is this?" options={options} value={value} hint={hint} error={error} onChange={next => { setAnsweredHere(true); onChange(next); }} />;
   return (
     <div>
       <h3 className="font-label text-label-sm font-semibold text-muted-foreground">Location</h3>
