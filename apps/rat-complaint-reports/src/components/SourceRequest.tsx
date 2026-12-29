@@ -111,7 +111,8 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
   const [error, setError] = useState('');
   const [result, setResult] = useState<Result | null>(null);
 
-  const details = useQuery({ queryKey: ['activityMap', 'source', source?.id], queryFn: () => getSourceActivity({ data: { id: source!.id } }), enabled: Boolean(source), staleTime: 30_000 });
+  // Never served from memory alone: the notice sends people off to delete or send the request it names, and then they come back.
+  const details = useQuery({ queryKey: ['activityMap', 'source', source?.id], queryFn: () => getSourceActivity({ data: { id: source!.id } }), enabled: Boolean(source), staleTime: 0 });
   const area = choice === 'area';
   const type: SourceType | '' = area ? 'Area' : placed.type;
   const point: SourcePoint | null = source
@@ -122,7 +123,7 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
     queryKey: ['activityMap', 'requestsAt', point?.latitude, point?.longitude],
     queryFn: () => getRequestsAtPoint({ data: point! }),
     enabled: Boolean(point) && !source && !tried,
-    staleTime: 30_000,
+    staleTime: 0,
   });
   const here = tried ? undefined : source ? details.data?.requests : point ? atPoint.data : undefined;
   const evidence = point ? supportInReach(ticked, data.areas, point) : ticked;
