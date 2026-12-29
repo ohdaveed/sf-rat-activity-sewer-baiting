@@ -252,6 +252,17 @@ export function likelyLocation(pin: Point & { location: string }, nearby: readon
 /** A drain or vault in front of an address is its own location, so the address alone settles nothing. */
 export const isDrain = (treatmentPoint: string) => treatmentPoint === 'Catch basin' || treatmentPoint === 'Sewer manhole';
 
+/**
+ * What the pin marks: what Pestec should treat for rats, or the catch basin or vault the mosquitoes' water is in.
+ * Only for working out its location. What Pestec treats is still the rats answer alone.
+ */
+export function pointMarked(treatmentPoint: string, waterSource: string): string {
+  if (isDrain(treatmentPoint)) return treatmentPoint;
+  const water = waterSource.split('Other: ')[0]!.split(', ');
+  if (water.includes('Catch basin')) return 'Catch basin';
+  return water.includes('PG&E vault') ? 'Sewer manhole' : treatmentPoint;
+}
+
 /** What a pin is called when its address couldn't be looked up. */
 export const gpsTitle = (latitude: number, longitude: number) => `GPS ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
 

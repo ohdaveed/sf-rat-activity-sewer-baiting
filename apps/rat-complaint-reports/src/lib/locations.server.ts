@@ -5,7 +5,7 @@ import { APP_ID } from './app-id';
 import { loadReviewSpots } from './activity-spots.server';
 import { sfToday } from './complaint-status.server';
 import {
-  addressKey, appLocationId, autoPlace, cleanLocationId, feetBetween, hasAddress, inspectionKey, isAppLocationId, isDrain, kindFromStored, kindOfType, likelyLocation, matchComplaint, movedAway, nearbyLocations, NEARBY_FEET, offersNewLocation, plainType, propertyType, sameAddress, storedType, streetType, tidyAddress, typeForPin, typeFromStored, visitsByDay,
+  addressKey, appLocationId, autoPlace, cleanLocationId, feetBetween, hasAddress, inspectionKey, isAppLocationId, isDrain, kindFromStored, kindOfType, likelyLocation, matchComplaint, movedAway, nearbyLocations, NEARBY_FEET, offersNewLocation, plainType, pointMarked, propertyType, sameAddress, storedType, streetType, tidyAddress, typeForPin, typeFromStored, visitsByDay,
   type LocationKind, type LocationListItem, type LocationSummary, type LocationType,
 } from './locations';
 import { loadPestecResponses } from './pestec-staff.server';
@@ -205,14 +205,14 @@ async function ensureInspection(input: { groupKey: string; location: LocationsRe
 }
 
 type ActivityPlace = {
-  submissionKey: string; location: string; locationType?: string | null; treatmentPoint?: string; crossStreet?: string; zipCode?: string;
+  submissionKey: string; location: string; locationType?: string | null; treatmentPoint?: string; standingWaterSource?: string; crossStreet?: string; zipCode?: string;
   noActivityObserved?: boolean; locationRecordId?: string; newLocation?: NewLocation; latitude?: number | null; longitude?: number | null;
 };
 
 /** A pin saved without signal arrives with no location, because the phone had no list to choose from. Files it when the answer is clear. */
 async function placeWithoutChoice(input: ActivityPlace): Promise<Pick<ActivityPlace, 'locationRecordId' | 'newLocation'>> {
   if (input.noActivityObserved) return {};
-  const pin = { location: input.location, latitude: input.latitude ?? null, longitude: input.longitude ?? null, treatmentPoint: input.treatmentPoint ?? '', locationType: input.locationType ?? '' };
+  const pin = { location: input.location, latitude: input.latitude ?? null, longitude: input.longitude ?? null, treatmentPoint: pointMarked(input.treatmentPoint ?? '', input.standingWaterSource ?? ''), locationType: input.locationType ?? '' };
   const newLocation = { key: input.submissionKey, ...kindAndType(typeForPin(pin)), address: pin.location, crossStreet: input.crossStreet, zipCode: input.zipCode, latitude: pin.latitude, longitude: pin.longitude };
   try {
     // An earlier try may have made the location and then stopped. Use that one.
@@ -242,7 +242,7 @@ export async function locationForActivity(
   let input = named ? activity : { ...activity, newLocation: undefined };
   if (!input.locationRecordId && !input.newLocation) {
     // Nobody chose a location. Use the complaint's own, unless the pin is somewhere else, or is a drain or vault, which is its own location.
-    const own = linkedId && !isDrain(input.treatmentPoint ?? '') ? await resolveLocation(linkedId) : null;
+    const own = linkedId && !isDrain(pointMarked(input.treatmentPoint ?? '', input.standingWaterSource ?? '')) ? await resolveLocation(linkedId) : null;
     const feet = own && feetBetween({ latitude: input.latitude ?? null, longitude: input.longitude ?? null }, toLocationSummary(own));
     if (own && !(typeof feet === 'number' && feet > NEARBY_FEET)) return own;
     input = { ...input, ...await placeWithoutChoice(input) };
@@ -309,7 +309,7 @@ export async function saveAreaAtItsPlace(area: ActivityAreasRecordType, record: 
   }
   const { locationRecordId, newLocation } = await placeWithoutChoice({
     submissionKey: `moved:${area.id}:${placeKey(record)}`, location: record.location, crossStreet: record.crossStreet ?? undefined, zipCode: record.zipCode ?? undefined,
-    locationType: record.locationType, treatmentPoint: record.treatmentPoint ?? area.treatmentPoint,
+    locationType: record.locationType, treatmentPoint: record.treatmentPoint ?? area.treatmentPoint, standingWaterSource: area.standingWaterSource,
     latitude: record.latitude, longitude: record.longitude,
   });
   const location = locationRecordId ? await resolveLocation(locationRecordId) : newLocation ? await createLocation(newLocation, user) : null;
@@ -372,7 +372,7 @@ export async function linkComplaintToLocation(complaint: ComplaintsRecordType, l
   // A drain or vault is its own location, so a supervisor files it in Review.
   const { records } = await zite.activityAreas.findAll({ filters: { complaint: complaint.id }, limit: 500 });
   for (const area of records) {
-    if (firstId(area.inspection) || isDrain(area.treatmentPoint ?? '')) continue;
+    if (firstId(area.inspection) || isDrain(pointMarked(area.treatmentPoint ?? '', area.standingWaterSource ?? ''))) continue;
     const feet = feetBetween({ latitude: area.latitude ?? null, longitude: area.longitude ?? null }, toLocationSummary(location));
     if (feet === null ? area.noActivityObserved : feet <= NEARBY_FEET) await fileActivity(area, location);
   }

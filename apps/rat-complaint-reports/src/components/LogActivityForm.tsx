@@ -30,7 +30,7 @@ import { plainType, TREATMENT_LABELS, typeNoun } from '../lib/locations';
 import { LIFE_STAGES, ROACH_PLACES, STANDING_WATER, STREET_SIDES, WATER_SOURCES } from '../lib/pest-details';
 import { newPesticide, PESTICIDE_CHOICES } from '../lib/pesticide';
 import { BackdatedPill } from './BackdatedPill';
-import { newPlace, placeForComplaint, placeHint, placePayload, reachesReview, type PinPlace } from '../lib/pin-place';
+import { addressProblem, asksAddress, newPlace, placeForComplaint, placeHint, placePayload, reachesReview, type PinPlace } from '../lib/pin-place';
 import { ALERT_FAILED, createQueuedPhotoFile, generateSubmissionKey, isOfflineOrNetworkError, type OfflineActivityAreaPayload, type QueuedPhotoFile } from '../lib/offline-queue';
 import { addActivityArea } from '../lib/reports.functions';
 import type { ComplaintSummary } from '../lib/reports.types';
@@ -104,7 +104,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
   const unanswered = pins.length === 1 && isUnanswered(pins[0]!, filled) && !files[pins[0]!.id]?.length;
   const choices = useQuery(locationChoicesQuery);
   const placed = placeForComplaint(pins, choices.data, complaint, draft.places);
-  const problemWith = (pin: DraftPin, where = placed) => pinProblem(pin, files[pin.id]?.length ?? 0) || (where.get(pin.id)?.choice ? '' : 'Choose a location for this pin.');
+  const problemWith = (pin: DraftPin, where = placed) => pinProblem(pin, files[pin.id]?.length ?? 0) || addressProblem(pin, complaint) || (where.get(pin.id)?.choice ? '' : 'Choose a location for this pin.');
   /** Pins that can't be sent yet. The Send bar names the first before anyone taps Send. */
   const wrong = pins.filter(pin => problemWith(pin));
   const firstWrong = wrong[0];
@@ -183,14 +183,35 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
       .catch(() => {});
   };
 
-  const useMyLocation = async () => {
+  /** "Seen now" was true of the old spot, so it is worked out again. A date or time the technician entered stays. */
+  const movePin = (id: string, latitude: number, longitude: number) => {
+    const pin = pins.find(item => item.id === id);
+    if (!pin) return;
+    const moved = { latitude, longitude, location: '', crossStreet: '', zipCode: '', locationType: '', seenNow: false };
+    change(id, moved);
+    if (pin.pests.includes('Mosquitoes')) void checkSeenNow({ ...pin, ...moved });
+  };
+
+  /** Yes puts a moved pin back at the complaint's spot. No opens the map, so the pin can be moved. */
+  const answerAddress = (pin: DraftPin, atAddress: 'Yes' | 'No') => {
+    const spot = atAddress === 'Yes' && complaint && (pin.latitude !== complaint.latitude || pin.longitude !== complaint.longitude) ? complaintPin(pin.id, complaint, new Date()) : null;
+    if (!spot) return change(pin.id, { atAddress });
+    const { latitude, longitude, location, crossStreet, zipCode, locationType } = spot;
+    const back = { latitude, longitude, location, crossStreet, zipCode, locationType, seenNow: false, atAddress };
+    change(pin.id, back);
+    if (pin.pests.includes('Mosquitoes')) void checkSeenNow({ ...pin, ...back });
+  };
+
+  /** Drops a pin where the phone is, or moves the pin given there. */
+  const useMyLocation = async (moving?: string) => {
     setLocating(true);
     try {
       // A fresh reading each time: the technician may have walked to the next spot.
       const point = await captureDeviceGps({ maximumAge: 0 });
       if (!isInSf(point.latitude, point.longitude)) throw new Error(OUTSIDE_SF);
       // The phone is where the pin is, so it was seen now.
-      const id = addPin(point, true);
+      const id = moving ?? addPin(point, true);
+      if (moving) change(moving, { latitude: point.latitude, longitude: point.longitude, location: '', crossStreet: '', zipCode: '', locationType: '', seenNow: true, atAddress: 'No' });
       // Without a map (offline) the coordinates stand in for the address.
       const place = await lookupRef.current?.(point.latitude, point.longitude).catch(() => null);
       if (place) describe(id, place);
@@ -415,14 +436,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
                 lookupRef={lookupRef}
                 pins={pins.map((pin, index) => ({ id: pin.id, label: String(index + 1), latitude: pin.latitude, longitude: pin.longitude, locked: inSend.includes(pin.id) }))}
                 onPinAdd={(latitude, longitude) => addPin({ latitude, longitude })}
-                onPinMove={(id, latitude, longitude) => {
-                  const pin = pins.find(item => item.id === id);
-                  if (!pin) return;
-                  // "Seen now" was true of the old spot, so it is worked out again. A date or time the technician entered stays.
-                  const moved = { latitude, longitude, location: '', crossStreet: '', zipCode: '', seenNow: false };
-                  change(id, moved);
-                  if (pin.pests.includes('Mosquitoes')) void checkSeenNow({ ...pin, ...moved });
-                }}
+                onPinMove={movePin}
                 onPinDescribe={describe}
                 hint="Or tap the map to drop a pin. Drag a pin to move it."
               />
@@ -459,6 +473,28 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
                       onRemove={sending ? undefined : () => discardPin(pin, index)}
                       onPhotos={chosen => void addPhotos(pin, chosen)}
                       onRemoveWaitingPhoto={fileId => removeWaitingPhoto(pin.id, fileId)}
+                      address={complaint && asksAddress(pin, complaint) && (
+                        <Field label="Is it right at this address?" hint={`The map point came with the complaint: ${complaint.address}.`}>
+                          <ChoiceChips name="Is it right at this address?" options={['Yes', 'No'] as const} value={pin.atAddress || null} onChange={answer => answerAddress(pin, answer)} />
+                          {pin.atAddress === 'No' && !inSend.includes(pin.id) && (
+                            <div className="space-y-md pt-sm">
+                              <Button type="button" variant="outline" className="min-h-tap w-full font-label text-label-md" onClick={() => void useMyLocation(pin.id)} disabled={locating}>
+                                {locating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Crosshair className="mr-2 h-4 w-4" aria-hidden="true" />}
+                                {locating ? 'Finding you…' : 'Use my location'}
+                              </Button>
+                              <LocationPicker
+                                lookupRef={lookupRef}
+                                pins={[{ id: pin.id, label: String(index + 1), latitude: pin.latitude, longitude: pin.longitude }]}
+                                onPinAdd={(latitude, longitude) => { movePin(pin.id, latitude, longitude); return pin.id; }}
+                                onPinMove={movePin}
+                                onPinDescribe={describe}
+                                hint="Stand at the spot and tap Use my location. Or tap the map, or drag the pin."
+                              />
+                              <p role="status" className="font-body text-body-sm">{pin.latitude === complaint.latitude && pin.longitude === complaint.longitude ? 'The pin is still at the complaint’s address.' : `Pin moved to ${pinTitle(pin)}.`}</p>
+                            </div>
+                          )}
+                        </Field>
+                      )}
                     />
                   </li>
                 ))}
@@ -561,7 +597,7 @@ function SpotField({ pin, onChange }: { pin: DraftPin; onChange: (next: Partial<
   );
 }
 
-function PinCard({ pin, number, open, locked, problem, place, listLoaded, pins, places, waitingPhotos, latestLocalNow, hideRemove, onToggle, onChange, onRemove, onPhotos, onRemoveWaitingPhoto }: {
+function PinCard({ pin, number, open, locked, problem, place, listLoaded, pins, places, waitingPhotos, latestLocalNow, address, hideRemove, onToggle, onChange, onRemove, onPhotos, onRemoveWaitingPhoto }: {
   pin: DraftPin;
   number: number;
   open: boolean;
@@ -575,6 +611,8 @@ function PinCard({ pin, number, open, locked, problem, place, listLoaded, pins, 
   places: ActivityDraft['places'];
   waitingPhotos: QueuedPhotoFile[];
   latestLocalNow: string;
+  /** Asks whether the complaint's map point is right, for something out on the street. */
+  address?: ReactNode;
   onToggle: () => void;
   onChange: (next: Partial<DraftPin>) => void;
   /** Nothing is answered yet, so there is nothing to remove. */
@@ -683,6 +721,7 @@ function PinCard({ pin, number, open, locked, problem, place, listLoaded, pins, 
               <Field label="What was it?" htmlFor={id('other')}><Input id={id('other')} className={fieldInputClass} value={pin.otherPest} maxLength={200} placeholder="Example: mice" onChange={event => onChange({ otherPest: event.target.value })} /></Field>
             </PestSection>
           )}
+          {address}
           {place && !place.settled && <LocationRadios name={id('place')} legend={place.choice ? 'Location' : 'Which location is this?'} options={locationOptions(pin, place, listLoaded, pins, places)} value={place.choice} hint={placeHint(pin, place, listLoaded)} onChange={next => onChange({ place: next })} />}
           <Field label={`Photos${photoNeeded ? '' : ' (optional)'}`} htmlFor={id('photos')}>
             <label className="flex min-h-tap w-fit cursor-pointer items-center gap-sm rounded border bg-background px-lg font-label text-label-md focus-within:ring-2 focus-within:ring-ring hover:bg-muted">
