@@ -98,9 +98,12 @@
                 <i data-lucide="map-pin" class="w-4 h-4 text-muted-foreground" aria-hidden="true"></i>
                 <span data-design-text-token="label-md">Locations</span>
               </a>
-              <a href="../pur-log-tablet/PurLogTablet.html" class="flex items-center gap-sm min-h-tap px-md font-label text-label-md text-foreground hover:bg-muted">
-                <i data-lucide="file-spreadsheet" class="w-4 h-4 text-muted-foreground" aria-hidden="true"></i>
-                <span data-design-text-token="label-md">PUR Log</span>
+              <a href="../pur-log-tablet/PurLogTablet.html" class="flex items-center justify-between gap-sm min-h-tap px-md font-label text-label-md text-foreground hover:bg-muted">
+                <span class="flex items-center gap-sm">
+                  <i data-lucide="file-spreadsheet" class="w-4 h-4 text-muted-foreground" aria-hidden="true"></i>
+                  <span data-design-text-token="label-md">PUR Log</span>
+                </span>
+                <span class="inline-flex items-center rounded-full bg-warning text-on-warning px-sm py-xs font-label text-label-sm tabular-nums">2</span>
               </a>
               <a href="../email-samples-tablet/EmailSamplesTablet.html" class="flex items-center gap-sm min-h-tap px-md font-label text-label-md text-foreground hover:bg-muted">
                 <i data-lucide="mail" class="w-4 h-4 text-muted-foreground" aria-hidden="true"></i>
@@ -177,22 +180,22 @@
             </legend>
             <div class="flex flex-wrap items-center gap-x-lg gap-y-xs pt-xs">
               <label class="group relative inline-flex items-center gap-xs min-h-tap pr-sm cursor-pointer select-none">
-                <input type="radio" name="tablet-complaint-type" value="rats" required checked class="peer sr-only">
+                <input type="radio" name="tablet-complaint-type" value="cockroaches" required class="peer sr-only">
                 <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span>span]:scale-100">
                   <span class="inline-flex items-center justify-center w-5 h-5 rounded-full border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
                     <span class="w-2.5 h-2.5 rounded-full bg-primary scale-0 transition-transform duration-state-change ease-state-change"></span>
                   </span>
                 </span>
-                <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Rats</span>
+                <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Cockroaches</span>
               </label>
               <label class="group relative inline-flex items-center gap-xs min-h-tap pr-sm cursor-pointer select-none">
-                <input type="radio" name="tablet-complaint-type" value="mice" class="peer sr-only">
+                <input type="radio" name="tablet-complaint-type" value="rodents" checked class="peer sr-only">
                 <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span>span]:scale-100">
                   <span class="inline-flex items-center justify-center w-5 h-5 rounded-full border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
                     <span class="w-2.5 h-2.5 rounded-full bg-primary scale-0 transition-transform duration-state-change ease-state-change"></span>
                   </span>
                 </span>
-                <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Mice</span>
+                <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Rodents</span>
               </label>
               <label class="group relative inline-flex items-center gap-xs min-h-tap pr-sm cursor-pointer select-none">
                 <input type="radio" name="tablet-complaint-type" value="mosquitoes" class="peer sr-only">
