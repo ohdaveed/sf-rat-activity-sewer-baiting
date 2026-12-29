@@ -10,13 +10,15 @@
 //
 // The keys here are for the screen only. Stored values ("Responded", "76-100%", "Inspected") never change:
 // each family has a function that turns the stored value into a key.
+import { RefreshCw, type LucideIcon } from 'lucide-react';
 import type { BadgeTone } from '@project/components/lib/badge-tones';
 
 export { BADGE_TONES, isPillTone, type BadgeTone } from '@project/components/lib/badge-tones';
 import { isPillTone as isPill } from '@project/components/lib/badge-tones';
 
 /** Both go on `<Badge tone={spec.tone}>{spec.label}</Badge>`. */
-export type BadgeSpec = { label: string; tone: BadgeTone };
+/** `icon` takes the place of the dot, for a pill that has to stand out from others with the same tone. */
+export type BadgeSpec = { label: string; tone: BadgeTone; icon?: LucideIcon };
 const badge = (label: string, tone: BadgeTone): BadgeSpec => ({ label, tone });
 
 // ── Delivery: did the request leave DPH? ─────────────────────────────────────────────────────────────
@@ -120,11 +122,12 @@ export const treatedTone = (treated: string): BadgeTone => (treated === 'Baited'
 
 // ── PUR: is the pesticide in the state's Pesticide Use Report? ───────────────────────────────────────
 
-export type PurStatus = 'pending' | 'needs_updating' | 'added';
+export type PurStatus = 'pending' | 'needs_updating' | 'blocked' | 'added';
 
 export const PUR_BADGES: Record<PurStatus, BadgeSpec> = {
   pending: badge('Not in PUR yet', 'caution'),
-  needs_updating: badge('PUR needs updating', 'caution'),
+  needs_updating: { ...badge('PUR needs updating', 'caution'), icon: RefreshCw },
+  blocked: badge('Missing EPA Reg. No.', 'danger'),
   added: badge('Added to PUR', 'quiet'),
 };
 

@@ -59,13 +59,23 @@ describe('marking pesticide as added to PUR', () => {
     expect((await activitiesByPur()).toDo).toEqual(['activity p1']);
     const at = (await save()).at!;
     // The one entered by mistake never went in PUR, so it isn't counted as entered.
-    expect(await activitiesByPur()).toEqual({ toDo: [], entered: ['activity p1'] });
+    expect(await activitiesByPur()).toEqual({ toDo: [], blocked: [], entered: ['activity p1'] });
     correct(0, { amount: 4 });
     expect((await activitiesByPur()).toDo).toEqual(['activity p1']);
     await save();
     await save(last()!.at);
     expect((await activitiesByPur()).toDo).toEqual(['activity p1']);
     expect(last()!.at).toBe(at);
+  });
+  it('leaves out a product with no EPA registration number until someone adds it', async () => {
+    correct(1, { registrationNumber: '' });
+    expect(tasks()).toEqual(['add', 'blocked']);
+    expect(await save()).toMatchObject({ saved: ['p1'], incomplete: false });
+    expect(tasks()).toEqual(['none', 'blocked']);
+    expect(await activitiesByPur()).toEqual({ toDo: [], blocked: ['activity p2'], entered: ['activity p1'] });
+    await expect(save(undefined, 'Nader', ids().slice(1))).rejects.toThrow('Add the EPA registration number first');
+    correct(1, { registrationNumber: '8329-93-AA' });
+    expect(await save()).toMatchObject({ saved: ['p2'] });
   });
   it('says which records saved when one fails partway, so Undo takes back exactly those', async () => {
     failOn = 'p2';
@@ -215,5 +225,5 @@ it('takes back a mark made on several reports at once', async () => {
   const at = (await save()).at!;
   expect((await activitiesByPur()).entered).toEqual(['activity p1', 'activity p2']);
   await save(at);
-  expect(await activitiesByPur()).toEqual({ toDo: ['activity p1', 'activity p2'], entered: [] });
+  expect(await activitiesByPur()).toEqual({ toDo: ['activity p1', 'activity p2'], blocked: [], entered: [] });
 });

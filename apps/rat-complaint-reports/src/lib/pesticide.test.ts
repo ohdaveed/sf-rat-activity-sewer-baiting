@@ -100,6 +100,16 @@ describe('purStatus, the badge on a PUR Log report', () => {
   const record = (more: object = {}) => ({ ...briquet, mistake: false, purHistory: [], ...more });
   const marked = (inPur: typeof briquet | null, undone = false) => ({ inPur, by: 'A', at: '2026-12-24T01:00:00.000Z', ...(undone && { undone: { by: 'B', at: '2026-12-24T02:00:00.000Z' } }) });
   it('has none for a report with no pesticide', () => assert.equal(purStatus([]), null));
+  it('is blocked when only the EPA registration number is missing', () => {
+    assert.equal(purStatus([record({ registration: '' })]), 'blocked');
+    assert.equal(purStatus([record({ registration: '  ' }), record({ mistake: true })]), 'blocked');
+    // The other product can still go in.
+    assert.equal(purStatus([record({ registration: '' }), record()]), 'pending');
+    assert.equal(purStatus([record({ registration: '' }), record({ purHistory: [marked(briquet)] })]), 'blocked');
+    // It has to come out of PUR, or never went in, so its number doesn't matter.
+    assert.equal(purStatus([record({ registration: '', mistake: true, purHistory: [marked(briquet)] })]), 'needs_updating');
+    assert.equal(purStatus([record({ registration: '', mistake: true })]), null);
+  });
   it('is pending until someone marks it, and again after that mark is undone', () => {
     assert.equal(purStatus([record()]), 'pending');
     assert.equal(purStatus([record({ purHistory: [marked(briquet, true)] })]), 'pending');

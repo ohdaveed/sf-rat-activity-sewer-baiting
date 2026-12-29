@@ -21,7 +21,7 @@ A look at standing water that found no mosquitoes.
 _Avoid_: Empty mosquito report
 
 **PUR Log**:
-The staff page that lists every **mosquito report**, with the pesticide staff still need to enter in the state Pesticide Use Report (PUR). A mosquito report with no pesticide is on it too.
+The staff page that lists every **mosquito report**, with the pesticide staff still need to enter in the state Pesticide Use Report (PUR). A mosquito report with no pesticide is on it only when staff ask for those, or when nobody was emailed about it.
 _Avoid_: Mosquito reports page
 
 **Treatment Failure**:

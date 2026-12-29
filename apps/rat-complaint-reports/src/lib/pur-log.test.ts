@@ -59,6 +59,12 @@ describe('copying for PUR', () => {
     const marked = { ...report, pesticides: [{ ...inPur, mistake, purHistory: [{ inPur, by: 'Ana', at: '2026-12-03T18:00:00Z' }] }] };
     expect(purRowsText([marked]).endsWith('\tAlready in PUR')).toBe(true);
   });
+  it('leaves out a product with no EPA registration number, which PUR would refuse', () => {
+    const mixed = { ...report, pesticides: [report.pesticides[0]!, { ...report.pesticides[0]!, product: 'BTI Dunk', registration: ' ' }] };
+    expect(purRowsText([mixed]).split('\n')).toHaveLength(2);
+    expect(purRowsText([mixed])).not.toContain('BTI Dunk');
+    expect(purSummaryText(mixed)).not.toContain('BTI Dunk');
+  });
   it('keeps a cell in its column, and never pastes a formula', () => {
     expect(pasteRows([['a\tb\nc', '=1+1', 'say "hi"', 3, null]])).toBe("a b c\t'=1+1\tsay \"hi\"\t3\t");
   });
