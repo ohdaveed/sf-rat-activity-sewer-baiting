@@ -4,7 +4,7 @@ import { SourceRequest } from '../../components/SourceRequest';
 import { getActivityMapData } from '../../lib/activity-map.functions';
 import { getSourceActivity, listNotesForComplaints } from '../../lib/source-request.functions';
 import { getMyAccess, listPestecRecipients } from '../../lib/reports.functions';
-import { needsTreatment } from '../../lib/locations';
+import { canStartRequest } from '../../lib/source-request';
 
 const searchSchema = z.object({
   area: z.string().min(1).optional().catch(undefined),
@@ -24,7 +24,7 @@ export const Route = createFileRoute('/_app/map_/request')({
       context.queryClient.query({ queryKey: ['pestec', 'recipients'], queryFn: () => listPestecRecipients() }).catch(() => undefined),
     ]);
     const opened = map?.areas.find(area => area.id === deps.area);
-    if (opened && opened.state === 'unsent' && !opened.coveredBy && !opened.noActivityObserved && !opened.otherPestsOnly && needsTreatment(opened.treatmentPoint) && opened.latitude !== null && opened.longitude !== null) {
+    if (opened && canStartRequest(opened)) {
       const details = await context.queryClient.query({ queryKey: ['activityMap', 'source', opened.id], queryFn: () => getSourceActivity({ data: { id: opened.id } }) }).catch(() => null);
       const complaintIds = [...new Set(details?.complaintIds ?? [])].sort().slice(0, 20);
       if (complaintIds.length) await context.queryClient.query({

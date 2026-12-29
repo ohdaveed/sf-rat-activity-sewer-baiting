@@ -1,8 +1,8 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BackLink, MAP } from './BackLink';
 import { Link } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, CheckCircle2, Loader2, Lock, Send } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronDown, Loader2, Lock, Send } from 'lucide-react';
 import { useToastClearance } from '@project/components/hooks/use-toast-clearance';
 import { Button } from '@project/components/ui/button';
 import { Card } from '@project/components/ui/card';
@@ -12,17 +12,17 @@ import { getActivityMapData } from '../lib/activity-map.functions';
 import type { ActivityMapPayload, MapActivityAreaItem } from '../lib/activity-map.types';
 import { formatDay } from '../lib/dates';
 import { lookupCrossStreet } from '../lib/location.functions';
-import { feetBetween, needsTreatment, TREATMENT_LABELS, treatmentPointLabel } from '../lib/locations';
+import { feetBetween, TREATMENT_LABELS } from '../lib/locations';
 import { getMyAccess, listPestecRecipients } from '../lib/reports.functions';
-import { signLabels } from '../lib/sign-levels';
 import {
-  AREA_FEET, areaInstruction, CONTEXT_FEET, DEFAULT_AREA_REQUEST_FEET, DEFAULT_SUPPORT_FEET, RECENT_BAIT_FEET, recentlyBaited, sendKey, sourceProblem, suggestedSources,
+  AREA_FEET, areaInstruction, canStartRequest, CONTEXT_FEET, DEFAULT_AREA_REQUEST_FEET, DEFAULT_SUPPORT_FEET, RECENT_BAIT_FEET, recentlyBaited, sendKey, sourceProblem, suggestedSources, supportInReach,
   type SendKey, type SourcePoint, type SourceType,
 } from '../lib/source-request';
 import { getSourceActivity, sendSourceBaitingRequest } from '../lib/source-request.functions';
 import { NOT_SENT_REASON, PhotoChoice } from './ActivityReview';
 import { ChoiceChips, Field, fieldInputClass, fieldTextareaClass, nativeSelectClass, ToggleRow } from './field-controls';
 import { LocationPicker } from './LocationPicker';
+import { SourcePicker, sourceDetail, sourceTitle } from './SourcePicker';
 import { StaffNotes } from './StaffNotes';
 import { SupportingActivityPicker } from './SupportingActivityPicker';
 
@@ -69,16 +69,26 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
   const lastKey = useRef<SendKey | null>(null);
   const opened = data.areas.find(area => area.id === areaId);
   const pin = start ?? (opened && opened.latitude !== null && opened.longitude !== null ? { latitude: opened.latitude, longitude: opened.longitude } : null);
-  const isSource = (area: MapActivityAreaItem) => area.state === 'unsent' && !area.coveredBy && !area.noActivityObserved && !area.otherPestsOnly && needsTreatment(area.treatmentPoint) && area.latitude !== null && area.longitude !== null;
 
   const suggested = pin ? suggestedSources(data.areas, pin, DEFAULT_SUPPORT_FEET) : [];
   // Kept as it was chosen. After a send whose answer was lost, the map says it was sent, and a retry still needs it here.
-  const [source, setSource] = useState<MapActivityAreaItem | null>(opened && isSource(opened) ? opened : null);
-  const pinned = [source, opened && isSource(opened) ? opened : null].filter((area, index, all) => area !== null && all.findIndex(other => other?.id === area.id) === index) as MapActivityAreaItem[];
+  const [source, setSource] = useState<MapActivityAreaItem | null>(opened && canStartRequest(opened) ? opened : null);
+  /** The last one found with "Choose other logged activity". It stays in the list after another choice is made. */
+  const [found, setFound] = useState<MapActivityAreaItem | null>(null);
+  const pinned = [source, found, opened && canStartRequest(opened) ? opened : null].filter((area, index, all) => area !== null && all.findIndex(other => other?.id === area.id) === index) as MapActivityAreaItem[];
   const logged = [...pinned.filter(area => !suggested.some(other => other.id === area.id)), ...suggested];
 
   /** `id:` and the activity, "else" for a source placed on the map, or "area". */
-  const [choice, setChoice] = useState(opened && isSource(opened) ? `id:${opened.id}` : '');
+  const [choice, setChoice] = useState(opened && canStartRequest(opened) ? `id:${opened.id}` : '');
+  // With nothing logged near the pin, the search is the way to pick activity, so it starts open.
+  const [finding, setFinding] = useState(logged.length === 0);
+  const focusChosen = useRef(false);
+  const chosenRadio = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!focusChosen.current) return;
+    focusChosen.current = false;
+    chosenRadio.current?.focus();
+  });
   const nearAddress = opened ?? (pin ? data.areas.find(area => (feetBetween(pin, area) ?? Infinity) <= RECENT_BAIT_FEET) : undefined);
   const [placed, setPlaced] = useState<Placed>({
     type: '', latitude: pin?.latitude ?? null, longitude: pin?.longitude ?? null, address: nearAddress?.location ?? '', crossStreet: '', zipCode: nearAddress?.zipCode ?? '', exactSpot: '', areaFeet: DEFAULT_AREA_REQUEST_FEET,
@@ -99,7 +109,8 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
   const point: SourcePoint | null = source
     ? { latitude: source.latitude!, longitude: source.longitude! }
     : choice && placed.latitude !== null && placed.longitude !== null ? { latitude: placed.latitude, longitude: placed.longitude } : null;
-  const evidence = supportingIds.filter(id => id !== source?.id);
+  const ticked = supportingIds.filter(id => id !== source?.id);
+  const evidence = point ? supportInReach(ticked, data.areas, point) : ticked;
   const photos = source ? details.data?.photos ?? [] : [];
   const logDetails = [
     ['Food or garbage sources', details.data?.foodAndGarbageSources],
@@ -118,14 +129,20 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
     : [];
 
   /** A different source has its own open requests and photos. */
-  const choose = (next: string) => {
+  const choose = (next: string, item = logged.find(area => next === `id:${area.id}`) ?? null) => {
     setChoice(next);
-    setSource(logged.find(area => next === `id:${area.id}`) ?? null);
+    setSource(item);
     setPhotoUrls(null);
     setNeedsConfirm(false);
     setConfirmOpen(false);
     setError('');
     if (next === 'area' && placed.latitude !== null && placed.longitude !== null && !placed.crossStreet) void fillCrossStreet(placed.latitude, placed.longitude, true);
+  };
+  const pick = (item: MapActivityAreaItem) => {
+    setFound(item);
+    choose(`id:${item.id}`, item);
+    setFinding(false);
+    focusChosen.current = true;
   };
   const place = (next: Partial<Placed>) => setPlaced(current => ({ ...current, ...next }));
 
@@ -194,7 +211,7 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
 
   const option = (value: string, title: string, detail: string) => (
     <label key={value} className={`flex min-h-14 cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm focus-within:ring-2 focus-within:ring-ring ${choice === value ? 'border-primary bg-primary/5' : 'hover:bg-muted/50'}`}>
-      <input type="radio" name="source" className="mt-0.5 h-5 w-5 shrink-0 accent-primary" checked={choice === value} onChange={() => choose(value)} />
+      <input ref={choice === value ? chosenRadio : undefined} type="radio" name="source" className="mt-0.5 h-5 w-5 shrink-0 accent-primary" checked={choice === value} onChange={() => choose(value)} />
       <span className="min-w-0"><span className="block break-words font-medium">{title}</span><span className="block text-xs text-muted-foreground">{detail}</span></span>
     </label>
   );
@@ -218,11 +235,17 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
           <h2 id="what-to-treat" className="mb-3 text-lg font-semibold">What to treat</h2>
           <fieldset className="space-y-2">
             <legend className="sr-only">What should Pestec treat?</legend>
-            {logged.map(item => option(
-              `id:${item.id}`,
-              `${treatmentPointLabel(item.treatmentPoint)}, ${item.location || 'no address'}`,
-              [signLabels(item.signsObserved, {}).join(', '), formatDay(item.dateDay), pin ? `${Math.round(feetBetween(pin, item) ?? 0)} feet away` : ''].filter(Boolean).join(' · '),
-            ))}
+            {pin && logged.length === 0 && <p className="text-sm text-muted-foreground">No logged activity to treat within {DEFAULT_SUPPORT_FEET} feet of this pin.</p>}
+            {logged.map(item => option(`id:${item.id}`, sourceTitle(item), sourceDetail(item, pin)))}
+            <div className="rounded-lg border">
+              <button type="button" aria-expanded={finding} aria-controls="find-activity" onClick={() => setFinding(open => !open)} className="flex min-h-14 w-full items-center justify-between gap-3 rounded-lg p-3 text-left text-sm font-medium hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                {logged.length ? 'Choose other logged activity' : 'Choose logged activity'}
+                <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${finding ? 'rotate-180' : ''}`} aria-hidden="true" />
+              </button>
+              <div id="find-activity" hidden={!finding} className="border-t p-3">
+                {finding && <SourcePicker areas={data.areas} center={pin} chosenId={source?.id} truncated={data.truncated.areas} onPick={pick} />}
+              </div>
+            </div>
             {option('else', 'Somewhere else', 'A catch basin, PG&E vault or tree well burrow nobody has logged.')}
             {pin && option('area', 'Area around this pin', 'When you don’t know which catch basin or PG&E vault is the source.')}
           </fieldset>
