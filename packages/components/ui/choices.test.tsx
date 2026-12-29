@@ -45,6 +45,6 @@ describe('FilterChip', () => {
   });
 });
 
-test('Loading says what is loading', () => {
-  expect(html(<Loading label="Loading locations"><Skeleton className="h-48" /></Loading>)).toMatch(/^<div role="status".*<span class="sr-only">Loading locations<\/span><\/div>$/);
+test('Loading starts as an empty status, so the words added a moment later are read out', () => {
+  expect(html(<Loading label="Loading locations"><Skeleton className="h-48" /></Loading>)).toMatch(/^<div role="status".*<span class="sr-only"><\/span><\/div>$/);
 });

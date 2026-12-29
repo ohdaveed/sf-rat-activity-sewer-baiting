@@ -403,7 +403,7 @@ and the choices written on this page, win where the two differ.
   An `icon` gives way to the check. A map layer's own pin is a `mark`, and stays. Put chips that belong together in a `role="group"` with a name.
   Answers on a form keep the solid blue `ChoiceChips`, which are easier to see in sunlight.
 - **Loading**: the shared `Loading` around `Skeleton` blocks about the size of what will come. Its `label` says what is loading to a screen
-  reader. A button that is working shows a `Spinner`.
+  reader, and is added a moment after the blocks so that it is read out. A button that is working shows a `Spinner`.
 - **Checkboxes and switches**: the shared `Checkbox` is an 18px box and `Switch` is 52 by 32px. Both have a 48px tap area. Don't resize the box on a page.
 - **Messages** (toasts): dark, with white text and the action in light blue. Don't style the action on the page.
 - **Progress**: the shared 4px `Progress` bar, always with the numbers in words above it. A dot marks the end of the track.
