@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   Upload,
 } from 'lucide-react';
+import { tableHeadClass } from '@project/components/lib/choice-styles';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Card } from '@project/components/ui/card';
@@ -391,8 +392,8 @@ export function PestecCsvImportDialog() {
                 className="max-h-60 overflow-auto rounded-lg border"
               >
                 <table className="w-full min-w-[540px] text-left text-xs">
-                  <thead className="sticky top-0 border-b bg-muted text-muted-foreground">
-                    <tr>
+                  <thead className="sticky top-0 bg-muted">
+                    <tr className={tableHeadClass}>
                       <th scope="col" className="px-3 py-2 font-semibold">File column</th>
                       <th scope="col" className="px-3 py-2 font-semibold">Maps to Pestec field</th>
                       <th scope="col" className="px-3 py-2 font-semibold">Sample values</th>

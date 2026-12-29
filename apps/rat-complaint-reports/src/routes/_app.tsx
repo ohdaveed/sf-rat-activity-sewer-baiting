@@ -9,6 +9,7 @@ import { emailTestModeQuery, pestecRecipientsQuery, useDemoMode } from '../compo
 import { WaitingCount } from '../components/WaitingCount';
 import { OfflineStatusBanner, OfflineSyncProvider, PendingSyncHeaderButton } from '../components/PendingSyncDrawer';
 import { getReviewCount } from '../lib/activity-review.functions';
+import { getPurTodoCount } from '../lib/mosquito-reports.functions';
 import { hidesBottomNav, splitNav, type NavItem, type NavSection } from '../lib/app-nav';
 import { retryOnlyWithSignal } from '../lib/offline-loads';
 import { startOfflineOpen } from '../lib/offline-open';
@@ -20,6 +21,7 @@ import sfSeal from '../assets/sf-seal-white.webp';
 // The loader below waits on these for every page, so they stop retrying as soon as signal is gone.
 const accessQuery = queryOptions({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000, retry: retryOnlyWithSignal });
 const reviewCountQuery = queryOptions({ queryKey: ['review', 'count'], queryFn: () => getReviewCount(), staleTime: 60_000, retry: retryOnlyWithSignal });
+const purCountQuery = queryOptions({ queryKey: ['pur', 'count'], queryFn: () => getPurTodoCount(), staleTime: 60_000, retry: retryOnlyWithSignal });
 
 // Shared shell for every screen: header, navigation and footer.
 export const Route = createFileRoute('/_app')({
@@ -32,6 +34,7 @@ export const Route = createFileRoute('/_app')({
   loader: async ({ context }) => {
     const [access] = await Promise.all([
       context.queryClient.query(accessQuery).catch(() => null),
+      context.queryClient.query(purCountQuery).catch(() => undefined),
       context.queryClient.query(pestecRecipientsQuery).catch(() => undefined),
       context.queryClient.query(emailTestModeQuery).catch(() => undefined),
     ]);
@@ -80,8 +83,10 @@ function AppLayout() {
   const access = useQuery(accessQuery);
   const isSupervisor = access.data?.isSupervisor === true;
   const reviewCount = useQuery({ ...reviewCountQuery, enabled: isSupervisor, refetchOnWindowFocus: true });
+  const purCount = useQuery({ ...purCountQuery, refetchOnWindowFocus: true });
   // An old number could be wrong, so a count that failed to load shows nothing.
   const waiting = isSupervisor && !reviewCount.isError ? reviewCount.data?.count ?? 0 : 0;
+  const purTodo = !purCount.isError ? purCount.data ?? 0 : 0;
   const { demoMode } = useDemoMode();
   return (
     <OfflineSyncProvider>
@@ -117,7 +122,7 @@ function AppLayout() {
           </div>
         </header>
         <div className="flex flex-1">
-          <NavRail section={section} isSupervisor={isSupervisor} waiting={waiting} />
+          <NavRail section={section} isSupervisor={isSupervisor} waiting={waiting} purTodo={purTodo} />
           {/* Room for whatever covers the bottom of the column, so the footer clears it too: the bottom nav, or a fixed bar that uses useToastClearance. */}
           <div className="flex min-w-0 flex-1 flex-col pb-[max(var(--bottom-nav-h),var(--page-clearance,0px))]">
             <OfflineStatusBanner />
@@ -131,13 +136,13 @@ function AppLayout() {
             <footer className="hidden border-t bg-card/70 sm:block"><div className="flex flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-muted-foreground sm:px-8"><span>For Healthy Housing and Vector Control staff · Complainant names and contact details are not included</span><span className="inline-flex items-center gap-1.5"><Activity className="h-3.5 w-3.5" aria-hidden="true" />Only supervisors send requests to Pestec</span></div></footer>
           </div>
         </div>
-        <BottomNav section={section} isSupervisor={isSupervisor} waiting={waiting} onPhones={!hidesBottomNav(pathname)} />
+        <BottomNav section={section} isSupervisor={isSupervisor} waiting={waiting} purTodo={purTodo} onPhones={!hidesBottomNav(pathname)} />
       </div>
     </OfflineSyncProvider>
   );
 }
 
-type NavProps = { section: Section; isSupervisor: boolean; waiting: number };
+type NavProps = { section: Section; isSupervisor: boolean; waiting: number; purTodo: number };
 
 const NAV_FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
 const barItemClass = (active: boolean) => `relative flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors duration-state-change ease-state-change active:bg-muted/60 ${NAV_FOCUS} ${active ? 'text-primary' : 'text-muted-foreground'}`;
@@ -146,7 +151,7 @@ const railItemClass = (active: boolean) => `group relative flex min-h-14 w-full 
 const railIconClass = (active: boolean) => `relative grid h-8 w-14 place-items-center rounded-full transition-colors duration-state-change ease-state-change ${active ? 'bg-primary/10' : 'group-hover:bg-muted'}`;
 
 /** Main navigation from 1024px. Exactly one of this and BottomNav is on screen at any width. */
-function NavRail({ section, isSupervisor, waiting }: NavProps) {
+function NavRail({ section, isSupervisor, waiting, purTodo }: NavProps) {
   const { shown, more } = splitNav('rail', isSupervisor);
   const moreActive = more.some(item => item.section === section);
   return (
@@ -165,7 +170,7 @@ function NavRail({ section, isSupervisor, waiting }: NavProps) {
           );
         })}
         <li>
-          <MoreMenu items={more} section={section} waiting={waiting} side="right">
+          <MoreMenu items={more} section={section} waiting={waiting} purTodo={purTodo} side="right">
             <DropdownMenuTrigger className={railItemClass(moreActive)}>
               <span className={railIconClass(moreActive)}><MoreHorizontal className="h-5 w-5" aria-hidden="true" /></span>
               More
@@ -181,7 +186,7 @@ function NavRail({ section, isSupervisor, waiting }: NavProps) {
  * Main navigation below 1024px. Forms with their own save bar turn it off on phones only: tablets have no other way out.
  * `data-bottom-nav` sets --bottom-nav-h in index.css, so change the two together.
  */
-function BottomNav({ section, isSupervisor, waiting, onPhones }: NavProps & { onPhones: boolean }) {
+function BottomNav({ section, isSupervisor, waiting, purTodo, onPhones }: NavProps & { onPhones: boolean }) {
   const { shown, more } = splitNav('bar', isSupervisor);
   const moreActive = more.some(item => item.section === section);
   return (
@@ -200,12 +205,12 @@ function BottomNav({ section, isSupervisor, waiting, onPhones }: NavProps & { on
           );
         })}
         <li className="flex">
-          <MoreMenu items={more} section={section} waiting={waiting} side="top">
+          <MoreMenu items={more} section={section} waiting={waiting} purTodo={purTodo} side="top">
             <DropdownMenuTrigger className={barItemClass(moreActive)}>
               <span className={barIconClass(moreActive)}><MoreHorizontal className="h-5 w-5" aria-hidden="true" /></span>
               More
-              {/* A dot, not the number: the bar is on every page, and the number sits beside Review inside the menu. */}
-              <WaitingCount count={waiting} on="Review" dot className="absolute left-1/2 top-1.5 ml-2.5" />
+              {/* A dot, not the number: the bar is on every page, and the numbers sit beside Review and PUR Log inside the menu. */}
+              <WaitingCount count={waiting + purTodo} on={waiting ? 'Review' : 'PUR Log'} dot className="absolute left-1/2 top-1.5 ml-2.5" />
             </DropdownMenuTrigger>
           </MoreMenu>
         </li>
@@ -214,7 +219,7 @@ function BottomNav({ section, isSupervisor, waiting, onPhones }: NavProps & { on
   );
 }
 
-function MoreMenu({ items, section, waiting, side, children }: { items: NavItem[]; section: Section; waiting: number; side: 'top' | 'right'; children: ReactNode }) {
+function MoreMenu({ items, section, waiting, purTodo, side, children }: { items: NavItem[]; section: Section; waiting: number; purTodo: number; side: 'top' | 'right'; children: ReactNode }) {
   return (
     <DropdownMenu>
       {children}
@@ -223,9 +228,10 @@ function MoreMenu({ items, section, waiting, side, children }: { items: NavItem[
         {items.map(item => {
           const active = section === item.section;
           const Icon = NAV_ICONS[item.section];
+          const count = item.section === 'review' ? waiting : item.section === 'mosquito' ? purTodo : 0;
           return (
             <DropdownMenuItem key={item.to} asChild className={`min-h-12 gap-3 px-3 text-base focus:bg-muted focus:text-foreground ${active ? 'bg-primary/10 font-semibold text-primary' : ''}`}>
-              <Link to={item.to} aria-current={active ? 'page' : undefined}><Icon className="h-4 w-4" aria-hidden="true" />{item.label}{item.section === 'review' && <WaitingCount count={waiting} className="ml-auto" />}</Link>
+              <Link to={item.to} aria-current={active ? 'page' : undefined}><Icon className="h-4 w-4" aria-hidden="true" />{item.label}<WaitingCount count={count} className="ml-auto" /></Link>
             </DropdownMenuItem>
           );
         })}
