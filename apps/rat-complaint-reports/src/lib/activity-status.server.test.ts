@@ -6,6 +6,7 @@ type Row = Record<string, unknown>;
 let complaint: Row = {};
 let newer: boolean | Error = false;
 let asked: unknown[] = [];
+let askedSql = '';
 let onSave = () => {};
 let created: Row[] = [];
 let mail: boolean[] = [];
@@ -19,6 +20,7 @@ mock.module('zitejs/db', () => ({ zite: new Proxy({} as Row, { get: (_, name: st
   if (name === 'sql') return async ({ query, params }: { query: string; params: unknown[] }) => {
     if (!query.includes('AS newer')) return { rows: [] };
     asked = params;
+    askedSql = query;
     if (newer instanceof Error) throw newer;
     return { rows: [{ newer }] };
   };
@@ -46,6 +48,10 @@ describe('the complaint status after "No activity found"', () => {
     for (const status of ['Inspected', 'Request Sent', 'Open']) expect(await nothingFound(status)).toBe(status);
     // Compared by when the technician recorded it, not when the phone got to send it.
     expect(asked).toEqual(['c1', 'made', '2026-12-20', LOGGED]);
+  });
+  it('counts a request sent from the visit day on, when the visit was entered on a later day', async () => {
+    await nothingFound('Request Sent');
+    expect(askedSql).toContain(`($3::date < ($4::timestamptz AT TIME ZONE 'America/Los_Angeles')::date AND (r."sentToPestecAt" AT TIME ZONE 'America/Los_Angeles')::date >= $3::date)`);
   });
   it('is not lowered when that can’t be checked', async () => {
     newer = new Error('No database');

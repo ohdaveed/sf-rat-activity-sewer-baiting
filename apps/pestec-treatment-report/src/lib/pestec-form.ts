@@ -264,6 +264,12 @@ export const addDays = (day: string, days: number) => {
   return date.toISOString().slice(0, 10);
 };
 
+/** The days offered as one tap. Neither starts picked. Yesterday is left out when it is before DPH made the request. */
+export const quickDays = (visitsFrom?: string, today = sfToday()): Record<string, string> => {
+  const yesterday = addDays(today, -1);
+  return { Today: today, ...(visitsFrom && yesterday < visitsFrom ? {} : { Yesterday: yesterday }) };
+};
+
 /** One card per place DPH asked to have treated. Activity from earlier requests is history, so it gets no card. */
 export function structuresToTreat(spots: ReadonlyArray<{ treat: string; sentBefore: boolean; address: string; exactSpot?: string; latitude: number | null; longitude: number | null }>) {
   return spots

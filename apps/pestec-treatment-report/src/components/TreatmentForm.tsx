@@ -8,7 +8,7 @@ import { Button } from '@project/components/ui/button';
 import { Card } from '@project/components/ui/card';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
-import { MAX_LOCATIONS, MAX_PHOTOS_PER_VISIT, RESPONSE_TARGET_DAYS, VISIT_TYPES, isFirstVisit, sfToday, structureKey, structureLabel, structuresAddedSince, structuresToTreat, submissionSchema, type LinkParams, type StructureToTreat } from '../lib/pestec-form';
+import { MAX_LOCATIONS, MAX_PHOTOS_PER_VISIT, RESPONSE_TARGET_DAYS, VISIT_TYPES, isFirstVisit, quickDays, sfToday, structureKey, structureLabel, structuresAddedSince, structuresToTreat, submissionSchema, type LinkParams, type StructureToTreat } from '../lib/pestec-form';
 import { formatDay } from '../lib/dates';
 import { LevelText } from '../../../rat-complaint-reports/src/components/LevelText';
 import { clearOldDrafts, draftStore, phoneStorage, technicianName } from '../lib/drafts';
@@ -46,10 +46,9 @@ const cardFor = (item: StructureToTreat, request: PublicRequest) => newFormLocat
 
 /** `name` is the one this phone last sent a report with. */
 function initialState(request: PublicRequest, name = ''): FormState {
-  const today = sfToday();
   const structures = structuresToTreat(request.spots);
   return {
-    visit: { visitType: null, dateResponded: today, pestecTechnician: name, overallNotes: '', photos: [] },
+    visit: { visitType: null, dateResponded: '', pestecTechnician: name, overallNotes: '', photos: [] },
     locations: structures.length ? structures.map(item => cardFor(item, request)) : [newFormLocation({
       location: [request.location, request.crossStreet].filter(Boolean).join(' & ') || '',
       latitude: request.latitude !== null ? String(request.latitude) : '',
@@ -261,6 +260,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
   });
 
   const locked = submit.isPending || opening !== null;
+  const days = quickDays(request.visitsFrom);
   const send = (as: SendAs) => {
     if (locked) return;
     if (locatingCards.length) { toast.warning('Wait for your location, then send.'); return; }
@@ -374,6 +374,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
             {repeatInitial && <p className="flex items-start gap-1.5 text-xs text-accent-foreground"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />An initial baiting visit is already on file for this request. Pick Pulse baiting if this is a follow-up.</p>}
           </Field>
           <Field label="Date baited" htmlFor="dateResponded" hint="The day you were there. If you didn't bait, the day you checked it." error={errors['visit.dateResponded']}>
+            <div className="sm:max-w-xs"><ChoiceChips name="Date baited" options={Object.keys(days)} value={Object.keys(days).find(day => days[day] === state.visit.dateResponded)} onChange={day => setVisit({ dateResponded: days[day]! })} /></div>
             <Input id="dateResponded" type="date" className="h-11 text-base sm:max-w-xs sm:text-sm" value={state.visit.dateResponded} min={request.visitsFrom || undefined} max={sfToday()} onChange={event => setVisit({ dateResponded: event.target.value })} />
           </Field>
           <Field label="Your name" htmlFor="pestecTechnician" hint={!editing && rememberedName && state.visit.pestecTechnician === rememberedName ? 'From your last report on this phone. Change it if that isn’t you.' : undefined} error={errors['visit.pestecTechnician']}>

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { areaInstruction, baitEatenChoices, dropHiddenAnswers, emptyLocation, locationIssues, locationSchema, obstructionChoices, placedSource, reasonOf, structureKey, structuresAddedSince, structuresToTreat, submissionSchema, whyNotChoices } from './pestec-form';
+import { areaInstruction, baitEatenChoices, dropHiddenAnswers, emptyLocation, locationIssues, locationSchema, obstructionChoices, placedSource, quickDays, reasonOf, structureKey, structuresAddedSince, structuresToTreat, submissionSchema, whyNotChoices } from './pestec-form';
 
 const problems = (row: Parameters<typeof emptyLocation>[0]) => {
   const result = locationSchema.safeParse(emptyLocation({ location: '100 Main St', baitProduct: 'Contrac', ...row }));
@@ -106,5 +106,13 @@ describe('a source placed on the map', () => {
   it('tells crews to search an area', () => {
     assert.equal(areaInstruction({ ...request, sourceType: 'Area', areaFeet: 150 }), 'Check catch basins and PG&E vaults within 150 feet of 16th St & Mission St. Add a card for each one you check.');
     assert.equal(areaInstruction(request), '');
+  });
+});
+
+describe('quickDays', () => {
+  it('offers today and yesterday, but never a day before the request', () => {
+    assert.deepEqual(quickDays('2026-12-01', '2027-01-01'), { Today: '2027-01-01', Yesterday: '2026-12-31' });
+    assert.deepEqual(quickDays('2027-01-01', '2027-01-01'), { Today: '2027-01-01' });
+    assert.deepEqual(quickDays(undefined, '2026-12-28'), { Today: '2026-12-28', Yesterday: '2026-12-27' });
   });
 });

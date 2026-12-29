@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { changeSeenTime, complaintPin, isBackdated, isUnanswered, localDay, newPin, phoneAtPin, pickSides, pickWaterSources, pinPayload, pinProblem, pinTitle, putPinBack, readActivityDraft, saveActivityDraft, sendProblemMessage } from './activity-draft';
+import { changeSeenTime, complaintPin, dayBefore, isBackdated, isUnanswered, localDay, newPin, phoneAtPin, pickSides, pickWaterSources, pinPayload, pinProblem, pinTitle, putPinBack, readActivityDraft, saveActivityDraft, sendProblemMessage } from './activity-draft';
 
 const now = new Date('2026-12-22T18:00:00.000Z');
 const pin = () => newPin('pin-00001', { latitude: 37.76, longitude: -122.42 }, now);
@@ -310,5 +310,13 @@ describe('a pin filled in from a complaint', () => {
     assert.equal(isUnanswered({ ...filled, crossStreet: 'Example Ave' }, filled), true);
     assert.equal(isUnanswered({ ...filled, details: 'Droppings by the bins' }, filled), false);
     assert.equal(isUnanswered(filled, null), false);
+  });
+});
+
+describe('dayBefore', () => {
+  it('crosses months, years and the clock change', () => {
+    assert.equal(dayBefore(new Date(2027, 0, 1, 0, 30)), '2026-12-31');
+    assert.equal(dayBefore(new Date(2026, 10, 2, 0, 30)), '2026-11-01');
+    assert.equal(dayBefore(new Date(2027, 2, 15, 0, 30)), '2027-03-14');
   });
 });
