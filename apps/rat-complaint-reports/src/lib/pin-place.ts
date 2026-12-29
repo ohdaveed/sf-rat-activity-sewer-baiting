@@ -47,11 +47,12 @@ export function placePins(
   places: Readonly<Record<string, NewPlace>> = {},
 ): Map<string, PinPlace> {
   const result = new Map<string, PinPlace>();
+  // A pin the technician moved off the complaint's address isn't assumed to belong to its location.
   const made: NewPlace[] = Object.values(places).filter(place => !pins.some(pin => pin.id === place.key));
   for (const pin of pins) {
     const nearby = locations ? nearbyLocations(pin, locations) : [];
     const shared = made.filter(place => place.key !== pin.id && (feetBetween(pin, place) ?? Infinity) <= NEARBY_FEET);
-    const choice = chosen(pin, nearby, shared, Boolean(locations)) ?? suggested(pin, nearby, shared, Boolean(locations), complaintLocationId);
+    const choice = chosen(pin, nearby, shared, Boolean(locations)) ?? suggested(pin, nearby, shared, Boolean(locations), pin.atAddress === 'No' ? '' : complaintLocationId);
     result.set(pin.id, { choice, nearby, shared });
     if (choice === `new:${pin.id}` && !made.some(place => place.key === pin.id)) made.push(placeFromPin(pin));
   }

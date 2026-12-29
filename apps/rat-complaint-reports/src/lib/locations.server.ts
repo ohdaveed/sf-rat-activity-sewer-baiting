@@ -372,7 +372,7 @@ export async function linkComplaintToLocation(complaint: ComplaintsRecordType, l
   // A drain or vault is its own location, so a supervisor files it in Review.
   const { records } = await zite.activityAreas.findAll({ filters: { complaint: complaint.id }, limit: 500 });
   for (const area of records) {
-    if (firstId(area.inspection) || isDrain(area.treatmentPoint ?? '')) continue;
+    if (firstId(area.inspection) || isDrain(pointMarked(area.treatmentPoint ?? '', area.standingWaterSource ?? ''))) continue;
     const feet = feetBetween({ latitude: area.latitude ?? null, longitude: area.longitude ?? null }, toLocationSummary(location));
     if (feet === null ? area.noActivityObserved : feet <= NEARBY_FEET) await fileActivity(area, location);
   }

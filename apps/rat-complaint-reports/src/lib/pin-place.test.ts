@@ -180,6 +180,12 @@ describe('activity logged from a complaint', () => {
       assert.equal(addressProblem({ ...no, latitude: 37.7901 }, linked), '');
       assert.equal(asksAddress({ ...no, latitude: 37.7901 }, linked), true);
     });
+    it('does not assume the complaint’s location once the pin was moved off its address', () => {
+      const home: LocationSummary = { ...known, id: 'rec-home', address: '9 Sample Street' };
+      const moved = saw({ treatmentPoint: 'Burrow', atAddress: 'No', location: '25 Sample Street', latitude: 37.7905 });
+      assert.equal(place(moved, [home], linked).choice, '');
+      assert.equal(place({ ...moved, location: '9 Sample Street' }, [home], linked).choice, 'id:rec-home');
+    });
     it('still needs the pin moved after No, even when what to treat changes', () => {
       assert.match(addressProblem(saw({ treatmentPoint: 'None', atAddress: 'No' }), linked), /^Move the pin/);
     });

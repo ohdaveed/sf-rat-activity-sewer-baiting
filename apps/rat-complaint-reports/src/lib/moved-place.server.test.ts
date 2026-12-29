@@ -146,6 +146,12 @@ describe('a complaint whose address is corrected', () => {
     await linkComplaintToLocation(complaint() as never, tables.locations![0] as never);
     expect(tables.activityAreas!.map(row => Boolean(row.inspection))).toEqual([true, false]);
   });
+  it('leaves mosquitoes in a catch basin or vault out when the complaint is linked, but not other water', async () => {
+    tables.complaints = [{ id: 'c9' }];
+    tables.activityAreas = ['Catch basin', 'PG&E vault', 'Bucket'].map((standingWaterSource, index) => ({ id: `m${index}`, ...old, complaint: ['c9'], groupKey: 'g', dateObserved: '2026-12-20', treatmentPoint: 'None', standingWaterSource }));
+    await linkComplaintToLocation(tables.complaints[0] as never, tables.locations![0] as never);
+    expect(tables.activityAreas.map(row => Boolean(row.inspection))).toEqual([false, false, true]);
+  });
 });
 
 describe('a request whose place is changed', () => {
