@@ -168,10 +168,10 @@ export function ComplaintDetail({
   };
 
   if (details.isPending) return (
-    <div className="mx-auto max-w-6xl animate-pulse space-y-4">
+    <div className="mx-auto max-w-[1440px] animate-pulse space-y-4">
       <div className="min-h-tap w-44 rounded bg-muted" />
-      <div className="h-56 rounded-lg bg-muted" />
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]"><div className="h-48 rounded-lg bg-muted" /><div className="h-32 rounded-lg bg-muted" /></div>
+      <div className="h-56 rounded bg-muted" />
+      <div className="grid gap-6 lg:grid-cols-12"><div className="h-48 rounded bg-muted lg:col-span-7" /><div className="h-32 rounded bg-muted lg:col-span-5" /></div>
     </div>
   );
   if (details.isError || !complaint) return <RecordProblem kind="complaint" error={details.error} onRetry={() => void details.refetch()} />;
@@ -211,7 +211,15 @@ export function ComplaintDetail({
   const activitySection = (
     <>
       <section className="space-y-3 sm:space-y-4" aria-labelledby="technician-activity">
-        <h2 id="technician-activity" className="font-headline text-headline-sm">Technician activity</h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div>
+            <h2 id="technician-activity" className="font-headline text-headline-sm">Technician activity</h2>
+            <p className="font-body text-body-sm text-muted-foreground tabular-nums">
+              {foundAreas.length} {foundAreas.length === 1 ? 'activity' : 'activities'} · {requests.length} {requests.length === 1 ? 'baiting request' : 'baiting requests'}
+            </p>
+          </div>
+          <span className="font-label text-label-sm text-muted-foreground">A supervisor reviews activity and sends it to Pestec</span>
+        </div>
         {pendingActivity.length > 0 && (
           <div role="status" className="space-y-2 rounded-lg border border-border bg-warning/55 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -370,7 +378,7 @@ export function ComplaintDetail({
     </>
   );
   const notesSection = (
-    <CollapsibleSection title="Inspector notes" icon={<MessageSquare />} summary={notesSummary} defaultOpen={false}>
+    <CollapsibleSection title="Inspector notes" icon={<MessageSquare />} summary={notesSummary} defaultOpen={wide}>
       <NoteComposer
         count={notes.length}
         value={note}
@@ -412,13 +420,13 @@ export function ComplaintDetail({
       />
   
       <CollapsibleSection title="Assignment" icon={<UserRound />} summary={assignmentSummary}>
-        {!access.canEdit && !archived && <p className="mb-4 flex items-start gap-2 rounded-lg bg-muted/60 p-3 font-body text-body-sm text-muted-foreground"><Lock className="mt-0.5 h-4 w-4 shrink-0" />Only the assigned inspector or a supervisor can change these.</p>}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+        {!access.canEdit && !archived && <p className="mb-4 flex items-start gap-2 rounded bg-muted/60 p-3 font-body text-body-sm text-muted-foreground"><Lock className="mt-0.5 h-4 w-4 shrink-0" />Only the assigned inspector or a supervisor can change these.</p>}
+        <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5"><label className="font-label text-label-md" htmlFor="status">Review status</label><select id="status" value={complaint.status} disabled={!access.canEdit} onChange={event => void save({ status: event.target.value as ReportStatus })} className={`${selectClass} disabled:cursor-not-allowed disabled:opacity-60`}>{['Open', 'Inspected', 'No Activity', 'Request Sent', 'Closed'].map(item => <option key={item} value={item}>{complaintStatusLabel(item)}</option>)}</select></div>
           <div className="space-y-1.5"><label className="font-label text-label-md" htmlFor="inspector">Assigned inspector</label><select id="inspector" value={complaint.assignedInspector[0] ?? ''} disabled={!access.canEdit} onChange={event => { if (event.target.value) void save({ assignedInspectorId: event.target.value }); }} className={`${selectClass} disabled:cursor-not-allowed disabled:opacity-60`}>{!complaint.assignedInspector[0] && <option value="">Unassigned</option>}{(team.data ?? []).map((member: TeamMember) => <option key={member.id} value={member.id}>{member.name || member.email}</option>)}</select></div>
-          <div className="space-y-1.5"><label htmlFor="date-assigned" className="font-label text-label-md">Date assigned</label><DatePicker id="date-assigned" className="min-h-tap rounded bg-surface" disabled={!access.canEdit} value={toDate(complaint.dateAssigned)} onChange={date => void save({ dateAssigned: dateValue(date) || null })} /></div>
+          <div className={`space-y-1.5 ${complaint.status === 'Closed' ? '' : 'sm:col-span-2'}`}><label htmlFor="date-assigned" className="font-label text-label-md">Date assigned</label><DatePicker id="date-assigned" className="min-h-tap rounded bg-surface" disabled={!access.canEdit} value={toDate(complaint.dateAssigned)} onChange={date => void save({ dateAssigned: dateValue(date) || null })} /></div>
           {complaint.status === 'Closed' && <div className="space-y-1.5"><label htmlFor="date-closed" className="font-label text-label-md">Date closed</label><DatePicker id="date-closed" className="min-h-tap rounded bg-surface" disabled={!access.canEdit} value={toDate(complaint.dateClosed)} onChange={date => void save({ dateClosed: dateValue(date) || null })} /></div>}
-          <p className="font-body text-body-sm text-muted-foreground sm:col-span-2 lg:col-span-1">Program: {complaint.assignedProgram || 'Healthy Housing and Vector Control'}</p>
+          <p className="font-body text-body-sm text-muted-foreground sm:col-span-2">Program: {complaint.assignedProgram || 'Healthy Housing and Vector Control'}</p>
         </div>
       </CollapsibleSection>
     </>
@@ -426,9 +434,9 @@ export function ComplaintDetail({
   const recordSection = (hasRecordFields || complaint.sourceDocuments.length > 0) && (
     <CollapsibleSection title="Complaint record" icon={<FileText />} summary={recordSummary} defaultOpen>
       {hasRecordFields && (
-        <div className="grid grid-cols-2 gap-x-4 gap-y-4">
-          {recordFields.map(([label, value, wide]) => <Detail key={label} label={label} value={value} className={wide ? 'col-span-2' : ''} />)}
-          {complaint.facilityWebsite && <div className="col-span-2 min-w-0"><p className="font-label text-label-sm text-muted-foreground">Business website</p><a href={complaint.facilityWebsite} target="_blank" rel="noreferrer" className="mt-1 block break-all py-1 font-body text-body-sm font-medium text-primary underline-offset-4 hover:underline">{complaint.facilityWebsite}</a></div>}
+        <div className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
+          {recordFields.map(([label, value, wideField]) => <Detail key={label} label={label} value={value} className={wideField ? 'col-span-2 sm:col-span-3' : ''} />)}
+          {complaint.facilityWebsite && <div className="col-span-2 min-w-0 sm:col-span-3"><p className="font-label text-label-sm text-muted-foreground">Business website</p><a href={complaint.facilityWebsite} target="_blank" rel="noreferrer" className="mt-1 block break-all py-1 font-body text-body-sm font-medium text-primary underline-offset-4 hover:underline">{complaint.facilityWebsite}</a></div>}
         </div>
       )}
       {complaint.sourceDocuments.length > 0 && <div className="mt-4 flex flex-wrap gap-2">{complaint.sourceDocuments.map((file, index) => <a key={`${file.url}-${index}`} href={file.url} target="_blank" rel="noreferrer" className="inline-flex min-h-tap max-w-full items-center gap-2 rounded border px-3 py-2 font-label text-label-md text-primary hover:bg-muted sm:min-h-0"><FileText className="h-4 w-4 shrink-0" /><span className="truncate">{file.filename || 'Source form'}</span><ExternalLink className="h-3.5 w-3.5 shrink-0" /></a>)}</div>}
@@ -436,7 +444,7 @@ export function ComplaintDetail({
   );
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4 sm:space-y-6 sm:pb-12">
+    <div className="mx-auto max-w-[1440px] space-y-4 sm:space-y-6 sm:pb-12">
       <div className="flex items-center justify-between gap-3">
         <BackLink record={`/complaints/${id}`} fallback={COMPLAINTS} />
         {/* Only supervisors archive or restore (spec section 2); the server checks too. */}
@@ -458,57 +466,59 @@ export function ComplaintDetail({
         </div>
       )}
 
-      <section className="rounded-lg border bg-surface p-5 shadow-sm sm:p-7">
-        <div className="flex items-start justify-between gap-3">
-          <p className="font-mono text-mono-sm font-semibold tracking-wide text-primary tabular-nums">{complaint.complaintId}</p>
-          <div className="flex items-center gap-1.5">
-            <Badge tone={complaintStatusTone(complaint.status, archived)}>{archived ? 'Archived' : complaintStatusLabel(complaint.status)}</Badge>
-            {archived && (
-              <RichTooltip
-                title="Archived complaint"
-                description="Hidden from technicians along with its notes and activity. Existing baiting requests stay as they are."
-                label="About archived complaints"
-              />
+      <section className="space-y-4 rounded border border-border bg-surface p-5 shadow-sm sm:p-6">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="font-mono text-mono-sm font-semibold tracking-wide text-primary tabular-nums">{complaint.complaintId}</p>
+              <Badge tone={complaintStatusTone(complaint.status, archived)}>{archived ? 'Archived' : complaintStatusLabel(complaint.status)}</Badge>
+              {archived && (
+                <RichTooltip
+                  title="Archived complaint"
+                  description="Hidden from technicians along with its notes and activity. Existing baiting requests stay as they are."
+                  label="About archived complaints"
+                />
+              )}
+            </div>
+            <h1 className="mt-1 break-words font-headline text-headline-md tracking-tight sm:text-headline-lg">{complaint.address || 'Complaint report'}</h1>
+            <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-body text-body-sm text-muted-foreground tabular-nums">
+              <span className="inline-flex items-center gap-1"><MapPin className="h-4 w-4" />{[complaint.crossStreet, complaint.zipCode].filter(Boolean).join(' · ') || 'San Francisco'}</span>
+              {complaint.dateReceived && <span>Received {formatDay(complaint.dateReceived)}</span>}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {directions
+              ? <Button asChild variant="outline" className="min-h-tap flex-1 font-label text-label-md sm:flex-none"><a href={directions} onClick={directionsFromHere} target="_blank" rel="noreferrer"><Navigation className="h-4 w-4" aria-hidden="true" />Directions</a></Button>
+              : <PlainTooltip label="Add an address to get directions" wrapDisabled><Button variant="outline" className="min-h-tap flex-1 font-label text-label-md sm:flex-none" disabled><Navigation className="h-4 w-4" aria-hidden="true" />No address</Button></PlainTooltip>}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="min-h-tap font-label text-label-md sm:hidden" disabled={printing}>
+                  {printing ? <Loader2 className="animate-spin" aria-hidden="true" /> : <MoreHorizontal aria-hidden="true" />}
+                  {printing ? 'Building PDF...' : 'More'}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="min-w-48">
+                <DropdownMenuItem className="min-h-tap px-3 font-label text-label-md focus:bg-muted focus:text-foreground" onSelect={() => void printForm()}><Printer aria-hidden="true" />Print form</DropdownMenuItem>
+                {access.canEdit && <DropdownMenuItem className="min-h-tap px-3 font-label text-label-md focus:bg-muted focus:text-foreground" onSelect={onEdit}><Pencil aria-hidden="true" />Edit</DropdownMenuItem>}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Button variant="outline" className="hidden min-h-tap font-label text-label-md sm:inline-flex" onClick={() => void printForm()} disabled={printing}>
+              {printing ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Printer className="h-4 w-4" aria-hidden="true" />}
+              {printing ? 'Building PDF...' : 'Print form'}
+            </Button>
+            {access.canEdit && (
+              <Button variant="outline" className="hidden min-h-tap font-label text-label-md sm:inline-flex" onClick={onEdit}>
+                <Pencil className="h-4 w-4" aria-hidden="true" />
+                Edit
+              </Button>
             )}
+            {/* On phones the fixed bottom bar carries Log activity, so the header keeps one full-width button. */}
+            <PlainTooltip label="Restore complaint to log activity" disabled={!archived} wrapDisabled>
+              <Button className="hidden min-h-tap font-label text-label-md sm:inline-flex" onClick={onInspect} disabled={archived}><ClipboardList className="h-4 w-4" aria-hidden="true" />Log activity</Button>
+            </PlainTooltip>
           </div>
         </div>
-        <h1 className="mt-1 break-words font-headline text-headline-md tracking-tight sm:text-headline-lg">{complaint.address || 'Complaint report'}</h1>
-        <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-body text-body-sm text-muted-foreground tabular-nums">
-          <span className="inline-flex items-center gap-1"><MapPin className="h-4 w-4" />{[complaint.crossStreet, complaint.zipCode].filter(Boolean).join(' · ') || 'San Francisco'}</span>
-          {complaint.dateReceived && <span>Received {formatDay(complaint.dateReceived)}</span>}
-        </p>
         <ReportedDetails text={complaint.complaintDetails} />
-        <div className="mt-4 flex flex-wrap gap-2">
-          {directions
-            ? <Button asChild variant="outline" className="min-h-tap flex-1 font-label text-label-md sm:flex-none"><a href={directions} onClick={directionsFromHere} target="_blank" rel="noreferrer"><Navigation className="h-4 w-4" aria-hidden="true" />Directions</a></Button>
-            : <PlainTooltip label="Add an address to get directions" wrapDisabled><Button variant="outline" className="min-h-tap flex-1 font-label text-label-md sm:flex-none" disabled><Navigation className="h-4 w-4" aria-hidden="true" />No address</Button></PlainTooltip>}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" className="min-h-tap font-label text-label-md sm:hidden" disabled={printing}>
-                {printing ? <Loader2 className="animate-spin" aria-hidden="true" /> : <MoreHorizontal aria-hidden="true" />}
-                {printing ? 'Building PDF...' : 'More'}
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="min-w-48">
-              <DropdownMenuItem className="min-h-tap px-3 font-label text-label-md focus:bg-muted focus:text-foreground" onSelect={() => void printForm()}><Printer aria-hidden="true" />Print form</DropdownMenuItem>
-              {access.canEdit && <DropdownMenuItem className="min-h-tap px-3 font-label text-label-md focus:bg-muted focus:text-foreground" onSelect={onEdit}><Pencil aria-hidden="true" />Edit</DropdownMenuItem>}
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <Button variant="outline" className="hidden min-h-tap font-label text-label-md sm:inline-flex" onClick={() => void printForm()} disabled={printing}>
-            {printing ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Printer className="h-4 w-4" aria-hidden="true" />}
-            {printing ? 'Building PDF...' : 'Print form'}
-          </Button>
-          {access.canEdit && (
-            <Button variant="outline" className="hidden min-h-tap font-label text-label-md sm:inline-flex" onClick={onEdit}>
-              <Pencil className="h-4 w-4" aria-hidden="true" />
-              Edit
-            </Button>
-          )}
-          {/* On phones the fixed bottom bar carries Log activity, so the header keeps one full-width button. */}
-          <PlainTooltip label="Restore complaint to log activity" disabled={!archived} wrapDisabled>
-            <Button className="hidden min-h-tap font-label text-label-md sm:inline-flex" onClick={onInspect} disabled={archived}><ClipboardList className="h-4 w-4" aria-hidden="true" />Log activity</Button>
-          </PlainTooltip>
-        </div>
       </section>
 
       {needsPin && !archived && (
@@ -528,11 +538,11 @@ export function ComplaintDetail({
 
       <NeedsAttention requests={requests} />
 
-      {/* Wide screens: two columns. Phones and tablets: one column with what the complaint says first, then notes, then the field work. */}
+      {/* Wide screens: 12-column grid (left 7: activity, record, notes; right 5: location, map, assignment). Phones/tablets: single column. */}
       {wide ? (
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-          <div className="min-w-0 space-y-6">{activitySection}{notesSection}</div>
-          <aside className="min-w-0 space-y-6">{placeSection}{recordSection}</aside>
+        <div className="grid items-start gap-6 lg:grid-cols-12">
+          <div className="min-w-0 space-y-6 lg:col-span-7">{activitySection}{recordSection}{notesSection}</div>
+          <aside className="min-w-0 space-y-6 lg:col-span-5">{placeSection}</aside>
         </div>
       ) : (
         <div className="space-y-4 sm:space-y-6">{recordSection}{notesSection}{activitySection}{placeSection}</div>
@@ -565,7 +575,7 @@ function ReportedDetails({ text }: { text: string }) {
   const [open, setOpen] = useState(false);
   const long = text.length > 280 || text.split('\n').length > 5;
   return (
-    <div className="mt-4 rounded-lg bg-muted/55 p-4">
+    <div className="rounded border border-border bg-muted/55 px-4 py-3">
       <h2 className="mb-1 font-label text-label-sm text-muted-foreground">What was reported</h2>
       <p className={`max-w-prose whitespace-pre-wrap font-body text-body-sm leading-6 ${long && !open ? 'line-clamp-5' : ''}`}>{text || 'No details entered.'}</p>
       {long && <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="inline-flex min-h-tap items-center font-label text-label-md text-link underline underline-offset-2">{open ? 'Show less' : 'Show all'}</button>}
