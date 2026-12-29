@@ -5,7 +5,6 @@ import {
   Download,
   ListChecks,
   RotateCcw,
-  Send,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -176,16 +175,9 @@ export function BaitingRequestsListView({
 
   return (
     <div className="space-y-5">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <p className="flex items-center gap-2 font-label text-label-md text-primary">
-            <Send className="h-4 w-4" aria-hidden="true" />
-            Pestec
-          </p>
-          <h1 className="mt-1 font-headline text-headline-md tracking-tight sm:text-headline-lg">Baiting requests</h1>
-          <p className="mt-1 font-body text-body-sm text-muted-foreground">
-            Search, filter, export, and track baiting requests sent to Pestec.
-          </p>
+          <h1 className="font-headline text-headline-md tracking-tight sm:text-headline-lg">Baiting requests</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button
