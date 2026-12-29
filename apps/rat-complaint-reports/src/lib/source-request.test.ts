@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { MapActivityAreaItem, MapPestecLocationItem } from './activity-map.types';
 import type { LocationSummary } from './locations';
-import { areaInstruction, canCoverTogether, findSources, mainPoint, recentlyBaited, sendKey, sourceProblem, streetSpotAt, suggestedSources, supportByActivity, supportingCandidates, supportInReach, supportProblem, supportSummary, type SupportLink } from './source-request';
+import { areaInstruction, canCoverTogether, findSources, mainPoint, recentlyBaited, sendKey, sourceBlock, sourceProblem, streetSpotAt, suggestedSources, supportByActivity, supportingCandidates, supportInReach, supportProblem, supportSummary, type SupportLink } from './source-request';
 
 const center = { latitude: 37.79, longitude: -122.39 };
 // 0.0005 degrees of latitude is about 182 feet.
@@ -63,6 +63,24 @@ describe('findSources', () => {
     assert.deepEqual(ids('108001'), ['a']);
     assert.deepEqual(ids('pg&e'), ['b']);
     assert.deepEqual(ids('valencia'), []);
+  });
+});
+
+describe('sourceBlock', () => {
+  const basin = (over: Partial<MapActivityAreaItem> = {}) => area('a', { treatmentPoint: 'Catch basin', locationRecordId: 'l1', ...over });
+  const reason = (over: Partial<MapActivityAreaItem>) => sourceBlock(basin(over))?.reason;
+  it('lets activity that can be sent through', () => assert.equal(sourceBlock(basin()), null));
+  it('says why the rest cannot be sent', () => {
+    assert.match(reason({ noActivityObserved: true })!, /No activity was found/);
+    assert.match(reason({ otherPestsOnly: true })!, /no rats or mice/);
+    assert.equal(reason({ coveredBy: { id: 'r1', requestNumber: 'SBR-1' } }), 'SBR-1 already covers it.');
+    assert.equal(reason({ state: 'sent', requestNumber: '' }), 'It is already on a baiting request.');
+    assert.match(reason({ treatmentPoint: 'None' })!, /nothing for Pestec to treat/);
+    assert.match(reason({ latitude: null })!, /no pin/);
+  });
+  it('points to Review for what Review can fix', () => {
+    assert.equal(sourceBlock(basin({ locationRecordId: '' }))?.fix, 'Choose its location in Review');
+    assert.equal(sourceBlock(basin({ treatmentPoint: '' }))?.fix, 'Choose what to treat in Review');
   });
 });
 

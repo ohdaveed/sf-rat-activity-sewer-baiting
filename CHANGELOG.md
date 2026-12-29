@@ -1,11 +1,15 @@
 # Changelog
 
 ## 2026-12-29
-- **Request baiting can start from any logged activity** (David asked). Not live until the staff app is published.
+- **Request baiting says what will stop a send before you press Send** (David asked). Not live until the staff app is published.
+  - **A request already there:** the page now shows it, with a link, as soon as you choose what to treat. If Pestec has it and hasn't finished, tick **Send another request anyway**. If it is saved but not sent, send or delete it first. Before, you found out after Send.
+  - **Activity that can't be sent:** opening the page from it now says why, such as "SBR-2026-0151 already covers it." Before, nothing was selected and nothing was said.
+  - **No location yet:** nearby activity without a location links to Review instead of being a choice that fails.
+- **Request baiting can start from any logged activity** (David asked).
   - **Choose logged activity** on the Request baiting page searches every activity still waiting for a request, by address, cross street, ZIP, Complaint ID or what to treat. Before, the page only offered activity within 300 feet of the pin.
   - With nothing logged near the pin, the page says so and the search starts open. Activity with no location yet links to Review, because it can't be sent.
   - Picking activity across town drops ticked supporting activity more than a quarter mile from it. Before, Send was refused.
-- **The address is the link on the Complaints page** (David asked). Not live until the staff app is published.
+- **The address is the link on the Complaints page** (David asked).
   - Each complaint's address is now a blue, underlined link, and the complaint number is in small gray text under it, on phones and computers.
   - On a computer the number no longer has its own column. To sort by it, use the **Sort** list.
 
