@@ -575,12 +575,14 @@ export function parseNonNegativeNumber(raw: string): { ok: true; value: number |
   // Strip optional trailing unit text like "4 blocks" -> "4". "1,000" or "1e3" is refused, not read as 1.
   const numericToken = cleaned.match(/^(-?\d+(?:\.\d+)?)(?![\d.,]|[eE][+-]?\d)/)?.[1];
   if (!numericToken) return { ok: false };
+  // One number is saved, so "1 lb + 8 oz" or "1 lb (16oz)" is refused rather than cut short.
+  if (/\d/.test(cleaned.slice(numericToken.length))) return { ok: false };
   const num = Number(numericToken);
   if (!Number.isFinite(num) || num < 0 || num > 100_000) return { ok: false };
   return { ok: true, value: num };
 }
 
-/** The unit written next to the amount: the first one in the cell, so "1 lb (16oz)" is pounds. */
+/** The unit written next to the amount. */
 function inferUnitFromAmountText(raw: string): PestecBaitUnit | null {
   const word = cleanCellText(raw).toLowerCase().match(/(?<![a-z])(?:blocks?|oz|ounces?|lbs?|pounds?)\b/)?.[0];
   if (!word) return null;
