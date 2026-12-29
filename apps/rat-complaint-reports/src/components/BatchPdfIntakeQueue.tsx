@@ -1200,7 +1200,7 @@ export function BatchPdfIntakeQueue({
                       <div className="rounded-md border bg-background p-3.5">
                         <button
                           type="button"
-                          onClick={() => { if (!showOptionalFields || !stoppedByBadDate('[data-optional-fields]')) setShowOptionalFields(open => !open); }}
+                          onClick={() => { if (!showOptionalFields || !stoppedByBadDate('[data-optional-fields] [data-batch-date]')) setShowOptionalFields(open => !open); }}
                           className="flex min-h-9 w-full items-center justify-between text-left text-sm font-semibold text-foreground"
                         >
                           <span>Optional form fields (311 #, dates, location, facility)</span>
