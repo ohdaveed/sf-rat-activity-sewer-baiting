@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { queryOptions, useQuery } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, ExternalLink, Navigation } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Navigation } from 'lucide-react';
 import { z } from 'zod';
 import { Loading } from '@project/components/ui/loading';
 import { FilterChip } from '@project/components/ui/filter-chip';
@@ -82,6 +82,9 @@ function MosquitoReportsPage() {
   const query = q ?? '';
   const [search, setSearch] = useSearchText(query, next => void navigate({ search: prev => ({ ...prev, q: next }), replace: true, resetScroll: false }));
   const [page, setPage] = useState(0);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  // On a phone the button counts what it hides. Search and To do in PUR stay in view.
+  const foldedCount = [technician, applied].filter(Boolean).length;
   const [hideDemo, setHideDemo] = useHideDemo();
   const reports = useQuery({
     ...reportsQuery({ page, query, report, purToDo, hideDemo, technician, applied, missingEpa, untreated }),
@@ -162,11 +165,25 @@ function MosquitoReportsPage() {
             maxLength={100}
             onValueChange={next => { setSearch(next); setPage(0); }}
             placeholder="Location, product or EPA no."
-            containerClassName="w-full max-w-xl sm:w-auto sm:flex-1"
+            containerClassName="min-w-0 max-w-xl flex-1"
           />
-          <FilterChip on={purToDo} onClick={() => filter({ pur: purToDo ? undefined : 'todo', q: search.trim() || undefined })}>To do in PUR</FilterChip>
-          {(blockedCount > 0 || missingEpa) && <FilterChip on={missingEpa} onClick={() => filter({ pur: missingEpa ? undefined : 'missing-epa', q: search.trim() || undefined })}>Missing EPA Reg. No. ({blockedCount})</FilterChip>}
-          <div className="grid w-full grid-cols-1 gap-3 min-[400px]:grid-cols-2 lg:w-auto">
+          <Button
+            type="button"
+            variant="outline"
+            aria-expanded={filtersOpen}
+            aria-controls="pur-filters"
+            onClick={() => setFiltersOpen(open => !open)}
+            className="min-h-tap shrink-0 px-3 font-label text-label-md tabular-nums sm:hidden"
+          >
+            Filters{foldedCount > 0 && ` (${foldedCount})`}
+            <ChevronDown className={filtersOpen ? 'rotate-180' : ''} aria-hidden="true" />
+          </Button>
+          {/* On a phone the chips get their own line, so the search box keeps its width. */}
+          <div className="flex w-full flex-wrap gap-3 sm:contents">
+            <FilterChip on={purToDo} onClick={() => filter({ pur: purToDo ? undefined : 'todo', q: search.trim() || undefined })}>To do in PUR</FilterChip>
+            {(blockedCount > 0 || missingEpa) && <FilterChip on={missingEpa} onClick={() => filter({ pur: missingEpa ? undefined : 'missing-epa', q: search.trim() || undefined })}>Missing EPA Reg. No. ({blockedCount})</FilterChip>}
+          </div>
+          <div id="pur-filters" className={`${filtersOpen ? 'grid' : 'hidden sm:grid'} w-full grid-cols-1 gap-3 min-[400px]:grid-cols-2 lg:w-auto`}>
             <FilterMenu label="Technician" value={technician ?? ''} onChange={next => filter({ tech: next || undefined })} all="All technicians" options={technicianOptions} />
             <FilterMenu label="Date applied" value={applied ?? ''} onChange={next => filter({ applied: (next || undefined) as AppliedRange | undefined })} all="All dates" options={APPLIED_RANGES.map(value => ({ value, label: APPLIED_LABELS[value] }))} />
           </div>
