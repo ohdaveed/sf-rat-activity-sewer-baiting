@@ -133,6 +133,7 @@ export function BatchPdfIntakeQueue({
   initialFiles,
   onInitialFilesConsumed,
   onComplaintsCreated,
+  onUnfinished,
   onBack,
 }: {
   staff: TeamMember[];
@@ -140,8 +141,10 @@ export function BatchPdfIntakeQueue({
   initialFiles?: File[] | null;
   onInitialFilesConsumed?: () => void;
   onComplaintsCreated?: (count: number) => void;
+  /** Told whenever that changes, so leaving by the menu can ask first. Pass a stable function. */
+  onUnfinished?: (unfinished: boolean) => void;
   /** `unfinished` is true while any file is still neither created nor skipped. */
-  onBack: (unfinished: boolean) => void;
+  onBack: () => void;
 }) {
   const { upload } = useUpload();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -198,6 +201,11 @@ export function BatchPdfIntakeQueue({
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [unfinished]);
+
+  useEffect(() => {
+    onUnfinished?.(unfinished);
+    return () => onUnfinished?.(false);
+  }, [unfinished, onUnfinished]);
 
   const runDuplicateLookup = async (rawIds: string[]): Promise<Record<string, ExistingComplaintMatch>> => {
     const unique = Array.from(new Set(rawIds.map(id => id.trim()).filter(Boolean)));
@@ -1460,7 +1468,7 @@ export function BatchPdfIntakeQueue({
 
                     {/* Item action bar */}
                     <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-                      <Button type="button" variant="outline" className="h-11" onClick={() => onBack(unfinished)}>
+                      <Button type="button" variant="outline" className="h-11" onClick={onBack}>
                         Done / Back to complaints
                       </Button>
                       <div className="flex flex-wrap items-center gap-2">

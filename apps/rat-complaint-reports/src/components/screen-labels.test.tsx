@@ -11,6 +11,7 @@ import type { AwaitingRow, PestecDashboard } from '../lib/pestec-dashboard.types
 mock.module('@tanstack/react-router', () => ({
   ...actualRouter,
   Link: ({ children, className }: { children?: ReactNode; className?: string }) => createElement('a', { href: '#', className }, children),
+  useBlocker: () => ({ status: 'idle' }),
   useRouteContext: () => ({ user: { id: 'u-1', name: 'Ana Morales', email: 'ana@example.org' } }),
 }));
 

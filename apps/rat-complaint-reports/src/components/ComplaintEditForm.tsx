@@ -1,5 +1,6 @@
 import { useRef, useState, useEffect } from 'react';
 import { ArrowLeft, Loader2, MapPin, Save } from 'lucide-react';
+import { useToastClearance } from '@project/components/hooks/use-toast-clearance';
 import { Button } from '@project/components/ui/button';
 import { Card } from '@project/components/ui/card';
 import { DatePicker } from '@project/components/ui/date-picker';
@@ -19,6 +20,7 @@ import {
 import { lookupCrossStreet, lookupLocationDetails } from '../lib/location.functions';
 import type { ComplaintSummary } from '../lib/reports.types';
 import { LocationPicker } from './LocationPicker';
+import { useUnsavedChanges } from './UnsavedChanges';
 
 /** A little longer than the city's own lookups wait. */
 const LOOKUP_WAIT_MS = 15_000;
@@ -76,6 +78,15 @@ export function ComplaintEditForm({
   const [complaintDetails, setComplaintDetails] = useState(complaint.complaintDetails);
   const [error, setError] = useState<{ field?: FieldId; message: string } | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const answers = JSON.stringify([
+    address, crossStreet, unitNumber, zipCode, blockLot, censusTract, latitude, longitude, caseNumber, locationId, dateReceived, locationType, complaintType,
+    methodReceived, facilityName, facilityWebsite, facilityOwnership, facilityContactName, facilityContactPhone, facilityContactEmail, complaintDetails,
+  ]);
+  const [opened] = useState(answers);
+  const [dateHalfTyped, setDateHalfTyped] = useState(false);
+  const { cancel, saved, dialog } = useUnsavedChanges(dateHalfTyped || answers !== opened, onCancel);
+  const bar = useToastClearance();
 
   const lookupSeq = useRef(0);
   const [lookingUp, setLookingUp] = useState(false);
@@ -167,6 +178,7 @@ export function ComplaintEditForm({
         },
       });
       toast.success(latitude !== null && longitude !== null ? 'Complaint and map pin saved.' : 'Complaint changes saved.');
+      saved();
       await onSaved();
     } catch (err) {
       setError({ message: err instanceof Error ? err.message : 'Could not save complaint changes.' });
@@ -180,7 +192,7 @@ export function ComplaintEditForm({
   return (
     <div className="mx-auto max-w-4xl space-y-6 pb-12">
       <div>
-        <Button variant="ghost" className="-ml-3 min-h-11" onClick={onCancel}>
+        <Button variant="ghost" className="-ml-3 min-h-11" onClick={cancel}>
           <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
           Back to complaint {complaint.complaintId}
         </Button>
@@ -284,7 +296,7 @@ export function ComplaintEditForm({
               <Input id="edit-location-id" className="h-11" value={locationId} onChange={e => setLocationId(e.target.value)} />
             </TextField>
             <TextField label="Date received" htmlFor="edit-date-received">
-              <DatePicker id="edit-date-received" className="h-11" value={toDate(dateReceived)} onChange={d => setDateReceived(dateValue(d))} />
+              <DatePicker id="edit-date-received" className="h-11" value={toDate(dateReceived)} onChange={d => setDateReceived(dateValue(d))} onUncommitted={setDateHalfTyped} />
             </TextField>
             <TextField label="Complaint type" htmlFor="edit-complaint-type">
               <select
@@ -352,22 +364,23 @@ export function ComplaintEditForm({
         </section>
         </Card>
 
-        <div className="flex flex-wrap items-center justify-end gap-3">
+        <div ref={bar} className="sticky bottom-[var(--bottom-nav-h,0px)] z-10 -mx-4 flex flex-wrap items-center justify-end gap-3 border-t bg-surface px-4 pb-[calc(0.75rem+max(0px,env(safe-area-inset-bottom)-var(--bottom-nav-h,0px)))] pt-3 sm:static sm:m-0 sm:border-0 sm:bg-transparent sm:p-0">
           {/* A field problem is read out when focus moves to the field, so only other failures are announced here. */}
           {error && (
             <p role={error.field ? undefined : 'alert'} className="w-full rounded-lg border border-destructive/40 bg-destructive-soft px-4 py-3 text-sm text-destructive">
               {error.message}
             </p>
           )}
-          <Button type="button" variant="outline" className="min-h-11" onClick={onCancel} disabled={saving}>
+          <Button type="button" variant="outline" className="min-h-11 flex-1 sm:flex-none" onClick={cancel} disabled={saving}>
             Cancel
           </Button>
-          <Button type="submit" className="min-h-11 px-6" disabled={saving || lookingUp}>
+          <Button type="submit" className="min-h-11 flex-1 px-6 sm:flex-none" disabled={saving || lookingUp}>
             {saving || lookingUp ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Save className="mr-2 h-4 w-4" aria-hidden="true" />}
             {lookingUp ? 'Looking up location…' : 'Save changes'}
           </Button>
         </div>
       </form>
+      {dialog}
     </div>
   );
 }

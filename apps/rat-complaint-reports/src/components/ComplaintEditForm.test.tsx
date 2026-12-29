@@ -1,8 +1,13 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, mock, test } from 'bun:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import * as actualRouter from '@tanstack/react-router';
 import type { ComplaintSummary } from '../lib/reports.types';
-import { ComplaintEditForm, editProblem } from './ComplaintEditForm';
+
+// The form asks before unsaved changes are left, which needs the app's router. Nothing here moves between pages.
+mock.module('@tanstack/react-router', () => ({ ...actualRouter, useBlocker: () => ({ status: 'idle' }) }));
+
+const { ComplaintEditForm, editProblem } = await import('./ComplaintEditForm');
 
 const complaint = {
   id: 'c-1', complaintId: 'HHVC-1', caseNumber: '', locationId: '', dateReceived: '2026-12-20', locationType: '',
