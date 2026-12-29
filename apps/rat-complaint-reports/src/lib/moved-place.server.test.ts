@@ -70,6 +70,13 @@ describe('activity whose address or pin is changed', () => {
     expect(area()).toMatchObject({ location: '900 Pine St', latitude: 37.76 });
     expect(tables.inspections!.some(row => row.id === 'i1')).toBe(false);
   });
+  it('stays where it is when mosquitoes in a catch basin move to another address, because Review would not list it', async () => {
+    Object.assign(area(), { pestsObserved: ['Mosquitoes'], signsObserved: [], treatmentPoint: 'None', standingWaterSource: 'Catch basin' });
+    expect(await save({ location: '900 Pine St', latitude: 37.76, longitude: -122.42 })).toEqual({ address: '100 Main St', stayed: true });
+    area().standingWaterSource = 'Bucket';
+    area().location = '100 Main St';
+    expect(await save({ location: '900 Pine St', latitude: 37.76, longitude: -122.42 })).toEqual({ address: '900 Pine St' });
+  });
   it('gets a new location when nothing is near', async () => {
     expect(await save({ location: '5 Far Ave', latitude: 37.72, longitude: -122.48 })).toEqual({ address: '5 Far Ave' });
     expect(tables.locations).toHaveLength(3);
@@ -138,6 +145,12 @@ describe('a complaint whose address is corrected', () => {
     tables.activityAreas = [{ ...area(), ...at, id: 'burrow' }, { ...area(), ...at, id: 'basin', treatmentPoint: 'Catch basin' }];
     await linkComplaintToLocation(complaint() as never, tables.locations![0] as never);
     expect(tables.activityAreas!.map(row => Boolean(row.inspection))).toEqual([true, false]);
+  });
+  it('leaves mosquitoes in a catch basin or vault out when the complaint is linked, but not other water', async () => {
+    tables.complaints = [{ id: 'c9' }];
+    tables.activityAreas = ['Catch basin', 'PG&E vault', 'Bucket'].map((standingWaterSource, index) => ({ id: `m${index}`, ...old, complaint: ['c9'], groupKey: 'g', dateObserved: '2026-12-20', treatmentPoint: 'None', standingWaterSource }));
+    await linkComplaintToLocation(tables.complaints[0] as never, tables.locations![0] as never);
+    expect(tables.activityAreas.map(row => Boolean(row.inspection))).toEqual([false, false, true]);
   });
 });
 

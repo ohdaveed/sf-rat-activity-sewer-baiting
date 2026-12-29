@@ -48,6 +48,14 @@ describe('a pin that arrives without a location', () => {
     expect(await file({ treatmentPoint: 'Catch basin' })).toBeNull();
     expect(locations).toHaveLength(1);
   });
+  it('treats mosquitoes in a catch basin or vault as their own location, and other water as the address', async () => {
+    const mosquitoes = (standingWaterSource: string) => ({ treatmentPoint: 'None', standingWaterSource });
+    expect(await file(mosquitoes('Catch basin'))).toBeNull();
+    expect(await file(mosquitoes('PG&E vault, Bucket'))).toBeNull();
+    expect((await file(mosquitoes('Bucket, Other: near, Catch basin')))?.id).toBe('loc1');
+    locations = [];
+    expect(await file(mosquitoes('Catch basin'))).toMatchObject({ kind: 'Street/Sidewalk' });
+  });
   it('gets a new location when nothing is close by, and a retry reuses it', async () => {
     locations = [];
     expect(await file({ treatmentPoint: 'Catch basin' })).toMatchObject({ id: 'made', kind: 'Street/Sidewalk', address: '100 Main St' });
