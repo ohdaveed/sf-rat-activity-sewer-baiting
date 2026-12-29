@@ -5,7 +5,7 @@ import { Loader2, Search, X } from 'lucide-react';
 import { cn } from '../lib/utils';
 
 const searchBarVariants = cva(
-  'relative flex min-h-tap w-full items-center rounded border transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50',
+  'relative flex min-h-12 w-full items-center rounded-full border transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50',
   {
     variants: {
       variant: {
@@ -118,7 +118,7 @@ const SearchBar = React.forwardRef<HTMLInputElement, SearchBarProps>(
       <div className={cn(searchBarVariants({ variant }), containerClassName)}>
         {leadingIcon !== null && (
           <span
-            className="pointer-events-none flex shrink-0 items-center pl-3 text-muted-foreground"
+            className="pointer-events-none flex shrink-0 items-center pl-lg text-muted-foreground"
             aria-hidden="true"
           >
             {leadingIcon ?? <Search className="h-4 w-4" aria-hidden="true" />}
@@ -134,8 +134,8 @@ const SearchBar = React.forwardRef<HTMLInputElement, SearchBarProps>(
           onInput={handleInput}
           onKeyDown={handleKeyDown}
           className={cn(
-            'min-h-tap w-full min-w-0 flex-1 bg-transparent py-xs pr-3 font-body text-base text-foreground placeholder:text-muted-foreground focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 sm:text-body-sm [&::-webkit-search-cancel-button]:appearance-none',
-            leadingIcon === null ? 'pl-3' : 'pl-2',
+            'min-h-tap w-full min-w-0 flex-1 bg-transparent py-xs pr-lg font-body text-base text-foreground placeholder:text-muted-foreground focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 sm:text-body-sm [&::-webkit-search-cancel-button]:appearance-none',
+            leadingIcon === null ? 'pl-lg' : 'pl-2',
             (showClear || loading || trailing) && 'pr-1',
             className,
           )}
@@ -157,7 +157,7 @@ const SearchBar = React.forwardRef<HTMLInputElement, SearchBarProps>(
             type="button"
             onClick={handleClear}
             aria-label={clearLabel}
-            className="inline-flex min-h-tap min-w-tap shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex min-h-tap min-w-tap shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>

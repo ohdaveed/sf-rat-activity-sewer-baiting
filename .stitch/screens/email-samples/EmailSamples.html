@@ -6,9 +6,7 @@
   <title>Email Samples — SF Vector Activity and Treatment Tracker</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config" src="../../tailwind.config.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@600&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@400;500&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@500;600&family=Instrument+Sans:wght@400;500;600&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
   <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
   <style>[hidden] { display: none !important; }</style>
@@ -232,10 +230,12 @@
             </div>
 
             <div role="group" aria-label="Preview width" class="inline-flex items-center gap-xs shrink-0">
-              <button type="button" data-width="phone" aria-pressed="false" class="width-toggle inline-flex items-center justify-center min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md">
+              <button type="button" data-width="phone" aria-pressed="false" data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" class="width-toggle inline-flex items-center justify-center gap-xs min-h-[36px] px-md rounded-lg border border-input bg-surface text-foreground hover:bg-foreground/[0.08] font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <i data-lucide="check" data-chip-check class="w-4 h-4 shrink-0 hidden" aria-hidden="true"></i>
                 <span data-design-text-token="label-md">Phone</span>
               </button>
-              <button type="button" data-width="computer" aria-pressed="true" class="width-toggle inline-flex items-center justify-center min-h-tap px-md rounded-full bg-primary text-on-primary font-label text-label-md">
+              <button type="button" data-width="computer" aria-pressed="true" data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" class="width-toggle inline-flex items-center justify-center gap-xs min-h-[36px] px-md rounded-lg border border-transparent bg-secondary text-on-secondary hover:bg-brand-soft font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <i data-lucide="check" data-chip-check class="w-4 h-4 shrink-0" aria-hidden="true"></i>
                 <span data-design-text-token="label-md">Computer</span>
               </button>
             </div>
@@ -485,12 +485,16 @@
           widthButtons.forEach(b => {
             const active = b === btn;
             b.setAttribute('aria-pressed', String(active));
-            b.classList.toggle('bg-primary', active);
-            b.classList.toggle('text-on-primary', active);
-            b.classList.toggle('border', !active);
+            b.classList.toggle('bg-secondary', active);
+            b.classList.toggle('text-on-secondary', active);
+            b.classList.toggle('border-transparent', active);
+            b.classList.toggle('hover:bg-brand-soft', active);
             b.classList.toggle('border-input', !active);
             b.classList.toggle('bg-surface', !active);
             b.classList.toggle('text-foreground', !active);
+            b.classList.toggle('hover:bg-foreground/[0.08]', !active);
+            const checkIcon = b.querySelector('[data-chip-check]');
+            if (checkIcon) checkIcon.classList.toggle('hidden', !active);
           });
           if (previewFrame) {
             previewFrame.classList.toggle('max-w-[375px]', isPhone);

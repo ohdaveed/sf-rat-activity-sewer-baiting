@@ -1,6 +1,11 @@
 # Changelog
 
 ## 2026-12-29
+- **The latest Stitch design is in both apps** (David asked). Not live until both apps are published.
+  - **New fonts:** Instrument Sans for text, Wix Madefor Display for page titles and section headings, Red Hat Mono for IDs. They replace the SF.gov fonts, Roboto Flex, Slab and Mono. Emails keep their own fonts.
+  - **Search boxes** have round ends and are a little taller.
+  - **New complaint** counts the required fields you have filled in, such as "3 of 5".
+  - **Review, Needs a location:** the one-tap match says the address, such as "File under 167 Noe Street", instead of the location ID. The ID is still in the list under **Choose another**.
 - **Fixes from the dashboard audit** (David asked). Not live until the staff app is published.
   - **Settings asks before it removes an address** from Mosquito alerts, Technician emails or Daily summary, and before it replaces the Pestec replies address. Before, one click did it.
   - **Settings is easier to get around:** links at the top jump to each section, and the test mode notice is above them. Every list that doesn't load has **Try again**. Screen readers now read out an address error.

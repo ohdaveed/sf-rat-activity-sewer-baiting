@@ -4,9 +4,7 @@
   <title>Complaint List — SF Vector Activity and Treatment Tracker</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config" src="../../tailwind.config.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@600&amp;display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@400;500&amp;display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@500;600&family=Instrument+Sans:wght@400;500;600&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
   <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
   <style>[hidden] { display: none !important; }</style>
@@ -138,14 +136,20 @@
       </div>
 
       <!-- Desktop Search & Inline Filter Bar -->
-      <section aria-label="Filter complaints" class="flex flex-wrap items-center gap-sm rounded bg-surface border border-border p-md">
-        <!-- COMPONENT: input-field-icon -->
-        <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="relative flex items-center flex-1 min-w-[240px]">
-          <span aria-hidden="true" class="absolute left-md text-muted-foreground pointer-events-none flex items-center">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="search" class="lucide lucide-search w-4 h-4"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg>
-          </span>
-          <input type="search" placeholder="Search ID, address, ZIP, facility..." aria-label="Search complaints" class="min-h-tap w-full rounded border border-input bg-surface pl-2xl pr-md font-body text-body-md text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary">
-        </label>
+      <section aria-label="Filter complaints" class="flex flex-wrap items-center gap-sm rounded-lg bg-surface border border-border p-md">
+        <!-- COMPONENT: searchbar-outlined -->
+        <div
+          data-component-id="searchbar-outlined"
+          data-component-type="searchbar"
+          data-component-variant="outlined"
+          class="flex items-center gap-sm flex-1 min-w-[240px] min-h-[48px] rounded-full bg-surface border border-input pl-lg pr-xs focus-within:border-primary focus-within:ring-2 focus-within:ring-ring transition-colors duration-state-change"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="search" class="lucide lucide-search w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg>
+          <input id="complaint-search-input" type="search" placeholder="Search ID, address, ZIP, facility..." aria-label="Search complaints" class="w-full bg-transparent border-0 focus:ring-0 p-0 font-body text-body-md text-foreground placeholder:text-muted-foreground">
+          <button type="button" id="clear-complaint-search" hidden aria-label="Clear search" class="inline-flex items-center justify-center min-h-tap min-w-tap rounded-full text-muted-foreground hover:text-foreground hover:bg-primary/[0.08] transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="x" class="lucide lucide-x w-4 h-4" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+          </button>
+        </div>
 
         <label class="relative inline-flex min-h-tap items-center gap-xs rounded border border-input bg-surface px-md hover:bg-muted transition-colors duration-state-change ease-state-change focus-within:ring-2 focus-within:ring-ring">
           <span data-design-text-token="label-md" class="font-label text-label-md text-muted-foreground">Status:</span>
@@ -198,9 +202,17 @@
           </select>
         </label>
 
-        <button type="button" id="needs-pin-btn" aria-pressed="false" class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded-lg border border-input bg-surface text-foreground hover:bg-foreground/[0.08] transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="map-pin" class="lucide lucide-map-pin w-4 h-4 text-muted-foreground" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"></path><circle cx="12" cy="10" r="3"></circle></svg>
+        <!-- COMPONENT: chip-filter-unselected -->
+        <button type="button" id="needs-pin-btn" data-m3-chip aria-pressed="false" class="inline-flex items-center justify-center gap-xs min-h-[36px] px-md rounded-lg border border-input bg-surface text-foreground hover:bg-foreground/[0.08] transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <svg data-chip-check hidden xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 shrink-0" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+          <svg data-chip-icon xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="map-pin" class="lucide lucide-map-pin w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"></path><circle cx="12" cy="10" r="3"></circle></svg>
           <span data-design-text-token="label-md" class="font-label text-label-md">Needs Pin</span>
+        </button>
+
+        <button type="button" id="overdue-chip-btn" data-m3-chip aria-pressed="false" class="inline-flex items-center justify-center gap-xs min-h-[36px] px-md rounded-lg border border-input bg-surface text-foreground hover:bg-foreground/[0.08] transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <svg data-chip-check hidden xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 shrink-0" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+          <span data-chip-icon aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-danger shrink-0"></span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Overdue</span>
         </button>
       </section>
 
@@ -591,19 +603,23 @@
         });
       }
 
-      const needsPinBtn = document.getElementById('needs-pin-btn');
-      if (needsPinBtn) {
-        needsPinBtn.addEventListener('click', () => {
-          const active = needsPinBtn.getAttribute('aria-pressed') === 'true';
-          needsPinBtn.setAttribute('aria-pressed', String(!active));
-          needsPinBtn.classList.toggle('border-primary', !active);
-          needsPinBtn.classList.toggle('bg-secondary', !active);
-          needsPinBtn.classList.toggle('text-on-secondary', !active);
-          needsPinBtn.classList.toggle('border-input', active);
-          needsPinBtn.classList.toggle('bg-surface', active);
-          needsPinBtn.classList.toggle('text-foreground', active);
+      document.querySelectorAll('[data-m3-chip]').forEach(chip => {
+        chip.addEventListener('click', () => {
+          const active = chip.getAttribute('aria-pressed') === 'true';
+          const next = !active;
+          chip.setAttribute('aria-pressed', String(next));
+          chip.classList.toggle('border-transparent', next);
+          chip.classList.toggle('bg-secondary', next);
+          chip.classList.toggle('text-on-secondary', next);
+          chip.classList.toggle('border-input', !next);
+          chip.classList.toggle('bg-surface', !next);
+          chip.classList.toggle('text-foreground', !next);
+          const check = chip.querySelector('[data-chip-check]');
+          const icon = chip.querySelector('[data-chip-icon]');
+          if (check) check.hidden = !next;
+          if (icon) icon.hidden = next;
         });
-      }
+      });
 
       document.querySelectorAll('[data-toggle-group="who"]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -618,7 +634,8 @@
         });
       });
 
-      const searchInput = document.querySelector('input[type="search"]');
+      const searchInput = document.getElementById('complaint-search-input') || document.querySelector('input[type="search"]');
+      const clearSearchBtn = document.getElementById('clear-complaint-search');
       const tbody = document.querySelector('section[aria-label="Complaints results"] tbody');
       const emptyState = document.getElementById('desktop-empty-state');
       const resetBtn = document.getElementById('desktop-reset-filters-btn');
@@ -626,6 +643,7 @@
       const applySearch = () => {
         if (!searchInput || !tbody || !emptyState) return;
         const q = searchInput.value.trim().toLowerCase();
+        if (clearSearchBtn) clearSearchBtn.hidden = q.length === 0;
         const rows = Array.from(tbody.querySelectorAll('tr'));
         let visible = 0;
         rows.forEach(tr => {
@@ -637,15 +655,65 @@
         if (paginationNav) paginationNav.hidden = visible === 0;
       };
       if (searchInput) searchInput.addEventListener('input', applySearch);
-      if (resetBtn && searchInput) {
-        resetBtn.addEventListener('click', () => {
+      if (clearSearchBtn && searchInput) {
+        clearSearchBtn.addEventListener('click', () => {
           searchInput.value = '';
           applySearch();
           searchInput.focus();
         });
       }
+      if (resetBtn && searchInput) {
+        resetBtn.addEventListener('click', () => {
+          searchInput.value = '';
+          applySearch();
+          searchInput.focus();
+          showSnackbar('Filters reset');
+        });
+      }
+
+      const snackbar = document.getElementById('m3-snackbar');
+      const snackbarText = document.getElementById('m3-snackbar-text');
+      const snackbarDismiss = document.getElementById('m3-snackbar-dismiss');
+      let snackTimer;
+      function showSnackbar(msg) {
+        if (!snackbar || !snackbarText) return;
+        snackbarText.textContent = msg;
+        snackbar.hidden = false;
+        clearTimeout(snackTimer);
+        snackTimer = setTimeout(() => { snackbar.hidden = true; }, 4000);
+      }
+      if (snackbarDismiss && snackbar) {
+        snackbarDismiss.addEventListener('click', () => { snackbar.hidden = true; });
+      }
+      document.querySelectorAll('#bulk-action-bar button').forEach(btn => {
+        if (btn.id === 'bulk-clear-btn') return;
+        btn.addEventListener('click', () => {
+          showSnackbar(btn.textContent.trim() + ' action applied to selected complaints');
+        });
+      });
     })();
   </script>
 
+  <!-- COMPONENT: snackbar-with-action -->
+  <div
+    id="m3-snackbar"
+    hidden
+    data-component-id="snackbar-with-action"
+    data-component-type="snackbar"
+    data-component-variant="with-action"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-lg right-lg z-50 flex items-center justify-between gap-sm min-h-[48px] max-w-md rounded bg-inverse-surface text-inverse-on-surface pl-lg pr-sm py-xs shadow-md"
+  >
+    <span id="m3-snackbar-text" data-design-text-token="body-sm" class="font-body text-body-sm text-inverse-on-surface">Action completed</span>
+    <div class="flex items-center gap-xs shrink-0">
+      <button type="button" id="m3-snackbar-undo" class="inline-flex items-center justify-center min-h-tap px-md rounded-full text-inverse-primary hover:bg-surface/10 font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inverse-primary">
+        <span data-design-text-token="label-md">Undo</span>
+      </button>
+      <button type="button" id="m3-snackbar-dismiss" aria-label="Dismiss notification" class="inline-flex items-center justify-center min-h-tap min-w-tap rounded-full text-inverse-on-surface/80 hover:text-inverse-on-surface hover:bg-surface/10 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inverse-primary">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+  </div>
 
 </body></html>

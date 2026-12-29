@@ -11,7 +11,7 @@ import type { LocationSummary, NearbyLocation } from '../lib/locations';
 import { assignActivityLocation } from '../lib/locations.functions';
 import { closestMatchFirst, quickMatch } from '../lib/review-board';
 import { levelTone } from '../lib/status';
-import { AssignLocation, locationChoicesQuery, nearbyOption } from './LocationChoice';
+import { AssignLocation, locationChoicesQuery, nearbyDetail } from './LocationChoice';
 import { LoggedActivityEdits } from './LoggedActivityDialog';
 
 /** Activity the app couldn't file under a location. The closest matches come first, each with one tap to accept it. */
@@ -43,11 +43,12 @@ function PinRow({ spot, match, startOpen }: { spot: ReviewSpot; match: NearbyLoc
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(startOpen);
   const panelId = `assign-${spot.id}`;
-  const option = match && nearbyOption(match);
+  // The address is what people know. A location without one goes by its ID.
+  const place = match && (match.address || match.locationId);
   const accept = useMutation({
     mutationFn: () => assignActivityLocation({ data: { activityIds: [spot.id], locationRecordId: match!.id } }),
     onSuccess: async () => {
-      toast.success(`Filed under ${match!.locationId}.`);
+      toast.success(`Filed under ${place}.`);
       await Promise.all(['review', 'locations', 'activityMap', 'complaints'].map(name => queryClient.invalidateQueries({ queryKey: [name] })));
     },
     onError: error => toast.error(error instanceof Error ? error.message : 'Could not save the location.'),
@@ -69,10 +70,10 @@ function PinRow({ spot, match, startOpen }: { spot: ReviewSpot; match: NearbyLoc
           {spot.backdated && <><BackdatedPill />{' '}</>}
           {pinLine(spot)}
         </LoggedActivityEdits>
-        {option && <p className="mt-xs break-words">Closest location: <span className="font-medium">{option.title}</span> · {option.detail}</p>}
+        {match && <p className="mt-xs break-words">Closest location: <span className="font-medium">{place}</span> · {nearbyDetail(match)}</p>}
       </div>
       <div className="flex flex-wrap items-center gap-sm px-lg pb-lg">
-        {match && <Button type="button" className="min-h-tap font-label text-label-md" disabled={accept.isPending} aria-label={`File under ${match.locationId}: ${spot.location}`} onClick={() => accept.mutate()}>{accept.isPending ? 'Saving…' : <span className="tabular-nums">File under <span className="font-mono text-mono-sm">{match.locationId}</span></span>}</Button>}
+        {match && <Button type="button" className="h-auto min-h-tap whitespace-normal font-label text-label-md" disabled={accept.isPending} aria-label={`File under ${place}: ${spot.location}`} onClick={() => accept.mutate()}>{accept.isPending ? 'Saving…' : `File under ${place}`}</Button>}
         <Button type="button" variant="outline" className="min-h-tap font-label text-label-md" aria-expanded={open} aria-controls={open ? panelId : undefined} aria-label={`${match ? 'Choose another location' : 'Choose a location'} for ${spot.location}`} onClick={() => setOpen(current => !current)}>
           {match ? 'Choose another' : 'Choose a location'}<ChevronDown className={`ml-1 h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
         </Button>

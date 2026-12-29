@@ -1,6 +1,6 @@
 /* Design tokens. DESIGN.md at the repo root explains every value and its role.
-   Brand: SF.gov (live site, Dec 2026). Pages use these names, never raw colors. */
-@import url('https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..700&family=Roboto+Slab:wght@500;600;700&family=Roboto+Mono:wght@400;500&display=swap');
+   Brand colors: SF.gov (live site, Dec 2026). Pages use these names, never raw colors. */
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&family=Red+Hat+Mono:wght@400;500&family=Wix+Madefor+Display:wght@500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -97,11 +97,11 @@
     --chart-4: 11.7 57% 49.2%; /* #C55236 · high risk / red */
     --chart-5: 260.5 35% 54.1%; /* #7D61B3 · other / purple */
 
-    /* Type: SF.gov pairs Roboto Flex (text) with Roboto Slab (headings) */
-    --font-sans: 'Roboto Flex', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-    --font-heading: 'Roboto Slab', ui-serif, Georgia, serif;
+    /* Type: Instrument Sans (text) with Wix Madefor Display (headings), from the Stitch design */
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --font-heading: 'Wix Madefor Display', ui-sans-serif, system-ui, sans-serif;
     --font-serif: var(--font-heading);
-    --font-mono: 'Roboto Mono', ui-monospace, monospace;
+    --font-mono: 'Red Hat Mono', ui-monospace, monospace;
 
     /* Shape: SF.gov uses a 4px corner on buttons, fields and cards */
     --radius: 4px;

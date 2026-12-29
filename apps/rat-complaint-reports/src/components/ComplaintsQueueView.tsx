@@ -263,7 +263,7 @@ export function ReportsPage({
 
       <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
         <div className="flex items-center gap-2 sm:gap-2.5">
-          <h1 className="shrink-0 font-sans font-headline text-headline-md tracking-tight text-foreground sm:text-headline-lg">Complaints</h1>
+          <h1 className="shrink-0 font-headline text-headline-md tracking-tight text-foreground sm:text-headline-lg">Complaints</h1>
           {!loading && !error && (
             <span className="inline-flex shrink-0 items-center rounded-full bg-muted px-2 py-0.5 font-label text-label-sm text-muted-foreground tabular-nums sm:px-2.5">
               {formatQueueCountPill(total, status)}

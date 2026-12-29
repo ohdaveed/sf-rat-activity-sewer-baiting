@@ -6,9 +6,7 @@
   <title>Pestec Results — SF Vector Activity and Treatment Tracker</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config" src="../../tailwind.config.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@600&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@400;500&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@500;600&family=Instrument+Sans:wght@400;500;600&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
   <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
   <style>[hidden] { display: none !important; }</style>
@@ -54,6 +52,17 @@
       <div class="flex flex-col gap-xs">
         <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-foreground">Pestec results</h1>
         <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground text-pretty">Reports of standing water, larvae, and treatments to send to Pestec.</p>
+      </div>
+
+      <!-- COMPONENT: progress-linear -->
+      <div data-component-id="progress-linear" data-component-type="progress" data-component-variant="linear" class="flex flex-col gap-xs rounded-lg border border-border bg-surface p-md">
+        <div class="flex items-center justify-between gap-sm">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">Settled cycle</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-foreground tabular-nums">7 of 83 settled</span>
+        </div>
+        <div role="progressbar" aria-valuenow="8" aria-valuemin="0" aria-valuemax="100" aria-label="Pestec reports settled" class="h-1.5 w-full overflow-hidden rounded-full bg-surface-container-highest">
+          <div class="h-full rounded-full bg-primary transition-all duration-surface-enter" style="width: 8.4%"></div>
+        </div>
       </div>
 
       <!-- Primary Tabs (Material Design 3) -->
@@ -441,7 +450,44 @@
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && !moreDrawer.hidden) setMoreOpen(false);
       });
+
+      const snackbar = document.getElementById('m3-snackbar');
+      const snackbarText = document.getElementById('m3-snackbar-text');
+      const snackbarDismiss = document.getElementById('m3-snackbar-dismiss');
+      let snackTimer;
+      function showSnackbar(msg) {
+        if (!snackbar || !snackbarText) return;
+        snackbarText.textContent = msg;
+        snackbar.hidden = false;
+        clearTimeout(snackTimer);
+        snackTimer = setTimeout(() => { snackbar.hidden = true; }, 4000);
+      }
+      if (snackbarDismiss && snackbar) {
+        snackbarDismiss.addEventListener('click', () => { snackbar.hidden = true; });
+      }
+      document.querySelectorAll('article button').forEach(btn => {
+        if (btn.textContent.trim().includes('Send report')) {
+          btn.addEventListener('click', () => showSnackbar('Sent treatment report to Pestec'));
+        }
+      });
     })();
   </script>
+
+  <!-- COMPONENT: snackbar-basic -->
+  <div
+    id="m3-snackbar"
+    hidden
+    data-component-id="snackbar-basic"
+    data-component-type="snackbar"
+    data-component-variant="basic"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-24 left-lg right-lg z-50 flex items-center justify-between gap-md min-h-[48px] rounded bg-inverse-surface text-inverse-on-surface pl-lg pr-sm py-xs shadow-md"
+  >
+    <span id="m3-snackbar-text" data-design-text-token="body-sm" class="font-body text-body-sm text-inverse-on-surface">Sent treatment report to Pestec</span>
+    <button type="button" id="m3-snackbar-dismiss" aria-label="Dismiss notification" class="inline-flex items-center justify-center min-h-tap min-w-tap rounded-full text-inverse-on-surface/80 hover:text-inverse-on-surface hover:bg-surface/10 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inverse-primary">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    </button>
+  </div>
 </body>
 </html>
