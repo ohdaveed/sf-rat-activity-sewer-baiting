@@ -300,22 +300,28 @@ const axisProps = { tick: { fontSize: 12, fill: '#4A5261' }, tickLine: false, ax
 function ResponseChart({ weeks }: { weeks: Dashboard['response']['weeks'] }) {
   const max = Math.max(PESTEC_RESPONSE_TARGET_DAYS + 2, ...weeks.map(week => week.medianDays ?? 0));
   return (
-    <ResponsiveContainer width="100%" height="100%">
-      <LineChart data={weeks} accessibilityLayer={false} margin={{ top: 8, right: 12, bottom: 0, left: -16 }}>
-        <CartesianGrid vertical={false} stroke="#D3DAE4" />
-        <XAxis dataKey="week" tickFormatter={formatDay} {...axisProps} minTickGap={24} />
-        <YAxis domain={[0, Math.ceil(max)]} allowDecimals={false} {...axisProps} />
-        <ReferenceLine y={PESTEC_RESPONSE_TARGET_DAYS} stroke="#9B3921" strokeDasharray="4 4" label={{ value: `${PESTEC_RESPONSE_TARGET_DAYS}-day target`, position: 'insideBottomRight', fontSize: 12, fill: '#9B3921' }} />
-        <Tooltip
-          labelFormatter={week => `Week of ${formatDay(String(week))}`}
-          formatter={(value, _name, item) => [`${value} days (${plural(Number(item.payload.answered), 'request')} answered${item.payload.waiting ? `, ${item.payload.waiting} waiting` : ''})`, 'Median']}
-        />
-        <Line
-          type="linear" dataKey="medianDays" stroke="#2A60AF" strokeWidth={2} isAnimationActive={false}
-          dot={({ key, cx, cy, payload }) => (cy === null || cy === undefined ? <g key={key} /> : <circle key={key} cx={cx} cy={cy} r={payload.waiting ? 4 : 3} fill={payload.waiting ? '#FFFFFF' : '#2A60AF'} stroke="#2A60AF" strokeWidth={payload.waiting ? 2 : 0} />)}
-        />
-      </LineChart>
-    </ResponsiveContainer>
+    <div className="flex h-full flex-col">
+      {/* Above the chart, because on a phone the words covered the line. */}
+      <p className="flex items-center justify-end gap-2 font-label text-label-sm text-destructive"><span className="w-6 border-t border-dashed border-current" aria-hidden="true" />{PESTEC_RESPONSE_TARGET_DAYS}-day target</p>
+      <div className="min-h-0 flex-1">
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={weeks} accessibilityLayer={false} margin={{ top: 8, right: 12, bottom: 0, left: -16 }}>
+            <CartesianGrid vertical={false} stroke="#D3DAE4" />
+            <XAxis dataKey="week" tickFormatter={formatDay} {...axisProps} minTickGap={24} />
+            <YAxis domain={[0, Math.ceil(max)]} allowDecimals={false} {...axisProps} />
+            <ReferenceLine y={PESTEC_RESPONSE_TARGET_DAYS} stroke="#9B3921" strokeDasharray="4 4" />
+            <Tooltip
+              labelFormatter={week => `Week of ${formatDay(String(week))}`}
+              formatter={(value, _name, item) => [`${value} days (${plural(Number(item.payload.answered), 'request')} answered${item.payload.waiting ? `, ${item.payload.waiting} waiting` : ''})`, 'Median']}
+            />
+            <Line
+              type="linear" dataKey="medianDays" stroke="#2A60AF" strokeWidth={2} isAnimationActive={false}
+              dot={({ key, cx, cy, payload }) => (cy === null || cy === undefined ? <g key={key} /> : <circle key={key} cx={cx} cy={cy} r={payload.waiting ? 4 : 3} fill={payload.waiting ? '#FFFFFF' : '#2A60AF'} stroke="#2A60AF" strokeWidth={payload.waiting ? 2 : 0} />)}
+            />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
   );
 }
 

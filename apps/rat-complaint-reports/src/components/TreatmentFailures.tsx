@@ -187,15 +187,15 @@ export function TreatmentFailures({ hideDemo = false }: { hideDemo?: boolean }) 
       )}
 
       {((filter === 'waiting' && chosen.length > 0) || busy) && (
-        <div ref={bar} className="fixed left-[var(--nav-rail-w,0px)] right-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-surface px-lg py-md shadow-md">
-          <div className="mx-auto flex max-w-6xl items-center gap-md">
+        <div ref={bar} className="fixed left-[var(--nav-rail-w,0px)] right-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-surface px-4 py-md shadow-md sm:px-8">
+          <div className="flex items-center justify-end gap-md">
             {progress ? (
               <>
                 <p role="status" className="flex min-w-0 flex-1 items-center gap-sm font-label text-label-md font-medium tabular-nums"><Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />Sending {Math.min(progress.done + 1, progress.total)} of {progress.total}…</p>
                 <Button type="button" variant="outline" className="min-h-tap font-label text-label-md" onClick={() => { stopping.current = true; }}>Stop</Button>
               </>
             ) : (
-              <Button type="button" className="min-h-tap w-full font-label text-label-lg tabular-nums" onClick={() => setConfirming(true)}>
+              <Button type="button" className="min-h-tap w-full font-label text-label-lg tabular-nums md:w-auto" onClick={() => setConfirming(true)}>
                 <Send className="mr-2 h-4 w-4" aria-hidden="true" />Send {plural(chosen.length, 'report')} to Pestec
               </Button>
             )}

@@ -121,7 +121,7 @@ function ContactList({ items, query, empty, removable }: { items: DphContact[]; 
       {items.map(item => (
         <li key={item.id} className="flex items-center gap-3 py-3">
           <Mail className="h-4 w-4 shrink-0 text-muted-foreground" />
-          <span className="min-w-0 flex-1 truncate font-body text-body-sm">{item.email}</span>
+          <span className="min-w-0 flex-1 break-all font-body text-body-sm">{item.email}</span>
           {removable && (
             <AlertDialog>
               <PlainTooltip label="Remove address">

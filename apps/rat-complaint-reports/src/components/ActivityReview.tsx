@@ -275,10 +275,10 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
       </Tabs>
 
       {current === 'ready' && chosen.length > 0 && (
-        <div ref={bar} className="fixed left-[var(--nav-rail-w,0px)] right-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-surface px-lg py-md">
-          <div className="mx-auto max-w-6xl">
+        <div ref={bar} className="fixed left-[var(--nav-rail-w,0px)] right-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-surface px-4 py-md sm:px-8">
+          <div className="md:text-right">
             {chosen.length > MAX_BATCH_LOCATIONS && <p role="alert" className="mb-sm font-label text-label-md font-medium tabular-nums text-destructive">Send up to {MAX_BATCH_LOCATIONS} locations at a time.</p>}
-            <Button className="min-h-tap w-full font-label text-label-lg tabular-nums" disabled={chosen.length > MAX_BATCH_LOCATIONS} onClick={() => { setBatch(chosen); window.scrollTo({ top: 0 }); }}>
+            <Button className="min-h-tap w-full font-label text-label-lg tabular-nums md:w-auto" disabled={chosen.length > MAX_BATCH_LOCATIONS} onClick={() => { setBatch(chosen); window.scrollTo({ top: 0 }); }}>
               Check and send ({plural(chosen.length, 'location')})
             </Button>
           </div>

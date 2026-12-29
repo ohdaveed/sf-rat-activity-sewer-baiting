@@ -8,6 +8,7 @@
   - **Pestec results on a tablet** shows cards, because the table broke request numbers in two. Under To review, the buttons sit side by side.
   - **Review:** the progress bar is gone, because its two numbers weren't parts of one whole. The numbers are still there. The colored dots on the tabs show only when something is waiting.
   - **Hide demo and test records** now also changes the numbers beside Review and PUR Log in the menu.
+  - **Smaller fixes:** on phones, the 14-day target label no longer covers the Days to respond line, and long email addresses in Settings show in full. On Review, the send bar lines up with the page.
   - **PUR Log table:** each row's button is outlined, so the solid one is **Mark selected as entered**.
 - **Test sends no longer block new requests** (David asked). Not live until the staff app is published.
   - A location whose only unsent request was a test send can get a new request, from Review, Request baiting or asking Pestec again. Before, that test request had to be deleted first.
