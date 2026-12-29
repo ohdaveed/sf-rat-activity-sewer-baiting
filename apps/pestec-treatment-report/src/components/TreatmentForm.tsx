@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { AlertTriangle, CalendarClock, CalendarDays, Check, CheckCircle2, Copy, Loader2, MapPin, PencilLine, Plus, Send } from 'lucide-react';
+import { AlertTriangle, CalendarClock, CalendarDays, Check, CheckCircle2, Copy, MapPin, PencilLine, Plus, Send } from 'lucide-react';
 import { Badge } from '@project/components/ui/badge';
 import { useToastClearance } from '@project/components/hooks/use-toast-clearance';
 import { Button } from '@project/components/ui/button';
 import { Card } from '@project/components/ui/card';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
+import { Spinner } from '@project/components/ui/spinner';
 import { MAX_LOCATIONS, MAX_PHOTOS_PER_VISIT, RESPONSE_TARGET_DAYS, VISIT_TYPES, isFirstVisit, quickDays, sfToday, structureKey, structureLabel, structuresAddedSince, structuresToTreat, submissionSchema, type LinkParams, type StructureToTreat } from '../lib/pestec-form';
 import { formatDay } from '../lib/dates';
 import { LevelText } from '../../../rat-complaint-reports/src/components/LevelText';
@@ -440,7 +441,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
             : <span className="text-destructive">Not saved. Keep this page open.</span>)}
         </p>
         <Button type="submit" className="h-11 shrink-0 text-base sm:h-12 sm:w-full" disabled={locked || uploading > 0}>
-          {submit.isPending || uploading > 0 ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Send className="mr-2 h-5 w-5" />}
+          {submit.isPending || uploading > 0 ? <Spinner className="size-5" /> : <Send className="mr-2 h-5 w-5" />}
           {submit.isPending ? 'Sending…' : uploading > 0 ? 'Uploading…' : editing ? 'Send changes' : 'Send report'}
         </Button>
       </div>
@@ -498,7 +499,7 @@ function RequestHeader({ request, visits, allVisits, editingId, opening, busy, o
                   <div className="text-xs text-muted-foreground">{visit.locations.length} location{visit.locations.length === 1 ? '' : 's'}</div>
                 </div>
                 <Button type="button" variant="outline" size="sm" className="h-11 shrink-0 sm:h-9" disabled={busy || opening !== null || visit.id === editingId} onClick={() => onEditVisit(visit.id)}>
-                  {opening === visit.id && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}{visit.id === editingId ? 'Editing' : 'Edit visit'}
+                  {opening === visit.id && <Spinner />}{visit.id === editingId ? 'Editing' : 'Edit visit'}
                 </Button>
               </li>
             ))}

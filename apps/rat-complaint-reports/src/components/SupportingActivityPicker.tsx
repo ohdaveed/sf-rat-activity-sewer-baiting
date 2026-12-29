@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Badge } from '@project/components/ui/badge';
 import { Checkbox } from '@project/components/ui/checkbox';
+import { NativeSelect } from '@project/components/ui/native-select';
 import { MAP_RANGES, type MapActivityAreaItem, type MapRange } from '../lib/activity-map.types';
 import { formatDay } from '../lib/dates';
 import { feetBetween } from '../lib/locations';
 import { DEFAULT_SUPPORT_FEET, DEFAULT_SUPPORT_RANGE, MAX_SUPPORTING, SUPPORT_FEET, supportingCandidates, type SourcePoint } from '../lib/source-request';
-import { Field, nativeSelectClass } from './field-controls';
+import { Field } from './field-controls';
 import { levelTone } from '../lib/status';
 
 const RANGES: Record<MapRange, string> = { 30: 'Last 30 days', 90: 'Last 90 days', 180: 'Last 6 months', 365: 'Last 12 months', all: 'Any date' };
@@ -33,14 +34,14 @@ export function SupportingActivityPicker({ areas, center, today, sourceId, value
     <div className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Distance from the source" htmlFor="support-feet">
-          <select id="support-feet" className={nativeSelectClass} value={feet} onChange={event => setFeet(Number(event.target.value))}>
+          <NativeSelect id="support-feet" value={feet} onChange={event => setFeet(Number(event.target.value))}>
             {SUPPORT_FEET.map(option => <option key={option} value={option}>{feetLabel(option)}</option>)}
-          </select>
+          </NativeSelect>
         </Field>
         <Field label="Dates" htmlFor="support-range">
-          <select id="support-range" className={nativeSelectClass} value={range} onChange={event => setRange(event.target.value as MapRange)}>
+          <NativeSelect id="support-range" value={range} onChange={event => setRange(event.target.value as MapRange)}>
             {MAP_RANGES.map(option => <option key={option} value={option}>{RANGES[option]}</option>)}
-          </select>
+          </NativeSelect>
         </Field>
       </div>
       {rows.length === 0 ? <p className="rounded-lg border p-4 text-sm text-muted-foreground">No other activity within {feet.toLocaleString('en-US')} feet.</p> : (

@@ -1,6 +1,17 @@
 # Changelog
 
 ## 2026-12-29
+- **Both apps were published with everything up to #257** on the afternoon of Dec 29. Except for the first item below, lines that say "not live" were written before that. The two scheduled emails were not part of it.
+- **Drop-downs, fold-out sections, spinners and list actions look the same everywhere** (David asked to continue the Material 3 audit). Not live until both apps are published.
+  - Every section that folds out has an arrow and a 48px row, and slides open. Before, six kinds had no arrow, such as "Corrected once" and "Field notes" on the PUR Log.
+  - Complaints: with rows ticked, the bar shows an X, the count, and **Assign**, **Export** and **Mark closed** as buttons. Before, they were small underlined links.
+  - Request baiting, Ask Pestec again and picking a location: the choices are one list, and the picked row turns light blue.
+  - **Add photos** and **Choose photos or maps** are buttons like the others, and the keyboard shows where it is on them. Before, the keyboard focus on "Choose photos or maps" could not be seen.
+  - With reduced motion turned on, a loading spinner turns slowly. Before, it stopped and looked stuck.
+  - The space between an icon and its words is 8px on every button. Many had twice that.
+  - Buttons with only an icon are 48px with a bigger icon, and the drop-downs in both CSV import screens are 44px tall.
+  - PUR Log: "Open in Google Maps" is read out with the same words it shows, then the address.
+  - Review: the info button inside "Add nearby activity" is gone, because the same words are the first line of that section.
 - **Dialogs, menus, the calendar and pick lists follow Material 3** (David asked). SF.gov colors and fonts stay. Not live until both apps are published.
   - Dialogs: title and text start at the left, and the buttons are round again, side by side at the right. Before, many had square buttons stacked across the whole dialog on phones.
   - Calendar: days are round, the picked day is solid blue and today has a blue outline. Before, both had yellow, which means "needs attention" in these apps. The month arrows are no longer faded.

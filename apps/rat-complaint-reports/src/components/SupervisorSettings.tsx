@@ -63,7 +63,7 @@ export function SupervisorSettings({ canEdit }: { canEdit: boolean }) {
                       : (
                         <AlertDialog>
                           <PlainTooltip label="Remove supervisor">
-                            <AlertDialogTrigger asChild><Button variant="ghost" size="icon" className="min-h-tap w-tap shrink-0" aria-label={`Remove ${item.email}`} disabled={remove.isPending}><Trash2 className="h-4 w-4" /></Button></AlertDialogTrigger>
+                            <AlertDialogTrigger asChild><Button variant="ghost" size="icon" className="shrink-0" aria-label={`Remove ${item.email}`} disabled={remove.isPending}><Trash2 className="h-4 w-4" /></Button></AlertDialogTrigger>
                           </PlainTooltip>
                           <AlertDialogContent>
                             <AlertDialogHeader><AlertDialogTitle>Remove this supervisor?</AlertDialogTitle><AlertDialogDescription>{item.email} keeps their technician access but can no longer archive complaints or change Settings.</AlertDialogDescription></AlertDialogHeader>

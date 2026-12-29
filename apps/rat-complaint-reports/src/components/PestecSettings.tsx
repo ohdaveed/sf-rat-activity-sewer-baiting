@@ -128,7 +128,7 @@ function ContactList({ items, query, empty, removable }: { items: DphContact[]; 
           {removable && (
             <AlertDialog>
               <PlainTooltip label="Remove address">
-                <AlertDialogTrigger asChild><Button variant="ghost" size="icon" className="min-h-tap w-tap shrink-0" aria-label={`Remove ${item.email}`} disabled={remove.isPending}><Trash2 className="h-4 w-4" /></Button></AlertDialogTrigger>
+                <AlertDialogTrigger asChild><Button variant="ghost" size="icon" className="shrink-0" aria-label={`Remove ${item.email}`} disabled={remove.isPending}><Trash2 className="h-4 w-4" /></Button></AlertDialogTrigger>
               </PlainTooltip>
               <AlertDialogContent>
                 <AlertDialogHeader><AlertDialogTitle>Remove this address?</AlertDialogTitle><AlertDialogDescription className="break-words">{item.email} will no longer be on the {item.type} list.</AlertDialogDescription></AlertDialogHeader>

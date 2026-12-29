@@ -1,12 +1,13 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Loader2, Upload, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useUpload } from 'zitejs/upload';
 import { Button } from '@project/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@project/components/ui/dialog';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
+import { FileButton } from '@project/components/ui/file-button';
 import { afterSignChange, canEditActivity, hasMosquitoes, missingEditedSigns, type ReviewSpot } from '../lib/activity-groups';
 import { ACTIVITY_SIGNS, type ActivitySign } from '../lib/case-file-logic';
 import { editLoggedActivity } from '../lib/locations.functions';
@@ -98,10 +99,8 @@ function EditForm({ spot, onDone }: { spot: ReviewSpot; onDone: () => void }) {
     else save.mutate();
   };
 
-  const addPhotos = async (input: HTMLInputElement) => {
-    const files = [...(input.files ?? [])];
-    // Lets the same photo be picked again after it was removed.
-    input.value = '';
+  const addPhotos = async (picked: FileList | null) => {
+    const files = [...(picked ?? [])];
     const chosen = files.slice(0, MAX_PHOTOS - photos.length);
     if (chosen.length < files.length) toast.info(`Up to ${MAX_PHOTOS} photos for each activity.`);
     setPhotoProblem('');
@@ -130,11 +129,7 @@ function EditForm({ spot, onDone }: { spot: ReviewSpot; onDone: () => void }) {
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm font-semibold">Photos ({photos.length} of {MAX_PHOTOS})</p>
-          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-input bg-background px-3 text-sm font-medium focus-within:ring-2 focus-within:ring-ring hover:bg-muted">
-            {isUploading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Upload className="h-4 w-4" aria-hidden="true" />}
-            {isUploading ? 'Uploading…' : 'Add photos'}
-            <input type="file" accept="image/*" multiple className="sr-only" disabled={isUploading || photos.length >= MAX_PHOTOS} onChange={event => void addPhotos(event.target)} />
-          </label>
+          <FileButton accept="image/*" multiple busy={isUploading} disabled={photos.length >= MAX_PHOTOS} onFiles={picked => void addPhotos(picked)}>{isUploading ? 'Uploading…' : 'Add photos'}</FileButton>
         </div>
         {photoProblem && <FieldError>{photoProblem}</FieldError>}
         {photos.length > 0 && (

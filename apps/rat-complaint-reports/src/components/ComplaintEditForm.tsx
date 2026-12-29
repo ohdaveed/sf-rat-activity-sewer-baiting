@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect } from 'react';
-import { ArrowLeft, Loader2, MapPin, Save } from 'lucide-react';
+import { ArrowLeft, MapPin, Save } from 'lucide-react';
 import { useToastClearance } from '@project/components/hooks/use-toast-clearance';
 import { Button } from '@project/components/ui/button';
 import { Card } from '@project/components/ui/card';
@@ -7,6 +7,8 @@ import { DatePicker } from '@project/components/ui/date-picker';
 import { Input } from '@project/components/ui/input';
 import { TextField } from '@project/components/ui/text-field';
 import { Textarea } from '@project/components/ui/textarea';
+import { NativeSelect } from '@project/components/ui/native-select';
+import { Spinner } from '@project/components/ui/spinner';
 import { toast } from 'sonner';
 import { editComplaintDetails } from '../lib/case-file.functions';
 import {
@@ -187,8 +189,6 @@ export function ComplaintEditForm({
     }
   };
 
-  const selectClass = 'h-11 w-full rounded-md border border-input bg-background px-3 text-base sm:text-sm';
-
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-12">
       <div>
@@ -265,17 +265,16 @@ export function ComplaintEditForm({
               <Input id="edit-block-lot" className="h-11" value={blockLot} onChange={e => { typed.current.add('blockLot'); setBlockLot(e.target.value); }} />
             </TextField>
             <TextField label="Location type" htmlFor="edit-location-type" error={fieldProblem('edit-location-type')}>
-              <select
+              <NativeSelect
                 id="edit-location-type"
                 value={locationType}
                 onChange={e => setLocationType(e.target.value as (typeof LOCATION_TYPES)[number])}
-                className={selectClass}
               >
                 <option value="">Select location type</option>
                 {LOCATION_TYPES.map(opt => (
                   <option key={opt} value={opt}>{opt}</option>
                 ))}
-              </select>
+              </NativeSelect>
             </TextField>
             <TextField label="Census tract" htmlFor="edit-census">
               <Input id="edit-census" className="h-11" value={censusTract} onChange={e => { typed.current.add('censusTract'); setCensusTract(e.target.value); }} />
@@ -302,30 +301,28 @@ export function ComplaintEditForm({
               <DatePicker id="edit-date-received" className="h-11" value={toDate(dateReceived)} onChange={d => setDateReceived(dateValue(d))} onUncommitted={setDateHalfTyped} />
             </TextField>
             <TextField label="Complaint type" htmlFor="edit-complaint-type">
-              <select
+              <NativeSelect
                 id="edit-complaint-type"
                 value={complaintType}
                 onChange={e => setComplaintType(e.target.value)}
-                className={selectClass}
               >
                 <option value="">Not specified</option>
                 {COMPLAINT_TYPES.map(opt => (
                   <option key={opt} value={opt}>{opt}</option>
                 ))}
-              </select>
+              </NativeSelect>
             </TextField>
             <TextField label="Method received" htmlFor="edit-method">
-              <select
+              <NativeSelect
                 id="edit-method"
                 value={methodReceived}
                 onChange={e => setMethodReceived(e.target.value)}
-                className={selectClass}
               >
                 <option value="">Not specified</option>
                 {METHODS_RECEIVED.map(opt => (
                   <option key={opt} value={opt}>{opt}</option>
                 ))}
-              </select>
+              </NativeSelect>
             </TextField>
           </div>
           <TextField label="Complaint narrative" htmlFor="edit-details" error={fieldProblem('edit-details')}>
@@ -377,7 +374,7 @@ export function ComplaintEditForm({
             Cancel
           </Button>
           <Button type="submit" className="min-h-11 flex-1 px-6 sm:flex-none" disabled={saving || lookingUp}>
-            {saving || lookingUp ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Save className="mr-2 h-4 w-4" aria-hidden="true" />}
+            {saving || lookingUp ? <Spinner /> : <Save className="mr-2 h-4 w-4" aria-hidden="true" />}
             {lookingUp ? 'Looking up location…' : 'Save changes'}
           </Button>
         </div>

@@ -9,7 +9,6 @@ import {
   CheckCircle2,
   Download,
   FileSpreadsheet,
-  Loader2,
   MapPin,
   Pause,
   Play,
@@ -44,6 +43,8 @@ import {
   saveGeocodedBatch,
 } from '../lib/complaints-csv.functions';
 import { Checkbox } from '@project/components/ui/checkbox';
+import { NativeSelect } from '@project/components/ui/native-select';
+import { Spinner } from '@project/components/ui/spinner';
 
 const IMPORT_BATCH_SIZE = 40;
 const GEOCODE_BATCH_SIZE = 15;
@@ -481,7 +482,7 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
                 onClick={() => fileInputRef.current?.click()}
               >
                 {parsingFile ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                  <Spinner />
                 ) : (
                   <Upload className="mr-2 h-4 w-4" aria-hidden="true" />
                 )}
@@ -569,12 +570,12 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
                               Ignored (complainant PII)
                             </Badge>
                           ) : (
-                            <select
+                            <NativeSelect
                               aria-label={`Map column ${col.header}`}
                               value={col.target}
                               disabled={Boolean(importProgress?.running || importProgress?.done)}
                               onChange={event => updateMapping(col.idx, event.target.value as ColumnMappingTarget)}
-                              className="h-10 w-full max-w-xs rounded-md border border-input bg-background px-2.5 text-sm"
+                              className="max-w-xs"
                             >
                               <option value="ignore">Ignore column</option>
                               {IMPORT_FIELD_KEYS.map(key => (
@@ -582,7 +583,7 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
                                   {IMPORT_FIELD_LABELS[key]}
                                 </option>
                               ))}
-                            </select>
+                            </NativeSelect>
                           )}
                         </td>
                         <td className="max-w-xs truncate px-3 py-2 text-xs text-muted-foreground">
@@ -700,7 +701,7 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
                 <div className="flex items-center justify-between text-sm">
                   <span className="flex items-center gap-2 font-semibold">
                     {importProgress.running ? (
-                      <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
+                      <Spinner className="text-primary" />
                     ) : (
                       <CheckCircle2 className="h-4 w-4 text-success" aria-hidden="true" />
                     )}
@@ -792,7 +793,7 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
                       onClick={() => void runGoogleFallbackGeocode()}
                     >
                       {geocodeProgress.googleRunning ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                        <Spinner />
                       ) : (
                         <MapPin className="mr-2 h-4 w-4" aria-hidden="true" />
                       )}

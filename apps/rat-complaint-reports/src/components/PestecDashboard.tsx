@@ -7,6 +7,7 @@ import { Button } from '@project/components/ui/button';
 import { SearchBar } from '@project/components/ui/search-bar';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@project/components/ui/tabs';
+import { Disclosure } from '@project/components/ui/disclosure';
 import { ArrowDown, ArrowUp, ArrowUpDown, BarChart3, Bug, ClipboardList, Download, Truck } from 'lucide-react';
 import { ReviewNote, VisitReviewActions } from './VisitReview';
 import { PestecCsvImportDialog } from './PestecCsvImport';
@@ -240,8 +241,7 @@ function ChartCard({ title, subtitle, table, chartKey, tooltip, children }: { ti
         <ClientOnly fallback={<Skeleton className="h-full w-full" />}>{children}</ClientOnly>
       </div>
       {table.rows.length > 0 && (
-        <details className="mt-3 border-t border-border pt-1">
-          <summary className="flex min-h-tap w-fit cursor-pointer items-center rounded font-label text-label-md font-semibold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Show as table<span className="sr-only">: {title}</span></summary>
+        <Disclosure look="plain" className="mt-3 border-t border-border pt-1" rowClassName="text-primary" label={<>Show as table<span className="sr-only">: {title}</span></>}>
           <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`${title} table`}>
             <table className="w-full font-body text-body-sm">
               <thead><tr className={tableHeadClass}>{table.headers.map((header, index) => <th key={header} scope="col" className={`whitespace-nowrap py-2 pr-3 font-semibold ${index ? 'text-right' : 'text-left'}`}>{header}</th>)}</tr></thead>
@@ -255,7 +255,7 @@ function ChartCard({ title, subtitle, table, chartKey, tooltip, children }: { ti
               </tbody>
             </table>
           </div>
-        </details>
+        </Disclosure>
       )}
     </div>
   );

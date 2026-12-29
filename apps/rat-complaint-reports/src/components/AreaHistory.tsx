@@ -3,7 +3,7 @@ import { BackLink, MAP } from './BackLink';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Loader } from '@googlemaps/js-api-loader';
-import { ArrowRight, Check, Link2, Loader2, LocateFixed, Lock, MapPin } from 'lucide-react';
+import { ArrowRight, Check, Link2, LocateFixed, Lock, MapPin } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
@@ -23,6 +23,8 @@ import { DELIVERY_BADGES, complaintStatusLabel, complaintStatusTone, levelTone, 
 import { PestGlyph, PinGlyph, RecordGlyph, TreatmentVisitGlyph } from './ActivityMap';
 import { filterChipClass, segmentClass, segmentGroupClass } from '@project/components/lib/choice-styles';
 import { PickedCheck } from '@project/components/ui/picked-check';
+import { NativeSelect } from '@project/components/ui/native-select';
+import { Spinner } from '@project/components/ui/spinner';
 import { cn } from '@project/components/lib/utils';
 
 const SF_CENTER = { lat: 37.7749, lng: -122.4194 };
@@ -380,7 +382,7 @@ function AreaHistoryView({ center, feet, show, sort, onChange }: Props) {
 
         <section aria-label="History" ref={listElement} className="rounded-lg border bg-card lg:h-[600px] lg:overflow-y-auto">
           {!center && <Message icon={<MapPin className="h-5 w-5" />}>Choose an area to see its history.</Message>}
-          {center && history.isPending && <Message icon={<Loader2 className="h-5 w-5 animate-spin" />}>Loading history</Message>}
+          {center && history.isPending && <Message icon={<Spinner className="size-5" />}>Loading history</Message>}
           {center && history.isError && (
             <Message icon={<MapPin className="h-5 w-5" />}>
               Could not load this area.
@@ -395,14 +397,14 @@ function AreaHistoryView({ center, feet, show, sort, onChange }: Props) {
               </p>
               <label htmlFor="area-sort" className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
                 <span className="shrink-0">Sort by</span>
-                <select
+                <NativeSelect
                   id="area-sort"
                   value={sort}
                   onChange={event => onChange({ ...view, sort: event.target.value as AreaSort })}
-                  className="h-11 min-w-0 cursor-pointer rounded-md border border-input bg-card px-3 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:text-sm"
+                  className="min-w-0 w-auto"
                 >
                   {(Object.keys(SORT_LABELS) as AreaSort[]).map(option => <option key={option} value={option}>{SORT_LABELS[option]}</option>)}
-                </select>
+                </NativeSelect>
               </label>
             </div>
           )}

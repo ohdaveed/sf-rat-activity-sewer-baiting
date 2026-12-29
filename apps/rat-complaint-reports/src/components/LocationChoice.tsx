@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@project/components/ui/button';
+import { RadioRow, choiceRowsClass } from './ChoiceRows';
 import type { ReviewSpot } from '../lib/activity-groups';
 import { kindOfType, nearbyLocations, typeForPin, type LocationSummary } from '../lib/locations';
 import { assignActivityLocation, listLocationChoices } from '../lib/locations.functions';
@@ -31,16 +32,8 @@ export function LocationRadios({ name, legend, options, value, hint, error, onCh
     <fieldset className="min-w-0" aria-describedby={error ? errorId : undefined}>
       <legend className="mb-1.5 text-sm font-semibold">{legend}</legend>
       {hint && <p className="mb-1.5 text-xs text-muted-foreground">{hint}</p>}
-      <div className="divide-y rounded-lg border bg-background">
-        {options.map(option => (
-          <label key={option.value} className="flex min-h-12 cursor-pointer items-center gap-3 px-3 py-2 text-sm focus-within:ring-2 focus-within:ring-ring">
-            <input type="radio" name={name} value={option.value} checked={value === option.value} onChange={() => onChange(option.value)} className="h-5 w-5 shrink-0 accent-primary" />
-            <span className="min-w-0">
-              <span className="block break-words font-medium">{option.title}</span>
-              {option.detail && <span className="block text-xs text-muted-foreground">{option.detail}</span>}
-            </span>
-          </label>
-        ))}
+      <div className={choiceRowsClass}>
+        {options.map(option => <RadioRow key={option.value} name={name} value={option.value} checked={value === option.value} title={option.title} detail={option.detail} onPick={() => onChange(option.value)} />)}
       </div>
       {error && <p id={errorId} role="alert" className="mt-1.5 text-label-sm font-medium text-destructive">{error}</p>}
     </fieldset>

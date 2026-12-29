@@ -3,6 +3,7 @@ import { Loader } from '@googlemaps/js-api-loader';
 import { Navigation } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
 import { Card } from '@project/components/ui/card';
+import { NativeSelect } from '@project/components/ui/native-select';
 import { complaintDirectionsUrl, directionsUrl, MAP_COLORS, pestPinUrl } from '../../../rat-complaint-reports/src/lib/map-pins';
 import { DEFAULT_FILTERS, isOnMap, MAP_RANGES, pinsFor, statusLabel, visibleSites, type BaitingSite, type BaitingStatus, type MapFilters, type MapRange, type MapSites, type Site, type SitePin } from '../lib/activity-map';
 import { formatDay } from '../lib/dates';
@@ -62,9 +63,9 @@ export function SiteMap({ sites }: { sites: MapSites }) {
         <KindToggle icon={baitingPinUrl('Waiting')} label="Baiting requests" count={counts.baiting} on={filters.baiting} onToggle={() => change({ baiting: !filters.baiting })} />
         <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
           <span>Dates</span>
-          <select value={filters.range} onChange={event => change({ range: event.target.value as MapRange })} className="h-11 rounded-md border border-input bg-card px-3 text-base sm:text-sm">
+          <NativeSelect value={filters.range} onChange={event => change({ range: event.target.value as MapRange })} className="w-auto">
             {Object.entries(MAP_RANGES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
+          </NativeSelect>
         </label>
       </div>
 

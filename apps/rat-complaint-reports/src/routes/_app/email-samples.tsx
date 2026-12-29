@@ -13,6 +13,7 @@ import { saveFile } from '../../lib/csv-file';
 import { sfDayOf } from '../../lib/pestec-timing';
 import { segmentClass, segmentGroupClass } from '@project/components/lib/choice-styles';
 import { PickedCheck } from '@project/components/ui/picked-check';
+import { NativeSelect } from '@project/components/ui/native-select';
 
 /** `email` is the sample on screen, so a reviewer can share a link to it. */
 const searchSchema = z.object({ email: z.enum(SAMPLE_IDS).optional().catch(undefined) });
@@ -53,14 +54,13 @@ function EmailSamplesPage() {
       <div className="md:grid md:grid-cols-[220px_minmax(0,1fr)] lg:grid-cols-[272px_minmax(0,1fr)] gap-xl max-w-[1280px]">
         <div className="mb-4 space-y-2 md:hidden">
           <Label htmlFor="emailSample" className="font-label text-label-md">Email</Label>
-          <select
+          <NativeSelect
             id="emailSample"
             value={shown.id}
             onChange={event => void navigate({ to: '/email-samples', search: { email: event.target.value as SampleId }, replace: true })}
-            className="min-h-tap w-full rounded border border-input bg-surface px-3 font-body text-body-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {GROUPS.map(to => <optgroup key={to} label={`To ${to}`}>{samples.filter(sample => sample.to === to).map(sample => <option key={sample.id} value={sample.id}>{sample.name}</option>)}</optgroup>)}
-          </select>
+          </NativeSelect>
         </div>
         <nav aria-label="Email samples" className="hidden space-y-5 md:block">
           {GROUPS.map(to => (

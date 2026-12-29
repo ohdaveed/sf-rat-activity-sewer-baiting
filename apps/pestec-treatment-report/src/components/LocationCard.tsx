@@ -1,18 +1,20 @@
 import { useContext, useEffect, useRef, useState } from 'react';
-import { Bug, Check, Crosshair, Droplets, Loader2, Trash2 } from 'lucide-react';
+import { Bug, Check, Crosshair, Droplets, Trash2 } from 'lucide-react';
 import { Badge } from '@project/components/ui/badge';
 import { FieldDescriptionContext, moveRadioChoice, radioTabIndex } from '@project/components/lib/form-a11y';
 import { Button } from '@project/components/ui/button';
 import { Card } from '@project/components/ui/card';
 import { Input, type InputProps } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
+import { NativeSelect } from '@project/components/ui/native-select';
+import { Spinner } from '@project/components/ui/spinner';
 import {
   AMOUNTS_OPTIONAL, baitEatenChoices, isBurrow, BAIT_UNITS, EVIDENCE, MISSING_HARDWARE, MOSQUITOES_SEEN, MOSQUITO_LEVELS,
   MOSQUITO_LEVEL_HELP, obstructionChoices, OTHER_PRODUCT, STANDING_WATER, STRUCTURE_LABELS, STRUCTURE_TYPES, structureLabel, TREATED, whyNotChoices, reasonOf,
 } from '../lib/pestec-form';
 import { mosquitoShown, type FormLocation } from '../lib/form-state';
 import { withReason, withStructure, withTreated } from '../lib/not-baited';
-import { ChoiceChips, Field, MultiChips, YesNo, nativeSelectClass, pressedClass } from './controls';
+import { ChoiceChips, Field, MultiChips, YesNo, pressedClass } from './controls';
 import { PhotoPicker, type Photo, type PhotoStatus } from './PhotoPicker';
 
 type Props = {
@@ -106,7 +108,7 @@ export function LocationCard({ index, value, onChange, onRemove, firstVisit, don
             <div className="space-y-1"><span className="text-xs font-semibold text-foreground">Longitude</span><DescribedInput id={id('longitude')} aria-label="Longitude" inputMode="decimal" className="h-12 text-base sm:text-sm" placeholder="-122.447295" value={value.longitude} onChange={event => onChange({ longitude: event.target.value })} /></div>
           </div>
           <Button type="button" variant="outline" className="mt-2 h-11" onClick={useMyLocation} disabled={locating}>
-            {locating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Crosshair className="mr-2 h-4 w-4" />}Use my location
+            {locating ? <Spinner /> : <Crosshair className="mr-2 h-4 w-4" />}Use my location
           </Button>
         </Field>
 
@@ -129,12 +131,12 @@ export function LocationCard({ index, value, onChange, onRemove, firstVisit, don
         {baited && (
           <div className="space-y-5 rounded-xl bg-muted/40 p-3 sm:p-4">
             <Field label="Bait product" htmlFor={id('baitProduct')} error={err('baitProduct')}>
-              <select id={id('baitProduct')} className={nativeSelectClass} value={value.baitProduct ?? ''} onChange={event => onChange({ baitProduct: event.target.value })}>
+              <NativeSelect id={id('baitProduct')} value={value.baitProduct ?? ''} onChange={event => onChange({ baitProduct: event.target.value })}>
                 <option value="">Choose…</option>
                 {/* A product DPH took off the list since this was filled in. */}
                 {value.baitProduct && !baitProducts.includes(value.baitProduct) && <option value={value.baitProduct}>{value.baitProduct}</option>}
                 {baitProducts.map(product => <option key={product} value={product}>{product === OTHER_PRODUCT ? 'Other (type it below)' : product}</option>)}
-              </select>
+              </NativeSelect>
             </Field>
             {value.baitProduct === OTHER_PRODUCT && (
               <Field label="Product name" htmlFor={id('baitProductOther')} error={err('baitProductOther')}>

@@ -27,6 +27,7 @@ import { segmentClass, segmentGroupClass } from '@project/components/lib/choice-
 import { tableHeadClass } from '@project/components/lib/choice-styles';
 import { PickedCheck } from '@project/components/ui/picked-check';
 import { Checkbox } from '@project/components/ui/checkbox';
+import { NativeSelect } from '@project/components/ui/native-select';
 
 /** Light to dark for more records. One hue, so it reads the same with any color vision. */
 export const AREA_RAMP = ['#FBE3D6', '#F4B79A', '#E3825F', '#C55236', '#7F2A18'] as const;
@@ -81,16 +82,15 @@ export function AreaControls({
     <div className="flex flex-wrap items-end gap-x-lg gap-y-sm">
       <label htmlFor="map-area-count" className="block min-w-48 flex-1 sm:flex sm:flex-none sm:items-center sm:gap-sm">
         <span className="mb-1 block font-label text-label-sm text-muted-foreground sm:mb-0">Count</span>
-        <select
+        <NativeSelect
           id="map-area-count"
           value={state.measure}
           onChange={event => onChange({ ...state, measure: event.target.value as AreaMeasure })}
-          className="min-h-tap w-full cursor-pointer rounded border border-input bg-surface px-md font-body text-body-md text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:text-body-sm"
         >
           {AREA_MEASURES.map(measure => (
             <option key={measure} value={measure}>{areaMeasureLabels(measure, '').option}</option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
       <div>
         <label className="inline-flex min-h-tap cursor-pointer items-center gap-sm font-label text-label-md text-foreground has-[:disabled]:cursor-not-allowed has-[:disabled]:text-muted-foreground">

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { ArrowLeft, ArrowRight, Loader2, Plus, RotateCw, Trash2, Upload, ZoomIn, ZoomOut } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Plus, RotateCw, Trash2, Upload, ZoomIn, ZoomOut } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
+import { Spinner } from '@project/components/ui/spinner';
 import type { BatchFileKind } from '../lib/batch-pdf-intake';
 import { prepareComplaintFile, releasePrepared, rotatePage, type PreparedFile } from '../lib/redactComplaintPdf';
 import type { RedactionBox } from '../lib/redaction-boxes';
@@ -68,7 +69,7 @@ export function RedactionCheck({ check, fileName, onApprove, onFailed }: {
   if (!prepared) {
     return (
       <div className="flex min-h-64 flex-col items-center justify-center gap-3 rounded-md border bg-muted/40 p-8 text-center" role="status">
-        <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden="true" />
+        <Spinner className="size-6 text-primary" />
         <p className="text-sm font-medium text-foreground">Opening this file on your device. Nothing is uploaded yet.</p>
       </div>
     );
@@ -208,7 +209,7 @@ export function RedactionCheck({ check, fileName, onApprove, onFailed }: {
           </>
         )}
         <Button type="button" className="h-11" disabled={busy || !allSeen} onClick={() => void run(() => onApprove(prepared))}>
-          {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Upload className="mr-2 h-4 w-4" aria-hidden="true" />}Details are covered, upload
+          {busy ? <Spinner /> : <Upload className="mr-2 h-4 w-4" aria-hidden="true" />}Details are covered, upload
         </Button>
         {!allSeen && <p className="text-sm text-muted-foreground">Look at every page first.</p>}
       </div>
