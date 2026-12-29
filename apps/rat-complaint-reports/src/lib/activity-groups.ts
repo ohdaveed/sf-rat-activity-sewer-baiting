@@ -1,10 +1,11 @@
 import { encodeCatchBasinNotes, normalizePestsWithCatchBasin, parseCatchBasinNotes } from './baiting-logic';
+import { sfTimeOn } from './activity-row';
 import { BAITING_PESTS, type BaitingPest } from './baiting.types';
-import { needsTreatment } from './locations';
+import { needsTreatment, treatmentPointText } from './locations';
 import { isOtherPestsOnly } from './pest-details';
 import type { PesticideCorrection } from './pesticide';
 import type { SupportRef } from './source-request';
-import { highestSignLevel, pickSignLevels, SIGN_LEVELS, type SignLevel, type SignLevelMap } from './sign-levels';
+import { highestSignLevel, pickSignLevels, SIGN_LEVELS, signLabels, type SignLevel, type SignLevelMap } from './sign-levels';
 
 /** sent: went to Pestec. in_request: on a request that hasn't been sent. unsent: on no request. */
 export type ActivityState = 'unsent' | 'in_request' | 'sent';
@@ -198,4 +199,13 @@ export function mergeSpots(spots: readonly ReviewSpot[]): MergedActivity {
 export function requestFindings(newSpots: readonly ReviewSpot[], supporting: readonly ReviewSpot[]): Pick<MergedActivity, 'pests' | 'signs' | 'signLevels' | 'activityLevel' | 'dateObserved'> {
   const { pests, signs, signLevels, activityLevel, dateObserved } = mergeSpots(newSpots.length ? newSpots : supporting);
   return { pests, signs, signLevels, activityLevel, dateObserved };
+}
+
+/** One pin on a Review card: "6:59 PM · Rats, Live Rodent (Moderate) · treat catch basin · 1 photo". */
+export function pinLine(spot: ReviewSpot): string {
+  const treat = spot.treatmentPoint === 'None' ? 'nothing to treat' : spot.treatmentPoint ? `treat ${treatmentPointText(spot.treatmentPoint)}` : 'choose what to treat';
+  return [
+    sfTimeOn(spot.dateObserved, spot.loggedAt), [...spot.pests, ...signLabels(spot.signs, spot.signLevels)].join(', ') || 'No sign recorded', treat,
+    spot.photos.length ? `${spot.photos.length} photo${spot.photos.length === 1 ? '' : 's'}` : '',
+  ].filter(Boolean).join(' · ');
 }

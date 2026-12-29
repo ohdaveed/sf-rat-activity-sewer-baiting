@@ -6,6 +6,9 @@
   - On a computer the number no longer has its own column. To sort by it, use the **Sort** list.
 
 ## 2026-12-28
+- **Review cards are tidier** (David asked). Not live until the staff app is published.
+  - **Edit** on logged activity is now a small gray pencil at the right of its line, like the pencils on the PUR Log. It no longer looks like the card's main button. A location's page has the same pencil.
+  - **Needs a location** cards now look like the cards under Ready to send: address and level on top, then the visit, then the buttons along the bottom. They also say what to treat. Only **File under**, the one-tap match, is solid blue.
 - **The two apps now share one copy of the email, link and status code.** Nothing looks different. Not live until both apps are published.
   - The Pestec app had its own copies of eight files the staff app also has, such as the email layout, signed links and email test mode. It now uses the staff app's files, so **a change to one of them needs both apps published**.
   - The staff app reads lists, numbers and dates from the database with one set of helpers instead of a copy in each file.

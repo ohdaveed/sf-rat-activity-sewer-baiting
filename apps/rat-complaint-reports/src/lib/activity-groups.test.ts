@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { activityState, afterSignChange, canChangeTreatment, canEditActivity, isRodentActivity, mergeSpots, missingEditedSigns, reportGaps, requestFindings, waitsForReview, type ReviewSpot } from './activity-groups';
+import { activityState, afterSignChange, canChangeTreatment, canEditActivity, isRodentActivity, mergeSpots, missingEditedSigns, pinLine, reportGaps, requestFindings, waitsForReview, type ReviewSpot } from './activity-groups';
 import { COCKROACH_CATCH_BASIN_TAG, MOSQUITO_LARVAE_CATCH_BASIN_TAG } from './baiting-logic';
 
 const FOOT = 1 / 364_567; // degrees of latitude per foot, close enough at this scale
@@ -169,5 +169,16 @@ describe('requestFindings', () => {
     const found = requestFindings([spot('c', 0, { pests: ['Mice'] })], backing);
     assert.deepEqual(found.pests, ['Mice']);
     assert.deepEqual(found.signs, []);
+  });
+});
+
+describe('pinLine', () => {
+  it('says when, what was found and what to treat', () => {
+    const photo = { url: 'https://example.org/a.jpg', filename: 'a.jpg' };
+    assert.equal(pinLine(spot('a', 0, { pests: ['Rats'], signs: ['Live Rodent'], signLevels: { 'Live Rodent': 'Moderate' }, treatmentPoint: 'Catch basin', photos: [photo] })), '10:00 AM · Rats, Live Rodent (Moderate) · treat catch basin · 1 photo');
+  });
+  it('says what is missing, and gives no time for a sighting entered on a later day', () => {
+    assert.equal(pinLine(spot('a', 0, { dateObserved: '2026-12-20' })), 'No sign recorded · choose what to treat');
+    assert.equal(pinLine(spot('a', 0, { dateObserved: '2026-12-20', treatmentPoint: 'None' })), 'No sign recorded · nothing to treat');
   });
 });
