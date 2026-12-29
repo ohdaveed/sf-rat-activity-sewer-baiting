@@ -211,7 +211,7 @@ yellow. The closest pair, 1–25% beside 26–50%, still measures 13 (8 is the l
 
 ## Typography
 
-- **Roboto Flex** (`font-sans`) for everything you read or tap, including `h3` card/subsection headings (`label-lg`), form/field labels (`label-md`), and metadata/table column headers (`label-sm`). **Roboto Slab** (`font-heading`) for `h1`–`h2` only (page titles and section headings), as on SF.gov. **Roboto Mono** (`font-mono`) for IDs and record numbers.
+- **Instrument Sans** (`font-sans` / `font-body` / `font-label`) for everything you read or tap, including `h3` card/subsection headings (`label-lg`), form/field labels (`label-md`), and metadata/table column headers (`label-sm`). **Wix Madefor Display** (`font-headline` / `font-display`) for `h1`–`h2` only (page titles and section headings). **Red Hat Mono** (`font-mono`) for IDs, EPA numbers, and record numbers.
 - Weights: 400 body, 500 labels and buttons, 600 headings and emphasis. Avoid 700 and italics.
 
 | Class / Token | Size / line | Use |
@@ -232,57 +232,57 @@ Icons: lucide-react
 ```yaml
 typography:
   display-lg:
-    fontFamily: "Roboto Slab"
+    fontFamily: "Wix Madefor Display"
     fontSize: 32px
     fontWeight: 600
     lineHeight: 38px
   headline-lg:
-    fontFamily: "Roboto Slab"
+    fontFamily: "Wix Madefor Display"
     fontSize: 28px
     fontWeight: 600
     lineHeight: 34px
   headline-md:
-    fontFamily: "Roboto Slab"
+    fontFamily: "Wix Madefor Display"
     fontSize: 24px
     fontWeight: 600
     lineHeight: 30px
   headline-sm:
-    fontFamily: "Roboto Slab"
+    fontFamily: "Wix Madefor Display"
     fontSize: 20px
     fontWeight: 600
     lineHeight: 28px
   body-lg:
-    fontFamily: "Roboto Flex"
+    fontFamily: "Instrument Sans"
     fontSize: 18px
     fontWeight: 400
     lineHeight: 26px
   body-md:
-    fontFamily: "Roboto Flex"
+    fontFamily: "Instrument Sans"
     fontSize: 16px
     fontWeight: 400
     lineHeight: 24px
   body-sm:
-    fontFamily: "Roboto Flex"
+    fontFamily: "Instrument Sans"
     fontSize: 14px
     fontWeight: 400
     lineHeight: 20px
   label-lg:
-    fontFamily: "Roboto Flex"
+    fontFamily: "Instrument Sans"
     fontSize: 16px
     fontWeight: 500
     lineHeight: 24px
   label-md:
-    fontFamily: "Roboto Flex"
+    fontFamily: "Instrument Sans"
     fontSize: 14px
     fontWeight: 500
     lineHeight: 20px
   label-sm:
-    fontFamily: "Roboto Flex"
+    fontFamily: "Instrument Sans"
     fontSize: 12px
     fontWeight: 400
     lineHeight: 16px
   mono-sm:
-    fontFamily: "Roboto Mono"
+    fontFamily: "Red Hat Mono"
     fontSize: 14px
     fontWeight: 400
     lineHeight: 20px

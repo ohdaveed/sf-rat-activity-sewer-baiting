@@ -6,9 +6,7 @@
   <title>Log Activity — SF Vector Activity and Treatment Tracker</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config" src="../../tailwind.config.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@600&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@400;500&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@500;600&family=Instrument+Sans:wght@400;500;600&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
   <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
   <style>[hidden] { display: none !important; }</style>
@@ -99,15 +97,20 @@
         </button>
 
         <!-- Search a San Francisco address -->
-        <label class="relative block">
-          <span class="sr-only">Search a San Francisco address</span>
-          <i data-lucide="search" class="w-4 h-4 text-muted-foreground pointer-events-none absolute left-md top-1/2 -translate-y-1/2" aria-hidden="true"></i>
+        <div
+          data-component-id="searchbar-outlined"
+          data-component-type="searchbar"
+          data-component-variant="outlined"
+          class="flex items-center gap-sm min-h-[48px] w-full rounded-full bg-surface border border-input pl-lg pr-xs focus-within:border-primary focus-within:ring-2 focus-within:ring-ring transition-colors duration-state-change"
+        >
+          <i data-lucide="search" class="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true"></i>
           <input
             type="search"
+            aria-label="Search a San Francisco address"
             placeholder="Search a San Francisco address"
-            class="min-h-tap w-full rounded border border-input bg-surface pl-10 pr-md font-body text-body-md text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+            class="w-full bg-transparent border-0 focus:ring-0 p-0 font-body text-body-md text-foreground placeholder:text-muted-foreground"
           >
-        </label>
+        </div>
 
         <!-- Map Pin Picker -->
         <div class="flex flex-col gap-xs">
@@ -126,10 +129,10 @@
               <rect x="132" y="140" width="96" height="40" rx="2" fill="#FCFCFC" stroke="#D3DAE4" stroke-width="1" />
               <rect x="250" y="140" width="90" height="40" rx="2" fill="#FCFCFC" stroke="#D3DAE4" stroke-width="1" />
               <!-- Street Labels -->
-              <text x="148" y="82" fill="#4A5261" font-family="Roboto Flex, sans-serif" font-size="10" font-weight="500">Market St</text>
-              <text x="142" y="135" fill="#4A5261" font-family="Roboto Flex, sans-serif" font-size="10" font-weight="500">Stevenson St</text>
-              <text x="116" y="54" fill="#4A5261" font-family="Roboto Flex, sans-serif" font-size="9" transform="rotate(-90 116 54)">7th St</text>
-              <text x="238" y="54" fill="#4A5261" font-family="Roboto Flex, sans-serif" font-size="9" transform="rotate(-90 238 54)">8th St</text>
+              <text x="148" y="82" fill="#4A5261" font-family="Instrument Sans, sans-serif" font-size="10" font-weight="500">Market St</text>
+              <text x="142" y="135" fill="#4A5261" font-family="Instrument Sans, sans-serif" font-size="10" font-weight="500">Stevenson St</text>
+              <text x="116" y="54" fill="#4A5261" font-family="Instrument Sans, sans-serif" font-size="9" transform="rotate(-90 116 54)">7th St</text>
+              <text x="238" y="54" fill="#4A5261" font-family="Instrument Sans, sans-serif" font-size="9" transform="rotate(-90 238 54)">8th St</text>
             </svg>
 
             <!-- Pin 1 Marker -->
@@ -283,20 +286,22 @@
                 <h3 data-design-text-token="label-lg" class="font-label text-label-lg text-foreground">Rats</h3>
 
                 <!-- Signs seen -->
-                <div class="flex flex-col gap-sm">
+                <div class="flex flex-col gap-xs">
                   <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Signs seen</span>
-                  <div class="flex flex-col gap-xs">
-                    <div class="flex items-center justify-between gap-sm rounded border border-primary bg-secondary px-md py-sm min-h-tap">
-                      <span data-design-text-token="label-md" class="font-label text-label-md text-on-secondary">Droppings</span>
-                      <span data-design-text-token="label-sm" class="font-label text-label-sm text-foreground">High</span>
-                    </div>
-                    <div class="flex items-center justify-between gap-sm rounded border border-primary bg-secondary px-md py-sm min-h-tap">
-                      <span data-design-text-token="label-md" class="font-label text-label-md text-on-secondary">Burrows</span>
-                      <span data-design-text-token="label-sm" class="font-label text-label-sm text-foreground">Medium</span>
-                    </div>
-                    <button type="button" class="flex items-center justify-between gap-sm rounded border border-input bg-surface px-md py-sm min-h-tap text-left hover:bg-muted">
-                      <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Live rats</span>
-                      <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">Tap to add</span>
+                  <div class="flex flex-wrap items-center gap-xs" role="group" aria-label="Signs seen">
+                    <button type="button" data-m3-chip aria-pressed="true" class="inline-flex items-center gap-xs min-h-[36px] px-md rounded-lg border border-transparent bg-secondary text-on-secondary hover:bg-secondary/80 font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                      <svg data-chip-check xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 shrink-0" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                      <span data-design-text-token="label-md">Droppings</span>
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm opacity-80">· High</span>
+                    </button>
+                    <button type="button" data-m3-chip aria-pressed="true" class="inline-flex items-center gap-xs min-h-[36px] px-md rounded-lg border border-transparent bg-secondary text-on-secondary hover:bg-secondary/80 font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                      <svg data-chip-check xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 shrink-0" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                      <span data-design-text-token="label-md">Burrows</span>
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm opacity-80">· Med</span>
+                    </button>
+                    <button type="button" data-m3-chip aria-pressed="false" class="inline-flex items-center gap-xs min-h-[36px] px-md rounded-lg border border-input bg-surface text-foreground hover:bg-foreground/[0.08] font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                      <svg data-chip-check hidden xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 shrink-0" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                      <span data-design-text-token="label-md">Live rats</span>
                     </button>
                   </div>
                 </div>
@@ -524,13 +529,71 @@
       const sendBtn = document.getElementById('send-pins-btn');
       const valAlert = document.getElementById('log-validation-alert');
       const pin1Body = document.getElementById('pin-1-body');
+
+      document.querySelectorAll('[data-m3-chip]').forEach(chip => {
+        chip.addEventListener('click', () => {
+          const next = chip.getAttribute('aria-pressed') !== 'true';
+          chip.setAttribute('aria-pressed', String(next));
+          chip.classList.toggle('border-transparent', next);
+          chip.classList.toggle('bg-secondary', next);
+          chip.classList.toggle('text-on-secondary', next);
+          chip.classList.toggle('hover:bg-secondary/80', next);
+          chip.classList.toggle('border-input', !next);
+          chip.classList.toggle('bg-surface', !next);
+          chip.classList.toggle('text-foreground', !next);
+          chip.classList.toggle('hover:bg-foreground/[0.08]', !next);
+          const check = chip.querySelector('[data-chip-check]');
+          if (check) check.hidden = !next;
+        });
+      });
+
+      const snackbar = document.getElementById('m3-snackbar');
+      const snackbarText = document.getElementById('m3-snackbar-text');
+      const snackbarDismiss = document.getElementById('m3-snackbar-dismiss');
+      let snackTimer;
+      function showSnackbar(msg) {
+        if (!snackbar || !snackbarText) return;
+        snackbarText.textContent = msg;
+        snackbar.hidden = false;
+        clearTimeout(snackTimer);
+        snackTimer = setTimeout(() => { snackbar.hidden = true; }, 4000);
+      }
+      if (snackbarDismiss && snackbar) {
+        snackbarDismiss.addEventListener('click', () => { snackbar.hidden = true; });
+      }
+      document.querySelectorAll('section[aria-label="Add a pin"] button').forEach(btn => {
+        if (btn.textContent.trim().includes('Use my location')) {
+          btn.addEventListener('click', () => showSnackbar('Centered map on current GPS location'));
+        }
+      });
+
       if (sendBtn && valAlert && pin1Body) {
         sendBtn.addEventListener('click', () => {
-          const anySign = pin1Body.querySelector('input[type="checkbox"]:checked');
+          const anySign = pin1Body.querySelector('input[type="checkbox"]:checked') || pin1Body.querySelector('[data-m3-chip][aria-pressed="true"]');
           valAlert.hidden = Boolean(anySign);
+          if (anySign) {
+            showSnackbar('2 pins queued for review');
+          }
         });
       }
     })();
   </script>
+
+  <!-- COMPONENT: snackbar-basic -->
+  <div
+    id="m3-snackbar"
+    hidden
+    data-component-id="snackbar-basic"
+    data-component-type="snackbar"
+    data-component-variant="basic"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-[116px] inset-x-lg z-50 flex items-center justify-between gap-md min-h-[48px] rounded bg-inverse-surface text-inverse-on-surface pl-lg pr-sm py-xs shadow-md"
+  >
+    <span id="m3-snackbar-text" data-design-text-token="body-sm" class="font-body text-body-sm text-inverse-on-surface">Action completed</span>
+    <button type="button" id="m3-snackbar-dismiss" aria-label="Dismiss notification" class="inline-flex items-center justify-center min-h-tap min-w-tap rounded-full text-inverse-on-surface/80 hover:text-inverse-on-surface hover:bg-surface/10 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inverse-primary">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    </button>
+  </div>
 </body>
 </html>

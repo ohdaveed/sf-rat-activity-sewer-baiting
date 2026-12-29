@@ -6,9 +6,7 @@
   <title>Locations — SF Vector Activity and Treatment Tracker</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config" src="../../tailwind.config.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@600&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@400;500&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@500;600&family=Instrument+Sans:wght@400;500;600&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
   <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
   <style>[hidden] { display: none !important; }</style>
@@ -71,33 +69,43 @@
         </div>
       </div>
 
-      <!-- Search -->
-      <label class="relative block">
-        <span class="sr-only">Search locations</span>
-        <i data-lucide="search" class="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
+      <!-- M3 Outlined Search Bar -->
+      <div
+        data-component-id="searchbar-outlined"
+        data-component-type="searchbar"
+        data-component-variant="outlined"
+        class="flex items-center gap-sm min-h-[48px] w-full rounded-full bg-surface border border-input pl-lg pr-xs focus-within:border-primary focus-within:ring-2 focus-within:ring-ring transition-colors duration-state-change"
+      >
+        <i data-lucide="search" class="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true"></i>
         <input
           id="mobile-location-search"
           type="search"
+          aria-label="Search locations"
           placeholder="Location ID, address or block/lot"
-          class="w-full min-h-tap pl-9 pr-3 rounded border border-input bg-surface text-foreground placeholder:text-muted-foreground font-body text-body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+          class="w-full bg-transparent border-0 focus:ring-0 p-0 font-body text-body-md text-foreground placeholder:text-muted-foreground"
         >
-      </label>
+      </div>
 
-      <!-- Filter Pills -->
-      <div class="flex flex-wrap items-center gap-xs">
-        <button type="button" data-kind-filter="all" aria-pressed="true" class="inline-flex items-center gap-xs min-h-tap px-sm rounded-full border border-primary bg-secondary text-on-secondary font-label text-label-sm whitespace-nowrap tabular-nums">
+      <!-- M3 Filter Chips -->
+      <div class="flex flex-wrap items-center gap-xs" role="group" aria-label="Location filters">
+        <button type="button" data-kind-filter="all" aria-pressed="true" class="inline-flex items-center gap-xs min-h-[36px] px-md rounded-lg border border-transparent bg-secondary text-on-secondary hover:bg-secondary/80 font-label text-label-sm whitespace-nowrap tabular-nums transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <i data-lucide="check" data-chip-check class="w-4 h-4 shrink-0" aria-hidden="true"></i>
           <span data-design-text-token="label-sm">All 5</span>
         </button>
-        <button type="button" data-kind-filter="property" aria-pressed="false" class="inline-flex items-center gap-xs min-h-tap px-sm rounded-full border border-input bg-surface text-foreground font-label text-label-sm whitespace-nowrap tabular-nums">
+        <button type="button" data-kind-filter="property" aria-pressed="false" class="inline-flex items-center gap-xs min-h-[36px] px-md rounded-lg border border-input bg-surface text-foreground hover:bg-foreground/[0.08] font-label text-label-sm whitespace-nowrap tabular-nums transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <i data-lucide="check" data-chip-check hidden class="w-4 h-4 shrink-0" aria-hidden="true"></i>
           <span data-design-text-token="label-sm">Property 3</span>
         </button>
-        <button type="button" data-kind-filter="street" aria-pressed="false" class="inline-flex items-center gap-xs min-h-tap px-sm rounded-full border border-input bg-surface text-foreground font-label text-label-sm whitespace-nowrap tabular-nums">
+        <button type="button" data-kind-filter="street" aria-pressed="false" class="inline-flex items-center gap-xs min-h-[36px] px-md rounded-lg border border-input bg-surface text-foreground hover:bg-foreground/[0.08] font-label text-label-sm whitespace-nowrap tabular-nums transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <i data-lucide="check" data-chip-check hidden class="w-4 h-4 shrink-0" aria-hidden="true"></i>
           <span data-design-text-token="label-sm">Street spot 2</span>
         </button>
-        <button type="button" data-toggle-filter="review" aria-pressed="false" class="inline-flex items-center gap-xs min-h-tap px-sm rounded-full border border-input bg-surface text-foreground font-label text-label-sm whitespace-nowrap tabular-nums">
+        <button type="button" data-toggle-filter="review" aria-pressed="false" class="inline-flex items-center gap-xs min-h-[36px] px-md rounded-lg border border-input bg-surface text-foreground hover:bg-foreground/[0.08] font-label text-label-sm whitespace-nowrap tabular-nums transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <i data-lucide="check" data-chip-check hidden class="w-4 h-4 shrink-0" aria-hidden="true"></i>
           <span data-design-text-token="label-sm">To review 3</span>
         </button>
-        <button type="button" data-toggle-filter="open" aria-pressed="false" class="inline-flex items-center gap-xs min-h-tap px-sm rounded-full border border-input bg-surface text-foreground font-label text-label-sm whitespace-nowrap tabular-nums">
+        <button type="button" data-toggle-filter="open" aria-pressed="false" class="inline-flex items-center gap-xs min-h-[36px] px-md rounded-lg border border-input bg-surface text-foreground hover:bg-foreground/[0.08] font-label text-label-sm whitespace-nowrap tabular-nums transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <i data-lucide="check" data-chip-check hidden class="w-4 h-4 shrink-0" aria-hidden="true"></i>
           <span data-design-text-token="label-sm">Open complaints 4</span>
         </button>
       </div>
@@ -345,19 +353,24 @@
         }
       }
 
+      function syncChipStyles(btn, active) {
+        btn.setAttribute('aria-pressed', String(active));
+        btn.classList.toggle('border-transparent', active);
+        btn.classList.toggle('bg-secondary', active);
+        btn.classList.toggle('text-on-secondary', active);
+        btn.classList.toggle('hover:bg-secondary/80', active);
+        btn.classList.toggle('border-input', !active);
+        btn.classList.toggle('bg-surface', !active);
+        btn.classList.toggle('text-foreground', !active);
+        btn.classList.toggle('hover:bg-foreground/[0.08]', !active);
+        const check = btn.querySelector('[data-chip-check]');
+        if (check) check.hidden = !active;
+      }
+
       kindButtons.forEach(btn => {
         btn.addEventListener('click', () => {
           currentKind = btn.getAttribute('data-kind-filter') || 'all';
-          kindButtons.forEach(other => {
-            const active = other === btn;
-            other.setAttribute('aria-pressed', String(active));
-            other.classList.toggle('border-primary', active);
-            other.classList.toggle('bg-secondary', active);
-            other.classList.toggle('text-on-secondary', active);
-            other.classList.toggle('border-input', !active);
-            other.classList.toggle('bg-surface', !active);
-            other.classList.toggle('text-foreground', !active);
-          });
+          kindButtons.forEach(other => syncChipStyles(other, other === btn));
           applyFilters();
         });
       });
@@ -366,13 +379,7 @@
         btn.addEventListener('click', () => {
           const key = btn.getAttribute('data-toggle-filter');
           const next = btn.getAttribute('aria-pressed') !== 'true';
-          btn.setAttribute('aria-pressed', String(next));
-          btn.classList.toggle('border-primary', next);
-          btn.classList.toggle('bg-secondary', next);
-          btn.classList.toggle('text-on-secondary', next);
-          btn.classList.toggle('border-input', !next);
-          btn.classList.toggle('bg-surface', !next);
-          btn.classList.toggle('text-foreground', !next);
+          syncChipStyles(btn, next);
           if (key === 'review') onlyReview = next;
           if (key === 'open') onlyOpen = next;
           applyFilters();

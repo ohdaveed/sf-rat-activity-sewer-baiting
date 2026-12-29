@@ -6,9 +6,7 @@
   <title>Baiting Requests — SF Vector Activity and Treatment Tracker</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config" src="../../tailwind.config.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@600&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@400;500&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@500;600&family=Instrument+Sans:wght@400;500;600&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
   <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
   <style>[hidden] { display: none !important; }</style>
@@ -59,22 +57,28 @@
           </span>
         </div>
 
-        <button type="button" class="inline-flex items-center gap-xs min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md">
+        <button type="button" id="mobile-export-csv-btn" class="inline-flex items-center gap-xs min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md">
           <i data-lucide="download" class="w-4 h-4 text-muted-foreground" aria-hidden="true"></i>
           <span data-design-text-token="label-md">Export</span>
         </button>
       </div>
 
-      <!-- Search -->
-      <label class="relative block">
-        <span class="sr-only">Search location, ZIP, or SBR #</span>
-        <i data-lucide="search" class="w-4 h-4 text-muted-foreground pointer-events-none absolute left-md top-1/2 -translate-y-1/2" aria-hidden="true"></i>
+      <!-- M3 Outlined Search Bar -->
+      <div
+        data-component-id="searchbar-outlined"
+        data-component-type="searchbar"
+        data-component-variant="outlined"
+        class="flex items-center gap-sm min-h-[48px] w-full rounded-full bg-surface border border-input pl-lg pr-xs focus-within:border-primary focus-within:ring-2 focus-within:ring-ring transition-colors duration-state-change"
+      >
+        <i data-lucide="search" class="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true"></i>
         <input
           type="search"
+          id="mobile-req-search"
+          aria-label="Search location, ZIP, or SBR #"
           placeholder="Search location, ZIP, or SBR #"
-          class="min-h-tap w-full rounded border border-input bg-surface pl-10 pr-md font-body text-body-md text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+          class="w-full bg-transparent border-0 focus:ring-0 p-0 font-body text-body-md text-foreground placeholder:text-muted-foreground"
         >
-      </label>
+      </div>
 
       <!-- All | Mine & Filters -->
       <div class="flex items-center justify-between gap-sm">
@@ -283,7 +287,82 @@
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && !moreDrawer.hidden) setMoreOpen(false);
       });
+
+      const snackbar = document.getElementById('m3-snackbar');
+      const snackbarText = document.getElementById('m3-snackbar-text');
+      const snackbarDismiss = document.getElementById('m3-snackbar-dismiss');
+      let snackTimer;
+      function showSnackbar(msg) {
+        if (!snackbar || !snackbarText) return;
+        snackbarText.textContent = msg;
+        snackbar.hidden = false;
+        clearTimeout(snackTimer);
+        snackTimer = setTimeout(() => { snackbar.hidden = true; }, 4000);
+      }
+      if (snackbarDismiss && snackbar) {
+        snackbarDismiss.addEventListener('click', () => { snackbar.hidden = true; });
+      }
+      const exportBtn = document.getElementById('mobile-export-csv-btn');
+      if (exportBtn) {
+        exportBtn.addEventListener('click', () => showSnackbar('Exported baiting requests CSV'));
+      }
+
+      const dialogBackdrop = document.getElementById('m3-confirm-dialog-backdrop');
+      const dialogConfirm = document.getElementById('m3-dialog-confirm');
+      const dialogCancel = document.getElementById('m3-dialog-cancel');
+      if (dialogCancel && dialogBackdrop) {
+        dialogCancel.addEventListener('click', () => { dialogBackdrop.hidden = true; });
+      }
+      if (dialogConfirm && dialogBackdrop) {
+        dialogConfirm.addEventListener('click', () => {
+          dialogBackdrop.hidden = true;
+          showSnackbar('Baiting request updated');
+        });
+      }
     })();
   </script>
+
+  <!-- COMPONENT: dialog-basic -->
+  <div id="m3-confirm-dialog-backdrop" hidden class="fixed inset-0 z-50 flex items-center justify-center bg-foreground/30 p-lg">
+    <div
+      data-component-id="dialog-basic"
+      data-component-type="dialog"
+      data-component-variant="basic"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="m3-dialog-title"
+      class="w-full max-w-sm rounded-[28px] border border-border bg-surface p-xl shadow-md flex flex-col gap-md"
+    >
+      <h2 id="m3-dialog-title" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-foreground">Close baiting request?</h2>
+      <p data-design-text-token="body-md" class="font-body text-body-md text-muted-foreground text-pretty">
+        Closing this request marks it as resolved in the queue while keeping its linked field logs intact.
+      </p>
+      <div class="flex items-center justify-end gap-sm pt-sm">
+        <button type="button" id="m3-dialog-cancel" class="inline-flex items-center justify-center min-h-tap px-lg rounded-full text-primary hover:bg-primary/[0.08] font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <span data-design-text-token="label-md">Cancel</span>
+        </button>
+        <button type="button" id="m3-dialog-confirm" class="inline-flex items-center justify-center min-h-tap px-lg rounded-full bg-primary text-on-primary hover:bg-link font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+          <span data-design-text-token="label-md">Close request</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMPONENT: snackbar-basic -->
+  <div
+    id="m3-snackbar"
+    hidden
+    data-component-id="snackbar-basic"
+    data-component-type="snackbar"
+    data-component-variant="basic"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-24 left-lg right-lg z-50 flex items-center justify-between gap-md min-h-[48px] rounded bg-inverse-surface text-inverse-on-surface pl-lg pr-sm py-xs shadow-md"
+  >
+    <span id="m3-snackbar-text" data-design-text-token="body-sm" class="font-body text-body-sm text-inverse-on-surface">Action completed</span>
+    <button type="button" id="m3-snackbar-dismiss" aria-label="Dismiss notification" class="inline-flex items-center justify-center min-h-tap min-w-tap rounded-full text-inverse-on-surface/80 hover:text-inverse-on-surface hover:bg-surface/10 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inverse-primary">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    </button>
+  </div>
 </body>
 </html>
