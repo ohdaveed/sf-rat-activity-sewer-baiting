@@ -135,6 +135,12 @@ describe('asking Pestec again', () => {
     await expect(again()).rejects.toThrow('Pestec already has SBR-9 here.');
     other.sentToPestecAt = null;
     await expect(again({ confirmOpen: true })).rejects.toThrow('saved but not sent');
+    other.demoSentAt = '2026-12-03T18:00:00Z';
+    expect((await again()).sent).toBe(true);
+  });
+  it('sends another once the supervisor ticks the box', async () => {
+    const other: Row = { id: 'r9', requestNumber: 'SBR-9', locationRecord: ['l1'], pestecStatus: 'Awaiting Pestec' };
+    tables.sewerBaitingRequests!.push(other);
     other.sentToPestecAt = '2026-12-03T18:00:00Z';
     expect((await again({ confirmOpen: true })).sent).toBe(true);
   });
@@ -172,6 +178,14 @@ describe('requests already at a source', () => {
     expect(await requestsHere({ locationRecordId: 'l1' })).toMatchObject({ openRequest: { id: 'r1', requestNumber: 'SBR-r1' }, unsentRequest: null });
     tables.sewerBaitingRequests!.push({ id: 'r9', requestNumber: 'SBR-9', locationRecord: ['l1'] });
     expect(await requestsHere({ latitude: 37.76, longitude: -122.42 })).toMatchObject({ openRequest: { id: 'r1' }, unsentRequest: { id: 'r9' } });
+  });
+  it('leaves out a test send, but not a saved or open request beside it', async () => {
+    tables.sewerBaitingRequests!.push({ id: 'r8', requestNumber: 'SBR-8', locationRecord: ['l3'], status: 'Not sent', demoSentAt: '2026-12-20T18:00:00Z' });
+    expect(await requestsHere({ locationRecordId: 'l3' })).toEqual({ openRequest: null, unsentRequest: null });
+    tables.sewerBaitingRequests!.push({ id: 'r9', requestNumber: 'SBR-9', locationRecord: ['l3'], status: 'Not sent' });
+    expect(await requestsHere({ locationRecordId: 'l3' })).toMatchObject({ openRequest: null, unsentRequest: { id: 'r9' } });
+    find('r8').locationRecord = ['l1'];
+    expect(await requestsHere({ locationRecordId: 'l1' })).toMatchObject({ openRequest: { id: 'r1' }, unsentRequest: null });
   });
   it('finds none once Pestec finished, at a new place, or for activity with no location', async () => {
     const none = { openRequest: null, unsentRequest: null };
