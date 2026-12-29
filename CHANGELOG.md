@@ -1,12 +1,15 @@
 # Changelog
 
 ## 2026-12-29
+- **New complaint keeps the reason a save failed** (screen review, #232). Not live until the staff app is published.
+  - "Not saved" and the reason stay beside **Save complaint** until the next try. If the app can’t reach the server, it says the complaint may not be saved and to check your signal. Before, the reason was only in a message that went away.
 - **Edit complaint, Edit baiting request and New complaint no longer lose what you typed without warning** (David asked). Not live until the staff app is published.
   - Leaving with unsaved changes asks "Discard your changes?", with **Keep editing** and **Discard**. It covers Cancel, the Back button, the menu and links. Closing or reloading the tab shows the browser's own question. With nothing changed, nothing is asked.
   - New complaint asked only on Cancel before. It now also asks when you leave by the menu or the Back button, and so does a batch of PDFs that isn't finished.
   - A date that is only half typed counts as a change.
   - On phones, **Save changes** on Edit complaint stays at the bottom of the screen. Before, it was at the end of a long page.
   - Opening another request from the duplicate warning while editing now shows that request. Before, the form stayed open with the first request's answers, and saving would have put them on the other request.
+- **Both apps were published with everything up to #247.** Lines below that say "not live" were written before that. The two scheduled emails were not part of that.
 - **Log activity is clearer about what is missing and what happened** (David asked). Not live until the staff app is published.
   - **Missing answers:** Send now goes to the question that still needs an answer, with the message right under it. Before, it went to the top of the pin.
   - **Failed saves:** the reason stays beside the button until the next try, for Send and for **No activity found**.

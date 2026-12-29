@@ -23,6 +23,7 @@ import { Progress } from '@project/components/ui/progress';
 import { TextField } from '@project/components/ui/text-field';
 import { Textarea } from '@project/components/ui/textarea';
 import { toast } from 'sonner';
+import { isOfflineOrNetworkError } from '../lib/offline-queue';
 import { createComplaint, listTechnicians } from '../lib/reports.functions';
 import { lookupBusinessEmail, lookupCrossStreet, lookupLocationDetails } from '../lib/location.functions';
 import type { ComplaintSummary, AttachmentRef } from '../lib/reports.types';
@@ -89,6 +90,8 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
   const formRef = useRef(form);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  /** Why the last save failed. Stays beside Save until the next try, because the message on screen goes away. */
+  const [failed, setFailed] = useState('');
   const [businessOpen, setBusinessOpen] = useState(false);
   const { user } = useRouteContext({ from: '/_app' });
   const team = useQuery({ queryKey: ['staff', 'technicians'], queryFn: () => listTechnicians(), staleTime: 30_000 });
@@ -183,6 +186,7 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
+    setFailed('');
     const checked = schema.safeParse(form);
     if (!checked.success) {
       const next: Record<string, string> = {};
@@ -206,7 +210,10 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
       saved();
       onCreated(created);
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Could not save the complaint. Your answers are still here.';
+      // The reply can get lost after the server has saved, so this can't say it wasn't saved.
+      const lost = isOfflineOrNetworkError(error, navigator.onLine);
+      const message = lost ? 'Could not reach the server. Check your signal and try again.' : error instanceof Error ? error.message : 'Something went wrong. Try again.';
+      setFailed(lost ? `This may not be saved. ${message} If it says the Complaint ID is already used, look it up in Complaints: it may have saved the first time.` : `Not saved. ${message}`);
       if (/^Complaint ID .* already used/.test(message)) {
         setErrors(current => ({ ...current, complaintId: message }));
         document.getElementById('complaintId')?.focus();
@@ -215,6 +222,8 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
     }
     finally { setSaving(false); }
   };
+
+  const failedLine = failed && <p className="w-full font-body text-body-sm font-medium text-destructive sm:text-right">{failed} Your answers are still here, so keep this page open.</p>;
 
   if (mode === 'picker') {
     return (
@@ -385,8 +394,8 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
             </CollapsibleContent>
           </section>
         </Collapsible>
-        <div className="hidden justify-end gap-3 border-t pt-5 sm:flex"><Button type="button" variant="outline" className="min-h-tap font-label text-label-md" onClick={leave}>Cancel</Button><Button type="submit" disabled={saving} className="min-h-tap min-w-44 font-label text-label-md">{saving ? 'Saving complaint…' : 'Save complaint'}</Button></div>
-        <div ref={bar} className="fixed inset-x-0 bottom-[var(--bottom-nav-h,0px)] z-30 flex items-center gap-3 border-t border-border bg-surface px-lg pt-sm pb-[calc(0.5rem_+_max(0px,env(safe-area-inset-bottom)_-_var(--bottom-nav-h,0px)))] sm:hidden"><Button type="button" variant="outline" className="min-h-tap flex-1 font-label text-label-md" onClick={leave}>Cancel</Button><Button type="submit" disabled={saving} className="min-h-tap flex-1 font-label text-label-md">{saving ? 'Saving complaint…' : 'Save complaint'}</Button></div>
+        <div className="hidden flex-wrap items-center justify-end gap-3 border-t pt-5 sm:flex">{failedLine}<Button type="button" variant="outline" className="min-h-tap font-label text-label-md" onClick={leave}>Cancel</Button><Button type="submit" disabled={saving} className="min-h-tap min-w-44 font-label text-label-md">{saving ? 'Saving complaint…' : 'Save complaint'}</Button></div>
+        <div ref={bar} className="fixed inset-x-0 bottom-[var(--bottom-nav-h,0px)] z-30 flex flex-wrap items-center gap-3 border-t border-border bg-surface px-lg pt-sm pb-[calc(0.5rem_+_max(0px,env(safe-area-inset-bottom)_-_var(--bottom-nav-h,0px)))] sm:hidden">{failedLine}<Button type="button" variant="outline" className="min-h-tap flex-1 font-label text-label-md" onClick={leave}>Cancel</Button><Button type="submit" disabled={saving} className="min-h-tap flex-1 font-label text-label-md">{saving ? 'Saving complaint…' : 'Save complaint'}</Button></div>
       </form>
       {discardDialog}
     </div>
