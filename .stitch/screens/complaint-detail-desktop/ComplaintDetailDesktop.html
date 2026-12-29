@@ -42,13 +42,12 @@
           </a>
         </div>
       </div>
-
     </header>
 
     <div class="flex flex-1 min-h-0">
       <!-- M3 Standard Navigation Drawer (Desktop) -->
       <aside aria-label="Desktop navigation" class="w-60 shrink-0 border-r border-border bg-surface">
-        <nav aria-label="Primary" class="sticky top-[73px] flex flex-col gap-xs p-md">
+        <nav aria-label="Primary" class="sticky top-[72px] flex flex-col gap-xs p-md">
           <span data-design-text-token="label-sm" class="px-md pt-xs pb-xs font-label text-label-sm text-muted-foreground">Field work</span>
           <a href="../complaint-list/ComplaintList.html" aria-current="page" class="flex items-center gap-sm min-h-[48px] px-md rounded-full bg-secondary text-on-secondary font-medium font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
             <i data-lucide="clipboard-list" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
@@ -84,9 +83,12 @@
             <i data-lucide="bar-chart-3" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
             <span data-design-text-token="label-md">Pestec results</span>
           </a>
-          <a href="../pur-log/PurLog.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
-            <i data-lucide="bug" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
-            <span data-design-text-token="label-md">PUR Log</span>
+          <a href="../pur-log/PurLog.html" class="flex items-center justify-between gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="flex items-center gap-sm">
+              <i data-lucide="bug" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+              <span data-design-text-token="label-md">PUR Log</span>
+            </span>
+            <span class="inline-flex items-center rounded-full bg-warning text-on-warning px-sm py-xs font-label text-label-sm tabular-nums">2</span>
           </a>
           <a href="../email-samples/EmailSamples.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
             <i data-lucide="mail" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
@@ -95,146 +97,269 @@
         </nav>
       </aside>
 
-      <!-- Main Content -->
-      <main id="main-content" class="flex-1 min-w-0 flex flex-col gap-md px-xl py-lg">
-      <!-- Top Back & Actions Row -->
-      <div class="flex items-center justify-between gap-md">
-        <a href="../complaint-list/ComplaintList.html" class="inline-flex items-center gap-xs min-h-tap font-label text-label-md text-link hover:underline">
-          <i data-lucide="arrow-left" class="w-4 h-4" aria-hidden="true"></i>
-          <span data-design-text-token="label-md">Complaints</span>
-        </a>
+      <!-- Main Content (Full-width container, no wasted side gutters) -->
+      <main id="main-content" class="flex-1 min-w-0 flex flex-col gap-lg px-xl py-lg pb-24 max-w-[1440px]">
+        <!-- Top Back & Archive Row -->
+        <div class="flex items-center justify-between gap-md">
+          <a href="../complaint-list/ComplaintList.html" class="inline-flex items-center gap-xs min-h-tap font-label text-label-md text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded">
+            <i data-lucide="arrow-left" class="w-4 h-4" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Back to complaints</span>
+          </a>
 
-        <div class="flex items-center gap-sm">
-          <button type="button" class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted font-label text-label-md">
+          <button type="button" class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-primary/[0.08] font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <i data-lucide="archive" class="w-4 h-4" aria-hidden="true"></i>
             <span data-design-text-token="label-md">Archive</span>
           </button>
-          <a href="../log-activity-desktop/LogActivityDesktop.html" class="inline-flex items-center justify-center gap-xs min-h-tap px-lg rounded-full bg-primary text-on-primary hover:bg-link font-label text-label-md whitespace-nowrap">
-            <i data-lucide="plus" class="w-4 h-4" aria-hidden="true"></i>
-            <span data-design-text-token="label-md">Log activity</span>
-          </a>
         </div>
-      </div>
 
-      <!-- Desktop 12-Column Layout -->
-      <div class="grid grid-cols-12 gap-lg items-start">
-        <!-- Left 8 Columns: Hero Summary, Needs Pin Warning, Technician Activity -->
-        <div class="col-span-8 flex flex-col gap-md">
-          <!-- Hero Summary Card -->
-          <section class="bg-card text-on-card border border-border rounded shadow-sm p-lg flex flex-col gap-md">
-            <div class="flex items-center justify-between gap-sm">
-              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary tabular-nums">COMP-2026-1482</span>
-              <span role="status" class="inline-flex items-center gap-xs rounded-full bg-pill border border-pill-border px-md py-xs whitespace-nowrap">
-                <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-danger shrink-0"></span>
-                <span data-design-text-token="label-md" class="font-label text-label-md text-pill-foreground">Overdue</span>
-              </span>
-            </div>
-
-            <div class="flex items-start justify-between gap-md">
-              <div>
-                <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-foreground">642 Stevenson St</h1>
-                <p class="mt-xs flex flex-wrap items-center gap-x-md gap-y-xs font-body text-body-sm text-muted-foreground">
-                  <span class="inline-flex items-center gap-xs">
-                    <i data-lucide="map-pin" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
-                    <span data-design-text-token="body-sm">6th St · 94103</span>
-                  </span>
-                  <span data-design-text-token="body-sm" class="tabular-nums">Received Dec 18, 2026</span>
-                </p>
+        <!-- Full-Width Hero Summary Card -->
+        <section class="bg-card text-on-card border border-border rounded-lg p-lg flex flex-col gap-md">
+          <div class="flex flex-wrap items-start justify-between gap-md">
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-sm mb-xs">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary tabular-nums">HHVC-20261225-01331C</span>
+                <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">· Open</span>
               </div>
-
-              <div class="flex items-center gap-sm shrink-0">
-                <a href="#directions" class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded-full bg-surface text-foreground border border-input hover:bg-muted font-label text-label-md">
-                  <i data-lucide="navigation" class="w-4 h-4" aria-hidden="true"></i>
-                  <span data-design-text-token="label-md">Directions</span>
-                </a>
-                <button type="button" class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded-full bg-surface text-foreground border border-input hover:bg-muted font-label text-label-md">
-                  <i data-lucide="more-horizontal" class="w-4 h-4" aria-hidden="true"></i>
-                  <span data-design-text-token="label-md">More</span>
-                </button>
-              </div>
-            </div>
-
-            <div class="rounded bg-muted p-md flex flex-col gap-xs">
-              <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">What was reported</span>
-              <p data-design-text-token="body-md" class="font-body text-body-md text-foreground">
-                Caller reports multiple rats entering storm drain and catch basin near the alley entrance at dusk.
+              <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-foreground">4095 California Street</h1>
+              <p class="mt-xs flex flex-wrap items-center gap-x-md gap-y-xs font-body text-body-sm text-muted-foreground">
+                <span class="inline-flex items-center gap-xs">
+                  <i data-lucide="map-pin" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+                  <span data-design-text-token="body-sm">3rd Ave · 94118</span>
+                </span>
+                <span data-design-text-token="body-sm" class="tabular-nums">Received Dec 25, 2026</span>
               </p>
             </div>
-          </section>
 
-          <!-- Needs Pin Warning Banner -->
-          <div role="status" aria-label="Needs pin warning" class="flex items-center justify-between gap-md rounded bg-warning text-on-warning border border-border p-md">
-            <div class="flex items-start gap-sm">
-              <i data-lucide="map-pin" class="w-4 h-4 shrink-0 mt-xs" aria-hidden="true"></i>
-              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-warning">
-                This complaint is marked <strong class="font-semibold">Needs Pin</strong> and will not appear on the activity map until a pin is placed.
-              </p>
+            <!-- M3 Action Bar -->
+            <div class="flex flex-wrap items-center gap-sm shrink-0">
+              <a href="#directions" class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded-full bg-surface text-foreground border border-input hover:bg-primary/[0.08] font-label text-label-md whitespace-nowrap transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <i data-lucide="navigation" class="w-4 h-4" aria-hidden="true"></i>
+                <span data-design-text-token="label-md">Directions</span>
+              </a>
+              <button type="button" class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded-full bg-surface text-foreground border border-input hover:bg-primary/[0.08] font-label text-label-md whitespace-nowrap transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <i data-lucide="printer" class="w-4 h-4" aria-hidden="true"></i>
+                <span data-design-text-token="label-md">Print form</span>
+              </button>
+              <button type="button" class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded-full bg-surface text-foreground border border-input hover:bg-primary/[0.08] font-label text-label-md whitespace-nowrap transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <i data-lucide="pencil" class="w-4 h-4" aria-hidden="true"></i>
+                <span data-design-text-token="label-md">Edit</span>
+              </button>
+              <a href="../log-activity-desktop/LogActivityDesktop.html" class="inline-flex items-center justify-center gap-xs min-h-tap px-lg rounded-full bg-primary text-on-primary hover:bg-link font-label text-label-md whitespace-nowrap transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+                <i data-lucide="clipboard-list" class="w-4 h-4" aria-hidden="true"></i>
+                <span data-design-text-token="label-md">Log activity</span>
+              </a>
             </div>
-            <button type="button" class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded-full bg-surface text-foreground border border-input hover:bg-muted font-label text-label-md whitespace-nowrap shrink-0">
-              <i data-lucide="map-pin" class="w-4 h-4" aria-hidden="true"></i>
-              <span data-design-text-token="label-md">Place pin</span>
-            </button>
           </div>
 
-          <!-- Technician Activity -->
-          <section aria-labelledby="d-activity-heading" class="flex flex-col gap-sm">
-            <h2 id="d-activity-heading" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-foreground">Technician activity</h2>
-            <article class="bg-card text-on-card border border-border rounded shadow-sm p-lg flex items-start justify-between gap-md">
-              <div class="min-w-0 flex flex-col gap-xs">
-                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary tabular-nums">REQ-2026-0312</span>
-                <h3 data-design-text-token="label-lg" class="font-label text-label-lg text-foreground">Catch basin MH-4410</h3>
-                <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">Observed Dec 19, 2026 · Norway rat, burrows, droppings</p>
+          <!-- Full-width Reported Summary Strip -->
+          <div class="rounded-lg bg-surface-container-low border border-border px-lg py-md flex flex-wrap items-baseline gap-x-md gap-y-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground shrink-0">What was reported:</span>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-foreground">
+              Rat burrows were observed in the road median.
+            </p>
+          </div>
+        </section>
+
+        <!-- Balanced 12-Column Body Grid -->
+        <div class="grid grid-cols-12 gap-lg items-start">
+          <!-- Left 7 Columns: Technician Activity, Complaint Record, Inspector Notes -->
+          <div class="col-span-7 flex flex-col gap-lg">
+            <!-- Technician Activity & Baiting Requests (Consolidated) -->
+            <section aria-labelledby="d-activity-heading" class="bg-card text-on-card border border-border rounded-lg p-lg flex flex-col gap-md">
+              <div class="flex items-center justify-between gap-md">
+                <div>
+                  <h2 id="d-activity-heading" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-foreground">Technician activity</h2>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">0 activities · 0 baiting requests</p>
+                </div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">A supervisor reviews activity and sends it to Pestec</span>
               </div>
-              <span role="status" class="inline-flex items-center gap-xs rounded-full bg-pill border border-pill-border px-md py-xs whitespace-nowrap shrink-0">
-                <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring"></span>
-                <span data-design-text-token="label-sm" class="font-label text-label-sm text-pill-foreground">Pending</span>
-              </span>
-            </article>
-          </section>
+
+              <div class="rounded-lg border border-dashed border-outline-variant bg-surface-container-low p-lg flex flex-col items-center text-center gap-xs">
+                <p data-design-text-token="label-md" class="font-label text-label-md text-foreground">No activity or baiting requests yet</p>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground max-w-md">
+                  Use <strong class="font-medium text-foreground">Log activity</strong> above to record field observations, signs, and baiting recommendations.
+                </p>
+              </div>
+            </section>
+
+            <!-- Complaint Record (3-Column Grid for compact scanning) -->
+            <section aria-labelledby="d-record-heading" class="bg-card text-on-card border border-border rounded-lg p-lg flex flex-col gap-md">
+              <div class="flex items-center gap-sm">
+                <i data-lucide="file-text" class="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true"></i>
+                <h2 id="d-record-heading" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-foreground">Complaint record</h2>
+              </div>
+
+              <div class="grid grid-cols-3 gap-x-lg gap-y-md">
+                <div>
+                  <span data-design-text-token="label-sm" class="block font-label text-label-sm text-muted-foreground">Complaint type</span>
+                  <span data-design-text-token="body-sm" class="mt-xs block font-body text-body-sm text-foreground">Rats</span>
+                </div>
+                <div>
+                  <span data-design-text-token="label-sm" class="block font-label text-label-sm text-muted-foreground">Location type</span>
+                  <span data-design-text-token="body-sm" class="mt-xs block font-body text-body-sm text-foreground">Business</span>
+                </div>
+                <div>
+                  <span data-design-text-token="label-sm" class="block font-label text-label-sm text-muted-foreground">Method received</span>
+                  <span data-design-text-token="body-sm" class="mt-xs block font-body text-body-sm text-foreground">311</span>
+                </div>
+                <div>
+                  <span data-design-text-token="label-sm" class="block font-label text-label-sm text-muted-foreground">Census tract</span>
+                  <span data-design-text-token="mono-sm" class="mt-xs block font-mono text-mono-sm text-foreground tabular-nums">401</span>
+                </div>
+                <div>
+                  <span data-design-text-token="label-sm" class="block font-label text-label-sm text-muted-foreground">Facility</span>
+                  <span data-design-text-token="body-sm" class="mt-xs block font-body text-body-sm text-foreground">Atwater Ventures</span>
+                </div>
+                <div>
+                  <span data-design-text-token="label-sm" class="block font-label text-label-sm text-muted-foreground">Facility contact</span>
+                  <a href="tel:4084821532" data-design-text-token="mono-sm" class="mt-xs inline-flex items-center gap-xs font-mono text-mono-sm text-link hover:underline tabular-nums">
+                    <span>(408) 482-1532</span>
+                    <i data-lucide="phone" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                  </a>
+                </div>
+              </div>
+            </section>
+
+            <!-- Inspector Notes (Ready inline) -->
+            <section aria-labelledby="d-notes-heading" class="bg-card text-on-card border border-border rounded-lg p-lg flex flex-col gap-md">
+              <div class="flex items-center justify-between gap-sm">
+                <div class="flex items-center gap-sm">
+                  <i data-lucide="message-square" class="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true"></i>
+                  <h2 id="d-notes-heading" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-foreground">Inspector notes</h2>
+                </div>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">No notes yet</span>
+              </div>
+              <textarea rows="2" aria-label="Inspector notes" placeholder="Write what you observed..." class="w-full rounded border border-input bg-surface p-md font-body text-body-md text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"></textarea>
+              <div class="flex justify-end">
+                <button type="button" class="inline-flex items-center justify-center min-h-tap px-lg rounded-full bg-secondary text-on-secondary hover:bg-brand-soft font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <span data-design-text-token="label-md">Save note</span>
+                </button>
+              </div>
+            </section>
+          </div>
+
+          <!-- Right 5 Columns: Unified Location & Map + Assignment -->
+          <aside class="col-span-5 flex flex-col gap-lg">
+            <!-- Unified Location & Map Card -->
+            <section aria-labelledby="d-location-heading" class="bg-card text-on-card border border-border rounded-lg p-lg flex flex-col gap-md">
+              <div class="flex items-start justify-between gap-sm">
+                <div>
+                  <div class="flex items-center gap-sm">
+                    <h2 id="d-location-heading" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-foreground">Location</h2>
+                    <a href="../location-detail/LocationDetail.html" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-link underline hover:text-primary tabular-nums">L-1027</a>
+                  </div>
+                  <p data-design-text-token="body-sm" class="mt-xs font-body text-body-sm text-muted-foreground">4095 California Street · 1 complaint</p>
+                </div>
+                <button type="button" class="inline-flex items-center justify-center min-h-[36px] px-md rounded-full bg-surface text-foreground border border-input hover:bg-primary/[0.08] font-label text-label-sm whitespace-nowrap transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0">
+                  <span data-design-text-token="label-sm">Change location</span>
+                </button>
+              </div>
+
+              <!-- Crisp Street Map Preview -->
+              <div class="relative h-44 rounded-lg border border-border bg-surface-container-low overflow-hidden" role="img" aria-label="Map showing 4095 California Street near 3rd Ave">
+                <svg viewBox="0 0 420 180" class="w-full h-full" preserveAspectRatio="xMidYMid slice">
+                  <rect width="420" height="180" fill="#F1F4F8" />
+                  <!-- Street grid -->
+                  <path d="M0 55 H420 M0 115 H420 M0 155 H420" stroke="#FFFFFF" stroke-width="8" />
+                  <path d="M75 0 V180 M170 0 V180 M265 0 V180 M355 0 V180" stroke="#FFFFFF" stroke-width="7" />
+                  <!-- California St corridor -->
+                  <path d="M0 88 H420" stroke="#FFFFFF" stroke-width="11" />
+                  <path d="M0 88 H420" stroke="#D3DAE4" stroke-width="1" stroke-dasharray="4 4" />
+                  <!-- Street labels -->
+                  <text x="18" y="83" fill="#4A5261" font-family="Roboto Flex, sans-serif" font-size="10" font-weight="500">California St</text>
+                  <text x="176" y="34" fill="#4A5261" font-family="Roboto Flex, sans-serif" font-size="9">3rd Ave</text>
+                  <text x="271" y="34" fill="#4A5261" font-family="Roboto Flex, sans-serif" font-size="9">2nd Ave</text>
+                  <text x="81" y="34" fill="#4A5261" font-family="Roboto Flex, sans-serif" font-size="9">4th Ave</text>
+                  <!-- Complaint pin -->
+                  <circle cx="170" cy="88" r="11" fill="#2A60AF" fill-opacity="0.18" />
+                  <circle cx="170" cy="88" r="6" fill="#2A60AF" stroke="#FFFFFF" stroke-width="2" />
+                </svg>
+                <div class="absolute bottom-2 left-2 flex items-center gap-md rounded-full bg-surface/95 border border-border px-sm py-xs shadow-sm">
+                  <span class="inline-flex items-center gap-xs font-label text-label-sm text-foreground">
+                    <span class="w-2 h-2 rounded-full bg-primary"></span>
+                    <span data-design-text-token="label-sm">Complaint</span>
+                  </span>
+                  <span class="inline-flex items-center gap-xs font-label text-label-sm text-muted-foreground">
+                    <span class="w-2 h-2 rounded-full bg-chart-2"></span>
+                    <span data-design-text-token="label-sm">Activity</span>
+                  </span>
+                </div>
+              </div>
+
+              <a href="#google-maps" class="inline-flex w-full items-center justify-center gap-xs min-h-tap px-md rounded-full bg-surface text-foreground border border-input hover:bg-primary/[0.08] font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <i data-lucide="external-link" class="w-4 h-4" aria-hidden="true"></i>
+                <span data-design-text-token="label-md">Open in Google Maps</span>
+              </a>
+            </section>
+
+            <!-- Assignment Card (2-column compact layout) -->
+            <section aria-labelledby="d-assignment-heading" class="bg-card text-on-card border border-border rounded-lg p-lg flex flex-col gap-md">
+              <div class="flex items-center justify-between gap-sm">
+                <div class="flex items-center gap-sm">
+                  <i data-lucide="user-round" class="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true"></i>
+                  <h2 id="d-assignment-heading" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-foreground">Assignment</h2>
+                </div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">HHVC</span>
+              </div>
+
+              <div class="grid grid-cols-2 gap-md">
+                <label class="flex flex-col gap-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">Review status</span>
+                  <span class="relative flex items-center">
+                    <select class="w-full min-h-tap appearance-none rounded border border-input bg-surface pl-md pr-10 font-body text-body-md text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary">
+                      <option selected>Open</option>
+                      <option>Inspected</option>
+                      <option>No Activity</option>
+                      <option>Request Sent</option>
+                      <option>Closed</option>
+                    </select>
+                    <span aria-hidden="true" class="absolute right-md text-muted-foreground pointer-events-none flex items-center">
+                      <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                    </span>
+                  </span>
+                </label>
+
+                <label class="flex flex-col gap-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">Assigned inspector</span>
+                  <span class="relative flex items-center">
+                    <select class="w-full min-h-tap appearance-none rounded border border-input bg-surface pl-md pr-10 font-body text-body-md text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary">
+                      <option selected>David Arrizon</option>
+                      <option>Marcus Vance</option>
+                      <option>Elena Rostova</option>
+                      <option>David Chen</option>
+                    </select>
+                    <span aria-hidden="true" class="absolute right-md text-muted-foreground pointer-events-none flex items-center">
+                      <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                    </span>
+                  </span>
+                </label>
+              </div>
+
+              <div class="flex flex-col gap-xs">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">Date assigned</span>
+                <div class="flex items-center justify-between min-h-tap rounded border border-input bg-surface pl-md pr-xs">
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-foreground tabular-nums">Dec 25, 2026</span>
+                  <button type="button" aria-label="Clear assigned date" class="inline-flex items-center justify-center min-h-[36px] min-w-[36px] rounded-full text-muted-foreground hover:text-foreground hover:bg-primary/[0.08] transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
+                  </button>
+                </div>
+              </div>
+            </section>
+          </aside>
         </div>
-
-        <!-- Right 4 Columns: Complaint Record & Inspector Notes -->
-        <aside class="col-span-4 flex flex-col gap-md">
-          <section class="bg-card text-on-card border border-border rounded shadow-sm p-lg flex flex-col gap-md">
-            <div class="flex items-center gap-sm">
-              <i data-lucide="file-text" class="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true"></i>
-              <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-foreground">Complaint record</h2>
-            </div>
-            <div class="grid grid-cols-2 gap-md">
-              <div>
-                <span data-design-text-token="label-sm" class="block font-label text-label-sm text-muted-foreground">311 case number</span>
-                <span data-design-text-token="mono-sm" class="mt-xs block font-mono text-mono-sm text-foreground tabular-nums">18492014</span>
-              </div>
-              <div>
-                <span data-design-text-token="label-sm" class="block font-label text-label-sm text-muted-foreground">Complaint type</span>
-                <span data-design-text-token="body-sm" class="mt-xs block font-body text-body-sm text-foreground">Rodents / Sewers</span>
-              </div>
-              <div>
-                <span data-design-text-token="label-sm" class="block font-label text-label-sm text-muted-foreground">Location type</span>
-                <span data-design-text-token="body-sm" class="mt-xs block font-body text-body-sm text-foreground">Catch basin</span>
-              </div>
-              <div>
-                <span data-design-text-token="label-sm" class="block font-label text-label-sm text-muted-foreground">Method received</span>
-                <span data-design-text-token="body-sm" class="mt-xs block font-body text-body-sm text-foreground">311 Web</span>
-              </div>
-            </div>
-          </section>
-
-          <section class="bg-card text-on-card border border-border rounded shadow-sm p-lg flex flex-col gap-md">
-            <div class="flex items-center gap-sm">
-              <i data-lucide="message-square" class="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true"></i>
-              <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-foreground">Inspector notes</h2>
-            </div>
-            <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">2 notes · Checked basin rim near alley gate</p>
-            <textarea rows="3" placeholder="Write what you observed..." class="w-full rounded border border-input bg-surface p-sm font-body text-body-md text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"></textarea>
-            <button type="button" class="inline-flex items-center justify-center min-h-tap px-md rounded-full bg-secondary text-on-secondary border border-border hover:bg-brand-soft self-start font-label text-label-md">
-              <span data-design-text-token="label-md">Save note</span>
-            </button>
-          </section>
-        </aside>
-      </div>
-          </main>
+      </main>
     </div>
+
+    <!-- Footer -->
+    <footer class="border-t border-border bg-surface px-xl py-md">
+      <div class="mx-auto max-w-[1440px] flex flex-wrap items-center justify-between gap-md text-muted-foreground font-body text-body-sm">
+        <span data-design-text-token="body-sm">For Healthy Housing and Vector Control staff · Complainant names and contact details are not included</span>
+        <span data-design-text-token="body-sm" class="inline-flex items-center gap-xs">
+          <i data-lucide="activity" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          <span>Only supervisors send requests to Pestec</span>
+        </span>
+      </div>
+    </footer>
   </div>
 </body>
 </html>
