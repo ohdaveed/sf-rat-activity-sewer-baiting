@@ -33,7 +33,7 @@ const table = (name: string) => {
 const sql = async ({ query, params }: { query: string; params: string[] }) => ({
   rows: query.includes('FROM "ActivityAreas" a')
     ? tables.activityAreas!.filter(row => params[1]!.includes(row.id)).map(row => ({ ...row, complaintIds: row.complaints ?? [], complaintNumbers: [], sentRequests: 1, openRequestId: null }))
-    : [],
+    : query.includes('AS id, "locationId"') ? tables.locations! : [],
 });
 const zite = new Proxy({} as Row, { get: (_, name: string) => (name === 'sql' ? sql : name === 'auth' ? { findAllUsers: async () => ({ records: [] }) } : table(name)) });
 class ZiteError extends Error { constructor(public code: string, message: string) { super(message); } }
@@ -42,6 +42,7 @@ mock.module('zitejs/db', () => ({ zite }));
 mock.module('zitejs/start', () => ({ ZiteError }));
 mock.module('zitejs/email', () => ({ Email: { send: async (email: { subject: string; html: string }) => { if (mailDown) return { success: false }; sent.push(email); return { success: true }; } } }));
 const { loadAgainDetail, requestAgain, settleMissedPlaces } = await import('./request-again.server');
+const { requestsHere } = await import('./source-request.server');
 const { sendRequestToPestec } = await import('./reports.server');
 
 const user = { id: 'u1' };
@@ -163,6 +164,20 @@ describe('asking Pestec again', () => {
     mailDown = false;
     await sendRequestToPestec(saved.id, 'u1');
     expect(find('r1').pestecStatus).toBe('Closed');
+  });
+});
+
+describe('requests already at a source', () => {
+  it('finds an open and an unsent one, at a location or a pin on it', async () => {
+    expect(await requestsHere({ locationRecordId: 'l1' })).toMatchObject({ openRequest: { id: 'r1', requestNumber: 'SBR-r1' }, unsentRequest: null });
+    tables.sewerBaitingRequests!.push({ id: 'r9', requestNumber: 'SBR-9', locationRecord: ['l1'] });
+    expect(await requestsHere({ latitude: 37.76, longitude: -122.42 })).toMatchObject({ openRequest: { id: 'r1' }, unsentRequest: { id: 'r9' } });
+  });
+  it('finds none once Pestec finished, at a new place, or for activity with no location', async () => {
+    const none = { openRequest: null, unsentRequest: null };
+    expect(await requestsHere({ locationRecordId: 'l3' })).toEqual(none);
+    expect(await requestsHere({ latitude: 37.7, longitude: -122.4 })).toEqual(none);
+    expect(await requestsHere({ locationRecordId: '' })).toEqual(none);
   });
 });
 
