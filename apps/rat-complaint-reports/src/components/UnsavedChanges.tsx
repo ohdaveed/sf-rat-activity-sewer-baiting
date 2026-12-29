@@ -52,12 +52,12 @@ export function useUnsavedChanges(changed: boolean, onCancel: () => void, questi
     <AlertDialog open={cancelling || blocker.status === 'blocked'} onOpenChange={open => { if (!open) keepEditing(); }}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle className="font-headline text-headline-sm">{question.title}</AlertDialogTitle>
-          <AlertDialogDescription className="font-body text-body-sm">{question.description}</AlertDialogDescription>
+          <AlertDialogTitle>{question.title}</AlertDialogTitle>
+          <AlertDialogDescription>{question.description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel className="min-h-tap rounded font-label text-label-md">{question.keep}</AlertDialogCancel>
-          <AlertDialogAction className="min-h-tap rounded font-label text-label-md" onClick={discard}>{question.leave}</AlertDialogAction>
+          <AlertDialogCancel>{question.keep}</AlertDialogCancel>
+          <AlertDialogAction onClick={discard}>{question.leave}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

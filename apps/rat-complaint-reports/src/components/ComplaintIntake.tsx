@@ -227,13 +227,13 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
 
   if (mode === 'picker') {
     return (
-      <div className="mx-auto w-full max-w-4xl pb-12">
+      <div className="mx-auto w-full max-w-6xl pb-12">
         <Button variant="ghost" className="mb-5 -ml-3 min-h-tap font-label text-label-md" onClick={leave}><ArrowLeft className="mr-2 h-4 w-4" />Back to complaints</Button>
         {discardDialog}
         <div className="mb-7 flex items-start gap-4">
           <div><h1 className="font-headline text-headline-md tracking-tight sm:text-headline-lg">New complaint report</h1><p className="mt-2 max-w-2xl font-body text-body-sm text-muted-foreground">Choose how you want to enter the HHP complaint details.</p></div>
         </div>
-        <div className="grid gap-6 sm:grid-cols-2">
+        <div className="grid max-w-4xl gap-6 sm:grid-cols-2">
           <button type="button" onClick={() => setMode('manual')} className="flex flex-col items-center justify-center gap-3 rounded-lg border bg-surface p-8 text-center shadow-sm transition-colors hover:bg-muted/50">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
               <MapPinned className="h-6 w-6" />
@@ -292,12 +292,12 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
         <AlertDialog open={confirmLeaveBatch} onOpenChange={setConfirmLeaveBatch}>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle className="font-headline text-headline-sm">{LEAVE_BATCH.title}</AlertDialogTitle>
-              <AlertDialogDescription className="font-body text-body-sm">{LEAVE_BATCH.description}</AlertDialogDescription>
+              <AlertDialogTitle>{LEAVE_BATCH.title}</AlertDialogTitle>
+              <AlertDialogDescription>{LEAVE_BATCH.description}</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel className="min-h-tap rounded font-label text-label-md">Keep reviewing</AlertDialogCancel>
-              <AlertDialogAction className="min-h-tap rounded font-label text-label-md" onClick={() => {
+              <AlertDialogCancel>Keep reviewing</AlertDialogCancel>
+              <AlertDialogAction onClick={() => {
                 setInitialBatchFiles(null);
                 setMode('picker');
               }}>Leave batch</AlertDialogAction>
@@ -312,7 +312,7 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
   const requiredDone = REQUIRED_FIELDS.filter(key => String(form[key] ?? '').trim()).length;
 
   return (
-    <div className="mx-auto w-full max-w-4xl sm:pb-12">
+    <div className="mx-auto w-full max-w-6xl sm:pb-12">
       <Button variant="ghost" className="mb-5 -ml-3 min-h-tap font-label text-label-md" onClick={() => setMode('picker')}><ArrowLeft className="mr-2 h-4 w-4" />Back to options</Button>
       <div className="mb-7 flex items-start gap-4">
         <div><h1 className="font-headline text-headline-md tracking-tight sm:text-headline-lg">Manual complaint entry</h1><p className="mt-2 max-w-2xl font-body text-body-sm text-muted-foreground">Enter the complaint details for technician review. Complainant identity and contact information are intentionally not collected.</p></div>
@@ -357,13 +357,17 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
         </section>
         <section className="space-y-4 rounded-lg border bg-background/70 p-4 sm:p-5">
           <div className="flex items-center gap-2"><MapPinned className="h-4 w-4 text-primary" aria-hidden="true" /><h2 className="font-headline text-headline-sm">Complaint location</h2></div>
+          <div className="grid items-start gap-xl min-[840px]:grid-cols-2">
           <LocationPicker value={{ latitude: form.latitude, longitude: form.longitude }} onChange={point => { void applyLocation(point); }} />
+          <div className="min-w-0 space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             {textField('address', 'Location address', 'Street number and name')}
             {/* After the map, because picking a place fills it in. */}
             {selectField('locationType', 'Location type', ['Residential', 'Business', 'Park', 'City Owned Property', 'Street / Sidewalk', 'Other'])}
           </div>
           <div className="grid gap-4 sm:grid-cols-2">{textField('crossStreet', 'Cross street')}{textField('unitNumber', 'Unit number')}{textField('zipCode', 'ZIP code', 'e.g., 94103')}{textField('locationId', 'Location ID', 'Existing location ID')}{textField('blockLot', 'Block / lot')}{textField('censusTract', 'Census tract')}</div>
+          </div>
+          </div>
           {(locationLookup || locationMessage) && <p aria-live="polite" className="font-body text-body-sm text-muted-foreground">{locationLookup ? 'Looking up census tract and parcel details…' : locationMessage}</p>}
         </section>
         <section>

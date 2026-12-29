@@ -1,6 +1,27 @@
 # Changelog
 
 ## 2026-12-29
+- **Dialogs, menus, the calendar and pick lists follow Material 3** (David asked). SF.gov colors and fonts stay. Not live until both apps are published.
+  - Dialogs: title and text start at the left, and the buttons are round again, side by side at the right. Before, many had square buttons stacked across the whole dialog on phones.
+  - Calendar: days are round, the picked day is solid blue and today has a blue outline. Before, both had yellow, which means "needs attention" in these apps. The month arrows are no longer faded.
+  - Menus: every row is 48px tall and turns light blue, not yellow or gray. A long menu scrolls on a short screen; before, its first rows could sit off the screen.
+  - Request baiting: the lists of logged activity have bigger text and taller rows, and the picked row is easier to see.
+  - Tick boxes are the same size on every page, buttons on a complaint's page are round like the others, and buttons and rows show when they are pressed.
+  - The progress bar has a dot where it ends, date boxes are 44px tall everywhere, and links inside the info pop-ups are full-size buttons.
+- **Screens fit the device, and forms and motion follow Material 3** (David asked). Not live until both apps are published.
+  - From 840px wide, the map sits beside the address on Edit complaint and New complaint, a location's nearby addresses and complaints sit beside its visits, and the Settings links stay at the left while you scroll. A complaint, a request and Log activity get their two columns on tablets too, not only on computers.
+  - The Pestec form shows the request beside the questions on a computer. On phones its first two cards no longer touch.
+  - Search boxes stop at 720px wide.
+  - An error shows under its own question with an icon, in place of the help text, and the page moves to the first one. This now also covers Ask Pestec again, Edit activity and the activity forms, which showed one message at the end.
+  - Forms in a dialog fill the screen on phones, and Cancel and Save stay in view.
+  - Dialogs, menus and fold-out sections open and close with the same short movement. With reduced motion turned on, nothing moves.
+  - Tick boxes, switches, info buttons and edit pencils are easier to tap (48px).
+- **Review activity has a new look** (David asked). Not live until the staff app is published.
+  - White cards and tables on light gray, without outlines. What was seen at each visit sits in its own block, with what to treat in bold on its own line.
+  - A bar on top of the list says "Select all 2", "2 selected" and "Clear", and names the High or Moderate filter when one is on. At most 10 locations can be ticked, and the rest can't be ticked until one is cleared.
+  - The send button floats at the bottom right, with the count. It shows only when something is ticked.
+  - Treatment failures: the Location column is wider, Send report is outlined, and More is a three-dot button.
+  - The level and the Repeat, Backdated and Test mode labels look the same as before.
 - **A complaint's page no longer asks for activity that is already logged** (David asked). Not live until the staff app is published.
   - Once activity is logged, the page says "Waiting for a supervisor to send this to Pestec", with no Log activity button in that box. Before, it said "No baiting requests yet. Log the activity you find". The button at the top (the blue bar on phones) stays for a new visit.
   - Activity comes first and baiting requests come under it, with their own heading.

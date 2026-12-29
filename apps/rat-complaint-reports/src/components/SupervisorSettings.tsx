@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { FieldError } from '@project/components/ui/text-field';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Plus, ShieldCheck, Trash2, UserRound } from 'lucide-react';
@@ -44,7 +45,7 @@ export function SupervisorSettings({ canEdit }: { canEdit: boolean }) {
       </div>
       {canEdit && (
         <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <div className="min-w-0 flex-1 space-y-2"><Label htmlFor="supervisorEmail" className="font-label text-label-md">Email address (@sfdph.org)</Label><Input id="supervisorEmail" type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="e.g. name@example.com" autoComplete="off" aria-invalid={Boolean(error)} aria-describedby={error ? 'supervisor-error' : undefined} className="min-h-tap rounded bg-surface font-body text-body-md placeholder:text-muted-foreground/80 sm:text-body-sm" />{error && <p id="supervisor-error" role="alert" className="font-label text-label-sm text-destructive">{error}</p>}</div>
+          <div className="min-w-0 flex-1 space-y-2"><Label htmlFor="supervisorEmail" className="font-label text-label-md">Email address (@sfdph.org)</Label><Input id="supervisorEmail" type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="e.g. name@example.com" autoComplete="off" aria-invalid={Boolean(error)} aria-describedby={error ? 'supervisor-error' : undefined} className="min-h-tap rounded bg-surface font-body text-body-md placeholder:text-muted-foreground/80 sm:text-body-sm" />{error && <FieldError id="supervisor-error">{error}</FieldError>}</div>
           <Button type="submit" className="min-h-tap font-label text-label-md" disabled={add.isPending}><Plus className="mr-2 h-4 w-4" />{add.isPending ? 'Saving…' : 'Add supervisor'}</Button>
         </form>
       )}

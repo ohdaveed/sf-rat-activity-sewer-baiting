@@ -473,8 +473,8 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
         </p>
       )}
 
-      <div className="lg:grid lg:grid-cols-12 lg:items-start lg:gap-lg">
-        <div className="lg:col-span-5">
+      <div className="min-[840px]:grid min-[840px]:grid-cols-12 min-[840px]:items-start min-[840px]:gap-xl">
+        <div className="min-[840px]:col-span-5">
           {complaint && atComplaint ? <ComplaintPlace complaint={complaint} /> : <section aria-label="Add a pin" className="space-y-md rounded-lg border bg-surface p-lg sm:p-xl">
             <Button type="button" className="h-14 w-full font-label text-label-lg" onClick={() => void useMyLocation()} disabled={locating || sending}>
               {locating ? <Loader2 className="mr-2 h-5 w-5 animate-spin" aria-hidden="true" /> : <Crosshair className="mr-2 h-5 w-5" aria-hidden="true" />}
@@ -495,7 +495,9 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
           </section>}
         </div>
 
-        <div className="mt-5 lg:col-span-7 lg:mt-0">
+        <div className="mt-5 min-[840px]:col-span-7 min-[840px]:mt-0">
+          {/* Only where the pins get their own column. Without it that half of the screen looks broken. */}
+          {pins.length === 0 && !atComplaint && <p className="hidden rounded-lg border border-dashed p-2xl text-center font-body text-body-sm text-muted-foreground min-[840px]:block">No pins yet. Each pin you add shows here, with its questions.</p>}
           {pins.length > 0 && (
             <section aria-labelledby="pins-heading">
               <h2 id="pins-heading" className="mb-sm font-headline text-headline-sm tabular-nums">{atComplaint && pins.length === 1 ? 'What you saw' : `${plural(pins.length, 'pin')} to send`}</h2>
@@ -554,7 +556,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
           )}
 
           {atComplaint && !unanswered && (
-            <Button type="button" variant="outline" className="my-md min-h-tap w-full rounded font-label text-label-md sm:w-auto" onClick={addComplaintPin} disabled={sending}>
+            <Button type="button" variant="outline" className="my-md min-h-tap w-full font-label text-label-md sm:w-auto" onClick={addComplaintPin} disabled={sending}>
               <Plus className="mr-2 h-4 w-4" aria-hidden="true" />{pins.length ? 'Add another entry here' : 'Log activity here'}
             </Button>
           )}
@@ -576,8 +578,8 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
                     <Input id="date-checked" type="date" className={fieldInputClass} value={checkedOn} max={localDay(Date.now())} onChange={event => { setCheckedOn(event.target.value); setCheckedProblem(''); }} />
                   </Field>
                   <AlertDialogFooter>
-                    <AlertDialogCancel className="min-h-tap rounded font-label text-label-md">Cancel</AlertDialogCancel>
-                    <AlertDialogAction className="min-h-tap rounded font-label text-label-md" onClick={event => {
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={event => {
                       const problem = !checkedOn ? 'Pick the day you checked.' : checkedOn > localDay(Date.now()) ? 'This date is in the future.' : '';
                       if (!problem) { void recordNoActivity(); return; }
                       event.preventDefault();

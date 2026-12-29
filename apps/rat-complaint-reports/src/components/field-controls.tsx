@@ -3,8 +3,9 @@ import { Check } from 'lucide-react';
 import { cn } from '@project/components/lib/utils';
 import { FieldDescriptionContext, moveRadioChoice, radioTabIndex } from '@project/components/lib/form-a11y';
 import { Checkbox } from '@project/components/ui/checkbox';
+import { scrollBehavior } from '../lib/motion';
 
-export { TextField as Field, type TextFieldProps as FieldProps } from '@project/components/ui/text-field';
+export { FieldError, TextField as Field, type TextFieldProps as FieldProps } from '@project/components/ui/text-field';
 
 // The `active:` styles show a press while the finger is still down, so a gloved tap is seen to land.
 const chipClass = (selected: boolean) => cn(
@@ -67,8 +68,8 @@ export function MultiChips<T extends string>({ options, value, onChange, name, e
 /** A whole-row yes/no switch with a big tap target. */
 export function ToggleRow({ id, checked, onChange, label, description }: { id: string; checked: boolean; onChange: (checked: boolean) => void; label: string; description?: string }) {
   return (
-    <label htmlFor={id} className={cn('flex min-h-14 cursor-pointer items-start gap-3 rounded-xl border p-4 transition', checked ? 'border-primary bg-primary/5' : 'hover:bg-muted/50')}>
-      <Checkbox id={id} className="mt-0.5 h-6 w-6 rounded-md" checked={checked} onCheckedChange={next => onChange(next === true)} />
+    <label htmlFor={id} className={cn('flex min-h-14 cursor-pointer items-start gap-3 rounded-xl border p-4 transition', checked ? 'border-primary bg-secondary' : 'hover:bg-primary/[0.08] active:bg-primary/10')}>
+      <Checkbox id={id} className="mt-px" checked={checked} onCheckedChange={next => onChange(next === true)} />
       <span>
         <span className="block text-sm font-semibold">{label}</span>
         {description && <span className="mt-1 block text-xs text-muted-foreground">{description}</span>}
@@ -81,3 +82,15 @@ export const nativeSelectClass = 'h-11 w-full rounded-md border border-input bg-
 /** Text inputs at 44px on phones; 16px text stops iOS from zooming in. */
 export const fieldInputClass = 'h-11 text-base sm:text-sm';
 export const fieldTextareaClass = 'text-base sm:text-sm';
+
+/** Moves to the question a failed Save stopped at: a sign with no level yet, or else the first thing to tap or fill in. */
+export const focusProblem = (box: HTMLElement | null) => {
+  // The message and the marked sign are drawn first.
+  requestAnimationFrame(() => {
+    const sign = box?.querySelector<HTMLElement>('li[data-answer-here]');
+    const target = sign?.querySelector<HTMLElement>('[role="radio"][tabindex="0"]') ?? box?.querySelector<HTMLElement>('button, input, textarea, select');
+    target?.focus({ preventScroll: true });
+    // The sign itself, not the list: a long list is taller than a phone.
+    (sign ?? box)?.scrollIntoView({ block: 'center', behavior: scrollBehavior() });
+  });
+};

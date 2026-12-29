@@ -229,7 +229,7 @@ export function BaitingRequestsListView({
               onValueChange={setSearchInput}
               placeholder="Search location, ZIP, Complaint ID, or SBR #"
               aria-label="Search baiting requests"
-              containerClassName="min-w-0 flex-1"
+              containerClassName="min-w-0 max-w-[720px] flex-1"
             />
             <Button
               type="button"

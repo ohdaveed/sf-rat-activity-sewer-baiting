@@ -4,8 +4,8 @@ import { ChevronDown } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
-import { pinLine, type ReviewSpot } from '../lib/activity-groups';
-import { BackdatedPill } from './BackdatedPill';
+import { type ReviewSpot } from '../lib/activity-groups';
+import { PinSummary } from './PinSummary';
 import { formatDay } from '../lib/dates';
 import type { LocationSummary, NearbyLocation } from '../lib/locations';
 import { assignActivityLocation } from '../lib/locations.functions';
@@ -55,20 +55,19 @@ function PinRow({ spot, match, startOpen }: { spot: ReviewSpot; match: NearbyLoc
   });
   return (
     // Built like the cards under Ready to send, so the two tabs read the same way.
-    <li data-choosing={open || undefined} className="flex min-w-0 flex-col rounded-lg border bg-surface">
+    <li data-choosing={open || undefined} className="flex min-w-0 flex-col rounded-lg bg-surface">
       <div className="flex items-start gap-md p-lg">
         <div className="min-w-0 flex-1">
-          <h3 className="break-words font-label text-label-md font-semibold">{spot.location}</h3>
+          <h3 className="break-words font-label text-label-lg font-semibold">{spot.location}</h3>
           <p className="mt-0.5 break-words font-body text-body-sm text-muted-foreground">Logged by {spot.technicianName || 'someone not recorded'}</p>
         </div>
         {spot.activityLevel && <Badge tone={levelTone(spot.activityLevel)}>{spot.activityLevel}</Badge>}
       </div>
-      <div className="flex-1 border-t px-lg py-md font-body text-body-sm tabular-nums">
+      <div className="mx-lg mb-lg flex-1 rounded bg-surface-container-low px-md py-sm font-body text-body-sm tabular-nums">
         <p className="mb-xs font-label text-label-sm font-semibold text-muted-foreground">Visited {formatDay(spot.dateObserved.slice(0, 10)) || 'on an unknown date'}</p>
         {/* Only supervisors open Review. */}
         <LoggedActivityEdits spot={spot} user={{ id: '', isSupervisor: true }}>
-          {spot.backdated && <><BackdatedPill />{' '}</>}
-          {pinLine(spot)}
+          <PinSummary spot={spot} />
         </LoggedActivityEdits>
         {match && <p className="mt-xs break-words">Closest location: <span className="font-medium">{place}</span> · {nearbyDetail(match)}</p>}
       </div>

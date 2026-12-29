@@ -271,7 +271,7 @@ export function PestecCsvImportDialog() {
           Import Pestec CSV
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-3xl">
+      <DialogContent form className="max-w-3xl">
         <DialogHeader>
           <DialogTitle>Import Pestec treatment data</DialogTitle>
           <DialogDescription>

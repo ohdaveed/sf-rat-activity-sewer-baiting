@@ -152,9 +152,9 @@ function DatePicker({
         <div
           ref={wrapperRef}
           className={cn(
-            'flex h-9 w-full items-center rounded-md border border-input bg-transparent shadow-sm transition-colors focus-within:ring-1 focus-within:ring-ring',
+            'flex h-11 w-full items-center rounded border border-input bg-surface transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring',
             disabled && 'cursor-not-allowed opacity-50',
-            error && 'border-destructive',
+            error && 'border-2 border-destructive focus-within:border-destructive focus-within:ring-destructive',
             className,
           )}
         >
@@ -174,7 +174,7 @@ function DatePicker({
               undefined
             }
             aria-invalid={error ? true : aria['aria-invalid']}
-            className="h-full w-full min-w-0 flex-1 bg-transparent px-3 py-1 text-base outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed md:text-sm"
+            className="h-full w-full min-w-0 flex-1 bg-transparent px-md py-1 text-base outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed"
             onFocus={() => {
               if (!open) setOpen(true);
             }}
@@ -197,7 +197,7 @@ function DatePicker({
             <button
               type="button"
               aria-label="Clear date"
-              className="flex h-full shrink-0 items-center px-3 text-muted-foreground hover:text-foreground"
+              className="flex h-full min-w-tap shrink-0 items-center justify-center rounded text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
               onClick={() => commit(undefined)}
             >
               <X className="size-4" />
@@ -208,7 +208,7 @@ function DatePicker({
               tabIndex={-1}
               aria-label="Open calendar"
               disabled={disabled}
-              className="flex h-full shrink-0 items-center px-3 text-muted-foreground disabled:cursor-not-allowed"
+              className="flex h-full min-w-tap shrink-0 items-center justify-center text-muted-foreground disabled:cursor-not-allowed"
               onMouseDown={event => {
                 // Keep focus on the input so the popover doesn't close and reopen
                 event.preventDefault();

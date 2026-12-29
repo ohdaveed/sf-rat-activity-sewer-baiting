@@ -50,9 +50,9 @@ export function SourcePicker({ areas, center, chosenId, truncated, onPick }: {
           {rows.map(item => {
             const words = (
               <>
-                <span className="min-w-0 flex-1 text-sm">
-                  <span className="block break-words font-medium">{sourceTitle(item)}</span>
-                  <span className="block text-xs text-muted-foreground">{sourceDetail(item, center)}</span>
+                <span className="min-w-0 flex-1 font-body">
+                  <span className="block break-words text-base font-medium">{sourceTitle(item)}</span>
+                  <span className="block text-body-sm text-muted-foreground">{sourceDetail(item, center)}</span>
                 </span>
                 {item.activityLevel && <Badge tone={levelTone(item.activityLevel)} className="shrink-0">{item.activityLevel}</Badge>}
               </>
@@ -60,7 +60,7 @@ export function SourcePicker({ areas, center, chosenId, truncated, onPick }: {
             return (
               <li key={item.id}>
                 {item.locationRecordId ? (
-                  <button type="button" aria-pressed={item.id === chosenId} onClick={() => onPick(item)} className={`flex min-h-14 w-full items-start gap-3 p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${item.id === chosenId ? 'bg-primary/5' : 'hover:bg-muted/50'}`}>{words}</button>
+                  <button type="button" aria-pressed={item.id === chosenId} onClick={() => onPick(item)} className={`flex min-h-[72px] w-full items-start gap-3 p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${item.id === chosenId ? 'bg-secondary' : 'hover:bg-primary/[0.08] active:bg-primary/10'}`}>{words}</button>
                 ) : (
                   <div className="p-3">
                     <div className="flex items-start gap-3">{words}</div>

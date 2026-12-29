@@ -35,8 +35,8 @@ export function useHideDemo() {
 export function HideDemoSwitch({ hide, count, onChange, className = '' }: { hide: boolean; count: number; onChange: (hide: boolean) => void; className?: string }) {
   if (count <= 0) return null;
   return (
-    <div className={`flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 text-sm ${className}`}>
-      <label htmlFor="hide-demo" className="flex min-h-11 cursor-pointer items-center gap-3 font-medium">
+    <div className={`flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 text-sm ${className}`}>
+      <label htmlFor="hide-demo" className="flex min-h-12 cursor-pointer items-center gap-3 font-medium">
         <Switch id="hide-demo" checked={hide} onCheckedChange={onChange} />
         Hide demo and test records
       </label>

@@ -44,6 +44,8 @@
     --popover: 0 0% 100%; /* #FFFFFF · menus, selects, popovers */
     --popover-foreground: 180 4.3% 4.5%; /* #0B0C0C */
     --muted: 214.3 25.9% 94.7%; /* #EEF1F5 · quiet fills: inactive pills, table stripes, skeletons */
+    --surface-container: var(--muted); /* #EEF1F5 · the navigation rail, and the canvas of a page whose cards have no outline (Review) */
+    --surface-container-low: 216 38.5% 97.5%; /* #F6F8FB · a quiet inset inside a white card */
     --muted-foreground: 219.1 13.5% 33.5%; /* #4A5261 · secondary text and help; 6.9:1 on muted, 7.9:1 on white */
     --border: 215.3 23.9% 86.1%; /* #D3DAE4 · dividers and card outlines (decorative only) */
     --input: 216.9 10.8% 52.9%; /* #7A8494 · form control borders; 3.8:1 so fields are visible outdoors */
@@ -137,6 +139,8 @@
     --popover: 218.3 45% 15.7%; /* #16233A */
     --popover-foreground: 215 31.6% 92.5%; /* #E6EBF2 */
     --muted: 218 40.6% 19.8%; /* #1E2D47 */
+    --surface-container: var(--muted);
+    --surface-container-low: 218 42% 17.8%; /* #1A2840 */
     --muted-foreground: 216.8 21.4% 71.6%; /* #A7B3C6 */
     --border: 218.7 35.3% 26.7%; /* #2C3D5C */
     --input: 216.9 10.8% 52.9%; /* #7A8494 */

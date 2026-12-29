@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from 'react';
+import { FieldError } from '@project/components/ui/text-field';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@project/components/ui/alert-dialog';
@@ -93,10 +94,10 @@ export function VisitReviewActions({ visitId, status, note, isSupervisor, subjec
                 aria-invalid={Boolean(problem)} aria-describedby={problem ? `${id}-problem` : undefined}
                 onChange={event => { setDraft(event.target.value); setProblem(''); }}
               />
-              {problem && <p id={`${id}-problem`} role="alert" className="text-sm font-medium text-destructive">{problem}</p>}
+              {problem && <FieldError id={`${id}-problem`}>{problem}</FieldError>}
             </div>
             <AlertDialogFooter>
-              <AlertDialogCancel className="h-11" disabled={saving}>Cancel</AlertDialogCancel>
+              <AlertDialogCancel disabled={saving}>Cancel</AlertDialogCancel>
               <Button className="h-11" disabled={review.isPending} onClick={save}>{saving ? 'Saving…' : 'Save'}</Button>
             </AlertDialogFooter>
           </AlertDialogContent>

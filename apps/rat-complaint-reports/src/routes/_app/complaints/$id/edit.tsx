@@ -21,7 +21,7 @@ function EditComplaintPage() {
 
   if (details.isPending) {
     return (
-      <div className="mx-auto max-w-4xl animate-pulse space-y-4">
+      <div className="mx-auto max-w-6xl animate-pulse space-y-4">
         <div className="h-9 w-48 rounded bg-muted" />
         <div className="h-80 rounded-2xl bg-muted" />
       </div>

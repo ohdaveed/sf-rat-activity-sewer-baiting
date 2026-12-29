@@ -6,17 +6,19 @@ import { DatePicker } from '../ui/date-picker';
 import { ChoiceChips, Field } from '../../../apps/rat-complaint-reports/src/components/field-controls';
 import { ChoiceChips as PestecChips, Field as PestecField } from '../../../apps/pestec-treatment-report/src/components/controls';
 
-/** The hint and error are read out only if every ID in aria-describedby is on the page. */
+/** The hint and error are read out only if every ID in aria-describedby is on the page. An icon counts by its label. */
 function describedText(html: string, tag: string): string[] {
   const ids = new RegExp(`<${tag}[^>]*aria-describedby="([^"]+)"`).exec(html)?.[1].split(' ') ?? [];
-  return ids.map(id => html.split(`id="${id}"`)[1]?.replace(/^[^>]*>/, '').split('<')[0] ?? 'missing');
+  return ids.map(id => html.split(`id="${id}"`)[1]?.replace(/^[^>]*>/, '').split('</p>')[0]!
+    .replace(/<svg[^>]*aria-label="([^"]*)"[^>]*>.*?<\/svg>/g, '$1 ').replace(/<[^>]*>/g, '').trim() ?? 'missing');
 }
 
 for (const [app, F, Chips] of [['staff', Field, ChoiceChips], ['Pestec', PestecField, PestecChips]] as const) {
   describe(`${app} app fields`, () => {
-    test('an input is described by its hint and its error', () => {
+    test('an error replaces the hint and describes the input', () => {
       const html = renderToStaticMarkup(<F label="Notes" htmlFor="notes" hint="Pestec sees this." error="Add a note."><input id="notes" /></F>);
-      expect(describedText(html, 'input')).toEqual(['Pestec sees this.', 'Add a note.']);
+      expect(describedText(html, 'input')).toEqual(['Error: Add a note.']);
+      expect(html).not.toContain('Pestec sees this.');
       expect(html).toContain('aria-invalid="true"');
     });
     test('an input inside a wrapper is still found', () => {
@@ -26,7 +28,7 @@ for (const [app, F, Chips] of [['staff', Field, ChoiceChips], ['Pestec', PestecF
     });
     test('a group of choices is described too', () => {
       const html = renderToStaticMarkup(<F label="Level" error="Choose one."><Chips name="Level" options={['Low', 'High']} value={null} onChange={() => {}} /></F>);
-      expect(describedText(html, 'div role="radiogroup"')).toEqual(['Choose one.']);
+      expect(describedText(html, 'div role="radiogroup"')).toEqual(['Error: Choose one.']);
     });
     test('choices are one tab stop: the picked one, or the first', () => {
       const stops = (value: string | null) => [...renderToStaticMarkup(<Chips name="Level" options={['Low', 'Moderate', 'High']} value={value} onChange={() => {}} />).matchAll(/tabindex="(-?\d)"/gi)].map(m => m[1]);

@@ -45,10 +45,10 @@ export function RequestSupport({ detail }: { detail: BaitingRequestDetail }) {
   };
 
   const describe = (item: Supporting) => (
-    <span className="min-w-0 flex-1 text-sm">
-      <span className="block break-words font-medium">{item.address || 'No address'}</span>
-      <span className="block text-xs text-muted-foreground">{[item.activity, formatDay(item.date)].filter(Boolean).join(' · ')}</span>
-      {item.coveredBy && <span className="mt-0.5 block text-xs">Covered by {item.coveredBy.id === detail.id ? 'this request' : <RequestLink request={item.coveredBy} />}</span>}
+    <span className="min-w-0 flex-1 font-body text-body-sm">
+      <span className="block break-words text-base font-medium">{item.address || 'No address'}</span>
+      <span className="block text-muted-foreground">{[item.activity, formatDay(item.date)].filter(Boolean).join(' · ')}</span>
+      {item.coveredBy && <span className="mt-0.5 block">Covered by {item.coveredBy.id === detail.id ? 'this request' : <RequestLink request={item.coveredBy} />}</span>}
     </span>
   );
   const level = (item: Supporting) => item.severity && <Badge tone={levelTone(item.severity)} className="shrink-0">{item.severity}</Badge>;
@@ -69,12 +69,12 @@ export function RequestSupport({ detail }: { detail: BaitingRequestDetail }) {
         {rest.map(item => (
           <li key={item.id}>
             {detail.canCover && together.includes(item.id) ? (
-              <label className="flex min-h-14 cursor-pointer items-start gap-3 p-3 hover:bg-muted/50">
-                <Checkbox className="mt-0.5 h-5 w-5 shrink-0" checked={chosen.includes(item.id)} disabled={saving} onCheckedChange={next => setPicked(current => (next === true ? [...current, item.id] : current.filter(id => id !== item.id)))} />
+              <label className="flex min-h-[72px] cursor-pointer items-start gap-3 p-3 transition-colors hover:bg-primary/[0.08] active:bg-primary/10">
+                <Checkbox className="mt-[3px]" checked={chosen.includes(item.id)} disabled={saving} onCheckedChange={next => setPicked(current => (next === true ? [...current, item.id] : current.filter(id => id !== item.id)))} />
                 {describe(item)}{level(item)}
               </label>
             ) : (
-              <div className="flex min-h-14 flex-wrap items-start gap-3 p-3">
+              <div className="flex min-h-[72px] flex-wrap items-start gap-3 p-3">
                 {describe(item)}{level(item)}
                 {detail.canCover && item.coveredBy?.id === detail.id && <Button type="button" variant="outline" className="h-11 w-full sm:w-auto" disabled={saving} onClick={() => void save([item.id], false)}>Put back in Review</Button>}
               </div>
@@ -91,7 +91,7 @@ export function RequestSupport({ detail }: { detail: BaitingRequestDetail }) {
           <p className="mb-2 text-xs text-muted-foreground">Baiting a sewer doesn’t treat a burrow. Mark one as covered only if Pestec is treating it too.</p>
           <ul className="divide-y rounded-lg border">
             {burrows.map(item => (
-              <li key={item.id} className="flex min-h-14 flex-wrap items-start gap-3 p-3">
+              <li key={item.id} className="flex min-h-[72px] flex-wrap items-start gap-3 p-3">
                 {describe(item)}{level(item)}
                 <Button type="button" variant="outline" className="h-11 w-full sm:w-auto" disabled={saving} onClick={() => void save([item.id], true)}>Mark as covered</Button>
               </li>

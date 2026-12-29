@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { Link } from '@tanstack/react-router';
 import { Info } from 'lucide-react';
+import { buttonVariants } from '@project/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@project/components/ui/popover';
 import { cn } from '@project/components/lib/utils';
 
@@ -27,6 +28,9 @@ export interface RichTooltipProps {
   className?: string;
   triggerClassName?: string;
 }
+
+/** A text button, so the action is a 44px target and not a 16px line of text. */
+const actionClass = cn(buttonVariants({ variant: 'ghost' }), 'px-md font-label text-label-md');
 
 /**
  * Material Design 3 Rich Tooltip (click/tap Popover).
@@ -57,7 +61,7 @@ export function RichTooltip({
       aria-label={label}
       onClick={event => event.stopPropagation()}
       className={cn(
-        'relative inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring after:absolute after:-inset-2 after:content-[""]',
+        'relative inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors duration-state-change ease-state-change hover:bg-primary/[0.08] hover:text-foreground active:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring after:absolute after:-inset-3 after:content-[""]',
         triggerClassName,
       )}
     >
@@ -74,23 +78,23 @@ export function RichTooltip({
         sideOffset={6}
         onClick={event => event.stopPropagation()}
         className={cn(
-          'z-50 w-[min(312px,calc(100vw-2rem))] rounded-xl border border-border bg-popover p-4 text-popover-foreground shadow-lg outline-none',
+          'z-50 w-[min(312px,calc(100vw-2rem))] rounded-xl border border-border bg-popover px-lg pb-sm pt-md text-popover-foreground shadow-lg outline-none',
           className,
         )}
       >
         {title && <div className="text-sm font-semibold leading-snug text-foreground">{title}</div>}
         {description && (
-          <div className={cn('text-xs leading-relaxed text-muted-foreground', title && 'mt-1')}>
+          <div className={cn('pb-xs font-body text-body-sm text-muted-foreground', title && 'mt-1')}>
             {description}
           </div>
         )}
         {action && (
-          <div className="mt-2.5 flex items-center gap-3">
+          <div className="-ml-md flex items-center">
             {action.to ? (
               <Link
                 to={action.to}
                 onClick={() => setOpen(false)}
-                className="text-xs font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className={actionClass}
               >
                 {action.label}
               </Link>
@@ -101,7 +105,7 @@ export function RichTooltip({
                   setOpen(false);
                   action.onClick?.();
                 }}
-                className="text-xs font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className={actionClass}
               >
                 {action.label}
               </button>

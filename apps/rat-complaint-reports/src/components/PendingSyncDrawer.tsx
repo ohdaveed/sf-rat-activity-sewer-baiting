@@ -40,7 +40,7 @@ import {
   AlertDialogTrigger,
 } from '@project/components/ui/alert-dialog';
 import { Badge } from '@project/components/ui/badge';
-import { Button } from '@project/components/ui/button';
+import { Button, buttonVariants } from '@project/components/ui/button';
 import { formatGpsCoords } from '../lib/device-gps';
 import {
   ALERT_FAILED,
@@ -497,7 +497,7 @@ export function OfflineStatusBanner() {
 
   return (
     <div role="status" className={surfaceClass}>
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-8">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
         <p className="flex min-w-0 flex-1 items-center gap-2 font-body text-body-sm font-medium tabular-nums">
           {!isOnline ? (
             <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -757,16 +757,16 @@ function QueueItemCard({
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle className="font-headline text-headline-sm">Remove this item?</AlertDialogTitle>
-              <AlertDialogDescription className="font-body text-body-sm">
+              <AlertDialogTitle>Remove this item?</AlertDialogTitle>
+              <AlertDialogDescription>
                 This unsynced {KIND_LABELS[item.kind].toLowerCase()} and any offline photos attached to it will be deleted from this device and will not be sent to the server.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel className="min-h-tap rounded font-label text-label-md">Keep item</AlertDialogCancel>
+              <AlertDialogCancel>Keep item</AlertDialogCancel>
               <AlertDialogAction
                 onClick={onRemove}
-                className="min-h-tap rounded bg-destructive font-label text-label-md text-destructive-foreground hover:bg-destructive/90"
+                className={buttonVariants({ variant: 'destructive' })}
               >
                 Remove item
               </AlertDialogAction>

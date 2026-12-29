@@ -286,12 +286,12 @@ export function ReportsPage({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-44">
-              <DropdownMenuItem className="min-h-tap px-3 font-label text-label-md focus:bg-muted focus:text-foreground" onSelect={onImportCsv}>
+              <DropdownMenuItem onSelect={onImportCsv}>
                 <Upload aria-hidden="true" />
                 Import CSV
               </DropdownMenuItem>
               <DropdownMenuItem
-                className="min-h-tap px-3 font-label text-label-md focus:bg-muted focus:text-foreground"
+               
                 disabled={exportingCsv || loading || total === 0}
                 onSelect={onExportCsv}
               >
@@ -463,7 +463,7 @@ export function ReportsPage({
                       {technicians.map(member => (
                         <DropdownMenuItem
                           key={member.id}
-                          className="min-h-tap px-3 font-label text-label-md focus:bg-muted focus:text-foreground"
+                         
                           onSelect={() => onChooseBulkAssign(member.id)}
                         >
                           {(member.name || member.email)}{member.id === userId ? ' (You)' : ''}
@@ -652,7 +652,6 @@ export function ReportsPage({
                       <label className="flex w-tap shrink-0 cursor-pointer items-center justify-center pl-2">
                         <PlainTooltip label="Archived complaints cannot be selected" disabled={!report.archived} wrapDisabled>
                           <Checkbox
-                            className="h-5 w-5"
                             checked={isSelected}
                             disabled={report.archived}
                             onCheckedChange={() => onToggleRow(report.id)}

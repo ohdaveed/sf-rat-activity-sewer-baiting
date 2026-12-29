@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, CheckCircle2, ChevronDown, ExternalLink, Loader2, Send } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ExternalLink, Loader2, MoreVertical, Send } from 'lucide-react';
 import { toast } from 'sonner';
-import { useToastClearance } from '@project/components/hooks/use-toast-clearance';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@project/components/ui/alert-dialog';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Checkbox } from '@project/components/ui/checkbox';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@project/components/ui/dropdown-menu';
+import { ExtendedFab, FabDock, FabStatus } from '@project/components/ui/extended-fab';
 import { Textarea } from '@project/components/ui/textarea';
 import { BackdatedPill } from './BackdatedPill';
 import { formatDay } from '../lib/dates';
@@ -17,9 +17,11 @@ import { listTreatmentFailures, sendTreatmentFailureNotice, settleTreatmentFailu
 import { Field, fieldTextareaClass } from './field-controls';
 import { useDemoMode } from './queue-pestec';
 import { repeatBasinsQuery } from './RepeatBasins';
+import { PlainTooltip } from './PlainTooltip';
 import { RichTooltip } from './RichTooltip';
+import { SelectionBar } from './SelectionBar';
 import { levelTone } from '../lib/status';
-import { segmentClass, segmentGroupClass, tableHeadClass } from '@project/components/lib/choice-styles';
+import { segmentClass, segmentFilledGroupClass, tableHeadClass } from '@project/components/lib/choice-styles';
 import { PickedCheck } from '@project/components/ui/picked-check';
 import { cn } from '@project/components/lib/utils';
 
@@ -46,7 +48,6 @@ const foundText = (item: TreatmentFailure) => item.lifeStages.join(', ') || 'Lar
 const pesticideText = (item: TreatmentFailure) => (item.pesticide ? `We applied ${item.pesticide}` : 'No pesticide applied');
 
 export function TreatmentFailures({ hideDemo = false }: { hideDemo?: boolean }) {
-  const bar = useToastClearance();
   const queryClient = useQueryClient();
   const failures = useQuery(treatmentFailuresQuery);
   // Loaded for the Repeat catch basins tab anyway. The list still works if it fails.
@@ -65,7 +66,7 @@ export function TreatmentFailures({ hideDemo = false }: { hideDemo?: boolean }) 
 
   if (failures.isError) {
     return (
-      <div role="alert" className="flex flex-wrap items-center justify-between gap-md rounded-lg border bg-surface p-lg font-body text-body-sm">
+      <div role="alert" className="flex flex-wrap items-center justify-between gap-md rounded-lg bg-surface p-lg font-body text-body-sm">
         Could not load treatment failures.
         <Button type="button" variant="outline" className="min-h-tap font-label text-label-md" onClick={() => void failures.refetch()}>Try again</Button>
       </div>
@@ -82,7 +83,6 @@ export function TreatmentFailures({ hideDemo = false }: { hideDemo?: boolean }) 
   const chosen = tickable.filter(item => selected.includes(item.activityId));
   const full = chosen.length >= MAX_BULK_NOTICES;
   const firstBatch = tickable.slice(0, MAX_BULK_NOTICES);
-  const allTicked = firstBatch.length > 0 && firstBatch.every(item => selected.includes(item.activityId));
   const canTick = filter === 'waiting' && tickable.length > 0;
   const busy = progress !== null;
 
@@ -130,7 +130,7 @@ export function TreatmentFailures({ hideDemo = false }: { hideDemo?: boolean }) 
         <RichTooltip title="Notice vs new request" description="Alerts Pestec that larvae or pupae appeared after monthly treatment. It doesn’t ask them to treat again or open a baiting request." label="About treatment failures" />
       </div>
 
-      <div role="group" aria-label="Show" className={`mb-3 grid grid-cols-3 sm:inline-grid ${segmentGroupClass}`}>
+      <div role="group" aria-label="Show" className={`mb-3 grid grid-cols-3 sm:inline-grid ${segmentFilledGroupClass}`}>
         {FILTERS.map(([id, label]) => (
           <button
             key={id} type="button" aria-pressed={filter === id} disabled={busy} onClick={() => setPicked(id)}
@@ -146,31 +146,24 @@ export function TreatmentFailures({ hideDemo = false }: { hideDemo?: boolean }) 
         </div>
       )}
 
-      {canTick && (
-        <div className="mb-sm flex flex-wrap items-center justify-between gap-x-lg font-body text-body-sm">
-          <label htmlFor="tick-all-failures" className="flex min-h-tap cursor-pointer items-center gap-md font-label text-label-md font-medium tabular-nums">
-            <Checkbox
-              id="tick-all-failures" className="h-6 w-6 rounded" disabled={busy} checked={allTicked}
-              onCheckedChange={next => setSelected(next === true ? firstBatch.map(item => item.activityId) : [])}
-            />
-            {tickable.length > MAX_BULK_NOTICES ? `Tick the first ${MAX_BULK_NOTICES}` : `Tick all ${tickable.length}`}
-          </label>
-          <p className="font-label text-label-sm tabular-nums text-muted-foreground" aria-live="polite">{chosen.length > 0 ? `${chosen.length} ticked` : ''}{full && tickable.length > MAX_BULK_NOTICES ? `. Send up to ${MAX_BULK_NOTICES} at a time.` : ''}</p>
-        </div>
-      )}
-
       {rows.length === 0 ? (
         <p className="rounded-lg border border-dashed bg-surface p-2xl text-center font-body text-body-sm text-muted-foreground">
           {filter === 'waiting' ? 'No treatment failure is waiting to be sent.' : filter === 'sent' ? 'No sent report is waiting to be settled.' : 'Nothing has been settled yet.'}
         </p>
       ) : (
-        <div className="overflow-hidden rounded-lg border bg-surface">
+        <div className="overflow-hidden rounded-lg bg-surface">
+          {canTick && (
+            <SelectionBar
+              id="tick-all-failures" count={chosen.length} all={firstBatch.every(item => selected.includes(item.activityId))} total={tickable.length} max={MAX_BULK_NOTICES} disabled={busy} className="border-b"
+              onAll={() => setSelected(firstBatch.map(item => item.activityId))} onClear={() => setSelected([])}
+            />
+          )}
           <table className="block w-full text-left font-body text-body-sm lg:table">
             <caption className="sr-only">Treatment failures {filter === 'waiting' ? 'waiting to be sent' : filter === 'sent' ? 'sent and not settled' : 'settled'}</caption>
             <thead className="hidden lg:table-header-group">
               <tr className={tableHeadClass}>
                 {canTick && <th scope="col" className="w-12 px-2 py-2"><span className="sr-only">Send</span></th>}
-                {['Location', 'Seen', 'Found', 'Level', 'Status'].map(heading => <th key={heading} scope="col" className="px-3 py-2 font-medium">{heading}</th>)}
+                {['Location', 'Found', 'Level', 'Status'].map(heading => <th key={heading} scope="col" className="px-3 py-2 font-medium">{heading}</th>)}
                 <th scope="col" className="px-3 py-2"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
@@ -187,20 +180,16 @@ export function TreatmentFailures({ hideDemo = false }: { hideDemo?: boolean }) 
       )}
 
       {((filter === 'waiting' && chosen.length > 0) || busy) && (
-        <div ref={bar} className="fixed left-[var(--nav-rail-w,0px)] right-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-surface px-4 py-md shadow-md sm:px-8">
-          <div className="flex items-center justify-end gap-md">
-            {progress ? (
-              <>
-                <p role="status" className="flex min-w-0 flex-1 items-center gap-sm font-label text-label-md font-medium tabular-nums"><Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />Sending {Math.min(progress.done + 1, progress.total)} of {progress.total}…</p>
-                <Button type="button" variant="outline" className="min-h-tap font-label text-label-md" onClick={() => { stopping.current = true; }}>Stop</Button>
-              </>
-            ) : (
-              <Button type="button" className="min-h-tap w-full font-label text-label-lg tabular-nums md:w-auto" onClick={() => setConfirming(true)}>
-                <Send className="mr-2 h-4 w-4" aria-hidden="true" />Send {plural(chosen.length, 'report')} to Pestec
-              </Button>
-            )}
-          </div>
-        </div>
+        <FabDock>
+          {progress ? (
+            <FabStatus>
+              <p role="status" className="flex min-w-0 items-center gap-sm font-label text-label-md font-medium tabular-nums"><Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />Sending {Math.min(progress.done + 1, progress.total)} of {progress.total}…</p>
+              <Button type="button" variant="ghost" className="min-h-12 font-label text-label-md" onClick={() => { stopping.current = true; }}>Stop</Button>
+            </FabStatus>
+          ) : (
+            <ExtendedFab onClick={() => setConfirming(true)}><Send aria-hidden="true" />Send {plural(chosen.length, 'report')} to Pestec</ExtendedFab>
+          )}
+        </FabDock>
       )}
 
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
@@ -213,8 +202,8 @@ export function TreatmentFailures({ hideDemo = false }: { hideDemo?: boolean }) 
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="min-h-tap rounded font-label text-label-md">Cancel</AlertDialogCancel>
-            <AlertDialogAction className="min-h-tap rounded font-label text-label-md tabular-nums" onClick={() => void sendChosen()}>Send {plural(chosen.length, 'report')}</AlertDialogAction>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction className="tabular-nums" onClick={() => void sendChosen()}>Send {plural(chosen.length, 'report')}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -223,7 +212,7 @@ export function TreatmentFailures({ hideDemo = false }: { hideDemo?: boolean }) 
 }
 
 type Tick = { checked: boolean; disabled: boolean; onToggle: () => void };
-const menuItemClass = 'min-h-tap cursor-pointer font-label text-label-md';
+const menuItemClass = 'cursor-pointer';
 
 function FailureRow({ item, mark, busy: bulkBusy, tick }: { item: TreatmentFailure; mark: RepeatMark | undefined; busy: boolean; tick: Tick | null }) {
   const queryClient = useQueryClient();
@@ -256,27 +245,24 @@ function FailureRow({ item, mark, busy: bulkBusy, tick }: { item: TreatmentFailu
 
   return (
     <>
-      <tr className={`grid gap-x-1 gap-y-1.5 p-md lg:table-row ${tick ? 'grid-cols-[2.75rem_minmax(0,1fr)]' : 'grid-cols-1'}`}>
+      <tr className={`grid gap-x-1 gap-y-1.5 p-md transition-colors duration-state-change ease-state-change lg:table-row ${tick?.checked ? 'bg-secondary/50' : ''} ${tick ? 'grid-cols-[2.75rem_minmax(0,1fr)]' : 'grid-cols-1'}`}>
         {tick && (
           <td className="col-start-1 row-start-1 lg:table-cell lg:px-sm lg:py-xs lg:align-top">
             <label htmlFor={tickId} className={`grid min-h-tap w-tap place-items-center ${tick.disabled || bulkBusy ? '' : 'cursor-pointer'}`}>
               <span className="sr-only">Send the report for {item.location}, seen {formatDay(item.dateObserved)}</span>
-              <Checkbox id={tickId} className="h-6 w-6 rounded lg:h-5 lg:w-5" checked={tick.checked} disabled={tick.disabled || bulkBusy} onCheckedChange={tick.onToggle} />
+              <Checkbox id={tickId} checked={tick.checked} disabled={tick.disabled || bulkBusy} onCheckedChange={tick.onToggle} />
             </label>
           </td>
         )}
-        <th scope="row" className={`${cell} text-left font-normal lg:w-[30%]`}>
+        <th scope="row" className={`${cell} text-left font-normal lg:w-[36%]`}>
           <span className="block break-words font-label text-label-md font-semibold">{item.location}</span>
           <span className="block break-words font-body text-body-sm text-muted-foreground lg:text-label-sm">{whereText(item)}</span>
           <span className="mt-xs block break-words font-body text-body-sm tabular-nums lg:hidden">{[`Seen ${formatDay(item.dateObserved)}`, foundText(item), item.level, pesticideText(item)].filter(Boolean).join(' · ')}</span>
           {!item.stillFailure && <span className="mt-xs block font-medium">The corrected answers no longer show a treatment failure. Mark it “Not a failure” to close it, and tell Pestec if they need to know.</span>}
         </th>
-        <td className={`${wideOnly} whitespace-nowrap tabular-nums`}>
-          {formatDay(item.dateObserved) || '-'}
-        </td>
-        <td className={`${wideOnly} lg:min-w-44`}>
+        <td className={`${wideOnly} lg:min-w-40`}>
           {foundText(item)}
-          <span className="block font-label text-label-sm text-muted-foreground">{pesticideText(item)}</span>
+          <span className="block font-label text-label-sm tabular-nums text-muted-foreground">{[item.dateObserved && `Seen ${formatDay(item.dateObserved)}`, pesticideText(item)].filter(Boolean).join(' · ')}</span>
         </td>
         <td className={wideOnly}>{item.level ? <Badge tone={levelTone(item.level)}>{item.level}</Badge> : <span className="text-muted-foreground">Not recorded</span>}</td>
         <td className={cell}>
@@ -290,14 +276,17 @@ function FailureRow({ item, mark, busy: bulkBusy, tick }: { item: TreatmentFailu
         </td>
         <td className={`${cell} lg:w-px lg:whitespace-nowrap`}>
           <div className="flex flex-wrap items-center gap-sm lg:flex-nowrap lg:justify-end">
-            {waiting && <Button type="button" className="min-h-tap font-label text-label-md" disabled={busy || !item.stillFailure} onClick={() => send.mutate()}><Send className="mr-2 h-4 w-4" aria-hidden="true" />{send.isPending ? 'Sending…' : 'Send report'}</Button>}
-            {item.status === 'Sent' && <Button type="button" className="min-h-tap font-label text-label-md" disabled={busy} onClick={() => setSettling('Resolved')}>Mark resolved</Button>}
+            {/* Outlined, so the one filled button is the send for everything ticked. */}
+            {waiting && <Button type="button" variant="outline" className="min-h-tap font-label text-label-md" disabled={busy || !item.stillFailure} onClick={() => send.mutate()}><Send className="mr-2 h-4 w-4" aria-hidden="true" />{send.isPending ? 'Sending…' : 'Send report'}</Button>}
+            {item.status === 'Sent' && <Button type="button" variant="outline" className="min-h-tap font-label text-label-md" disabled={busy} onClick={() => setSettling('Resolved')}>Mark resolved</Button>}
             {hasMenu && (
               <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button type="button" variant="outline" className="min-h-tap font-label text-label-md" aria-label={`More for ${item.location}`}>More<ChevronDown className="ml-1 h-4 w-4" aria-hidden="true" /></Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="min-w-48">
+                <PlainTooltip label="More actions">
+                  <DropdownMenuTrigger asChild>
+                    <Button type="button" variant="ghost" size="icon" className="h-12 w-12 text-muted-foreground hover:text-foreground [&_svg]:size-5" aria-label={`More for ${item.location}`}><MoreVertical aria-hidden="true" /></Button>
+                  </DropdownMenuTrigger>
+                </PlainTooltip>
+                <DropdownMenuContent align="end" className="min-w-48" onCloseAutoFocus={event => { const box = document.getElementById(noteId); if (box) { event.preventDefault(); box.focus(); } }}>
                   {item.technicianName && <><DropdownMenuLabel className="font-normal text-muted-foreground">Logged by {item.technicianName}</DropdownMenuLabel><DropdownMenuSeparator /></>}
                   {open && <DropdownMenuItem className={menuItemClass} disabled={busy} onSelect={() => setSettling('Not a failure')}>Not a failure</DropdownMenuItem>}
                   {map && <DropdownMenuItem asChild className={menuItemClass}><a href={map} target="_blank" rel="noopener noreferrer">Open the map<ExternalLink className="ml-auto h-3.5 w-3.5" aria-hidden="true" /></a></DropdownMenuItem>}
@@ -310,7 +299,7 @@ function FailureRow({ item, mark, busy: bulkBusy, tick }: { item: TreatmentFailu
       </tr>
       {settling && (
         <tr className="block border-t-0 lg:table-row">
-          <td colSpan={tick ? 7 : 6} className="block px-md pb-md lg:table-cell lg:px-md">
+          <td colSpan={tick ? 6 : 5} className="block px-md pb-md lg:table-cell lg:px-md">
             <form className="max-w-2xl space-y-md rounded-lg bg-muted p-md" onSubmit={event => { event.preventDefault(); if (note.trim()) settle.mutate(); }}>
               <Field label={`${item.location}: ${settling === 'Resolved' ? 'how was it resolved?' : 'why isn’t it a failure?'}`} htmlFor={noteId}><Textarea id={noteId} className={fieldTextareaClass} rows={2} maxLength={1000} required autoFocus value={note} onChange={event => setNote(event.target.value)} /></Field>
               <div className="flex flex-wrap gap-sm">

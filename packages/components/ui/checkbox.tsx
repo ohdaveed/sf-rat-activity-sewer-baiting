@@ -12,8 +12,8 @@ const Checkbox = React.forwardRef<
     ref={ref}
     checked={checked}
     className={cn(
-      // An 18px box. `before` is the round hover wash and `after` makes the tap area 44px.
-      "peer relative h-[18px] w-[18px] shrink-0 rounded-[2px] border-2 border-muted-foreground bg-surface transition-colors duration-state-change ease-state-change before:absolute before:-inset-[13px] before:rounded-full before:content-[''] hover:before:bg-primary/[0.08] after:absolute after:-inset-[15px] after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-on-primary data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-on-primary",
+      // An 18px box. `before` is the round hover wash and `after` makes the tap area 48px.
+      "peer relative h-[18px] w-[18px] shrink-0 rounded-[2px] border-2 border-muted-foreground bg-surface transition-colors duration-state-change ease-state-change before:absolute before:-inset-[13px] before:rounded-full before:content-[''] hover:before:bg-primary/[0.08] active:before:bg-primary/10 after:absolute after:-inset-[17px] after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-on-primary data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-on-primary",
       className,
     )}
     {...props}

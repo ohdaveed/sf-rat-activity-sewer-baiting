@@ -21,6 +21,11 @@ describe('cn', () => {
     }
   });
 
+  test('a taller button is taller, not held at the tap size', () => {
+    expect(cn(buttonVariants(), 'min-h-14').split(' ')).not.toContain('min-h-tap');
+    expect(cn('min-h-9', 'min-h-tap')).toBe('min-h-tap');
+  });
+
   test.each([['staff', staffConfig], ['Pestec', pestecConfig]])('knows every named text size in the %s app', (_app, config) => {
     const sizes = config.theme?.extend?.fontSize ?? config.theme?.fontSize ?? {};
     expect(Object.keys(sizes).filter(name => name.includes('-')).sort()).toEqual([...TEXT_SIZES].sort());
