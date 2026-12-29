@@ -208,7 +208,7 @@ describe('copying to Zite', () => {
   });
 
   it('leaves files Zite manages out of the copy', () => {
-    for (const path of ['.zite/db.ts', `${STAFF}/.zite/start.ts`, 'zite.config.json', `${STAFF}/zite.lock`, 'automations/x/zite.config.json', 'PLAN.md', '.github/workflows/test.yml', 'apps/sf-rat-activity-survey/src/x.ts']) assert.equal(isCopied(path), false, path);
+    for (const path of ['.zite/db.ts', `${STAFF}/.zite/start.ts`, 'zite.config.json', `${STAFF}/zite.lock`, 'automations/x/zite.config.json', 'PLAN.md', '.github/workflows/test.yml', 'apps/other-app/src/x.ts']) assert.equal(isCopied(path), false, path);
     for (const path of [`${STAFF}/src/lib/zite-helpers.ts`, 'packages/components/ui/button.tsx', 'automations/x/src/index.ts', 'context/overview.md']) assert.equal(isCopied(path), true, path);
   });
 });

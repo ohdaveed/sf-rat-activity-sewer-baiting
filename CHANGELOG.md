@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-29
+- **The old survey app is deleted** (David decided, #241). `apps/sf-rat-activity-survey` had no live app and nothing used its code. Nothing to publish.
 - **Connected buttons, filters and loading pages work the same everywhere** (Material 3 audit). Not live until both apps are published.
   - PDF batch: the filters above the list of files are 44px tall with a check on the picked one, like every other filter. Before, they were 36px tall and only the color showed the choice.
   - Activity map: "Needs action" shows a check when it is on.
