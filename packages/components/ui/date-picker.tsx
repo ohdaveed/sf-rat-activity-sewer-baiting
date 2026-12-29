@@ -49,6 +49,8 @@ const formatTime = (date: Date | number | undefined): string =>
 interface DatePickerProps {
   value?: Date;
   onChange?: (date: Date | undefined) => void;
+  /** Told true while the box holds typing that `onChange` hasn't had yet, or can't be read. Pass a stable function. */
+  onUncommitted?: (uncommitted: boolean) => void;
   placeholder?: string;
   disabled?: boolean;
   className?: string;
@@ -62,6 +64,7 @@ interface DatePickerProps {
 function DatePicker({
   value: rawValue,
   onChange,
+  onUncommitted,
   placeholder = 'Pick a date',
   disabled,
   className,
@@ -99,6 +102,12 @@ function DatePicker({
     showSaved(value);
     if (value) setMonth(value);
   }, [value]);
+
+  const uncommitted = text !== (value ? format(value, DISPLAY_FORMAT) : '');
+  React.useEffect(() => {
+    onUncommitted?.(uncommitted);
+    return () => onUncommitted?.(false);
+  }, [uncommitted, onUncommitted]);
 
   const commit = (date: Date | undefined) => {
     showSaved(date);

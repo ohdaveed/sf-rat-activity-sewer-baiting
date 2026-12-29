@@ -28,7 +28,8 @@ function BaitingRequestDetailPage() {
   const { id } = Route.useParams();
   const { goBack } = useGoBack(`/baiting-requests/${id}`, REQUESTS);
   const { data } = useSuspenseQuery(baitingDetailQuery(id));
-  return <BaitingRequestDetailView detail={data} onDeleted={goBack} />;
+  // A new request gets a new view. Otherwise the Edit form of one request stays open, with its answers, on the next one.
+  return <BaitingRequestDetailView key={id} detail={data} onDeleted={goBack} />;
 }
 
 function BaitingRequestProblem({ error }: ErrorComponentProps) {

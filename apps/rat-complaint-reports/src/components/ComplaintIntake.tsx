@@ -29,6 +29,7 @@ import type { ComplaintSummary, AttachmentRef } from '../lib/reports.types';
 import { LocationPicker } from './LocationPicker';
 import { BatchPdfIntakeQueue } from './BatchPdfIntakeQueue';
 import { PlainTooltip } from './PlainTooltip';
+import { useUnsavedChanges } from './UnsavedChanges';
 import { RichTooltip } from './RichTooltip';
 
 type IntakeValues = {
@@ -71,6 +72,9 @@ const initialValues = (today = localDate()): IntakeValues => ({
 
 /** The fields the schema refuses when empty, in the order they appear on the form. */
 const REQUIRED_FIELDS: ReadonlyArray<keyof IntakeValues> = ['complaintId', 'dateReceived', 'address', 'locationType', 'complaintDetails'];
+const DISCARD_COMPLAINT = { title: 'Discard this complaint?', description: 'It hasn’t been saved. What you entered will be lost.', keep: 'Keep editing', leave: 'Discard' };
+const LEAVE_BATCH = { title: 'Leave this batch?', description: 'Any files that haven’t been created as complaints will be discarded.', keep: 'Keep reviewing', leave: 'Leave batch' };
+const LEAVE_BATCH_AND_COMPLAINT = { ...LEAVE_BATCH, description: 'Any files that haven’t been created as complaints will be discarded. So will the complaint you started typing.' };
 const BUSINESS_FIELDS: ReadonlyArray<keyof IntakeValues> = ['facilityWebsite', 'facilityContactEmail'];
 const controlSize = 'min-h-tap rounded bg-surface font-body text-base sm:text-body-sm';
 const selectClass = `${controlSize} w-full border border-input px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`;
@@ -80,7 +84,6 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
   const [mode, setMode] = useState<'picker' | 'manual' | 'batch'>('picker');
   const [initialBatchFiles, setInitialBatchFiles] = useState<File[] | null>(null);
   const [confirmLeaveBatch, setConfirmLeaveBatch] = useState(false);
-  const [leaveBatchToComplaints, setLeaveBatchToComplaints] = useState(false);
 
   const [form, setFormState] = useState<IntakeValues>(() => initialValues(initialDate));
   const formRef = useRef(form);
@@ -98,23 +101,13 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
     // An error goes away once its answer changes, whether it was typed or filled in from the map.
     setErrors(current => Object.fromEntries(Object.entries(current).filter(([key]) => next[key as keyof IntakeValues] === before[key as keyof IntakeValues])));
   };
-  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [blank] = useState(() => JSON.stringify(form));
-  const leave = () => { if (JSON.stringify(formRef.current) === blank) onBack(); else setConfirmDiscard(true); };
-  const discardDialog = (
-    <AlertDialog open={confirmDiscard} onOpenChange={setConfirmDiscard}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle className="font-headline text-headline-sm">Discard this complaint?</AlertDialogTitle>
-          <AlertDialogDescription className="font-body text-body-sm">It hasn’t been saved. What you entered will be lost.</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel className="min-h-tap rounded font-label text-label-md">Keep editing</AlertDialogCancel>
-          <AlertDialogAction className="min-h-tap rounded font-label text-label-md" onClick={onBack}>Discard</AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  );
+  const [dateHalfTyped, setDateHalfTyped] = useState(false);
+  const [batchUnfinished, setBatchUnfinished] = useState(false);
+  // Answers typed under Manual entry are kept while a batch is open, and leaving the page loses both.
+  const typed = dateHalfTyped || JSON.stringify(form) !== blank;
+  const question = !batchUnfinished ? DISCARD_COMPLAINT : typed ? LEAVE_BATCH_AND_COMPLAINT : LEAVE_BATCH;
+  const { cancel: leave, saved, dialog: discardDialog } = useUnsavedChanges(batchUnfinished || typed, onBack, question);
   const lookupSequence = useRef(0);
   const emailLookupSequence = useRef(0);
   const [checkingFacilityEmail, setCheckingFacilityEmail] = useState(false);
@@ -210,6 +203,7 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
       const { assignedInspectorId, ...values } = checked.data;
       const created = await createComplaint({ data: { ...values, methodReceived: values.methodReceived || undefined, assignedInspectorId: assignedInspectorId || undefined } });
       toast.success(`Complaint ${created.complaintId} saved.`);
+      saved();
       onCreated(created);
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Could not save the complaint. Your answers are still here.';
@@ -274,10 +268,7 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
   if (mode === 'batch') {
     return (
       <div className="mx-auto w-full max-w-[1440px] pb-12">
-        <Button variant="ghost" className="mb-5 -ml-3 min-h-tap font-label text-label-md" onClick={() => {
-          setLeaveBatchToComplaints(false);
-          setConfirmLeaveBatch(true);
-        }}>
+        <Button variant="ghost" className="mb-5 -ml-3 min-h-tap font-label text-label-md" onClick={() => setConfirmLeaveBatch(true)}>
           <ArrowLeft className="mr-2 h-4 w-4" />Back to options
         </Button>
         <BatchPdfIntakeQueue
@@ -286,31 +277,25 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
           initialFiles={initialBatchFiles}
           onInitialFilesConsumed={() => setInitialBatchFiles(null)}
           onComplaintsCreated={onComplaintsCreated}
-          onBack={unfinished => {
-            if (!unfinished) {
-              onBack();
-              return;
-            }
-            setLeaveBatchToComplaints(true);
-            setConfirmLeaveBatch(true);
-          }}
+          onUnfinished={setBatchUnfinished}
+          onBack={leave}
         />
         <AlertDialog open={confirmLeaveBatch} onOpenChange={setConfirmLeaveBatch}>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle className="font-headline text-headline-sm">Leave this batch?</AlertDialogTitle>
-              <AlertDialogDescription className="font-body text-body-sm">Any files that haven’t been created as complaints will be discarded.</AlertDialogDescription>
+              <AlertDialogTitle className="font-headline text-headline-sm">{LEAVE_BATCH.title}</AlertDialogTitle>
+              <AlertDialogDescription className="font-body text-body-sm">{LEAVE_BATCH.description}</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel className="min-h-tap rounded font-label text-label-md">Keep reviewing</AlertDialogCancel>
               <AlertDialogAction className="min-h-tap rounded font-label text-label-md" onClick={() => {
                 setInitialBatchFiles(null);
-                if (leaveBatchToComplaints) onBack();
-                else setMode('picker');
+                setMode('picker');
               }}>Leave batch</AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+        {discardDialog}
       </div>
     );
   }
@@ -348,7 +333,7 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
               </div>
             </TextField>
             <TextField label="Date complaint received" htmlFor="dateReceived" required error={errors.dateReceived}>
-              <DatePicker id="dateReceived" aria-required className="min-h-tap rounded bg-surface" value={toDate(form.dateReceived)} onChange={date => { manuallyEdited.current.add('dateReceived'); set('dateReceived', date ? localDate(date) : ''); }} />
+              <DatePicker id="dateReceived" aria-required className="min-h-tap rounded bg-surface" value={toDate(form.dateReceived)} onChange={date => { manuallyEdited.current.add('dateReceived'); set('dateReceived', date ? localDate(date) : ''); }} onUncommitted={setDateHalfTyped} />
             </TextField>
             {selectField('complaintType', 'Complaint type', ['Rats', 'Mice', 'Other pest'])}
             {selectField('methodReceived', 'Method received', ['311', 'Phone', 'Email', 'Walk-in', 'Referral'])}
