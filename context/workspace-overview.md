@@ -14,7 +14,7 @@ San Francisco Department of Public Health (SFDPH) Healthy Housing and Vector Con
 
 ## What is in the workspace
 
-Workspace name in Zite: "SF Vector Activity and Pesticide Tracker". One database, shared by everything below.
+Workspace name in Zite: "SF Vector Activity and Pesticide Tracker". One database, shared by everything below. It is the staging database: its records are demo and test data. A separate database for live data will be built before go-live.
 
 | What | Folder | Who uses it | Sign-in |
 | --- | --- | --- | --- |

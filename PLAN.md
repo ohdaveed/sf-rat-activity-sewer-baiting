@@ -14,7 +14,7 @@ Branch `feat/source-baiting-requests`, from `main` at `1b0d49b`. The go-live pla
 
 ## Global Constraints
 
-- Zite is the source of truth and its database is live. Adding fields, copying unmerged code to Zite (including for a preview), creating test records, merging and publishing each need a separate yes from David. Merged code is copied to Zite by hand, not automatically.
+- Zite is the source of truth. Its current database is staging, and a separate one for live data will be built before go-live (`docs/adr/0002-live-data-gets-its-own-database.md`). Finished steps below that say "live database" mean the one now called staging. Adding fields, copying unmerged code to Zite (including for a preview), creating test records, merging and publishing each need a separate yes from David. Merged code is copied to Zite by hand, not automatically.
 - Use the words in `CONTEXT.md`: Activity, Visit, Baiting Request. Never "inspection" for a visit.
 - Stored `Burrow` is always shown with `treatmentPointLabel` ("Tree well burrow").
 - Only supervisors can create these requests. The server reads activity from the database and never trusts signs or levels from the browser.
@@ -279,8 +279,8 @@ export async function setCovered(input: { requestId: string; activityIds: string
 - [x] **Step 1: Add to `CONTEXT.md`:** **Source**: the catch basin, manhole, tree well burrow or area a baiting request asks Pestec to treat. **Supporting Activity**: activity near a source that shows why it needs treatment; the request does not treat it. **Covered**: supporting activity a supervisor has cleared from Review because a baiting request deals with it. Change **Baiting Request** to "A request for Pestec to treat one location, source or area".
 - [x] **Step 2: Update the other docs,** then run both test suites and the type check, review the branch, push and open a pull request.
 - [ ] **Step 3: Trial, with emails going to a test address:** one technician logs the activity, one supervisor sends an area request, and David fills in Pestec's form from the email.
-- [ ] **Step 3a: Before the trial and go-live, save Pestec's email address and the bait products in Zite.** On 2026-12-22 there was no Pestec recipient, so nothing can be sent, and "Other" was the only bait product. Use a test address for the trial and Pestec's real one at go-live.
-- [ ] **Step 3b: Before go-live, delete the demo's requests, activity and pesticide records.** Check that the pesticide records are gone too: once test mode is off, the monthly pesticide report sends any left behind as real. A test send counts as sent when activity is marked as covered, so one left behind could keep real activity off Review.
+- [ ] **Step 3a: Before the trial and go-live, save Pestec's email address and the bait products in Zite.** On 2026-12-22 there was no Pestec recipient, so nothing can be sent, and "Other" was the only bait product. Use a test address for the trial in staging. Save Pestec's real one only in the live database, at go-live.
+- [ ] **Step 3b: Before go-live, build the live database.** Follow `docs/superpowers/plans/2026-12-29-live-database.md`. This replaces deleting the demo records: they stay in staging. Each part that changes Zite needs David's yes.
 - [x] **Step 4: Ask David before merging, before the final copy to Zite, and before publishing.** Done 2026-12-22: PR #64 merged (`8973e15`), both apps published from Zite commit `043425b` with email test mode on. The trial checks the live map and one test request.
 
 ## Decided
@@ -369,7 +369,7 @@ David approved this design on 2026-12-22, for go-live (now mid-January 2027). Ch
   - 2026-12-23: copied to the Zite draft (Zite commit 83ba8d5, all 33 files match) and built. Not published.
   - Passed on the live database: two products saved as two records, a retry added none, an older phone's product was saved, both treatment failures were found, and one was marked "Not a failure".
   - The notice for TEST 1 (TF-261223-76F961) was accepted by Mailtrap and still shows as waiting, as a test send should.
-  - Before go-live: replace the Pestec address in Settings. As of 2026-12-23 it is David's own @sfdph.org address, as a test recipient. While it is saved, nothing reaches Pestec.
+  - At go-live: save Pestec's real address in the live database's Settings, never in staging's. As of 2026-12-23 it is David's own @sfdph.org address, as a test recipient. While it is saved, nothing reaches Pestec.
   - Still to test: David reads the notice in Mailtrap, correcting a record on screen, and a photo upload with its storage address.
   - Mailtrap refused one mosquito alert when two were sent within about a second (its limit). Leave a few seconds between tests.
   - 2026-12-23: products renamed to FourStar Briquet and CocoBear Oil. Staff app published at David's request (Zite commit a088436). Pull request #68 is not merged yet.

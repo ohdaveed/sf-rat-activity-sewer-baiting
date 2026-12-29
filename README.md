@@ -11,7 +11,7 @@ The apps are built in [Zite](https://zite.com). This repo is a copy of the Zite 
 | **SF Vector Activity and Treatment Tracker** | SFDPH technicians and supervisors | Yes, invited staff only | [`apps/rat-complaint-reports`](apps/rat-complaint-reports/OVERVIEW.md) |
 | **Pestec Treatment Report** | Pestec field crews | No. Each request has its own signed email link | [`apps/pestec-treatment-report`](apps/pestec-treatment-report/OVERVIEW.md) |
 
-Both apps share one database. `apps/sf-rat-activity-survey` is older source code with no live app. It is kept for reference only.
+Both apps share one database. The one in this workspace is **staging**, with demo and test records only. A separate database for live data will be built before go-live ([ADR 0002](docs/adr/0002-live-data-gets-its-own-database.md)). `apps/sf-rat-activity-survey` is older source code with no live app. It is kept for reference only.
 
 ## How it works
 

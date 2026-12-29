@@ -1,6 +1,6 @@
 SF VECTOR ACTIVITY AND TREATMENT TRACKER — APP SPECIFICATION
 
-Updated 2026-12-24 to match the code on GitHub main (commit 2d736e6) and the live database. Earlier title: SF Rat Activity Survey — Updated App Specification.
+Updated 2026-12-24 to match the code on GitHub main (commit 2d736e6) and the staging database. Earlier title: SF Rat Activity Survey — Updated App Specification.
 - This file says what is built. "Planned, not built" marks something an earlier version of this specification asked for that the code does not do.
 - Merged is not the same as live: an app changes for users only when it is published in Zite.
 - The words used here are defined in context/glossary.md.
@@ -8,7 +8,7 @@ Updated 2026-12-24 to match the code on GitHub main (commit 2d736e6) and the liv
 ====================================================================
 1. OVERVIEW & BRANDING
 ====================================================================
-Two apps and two scheduled emails for San Francisco Department of Public Health (SFDPH) Healthy Housing and Vector Control. They share one database in the Zite workspace "SF Vector Activity and Pesticide Tracker".
+Two apps and two scheduled emails for San Francisco Department of Public Health (SFDPH) Healthy Housing and Vector Control. They share one database in the Zite workspace "SF Vector Activity and Pesticide Tracker". That database is staging. A separate one for live data will be built before go-live.
 - SF Vector Activity and Treatment Tracker (apps/rat-complaint-reports): the staff app. Invited @sfdph.org staff only.
 - Pestec Treatment Report (apps/pestec-treatment-report): the form and map for Pestec, the city's pest control contractor. No sign-in; signed links only.
 - Monthly SF Pesticide Report (automations/monthly-sf-pesticide-report) and Weekday waiting summary (automations/weekday-waiting-summary): scheduled emails (see 4.14).
@@ -283,7 +283,7 @@ The stand-alone 8-question survey form is gone. /baiting-requests/new now opens 
 ====================================================================
 5. DATABASE SCHEMA
 ====================================================================
-16 tables. Field names, types and choices below were read from zite.schema.json on 2026-12-24 and match the live database. A note in [brackets] says how the app uses a field. "Link from" is the other side of a link made on another table.
+16 tables. Field names, types and choices below were read from zite.schema.json on 2026-12-24 and match the staging database. A note in [brackets] says how the app uses a field. "Link from" is the other side of a link made on another table.
 
 On 2026-12-26 a change made in the Zite editor added 15 more tables to the database: Summary, and 14 whose names start with "Archive" (Staff Profiles, Email Recipients, Locations, Complaints, Complaint Contacts, Complaint Notes, Inspections, Activity Areas, Baiting Requests, Pestec Options, Pestec Treatment Visits, Pestec Treatment Locations, Pesticide Applications, Treatment Failures). No screen or code reads or writes them, so they are not listed below. The 16 tables below are the ones the apps use.
 
