@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { Banner } from '@project/components/ui/banner';
 import { Button } from '@project/components/ui/button';
 import { cn } from '@project/components/lib/utils';
 import type { listMosquitoReports } from '../lib/mosquito-reports.functions';
@@ -83,15 +84,16 @@ function PurUndo({ pur, words = 'Undo' }: { pur: Pur; words?: string }) {
 export function PurToChange({ pur, className }: { pur: Pur; className?: string }) {
   if (!pur.due || pur.isNew) return null;
   return (
-    <div aria-busy={pur.save.isPending} className={cn('rounded-lg bg-warning p-3 font-body text-body-sm text-on-warning', className)}>
-      <p className="flex items-center gap-1.5 font-label text-label-md font-medium">
-        <span>What to change in PUR</span>
-        <RichTooltip title="Edited after marking" description="A technician updated this report after it was marked in PUR. Update the matching entry on the state site, then mark updated." label="About edited PUR reports" />
-      </p>
-      <ul className="mt-1 list-disc space-y-1 break-words pl-5">
+    <Banner
+      announce="off"
+      aria-busy={pur.save.isPending}
+      className={cn('p-md', className)}
+      title={<span className="flex items-center gap-1.5">What to change in PUR<RichTooltip title="Edited after marking" description="A technician updated this report after it was marked in PUR. Update the matching entry on the state site, then mark updated." label="About edited PUR reports" /></span>}
+    >
+      <ul className="list-disc space-y-1 pl-4">
         {pur.tasks.map(item => item.text && <li key={item.id}>{item.text}</li>)}
       </ul>
-    </div>
+    </Banner>
   );
 }
 

@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { EmptyState } from '@project/components/ui/empty-state';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { SearchBar } from '@project/components/ui/search-bar';
@@ -345,12 +346,7 @@ export function BaitingRequestsListView({
         </div>
 
         {data.records.length === 0 ? (
-          <div className="p-10 text-center">
-            <p className="font-body text-body-sm font-medium text-foreground">No baiting requests match these filters.</p>
-            <p className="mt-1 font-label text-label-sm text-muted-foreground">
-              Try a different search or filter.
-            </p>
-          </div>
+          <EmptyState look="plain" title="No baiting requests match these filters.">Try a different search or filter.</EmptyState>
         ) : (
           // One list at every width. On a phone a row that needs action stacks: status, then its pills.
           // From 768px it is a compact row: the status ends the line under the location and the pills sit at the right.

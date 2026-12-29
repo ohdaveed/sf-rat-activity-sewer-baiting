@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { Banner } from '@project/components/ui/banner';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@project/components/ui/alert-dialog';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
@@ -91,7 +92,7 @@ export function PestecResponses({
       </div>
       {request.pestecStatus === 'Closed' && request.closeReason && <p className="mt-3 whitespace-pre-wrap rounded-lg bg-muted/60 px-3 py-2.5 text-sm"><span className="font-medium">Closed by a supervisor: </span>{request.closeReason}</p>}
       {request.pestecStatus === 'Treated' && request.closeReason && <p className="mt-3 whitespace-pre-wrap break-words rounded-lg bg-muted/60 px-3 py-2.5 text-sm"><span className="font-medium">No more treatment needed: </span>{request.closeReason}</p>}
-      {demoOnly && <p className="mt-3 flex items-start gap-2 rounded-lg bg-accent px-3 py-2.5 text-sm font-medium text-accent-foreground"><FlaskConical className="mt-0.5 h-4 w-4 shrink-0" />Sent to the test address on {formatDay(sfDayOf(request.demoSentAt))}. Not sent to Pestec.</p>}
+      {demoOnly && <Banner icon={FlaskConical} announce="off" className="mt-3 p-md">Sent to the test address on {formatDay(sfDayOf(request.demoSentAt))}. Not sent to Pestec.</Banner>}
       {sent && request.pestecLinkExpiresAt && <p className="mt-1 text-xs text-muted-foreground">Pestec’s link works until {formatDay(sfDayOf(request.pestecLinkExpiresAt))}.</p>}
       {resend === 'no_link' && <p className="mt-1 text-xs text-accent-foreground">Pestec doesn’t have a working link. A supervisor needs to send this again.</p>}
       {resend === 'not_saved' && <p className="mt-1 text-xs text-accent-foreground">Pestec may already have this. The app couldn’t save whether the email went out. A supervisor needs to send this again.</p>}

@@ -2,7 +2,6 @@ import { useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
-  AlertTriangle,
   CheckCircle2,
   Download,
   FileSpreadsheet,
@@ -10,6 +9,7 @@ import {
   ShieldCheck,
   Upload,
 } from 'lucide-react';
+import { Banner } from '@project/components/ui/banner';
 import { tableHeadClass } from '@project/components/lib/choice-styles';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
@@ -296,10 +296,7 @@ export function PestecCsvImportDialog() {
           )}
 
           {contextQuery.isError && (
-            <div role="alert" className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive-soft p-3 text-sm text-destructive">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{contextQuery.error instanceof Error ? contextQuery.error.message : 'Could not load import context.'}</span>
-            </div>
+            <Banner tone="error">{contextQuery.error instanceof Error ? contextQuery.error.message : 'Could not load import context.'}</Banner>
           )}
 
           {contextQuery.data && !headers.length && (
@@ -335,9 +332,7 @@ export function PestecCsvImportDialog() {
                 </Button>
               </div>
               {parseError && (
-                <p role="alert" className="mt-3 rounded-md border border-destructive/40 bg-destructive-soft px-3 py-2 text-xs text-destructive">
-                  {parseError}
-                </p>
+                <Banner tone="error" className="mt-3 text-left">{parseError}</Banner>
               )}
             </Card>
           )}
@@ -378,12 +373,9 @@ export function PestecCsvImportDialog() {
               </div>
 
               {!requiredMapped && (
-                <div role="alert" className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive-soft p-3 text-xs text-destructive">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>
-                    Map <strong>Request Number</strong>, <strong>Date Responded</strong>, and <strong>Location</strong> before importing.
-                  </span>
-                </div>
+                <Banner tone="error">
+                  <p>Map <strong>Request Number</strong>, <strong>Date Responded</strong>, and <strong>Location</strong> before importing.</p>
+                </Banner>
               )}
 
               <div

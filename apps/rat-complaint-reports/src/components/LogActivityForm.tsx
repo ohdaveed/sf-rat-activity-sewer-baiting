@@ -15,6 +15,8 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@project/components/ui/alert-dialog';
+import { Banner } from '@project/components/ui/banner';
+import { EmptyState } from '@project/components/ui/empty-state';
 import { useToastClearance } from '@project/components/hooks/use-toast-clearance';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
@@ -470,10 +472,9 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
       </header>
 
       {!isOnline && (
-        <p role="status" className="mb-lg flex items-start gap-sm rounded-lg bg-warning p-md font-body text-body-sm text-warning-foreground">
-          <WifiOff className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+        <Banner icon={WifiOff} className="mb-lg">
           {atComplaint ? 'No signal. What you enter is saved on this phone and sent when you’re back online.' : 'No signal. “Use my location” still works, and your pins are sent when you’re back online.'}
-        </p>
+        </Banner>
       )}
 
       <div className="min-[840px]:grid min-[840px]:grid-cols-12 min-[840px]:items-start min-[840px]:gap-xl">
@@ -500,7 +501,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
 
         <div className="mt-5 min-[840px]:col-span-7 min-[840px]:mt-0">
           {/* Only where the pins get their own column. Without it that half of the screen looks broken. */}
-          {pins.length === 0 && !atComplaint && <p className="hidden rounded-lg border border-dashed p-2xl text-center font-body text-body-sm text-muted-foreground min-[840px]:block">No pins yet. Each pin you add shows here, with its questions.</p>}
+          {pins.length === 0 && !atComplaint && <EmptyState className="hidden min-[840px]:flex">No pins yet. Each pin you add shows here, with its questions.</EmptyState>}
           {pins.length > 0 && (
             <section aria-labelledby="pins-heading">
               <h2 id="pins-heading" className="mb-sm font-headline text-headline-sm tabular-nums">{atComplaint && pins.length === 1 ? 'What you saw' : `${plural(pins.length, 'pin')} to send`}</h2>
@@ -770,7 +771,7 @@ function PinCard({ pin, number, open, locked, problem, place, listLoaded, pins, 
               </Question>
               {isFailedBasin(pin) && (
                 <>
-                  <p role="status" className="rounded-md bg-muted p-3 text-sm">Pestec treats catch basins every month, so larvae or pupae here mean the treatment failed.</p>
+                  <Banner tone="info" className="p-md">Pestec treats catch basins every month, so larvae or pupae here mean the treatment failed.</Banner>
                   {!toTreat && <SpotField pin={pin} problem={problem} onChange={onChange} />}
                 </>
               )}
@@ -875,10 +876,9 @@ function WhenSeen({ pin, problem, id, onChange }: { pin: DraftPin; problem: PinP
         {backdated && <BackdatedPill />}
       </div>
       {unsure && (
-        <div role="status" className="flex flex-wrap items-center justify-between gap-sm rounded-lg bg-warning p-md font-body text-body-sm text-warning-foreground">
-          <span className="min-w-0 flex-1 basis-48">The app can’t tell that you are at this pin. Did you see the mosquitoes just now?</span>
-          <Described><Button type="button" variant="outline" className="min-h-tap bg-background font-label text-label-md text-foreground" data-answer-here onClick={() => onChange({ seenNow: true })}>Seen just now</Button></Described>
-        </div>
+        <Banner action={<Described><Button type="button" variant="outline" data-answer-here onClick={() => onChange({ seenNow: true })}>Seen just now</Button></Described>}>
+          The app can’t tell that you are at this pin. Did you see the mosquitoes just now?
+        </Banner>
       )}
     </Question>
   );

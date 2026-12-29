@@ -1,7 +1,7 @@
+import { Banner } from '@project/components/ui/banner';
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useRef } from 'react';
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
-import { CheckCircle2 } from 'lucide-react';
 import { z } from 'zod';
 import { getPestecRequest, markPestecLinkOpened } from '../../lib/pestec.functions';
 import type { LinkParams } from '../../lib/pestec-form';
@@ -72,12 +72,9 @@ function LoadedForm({ link, confirm }: { link: LinkParams; confirm: boolean }) {
     <div className="space-y-5">
       {confirm && opened.isPending && <div className="h-11 animate-pulse rounded-lg bg-muted" />}
       {acknowledged && (
-        <section role="status" className="flex min-h-11 items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm">
-          <CheckCircle2 className="h-5 w-5 shrink-0 text-primary" />
-          <p className="min-w-0 font-semibold">Receipt confirmed — DPH knows you have {data.request.requestNumber}.</p>
-        </section>
+        <Banner tone="success" className="font-semibold">Receipt confirmed. DPH knows you have {data.request.requestNumber}.</Banner>
       )}
-      {confirm && opened.isError && <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">Your receipt could not be recorded. Try the Confirm receipt button again, or reply to the email.</p>}
+      {confirm && opened.isError && <Banner tone="error">Your receipt could not be recorded. Try the Confirm receipt button again, or reply to the email.</Banner>}
       <TreatmentForm link={link} request={data.request} baitProducts={data.baitProducts} visits={data.visits} allVisits={data.allVisits} onRefresh={refresh} />
     </div>
   );

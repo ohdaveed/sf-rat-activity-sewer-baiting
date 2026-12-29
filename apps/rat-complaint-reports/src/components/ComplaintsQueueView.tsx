@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
+import { Banner } from '@project/components/ui/banner';
+import { EmptyState } from '@project/components/ui/empty-state';
 import { Button } from '@project/components/ui/button';
 import { Badge } from '@project/components/ui/badge';
 import {
@@ -258,10 +260,9 @@ export function ReportsPage({
     <div className="space-y-3">
       {/* Phones show only the Test mode pill in the header. */}
       {demoMode && (
-        <div role="status" className="hidden flex-wrap items-center justify-between gap-3 rounded-lg border border-accent bg-accent/60 px-3.5 py-2.5 font-body text-body-sm text-accent-foreground sm:flex">
-          <p className="flex items-start gap-2 font-label text-label-md"><FlaskConical className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />Test mode: baiting request emails go to a test address, not to Pestec.</p>
-          <Button asChild variant="outline" size="sm" className="min-h-tap bg-surface font-label text-label-md"><Link to="/settings">Open Settings</Link></Button>
-        </div>
+        <Banner icon={FlaskConical} className="hidden sm:flex" action={<Button asChild variant="outline"><Link to="/settings">Open Settings</Link></Button>}>
+          Test mode: baiting request emails go to a test address, not to Pestec.
+        </Banner>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
@@ -425,13 +426,9 @@ export function ReportsPage({
 
       {/* Outside the list's card: the number ignores the filters. */}
       {withoutComplaint > 0 && (
-        <div role="status" className="flex flex-wrap items-center justify-between gap-md rounded-lg border border-accent/80 bg-accent/35 px-lg py-md font-body text-body-sm text-accent-foreground">
-          <div>
-            <p className="font-label text-label-md tabular-nums">{withoutComplaintText(withoutComplaint)}</p>
-            <p className="mt-0.5 font-body text-body-sm">Counted across all requests, whatever the filters. Look under Awaiting Pestec, Not finished and To review.</p>
-          </div>
-          <Button asChild variant="outline" size="sm" className="min-h-tap bg-surface font-label text-label-md"><Link to="/pestec">See Pestec results</Link></Button>
-        </div>
+        <Banner title={<span className="tabular-nums">{withoutComplaintText(withoutComplaint)}</span>} action={<Button asChild variant="outline"><Link to="/pestec">See Pestec results</Link></Button>}>
+          <p>Counted across all requests, whatever the filters. Look under Awaiting Pestec, Not finished and To review.</p>
+        </Banner>
       )}
 
       <section aria-label="Complaints results" className="overflow-hidden rounded-lg border border-border bg-surface">
@@ -474,19 +471,19 @@ export function ReportsPage({
         )}
 
         {error ? (
-          <EmptyState title="Could not load complaints" body={error} action={<Button className="mt-5 min-h-tap font-label text-label-md" variant="outline" onClick={() => window.location.reload()}>Try again</Button>} />
+          <NoComplaints title="Could not load complaints" body={error} action={<Button variant="outline" onClick={() => window.location.reload()}>Try again</Button>} />
         ) : loading ? (
           <div className="space-y-2.5 p-3 sm:p-4">{[0, 1, 2].map(index => <Skeleton key={index} className="h-12 w-full rounded" />)}</div>
         ) : isMapView ? (
           mapView
         ) : reports.length === 0 ? (
           who === 'mine' && !hasFilters
-            ? <EmptyState title="No active complaints assigned to you" body="Complaints assigned to you show up here until they are closed." action={<Button className="mt-5 min-h-tap font-label text-label-md" onClick={() => setWho('all')}>Show all complaints</Button>} />
+            ? <NoComplaints title="No active complaints assigned to you" body="Complaints assigned to you show up here until they are closed." action={<Button onClick={() => setWho('all')}>Show all complaints</Button>} />
             : hasFilters
-              ? <EmptyState title="No matching complaints" body="Try changing the search, inspector, date range, or status filters." action={<div className="mt-5 flex flex-wrap justify-center gap-2"><Button className="min-h-tap font-label text-label-md" variant="outline" onClick={resetControls}>Reset filters</Button>{status === 'Active' && search.trim() && <Button className="min-h-tap font-label text-label-md" variant="outline" onClick={() => setStatus('Active and closed')}>Search closed complaints too</Button>}{who === 'mine' && <Button className="min-h-tap font-label text-label-md" variant="outline" onClick={() => setWho('all')}>Show all complaints</Button>}</div>} />
+              ? <NoComplaints title="No matching complaints" body="Try changing the search, inspector, date range, or status filters." action={<><Button className="min-h-tap font-label text-label-md" variant="outline" onClick={resetControls}>Reset filters</Button>{status === 'Active' && search.trim() && <Button className="min-h-tap font-label text-label-md" variant="outline" onClick={() => setStatus('Active and closed')}>Search closed complaints too</Button>}{who === 'mine' && <Button className="min-h-tap font-label text-label-md" variant="outline" onClick={() => setWho('all')}>Show all complaints</Button>}</>} />
               : who === 'mine'
-                ? <EmptyState title="No active complaints assigned to you" body="Yours are closed or archived." action={<Button className="mt-5 min-h-tap font-label text-label-md" onClick={() => setWho('all')}>Show all complaints</Button>} />
-                : <EmptyState title="No active complaints" body="New complaints show up here until they are closed." action={<Button className="mt-5 min-h-tap font-label text-label-md" onClick={onNew}><Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />New complaint</Button>} />
+                ? <NoComplaints title="No active complaints assigned to you" body="Yours are closed or archived." action={<Button onClick={() => setWho('all')}>Show all complaints</Button>} />
+                : <NoComplaints title="No active complaints" body="New complaints show up here until they are closed." action={<Button onClick={onNew}><Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />New complaint</Button>} />
         ) : (
           <div className="overflow-x-auto">
             <table className="hidden w-full min-w-[860px] text-left font-body text-body-sm lg:table">
@@ -656,10 +653,9 @@ export function ReportsPage({
         )}
       </section>
       {deliveryOff && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-accent/80 bg-accent/35 px-3.5 py-2.5 font-body text-body-sm text-accent-foreground">
-          <p className="flex items-start gap-2.5"><Mail className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />Baiting requests can't be emailed to Pestec yet. Add a Pestec address in Settings to turn delivery on.</p>
-          <Button variant="outline" size="sm" className="min-h-tap bg-surface font-label text-label-md" onClick={onSettings}>Open Settings</Button>
-        </div>
+        <Banner icon={Mail} announce="off" action={<Button variant="outline" onClick={onSettings}>Open Settings</Button>}>
+          Baiting requests can't be emailed to Pestec yet. Add a Pestec address in Settings to turn delivery on.
+        </Banner>
       )}
     </div>
   );
@@ -765,8 +761,9 @@ function Toggle<T extends string>({ label, options, value, onChange }: { label: 
   );
 }
 
-function EmptyState({ title, body, action }: { title: string; body: string; action: ReactNode }) {
-  return <div className="px-6 py-12 text-center sm:py-14"><span className="mx-auto grid h-12 w-12 place-items-center rounded-lg bg-primary/10 text-primary"><ClipboardList className="h-6 w-6" aria-hidden="true" /></span><h3 className="mt-3 font-label text-label-lg">{title}</h3><p className="mx-auto mt-1.5 max-w-md font-body text-body-sm text-muted-foreground">{body}</p>{action}</div>;
+/** In place of the rows, inside the list's own card. */
+function NoComplaints({ title, body, action }: { title: string; body: string; action: ReactNode }) {
+  return <EmptyState look="plain" heading="h3" icon={<ClipboardList />} title={title} action={action}>{body}</EmptyState>;
 }
 
 function StatusBadge({ report }: { report: ComplaintSummary }) {

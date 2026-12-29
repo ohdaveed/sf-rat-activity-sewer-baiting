@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Loader } from '@googlemaps/js-api-loader';
-import { ExternalLink, MapPin, Navigation } from 'lucide-react';
+import { ExternalLink, MapPin } from 'lucide-react';
+import { EmptyState } from '@project/components/ui/empty-state';
 import { Button } from '@project/components/ui/button';
 import { Card } from '@project/components/ui/card';
 import { directionsFromHere } from '../lib/directions-from-here';
@@ -160,9 +161,9 @@ export function ComplaintMiniMap({
           aria-label="Complaint and activity map. Tap to open in Google Maps."
         />
       ) : (
-        <div className="mt-3 rounded-xl border border-dashed bg-muted/30 p-4 text-center text-xs text-muted-foreground">
+        <EmptyState className="mt-3">
           {error || (needsPin ? 'This complaint does not have a saved map pin yet.' : 'Google Maps preview is not configured.')}
-        </div>
+        </EmptyState>
       )}
 
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">

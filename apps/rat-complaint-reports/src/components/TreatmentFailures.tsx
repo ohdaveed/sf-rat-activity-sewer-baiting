@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, CheckCircle2, ExternalLink, MoreVertical, Send } from 'lucide-react';
+import { ExternalLink, MoreVertical, Send } from 'lucide-react';
 import { toast } from 'sonner';
+import { Banner } from '@project/components/ui/banner';
+import { EmptyState } from '@project/components/ui/empty-state';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@project/components/ui/alert-dialog';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
@@ -67,10 +69,7 @@ export function TreatmentFailures({ hideDemo = false }: { hideDemo?: boolean }) 
 
   if (failures.isError) {
     return (
-      <div role="alert" className="flex flex-wrap items-center justify-between gap-md rounded-lg bg-surface p-lg font-body text-body-sm">
-        Could not load treatment failures.
-        <Button type="button" variant="outline" className="min-h-tap font-label text-label-md" onClick={() => void failures.refetch()}>Try again</Button>
-      </div>
+      <EmptyState look="solid" role="alert" title="Could not load treatment failures." action={<Button type="button" variant="outline" onClick={() => void failures.refetch()}>Try again</Button>} />
     );
   }
   if (failures.isPending) return <div className="animate-pulse space-y-3" aria-label="Loading treatment failures"><div className="h-11 w-72 max-w-full rounded bg-muted" /><div className="h-40 rounded-lg bg-muted" /></div>;
@@ -141,16 +140,15 @@ export function TreatmentFailures({ hideDemo = false }: { hideDemo?: boolean }) 
       </div>
 
       {summary && (
-        <div role="status" className={`mb-md flex items-start gap-md rounded-lg p-lg font-body text-body-sm ${summary.tone === 'success' ? 'bg-success-soft text-success' : summary.tone === 'error' ? 'bg-destructive-soft text-destructive' : 'bg-warning text-warning-foreground'}`}>
-          {summary.tone === 'success' ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> : <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />}
-          <div className="space-y-1 font-medium tabular-nums">{summary.lines.map(line => <p key={line}>{line}</p>)}</div>
-        </div>
+        <Banner tone={summary.tone} className="mb-md font-medium tabular-nums">
+          {summary.lines.map(line => <p key={line}>{line}</p>)}
+        </Banner>
       )}
 
       {rows.length === 0 ? (
-        <p className="rounded-lg border border-dashed bg-surface p-2xl text-center font-body text-body-sm text-muted-foreground">
+        <EmptyState>
           {filter === 'waiting' ? 'No treatment failure is waiting to be sent.' : filter === 'sent' ? 'No sent report is waiting to be settled.' : 'Nothing has been settled yet.'}
-        </p>
+        </EmptyState>
       ) : (
         <div className="overflow-hidden rounded-lg bg-surface">
           {canTick && (

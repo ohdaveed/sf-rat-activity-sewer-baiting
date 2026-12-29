@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { Banner } from '@project/components/ui/banner';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Card } from '@project/components/ui/card';
@@ -62,7 +63,7 @@ export function RequestSupport({ detail }: { detail: BaitingRequestDetail }) {
       <p className="mt-1 text-sm text-muted-foreground">{detail.supportSummary}. Pestec sees only this line, not the list.</p>
       {detail.canCover && waiting.length > 0 && (
         treated
-          ? <p className="mt-3 rounded-lg bg-warning p-3 text-sm text-warning-foreground">Pestec treated this location. {activities(waiting.length)} still in Review. Mark {waiting.length === 1 ? 'it' : 'them'} as covered?</p>
+          ? <Banner announce="off" className="mt-3 p-md">Pestec treated this location. {activities(waiting.length)} still in Review. Mark {waiting.length === 1 ? 'it' : 'them'} as covered?</Banner>
           : <p className="mt-3 text-sm">{activities(waiting.length)} still in Review. Mark activity as covered if this request deals with it.</p>
       )}
       <ul className="mt-3 divide-y rounded-lg border">

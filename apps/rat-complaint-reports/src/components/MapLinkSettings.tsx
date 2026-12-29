@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Copy, ExternalLink, Link2, Link2Off, RefreshCw } from 'lucide-react';
+import { Banner } from '@project/components/ui/banner';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@project/components/ui/alert-dialog';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
@@ -33,7 +34,7 @@ export function MapLinkSettings() {
     );
   }
   const { ready, url } = link.data;
-  if (!ready) return <p className="rounded-lg bg-accent px-4 py-3 font-body text-body-sm text-on-accent">The secret ZITE_PESTEC_LINK_SECRET isn’t set in Zite, so the link can’t be made.</p>;
+  if (!ready) return <Banner>The secret ZITE_PESTEC_LINK_SECRET isn’t set in Zite, so the link can’t be made.</Banner>;
   if (!url) {
     return (
       <div className="flex flex-wrap items-center justify-between gap-3">

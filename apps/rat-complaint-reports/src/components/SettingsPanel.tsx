@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
+import { Banner } from '@project/components/ui/banner';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@project/components/ui/alert-dialog';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
@@ -55,7 +56,7 @@ export function SettingsPanel() {
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-12">
       <div><h1 className="font-headline text-headline-md tracking-tight sm:text-headline-lg">Settings</h1><p className="mt-2 max-w-2xl font-body text-body-sm text-muted-foreground">Your work phone, who gets Pestec emails, where Pestec’s replies and reports go, and the bait products on Pestec’s form.</p></div>
-      {emailMode.data?.testMode && <div role="status" className="flex items-start gap-3 rounded-lg border border-warning-foreground/20 bg-warning p-4 font-body text-body-sm leading-6 text-on-warning"><FlaskConical className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" /><div><p className="font-semibold">Email test mode is on</p><p>Every email goes to the Pestec replies address below until test mode is turned off. Nothing reaches Pestec, and requests stay “Not sent”.</p></div></div>}
+      {emailMode.data?.testMode && <Banner icon={FlaskConical} title="Email test mode is on"><p>Every email goes to the Pestec replies address below until test mode is turned off. Nothing reaches Pestec, and requests stay “Not sent”.</p></Banner>}
       {/* From 840px the section links stay at the left while the sections scroll. */}
       <div className="space-y-6 min-[840px]:grid min-[840px]:grid-cols-[11rem_minmax(0,1fr)] min-[840px]:items-start min-[840px]:gap-xl min-[840px]:space-y-0">
       <nav aria-label="Settings sections" className="min-[840px]:sticky min-[840px]:top-24">
@@ -95,7 +96,7 @@ export function SettingsPanel() {
           </Button>
         </form>
       </section>
-      {access.isSuccess && !canEdit && <div role="status" className="flex items-start gap-3 rounded-lg border border-border bg-muted/60 p-4 font-body text-body-sm leading-6"><Lock className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" /><p>You can see these settings. Only supervisors can change them.</p></div>}
+      {access.isSuccess && !canEdit && <Banner tone="info" icon={Lock}>You can see these settings. Only supervisors can change them.</Banner>}
       <section id="pestec-recipients" className="rounded-lg border border-border bg-surface p-5 sm:p-7">
         <div className="mb-5 flex items-start gap-3"><div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-secondary text-on-secondary"><Mail className="h-5 w-5" /></div><div><h2 className="font-headline text-headline-sm">Pestec email recipients</h2><p className="mt-1 font-body text-body-sm text-muted-foreground">Addresses at @{PESTEC_DOMAIN}. For testing, add an @{STAFF_DOMAIN} or @{DEMO_INBOX_DOMAIN} address. While a test address is listed, requests go only to test addresses, never to Pestec.</p></div></div>
         {canEdit && <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row sm:items-end"><div className="min-w-0 flex-1 space-y-2"><div className="flex items-center gap-1.5"><Label htmlFor="recipientEmail" className="font-label text-label-md">Pestec email address (@{PESTEC_DOMAIN})</Label><RichTooltip title="Test routing override" description="While any @sfdph.org or demo inbox address is listed, all requests go only to test addresses and never reach Pestec." label="About test routing override" /></div><Input className="min-h-tap rounded bg-surface font-body text-body-md placeholder:text-muted-foreground/80 sm:text-body-sm" id="recipientEmail" type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="e.g. name@example.com" autoComplete="email" aria-invalid={Boolean(error)} aria-describedby={error ? 'recipient-error' : undefined} />{error && <FieldError id="recipient-error">{error}</FieldError>}</div><Button type="submit" className="min-h-tap font-label text-label-md" disabled={add.isPending}><Plus className="mr-2 h-4 w-4" />{add.isPending ? 'Saving…' : 'Add recipient'}</Button></form>}
@@ -103,7 +104,7 @@ export function SettingsPanel() {
       </section>
       <PestecSettings canEdit={canEdit} />
       <SupervisorSettings canEdit={canEdit} />
-      <div className="rounded-lg border border-accent-foreground/10 bg-accent/40 p-4 font-body text-body-sm leading-6 text-on-accent"><strong>How delivery works:</strong> technicians log activity, and nothing is emailed until a supervisor sends a baiting request. The email has the activity details, up to 3 photos and a “Report treatment results” button. Pestec uses that button to send back bait, obstruction and mosquito details for that one request. It does not include complainant identity or contact details. A supervisor can send a request that was saved before an address was added from the request’s own page.</div>
+      <Banner tone="info" announce="off" title="How delivery works"><p>Technicians log activity, and nothing is emailed until a supervisor sends a baiting request. The email has the activity details, up to 3 photos and a “Report treatment results” button. Pestec uses that button to send back bait, obstruction and mosquito details for that one request. It does not include complainant identity or contact details. A supervisor can send a request that was saved before an address was added from the request’s own page.</p></Banner>
       </div>
       </div>
     </div>

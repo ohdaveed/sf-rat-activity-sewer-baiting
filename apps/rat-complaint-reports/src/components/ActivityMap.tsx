@@ -4,7 +4,6 @@ import { useQuery } from '@tanstack/react-query';
 import { Loader } from '@googlemaps/js-api-loader';
 import { useMinWidth } from './complaint-section';
 import {
-  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   ChevronDown,
@@ -19,6 +18,7 @@ import {
   X,
   Target,
 } from 'lucide-react';
+import { Banner } from '@project/components/ui/banner';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Card } from '@project/components/ui/card';
@@ -871,10 +871,7 @@ export function ActivityMapView({
           )}
 
           {mapError && (
-            <div role="alert" className="absolute inset-x-3 top-3 flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive-soft p-3 text-sm text-destructive shadow-md">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{mapError}</span>
-            </div>
+            <Banner tone="error" className="absolute inset-x-3 top-3 p-md shadow-md">{mapError}</Banner>
           )}
 
           {mapReady && !mapError && (

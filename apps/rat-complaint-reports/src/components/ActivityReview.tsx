@@ -3,6 +3,8 @@ import { Link, useRouterState } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, ArrowLeft, ArrowRight, Check, CheckCircle2, Lock, Map as MapIcon, Send } from 'lucide-react';
 import { toast } from 'sonner';
+import { Banner } from '@project/components/ui/banner';
+import { EmptyState } from '@project/components/ui/empty-state';
 import { useToastClearance } from '@project/components/hooks/use-toast-clearance';
 import { filterChipClass } from '@project/components/lib/choice-styles';
 import { Badge } from '@project/components/ui/badge';
@@ -96,7 +98,6 @@ function editProblem(item: ReviewLocation, edits: Edits): string {
 const TAB_DOT_MEANS: Partial<Record<ReviewTab, string>> = { location: 'needs a decision', failures: 'treatment did not work' };
 const tabClass = 'whitespace-normal px-sm py-sm sm:px-md';
 const panelClass = 'mt-0 data-[state=inactive]:hidden';
-const emptyClass = 'rounded-lg border border-dashed bg-surface p-2xl text-center font-body text-body-sm text-muted-foreground';
 
 /** Supervisors review logged activity by location here and send it to Pestec, one email for each. */
 export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: ReviewTab; onTab: (tab: ReviewTab) => void }) {
@@ -138,10 +139,7 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
   }
   if (access.isError || review.isError || !review.data) {
     return (
-      <div className="mx-auto max-w-3xl rounded-lg bg-surface p-xl text-center">
-        <p className="font-label text-label-lg font-semibold">Could not load the activity.</p>
-        <Button variant="outline" className="mt-lg min-h-tap font-label text-label-md" onClick={() => { void access.refetch(); void review.refetch(); }}>Try again</Button>
-      </div>
+      <EmptyState look="solid" role="alert" className="mx-auto max-w-3xl" title="Could not load the activity." action={<Button variant="outline" onClick={() => { void access.refetch(); void review.refetch(); }}>Try again</Button>} />
     );
   }
 
@@ -248,7 +246,7 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
             </ul>
             </>
           ) : (
-            <p className={emptyClass}>{sendable.length > 0 ? 'No locations match that severity.' : needsLocation.length > 0 ? 'No location is ready to send. Some activity still needs a location.' : blocked.length > 0 ? 'No location is ready to send.' : 'No activity is waiting for review.'}</p>
+            <EmptyState>{sendable.length > 0 ? 'No locations match that severity.' : needsLocation.length > 0 ? 'No location is ready to send. Some activity still needs a location.' : blocked.length > 0 ? 'No location is ready to send.' : 'No activity is waiting for review.'}</EmptyState>
           )}
           {blocked.length > 0 && (
             <Disclosure look="filled" className="mt-md" open={cameForBlocked || undefined} label={`Already on a request that hasn’t been sent (${blocked.length})`}>
@@ -415,10 +413,9 @@ function BatchDraft({ items, onItems, onBack }: { items: ReviewLocation[]; onIte
       {result ? <BatchSent result={result} /> : (
         <>
           {recipients.isSuccess && recipients.data.length === 0 && (
-            <p role="status" className="mb-lg flex items-start gap-md rounded-lg bg-warning p-lg font-body text-body-sm text-warning-foreground">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>No Pestec email is saved, so requests will be kept as Not sent. Add one in <Link to="/settings" className="font-medium underline underline-offset-2">Settings</Link> first.</span>
-            </p>
+            <Banner className="mb-lg">
+              <p>No Pestec email is saved, so requests will be kept as Not sent. Add one in <Link to="/settings" className="font-medium underline underline-offset-2">Settings</Link> first.</p>
+            </Banner>
           )}
           <ol className="space-y-lg">
             {items.map((item, index) => (
@@ -535,16 +532,17 @@ function LocationEditor({ item, nearby, edits, position, problem, onEdit, onPoin
       </div>
 
       {openRequest && (
-        <label htmlFor={id('confirm')} className="flex min-h-12 cursor-pointer items-start gap-3 rounded-lg bg-warning p-3 text-sm text-warning-foreground">
-          <Checkbox id={id('confirm')} className="mt-px bg-card" checked={edits.confirmOpen} onCheckedChange={next => onEdit({ confirmOpen: next === true })} />
-          <span>Pestec already has {openRequest.requestNumber || 'a request'} here, sent {formatDay(openRequest.sentAt.slice(0, 10))}, and hasn’t finished it. Send another request anyway.</span>
-        </label>
+        <Banner announce="off">
+          <p>Pestec already has {openRequest.requestNumber || 'a request'} here, sent {formatDay(openRequest.sentAt.slice(0, 10))}, and hasn’t finished it.</p>
+          <label htmlFor={id('confirm')} className="flex min-h-tap cursor-pointer items-center gap-3 font-medium">
+            <Checkbox id={id('confirm')} className="bg-card" checked={edits.confirmOpen} onCheckedChange={next => onEdit({ confirmOpen: next === true })} />
+            Send another request anyway
+          </label>
+        </Banner>
       )}
 
       {bait && (
-        <p role="status" className="flex items-start gap-3 rounded-lg bg-warning p-3 text-sm text-warning-foreground">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />Pestec baited here on {formatDay(bait)}. You can still send this.
-        </p>
+        <Banner>Pestec baited here on {formatDay(bait)}. You can still send this.</Banner>
       )}
 
       <fieldset className="min-w-0">

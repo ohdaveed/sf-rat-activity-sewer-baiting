@@ -3,6 +3,7 @@ import { BackLink, MAP } from './BackLink';
 import { Link } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, ChevronDown, Lock, Send } from 'lucide-react';
+import { Banner } from '@project/components/ui/banner';
 import { useToastClearance } from '@project/components/hooks/use-toast-clearance';
 import { Button } from '@project/components/ui/button';
 import { Checkbox } from '@project/components/ui/checkbox';
@@ -255,23 +256,19 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
       </header>
 
       {recipients.isSuccess && recipients.data.length === 0 && (
-        <p role="status" className="mb-4 flex items-start gap-3 rounded-lg bg-warning p-4 text-sm text-warning-foreground">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>No Pestec email is saved, so this will be kept as Not sent. Add one in <Link to="/settings" className="font-medium underline underline-offset-2">Settings</Link> first.</span>
-        </p>
+        <Banner className="mb-4">
+          <p>No Pestec email is saved, so this will be kept as Not sent. Add one in <Link to="/settings" className="font-medium underline underline-offset-2">Settings</Link> first.</p>
+        </Banner>
       )}
 
       <div className="space-y-8">
         <section aria-labelledby="what-to-treat">
           <h2 id="what-to-treat" className="mb-3 text-lg font-semibold">What to treat</h2>
           {blocked && (
-            <div className="mb-3 rounded-lg bg-warning p-4 text-sm text-warning-foreground">
-              <p className="flex items-start gap-3">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                <span className="min-w-0 break-words">You can’t send the activity you opened{opened?.location ? `, ${opened.location}` : ''}. {blocked.reason}</span>
-              </p>
-              {opened && blocked.fix && <div className="pl-7"><FixInReview id={opened.id}>{blocked.fix}</FixInReview></div>}
-            </div>
+            <Banner announce="off" className="mb-3">
+              <p>You can’t send the activity you opened{opened?.location ? `, ${opened.location}` : ''}. {blocked.reason}</p>
+              {opened && blocked.fix && <FixInReview id={opened.id}>{blocked.fix}</FixInReview>}
+            </Banner>
           )}
           <fieldset className="space-y-2">
             <legend className="sr-only">What should Pestec treat?</legend>
@@ -337,30 +334,22 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
           )}
 
           {here?.unsentRequest && (
-            <div ref={stopped} className="mt-3 rounded-lg bg-warning p-4 text-sm text-warning-foreground">
-              <p role="status" className="flex items-start gap-3">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>A request for this location is saved but not sent: <RequestLink request={here.unsentRequest} />. Send or delete that one first.</span>
-              </p>
-            </div>
+            <Banner ref={stopped} className="mt-3">
+              <p>A request for this location is saved but not sent: <RequestLink request={here.unsentRequest} />. Send or delete that one first.</p>
+            </Banner>
           )}
           {here?.openRequest && !here.unsentRequest && (
-            <div ref={stopped} className="mt-3 rounded-lg bg-warning p-4 text-sm text-warning-foreground">
-              <p role="status" className="flex items-start gap-3">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Pestec already has <RequestLink request={here.openRequest} /> here, sent {formatDay(here.openRequest.sentAt.slice(0, 10))}, and hasn’t finished it.</span>
-              </p>
-              <label htmlFor="confirm-open-here" className="mt-1 flex min-h-11 cursor-pointer items-center gap-3 font-medium">
+            <Banner ref={stopped} className="mt-3">
+              <p>Pestec already has <RequestLink request={here.openRequest} /> here, sent {formatDay(here.openRequest.sentAt.slice(0, 10))}, and hasn’t finished it.</p>
+              <label htmlFor="confirm-open-here" className="flex min-h-tap cursor-pointer items-center gap-3 font-medium">
                 <Checkbox id="confirm-open-here" className="bg-card" checked={confirmOpen} onCheckedChange={next => setConfirmOpen(next === true)} />
                 Send another request anyway
               </label>
-            </div>
+            </Banner>
           )}
 
           {bait && (
-            <p role="status" className="mt-3 flex items-start gap-3 rounded-lg bg-warning p-4 text-sm text-warning-foreground">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />Pestec baited here on {formatDay(bait)}. You can still send this.
-            </p>
+            <Banner className="mt-3">Pestec baited here on {formatDay(bait)}. You can still send this.</Banner>
           )}
         </section>
 

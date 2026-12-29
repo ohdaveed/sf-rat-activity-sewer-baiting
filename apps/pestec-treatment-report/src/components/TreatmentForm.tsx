@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { AlertTriangle, CalendarClock, CalendarDays, Check, CheckCircle2, Copy, MapPin, PencilLine, Plus, Send } from 'lucide-react';
+import { Banner } from '@project/components/ui/banner';
 import { Badge } from '@project/components/ui/badge';
 import { useToastClearance } from '@project/components/hooks/use-toast-clearance';
 import { Button } from '@project/components/ui/button';
@@ -343,7 +344,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
           <h1 ref={thanks} tabIndex={-1} className="mt-3 text-xl font-bold focus:outline-none">Thanks, DPH has your report</h1>
           <p className="mt-2 text-sm font-semibold">{done.summary}</p>
           <p className="mt-1 text-sm text-muted-foreground">Saved for {done.requestNumber}. Use this same link for the next visit on this request.</p>
-          {done.mosquitoAlert && <p className="mt-3 rounded-lg bg-accent px-3 py-2 text-sm text-accent-foreground">Your mosquito report was sent to DPH.</p>}
+          {done.mosquitoAlert && <Banner tone="success" announce="off" className="mt-3 text-left">Your mosquito report was sent to DPH.</Banner>}
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             <Button className="h-11" variant="outline" onClick={() => void copySummary()}><Copy className="mr-2 h-4 w-4" />Copy summary</Button>
             <Button className="h-11" variant="outline" onClick={startAnother}>Report another visit</Button>
@@ -362,10 +363,15 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
       </div>
       <div className="space-y-5 lg:col-span-7">
       {editing && (
-        <section id="editing-visit" role="status" className="flex scroll-mt-4 flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-4">
-          <p className="flex min-w-0 items-start gap-2 text-sm"><PencilLine className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span><strong className="font-semibold">Editing {editing.label}.</strong> Sending replaces that report.</span></p>
-          <Button type="button" variant="outline" className="h-11" disabled={locked} onClick={stopEditing}>Stop editing</Button>
-        </section>
+        <Banner
+          id="editing-visit"
+          tone="info"
+          icon={PencilLine}
+          className="scroll-mt-4"
+          action={<Button type="button" variant="outline" disabled={locked} onClick={stopEditing}>Stop editing</Button>}
+        >
+          <p><strong className="font-semibold">Editing {editing.label}.</strong> Sending replaces that report.</p>
+        </Banner>
       )}
       {/* Locked while sending or opening a visit, so a change made then can't be lost. */}
       <fieldset disabled={locked} className="contents">
@@ -418,17 +424,20 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
       </Card>
 
       {conflict && (
-        <section id="send-conflict" role="alert" className="space-y-3 rounded-2xl border border-accent bg-accent p-4 text-sm text-accent-foreground">
-          <p className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /><span>{editing
-            ? <><strong className="font-semibold">Not sent. Someone changed this visit after you opened it.</strong> Sending your version replaces their changes.</>
-            : <><strong className="font-semibold">Not sent. DPH already has a report from this form, for {formatDay(conflict.visitDate)}.</strong> Is this a change to that report, or another visit?</>}</span></p>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Button type="button" variant="outline" className="h-11 text-foreground" onClick={() => send({ submissionKey, updateVisitId: conflict.visitId })}>{editing ? 'Send my version' : 'Change that report'}</Button>
+        <Banner
+          id="send-conflict"
+          announce="now"
+          action={<>
+            <Button type="button" variant="outline" onClick={() => send({ submissionKey, updateVisitId: conflict.visitId })}>{editing ? 'Send my version' : 'Change that report'}</Button>
             {editing
-              ? <Button type="button" variant="outline" className="h-11 text-foreground" onClick={openSavedVersion}>Open their version</Button>
-              : <Button type="button" variant="outline" className="h-11 text-foreground" onClick={sendAsNewVisit}>Send as another visit</Button>}
-          </div>
-        </section>
+              ? <Button type="button" variant="outline" onClick={openSavedVersion}>Open their version</Button>
+              : <Button type="button" variant="outline" onClick={sendAsNewVisit}>Send as another visit</Button>}
+          </>}
+        >
+          <p>{editing
+            ? <><strong className="font-semibold">Not sent. Someone changed this visit after you opened it.</strong> Sending your version replaces their changes.</>
+            : <><strong className="font-semibold">Not sent. DPH already has a report from this form, for {formatDay(conflict.visitDate)}.</strong> Is this a change to that report, or another visit?</>}</p>
+        </Banner>
       )}
       </div>
       </fieldset>
@@ -463,7 +472,7 @@ function RequestHeader({ request, visits, allVisits, editingId, opening, busy, o
         <p className="mt-3 flex items-start gap-2 rounded-lg bg-muted/60 px-3 py-2.5 text-sm"><CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span>DPH asks for treatment within {RESPONSE_TARGET_DAYS} days: <strong className="font-semibold">by {formatDay(request.dueBy)}</strong>.</span></p>
       )}
       {request.closed && (
-        <p className="mt-4 flex items-start gap-2 rounded-lg border border-accent bg-accent px-3 py-2.5 text-sm text-accent-foreground"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /><span><strong className="font-semibold">DPH closed this request. No treatment is needed.</strong> If you already did the work, you can still report it below.</span></p>
+        <Banner announce="off" className="mt-4" title="DPH closed this request. No treatment is needed."><p>If you already did the work, you can still report it below.</p></Banner>
       )}
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
         <div><dt className="text-xs text-muted-foreground">Activity observed</dt><dd className="mt-0.5 font-medium">{request.activityObserved.join(', ') || '—'}</dd></div>

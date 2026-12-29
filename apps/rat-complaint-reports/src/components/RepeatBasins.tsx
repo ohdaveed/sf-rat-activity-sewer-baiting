@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { ChevronDown, Download, ExternalLink } from 'lucide-react';
+import { EmptyState } from '@project/components/ui/empty-state';
 import { tableHeadClass } from '@project/components/lib/choice-styles';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
@@ -20,10 +21,7 @@ export function RepeatBasins({ hideDemo = false }: { hideDemo?: boolean }) {
   const basins = useQuery(repeatBasinsQuery);
   if (basins.isError) {
     return (
-      <div role="alert" className="flex flex-wrap items-center justify-between gap-md rounded-lg bg-surface p-lg font-body text-body-sm">
-        Could not load repeat catch basins.
-        <Button type="button" variant="outline" className="min-h-tap font-label text-label-md" onClick={() => void basins.refetch()}>Try again</Button>
-      </div>
+      <EmptyState look="solid" role="alert" title="Could not load repeat catch basins." action={<Button type="button" variant="outline" onClick={() => void basins.refetch()}>Try again</Button>} />
     );
   }
   if (basins.isPending) return <div className="animate-pulse space-y-3" aria-label="Loading repeat catch basins"><div className="h-5 w-80 max-w-full rounded bg-muted" /><div className="h-40 rounded-lg bg-muted" /></div>;
@@ -36,7 +34,7 @@ export function RepeatBasins({ hideDemo = false }: { hideDemo?: boolean }) {
         {data.length > 0 && <Button type="button" variant="outline" className="min-h-tap font-label text-label-md" onClick={() => downloadCsv('repeat-catch-basins', REPEAT_COLUMNS, data)}><Download className="mr-2 h-4 w-4" aria-hidden="true" />Download spreadsheet</Button>}
       </div>
       {data.length === 0 ? (
-        <p className="rounded-lg border border-dashed bg-surface p-2xl text-center font-body text-body-sm text-muted-foreground">No catch basin has had larvae or pupae twice in the last 12 months.</p>
+        <EmptyState>No catch basin has had larvae or pupae twice in the last 12 months.</EmptyState>
       ) : (
         <div className="overflow-hidden rounded-lg bg-surface">
           <table className="block w-full text-left font-body text-body-sm lg:table">

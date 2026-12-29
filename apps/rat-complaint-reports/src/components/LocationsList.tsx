@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight } from 'lucide-react';
+import { Banner } from '@project/components/ui/banner';
+import { EmptyState } from '@project/components/ui/empty-state';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { SearchBar } from '@project/components/ui/search-bar';
@@ -60,10 +62,9 @@ export function LocationsList({ query, onQueryChange, filters, onFiltersChange }
         <p className="mt-xs font-body text-body-sm text-muted-foreground">Properties, streets, sidewalks and tree wells, with their complaints, visits and baiting requests. New ones are added when activity is logged.</p>
       </header>
       {duplicates.length > 0 && (
-        <div role="status" className="mb-lg rounded-lg bg-warning p-lg font-body text-body-sm text-warning-foreground">
-          <p className="font-semibold">Some locations share a Location ID</p>
-          <p className="mt-xs">Open the one you don’t want to keep and merge it into the other.</p>
-          <ul className="mt-sm">
+        <Banner className="mb-lg" title="Some locations share a Location ID">
+          <p>Open the one you don’t want to keep and merge it into the other.</p>
+          <ul>
             {duplicates.map(group => (
               <li key={group.locationId} className="flex flex-wrap items-center gap-x-lg">
                 <span className="font-mono text-mono-sm font-medium tabular-nums">{group.locationId}</span>
@@ -73,7 +74,7 @@ export function LocationsList({ query, onQueryChange, filters, onFiltersChange }
               </li>
             ))}
           </ul>
-        </div>
+        </Banner>
       )}
       <Label htmlFor="location-search" className="mb-1.5 block font-label text-label-md font-semibold">Search</Label>
       <SearchBar
@@ -109,18 +110,12 @@ export function LocationsList({ query, onQueryChange, filters, onFiltersChange }
       <div className="mt-md">
         {locations.isPending ? <div className="h-48 animate-pulse rounded-lg bg-muted" aria-label="Loading locations" />
           : locations.isError ? (
-            <div className="rounded-lg border bg-surface p-xl text-center">
-              <p className="font-label text-label-lg font-semibold">Could not load the locations.</p>
-              <Button variant="outline" className="mt-lg min-h-tap font-label text-label-md" onClick={() => void locations.refetch()}>Try again</Button>
-            </div>
+            <EmptyState look="solid" role="alert" title="Could not load the locations." action={<Button variant="outline" onClick={() => void locations.refetch()}>Try again</Button>} />
           ) : (
             <>
               <p role="status" className="mb-sm font-body text-body-sm tabular-nums text-muted-foreground">{showingText(Math.min(shown, found.length), found.length)}</p>
               {found.length === 0 ? (
-                <div className="rounded-lg border border-dashed bg-surface p-2xl text-center font-body text-body-sm text-muted-foreground">
-                  <p>{filtering ? 'No location matches. Try fewer words or filters.' : hiding ? 'Every location here is a demo or test record.' : 'No locations yet.'}</p>
-                  {filtering && <Button variant="outline" className="mt-lg min-h-tap font-label text-label-md" onClick={() => { setSearch(''); change({ kind: undefined, toReview: false, openComplaints: false }); }}>Clear search and filters</Button>}
-                </div>
+                <EmptyState action={filtering && <Button variant="outline" onClick={() => { setSearch(''); change({ kind: undefined, toReview: false, openComplaints: false }); }}>Clear search and filters</Button>}>{filtering ? 'No location matches. Try fewer words or filters.' : hiding ? 'Every location here is a demo or test record.' : 'No locations yet.'}</EmptyState>
               ) : (
                 <>
                   <ul className="row-grid">

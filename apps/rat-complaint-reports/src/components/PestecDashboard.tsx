@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ClientOnly, Link } from '@tanstack/react-router';
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { EmptyState } from '@project/components/ui/empty-state';
 import { tableHeadClass } from '@project/components/lib/choice-styles';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
@@ -196,14 +197,15 @@ function RangePicker({ value, onChange }: { value: DashboardRange; onChange: (ra
 
 function FirstUse() {
   return (
-    <section className="rounded-lg border border-border bg-surface px-5 py-10 text-center shadow-sm sm:px-10 sm:py-14">
-      <Truck className="mx-auto h-10 w-10 text-primary" />
-      <h2 className="mt-4 font-headline text-headline-sm">No Pestec reports yet</h2>
-      <p className="mx-auto mt-2 max-w-xl font-body text-body-sm text-muted-foreground">
-        When a baiting request is sent to Pestec it shows here while it waits. Once Pestec reports their treatment, this page fills in response times, bait eaten, sewer problems and mosquitoes.
-      </p>
-      <Button asChild className="mt-6 min-h-tap font-label text-label-md"><Link to="/"><ClipboardList className="mr-2 h-4 w-4" />Go to complaints</Link></Button>
-    </section>
+    <EmptyState
+      look="solid"
+      heading="h2"
+      icon={<Truck />}
+      title="No Pestec reports yet"
+      action={<Button asChild><Link to="/"><ClipboardList aria-hidden="true" />Go to complaints</Link></Button>}
+    >
+      When a baiting request is sent to Pestec it shows here while it waits. Once Pestec reports their treatment, this page fills in response times, bait eaten, sewer problems and mosquitoes.
+    </EmptyState>
   );
 }
 
@@ -274,10 +276,7 @@ const baitTable = (weeks: Dashboard['baitWeeks'], by: BaitBy): ChartTable => ({
 
 function ChartEmpty({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="flex h-full flex-col items-center justify-center rounded-md border border-dashed bg-muted/40 px-5 text-center">
-      <p className="text-sm font-semibold text-foreground">{title}</p>
-      {children && <p className="mt-1 max-w-sm text-sm text-muted-foreground">{children}</p>}
-    </div>
+    <EmptyState title={title} className="h-full justify-center p-lg">{children}</EmptyState>
   );
 }
 
@@ -433,7 +432,7 @@ function WorkList<T>({ rows, columns, rowKey, card, searchText, searchHint, empt
   const visible = filtered.slice(0, shown);
   const shownColumns = columns.filter(column => !column.csvOnly);
 
-  if (!rows.length) return <div className="rounded-lg border border-border bg-surface px-5 py-10 text-center font-body text-body-sm text-muted-foreground shadow-sm">{empty}</div>;
+  if (!rows.length) return <EmptyState>{empty}</EmptyState>;
   return (
     <div className="rounded-lg border border-border bg-surface shadow-sm">
       <div className="flex flex-col gap-2 border-b border-border p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
@@ -450,7 +449,7 @@ function WorkList<T>({ rows, columns, rowKey, card, searchText, searchHint, empt
         </div>
       </div>
       {!filtered.length ? (
-        <p className="px-5 py-8 text-center font-body text-body-sm text-muted-foreground">Nothing matches “{term}”. <button type="button" className="font-semibold text-primary underline-offset-2 hover:underline" onClick={() => setTerm('')}>Clear search</button></p>
+        <EmptyState look="plain" action={<Button variant="outline" onClick={() => setTerm('')}>Clear search</Button>}>Nothing matches “{term}”.</EmptyState>
       ) : (
         <>
           <div className={`hidden overflow-x-auto ${cardsUntil === 'xl' ? 'xl:block' : 'lg:block'}`}>
