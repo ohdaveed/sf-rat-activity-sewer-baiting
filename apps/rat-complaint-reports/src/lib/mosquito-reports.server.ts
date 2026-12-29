@@ -28,14 +28,14 @@ const VISIBLE_MOSQUITO_SQL = `a."mosquitoReportType" IS NOT NULL
     OR NOT EXISTS (SELECT 1 FROM "ActivityAreasComplaints" ac JOIN "Complaints" c ON c.id = ac."complaintsId" WHERE ac."activityAreasId" = a.id AND COALESCE(c."archived", false)))`;
 
 /** Counts mosquito reports still to enter in PUR for the navigation menu badge. */
-export async function loadPurTodoCount(): Promise<number> {
+export async function loadPurTodoCount(): Promise<{ count: number; demo: number }> {
   const { toDo } = await activitiesByPur();
-  if (!toDo.length) return 0;
+  if (!toDo.length) return { count: 0, demo: 0 };
   const { rows } = await zite.sql({
-    query: `SELECT COUNT(*) AS count FROM "ActivityAreas" a WHERE ${VISIBLE_MOSQUITO_SQL} AND a.id = ANY(ARRAY(SELECT jsonb_array_elements_text($1::jsonb)::uuid))`,
+    query: `SELECT COUNT(*) AS count, COUNT(*) FILTER (WHERE ${IS_DEMO_SQL}) AS demo FROM "ActivityAreas" a WHERE ${VISIBLE_MOSQUITO_SQL} AND a.id = ANY(ARRAY(SELECT jsonb_array_elements_text($1::jsonb)::uuid))`,
     params: [JSON.stringify(toDo)],
   });
-  return Number(rows[0]?.count ?? 0);
+  return { count: Number(rows[0]?.count ?? 0), demo: Number(rows[0]?.demo ?? 0) };
 }
 
 /** One page of the PUR Log. */

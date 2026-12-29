@@ -20,6 +20,8 @@ export type PeriodTotals = {
   visits: number;
   /** Visits whose request never really went to Pestec (a test send, or not sent at all), so they have no response time. */
   unsentVisits: number;
+  /** Of those, the ones with a bait reading, which Heavy bait take counts. */
+  unsentRatedVisits: number;
   locations: number;
   /** Locations with a bait eaten answer that says how much was taken. */
   rated: number;

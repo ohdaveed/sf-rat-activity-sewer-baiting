@@ -6,8 +6,10 @@ import { loginHref } from 'zitejs/start';
 import { Activity, BarChart3, Bug, ClipboardList, ListChecks, Mail, Map as MapIcon, MapPin, MoreHorizontal, PlusCircle, Send, Settings2, type LucideIcon } from 'lucide-react';
 import { Badge } from '@project/components/ui/badge';
 import { emailTestModeQuery, pestecRecipientsQuery, useDemoMode } from '../components/queue-pestec';
+import { useHideDemo } from '../components/HideDemoSwitch';
 import { WaitingCount } from '../components/WaitingCount';
 import { OfflineStatusBanner, OfflineSyncProvider, PendingSyncHeaderButton } from '../components/PendingSyncDrawer';
+import { shownCount } from '../lib/attention';
 import { getReviewCount } from '../lib/activity-review.functions';
 import { getPurTodoCount } from '../lib/mosquito-reports.functions';
 import { hidesBottomNav, splitNav, type NavItem, type NavSection } from '../lib/app-nav';
@@ -82,11 +84,12 @@ function AppLayout() {
                     : 'complaints';
   const access = useQuery(accessQuery);
   const isSupervisor = access.data?.isSupervisor === true;
+  const [hideDemo] = useHideDemo();
   const reviewCount = useQuery({ ...reviewCountQuery, enabled: isSupervisor, refetchOnWindowFocus: true });
   const purCount = useQuery({ ...purCountQuery, refetchOnWindowFocus: true });
   // An old number could be wrong, so a count that failed to load shows nothing.
-  const waiting = isSupervisor && !reviewCount.isError ? reviewCount.data?.count ?? 0 : 0;
-  const purTodo = !purCount.isError ? purCount.data ?? 0 : 0;
+  const waiting = isSupervisor && !reviewCount.isError ? shownCount(reviewCount.data, hideDemo) : 0;
+  const purTodo = !purCount.isError ? shownCount(purCount.data, hideDemo) : 0;
   const { demoMode } = useDemoMode();
   return (
     <OfflineSyncProvider>

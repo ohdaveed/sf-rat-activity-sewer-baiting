@@ -1,6 +1,15 @@
 # Changelog
 
 ## 2026-12-29
+- **Fixes from the dashboard audit** (David asked). Not live until the staff app is published.
+  - **Settings asks before it removes an address** from Mosquito alerts, Technician emails or Daily summary, and before it replaces the Pestec replies address. Before, one click did it.
+  - **Settings is easier to get around:** links at the top jump to each section, and the test mode notice is above them. Every list that doesn't load has **Try again**. Screen readers now read out an address error.
+  - **Heavy bait take** on Pestec results says when it includes reports on test sends or unsent requests.
+  - **Pestec results on a tablet** shows cards, because the table broke request numbers in two. Under To review, the buttons sit side by side.
+  - **Review:** the progress bar is gone, because its two numbers weren't parts of one whole. The numbers are still there. The colored dots on the tabs show only when something is waiting.
+  - **Hide demo and test records** now also changes the numbers beside Review and PUR Log in the menu.
+  - **Smaller fixes:** on phones, the 14-day target label no longer covers the Days to respond line, and long email addresses in Settings show in full. On Review, the send bar lines up with the page.
+  - **PUR Log table:** each row's button is outlined, so the solid one is **Mark selected as entered**.
 - **Test sends no longer block new requests** (David asked). Not live until the staff app is published.
   - A location whose only unsent request was a test send can get a new request, from Review, Request baiting or asking Pestec again. Before, that test request had to be deleted first.
   - The activity on a test request stays on it, so it can still be sent to Pestec for real. To put that activity on a new request, delete the test one.

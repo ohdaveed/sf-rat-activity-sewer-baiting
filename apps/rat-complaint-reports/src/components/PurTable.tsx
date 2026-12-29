@@ -135,7 +135,7 @@ function PurRow({ report, selectable, checked, onToggle }: { report: Report; sel
         <PurBlocked pur={pur} technicianName={report.technicianName} />
         <PurNotNeeded pur={pur} olderPesticide={report.olderPesticide} />
         <PurDone pur={pur} />
-        <PurMarkButton pur={pur} className="w-full [&>button:first-child]:min-w-0 [&>button:first-child]:whitespace-normal [&>button:first-child]:px-sm" />
+        <PurMarkButton pur={pur} quiet className="w-full [&>button:first-child]:min-w-0 [&>button:first-child]:whitespace-normal [&>button:first-child]:px-sm" />
       </td>
     </tr>
   );

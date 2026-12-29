@@ -102,6 +102,7 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
           COUNT(DISTINCT v.id) AS visits, COUNT(*) AS locations,
           COUNT(DISTINCT v.id) FILTER (WHERE ${UNSENT_VISIT_SQL}) AS "unsentVisits",
           COUNT(*) FILTER (WHERE loc."baitEaten" IS NOT NULL AND loc."baitEaten" NOT IN (${sqlList(UNRATED)})) AS rated,
+          COUNT(DISTINCT v.id) FILTER (WHERE ${UNSENT_VISIT_SQL} AND loc."baitEaten" IS NOT NULL AND loc."baitEaten" NOT IN (${sqlList(UNRATED)})) AS "unsentRatedVisits",
           COUNT(*) FILTER (WHERE loc."baitEaten" IN (${sqlList(HEAVY_TAKE)})) AS heavy,
           COUNT(*) FILTER (WHERE ${OBSTRUCTED_SQL}) AS obstructed,
           COUNT(*) FILTER (WHERE ${MISSING_HARDWARE_SQL}) AS "missingHardware",
@@ -213,12 +214,12 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
   awaiting.sort((a, b) => b.daysWaiting - a.daysWaiting);
   unfinished.sort((a, b) => a.sentDay.localeCompare(b.sentDay));
 
-  const emptyTotals = (): PeriodTotals => ({ visits: 0, unsentVisits: 0, locations: 0, rated: 0, heavy: 0, obstructed: 0, missingHardware: 0, sewerProblems: 0, mosquito: 0 });
+  const emptyTotals = (): PeriodTotals => ({ visits: 0, unsentVisits: 0, unsentRatedVisits: 0, locations: 0, rated: 0, heavy: 0, obstructed: 0, missingHardware: 0, sewerProblems: 0, mosquito: 0 });
   const periods = { current: emptyTotals(), previous: emptyTotals() };
   for (const raw of totals.rows) {
     const target = text(raw.period) === 'current' ? periods.current : periods.previous;
     Object.assign(target, {
-      visits: num(raw.visits), unsentVisits: num(raw.unsentVisits), locations: num(raw.locations), rated: num(raw.rated), heavy: num(raw.heavy),
+      visits: num(raw.visits), unsentVisits: num(raw.unsentVisits), unsentRatedVisits: num(raw.unsentRatedVisits), locations: num(raw.locations), rated: num(raw.rated), heavy: num(raw.heavy),
       obstructed: num(raw.obstructed), missingHardware: num(raw.missingHardware), sewerProblems: num(raw.sewerProblems), mosquito: num(raw.mosquito),
     });
   }

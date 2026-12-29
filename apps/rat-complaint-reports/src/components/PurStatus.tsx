@@ -60,12 +60,13 @@ export function usePur(items: Applied[], location: string) {
 type Pur = ReturnType<typeof usePur>;
 
 /** The main button: last on the card, full width on a phone and at the bottom right from 768px. */
-export function PurMarkButton({ pur, className }: { pur: Pur; className?: string }) {
+export function PurMarkButton({ pur, quiet = false, className }: { pur: Pur; quiet?: boolean; className?: string }) {
   if (!pur.due) return null;
   return (
     <span className={cn('inline-flex items-center gap-1.5', className)}>
-      {/* Solid for a new entry, outlined for a change to one PUR already has, so the two don't look alike down a list. */}
-      <Button type="button" variant={pur.isNew ? 'default' : 'outline'} className="min-h-tap flex-1 font-label text-label-md" disabled={pur.save.isPending} aria-label={`${pur.label}: ${pur.location}`} onClick={() => pur.save.mutate(undefined)}>{pur.save.isPending ? 'Saving…' : pur.label}</Button>
+      {/* Solid for a new entry, outlined for a change to one PUR already has, so the two don't look alike down a list. `quiet` outlines both, for a table where the
+          status beside each row tells them apart and the solid button is the one for every selected row. */}
+      <Button type="button" variant={pur.isNew && !quiet ? 'default' : 'outline'} className="min-h-tap flex-1 font-label text-label-md" disabled={pur.save.isPending} aria-label={`${pur.label}: ${pur.location}`} onClick={() => pur.save.mutate(undefined)}>{pur.save.isPending ? 'Saving…' : pur.label}</Button>
       <RichTooltip title="CDPR PUR tracking" description="Records that this pesticide use was entered in the state’s PUR site. Never edits the field report, and you can undo the mark." label="About CDPR PUR tracking" />
     </span>
   );
