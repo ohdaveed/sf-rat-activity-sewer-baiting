@@ -87,8 +87,10 @@ export const fieldTextareaClass = 'text-base sm:text-sm';
 export const focusProblem = (box: HTMLElement | null) => {
   // The message and the marked sign are drawn first.
   requestAnimationFrame(() => {
-    const target = box?.querySelector<HTMLElement>('li[data-answer-here] [role="radio"][tabindex="0"]') ?? box?.querySelector<HTMLElement>('button, input, textarea, select');
+    const sign = box?.querySelector<HTMLElement>('li[data-answer-here]');
+    const target = sign?.querySelector<HTMLElement>('[role="radio"][tabindex="0"]') ?? box?.querySelector<HTMLElement>('button, input, textarea, select');
     target?.focus({ preventScroll: true });
-    box?.scrollIntoView({ block: 'center', behavior: scrollBehavior() });
+    // The sign itself, not the list: a long list is taller than a phone.
+    (sign ?? box)?.scrollIntoView({ block: 'center', behavior: scrollBehavior() });
   });
 };

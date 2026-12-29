@@ -170,6 +170,7 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
   const waiting = failuresToSend === undefined ? null : reviewWaiting({ ready: sendable.length, onUnsentRequest: blocked.length, needsLocation: needsLocation.length, failures: failuresToSend });
   const visibleSendable = sendable.filter(item => matchesSeverity(item.newSpots.map(spot => spot.activityLevel), severity));
   const chosen = visibleSendable.filter(item => selected.includes(item.location.id));
+  const firstBatch = visibleSendable.slice(0, MAX_BATCH_LOCATIONS).map(item => item.location.id);
   const changeSeverity = (next: ReviewSeverity) => {
     setSeverity(next);
     setSelected(current => current.filter(id => sendable.some(item => item.location.id === id && matchesSeverity(item.newSpots.map(spot => spot.activityLevel), next))));
@@ -237,8 +238,8 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
           {visibleSendable.length > 0 ? (
             <>
             <SelectionBar
-              id="tick-all-locations" count={chosen.length} total={visibleSendable.length} max={MAX_BATCH_LOCATIONS} scope={severity === 'all' ? '' : severity} className="mb-md rounded-lg"
-              onAll={() => setSelected(visibleSendable.slice(0, MAX_BATCH_LOCATIONS).map(item => item.location.id))} onClear={() => setSelected([])}
+              id="tick-all-locations" count={chosen.length} all={firstBatch.every(id => selected.includes(id))} total={visibleSendable.length} max={MAX_BATCH_LOCATIONS} scope={severity === 'all' ? '' : severity} className="mb-md rounded-lg"
+              onAll={() => setSelected(firstBatch)} onClear={() => setSelected([])}
             />
             <ul className="card-grid">
               {visibleSendable.map(item => <LocationCard key={item.location.id} item={item} checked={selected.includes(item.location.id)} full={chosen.length >= MAX_BATCH_LOCATIONS} onToggle={() => toggle(item.location.id)} />)}

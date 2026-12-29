@@ -7,9 +7,11 @@ import { cn } from '@project/components/lib/utils';
  * Sits on top of a list that can be ticked. It turns light blue once something is ticked, and says how many the
  * button in the corner will act on.
  */
-export function SelectionBar({ id, count, total, max, scope = '', disabled = false, onAll, onClear, className }: {
+export function SelectionBar({ id, count, all, total, max, scope = '', disabled = false, onAll, onClear, className }: {
   id: string;
   count: number;
+  /** Every row the tick box names is ticked: the whole list, or the first batch of a long one. Other rows don't count. */
+  all: boolean;
   /** How many can be ticked in the list as it is filtered now. */
   total: number;
   /** The most that can be sent at once. */
@@ -21,8 +23,6 @@ export function SelectionBar({ id, count, total, max, scope = '', disabled = fal
   onClear: () => void;
   className?: string;
 }) {
-  const most = Math.min(total, max);
-  const all = count >= most;
   return (
     <div className={cn('flex min-h-14 flex-wrap items-center gap-x-lg px-lg font-label text-label-md transition-colors duration-state-change ease-state-change', count > 0 && 'bg-secondary text-on-secondary', className)}>
       <label htmlFor={id} className="flex min-h-12 cursor-pointer items-center gap-md tabular-nums">

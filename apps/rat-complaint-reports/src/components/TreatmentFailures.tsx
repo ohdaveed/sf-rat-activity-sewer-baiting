@@ -154,7 +154,7 @@ export function TreatmentFailures({ hideDemo = false }: { hideDemo?: boolean }) 
         <div className="overflow-hidden rounded-lg bg-surface">
           {canTick && (
             <SelectionBar
-              id="tick-all-failures" count={chosen.length} total={tickable.length} max={MAX_BULK_NOTICES} disabled={busy} className="border-b"
+              id="tick-all-failures" count={chosen.length} all={firstBatch.every(item => selected.includes(item.activityId))} total={tickable.length} max={MAX_BULK_NOTICES} disabled={busy} className="border-b"
               onAll={() => setSelected(firstBatch.map(item => item.activityId))} onClear={() => setSelected([])}
             />
           )}
