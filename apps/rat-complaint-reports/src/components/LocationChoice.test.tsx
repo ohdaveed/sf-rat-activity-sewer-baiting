@@ -26,4 +26,11 @@ describe('PinLocation', () => {
     expect(html.match(/type="radio"/g)).toHaveLength(2);
     expect(html).not.toContain('checked');
   });
+
+  test('ties the message to the list, so a screen reader reads it with the first answer', () => {
+    const html = renderToStaticMarkup(<PinLocation name="place" options={[near, fresh]} value="" error="Choose a location for this pin." onChange={() => {}} />);
+    const id = html.match(/<fieldset[^>]*aria-describedby="([^"]+)"/)?.[1];
+    expect(id).toBeTruthy();
+    expect(html).toContain(`<p id="${id}" role="alert"`);
+  });
 });

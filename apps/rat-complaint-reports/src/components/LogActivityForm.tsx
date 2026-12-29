@@ -41,7 +41,7 @@ import { LocationPicker, type PickedPoint } from './LocationPicker';
 import { useOfflineSync } from './PendingSyncDrawer';
 import { PlainTooltip } from './PlainTooltip';
 import { SignLevelList } from './SignLevelList';
-import { ChoiceChips, Field, MultiChips, ToggleRow, fieldInputClass, fieldTextareaClass, type FieldProps } from './field-controls';
+import { ChoiceChips, Described, Field, MultiChips, ToggleRow, fieldInputClass, fieldTextareaClass, type FieldProps } from './field-controls';
 import { PesticideFields } from './PesticideFields';
 import { levelTone } from '../lib/status';
 
@@ -529,10 +529,10 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
                           <ChoiceChips name="Is it right at this address?" options={['Yes', 'No'] as const} value={pin.atAddress || null} onChange={answer => answerAddress(pin, answer)} />
                           {pin.atAddress === 'No' && !inSend.includes(pin.id) && (
                             <div className="space-y-md pt-sm">
-                              <Button type="button" variant="outline" data-answer-here className="min-h-tap w-full font-label text-label-md" onClick={() => void useMyLocation(pin.id)} disabled={locating}>
+                              <Described><Button type="button" variant="outline" data-answer-here className="min-h-tap w-full font-label text-label-md" onClick={() => void useMyLocation(pin.id)} disabled={locating}>
                                 {locating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Crosshair className="mr-2 h-4 w-4" aria-hidden="true" />}
                                 {locating ? 'Finding you…' : 'Use my location'}
-                              </Button>
+                              </Button></Described>
                               <LocationPicker
                                 lookupRef={lookupRef}
                                 pins={[{ id: pin.id, label: String(index + 1), latitude: pin.latitude, longitude: pin.longitude }]}
@@ -758,7 +758,7 @@ function PinCard({ pin, number, open, locked, problem, place, listLoaded, pins, 
               {/* Shown before the question is answered, so the choices are in view and one tap answers both. */}
               {(pin.standingWater === '' || pin.standingWater === 'Yes') && <Question ask="waterSources" problem={problem} label="Where is the standing water?" hint={pin.standingWater ? 'Choose all that apply.' : 'Choose all that apply. Picking one answers Yes.'}>
                 <MultiChips name="Where is the standing water?" options={WATER_SOURCES} value={pin.waterSources} onChange={next => onChange(pickWaterSources(pin, next))} />
-                {pin.waterSources.includes('Other') && <Input aria-label="Describe where the water is" data-answer-here className={fieldInputClass} value={pin.waterOther} maxLength={100} placeholder="Example: birdbath" onChange={event => onChange({ waterOther: event.target.value })} />}
+                {pin.waterSources.includes('Other') && <Described><Input aria-label="Describe where the water is" data-answer-here className={fieldInputClass} value={pin.waterOther} maxLength={100} placeholder="Example: birdbath" onChange={event => onChange({ waterOther: event.target.value })} /></Described>}
               </Question>}
               <Question ask="lifeStages" problem={problem} label="Life stage" hint="Choose all that apply.">
                 <MultiChips name="Life stage" options={LIFE_STAGES} value={pin.lifeStages} onChange={next => onChange({ lifeStages: LIFE_STAGES.filter(item => next.includes(item)) })} />
@@ -784,9 +784,9 @@ function PinCard({ pin, number, open, locked, problem, place, listLoaded, pins, 
                     // Only the product that still needs something shows the message.
                     const missing = problem?.question === 'pesticideUsed' && pesticideProblem([item]) === problem.message;
                     return (
-                      <div key={item.product} data-question={missing ? 'pesticideUsed' : undefined} className="scroll-mt-20 space-y-4">
+                      <div key={item.product} data-question={missing ? 'pesticideUsed' : undefined} role="group" aria-label={item.product} aria-describedby={missing ? id('pesticide-error') : undefined} className="scroll-mt-20 space-y-4">
                         <PesticideFields item={item} id={id(`pesticide-${PESTICIDE_CHOICES.indexOf(item.product)}`)} onChange={next => onChange({ pesticides: pin.pesticides.map(used => (used.product === item.product ? { ...used, ...next } : used)) })} />
-                        {missing && <p role="alert" className="text-label-sm font-medium text-destructive">{problem.message}</p>}
+                        {missing && <p id={id('pesticide-error')} role="alert" className="text-label-sm font-medium text-destructive">{problem.message}</p>}
                       </div>
                     );
                   })}
@@ -803,7 +803,7 @@ function PinCard({ pin, number, open, locked, problem, place, listLoaded, pins, 
             <PestSection title="Cockroaches">
               <Question ask="roaches" problem={problem} label="Where are the cockroaches?" hint="Choose all that apply.">
                 <MultiChips name="Where are the cockroaches?" options={ROACH_PLACES} value={pin.roachPlaces} onChange={next => onChange({ roachPlaces: ROACH_PLACES.filter(item => next.includes(item)) })} />
-                {pin.roachPlaces.includes('Other') && <Input aria-label="Describe where the cockroaches are" data-answer-here className={fieldInputClass} value={pin.roachOther} maxLength={100} onChange={event => onChange({ roachOther: event.target.value })} />}
+                {pin.roachPlaces.includes('Other') && <Described><Input aria-label="Describe where the cockroaches are" data-answer-here className={fieldInputClass} value={pin.roachOther} maxLength={100} onChange={event => onChange({ roachOther: event.target.value })} /></Described>}
               </Question>
             </PestSection>
           )}
@@ -870,18 +870,18 @@ function WhenSeen({ pin, problem, id, onChange }: { pin: DraftPin; problem: PinP
       <div className="flex flex-wrap items-center gap-2">
         <Input id={id('seen-day')} type="date" className={`${fieldInputClass} w-auto min-w-[9.5rem]`} max={localDay(Date.now())} value={pin.dateObserved} onChange={event => onChange({ dateObserved: event.target.value })} />
         {timed && (
-          <Input
+          <Described><Input
             type="time" aria-label="Time seen" data-answer-here={(backdated && dateFine) || undefined} className={`${fieldInputClass} w-auto min-w-[7.5rem]`}
             value={pin.seenTime || (backdated || unsure ? '' : dropTime)}
             onChange={event => onChange(changeSeenTime(pin, event.target.value))}
-          />
+          /></Described>
         )}
         {backdated && <BackdatedPill />}
       </div>
       {unsure && (
         <div role="status" className="flex flex-wrap items-center justify-between gap-sm rounded-lg bg-warning p-md font-body text-body-sm text-warning-foreground">
           <span className="min-w-0 flex-1 basis-48">The app can’t tell that you are at this pin. Did you see the mosquitoes just now?</span>
-          <Button type="button" variant="outline" className="min-h-tap bg-background font-label text-label-md text-foreground" data-answer-here onClick={() => onChange({ seenNow: true })}>Seen just now</Button>
+          <Described><Button type="button" variant="outline" className="min-h-tap bg-background font-label text-label-md text-foreground" data-answer-here onClick={() => onChange({ seenNow: true })}>Seen just now</Button></Described>
         </div>
       )}
     </Question>

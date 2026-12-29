@@ -23,8 +23,9 @@ export const locationChoicesQuery = { queryKey: ['locations', 'choices'], queryF
 
 /** Pick which location something belongs to. */
 export function LocationRadios({ name, legend, options, value, hint, error, onChange }: { name: string; legend: string; options: LocationOption[]; value: string; hint?: string; error?: string; onChange: (value: string) => void }) {
+  const errorId = useId();
   return (
-    <fieldset className="min-w-0">
+    <fieldset className="min-w-0" aria-describedby={error ? errorId : undefined}>
       <legend className="mb-1.5 text-sm font-semibold">{legend}</legend>
       {hint && <p className="mb-1.5 text-xs text-muted-foreground">{hint}</p>}
       <div className="divide-y rounded-lg border bg-background">
@@ -38,7 +39,7 @@ export function LocationRadios({ name, legend, options, value, hint, error, onCh
           </label>
         ))}
       </div>
-      {error && <p role="alert" className="mt-1.5 text-label-sm font-medium text-destructive">{error}</p>}
+      {error && <p id={errorId} role="alert" className="mt-1.5 text-label-sm font-medium text-destructive">{error}</p>}
     </fieldset>
   );
 }

@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useContext, useEffect, useId, useRef } from 'react';
 import { Plus, X } from 'lucide-react';
+import { FieldDescriptionContext } from '@project/components/lib/form-a11y';
 import { cn } from '@project/components/lib/utils';
 import { SIGN_LEVELS, highestSignLevel, pickSignLevels, type SignLevel, type SignLevelMap } from '../lib/sign-levels';
 import { ChoiceChips } from './field-controls';
@@ -15,6 +16,8 @@ export function SignLevelList<T extends string>({ options, signs, levels, onChan
   /** Signs to count instead of rate, and what each level is called for them. */
   counts?: { signs: readonly string[]; labels: Record<SignLevel, string> };
 }) {
+  const errorId = useId();
+  const { 'aria-describedby': describedBy } = useContext(FieldDescriptionContext);
   const root = useRef<HTMLDivElement>(null);
   const moved = useRef<T | null>(null);
   const remaining = options.filter(option => !signs.includes(option));
@@ -40,7 +43,7 @@ export function SignLevelList<T extends string>({ options, signs, levels, onChan
   return (
     <div ref={root} className="space-y-3">
       {remaining.length > 0 && (
-        <div role="group" aria-label="Add a sign" className="grid grid-cols-1 gap-2 min-[340px]:grid-cols-2">
+        <div role="group" aria-label="Add a sign" aria-describedby={describedBy} className="grid grid-cols-1 gap-2 min-[340px]:grid-cols-2">
           {remaining.map(sign => (
             <button
               key={sign}
@@ -77,9 +80,9 @@ export function SignLevelList<T extends string>({ options, signs, levels, onChan
                       <X className="h-4 w-4" aria-hidden="true" />
                     </button>
                   </div>
-                  <div>
+                  <div role="group" aria-label={sign} aria-describedby={missing ? `${errorId}-${options.indexOf(sign)}` : undefined}>
                     <ChoiceChips name={counted ? `${sign}, how many` : `${sign} activity level`} columns={3} options={SIGN_LEVELS} labels={counted ? counts?.labels : undefined} value={level} onChange={value => onChange([...signs], { ...levels, [sign]: value })} />
-                    {missing && <p role="alert" className="mt-1.5 text-xs font-medium text-destructive">{counted ? `Choose how many for ${sign}.` : `Choose a level for ${sign}.`}</p>}
+                    {missing && <p id={`${errorId}-${options.indexOf(sign)}`} role="alert" className="mt-1.5 text-xs font-medium text-destructive">{counted ? `Choose how many for ${sign}.` : `Choose a level for ${sign}.`}</p>}
                   </div>
                 </li>
               );
