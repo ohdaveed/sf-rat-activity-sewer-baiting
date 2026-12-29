@@ -119,7 +119,7 @@ describe('Complaints ReportsPage markup', () => {
   test('never puts truncate on the h1 Complaints heading when count chip is wide', () => {
     const html = renderQueue();
     const h1Tag = /<h1[^>]*>Complaints<\/h1>/.exec(html)?.[0] ?? '';
-    expect(h1Tag).toContain('font-sans');
+    expect(h1Tag).toContain('font-headline');
     expect(h1Tag).not.toContain('truncate');
     expect(html).toContain('1248 matching');
   });

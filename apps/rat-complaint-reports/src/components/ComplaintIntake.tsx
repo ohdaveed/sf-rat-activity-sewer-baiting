@@ -19,6 +19,7 @@ import {
 import { Button } from '@project/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@project/components/ui/collapsible';
 import { Input } from '@project/components/ui/input';
+import { Progress } from '@project/components/ui/progress';
 import { TextField } from '@project/components/ui/text-field';
 import { Textarea } from '@project/components/ui/textarea';
 import { toast } from 'sonner';
@@ -314,6 +315,8 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
     );
   }
 
+  const requiredDone = REQUIRED_FIELDS.filter(key => String(form[key] ?? '').trim()).length;
+
   return (
     <div className="mx-auto w-full max-w-4xl sm:pb-12">
       <Button variant="ghost" className="mb-5 -ml-3 min-h-tap font-label text-label-md" onClick={() => setMode('picker')}><ArrowLeft className="mr-2 h-4 w-4" />Back to options</Button>
@@ -321,7 +324,13 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
         <div><h1 className="font-headline text-headline-md tracking-tight sm:text-headline-lg">Manual complaint entry</h1><p className="mt-2 max-w-2xl font-body text-body-sm text-muted-foreground">Enter the complaint details for technician review. Complainant identity and contact information are intentionally not collected.</p></div>
       </div>
       <form onSubmit={submit} className="space-y-7 rounded-lg border bg-surface p-5 shadow-sm sm:p-8">
-        <p className="font-body text-body-sm text-muted-foreground">Fields marked <span className="font-semibold text-destructive">*</span> are required.</p>
+        <div className="flex flex-wrap items-end justify-between gap-md">
+          <p className="font-body text-body-sm text-muted-foreground">Fields marked <span className="font-semibold text-destructive">*</span> are required.</p>
+          <div className="w-full space-y-xs sm:w-56">
+            <p id="required-progress" className="font-label text-label-md tabular-nums">{requiredDone} of {REQUIRED_FIELDS.length} required fields filled in</p>
+            <Progress value={(requiredDone / REQUIRED_FIELDS.length) * 100} aria-labelledby="required-progress" />
+          </div>
+        </div>
         <section className="space-y-4 rounded-lg border bg-background/70 p-4 sm:p-5">
           <h2 className="font-headline text-headline-sm">Complaint details</h2>
           <div className="grid gap-5 sm:grid-cols-2">

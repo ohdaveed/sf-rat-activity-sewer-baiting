@@ -3,14 +3,14 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { SearchBar } from './search-bar';
 
 describe('SearchBar', () => {
-  test('renders type="search", leading icon, min-h-tap, 4px rounded, and text-base phone font', () => {
+  test('renders type="search", leading icon, 48px height, round ends, and text-base phone font', () => {
     const html = renderToStaticMarkup(
       <SearchBar aria-label="Search complaints" placeholder="Search..." />,
     );
     expect(html).toContain('type="search"');
     expect(html).toContain('lucide-search');
-    expect(html).toContain('min-h-tap');
-    expect(html).toContain('rounded');
+    expect(html).toContain('min-h-12');
+    expect(html).toContain('rounded-full');
     expect(html).toContain('text-base');
     expect(html).toContain('sm:text-body-sm');
     expect(html).toContain('[&amp;::-webkit-search-cancel-button]:appearance-none');
@@ -59,7 +59,7 @@ describe('SearchBar', () => {
   test('supports leadingIcon={null}, custom leadingIcon, and trailing content', () => {
     const noIcon = renderToStaticMarkup(<SearchBar leadingIcon={null} aria-label="Search" />);
     expect(noIcon).not.toContain('lucide-search');
-    expect(noIcon).toContain('pl-3');
+    expect(noIcon).toContain('pl-lg');
 
     const custom = renderToStaticMarkup(
       <SearchBar
