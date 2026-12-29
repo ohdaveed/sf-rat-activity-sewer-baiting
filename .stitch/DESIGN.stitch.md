@@ -46,11 +46,20 @@ ever switched on.
 | `success` / `success-soft` | `#1B674D` / `#E9F7EC` | Done, treated, reviewed |
 | `destructive` / `destructive-soft` | `#9B3921` / `#F5E9E5` | Errors, delete, archive |
 | `brand` / `brand-soft` | `#043578` / `#AFCCF7` | Header navy and the highlight used on it |
+| `surface-container-*` | `#FFFFFF` → `#DFE5EE` | M3 tonal surface hierarchy (`lowest`, `low`, `default`, `high`, `highest`) for flat depth without heavy shadows |
+| `inverse-surface` / `inverse-on-surface` | `#1E2430` / `#F7F8FA` | High-contrast inverse containers for M3 snackbars and plain tooltips |
 | `chart-1`…`chart-5` | `#2A60AF` `#E0A81A` `#1B674D` `#C55236` `#7D61B3` | Map layers and charts. Always pair with a pin shape or label, never color alone |
 | `pill-*` | See "Status badges" below | The exception pill: white fill, gray outline, red or yellow dot. Used only through `<Badge tone>` |
 
 Rules: one action color (blue). `accent` yellow on buttons, banners and counts only means staff
 need to act, never decoration. Status is always text plus color, not color alone. No gradients.
+
+### Material 3 State Layers
+
+Interactive elements communicate state changes using translucent **state layers** over their container rather than arbitrary color shifts:
+- **Hover**: `8%` opacity (`hover:bg-primary/[0.08]` on neutral/outlined/text controls, `hover:bg-on-primary/[0.08]` on filled controls)
+- **Focus & Pressed**: `12%` opacity (`focus-visible:bg-primary/[0.12]`, `active:bg-primary/[0.12]`) plus a `2px` `ring-ring` focus indicator (`ring-offset-2`)
+- **Disabled**: `38%` content opacity and `12%` container opacity (`disabled:opacity-50` minimum for outdoor legibility)
 
 ```yaml
 colors:
@@ -59,6 +68,17 @@ colors:
   foreground: "#0B0C0C"
   surface: "#FFFFFF"
   on-surface: "#0B0C0C"
+  surface-container-lowest: "#FFFFFF"
+  surface-container-low: "#F7F8FA"
+  surface-container: "#F1F4F8"
+  surface-container-high: "#E8ECF2"
+  surface-container-highest: "#DFE5EE"
+  on-surface-variant: "#4A5261"
+  outline: "#7A8494"
+  outline-variant: "#D3DAE4"
+  inverse-surface: "#1E2430"
+  inverse-on-surface: "#F7F8FA"
+  inverse-primary: "#AFCCF7"
   card: "#FFFFFF"
   on-card: "#0B0C0C"
   popover: "#FFFFFF"
@@ -289,11 +309,19 @@ spacing:
 
 ## Shape and depth
 
-- `--radius` 4px: inputs and cards (`rounded`, `rounded-md`, `rounded-lg`, `rounded-xl`).
-- `--radius-lg` 8px: sheets, dialogs, the map frame (`rounded-2xl`, `rounded-3xl`; `rounded-2xl` 16px for Floating Action Buttons).
-- `rounded-full` for M3 common buttons, icon buttons, segmented buttons, badges, pills, navigation indicators, and avatars.
-- Flat surfaces, separated by a 1px `border`. Two shadows: hairline `shadow` for cards,
-  `shadow-md` (0 4px 12px) for menus, popovers and sticky bars.
+Material 3 uses a progressive **shape scale** paired with flat tonal surfaces and minimal, functional elevation:
+- **Extra Small (`4px` / `rounded`, `rounded-sm`, `rounded-md`)**: Outlined text fields, snackbars, and plain tooltips.
+- **Small (`8px` / `rounded-lg`)**: Filter chips, list icon containers, data tables, banners, and menus.
+- **Medium (`12px` / `rounded-xl`)**: Cards, rich tooltips, and tablet navigation popovers.
+- **Large (`16px` / `rounded-2xl`)**: Floating Action Buttons (FABs) and side sheets.
+- **Extra Large (`28px` / `rounded-3xl`)**: Basic/confirmation dialogs (`rounded-3xl`) and modal bottom sheets (`rounded-t-3xl`).
+- **Full (`9999px` / `rounded-full`)**: Common buttons, icon buttons, segmented buttons, search bars, navigation indicators, badges, and pills.
+
+**Tonal Elevation (Levels 0–3):**
+- **Level 0 (Flat)**: Page canvas (`background`) and inline content (`surface`).
+- **Level 1 (Contained)**: Cards, tables, and lists (`surface` + `1px` `border`, or `surface-container-low`), hairline `shadow` only when needed. No cards inside cards.
+- **Level 2 (Sticky / Overlay)**: App bars, navigation rail/drawer, menus, and snackbars (`surface` or `surface-container` + `shadow`).
+- **Level 3 (Floating)**: Dialogs, FABs, rich tooltips, and search bars (`surface` or `surface-container-high` + `shadow-md`, `0 4px 12px`).
 
 ```yaml
 rounded:
@@ -301,8 +329,9 @@ rounded:
   sm: 4px
   md: 4px
   lg: 8px
-  xl: 8px
-  2xl: 8px
+  xl: 12px
+  2xl: 16px
+  3xl: 28px
   full: 9999px
 ```
 
@@ -358,6 +387,11 @@ motion:
 - **Switches (Material Design 3)**: native `<input type="checkbox" role="switch" class="peer sr-only">` rendering a `52px × 32px` (`w-[52px] h-8 rounded-full`) track (`bg-muted border-2 border-input` when off; `bg-primary border-primary` when on) and a thumb that scales from `16px` (`bg-muted-foreground`) to `24px` (`bg-on-primary` with checkmark) when on, inside a `min-h-tap` touch target.
 - **Dialogs & Bottom Sheets (Material Design 3)**: Basic and confirmation dialogs use `rounded-[28px]` (`28px`) containers (`bg-surface border border-border p-xl shadow-md`) over a `bg-foreground/30` scrim, with `headline-sm` title, `body-md` supporting text, and right-aligned pill Text + Filled (or Destructive) actions. Mobile modal bottom sheets (such as `#mobile-more-drawer`) use `rounded-t-[28px]` above the `h-20` bottom navigation bar (`bottom-20`), with a centered `32px × 4px` (`w-8 h-1 rounded-full bg-muted-foreground/40`) drag handle. Tablet navigation popovers (`#tablet-more-menu`) use `rounded-xl`.
 - **Progress Indicators (Material Design 3)**: 4px (`h-1`) linear progress bars (`bg-secondary` track, `bg-primary` active indicator, trailing `w-1 h-1` stop indicator) for queue completion and sync progress, plus `w-10 h-10` / `w-5 h-5` circular SVG spinners (`text-secondary` track, `text-primary animate-spin` arc).
+- **Search Bars (Material Design 3)**: full-pill (`rounded-full`) container (`min-h-[48px]` / `h-12`, `bg-surface-container-high` or `bg-surface border border-input`) with a leading `search` icon, a borderless `<input class="border-0 focus:ring-0 bg-transparent text-body-md">`, and a trailing clear icon button when non-empty.
+- **Menus (Material Design 3)**: `bg-surface border border-border rounded-lg shadow-md py-xs min-w-[160px] max-w-[280px]` containers with `min-h-[48px]` items (`px-md label-md text-foreground`), `hover:bg-primary/[0.08]` state layers, selected checkmark state (`bg-secondary/60 text-on-secondary`), and `1px` `border-border` dividers.
+- **Tooltips (Material Design 3)**:
+  - **Plain tooltips**: `bg-inverse-surface text-inverse-on-surface` (or `bg-foreground text-surface`), `rounded` (`4px`), `px-sm py-xs`, `label-sm`, `whitespace-nowrap`, `pointer-events-none`, triggered on hover and `focus-within` via `aria-describedby`.
+  - **Rich tooltips**: `bg-surface border border-border rounded-xl shadow-md p-lg max-w-[320px]` popovers with an optional `label-md` subhead, `body-sm text-muted-foreground` explanation, and optional `Text` action button.
 - **Map**: layers use `chart-*` colors and distinct pin shapes, with a map key.
 
 - **Emails and reports** have their own guide: [docs/emails-and-reports/DESIGN.md](docs/emails-and-reports/DESIGN.md).
@@ -376,12 +410,15 @@ comment markers. Read each file before use.
 - **Dialog & Bottom Sheet** → `@components/dialog.html` — `dialog-basic`, `dialog-destructive`, `bottom-sheet-modal`
 - **Input Field** → `@components/input-field.html` — `input-field-text`, `input-field-text-error`, `input-field-text-disabled`, `input-field-icon`, `input-field-select`, `input-field-textarea`
 - **List & Data Table** → `@components/list.html` — `list-two-line`, `list-three-line`, `data-table`
+- **Menu** → `@components/menu.html` — `menu-standard`, `menu-with-selection`
 - **Navigation Bar** → `@components/navigation-bar.html` — `navigation-bar-mobile`
 - **Progress Indicators** → `@components/progress.html` — `progress-linear-determinate`, `progress-circular`, `progress-circular-sm`
 - **Radio Button** → `@components/radio-button.html` — `radio-group-inline`, `radio-group-stacked`
+- **Search Bar** → `@components/search-bar.html` — `searchbar-outlined`, `searchbar-tonal`
 - **Snackbar** → `@components/snackbar.html` — `snackbar-basic`, `snackbar-with-action`
 - **Switch** → `@components/switch.html` — `switch-on`, `switch-off`
 - **Tabs** → `@components/tabs.html` — `tabs-primary-fixed`, `tabs-primary-scrollable`, `tabs-primary-with-dot`
+- **Tooltip** → `@components/tooltip.html` — `tooltip-plain`, `tooltip-rich`
 - **Typography** → `@components/typography.html` — `typography-display`, `typography-body`, `typography-label`
 
 ## Icons and imagery
@@ -390,7 +427,8 @@ comment markers. Read each file before use.
 - Photos: only real inspection and treatment photos, 4px corners, with a caption. No stock photos
   or illustrations.
 
-## Not built yet (the tokens alone don't change these)
+## Accessibility & Field Constraints
 
-1. shadcn `Button` and `Input` still default to 36px (`h-9`), so pages set `h-11`. Shared outline and
-   ghost buttons also turn yellow on hover.
+- **Touch targets**: minimum `44px × 44px` (`min-h-tap min-w-tap`) with at least `8px` (`gap-sm`) between adjacent interactive controls.
+- **Sunlight contrast**: `7:1+` for primary copy (`#0B0C0C` on `#FCFCFC`), `3.8:1+` for input borders (`#7A8494`), and no low-contrast placeholder-only fields.
+- **Keyboard & motion**: visible `2px` `ring-ring` focus indicators on every interactive element; all transitions respect `prefers-reduced-motion`.
