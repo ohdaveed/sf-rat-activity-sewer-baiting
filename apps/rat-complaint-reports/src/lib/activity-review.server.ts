@@ -21,7 +21,7 @@ export type ReviewLocation = {
   newSpots: ReviewSpot[];
   /** Activity Pestec already has. It goes along as history. */
   sentSpots: ReviewSpot[];
-  /** Saved but not sent. It has to be sent or deleted before a new one. */
+  /** Saved but not sent. It has to be sent or deleted before a new one. A test send is practice, so it never counts. */
   unsentRequest: RequestRef | null;
   /** Sent, and Pestec hasn't finished: not reported, partly treated, or could not treat. */
   openRequest: RequestRef | null;
@@ -45,7 +45,7 @@ export function reviewLocation(location: LocationsRecordType, spots: ReviewSpot[
     location: toLocationSummary(location),
     newSpots: spots.filter(spot => spot.state === 'unsent' && !spot.coveredBy && !isOtherPestsOnly(spot)),
     sentSpots: spots.filter(spot => spot.state === 'sent'),
-    unsentRequest: requestRef(mine.find(request => !request.sentToPestecAt)),
+    unsentRequest: requestRef(mine.find(request => !request.sentToPestecAt && !request.demoSentAt)),
     openRequest: requestRef(mine.find(request => isRequestOpen({ sentToPestecAt: request.sentToPestecAt ? String(request.sentToPestecAt) : '', pestecStatus: request.pestecStatus ?? '' }))),
   };
 }

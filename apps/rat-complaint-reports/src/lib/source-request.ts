@@ -47,6 +47,21 @@ export function suggestedSources(areas: readonly MapActivityAreaItem[], center: 
   return nearest(areas.filter(canStartRequest), center, feet);
 }
 
+/** One that can be sent as it is. The server refuses activity with no location. */
+export const isReadySource = (area: MapActivityAreaItem) => canStartRequest(area) && Boolean(area.locationRecordId);
+
+/** Why activity can't start a request, for the supervisor who opened the page from it. `fix` is what Review can do about it. Null when it can. */
+export function sourceBlock(area: MapActivityAreaItem): { reason: string; fix?: string } | null {
+  if (area.noActivityObserved) return { reason: 'No activity was found there.' };
+  if (area.otherPestsOnly) return { reason: 'It has no rats or mice, and baiting requests are only for those.' };
+  if (area.coveredBy) return { reason: `${area.coveredBy.requestNumber || 'Another request'} already covers it.` };
+  if (area.state !== 'unsent') return { reason: `It is already on ${area.requestNumber || 'a baiting request'}.` };
+  if (area.treatmentPoint === 'None') return { reason: 'It has nothing for Pestec to treat. You can still tick it as supporting activity.' };
+  if (area.latitude === null || area.longitude === null) return { reason: 'It has no pin on the map.' };
+  if (!area.locationRecordId) return { reason: 'It needs a location first.', fix: 'Choose its location in Review' };
+  return needsTreatment(area.treatmentPoint) ? null : { reason: 'Nobody has said what Pestec should treat there.', fix: 'Choose what to treat in Review' };
+}
+
 const sourceText = (area: MapActivityAreaItem) => [area.location, area.crossStreet, area.zipCode, area.complaintId, area.locationId, treatmentPointLabel(area.treatmentPoint)].join(' ').toLowerCase();
 
 /** Every logged activity a request can start from, anywhere in the city. Nearest first, or newest first when there is no pin to measure from. */

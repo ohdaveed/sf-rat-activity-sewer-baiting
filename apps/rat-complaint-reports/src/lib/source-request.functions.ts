@@ -10,10 +10,10 @@ import { requestAgainSchema } from './request-again';
 import { requestAgain } from './request-again.server';
 import { setCovered } from './request-support.server';
 import { AREA_FEET, MAX_SUPPORTING, SOURCE_TYPES } from './source-request';
-import { sendSourceRequest } from './source-request.server';
+import { requestsHere, sendSourceRequest } from './source-request.server';
 
 /** The parts of a logged source the map doesn't carry. */
-export const getSourceActivity = signedInFn({ method: 'GET', description: 'Photos, details and linked complaints for one activity a supervisor wants treated (supervisors only)' })
+export const getSourceActivity = signedInFn({ method: 'GET', description: 'Photos, details, linked complaints and earlier requests for one activity a supervisor wants treated (supervisors only)' })
   .validator(z.object({ id: z.string().min(1) }))
   .handler(async ({ data, context }) => {
     await requireSupervisor(context.user, 'send baiting requests');
@@ -25,7 +25,15 @@ export const getSourceActivity = signedInFn({ method: 'GET', description: 'Photo
       harborageSitesObserved: spot.harborageSitesObserved,
       treeWellsWithActivity: spot.treeWellsWithActivity,
       catchBasinsWithActivity: spot.catchBasinsWithActivity,
+      requests: await requestsHere({ locationRecordId: spot.locationRecordId }),
     } : null;
+  });
+
+export const getRequestsAtPoint = signedInFn({ method: 'GET', description: 'Baiting requests not sent or not finished at a point a supervisor placed on the map (supervisors only)' })
+  .validator(z.object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180) }))
+  .handler(async ({ data, context }) => {
+    await requireSupervisor(context.user, 'send baiting requests');
+    return requestsHere(data);
   });
 
 export const listNotesForComplaints = signedInFn({ method: 'GET', description: 'Staff notes on up to 20 complaints (supervisors only). These never go to Pestec.' })

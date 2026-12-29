@@ -14,6 +14,11 @@ const PAGE = 6;
 const FEET_PER_MILE = 5280;
 const awayText = (feet: number) => (feet < 1000 ? `${Math.round(feet)} feet away` : `${(feet / FEET_PER_MILE).toFixed(1)} miles away`);
 
+/** For activity with no location, unless told otherwise. The server refuses it, so say so here and not after Send. */
+export const FixInReview = ({ id, children = 'Choose its location in Review first' }: { id: string; children?: string }) => (
+  <Link to="/review" search={{ area: id }} className="inline-flex min-h-11 items-center text-sm text-link underline underline-offset-2">{children}</Link>
+);
+
 export const sourceTitle = (item: MapActivityAreaItem) => `${treatmentPointLabel(item.treatmentPoint)}, ${item.location || 'no address'}`;
 export function sourceDetail(item: MapActivityAreaItem, from: SourcePoint | null): string {
   const feet = from && feetBetween(from, item);
@@ -57,10 +62,9 @@ export function SourcePicker({ areas, center, chosenId, truncated, onPick }: {
                 {item.locationRecordId ? (
                   <button type="button" aria-pressed={item.id === chosenId} onClick={() => onPick(item)} className={`flex min-h-14 w-full items-start gap-3 p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${item.id === chosenId ? 'bg-primary/5' : 'hover:bg-muted/50'}`}>{words}</button>
                 ) : (
-                  // The server refuses activity with no location, so say so here and not after Send.
                   <div className="p-3">
                     <div className="flex items-start gap-3">{words}</div>
-                    <Link to="/review" search={{ area: item.id }} className="inline-flex min-h-11 items-center text-sm text-link underline underline-offset-2">Choose its location in Review first</Link>
+                    <FixInReview id={item.id} />
                   </div>
                 )}
               </li>

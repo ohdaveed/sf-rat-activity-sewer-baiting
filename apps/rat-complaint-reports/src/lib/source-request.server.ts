@@ -52,6 +52,15 @@ async function locationOf({ logged, place }: Source): Promise<LocationsRecordTyp
   return location;
 }
 
+/** What already stands in the way of a new request for a source, so the page can say so before Send. `checkOtherRequests` still decides. */
+export async function requestsHere(source: { locationRecordId: string } | { latitude: number; longitude: number }) {
+  const id = 'locationRecordId' in source ? source.locationRecordId : streetSpotAt(source, await loadLocations())?.id;
+  const location = id ? await resolveLocation(id) : null;
+  if (!location) return { unsentRequest: null, openRequest: null };
+  const { unsentRequest, openRequest } = reviewLocation(location, [], await requestsAt([location.id]));
+  return { unsentRequest, openRequest };
+}
+
 /** Stops a new request where one is saved but not sent, or where Pestec has an open one the supervisor hasn't confirmed. */
 export async function checkOtherRequests(location: LocationsRecordType, confirmOpen: boolean, exceptId = '') {
   const { unsentRequest, openRequest } = reviewLocation(location, [], (await requestsAt([location.id])).filter(request => request.id !== exceptId));

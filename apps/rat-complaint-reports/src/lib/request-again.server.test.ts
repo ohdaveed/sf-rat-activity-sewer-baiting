@@ -33,7 +33,7 @@ const table = (name: string) => {
 const sql = async ({ query, params }: { query: string; params: string[] }) => ({
   rows: query.includes('FROM "ActivityAreas" a')
     ? tables.activityAreas!.filter(row => params[1]!.includes(row.id)).map(row => ({ ...row, complaintIds: row.complaints ?? [], complaintNumbers: [], sentRequests: 1, openRequestId: null }))
-    : [],
+    : query.includes('AS id, "locationId"') ? tables.locations! : [],
 });
 const zite = new Proxy({} as Row, { get: (_, name: string) => (name === 'sql' ? sql : name === 'auth' ? { findAllUsers: async () => ({ records: [] }) } : table(name)) });
 class ZiteError extends Error { constructor(public code: string, message: string) { super(message); } }
@@ -42,6 +42,7 @@ mock.module('zitejs/db', () => ({ zite }));
 mock.module('zitejs/start', () => ({ ZiteError }));
 mock.module('zitejs/email', () => ({ Email: { send: async (email: { subject: string; html: string }) => { if (mailDown) return { success: false }; sent.push(email); return { success: true }; } } }));
 const { loadAgainDetail, requestAgain, settleMissedPlaces } = await import('./request-again.server');
+const { requestsHere } = await import('./source-request.server');
 const { sendRequestToPestec } = await import('./reports.server');
 
 const user = { id: 'u1' };
@@ -134,6 +135,12 @@ describe('asking Pestec again', () => {
     await expect(again()).rejects.toThrow('Pestec already has SBR-9 here.');
     other.sentToPestecAt = null;
     await expect(again({ confirmOpen: true })).rejects.toThrow('saved but not sent');
+    other.demoSentAt = '2026-12-03T18:00:00Z';
+    expect((await again()).sent).toBe(true);
+  });
+  it('sends another once the supervisor ticks the box', async () => {
+    const other: Row = { id: 'r9', requestNumber: 'SBR-9', locationRecord: ['l1'], pestecStatus: 'Awaiting Pestec' };
+    tables.sewerBaitingRequests!.push(other);
     other.sentToPestecAt = '2026-12-03T18:00:00Z';
     expect((await again({ confirmOpen: true })).sent).toBe(true);
   });
@@ -163,6 +170,28 @@ describe('asking Pestec again', () => {
     mailDown = false;
     await sendRequestToPestec(saved.id, 'u1');
     expect(find('r1').pestecStatus).toBe('Closed');
+  });
+});
+
+describe('requests already at a source', () => {
+  it('finds an open and an unsent one, at a location or a pin on it', async () => {
+    expect(await requestsHere({ locationRecordId: 'l1' })).toMatchObject({ openRequest: { id: 'r1', requestNumber: 'SBR-r1' }, unsentRequest: null });
+    tables.sewerBaitingRequests!.push({ id: 'r9', requestNumber: 'SBR-9', locationRecord: ['l1'] });
+    expect(await requestsHere({ latitude: 37.76, longitude: -122.42 })).toMatchObject({ openRequest: { id: 'r1' }, unsentRequest: { id: 'r9' } });
+  });
+  it('leaves out a test send, but not a saved or open request beside it', async () => {
+    tables.sewerBaitingRequests!.push({ id: 'r8', requestNumber: 'SBR-8', locationRecord: ['l3'], status: 'Not sent', demoSentAt: '2026-12-20T18:00:00Z' });
+    expect(await requestsHere({ locationRecordId: 'l3' })).toEqual({ openRequest: null, unsentRequest: null });
+    tables.sewerBaitingRequests!.push({ id: 'r9', requestNumber: 'SBR-9', locationRecord: ['l3'], status: 'Not sent' });
+    expect(await requestsHere({ locationRecordId: 'l3' })).toMatchObject({ openRequest: null, unsentRequest: { id: 'r9' } });
+    find('r8').locationRecord = ['l1'];
+    expect(await requestsHere({ locationRecordId: 'l1' })).toMatchObject({ openRequest: { id: 'r1' }, unsentRequest: null });
+  });
+  it('finds none once Pestec finished, at a new place, or for activity with no location', async () => {
+    const none = { openRequest: null, unsentRequest: null };
+    expect(await requestsHere({ locationRecordId: 'l3' })).toEqual(none);
+    expect(await requestsHere({ latitude: 37.7, longitude: -122.4 })).toEqual(none);
+    expect(await requestsHere({ locationRecordId: '' })).toEqual(none);
   });
 });
 

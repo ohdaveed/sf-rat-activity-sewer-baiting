@@ -4,11 +4,19 @@
 - **Location on the Log activity page now looks like Review** (David asked). Not live until the staff app is published.
   - A pin's location is one line: the address, its Location ID and how far away it is. **Choose another** opens the list, as on Needs a location. The button is left out when there is nothing else to choose.
   - When the app can't tell which location is right, the list is still open and nothing is picked, as before.
-- **Request baiting can start from any logged activity** (David asked). Not live until the staff app is published.
+- **Test sends no longer block new requests** (David asked). Not live until the staff app is published.
+  - A location whose only unsent request was a test send can get a new request, from Review, Request baiting or asking Pestec again. Before, that test request had to be deleted first.
+  - The activity on a test request stays on it, so it can still be sent to Pestec for real. To put that activity on a new request, delete the test one.
+  - A request that was saved but never sent still has to be sent or deleted first, and one Pestec still has open still needs a tick.
+- **Request baiting says what will stop a send before you press Send** (David asked).
+  - **A request already there:** the page now shows it, with a link, as soon as you choose what to treat. If Pestec has it and hasn't finished, tick **Send another request anyway**. If it is saved but not sent, send or delete it first. Before, you found out after Send.
+  - **Activity that can't be sent:** opening the page from it now says why, such as "SBR-2026-0151 already covers it." Before, nothing was selected and nothing was said.
+  - **No location yet:** nearby activity without a location links to Review instead of being a choice that fails.
+- **Request baiting can start from any logged activity** (David asked).
   - **Choose logged activity** on the Request baiting page searches every activity still waiting for a request, by address, cross street, ZIP, Complaint ID or what to treat. Before, the page only offered activity within 300 feet of the pin.
   - With nothing logged near the pin, the page says so and the search starts open. Activity with no location yet links to Review, because it can't be sent.
   - Picking activity across town drops ticked supporting activity more than a quarter mile from it. Before, Send was refused.
-- **The address is the link on the Complaints page** (David asked). Not live until the staff app is published.
+- **The address is the link on the Complaints page** (David asked).
   - Each complaint's address is now a blue, underlined link, and the complaint number is in small gray text under it, on phones and computers.
   - On a computer the number no longer has its own column. To sort by it, use the **Sort** list.
 
