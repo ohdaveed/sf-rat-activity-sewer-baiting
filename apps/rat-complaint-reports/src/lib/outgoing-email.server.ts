@@ -1,5 +1,6 @@
 import { zite } from './db.server';
 import { Email } from 'zitejs/email';
+import { APP_URL, PESTEC_APP_URL } from './app-id';
 import { COLORS, FONT } from './email-layout';
 
 /**
@@ -28,6 +29,8 @@ export type OutgoingEmail = {
   idempotencyKey?: string;
   /** The app named as the sender in the Mailtrap test inbox. The staff app when left out. */
   appName?: string;
+  /** Set by the scheduled emails. An automation has no page, so its own address is neither app's. */
+  fromAutomation?: boolean;
 };
 
 export type OutgoingResult = { success: boolean; testInbox: boolean; warnings?: string[] };
@@ -41,8 +44,23 @@ function mailtrapSettings() {
 /** True while every email goes to the test address instead of its real recipients. */
 export const isEmailTestMode = () => mailtrapSettings() !== null;
 
+/**
+ * After a workspace is duplicated, app-ids.ts still names the first workspace's apps until someone changes it, and
+ * every link in an email would open the wrong app. This app's own address shows that, so nothing is sent.
+ */
+function wrongAddress() {
+  const own = process.env.ZITE_APP_URL?.trim().replace(/\/+$/, '');
+  return own && own !== APP_URL && own !== PESTEC_APP_URL ? own : null;
+}
+
 export async function sendOutgoingEmail(email: OutgoingEmail): Promise<OutgoingResult> {
   const mailtrap = mailtrapSettings();
+  const wrong = email.fromAutomation ? null : wrongAddress();
+  if (wrong) {
+    const reason = `Not sent: this app is at ${wrong}, but packages/components/lib/app-ids.ts names other apps, so the links would open the wrong one.`;
+    console.error(reason);
+    return { success: false, testInbox: mailtrap !== null, warnings: [reason] };
+  }
   if (mailtrap) {
     const address = await testAddress();
     return address ? sendToTestAddress(email, address) : sendToMailtrap(email, mailtrap);

@@ -17,7 +17,7 @@ export async function runWaitingSummary(step: Step) {
   if (!email) return { day, sent: false };
   const result = await step.run('send-summary', async () => {
     // Test mode covers this too: while it is on, the summary goes only to the test address.
-    const sent = await sendOutgoingEmail({ to, ...email, idempotencyKey: `waiting-summary-${day}` });
+    const sent = await sendOutgoingEmail({ to, ...email, fromAutomation: true, idempotencyKey: `waiting-summary-${day}` });
     // Thrown inside the step, so Zite tries again.
     if (!sent.success) throw new Error('The weekday waiting summary email could not be sent.');
     return sent;

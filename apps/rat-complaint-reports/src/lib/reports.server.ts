@@ -1,5 +1,5 @@
 import { ZiteError } from 'zitejs/start';
-import { APP_ID } from './app-id';
+import { APP_ID, PESTEC_APP_URL } from './app-id';
 import { isEmailTestMode, sendOutgoingEmail } from './outgoing-email.server';
 import { activityRow, placeAddress } from './activity-row';
 import { parseSignLevels, signLabels } from './sign-levels';
@@ -162,9 +162,6 @@ const PESTEC_REPLY_TO_FALLBACK = 'david.arrizon@sfdph.org';
 
 /** Ends every email to Pestec. */
 
-/** The external Pestec Treatment Report app (8egyt2wsfk). Change this if the app gets a custom domain. */
-export const PESTEC_FORM_URL = 'https://8egyt2wsfk.zite.so';
-
 async function pestecReplyTo() {
   const { records } = await zite.emailRecipients.findAll({ filters: { recipientType: 'Pestec replies' }, limit: 5 });
   return records.map(record => record.email?.trim()).find((email): email is string => Boolean(email)) ?? PESTEC_REPLY_TO_FALLBACK;
@@ -229,7 +226,7 @@ async function pestecLinkFor(request: SewerBaitingRequestsRecordType, isTestSend
   const expiresAt = new Date(base + (daysLeft > PESTEC_RESPONSE_TARGET_DAYS + 1 ? 0 : PESTEC_LINK_DAYS * 86_400_000));
   const exp = Math.floor(expiresAt.getTime() / 1000);
   const sig = await signPestecLink(secret, request.id, version, exp);
-  return { url: buildPestecLinkUrl(PESTEC_FORM_URL, { requestId: request.id, v: version, exp, sig }), version, expiresAt: new Date(exp * 1000).toISOString() };
+  return { url: buildPestecLinkUrl(PESTEC_APP_URL, { requestId: request.id, v: version, exp, sig }), version, expiresAt: new Date(exp * 1000).toISOString() };
 }
 
 /**
