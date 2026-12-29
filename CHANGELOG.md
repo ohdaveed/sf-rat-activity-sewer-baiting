@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-29
+- **The address is the link on the Complaints page** (David asked). Not live until the staff app is published.
+  - Each complaint's address is now a blue, underlined link, and the complaint number is in small gray text under it, on phones and computers.
+  - On a computer the number no longer has its own column. To sort by it, use the **Sort** list.
+
 ## 2026-12-28
 - **The map point is checked for things out on the street** (screen review, #232). Not live until the staff app is published.
   - **From a complaint:** for a tree well burrow, catch basin or PG&E vault, the form now asks **Is it right at this address?** Before, the pin stayed at the complaint's address, so Pestec could be sent to the wrong spot. **No** opens a map, and the pin has to be moved before sending.
