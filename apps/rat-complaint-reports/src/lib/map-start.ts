@@ -65,8 +65,8 @@ const HINTS: Record<NearMeProblem, string> = {
   unavailable: "Location isn't available.",
 };
 
-/** One line for when the map could not open around the phone. `atAddress`: the map is on an address someone searched for, not the whole city. */
-export const nearMeHint = (problem: NearMeProblem, atAddress = false) => (atAddress ? HINTS[problem] : `${HINTS[problem]} Showing the whole city.`);
+/** One line for when the map could not open around the phone. `moved`: the map is on a searched address or was moved, so it may not show the whole city. */
+export const nearMeHint = (problem: NearMeProblem, moved = false) => (moved ? HINTS[problem] : `${HINTS[problem]} Showing the whole city.`);
 
 /**
  * Whether a location answer from the device should move the pin picker to block level.

@@ -2,7 +2,7 @@ import { SF_BOX } from './map-start';
 
 export type AddressSpot = { lat: number; lng: number };
 
-/** The list offers only street addresses, buildings and corners in San Francisco: no businesses, neighborhoods or cities. */
+/** The list offers only street addresses, buildings and corners in San Francisco and just past its edges: no businesses, neighborhoods or cities. */
 export const SF_ADDRESSES_ONLY: google.maps.places.AutocompleteOptions = {
   types: ['street_address', 'premise', 'subpremise', 'intersection'],
   bounds: SF_BOX,

@@ -112,7 +112,7 @@ type SelectedState = {
 const MAP_BUTTON = 'pointer-events-auto inline-flex min-h-tap cursor-pointer items-center gap-1.5 rounded border bg-surface/95 px-md font-label text-label-md text-foreground shadow-md transition hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1';
 
 /** Where the try to open the map around the phone stands. */
-type NearMe = { state: 'off' | 'finding' | 'found' } | { state: 'failed'; problem: NearMeProblem };
+type NearMe = { state: 'off' | 'finding' | 'found' } | { state: 'failed'; problem: NearMeProblem; moved: boolean };
 
 type GoogleMapInstance = google.maps.Map;
 type GoogleMarkerInstance = google.maps.Marker;
@@ -355,7 +355,9 @@ export function ActivityMapView({
     setFound(spot && { ...spot, label });
     if (!spot) return;
     placed.current = true;
+    // Close an open pin or cell: its "Request baiting here" is for that place, not this address.
     setSelected(null);
+    setSelectedArea(null);
     // "Showing the whole city" is no longer true.
     setNearMe(now => (now.state === 'finding' ? now : { state: 'off' }));
     mapRef.current?.setCenter(spot);
@@ -373,7 +375,7 @@ export function ActivityMapView({
     void findPhone().then(result => {
       if (!alive.current) return;
       if (!result.ok) {
-        setNearMe({ state: 'failed', problem: result.problem });
+        setNearMe({ state: 'failed', problem: result.problem, moved: placed.current || found !== null });
         return;
       }
       setMe(result.place);
@@ -932,11 +934,11 @@ export function ActivityMapView({
       <div className="space-y-3">
         <p role="status" className={nearMe.state === 'finding' || nearMe.state === 'failed' ? 'flex items-center gap-2 text-sm text-muted-foreground' : 'sr-only'}>
           {nearMe.state === 'finding' && <><Locate className="h-4 w-4 shrink-0 animate-pulse text-primary" aria-hidden="true" />Finding your location…</>}
-          {nearMe.state === 'failed' && <><Locate className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />{nearMeHint(nearMe.problem, found !== null)}</>}
+          {nearMe.state === 'failed' && <><Locate className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />{nearMeHint(nearMe.problem, nearMe.moved)}</>}
           {nearMe.state === 'found' && 'Showing pins near you.'}
         </p>
         <div className={areaMode ? 'grid gap-3 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start' : undefined}>
-        <div ref={mapBox} role="region" aria-label="Map" tabIndex={-1} className="relative h-[60dvh] min-h-[360px] overflow-hidden rounded-lg border bg-muted focus:outline-none sm:h-[min(66dvh,660px)] sm:min-h-[420px]">
+        <div ref={mapBox} role="region" aria-label="Map" tabIndex={-1} className="relative h-[60dvh] min-h-[360px] overflow-hidden rounded-lg border bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-[min(66dvh,660px)] sm:min-h-[420px]">
           <div ref={mapElement} className="h-full w-full" />
 
           {!mapReady && !mapError && (
