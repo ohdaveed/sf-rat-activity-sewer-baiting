@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-29
+- **Both apps and both scheduled emails were published with everything up to #257.** Lines below that say "not live" were written before that. The weekday waiting summary is switched off in Zite, so it sends nothing until someone turns it on.
 - **Dialogs, menus, the calendar and pick lists follow Material 3** (David asked). SF.gov colors and fonts stay. Not live until both apps are published.
   - Dialogs: title and text start at the left, and the buttons are round again, side by side at the right. Before, many had square buttons stacked across the whole dialog on phones.
   - Calendar: days are round, the picked day is solid blue and today has a blue outline. Before, both had yellow, which means "needs attention" in these apps. The month arrows are no longer faded.
