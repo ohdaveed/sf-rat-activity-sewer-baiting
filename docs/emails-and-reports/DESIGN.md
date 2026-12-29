@@ -17,7 +17,7 @@ How every email the apps send, and every report they create, should look and rea
 | Spreadsheet downloads (CSV) | Staff | `download-csv.ts` and `csv-file.ts` |
 
 Files are in `apps/rat-complaint-reports/src/lib/` unless noted. The email look is in one file, `email-layout.ts`, which
-both apps use. `apps/sf-rat-activity-survey` is older code with no live app, so don't copy its email.
+both apps use.
 
 ## Principles
 

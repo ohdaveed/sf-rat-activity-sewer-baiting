@@ -11,7 +11,7 @@ The apps are built in [Zite](https://zite.com). This repo is a copy of the Zite 
 | **SF Vector Activity and Treatment Tracker** | SFDPH technicians and supervisors | Yes, invited staff only | [`apps/rat-complaint-reports`](apps/rat-complaint-reports/OVERVIEW.md) |
 | **Pestec Treatment Report** | Pestec field crews | No. Each request has its own signed email link | [`apps/pestec-treatment-report`](apps/pestec-treatment-report/OVERVIEW.md) |
 
-Both apps share one database. The one in this workspace is **staging**, with demo and test records only. A separate database for live data will be built before go-live ([ADR 0002](docs/adr/0002-live-data-gets-its-own-database.md)). `apps/sf-rat-activity-survey` is older source code with no live app. It is kept for reference only.
+Both apps share one database. The one in this workspace is **staging**, with demo and test records only. A separate database for live data will be built before go-live ([ADR 0002](docs/adr/0002-live-data-gets-its-own-database.md)).
 
 ## How it works
 
@@ -63,7 +63,6 @@ While the workspace secrets `ZITE_MAILTRAP_API_KEY` and `ZITE_MAILTRAP_SANDBOX_I
 apps/
   rat-complaint-reports/     Staff app (React, TanStack Router, Tailwind)
   pestec-treatment-report/   Pestec's no-sign-in form
-  sf-rat-activity-survey/    Older code, no live app
 automations/                 Scheduled emails (monthly pesticide report, weekday waiting summary) and GitHub notices to Notion
 packages/components/         Shared UI components (shadcn/ui)
 context/                     What Zite's agent reads: overview, working rules, glossary, specification
@@ -82,7 +81,7 @@ Each app folder has an `OVERVIEW.md` with its screens and how it works.
 - **Changes made in Zite do not come back on their own.** Bring them here as a pull request. A copy must keep any edit made in Zite that GitHub doesn't have yet.
 - **To turn the automatic copy back on:** add the repository secret `ZITE_API_KEY`, with a key from Zite's [Developer settings](https://app.zite.com/home/settings/developer), then run `gh workflow enable "Copy to Zite"`. The key can do anything in Zite that the person who made it can, so keep it only there. The copy stops if Zite has edits that GitHub doesn't, and its run in the Actions tab says why.
 - **Never copied over:** `packages/components/lib/app-ids.ts`. It holds the ids of the workspace's own apps, so staging and live each keep their own version. The one here is staging's. If it is wrong, the apps refuse to send email.
-- **Not copied:** database tables and fields, integrations, secrets, the `zite.*` and `.zite/` files, and the old `apps/sf-rat-activity-survey`. Add new tables or fields in Zite before merging code that uses them.
+- **Not copied:** database tables and fields, integrations, secrets, and the `zite.*` and `.zite/` files. Add new tables or fields in Zite before merging code that uses them.
 - **Publishing is a separate step.** Apps go live only when someone presses Publish in Zite.
 - **Tests:** GitHub runs the unit tests, the tests of the copy script, the type check and a `vite build` of each app on every pull request and every merge to `main` (`.github/workflows/test.yml`). The build only checks that each app bundles. Nothing is uploaded or published.
 - **Integrations:** Google Maps (address search and maps), Zite email (no-reply sender), and Gemini (reads redacted complaint PDFs). GitHub and Notion are used by the `github-notices-to-notion-2` automation, which lists pull request and issue activity on the Notion "GitHub Notices" page. Anthropic is also connected in Zite, but no app code uses it.

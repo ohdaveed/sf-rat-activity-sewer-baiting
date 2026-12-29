@@ -23,7 +23,7 @@ Workspace name in Zite: "SF Vector Activity and Pesticide Tracker". One database
 | **Monthly SF Pesticide Report** (scheduled email) | `automations/monthly-sf-pesticide-report` | SFDPH | Runs on the 8th, 9:00 AM San Francisco time |
 | **Weekday waiting summary** (scheduled email) | `automations/weekday-waiting-summary` | Supervisors | Runs Monday to Friday, 7:30 AM San Francisco time |
 
-Old names still in the files: the staff app's folder is `apps/rat-complaint-reports`, and the root `zite.config.json` calls the project "Rat Activity Survey". They were not renamed. `apps/sf-rat-activity-survey` is older code with no live app. Leave it alone.
+Old names still in the files: the staff app's folder is `apps/rat-complaint-reports`, and the root `zite.config.json` calls the project "Rat Activity Survey". They were not renamed.
 
 ## People and roles
 
