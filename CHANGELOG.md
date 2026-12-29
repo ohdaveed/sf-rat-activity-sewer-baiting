@@ -1,6 +1,9 @@
 # Changelog
 
 ## 2026-12-29
+- **New complaint keeps the reason a save failed** (screen review, #232). Not live until the staff app is published.
+  - "Not saved" and the reason stay beside **Save complaint** until the next try. If the app can’t reach the server, it says to check your signal. Before, the reason was only in a message that went away.
+- **Both apps were published with everything up to #247.** Lines below that say "not live" were written before that. The two scheduled emails were not part of that.
 - **Log activity is clearer about what is missing and what happened** (David asked). Not live until the staff app is published.
   - **Missing answers:** Send now goes to the question that still needs an answer, with the message right under it. Before, it went to the top of the pin.
   - **Failed saves:** the reason stays beside the button until the next try, for Send and for **No activity found**.
