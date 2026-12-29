@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { MapActivityAreaItem, MapPestecLocationItem } from './activity-map.types';
 import type { LocationSummary } from './locations';
-import { areaInstruction, canCoverTogether, mainPoint, recentlyBaited, sendKey, sourceProblem, streetSpotAt, suggestedSources, supportByActivity, supportingCandidates, supportProblem, supportSummary, type SupportLink } from './source-request';
+import { areaInstruction, canCoverTogether, findSources, mainPoint, recentlyBaited, sendKey, sourceProblem, streetSpotAt, suggestedSources, supportByActivity, supportingCandidates, supportInReach, supportProblem, supportSummary, type SupportLink } from './source-request';
 
 const center = { latitude: 37.79, longitude: -122.39 };
 // 0.0005 degrees of latitude is about 182 feet.
@@ -33,6 +33,43 @@ describe('suggestedSources', () => {
   });
   it('leaves out one without rats, such as a basin with larvae', () => {
     assert.deepEqual(suggestedSources([area('larvae', { treatmentPoint: 'Catch basin', otherPestsOnly: true })], center, 300), []);
+  });
+});
+
+describe('findSources', () => {
+  const basin = (id: string, over: Partial<MapActivityAreaItem> = {}) => area(id, { treatmentPoint: 'Catch basin', location: '', crossStreet: '', zipCode: '', complaintId: '', locationId: '', ...over });
+  it('finds activity across the city, nearest first', () => {
+    const areas = [basin('across town', { latitude: 37.72 }), basin('here')];
+    assert.deepEqual(findSources(areas, center).map(item => item.id), ['here', 'across town']);
+  });
+  it('lists the newest first when there is no pin', () => {
+    const areas = [basin('old', { dateDay: '2026-11-01' }), basin('new', { dateDay: '2026-12-19' })];
+    assert.deepEqual(findSources(areas, null).map(item => item.id), ['new', 'old']);
+  });
+  it('leaves out what a request cannot start from, with or without a pin on the page', () => {
+    const areas = [basin('sent', { state: 'sent' }), basin('none', { treatmentPoint: 'None' }), basin('no pin', { latitude: null }), basin('larvae', { otherPestsOnly: true }), basin('covered', { coveredBy: { id: 'r1', requestNumber: 'SBR-1' } })];
+    assert.deepEqual(findSources(areas, center), []);
+    assert.deepEqual(findSources(areas, null), []);
+  });
+  it('matches every word against the address, cross street, ZIP, Complaint ID and what to treat', () => {
+    const areas = [
+      basin('a', { location: '1455 Golden Gate Ave', crossStreet: 'Steiner St', zipCode: '94115', complaintId: '9-108001' }),
+      basin('b', { location: '20 Golden Gate Ave', treatmentPoint: 'Sewer manhole' }),
+    ];
+    const ids = (search: string) => findSources(areas, null, search).map(item => item.id);
+    assert.deepEqual(ids('golden gate'), ['a', 'b']);
+    assert.deepEqual(ids(' STEINER  golden '), ['a']);
+    assert.deepEqual(ids('94115'), ['a']);
+    assert.deepEqual(ids('108001'), ['a']);
+    assert.deepEqual(ids('pg&e'), ['b']);
+    assert.deepEqual(ids('valencia'), []);
+  });
+});
+
+describe('supportInReach', () => {
+  it('drops ticks more than a quarter mile from the source and keeps ones the map no longer has', () => {
+    const areas = [area('near'), area('far', { latitude: 37.80 })];
+    assert.deepEqual(supportInReach(['near', 'far', 'gone'], areas, center), ['near', 'gone']);
   });
 });
 

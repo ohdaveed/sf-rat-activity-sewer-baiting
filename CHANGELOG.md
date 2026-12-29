@@ -1,6 +1,10 @@
 # Changelog
 
 ## 2026-12-29
+- **Request baiting can start from any logged activity** (David asked). Not live until the staff app is published.
+  - **Choose logged activity** on the Request baiting page searches every activity still waiting for a request, by address, cross street, ZIP, Complaint ID or what to treat. Before, the page only offered activity within 300 feet of the pin.
+  - With nothing logged near the pin, the page says so and the search starts open. Activity with no location yet links to Review, because it can't be sent.
+  - Picking activity across town drops ticked supporting activity more than a quarter mile from it. Before, Send was refused.
 - **The address is the link on the Complaints page** (David asked). Not live until the staff app is published.
   - Each complaint's address is now a blue, underlined link, and the complaint number is in small gray text under it, on phones and computers.
   - On a computer the number no longer has its own column. To sort by it, use the **Sort** list.
