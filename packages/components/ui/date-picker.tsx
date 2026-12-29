@@ -137,6 +137,8 @@ function DatePicker({
 
   const dropTyped = () => {
     showSaved(value);
+    // Typing moved the calendar to the typed month.
+    setMonth(value ?? new Date());
     setOpen(false);
   };
 
