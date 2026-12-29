@@ -580,12 +580,12 @@ export function parseNonNegativeNumber(raw: string): { ok: true; value: number |
   return { ok: true, value: num };
 }
 
+/** The unit written next to the amount: the first one in the cell, so "1 lb (16oz)" is pounds. */
 function inferUnitFromAmountText(raw: string): PestecBaitUnit | null {
-  const cleaned = cleanCellText(raw).toLowerCase();
-  if (/(?<![a-z])blocks?\b/.test(cleaned)) return 'Blocks';
-  if (/(?<![a-z])(?:oz|ounces?)\b/.test(cleaned)) return 'oz';
-  if (/(?<![a-z])(?:lbs?|pounds?)\b/.test(cleaned)) return 'lb';
-  return null;
+  const word = cleanCellText(raw).toLowerCase().match(/(?<![a-z])(?:blocks?|oz|ounces?|lbs?|pounds?)\b/)?.[0];
+  if (!word) return null;
+  if (word.startsWith('block')) return 'Blocks';
+  return word.startsWith('o') ? 'oz' : 'lb';
 }
 
 function parseCoordinate(raw: string): { ok: true; value: number | null } | { ok: false } {
