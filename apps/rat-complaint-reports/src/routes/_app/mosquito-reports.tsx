@@ -9,6 +9,7 @@ import { SearchBar } from '@project/components/ui/search-bar';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { PickedCheck } from '@project/components/ui/picked-check';
 import { Progress } from '@project/components/ui/progress';
+import { Switch } from '@project/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@project/components/ui/tabs';
 import { filterChipClass, segmentClass, segmentGroupClass } from '@project/components/lib/choice-styles';
 import { CopyButton } from '../../components/CopyButton';
@@ -20,7 +21,7 @@ import { HideDemoSwitch, readHideDemo, useHideDemo } from '../../components/Hide
 import { LevelText } from '../../components/LevelText';
 import { CorrectMosquitoReport, SendMissedAlert } from '../../components/MosquitoCorrection';
 import { PesticideList, appliedTime } from '../../components/PesticideCorrection';
-import { MOSQUITO_RESULTS_ID, PurDone, PurHistoryList, PurMarkButton, PurToChange, usePur } from '../../components/PurStatus';
+import { MOSQUITO_RESULTS_ID, PurBlocked, PurDone, PurHistoryList, PurMarkButton, PurNotNeeded, PurToChange, usePur } from '../../components/PurStatus';
 import { directionsFromHere } from '../../lib/directions-from-here';
 import { directionsUrl, googleMapsUrl } from '../../lib/map-pins';
 import { purStatus } from '../../lib/pesticide';
@@ -30,28 +31,30 @@ import { listMosquitoReports } from '../../lib/mosquito-reports.functions';
 import { getMyAccess, listTechnicians } from '../../lib/reports.functions';
 
 /** `report` is one report's id, from the button in its email. `pur` and `q` keep the PUR filter and the search after a reload. */
-const searchSchema = z.object({ report: z.string().uuid().optional().catch(undefined), pur: z.literal('todo').optional().catch(undefined), q: z.string().max(100).optional().catch(undefined),
+const searchSchema = z.object({ report: z.string().uuid().optional().catch(undefined), pur: z.enum(['todo', 'missing-epa']).optional().catch(undefined), q: z.string().max(100).optional().catch(undefined),
   tech: z.string().max(100).optional().catch(undefined), applied: z.enum(APPLIED_RANGES).optional().catch(undefined),
+  /** Adds the reports with nothing applied. */
+  untreated: z.literal('show').optional().catch(undefined),
   /** The monthly summary, and the cards in place of the table. */
   view: z.literal('monthly').optional().catch(undefined), layout: z.literal('cards').optional().catch(undefined) });
 
-type ReportsInput = { page: number; query: string; report?: string; purToDo: boolean; hideDemo: boolean; technician?: string; applied?: AppliedRange };
+type ReportsInput = { page: number; query: string; report?: string; purToDo: boolean; hideDemo: boolean; technician?: string; applied?: AppliedRange; missingEpa: boolean; untreated: boolean };
 /** The loader and the page share this, so the loader's answer is the one the page uses. */
-const reportsQuery = ({ page, query, report, purToDo, hideDemo, technician, applied }: ReportsInput) => queryOptions({
-  queryKey: ['mosquitoReports', page, query, report ?? '', purToDo, hideDemo, technician ?? '', applied ?? ''],
-  queryFn: () => listMosquitoReports({ data: { page, query, report, purToDo, hideDemo, technician, applied } }),
+const reportsQuery = ({ page, query, report, purToDo, hideDemo, technician, applied, missingEpa, untreated }: ReportsInput) => queryOptions({
+  queryKey: ['mosquitoReports', page, query, report ?? '', purToDo, hideDemo, technician ?? '', applied ?? '', missingEpa, untreated],
+  queryFn: () => listMosquitoReports({ data: { page, query, report, purToDo, hideDemo, technician, applied, missingEpa, untreated } }),
   staleTime: 30_000,
 });
 
 export const Route = createFileRoute('/_app/mosquito-reports')({
   validateSearch: search => searchSchema.parse(search),
   head: () => ({ meta: [{ title: 'PUR Log · SF Vector Activity and Treatment Tracker' }] }),
-  loaderDeps: ({ search }) => ({ report: search.report, purToDo: search.pur === 'todo' && !search.report, query: search.q ?? '', technician: search.report ? undefined : search.tech, applied: search.report ? undefined : search.applied, monthly: search.view === 'monthly' && !search.report }),
+  loaderDeps: ({ search }) => ({ report: search.report, purToDo: search.pur === 'todo' && !search.report, query: search.q ?? '', technician: search.report ? undefined : search.tech, applied: search.report ? undefined : search.applied, missingEpa: search.pur === 'missing-epa' && !search.report, untreated: search.untreated === 'show', monthly: search.view === 'monthly' && !search.report }),
   loader: async ({ context, deps }) => {
     await Promise.all([
       // In the browser this reads the saved "Hide demo and test records" choice, as the page does, so the page uses this answer.
       // On the server there is no device storage and it is off.
-      !deps.monthly && context.queryClient.query(reportsQuery({ page: 0, query: deps.query, report: deps.report, purToDo: deps.purToDo, hideDemo: readHideDemo(), technician: deps.technician, applied: deps.applied })).catch(() => undefined),
+      !deps.monthly && context.queryClient.query(reportsQuery({ page: 0, query: deps.query, report: deps.report, purToDo: deps.purToDo, hideDemo: readHideDemo(), technician: deps.technician, applied: deps.applied, missingEpa: deps.missingEpa, untreated: deps.untreated })).catch(() => undefined),
       context.queryClient.query({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 }).catch(() => undefined),
     ]);
   },
@@ -63,9 +66,11 @@ const dateTime = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeSty
 const seenTime = (value: string) => (Number.isFinite(Date.parse(value)) ? `Seen ${dateTime.format(new Date(value))}` : 'Time not recorded');
 
 function MosquitoReportsPage() {
-  const { report, pur, q, tech, applied: appliedSearch, view, layout } = Route.useSearch();
+  const { report, pur, q, tech, applied: appliedSearch, untreated: untreatedSearch, view, layout } = Route.useSearch();
   const navigate = Route.useNavigate();
   const purToDo = pur === 'todo' && !report;
+  const missingEpa = pur === 'missing-epa' && !report;
+  const untreated = untreatedSearch === 'show';
   const [technician, applied] = report ? [undefined, undefined] : [tech, appliedSearch];
   const monthly = view === 'monthly' && !report;
   const asTable = !report && layout !== 'cards';
@@ -75,10 +80,10 @@ function MosquitoReportsPage() {
   const [page, setPage] = useState(0);
   const [hideDemo, setHideDemo] = useHideDemo();
   const reports = useQuery({
-    ...reportsQuery({ page, query, report, purToDo, hideDemo, technician, applied }),
+    ...reportsQuery({ page, query, report, purToDo, hideDemo, technician, applied, missingEpa, untreated }),
     enabled: !monthly,
     // Keeps the old list up while a search or page loads. Not for the filters, or an empty list, whose message would be wrong.
-    placeholderData: (previous, previousQuery) => (previous?.records.length && previousQuery?.queryKey[4] === purToDo && previousQuery.queryKey[5] === hideDemo && previousQuery.queryKey[6] === (technician ?? '') && previousQuery.queryKey[7] === (applied ?? '') ? previous : undefined),
+    placeholderData: (previous, previousQuery) => (previous?.records.length && previousQuery?.queryKey[4] === purToDo && previousQuery.queryKey[5] === hideDemo && previousQuery.queryKey[6] === (technician ?? '') && previousQuery.queryKey[7] === (applied ?? '') && previousQuery.queryKey[8] === missingEpa && previousQuery.queryKey[9] === untreated ? previous : undefined),
   });
   const data = reports.data;
   // Kept from the last answer, so the switch doesn't blink off while a filter loads.
@@ -99,8 +104,11 @@ function MosquitoReportsPage() {
   // A link can name someone who has since left, so the menu still shows that a filter is on.
   const technicianOptions = (staff.data ?? []).map(person => ({ value: person.id, label: person.name?.trim() || person.email }));
   if (technician && !technicianOptions.some(option => option.value === technician)) technicianOptions.push({ value: technician, label: staff.isPending ? 'Loading…' : 'Someone not on the staff list' });
+  const [untreatedCount, blockedCount] = [data?.untreatedTotal ?? 0, data?.blockedTotal ?? 0];
   const emptyText = report ? 'This report isn’t on the list. It may have been deleted, or its complaint archived.'
     : purToDo ? (filtered ? 'Nothing to do in PUR matches your search and filters.' : 'Nothing to do in PUR.')
+    : missingEpa ? 'No reports are missing an EPA registration number.'
+    : untreatedCount && !untreated ? `Nothing on the list. ${untreatedCount === 1 ? 'One report with nothing applied matches' : `${untreatedCount} reports with nothing applied match`}.`
     : filtered ? 'No reports match your search and filters.' : 'No mosquito reports yet. They appear here when someone picks Mosquitoes in Log activity.';
   const [todoCount, enteredCount] = [data?.toDoTotal ?? 0, data?.enteredTotal ?? 0];
   const inPurTotal = todoCount + enteredCount;
@@ -134,10 +142,10 @@ function MosquitoReportsPage() {
   function list() {
     return (
       <>
-      {!report && inPurTotal > 0 && (
+      {!report && inPurTotal + blockedCount > 0 && (
         <div className="space-y-xs">
-          <p id="pur-progress" className="font-label text-label-md tabular-nums">{enteredCount} of {inPurTotal} entered in PUR{todoCount > 0 && ` · ${todoCount} remaining`}</p>
-          <Progress value={(enteredCount / inPurTotal) * 100} aria-labelledby="pur-progress" />
+          <p id="pur-progress" className="font-label text-label-md tabular-nums">{enteredCount} of {inPurTotal} entered in PUR{todoCount > 0 && ` · ${todoCount} remaining`}{blockedCount > 0 && ` · ${blockedCount} missing an EPA number`}</p>
+          <Progress value={inPurTotal ? (enteredCount / inPurTotal) * 100 : 0} aria-labelledby="pur-progress" />
         </div>
       )}
       {report ? (
@@ -153,6 +161,7 @@ function MosquitoReportsPage() {
             containerClassName="w-full max-w-xl sm:w-auto sm:flex-1"
           />
           <button type="button" aria-pressed={purToDo} className={filterChipClass(purToDo)} onClick={() => filter({ pur: purToDo ? undefined : 'todo', q: search.trim() || undefined })}><PickedCheck on={purToDo} />To do in PUR</button>
+          {(blockedCount > 0 || missingEpa) && <button type="button" aria-pressed={missingEpa} className={filterChipClass(missingEpa)} onClick={() => filter({ pur: missingEpa ? undefined : 'missing-epa', q: search.trim() || undefined })}><PickedCheck on={missingEpa} />Missing EPA Reg. No. ({blockedCount})</button>}
           <div className="grid w-full grid-cols-1 gap-3 min-[400px]:grid-cols-2 lg:w-auto">
             <FilterMenu label="Technician" value={technician ?? ''} onChange={next => filter({ tech: next || undefined })} all="All technicians" options={technicianOptions} />
             <FilterMenu label="Date applied" value={applied ?? ''} onChange={next => filter({ applied: (next || undefined) as AppliedRange | undefined })} all="All dates" options={APPLIED_RANGES.map(value => ({ value, label: APPLIED_LABELS[value] }))} />
@@ -161,7 +170,15 @@ function MosquitoReportsPage() {
       )}
       {!report && (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <HideDemoSwitch hide={hideDemo} count={demoTotal} onChange={next => { setHideDemo(next); setPage(0); }} />
+          <div className="flex flex-wrap items-center gap-x-lg gap-y-xs">
+            <HideDemoSwitch hide={hideDemo} count={demoTotal} onChange={next => { setHideDemo(next); setPage(0); }} />
+            {(untreatedCount > 0 || untreated) && (
+              <label className="inline-flex min-h-tap cursor-pointer items-center gap-sm font-label text-label-md">
+                <Switch checked={untreated} onCheckedChange={next => filter({ untreated: next ? 'show' : undefined })} />
+                Include reports with nothing applied ({untreatedCount})
+              </label>
+            )}
+          </div>
           {/* The table needs a wide screen, so a smaller one has the cards and no choice to make. */}
           <div role="group" aria-label="Show as" className={`ml-auto hidden lg:inline-flex ${segmentGroupClass}`}>
             {(['table', 'cards'] as const).map(option => {
@@ -185,7 +202,7 @@ function MosquitoReportsPage() {
             {asTable && <div className="hidden lg:block"><PurTable reports={data.records} /></div>}
             <ul className={`space-y-3 ${asTable ? 'lg:hidden' : ''}`} aria-label="Mosquito reports">{data.records.map(report => <ReportCard key={report.id} report={report} toDoOnly={purToDo} />)}</ul>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
-              <p className="font-label text-label-sm tabular-nums text-muted-foreground">{page * data.pageSize + 1}–{page * data.pageSize + data.records.length} of {data.total}</p>
+              <p className="font-label text-label-sm tabular-nums text-muted-foreground">{page * data.pageSize + 1}–{page * data.pageSize + data.records.length} of {data.total}{!report && !untreated && untreatedCount > 0 && ` · ${data.total + untreatedCount} including reports with nothing applied`}</p>
               {data.total > data.pageSize && (
                 <div className="flex gap-2">
                   <Button type="button" variant="outline" className="min-h-tap font-label text-label-md" disabled={page === 0 || reports.isFetching} onClick={() => setPage(value => value - 1)}><ChevronLeft className="mr-1 h-4 w-4" aria-hidden="true" />Previous</Button>
@@ -197,7 +214,7 @@ function MosquitoReportsPage() {
         ) : (
           <div className="rounded-lg border border-dashed border-border bg-surface p-8 text-center font-body text-body-sm text-muted-foreground">
             <p>{emptyText}</p>
-            {!report && (purToDo || filtered) && <Button type="button" variant="outline" className="mt-3 min-h-tap font-label text-label-md" onClick={showAll}>Show all reports</Button>}
+            {!report && (purToDo || missingEpa || filtered) && <Button type="button" variant="outline" className="mt-3 min-h-tap font-label text-label-md" onClick={showAll}>Show all reports</Button>}
           </div>
         )}
       </div>
@@ -246,7 +263,7 @@ function ReportCard({ report, toDoOnly }: { report: Awaited<ReturnType<typeof li
         {/* On a phone the status is always on its own line under the location, so every card has the same shape. From 768px it sits beside it. */}
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <h2 ref={pur.place} tabIndex={-1} className="w-full min-w-0 break-words font-headline text-headline-sm outline-none md:w-auto">{report.location}</h2>
-          {badges.map(spec => <Badge key={spec.label} tone={spec.tone}>{spec.label}</Badge>)}
+          {badges.map(spec => <Badge key={spec.label} tone={spec.tone} icon={spec.icon}>{spec.label}</Badge>)}
         </div>
         {report.canCorrect && <CorrectMosquitoReport report={report} />}
       </div>
@@ -270,6 +287,8 @@ function ReportCard({ report, toDoOnly }: { report: Awaited<ReturnType<typeof li
       <PurToChange pur={pur} className="mt-2" />
       <PesticideList items={report.pesticides} location={report.location} showTime={times.length > 1} className="mt-3" />
       {report.pesticides.some(item => !item.mistake) && <CopyButton className="-ml-4 mt-1 min-h-tap" done="Summary copied." aria-label={`Copy summary: ${report.location}`} text={() => purSummaryText(report)}>Copy summary</CopyButton>}
+      <PurBlocked pur={pur} technicianName={report.technicianName} className="mt-3" />
+      <PurNotNeeded pur={pur} className="mt-3" />
       <PurDone pur={pur} className="mt-3" />
       {(drawer || pur.due) && (
         // The drawer on the left and the main button at the bottom right from 768px. On a phone the button is last and full width.

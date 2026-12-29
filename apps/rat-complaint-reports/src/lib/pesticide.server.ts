@@ -3,7 +3,7 @@ import { ZiteError } from 'zitejs/start';
 import type { SaveActivityInput } from './activity.server';
 import type { PesticideUnit } from './pest-details';
 import { isSupervisor } from './access.server';
-import { appliedAtProblem, correctionProblem, correctPesticide, currentPurMark, forPur, lastPurMark, purStatus, purTask, readCorrections, readPurHistory, withMarkTimes, type CorrectionReason } from './pesticide';
+import { appliedAtProblem, correctionProblem, correctPesticide, currentPurMark, forPur, isPurDue, lastPurMark, purStatus, purTask, readCorrections, readPurHistory, withMarkTimes, type CorrectionReason } from './pesticide';
 
 /** The unit as `amountText` writes it: "1 briquet", "2 briquets", "1.5 fl oz". */
 const unitSql = (amount: string, unit: string) =>
@@ -142,6 +142,10 @@ export async function savePurMark(input: { records: readonly { id: string; seen:
     };
   });
   if (input.undo && lastPurMark(found)?.at !== input.undo) throw new ZiteError('CONFLICT', 'Someone else just changed this. Check it, then try again.');
+  // Undo still works on a record with no number, because it only takes back a mark.
+  if (!input.undo && !found.some(item => isPurDue(purTask(item).task)) && found.some(item => purTask(item).task === 'blocked')) {
+    throw new ZiteError('BAD_REQUEST', 'Add the EPA registration number first. PUR won’t take the pesticide without it.');
+  }
   const at = new Date().toISOString();
   const saved: string[] = [];
   let incomplete = false;
@@ -149,7 +153,7 @@ export async function savePurMark(input: { records: readonly { id: string; seen:
     const current = currentPurMark(item.purHistory);
     const next = input.undo
       ? current?.at === input.undo && item.purHistory.map(mark => (mark === current ? { ...mark, undone: { by, at } } : mark))
-      : purTask(item).task !== 'none' && [...item.purHistory, { inPur: forPur(item), by, at }];
+      : isPurDue(purTask(item).task) && [...item.purHistory, { inPur: forPur(item), by, at }];
     if (!next) continue;
     try {
       await zite.pesticideApplications.update({ id: item.id, record: { purHistory: JSON.stringify(next) } });
@@ -168,9 +172,10 @@ const PUR_PAGE = 1_500;
 
 /**
  * Where each activity's pesticide stands with PUR, by the same rule as the badge and the button: still to add, change or
- * remove, or entered. One whose records were all entered by mistake and never put in PUR is in neither list.
+ * remove, blocked because the EPA registration number is missing, or entered. One whose records were all entered by mistake
+ * and never put in PUR is in no list.
  */
-export async function activitiesByPur(): Promise<{ toDo: string[]; entered: string[] }> {
+export async function activitiesByPur(): Promise<{ toDo: string[]; blocked: string[]; entered: string[] }> {
   const byActivity = new Map<string, Array<Parameters<typeof purStatus>[0][number]>>();
   for (let offset = 0; ; offset += PUR_PAGE) {
     const { rows } = await zite.sql({
@@ -194,6 +199,7 @@ export async function activitiesByPur(): Promise<{ toDo: string[]; entered: stri
   const status = [...byActivity].map(([id, items]) => [id, purStatus(items)] as const);
   return {
     toDo: status.filter(([, value]) => value === 'pending' || value === 'needs_updating').map(([id]) => id),
+    blocked: status.filter(([, value]) => value === 'blocked').map(([id]) => id),
     entered: status.filter(([, value]) => value === 'added').map(([id]) => id),
   };
 }

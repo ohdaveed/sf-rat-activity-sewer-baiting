@@ -52,6 +52,19 @@ export function PesticideList({ items, location, showTime = true, className }: {
   );
 }
 
+/** Opens the same form at the product details, for a product PUR won't take because its EPA registration number is missing. */
+export function AddEpaNumber({ item, location }: { item: Applied; location: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild><Button type="button" variant="outline" className="min-h-tap font-label text-label-md" aria-label={`Add EPA Reg. No.: ${item.product}, ${location}`}>Add EPA Reg. No.</Button></DialogTrigger>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
+        <CorrectForm item={item} startWith="Wrong product details" onDone={() => setOpen(false)} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function CorrectDialog({ item, location }: { item: Applied; location: string }) {
   const [open, setOpen] = useState(false);
   return (
@@ -65,11 +78,11 @@ function CorrectDialog({ item, location }: { item: Applied; location: string }) 
 }
 
 /** Mounted when the dialog opens, so it always starts from the saved values. */
-function CorrectForm({ item, onDone }: { item: Applied; onDone: () => void }) {
+function CorrectForm({ item, startWith = '', onDone }: { item: Applied; startWith?: CorrectionReason | ''; onDone: () => void }) {
   const queryClient = useQueryClient();
   const [answer, setAnswer] = useState(() => pesticideAnswer(item));
-  // Starts unanswered: nobody has said what was wrong yet.
-  const [code, setCode] = useState<CorrectionReason | ''>('');
+  // Starts unanswered, unless the button that opened it already says what was wrong.
+  const [code, setCode] = useState<CorrectionReason | ''>(startWith);
   // Kept from when the form opened, so a refresh behind it can't hide someone else's change.
   const [seen] = useState(item.corrections.length);
   const [note, setNote] = useState('');

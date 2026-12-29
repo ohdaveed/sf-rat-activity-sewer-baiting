@@ -87,7 +87,7 @@ export const purCells = (report: PurSite, item: PurApplied) => [
   sfDateTime(item.appliedAt), report.location, report.answers.exactSpot ?? '', report.crossStreet, report.zipCode, report.answers.waterSource ?? '',
   item.product, item.registration, item.amount, item.unit, report.technicianName,
 ];
-const PUR_STANDING = { none: 'Already in PUR', add: 'Not in PUR yet', change: 'PUR needs updating', remove: 'Remove from PUR' };
+const PUR_STANDING = { none: 'Already in PUR', add: 'Not in PUR yet', change: 'PUR needs updating', remove: 'Remove from PUR', blocked: 'Missing EPA Reg. No., not ready for PUR' };
 /**
  * Every application on these reports, with the headings. Leaves out the ones entered by mistake, which don't belong in PUR. The last
  * column says where each stands, so nobody enters one twice.

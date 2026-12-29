@@ -1,6 +1,11 @@
 # Changelog
 
 ## 2026-12-28
+- **The PUR Log shows what is ready to enter and what isn't** (David asked). Not live until the staff app is published.
+  - **Missing EPA number:** a product without one can't be marked as added to PUR or copied. Its report says so, with a button to add the number, and it no longer counts as to do. A filter lists these reports.
+  - **Nothing applied:** those reports are off the list until you turn on **Include reports with nothing applied**. One that nobody was emailed about stays on.
+  - **Entered by mistake:** a report that never went in PUR now says **No PUR action needed** instead of nothing.
+  - **Changes stand out from new entries:** **PUR needs updating** has its own icon, and **Mark as updated in PUR** is outlined.
 - **Log activity on a complaint starts with the complaint's location filled in** (David asked). The map and the pin step are gone from that page. Not live until the staff app is published.
   - The address, cross street, ZIP, type and map pin come from the complaint, and the activity goes to the complaint's location. **Add another entry here** starts a second one at the same address.
   - Staff still choose a location for a catch basin or PG&E vault, and when the complaint isn't linked to a location and none nearby has its address.
