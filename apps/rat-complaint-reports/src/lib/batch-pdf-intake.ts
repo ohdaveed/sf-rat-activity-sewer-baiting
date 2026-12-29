@@ -49,6 +49,8 @@ export type RequiredBatchField =
 export type BatchFileKind = 'pdf' | 'image';
 
 export type ParsedPdfDatedNote = {
+  /** Tells notes apart on the page, so removing one takes its own date box away. Never saved. */
+  key?: string;
   noteDate: string;
   note: string;
 };

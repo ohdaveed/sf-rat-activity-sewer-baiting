@@ -582,9 +582,9 @@ export function parseNonNegativeNumber(raw: string): { ok: true; value: number |
 
 function inferUnitFromAmountText(raw: string): PestecBaitUnit | null {
   const cleaned = cleanCellText(raw).toLowerCase();
-  if (/\bblocks?\b/.test(cleaned)) return 'Blocks';
-  if (/\b(?:oz|ounces?)\b/.test(cleaned)) return 'oz';
-  if (/\b(?:lbs?|pounds?)\b/.test(cleaned)) return 'lb';
+  if (/(?<![a-z])blocks?\b/.test(cleaned)) return 'Blocks';
+  if (/(?<![a-z])(?:oz|ounces?)\b/.test(cleaned)) return 'oz';
+  if (/(?<![a-z])(?:lbs?|pounds?)\b/.test(cleaned)) return 'lb';
   return null;
 }
 
@@ -772,9 +772,10 @@ export function validatePestecImportRows(params: {
     if (rawBaitUnit && !baitUnit) {
       reasons.push(`Unrecognized Bait Unit (${rawBaitUnit})`);
     }
-    if (!baitUnit) {
-      baitUnit = inferUnitFromAmountText(rawBaitPlaced) ?? inferUnitFromAmountText(rawBaitConsumed);
-    }
+    // One unit is saved for both amounts, so "4 lb" placed and "10 oz" consumed can't be one row.
+    const units = [...new Set([baitUnit, inferUnitFromAmountText(rawBaitPlaced), inferUnitFromAmountText(rawBaitConsumed)].filter(unit => unit !== null))];
+    if (units.length > 1) reasons.push(`Bait amounts use different units (${units.join(', ')}). Use one unit for the row`);
+    baitUnit ??= units[0] ?? null;
 
     const rawBaitEaten = cellOf(rawRow, 'baitEaten');
     const baitEaten = normalizeBaitEaten(rawBaitEaten);
