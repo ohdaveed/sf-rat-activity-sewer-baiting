@@ -63,6 +63,8 @@ const STATES: Array<[string, State, string[]]> = [
   ['edited and overdue', sent(30, { needsResend: true }), ['Update pending', 'Edited: resend', 'Overdue']],
   ['link revoked', sent(1, { linkRevoked: true, needsResend: true }), ['Update pending', 'No link: resend']],
   ['may be sent', { needsResend: true }, ['Update pending', 'May be sent: resend']],
+  ['edited and overdue, with larvae', sent(30, { needsResend: true, mosquitoLarvaeInCatchBasin: true }), ['Update pending', 'Edited: resend', 'Overdue']],
+  ['test send, not finished, with larvae', { demoSentAt: daysAgo(1), pestecStatus: 'Responded', mosquitoLarvaeInCatchBasin: true, visits: [visit('Not baited')] }, ['Not sent', 'Test send', 'Not finished']],
   ['edited, part done, with larvae', sent(3, { needsResend: true, pestecStatus: 'Responded', mosquitoLarvaeInCatchBasin: true, visits: [visit('Not baited')] }), ['Edited: resend', 'Not finished']],
 ];
 
@@ -114,6 +116,15 @@ describe('the status at the top of a baiting request', () => {
     expect(list.map(badge => badge.label)).toEqual(words);
     // Same words, same tones, same order.
     const drawn = list.map(badge => renderToStaticMarkup(<Badge tone={badge.tone}>{badge.label}</Badge>)).join('');
-    expect(header(detail)).toContain(drawn);
+    const top = header(detail);
+    expect(top).toContain(drawn);
+    expect(top.match(/data-badge="pill"/g)?.length ?? 0).toBeLessThanOrEqual(2);
+    // The larvae badge keeps its own words here, in the tone the list gives it.
+    const larvae = [...text, ...pills].find(badge => badge.label === 'Mosquito larvae');
+    if (larvae) {
+      const open = renderToStaticMarkup(<Badge tone={larvae.tone}>x</Badge>).split('>x')[0]!.split('><')[0]!;
+      const before = top.slice(0, top.indexOf('Mosquito larvae in catch basin'));
+      expect(before.slice(before.lastIndexOf('<span data-badge'))).toStartWith(open);
+    }
   });
 });

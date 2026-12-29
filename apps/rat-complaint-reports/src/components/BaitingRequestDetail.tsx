@@ -250,7 +250,8 @@ export function BaitingRequestDetailView({
   );
   const canOpenForm = demoMode && detail.canSend && !pestecMayHave(detail) && detail.pestecStatus !== 'Closed';
   const showSendAction = detail.canSend && detail.status !== 'Sent to Pestec' && !detail.needsResend;
-  // The same words the Requests list gives this request. Larvae have their own badge here.
+  // The same words the Requests list gives this request. Larvae keep their own badge here, in the list's tone,
+  // so the top of the page never has more than two pills.
   const view = toPestecRequestView(detail);
   const line = requestStatusLine({
     ...view,
@@ -258,7 +259,9 @@ export function BaitingRequestDetailView({
     acknowledged: Boolean(view.acknowledgedAt),
     mosquitoLarvaeInCatchBasin: detail.mosquitoLarvaeInCatchBasin,
   });
-  const status = [...line.text, ...line.pills].filter(badge => badge.label !== REQUEST_LINE_BADGES.mosquito_larvae.label);
+  const badges = [...line.text, ...line.pills];
+  const larvae = badges.find(badge => badge.label === REQUEST_LINE_BADGES.mosquito_larvae.label);
+  const status = badges.filter(badge => badge !== larvae);
   const resend = resendReason(detail);
   const noLink = resend === 'no_link';
   const notSaved = resend === 'not_saved';
@@ -297,7 +300,7 @@ export function BaitingRequestDetailView({
             </Badge>
           )}
           {detail.mosquitoLarvaeInCatchBasin && (
-            <Badge tone="caution">
+            <Badge tone={larvae?.tone ?? 'caution'}>
               <Droplets className="h-3.5 w-3.5" aria-hidden="true" />
               Mosquito larvae in catch basin
             </Badge>
