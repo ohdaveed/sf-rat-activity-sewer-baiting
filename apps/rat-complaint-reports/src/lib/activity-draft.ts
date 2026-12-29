@@ -66,6 +66,8 @@ export type DraftPin = {
   photoSkipped: boolean;
   /** The location the technician picked. '' means the app works it out. */
   place: PlaceChoice;
+  /** From a complaint: whether the complaint's map point is right for a catch basin, vault or tree well burrow. '' means nobody has said. Never sent. */
+  atAddress: 'Yes' | 'No' | '';
 };
 
 /** `places` keeps new locations known after the pin they came from has been sent. */
@@ -84,7 +86,7 @@ export function newPin(id: string, point: { latitude: number; longitude: number 
     standingWater: '',
     waterSources: [], waterOther: '', lifeStages: [], mosquitoLevel: '', pesticideApplied: '', pesticides: [], appliedAt: '',
     roachPlaces: [], roachOther: '', otherPest: '', foodAndGarbageSources: '', harborageSitesObserved: '',
-    details: '', photos: [], treatmentPoint: '', sides: [], exactSpot: '', photoSkipped: false, place: '',
+    details: '', photos: [], treatmentPoint: '', sides: [], exactSpot: '', photoSkipped: false, place: '', atAddress: '',
   };
 }
 
@@ -296,6 +298,7 @@ export function readActivityDraft(raw: string | null): ActivityDraft | null {
     const one = <T extends string>(options: readonly T[], value: unknown) => options.find(option => option === value) ?? '';
     pin.pests = picked(DRAFT_PESTS, saved.pests);
     pin.standingWater = one(STANDING_WATER, saved.standingWater);
+    pin.atAddress = one(['Yes', 'No'] as const, saved.atAddress);
     pin.pesticides = readPesticides(saved);
     pin.waterSources = picked(WATER_SOURCES, saved.waterSources);
     pin.lifeStages = picked(LIFE_STAGES, saved.lifeStages);

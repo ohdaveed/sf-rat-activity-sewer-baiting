@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { newPin, pinPayload, readActivityDraft, type DraftPin } from './activity-draft';
 import type { LocationSummary } from './locations';
-import { newPlace, placeHint, placePayload, placePins, placeForComplaint } from './pin-place';
+import { addressProblem, asksAddress, newPlace, placeHint, placePayload, placePins, placeForComplaint } from './pin-place';
 
 const pin = (id: string, over: Partial<DraftPin> = {}): DraftPin => ({ ...newPin(id, { latitude: 37.79, longitude: -122.39 }, new Date('2026-12-22T18:00:00Z')), location: '100 Main St', ...over });
 const known: LocationSummary = { id: 'loc1', locationId: 'L-1001', legacyId: '123951', kind: 'Property', type: 'Private property', address: '100 Main Street', crossStreet: '', zipCode: '', blockLot: '', latitude: 37.7901, longitude: -122.39 };
@@ -142,5 +142,58 @@ describe('activity logged from a complaint', () => {
   });
   it('leaves a pin somewhere else to the usual rules', () => {
     assert.equal(place(saw({ latitude: 37.75 }), [], linked).settled, false);
+  });
+  const water = (over: Partial<DraftPin> = {}) => saw({ pests: ['Mosquitoes'], standingWater: 'Yes', waterSources: ['Catch basin'], ...over });
+  it('still asks when the mosquitoes are in a catch basin or vault, whatever else has water', () => {
+    for (const waterSources of [['Catch basin'], ['PG&E vault'], ['Catch basin', 'Bucket']] as DraftPin['waterSources'][]) {
+      const { choice, settled } = place(water({ waterSources }), [other], linked);
+      assert.deepEqual([choice, settled], ['', false]);
+    }
+  });
+  it('goes to the complaint’s location when the water is anywhere else, or that answer no longer counts', () => {
+    for (const over of [{ waterSources: ['Bucket'] }, { waterSources: ['Other'], waterOther: 'near, Catch basin' }, { standingWater: 'No' }, { pests: ['Rats'] }] as Partial<DraftPin>[]) {
+      assert.equal(place(water(over), [other], linked).choice, 'id:rec-home');
+    }
+  });
+  it('makes a mosquito catch basin a location on the street', () => {
+    const item = water();
+    assert.equal(newPlace(item.id, [item])?.type, 'Street/Sidewalk');
+  });
+
+  describe('whether it is right at the complaint’s address', () => {
+    it('is asked for a catch basin, a vault, a tree well burrow, and water in a basin or vault', () => {
+      for (const item of [saw({ treatmentPoint: 'Catch basin' }), saw({ treatmentPoint: 'Sewer manhole' }), saw({ treatmentPoint: 'Burrow' }), water(), water({ waterSources: ['PG&E vault'] })]) {
+        assert.equal(asksAddress(item, linked), true);
+        assert.equal(addressProblem(item, linked), 'Say whether it is right at this address.');
+      }
+    });
+    it('is not asked when there is nothing on the street to find', () => {
+      for (const item of [saw({ treatmentPoint: 'None' }), saw({ treatmentPoint: 'Not sure' }), saw({ pests: ['Mosquitoes'], treatmentPoint: 'Catch basin' }), water({ waterSources: ['Bucket'] })]) {
+        assert.equal(asksAddress(item, linked), false);
+        assert.equal(addressProblem(item, linked), '');
+      }
+    });
+    it('is settled by Yes, or by moving the pin after No', () => {
+      assert.equal(addressProblem(saw({ treatmentPoint: 'Burrow', atAddress: 'Yes' }), linked), '');
+      const no = saw({ treatmentPoint: 'Burrow', atAddress: 'No' });
+      assert.match(addressProblem(no, linked), /^Move the pin/);
+      assert.equal(addressProblem({ ...no, latitude: 37.7901 }, linked), '');
+      assert.equal(asksAddress({ ...no, latitude: 37.7901 }, linked), true);
+    });
+    it('still needs the pin moved after No, even when what to treat changes', () => {
+      assert.match(addressProblem(saw({ treatmentPoint: 'None', atAddress: 'No' }), linked), /^Move the pin/);
+    });
+    it('is never asked on the Log tab, or for a complaint with no pin', () => {
+      const item = saw({ treatmentPoint: 'Burrow' });
+      for (const complaint of [undefined, { locationRecordId: '', latitude: null, longitude: null }]) {
+        assert.equal(asksAddress(item, complaint), false);
+        assert.equal(addressProblem(item, complaint), '');
+      }
+    });
+    it('keeps the answer when the tab closes, and starts empty on an older draft', () => {
+      const { atAddress: _none, ...older } = saw();
+      const read = (item: object) => readActivityDraft(JSON.stringify({ groupKey: 'group-key-1', pins: [item] }))!.pins[0]!.atAddress;
+      assert.deepEqual([read(saw({ atAddress: 'No' })), read(saw({ atAddress: 'Yes' })), read(older), read({ ...older, atAddress: 'x' })], ['No', 'Yes', '', '']);
+    });
   });
 });

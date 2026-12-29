@@ -70,6 +70,13 @@ describe('activity whose address or pin is changed', () => {
     expect(area()).toMatchObject({ location: '900 Pine St', latitude: 37.76 });
     expect(tables.inspections!.some(row => row.id === 'i1')).toBe(false);
   });
+  it('stays where it is when mosquitoes in a catch basin move to another address, because Review would not list it', async () => {
+    Object.assign(area(), { pestsObserved: ['Mosquitoes'], signsObserved: [], treatmentPoint: 'None', standingWaterSource: 'Catch basin' });
+    expect(await save({ location: '900 Pine St', latitude: 37.76, longitude: -122.42 })).toEqual({ address: '100 Main St', stayed: true });
+    area().standingWaterSource = 'Bucket';
+    area().location = '100 Main St';
+    expect(await save({ location: '900 Pine St', latitude: 37.76, longitude: -122.42 })).toEqual({ address: '900 Pine St' });
+  });
   it('gets a new location when nothing is near', async () => {
     expect(await save({ location: '5 Far Ave', latitude: 37.72, longitude: -122.48 })).toEqual({ address: '5 Far Ave' });
     expect(tables.locations).toHaveLength(3);
