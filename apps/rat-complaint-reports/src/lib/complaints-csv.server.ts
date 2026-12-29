@@ -1,4 +1,5 @@
 import { zite } from './db.server';
+import { APP_ID } from './app-id';
 import { autoLinkComplaint } from './locations.server';
 import { ZiteError } from 'zitejs/start';
 import { complaintAccess, isSupervisor, requireSupervisor } from './access.server';
@@ -19,7 +20,6 @@ import type {
 import { isInSf } from './sf-bounds';
 import { resolveSfLocation, type SfLocation } from './sf-location.server';
 
-const APP_ID = '4zm1c9duzo';
 
 const SAFE_EXPORT_FIELDS = [
   'complaintId',

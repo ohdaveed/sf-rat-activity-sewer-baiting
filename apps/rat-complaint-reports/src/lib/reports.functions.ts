@@ -1,4 +1,5 @@
 import { saveActivity } from './activity.server';
+import { APP_ID } from './app-id';
 import { activityState } from './activity-groups';
 import { supportByActivity } from './source-request';
 import { loadSupportLinks } from './support-links.server';
@@ -131,7 +132,7 @@ export const getComplaintDetails = signedInFn({ method: 'GET', description: 'Loa
 
 export const listTechnicians = signedInFn({ method: 'GET', description: 'Lists staff members who can be assigned to a complaint' })
   .handler(async () => {
-    const { records } = await zite.auth.findAllUsers({ appIds: ['4zm1c9duzo'], limit: 200, sort: [{ field: 'name', direction: 'asc' }] });
+    const { records } = await zite.auth.findAllUsers({ appIds: [APP_ID], limit: 200, sort: [{ field: 'name', direction: 'asc' }] });
     return records.map(user => ({ id: user.id, name: user.name, email: user.email }));
   });
 

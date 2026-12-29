@@ -1,4 +1,5 @@
 import { zite } from './db.server';
+import { text } from './row-values';
 import { needsResend } from './baiting-logic';
 import { pestecLateWord, pestecTiming } from './pestec-timing';
 import type { QueuePestecState, QueuePestecSummary } from './reports.types';
@@ -14,7 +15,6 @@ type RequestRow = {
   pestecStatus: string; firstVisitDay: string; visitCount: number; unreviewed: number; baited: boolean; needsResend: boolean;
 };
 
-const text = (value: unknown) => (value === null || value === undefined ? '' : value instanceof Date ? value.toISOString() : String(value));
 
 /** The Pestec state of one baiting request, using the same timing rules as the complaint page. */
 function requestState(row: RequestRow, now: Date): QueuePestecState | null {

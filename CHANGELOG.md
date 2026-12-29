@@ -1,6 +1,9 @@
 # Changelog
 
 ## 2026-12-28
+- **The two apps now share one copy of the email, link and status code.** Nothing looks different. Not live until both apps are published.
+  - The Pestec app had its own copies of eight files the staff app also has, such as the email layout, signed links and email test mode. It now uses the staff app's files, so **a change to one of them needs both apps published**.
+  - The staff app reads lists, numbers and dates from the database with one set of helpers instead of a copy in each file.
 - **The map point is checked for things out on the street** (screen review, #232). Not live until the staff app is published.
   - **From a complaint:** for a tree well burrow, catch basin or PG&E vault, the form now asks **Is it right at this address?** Before, the pin stayed at the complaint's address, so Pestec could be sent to the wrong spot. **No** opens a map, and the pin has to be moved before sending.
   - **Mosquitoes in a catch basin or PG&E vault** are now treated as their own location, on this form and on the Log tab. Before, they could be filed under the property.

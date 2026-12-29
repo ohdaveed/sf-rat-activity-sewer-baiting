@@ -6,7 +6,7 @@ import { COLORS, FONT } from './email-layout';
  * Every Pestec email goes through here. While the workspace Secrets ZITE_MAILTRAP_API_KEY and
  * ZITE_MAILTRAP_SANDBOX_ID are both set, test mode is on: every email goes only to the "Pestec replies"
  * address in Settings, with a note saying who would have received it. With no such address saved, the
- * Mailtrap sandbox catches it instead and delivers nothing. Delete either secret to turn test mode off. The same file lives in both apps; keep them in step.
+ * Mailtrap sandbox catches it instead and delivers nothing. Delete either secret to turn test mode off. Both apps use this file.
  */
 
 const APP_NAME = 'SF Vector Activity and Treatment Tracker';
@@ -26,6 +26,8 @@ export type OutgoingEmail = {
   html: string;
   attachments?: Attachment[];
   idempotencyKey?: string;
+  /** The app named as the sender in the Mailtrap test inbox. The staff app when left out. */
+  appName?: string;
 };
 
 export type OutgoingResult = { success: boolean; testInbox: boolean; warnings?: string[] };
@@ -125,7 +127,7 @@ async function sendToMailtrap(email: OutgoingEmail, mailtrap: { token: string; s
     method: 'POST',
     headers: { Authorization: `Bearer ${mailtrap.token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      from: { email: 'pestec-test@example.com', name: `${APP_NAME} (test)` },
+      from: { email: 'pestec-test@example.com', name: `${email.appName ?? APP_NAME} (test)` },
       to: email.to.map(address => ({ email: address })),
       ...(email.cc?.length ? { cc: email.cc.map(address => ({ email: address })) } : {}),
       ...(email.replyTo ? { reply_to: { email: email.replyTo } } : {}),

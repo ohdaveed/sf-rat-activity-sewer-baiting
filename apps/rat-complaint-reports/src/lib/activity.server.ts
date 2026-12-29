@@ -13,7 +13,7 @@ import { sfDayOf } from './pestec-timing';
 import { pesticideText, readPestDetails } from './pest-details';
 import type { PesticideRecord } from './pesticide';
 import { appliedPesticides, savePesticides } from './pesticide.server';
-import { stringList } from './activity-map.server';
+import { stringList } from './row-values';
 import type { SignLevelMap, SignLevel } from './sign-levels';
 import { signLevelFields } from './sign-levels.server';
 

@@ -1,7 +1,7 @@
 import { zite } from './db.server';
 import { ZiteError } from 'zitejs/start';
 import { isSupervisor } from './access.server';
-import { stringList } from './activity-map.server';
+import { stringList } from './row-values';
 import { sendTechnicianMosquitoAlert } from './baiting.server';
 import { sfDayOf } from './pestec-timing';
 import { readPestDetails } from './pest-details';

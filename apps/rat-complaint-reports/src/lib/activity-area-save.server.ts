@@ -3,7 +3,7 @@ import { ZiteError } from 'zitejs/start';
 import { recordEdit, type ActivityAnswers } from './activity-edits';
 import { afterSignChange, highestLevel, missingEditedSigns } from './activity-groups';
 import { gpsText } from './activity-row';
-import { stringList } from './activity-map.server';
+import { stringList } from './row-values';
 import { readCorrections } from './pesticide';
 import { parseSignLevels, type SignLevel } from './sign-levels';
 

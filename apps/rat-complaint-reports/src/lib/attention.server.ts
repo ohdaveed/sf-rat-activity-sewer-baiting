@@ -1,4 +1,5 @@
 import { zite } from './db.server';
+import { text } from './row-values';
 import { loadReviewSpots } from './activity-spots.server';
 import { countRequests, countToReview, type RequestCounts, type CountedRequest, type WaitingCounts } from './attention';
 import { loadStillMissed } from './missed-places.server';
@@ -7,7 +8,6 @@ import { stillToSend } from './treatment-failures';
 import { loadTreatmentFailures } from './treatment-failures.server';
 import { summaryRecipients } from './waiting-email';
 
-const text = (value: unknown) => (value === null || value === undefined ? '' : value instanceof Date ? value.toISOString() : String(value));
 
 /** Requests Pestec has and hasn't finished, and any with a report still to review. */
 export async function loadRequestCounts(now = new Date()): Promise<RequestCounts> {

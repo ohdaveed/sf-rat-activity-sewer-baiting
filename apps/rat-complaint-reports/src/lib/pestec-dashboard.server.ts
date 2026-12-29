@@ -1,4 +1,5 @@
 import { zite } from './db.server';
+import { text } from './row-values';
 import { daysBetween, responsePeriod, responseWeeks, withEveryMonth, withEveryWeek, type SentRequest } from './pestec-response';
 import { loadStillMissed } from './missed-places.server';
 import { FIRST_COMPLAINT_SQL } from './sql-pages';
@@ -12,7 +13,6 @@ import type { AwaitingRow, DashboardRange, FindingRow, PeriodTotals, PestecDashb
 // Periods are San Francisco calendar days; a report belongs to the day Pestec responded (Date Responded).
 
 const ROW_LIMIT = 500;
-const text = (value: unknown) => (value === null || value === undefined ? '' : value instanceof Date ? value.toISOString() : String(value));
 const num = (value: unknown) => Number(value ?? 0) || 0;
 /** Nothing recorded stays empty, so it never reads as zero. */
 const amount = (value: unknown) => (value === null || value === undefined ? null : num(value));
