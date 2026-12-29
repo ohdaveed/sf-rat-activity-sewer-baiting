@@ -33,7 +33,7 @@ import {
   DropdownMenuTrigger,
 } from '@project/components/ui/dropdown-menu';
 import { Skeleton } from '@project/components/ui/skeleton';
-import { isDeletableRequest, pestecMayHave, resendReason, SENT_NOT_SAVED } from '../lib/baiting-logic';
+import { isDeletableRequest, pestecMayHave, requestStatusLine, resendReason, SENT_NOT_SAVED } from '../lib/baiting-logic';
 import { PinMap } from './PinMap';
 import { PlainTooltip } from './PlainTooltip';
 import { RichTooltip } from './RichTooltip';
@@ -43,13 +43,13 @@ import { signLabels } from '../lib/sign-levels';
 import { openPestecReportForm, sendInspectionToPestec } from '../lib/reports.functions';
 import { formatDay } from '../lib/dates';
 import { sfDayOf } from '../lib/pestec-timing';
-import { deliveryBadge } from '../lib/status';
+import { REQUEST_LINE_BADGES } from '../lib/status';
 import type { BaitingRequestDetail } from '../lib/baiting.types';
 import type { RequestView } from '../lib/reports.types';
 import { ActivityTable } from './ActivityTable';
 import { BaitingRequestForm } from './BaitingRequestForm';
 import { BackLink, REQUESTS } from './BackLink';
-import { PestecResponses } from './PestecResponses';
+import { PestecResponses, pestecStanding } from './PestecResponses';
 import { useDemoMode } from './queue-pestec';
 import { RequestAgain } from './RequestAgain';
 import { RequestSupport } from './RequestSupport';
@@ -250,6 +250,15 @@ export function BaitingRequestDetailView({
   );
   const canOpenForm = demoMode && detail.canSend && !pestecMayHave(detail) && detail.pestecStatus !== 'Closed';
   const showSendAction = detail.canSend && detail.status !== 'Sent to Pestec' && !detail.needsResend;
+  // The same words the Requests list gives this request. Larvae have their own badge here.
+  const view = toPestecRequestView(detail);
+  const line = requestStatusLine({
+    ...view,
+    ...pestecStanding(view),
+    acknowledged: Boolean(view.acknowledgedAt),
+    mosquitoLarvaeInCatchBasin: detail.mosquitoLarvaeInCatchBasin,
+  });
+  const status = [...line.text, ...line.pills].filter(badge => badge.label !== REQUEST_LINE_BADGES.mosquito_larvae.label);
   const resend = resendReason(detail);
   const noLink = resend === 'no_link';
   const notSaved = resend === 'not_saved';
@@ -277,7 +286,7 @@ export function BaitingRequestDetailView({
           {detail.requestNumber && (
             <span className="font-mono text-mono-sm font-semibold tabular-nums text-primary">{detail.requestNumber}</span>
           )}
-          <Badge tone={deliveryBadge(detail).tone}>{deliveryBadge(detail).label}</Badge>
+          {status.map(badge => <Badge key={badge.label} tone={badge.tone}>{badge.label}</Badge>)}
           {detail.activityLevel && (
             <LevelText level={detail.activityLevel} />
           )}
@@ -510,7 +519,7 @@ export function BaitingRequestDetailView({
               </div>
             )}
             <PestecResponses
-              request={toPestecRequestView(detail)}
+              request={view}
               complaintId={detail.complaintRecordId}
               isSupervisor={detail.canSend}
               onChanged={refresh}
