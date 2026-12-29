@@ -4,6 +4,7 @@
 - **Review cards are tidier** (David asked). Not live until the staff app is published.
   - **Edit** on logged activity is now a small gray pencil at the right of its line, like the pencils on the PUR Log. It no longer looks like the card's main button. A location's page has the same pencil.
   - **Needs a location** cards now look like the cards under Ready to send: address and level on top, then the visit, then the buttons along the bottom. They also say what to treat. Only **File under**, the one-tap match, is solid blue.
+- **The staff app changes below are live**, and so is the new look in the Pestec app. This was checked in Zite on the evening of Dec 28. Lines that say "not live" were written before that.
 - **Pages fill the whole width on large screens** (David asked). Not live until the staff app is published.
   - **Every main page** now uses all the space beside the navigation rail, instead of stopping at 1440px or less.
   - **Review, Locations, Requests and PUR Log cards** add columns as the screen gets wider, so a level or status stays next to its address. Phones look the same.
@@ -13,6 +14,11 @@
   - **Nothing applied:** those reports are off the list until you turn on **Include reports with nothing applied**. One that nobody was emailed about stays on.
   - **Entered by mistake:** a report that never went in PUR now says **No PUR action needed** instead of nothing.
   - **Changes stand out from new entries:** **PUR needs updating** has its own icon, and **Mark as updated in PUR** is outlined.
+- **A complaint's page uses the whole width on a computer** (#228). Activity, the complaint record and the notes are on the left, and the notes start open. The location, map and assignment are on the right. **Directions**, **Print form**, **Edit** and **Log activity** sit beside the address. On every screen, a line under **Technician activity** counts the activities and baiting requests.
+- **Search boxes have a clear button** (#222). Tap the X or press Escape to empty the box. This covers Complaints, Requests, Locations, Pestec results, PUR Log, Area history and the map's address search.
+- **Forms and cards look the same across both apps** (#220, #221). Labels, help, error messages and character counts on forms come from one shared part, and cards from another.
+- **Small accessibility fixes** (#224), first made in the Zite editor. The "Attempted 2 times" line on an item that didn't sync is darker, so it is easier to read.
+- **Merges no longer copy to Zite on their own** (#224). The automatic copy added on Dec 27 is off, because the repository has no Zite API key. Merged code is copied by hand. README, "Working with Zite", says how to turn it back on.
 - **Log activity on a complaint starts with the complaint's location filled in** (David asked). The map and the pin step are gone from that page. Not live until the staff app is published.
   - The address, cross street, ZIP, type and map pin come from the complaint, and the activity goes to the complaint's location. **Add another entry here** starts a second one at the same address.
   - Staff still choose a location for a catch basin or PG&E vault, and when the complaint isn't linked to a location and none nearby has its address.
@@ -50,6 +56,8 @@
   - **Database files** (`.zite/db.ts`, `zite.schema.json`): two choice names that were typed wrong in the database, "City Owned Propert" and "Treewell " with a space, are now right in both.
 
 ## 2026-12-27
+- **Log activity opens the map around you** (#210). When you are in San Francisco and no pin is placed yet, the map on `/log` zooms to your block and shows a "You are here" dot. It never drops a pin for you, and it stays put once you move it. The bottom bar on phones now stays on that page.
+- **Written rules for coding agents** (#215): `AGENTS.md` lists the approvals David gives and the rules for the navigation and the map. No app change.
 - **Small style fixes on phones.** Not live until the staff app is published.
   - **Review:** the tab names are 14px on phones, the same as on a computer. They were 12px. On narrow phones a long name wraps to a second line, and both tabs in a row stay the same height.
   - **Pestec results:** on the smallest phones (under 360px wide), "12 months" fits inside its button.
@@ -79,7 +87,7 @@
   - **Screen readers and keyboards:** the file picker on **New complaint** has a name. The two import screens and the batch upload no longer have an extra stop with no name beside their buttons. The Area history map is announced as a map.
 - **GitHub activity is listed in Notion again** (#188, #205). A background automation, `github-notices-to-notion-2`, adds a line to the Notion "GitHub Notices" page for pull requests, reviews, issues and comments, with who did it, when and a link. It never copies the comment text. It skips pushes to an open pull request, label changes and assignments. The first version was removed from Zite on Dec 25, so nothing was recorded until this one was made and published.
 - The app changes from #202 to #209 are live. Both apps were checked in Zite on the evening of Dec 27 and had nothing left to publish.
-- **Merges now copy to Zite on their own.** After a merge passes its tests, GitHub copies the changed files into Zite. It never publishes, and it stops and names the files when Zite has edits that GitHub lacks. It needs the `ZITE_API_KEY` secret (README, "Working with Zite").
+- **Merges now copy to Zite on their own** (turned off on Dec 28, see above). After a merge passes its tests, GitHub copies the changed files into Zite. It never publishes, and it stops and names the files when Zite has edits that GitHub lacks. It needs the `ZITE_API_KEY` secret (README, "Working with Zite").
 - Repo tooling only, no app change:
   - `DESIGN.md` lists its colors, type, spacing, corners and motion as tokens too. The Stitch design files and screen mockups are in `.stitch/` (#200, #203).
   - `npm run test:affected` runs only the tests your changes touch, and a commit hook does the same, when CodeGraph and Bun are installed (#200).
