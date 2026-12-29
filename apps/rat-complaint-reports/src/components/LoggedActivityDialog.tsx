@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Loader2, Pencil, Upload, X } from 'lucide-react';
+import { Loader2, Upload, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useUpload } from 'zitejs/upload';
 import { Button } from '@project/components/ui/button';
@@ -12,20 +12,26 @@ import { ACTIVITY_SIGNS, type ActivitySign } from '../lib/case-file-logic';
 import { editLoggedActivity } from '../lib/locations.functions';
 import { signsMissingLevel, type SignLevelMap } from '../lib/sign-levels';
 import { CorrectionHistory } from './CorrectionHistory';
+import { EditPencil } from './EditPencil';
 import { Field, fieldInputClass, fieldTextareaClass } from './field-controls';
 import { SignLevelList } from './SignLevelList';
 
 const MAX_PHOTOS = 10;
 
-/** The Edit button, for whoever may use it, and what was edited before. The history stays once the activity is on a request. */
-export function LoggedActivityEdits({ spot, user }: { spot: ReviewSpot; user: { id: string; isSupervisor: boolean } }) {
+/**
+ * One line of logged activity, with a pencil at its right for whoever may edit it, and what was edited before under it.
+ * The history stays once the activity is on a request.
+ */
+export function LoggedActivityEdits({ spot, user, children }: { spot: ReviewSpot; user: { id: string; isSupervisor: boolean }; children: ReactNode }) {
   const editable = canEditActivity(spot, user);
-  if (!editable && !spot.edits.length) return null;
   return (
-    <div className="mt-1">
-      {editable && <LoggedActivityDialog spot={spot} />}
+    <>
+      <div className="flex items-start gap-sm">
+        <div className="min-w-0 flex-1">{children}</div>
+        {editable && <LoggedActivityDialog spot={spot} />}
+      </div>
       <CorrectionHistory items={spot.edits} />
-    </div>
+    </>
   );
 }
 
@@ -35,7 +41,8 @@ function LoggedActivityDialog({ spot }: { spot: ReviewSpot }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button type="button" variant="outline" className="h-11" aria-label={`Edit ${found}, ${spot.location}`}><Pencil className="mr-2 h-4 w-4" aria-hidden="true" />Edit</Button>
+        {/* Pulled up so the pencil is level with the first line of text. */}
+        <EditPencil className="-mr-3 -mt-3" tip="Edit activity" label={`Edit ${found}, ${spot.location}`} />
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <EditForm spot={spot} onDone={() => setOpen(false)} />

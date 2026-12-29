@@ -1,6 +1,9 @@
 # Changelog
 
 ## 2026-12-28
+- **Review cards are tidier** (David asked). Not live until the staff app is published.
+  - **Edit** on logged activity is now a small gray pencil at the right of its line, like the pencils on the PUR Log. It no longer looks like the card's main button. A location's page has the same pencil.
+  - **Needs a location** cards now look like the cards under Ready to send: address and level on top, then the visit, then the buttons along the bottom. They also say what to treat. Only **File under**, the one-tap match, is solid blue.
 - **Pages fill the whole width on large screens** (David asked). Not live until the staff app is published.
   - **Every main page** now uses all the space beside the navigation rail, instead of stopping at 1440px or less.
   - **Review, Locations, Requests and PUR Log cards** add columns as the screen gets wider, so a level or status stays next to its address. Phones look the same.

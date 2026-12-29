@@ -12,19 +12,19 @@ import { Input } from '@project/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@project/components/ui/tabs';
 import { Textarea } from '@project/components/ui/textarea';
 import { parseCatchBasinNotes, SENT_NOT_SAVED } from '../lib/baiting-logic';
-import { highestLevel, mergeSpots, reportGaps, type MergedActivity, type ReviewSpot } from '../lib/activity-groups';
+import { highestLevel, mergeSpots, pinLine, reportGaps, type MergedActivity, type ReviewSpot } from '../lib/activity-groups';
 import { getActivityMapData } from '../lib/activity-map.functions';
 import type { ActivityMapPayload } from '../lib/activity-map.types';
-import { activityRow, sfTimeOn } from '../lib/activity-row';
+import { activityRow } from '../lib/activity-row';
 import { BackdatedPill } from './BackdatedPill';
 import { listActivityToReview, sendRequestBatch } from '../lib/activity-review.functions';
 import type { ReviewLocation } from '../lib/activity-review.server';
 import { formatDay } from '../lib/dates';
-import { batchProblem, groupByDate, MAX_BATCH_LOCATIONS, MAX_REQUEST_PHOTOS, treatmentPointText, type TreatmentPoint } from '../lib/locations';
+import { batchProblem, groupByDate, MAX_BATCH_LOCATIONS, MAX_REQUEST_PHOTOS, type TreatmentPoint } from '../lib/locations';
 import { setTreatmentPoint } from '../lib/locations.functions';
 import { getMyAccess, listPestecRecipients } from '../lib/reports.functions';
 import { isDemoText, openingTab, type ReviewTab } from '../lib/review-board';
-import { SIGN_LEVELS, signLabels, type SignLevel } from '../lib/sign-levels';
+import { SIGN_LEVELS, type SignLevel } from '../lib/sign-levels';
 import { mainPoint, RECENT_BAIT_FEET, recentlyBaited } from '../lib/source-request';
 import { stillToSend } from '../lib/treatment-failures';
 import { ActivityTable, TreatmentPointSelect } from './ActivityTable';
@@ -43,7 +43,6 @@ import { PlainTooltip } from './PlainTooltip';
 import { RichTooltip } from './RichTooltip';
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
-const spotSigns = (spot: ReviewSpot) => [...spot.pests, ...signLabels(spot.signs, spot.signLevels)].join(', ') || 'No sign recorded';
 const newestFirst = (spots: ReviewSpot[]) => [...spots].sort((a, b) => b.loggedAt.localeCompare(a.loggedAt));
 
 type Edits = {
@@ -297,13 +296,15 @@ function LocationCard({ item, checked, onToggle }: { item: ReviewLocation; check
         {groupByDate(newSpots.map(spot => ({ date: spot.dateObserved.slice(0, 10), spot }))).map(({ date, rows }) => (
           <div key={date} className="py-1.5">
             <h3 className="font-label text-label-sm font-semibold tabular-nums text-muted-foreground">Visited {formatDay(date) || 'on an unknown date'}</h3>
-            <ul>
+            {/* The gap keeps the 44px pencils of two pins from overlapping. */}
+            <ul className="mt-xs space-y-md">
               {rows.map(({ spot }) => (
-                <li key={spot.id} className="mt-xs font-body text-body-sm tabular-nums">
-                  {spot.backdated && <><BackdatedPill />{' '}</>}
-                  {[sfTimeOn(spot.dateObserved, spot.loggedAt), spotSigns(spot), spot.treatmentPoint === 'None' ? 'nothing to treat' : spot.treatmentPoint ? `treat ${treatmentPointText(spot.treatmentPoint)}` : 'choose what to treat', spot.photos.length ? plural(spot.photos.length, 'photo') : ''].filter(Boolean).join(' · ')}
+                <li key={spot.id} className="font-body text-body-sm tabular-nums">
                   {/* Only supervisors open Review. */}
-                  <LoggedActivityEdits spot={spot} user={{ id: '', isSupervisor: true }} />
+                  <LoggedActivityEdits spot={spot} user={{ id: '', isSupervisor: true }}>
+                    {spot.backdated && <><BackdatedPill />{' '}</>}
+                    {pinLine(spot)}
+                  </LoggedActivityEdits>
                 </li>
               ))}
             </ul>
