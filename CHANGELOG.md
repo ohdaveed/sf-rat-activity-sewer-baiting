@@ -4,7 +4,7 @@
 - **Dialogs, menus, the calendar and pick lists follow Material 3** (David asked). SF.gov colors and fonts stay. Not live until both apps are published.
   - Dialogs: title and text start at the left, and the buttons are round again, side by side at the right. Before, many had square buttons stacked across the whole dialog on phones.
   - Calendar: days are round, the picked day is solid blue and today has a blue outline. Before, both had yellow, which means "needs attention" in these apps. The month arrows are no longer faded.
-  - Menus: every row is 48px tall and turns light blue, not yellow or gray.
+  - Menus: every row is 48px tall and turns light blue, not yellow or gray. A long menu scrolls on a short screen; before, its first rows could sit off the screen.
   - Request baiting: the lists of logged activity have bigger text and taller rows, and the picked row is easier to see.
   - Tick boxes are the same size on every page, buttons on a complaint's page are round like the others, and buttons and rows show when they are pressed.
   - The progress bar has a dot where it ends, date boxes are 44px tall everywhere, and links inside the info pop-ups are full-size buttons.

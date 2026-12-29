@@ -367,7 +367,7 @@ and the choices written on this page, win where the two differ.
 - **Dialogs**: the shared `AlertDialog` and `Dialog`. Title and text start at the left, 24px inside the edge. The buttons sit at the
   right: the way out is a quiet button and the main action a filled one at the far right. When both don't fit on a line, the
   main action goes on top. Don't add sizes, corners or gaps to them on a page.
-- **Menus**: 4px corners, 48px rows, and a light-blue wash on the row in use. Yellow is only for "needs attention".
+- **Menus**: 4px corners, 48px rows, and a light-blue wash on the row in use. A long menu scrolls inside the screen. Yellow is only for "needs attention".
 - **Calendar**: 40px round days, 44px tap height. The picked day is solid blue and today has a blue outline. The shared `DatePicker` box looks like
   an input and is 44px tall.
 - **Lists to pick from** (such as logged activity): rows at least 72px tall, 16px first line, 14px second line, and a light-blue
