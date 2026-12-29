@@ -14,9 +14,9 @@ import { LevelText } from '../../../rat-complaint-reports/src/components/LevelTe
 import { clearOldDrafts, draftStore, phoneStorage, technicianName } from '../lib/drafts';
 import { focusFirstProblem } from '../lib/focus';
 import { cardsDone, doneSummary, fixMessage, newFormLocation, newKey, progressLine, putBack, reportSummary, stateFromVisit, submissionErrors, toSubmission, type FormLocation, type FormState, type SavedVisit } from '../lib/form-state';
-import { scrollBehavior } from '../lib/motion';
+import { scrollBehavior } from '../../../rat-complaint-reports/src/lib/motion';
 import { submitPestecVisit } from '../lib/pestec.functions';
-import { formLocation } from '../lib/pestec-status';
+import { formLocation } from '../../../rat-complaint-reports/src/lib/pestec-status';
 import { ChoiceChips, Field } from './controls';
 import { LocationCard } from './LocationCard';
 import { PhotoPicker, type Photo, type PhotoStatus } from './PhotoPicker';

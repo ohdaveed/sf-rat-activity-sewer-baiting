@@ -1,4 +1,4 @@
-// The small map picture in notice emails. Keep this file identical in both apps.
+// The small map picture in notice emails. Both apps use this file.
 // The Pestec app draws the picture at /api/email-map.png, because it is the external app and mail apps load
 // pictures without signing in. The address is signed with ZITE_PESTEC_LINK_SECRET, so it draws only the pins
 // our emails name and can't be used to draw maps of anywhere else.

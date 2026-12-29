@@ -145,9 +145,4 @@ describe('the shared email layout', () => {
     expect(png.length).toBeLessThan(20_000);
     expect(EMAIL_SEAL_URL).toBe('https://8egyt2wsfk.zite.so/email-seal.png');
   });
-  it('is the same file in both apps', () => {
-    for (const file of ['email-layout.ts', 'email-map.ts', 'email-map-image.server.ts']) {
-      expect(read(`../../../pestec-treatment-report/src/lib/${file}`)).toBe(read(`./${file}`));
-    }
-  });
 });

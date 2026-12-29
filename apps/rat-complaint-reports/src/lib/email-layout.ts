@@ -4,7 +4,7 @@ import { mapHref, spotInWords } from './email-map';
  * The shared look of every email (HHVC email templates v2): a navy header with the title and one line on what to do,
  * an optional colored banner, a two-column grid of facts, cards for each place, then a footer with the privacy line.
  * The two emails Pestec gets (design of Dec 25, 2026) add the city seal, buttons in the middle, a wide map, facts in
- * one column and small pictures of the photos. The same file lives in both apps; keep them in step.
+ * one column and small pictures of the photos. Both apps use this file.
  *
  * Zite cleans the HTML and sends it with the plain layout, inside its own page: the `<head>`, the `<body>` and the
  * 640px frame are Zite's. So this file is the content only. Layout is tables with inline styles, every cell names its

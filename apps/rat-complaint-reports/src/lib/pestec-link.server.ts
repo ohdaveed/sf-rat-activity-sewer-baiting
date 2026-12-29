@@ -1,5 +1,5 @@
-// Signed links for the Pestec treatment form. Keep this file identical in both apps:
-// apps/rat-complaint-reports/src/lib/pestec-link.server.ts signs, this app verifies.
+// Signed links for the Pestec treatment form. Both apps use this file:
+// the staff app signs, the Pestec app verifies.
 // HMAC-SHA256 over the request id, link version and expiry, keyed with the workspace secret
 // ZITE_PESTEC_LINK_SECRET. Rotating the secret kills every link; bumping a request's
 // Pestec Link Version kills that request's link.

@@ -36,6 +36,19 @@ describe('email test mode', () => {
     expect(sent).toHaveLength(0);
     expect(caught).toBe(1);
   });
+  it('names the app that sent it', async () => {
+    replies = [];
+    const before = globalThis.fetch;
+    const senders: string[] = [];
+    globalThis.fetch = (async (_: string, init?: RequestInit) => { senders.push(JSON.parse(String(init?.body)).from.name); return new Response('{}'); }) as unknown as typeof fetch;
+    try {
+      await sendOutgoingEmail({ ...email, appName: 'Pestec Treatment Report' });
+      await sendOutgoingEmail(email);
+    } finally {
+      globalThis.fetch = before;
+    }
+    expect(senders).toEqual(['Pestec Treatment Report (test)', 'SF Vector Activity and Treatment Tracker (test)']);
+  });
   it('sends to the real recipients once it is off', async () => {
     testMode(false);
     expect(await sendOutgoingEmail(email)).toMatchObject({ testInbox: false });
